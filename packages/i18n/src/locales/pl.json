@@ -3939,6 +3939,23 @@
     "ownAgents_many": "{{count}} agentów ma własny wybór i się nie zmieni.",
     "ownAgents_other": "{{count}} agenta ma własny wybór i się nie zmieni."
   },
+  "riskTolerance": {
+    "title": "Pytaj przed",
+    "help": "Wyłącz jedno, a agenci pytający tylko o ryzykowne rzeczy zrobią to bez pytania, każde wywołanie w dzienniku audytu.",
+    "lead": "Osoba zatwierdza to, zanim agent to zrobi.",
+    "all": "Wszystko, co ryzykowne",
+    "none": "Nic",
+    "some": "{{asks}} z {{total}}",
+    "follow": "Jak w workspace",
+    "classes": {
+      "deletes": "Usuwanie",
+      "spends_money": "Wydawanie pieniędzy",
+      "reaches_people": "Kontakt z ludźmi",
+      "shares_outside": "Udostępnianie na zewnątrz",
+      "replaces_data": "Zastępowanie danych",
+      "deploys": "Deploy i merge"
+    }
+  },
   "brakes": {
     "title": "Praca, o którą nikt nie prosił",
     "subtitle": "To, co zaczyna sam, po rutynie, alercie lub innym agencie. To, o co prosi osoba, nigdy nie jest wstrzymywane.",
@@ -5281,6 +5298,7 @@
       "routine": "rutyna «{{name}}»",
       "unattended": "nikt nie patrzył"
     },
+    "serverAsks": "{{server}} sam poprosił o tę zgodę.",
     "said": "<b>{{name}}:</b> „{{text}}”",
     "askPlain": "Potrzebuję twojej zgody, żeby kontynuować:",
     "askPlainOther": "Potrzebuję zgody, żeby kontynuować:",
@@ -5987,6 +6005,7 @@
     "review": {
       "list": "Prośby",
       "where": "Gdzie",
+      "askedBy": "Prośba od",
       "effect": "Skutek",
       "effects": {
         "external": "Wychodzi poza firmę",
@@ -15216,7 +15235,13 @@
     "missing_many": "Zostało {{count}} decyzji. Jeśli przejdziesz dalej, zostaną zastosowane sugestie.",
     "missing_other": "Zostały {{count}} decyzje. Jeśli przejdziesz dalej, zostaną zastosowane sugestie.",
     "later": "Wszystko to możesz później zmienić.",
-    "sensitive": "Akcja wrażliwa: może tylko prosić o zatwierdzenie albo być wyłączona.",
+    "sensitive": "Akcja wrażliwa: domyślnie prosi o zatwierdzenie.",
+    "freedWarning": "Usługa oznacza to jako ryzykowne. Na tym poziomie agenci używają tego, nie pytając nikogo.",
+    "trust": {
+      "title": "Usługa sama prosi o zatwierdzenia",
+      "hint": "Dla bramy takiej jak Executor, która sama pyta człowieka przed ryzykownymi działaniami, więc tutaj działają bez pytania.",
+      "on": "Jej ryzykowne narzędzia działają tu bez pytania. Ustaw któreś na Zatwierdzenie, by dalej pytało."
+    },
     "reason": {
       "reads_only": "tylko patrzy na liczby, niczego nie zmienia",
       "changes_undoable": "niczego nie usuwa i nie wydaje pieniędzy",
@@ -17756,6 +17781,7 @@
       "via": "Przez co",
       "approval": "Zatwierdzenie",
       "unasked": "Bez pytania ({{level}})",
+      "unaskedRisks": "Bez pytania (dozwolone: {{risks}})",
       "approvalWaiting": "Nikt jeszcze nie odpowiedział",
       "approvalApproved": "Zatwierdził(a) {{name}}",
       "approvalRefused": "Odrzucił(a) {{name}}",

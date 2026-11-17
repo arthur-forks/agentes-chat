@@ -7,6 +7,7 @@ import {
   CHAT_TEXT_SIZES,
   CHAT_TONES,
   ONBOARDING_STEPS,
+  RISK_CLASSES,
   STANDING_STATES,
   START_PAGES,
   WORKSPACE_MODES,
@@ -333,6 +334,14 @@ export const AgentAudience = z
   })
   .openapi("AgentAudience");
 
+/** A kind of risk a call carries (ADR 0181). */
+export const RiskClass = z.enum(RISK_CLASSES).openapi("RiskClass", {
+  description:
+    "A kind of risk a call carries (ADR 0181): it deletes, spends money, reaches people, shares outside, replaces data, or deploys and merges.",
+});
+/** A list of classes as the API takes it: each class at most once. */
+export const RiskClasses = z.array(RiskClass).max(RISK_CLASSES.length);
+
 /** How much an agent asks before acting (ADR 0173). */
 export const ApprovalsLevel = z.enum(["always", "risky", "never"]).openapi("ApprovalsLevel", {
   description:
@@ -501,6 +510,10 @@ export const Agent = z
     approvalsLevelOwn: z.boolean().optional().openapi({
       description:
         "Whether `approvalsLevel` is the agent's own choice. False: it follows the workspace's (`approvalsLevel` in the workspace's settings) and changes with it.",
+    }),
+    unaskedRisks: z.array(RiskClass).nullable().openapi({
+      description:
+        "At `risky`, the risk classes it runs without asking (ADR 0181); null follows the workspace's `unaskedRisks`.",
     }),
     builtin: z.enum(["right_hand"]).nullable().openapi({
       description:

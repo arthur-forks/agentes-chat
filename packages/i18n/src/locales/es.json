@@ -3796,6 +3796,23 @@
     "ownAgents_many": "{{count}} agentes tienen su propia elección y no cambian.",
     "ownAgents_other": "{{count}} agentes tienen su propia elección y no cambian."
   },
+  "riskTolerance": {
+    "title": "Pedir aprobación para",
+    "help": "Desactiva uno y los agentes que solo preguntan lo arriesgado lo hacen sin preguntar, cada llamada en el registro de auditoría.",
+    "lead": "Una persona aprueba esto antes de que un agente lo haga.",
+    "all": "Todo lo arriesgado",
+    "none": "Nada",
+    "some": "{{asks}} de {{total}}",
+    "follow": "Igual que el workspace",
+    "classes": {
+      "deletes": "Borrar",
+      "spends_money": "Gastar dinero",
+      "reaches_people": "Llegar a personas",
+      "shares_outside": "Compartir fuera",
+      "replaces_data": "Reemplazar datos",
+      "deploys": "Deploy y merge"
+    }
+  },
   "brakes": {
     "title": "Trabajo que nadie pidió",
     "subtitle": "Lo que empieza por su cuenta, a partir de una rutina, una alerta u otro agente. Lo que pide una persona nunca se detiene.",
@@ -5090,6 +5107,7 @@
       "routine": "rutina «{{name}}»",
       "unattended": "nadie mirando"
     },
+    "serverAsks": "{{server}} pidió esta aprobación.",
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Necesito tu OK para seguir:",
     "askPlainOther": "Necesito un OK para seguir:",
@@ -5759,6 +5777,7 @@
     "review": {
       "list": "Solicitudes",
       "where": "Dónde",
+      "askedBy": "Pedido por",
       "effect": "Efecto",
       "effects": {
         "external": "Sale de la empresa",
@@ -14633,7 +14652,13 @@
     "missing_many": "Faltan {{count}} decisiones. Si continúas, se aplican las sugerencias.",
     "missing_other": "Faltan {{count}} decisiones. Si continúas, se aplican las sugerencias.",
     "later": "Puedes cambiar todo esto después.",
-    "sensitive": "Acción sensible: solo puede pedir aprobación o estar desactivada.",
+    "sensitive": "Acción sensible: por defecto pide aprobación.",
+    "freedWarning": "El servicio la marca como arriesgada. En este nivel los agentes la usan sin preguntar a nadie.",
+    "trust": {
+      "title": "El servicio pide sus propias aprobaciones",
+      "hint": "Para un gateway como Executor, que pregunta a una persona antes de sus acciones arriesgadas, así que aquí se ejecutan sin preguntar.",
+      "on": "Sus herramientas arriesgadas se ejecutan aquí sin preguntar. Pon una en Aprobación para que siga preguntando."
+    },
     "reason": {
       "reads_only": "solo mira números, no cambia nada",
       "changes_undoable": "no borra nada ni gasta dinero",
@@ -17131,6 +17156,7 @@
       "via": "A través de",
       "approval": "Aprobación",
       "unasked": "No preguntó ({{level}})",
+      "unaskedRisks": "No preguntó (permitido: {{risks}})",
       "approvalWaiting": "Nadie respondió todavía",
       "approvalApproved": "Aprobado por {{name}}",
       "approvalRefused": "Rechazado por {{name}}",

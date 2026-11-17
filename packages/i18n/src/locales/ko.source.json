@@ -8968,6 +8968,45 @@
       "other": "{{count}} agents have their own choice and won't change."
     }
   },
+  "riskTolerance.title": {
+    "value": "Ask before"
+  },
+  "riskTolerance.help": {
+    "value": "Turn one off and agents that ask only for what is risky do it without asking, each call in the audit log."
+  },
+  "riskTolerance.lead": {
+    "value": "A person approves these before an agent does them."
+  },
+  "riskTolerance.all": {
+    "value": "Everything risky"
+  },
+  "riskTolerance.none": {
+    "value": "Nothing"
+  },
+  "riskTolerance.some": {
+    "value": "{{asks}} of {{total}}"
+  },
+  "riskTolerance.follow": {
+    "value": "Same as the workspace"
+  },
+  "riskTolerance.classes.deletes": {
+    "value": "Deleting"
+  },
+  "riskTolerance.classes.spends_money": {
+    "value": "Spending money"
+  },
+  "riskTolerance.classes.reaches_people": {
+    "value": "Reaching people"
+  },
+  "riskTolerance.classes.shares_outside": {
+    "value": "Sharing outside"
+  },
+  "riskTolerance.classes.replaces_data": {
+    "value": "Replacing data"
+  },
+  "riskTolerance.classes.deploys": {
+    "value": "Deploying and merging"
+  },
   "brakes.title": {
     "value": "Work nobody asked for"
   },
@@ -12093,6 +12132,9 @@
   "approval.originShort.unattended": {
     "value": "nobody watching"
   },
+  "approval.serverAsks": {
+    "value": "{{server}} asked for this approval itself."
+  },
   "approval.said": {
     "value": "<b>{{name}}:</b> “{{text}}”"
   },
@@ -13688,6 +13730,9 @@
   },
   "approvals.review.where": {
     "value": "Where"
+  },
+  "approvals.review.askedBy": {
+    "value": "Asked by"
   },
   "approvals.review.effect": {
     "value": "Effect"
@@ -34956,7 +35001,19 @@
     "value": "You can change all of this later."
   },
   "toolReview.sensitive": {
-    "value": "Sensitive action: it can only ask for approval or be off."
+    "value": "Sensitive action: it asks for approval by default."
+  },
+  "toolReview.freedWarning": {
+    "value": "The service marks this as risky. At this level agents run it without asking anyone."
+  },
+  "toolReview.trust.title": {
+    "value": "The service asks for its own approvals"
+  },
+  "toolReview.trust.hint": {
+    "value": "For a gateway like Executor that asks a person before its risky actions, so they run here without asking."
+  },
+  "toolReview.trust.on": {
+    "value": "Its risky tools run here without asking. Set one to Approval to keep it asking."
   },
   "toolReview.reason.reads_only": {
     "value": "it only looks at numbers, changes nothing"
@@ -41022,6 +41079,9 @@
   },
   "audit.panel.unasked": {
     "value": "Not asked ({{level}})"
+  },
+  "audit.panel.unaskedRisks": {
+    "value": "Not asked (allowed: {{risks}})"
   },
   "audit.panel.approvalWaiting": {
     "value": "Nobody has answered yet"

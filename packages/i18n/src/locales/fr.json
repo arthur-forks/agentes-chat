@@ -3801,6 +3801,23 @@
     "ownAgents_many": "{{count}} agents ont leur propre choix et ne changent pas.",
     "ownAgents_other": "{{count}} agents ont leur propre choix et ne changent pas."
   },
+  "riskTolerance": {
+    "title": "Demander avant",
+    "help": "Désactivez-en une et les agents qui ne demandent que pour ce qui est risqué la font sans demander, chaque appel dans le journal d'audit.",
+    "lead": "Une personne approuve ces actions avant qu'un agent les fasse.",
+    "all": "Tout ce qui est risqué",
+    "none": "Rien",
+    "some": "{{asks}} sur {{total}}",
+    "follow": "Comme l'espace de travail",
+    "classes": {
+      "deletes": "Supprimer",
+      "spends_money": "Dépenser de l'argent",
+      "reaches_people": "Contacter des personnes",
+      "shares_outside": "Partager à l'extérieur",
+      "replaces_data": "Remplacer des données",
+      "deploys": "Déploiement et merge"
+    }
+  },
   "brakes": {
     "title": "Travail que personne n'a demandé",
     "subtitle": "Ce qu'il commence seul, à partir d'une routine, d'une alerte ou d'un autre agent. Ce qu'une personne demande n'est jamais retenu.",
@@ -5095,6 +5112,7 @@
       "routine": "routine « {{name}} »",
       "unattended": "personne ne regardait"
     },
+    "serverAsks": "{{server}} a demandé cette approbation lui-même.",
     "said": "<b>{{name}} :</b> « {{text}} »",
     "askPlain": "J'ai besoin de votre accord pour continuer :",
     "askPlainOther": "J'ai besoin d'un accord pour continuer :",
@@ -5769,6 +5787,7 @@
     "review": {
       "list": "Demandes",
       "where": "Où",
+      "askedBy": "Demandé par",
       "effect": "Effet",
       "effects": {
         "external": "Sort de l'entreprise",
@@ -14704,7 +14723,13 @@
     "missing_many": "{{count}} décisions restantes. Si vous continuez, les suggestions s'appliquent.",
     "missing_other": "{{count}} décisions restantes. Si vous continuez, les suggestions s'appliquent.",
     "later": "Vous pourrez tout modifier plus tard.",
-    "sensitive": "Action sensible : elle ne peut que demander une approbation ou être désactivée.",
+    "sensitive": "Action sensible : par défaut, elle demande une approbation.",
+    "freedWarning": "Le service la signale comme risquée. À ce niveau, les agents l'utilisent sans demander à personne.",
+    "trust": {
+      "title": "Le service demande ses propres approbations",
+      "hint": "Pour une passerelle comme Executor, qui demande à une personne avant ses actions risquées, donc elles s'exécutent ici sans demander.",
+      "on": "Ses outils risqués s'exécutent ici sans demander. Mets-en un sur Approbation pour qu'il continue à demander."
+    },
     "reason": {
       "reads_only": "il ne fait que regarder des chiffres, ne change rien",
       "changes_undoable": "il ne supprime rien et ne dépense pas d'argent",
@@ -17202,6 +17227,7 @@
       "via": "Via",
       "approval": "Approbation",
       "unasked": "Pas demandé ({{level}})",
+      "unaskedRisks": "Pas demandé (autorisé : {{risks}})",
       "approvalWaiting": "Personne n'a encore répondu",
       "approvalApproved": "Approuvé par {{name}}",
       "approvalRefused": "Refusé par {{name}}",

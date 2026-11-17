@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { ConnectorDef, CustomServer, CustomTool, ToolAccess } from "@agenteschat/client";
 import { mailActionsChanged, mailActionsFrom, mailReviewTools } from "@agenteschat/client/lib/mail";
-import { type ReviewTool, reviewDecisions, reviewToolsOf } from "@agenteschat/client/lib/tool-review";
+import {
+  flipTrust,
+  type ReviewTool,
+  reviewDecisions,
+  reviewToolsOf,
+  trustChange,
+} from "@agenteschat/client/lib/tool-review";
 import {
   ADDRESS_STEPS,
   acceptAll,
@@ -205,11 +211,18 @@ describe("what the review shows", () => {
 });
 
 describe("deciding", () => {
-  test("the web's choices: four levels, sensitive tools only ask or are off", async () => {
+  test("the web's choices: four levels, sensitive tools change things only when they may be freed", async () => {
     const t = await translator("pt-BR");
     const tools = reviewToolsOf(t, server(TOOLS));
     expect(choicesOf(named(tools, "list_tickets"))).toEqual(["read", "write", "approval", "off"]);
+    // A server that doesn't say a person may free it (an older one, Composio's): only ask or off.
     expect(choicesOf(named(tools, "delete_customer"))).toEqual(["approval", "off"]);
+    // One that does (ADR 0174): it may change things too, never only read.
+    const freeable = reviewToolsOf(
+      t,
+      server(TOOLS.map((x) => (x.name === "delete_customer" ? { ...x, mayFree: true } : x))),
+    );
+    expect(choicesOf(named(freeable, "delete_customer"))).toEqual(["write", "approval", "off"]);
     expect(t("toolReview.short.approval")).toBe("Aprovação");
   });
 
@@ -297,5 +310,27 @@ describe("a mailbox's tools", () => {
     const saved = mailReviewTools(t, chosen);
     expect([named(saved, "delete").level, named(saved, "organize").level]).toEqual(["off", "approval"]);
     expect(mailActionsChanged(chosen, mailActionsFrom(saved, {}))).toBe(false);
+  });
+});
+
+describe("a service that asks for its own approvals (ADR 0175)", () => {
+  test("the switch moves its risky tools to Muda and back, kept through picks, saved only when changed", async () => {
+    const t = await translator("pt-BR");
+    const s = server(
+      TOOLS.map((x) => (x.name === "delete_customer" ? { ...x, mayFree: true } : x)),
+      {
+        mayTrust: true,
+      },
+    );
+    const tools = reviewToolsOf(t, s);
+    const on = flipTrust(emptyReview(), tools, true);
+    expect(chosenLevel(on, named(tools, "delete_customer"))).toBe("write");
+    const picked = choose(on, named(tools, "list_tickets"), "off");
+    expect(picked.trusted).toBe(true);
+    expect(trustChange(s, picked)).toEqual({ trusted: true });
+    const off = flipTrust(picked, tools, false);
+    expect(chosenLevel(off, named(tools, "delete_customer"))).toBe("approval");
+    expect(trustChange(s, off)).toEqual({});
+    expect(t("toolReview.trust.title")).toBe("O serviço pede as próprias aprovações");
   });
 });

@@ -3662,6 +3662,23 @@
     "ownAgents_one": "{{count}} agent heeft een eigen keuze en verandert niet.",
     "ownAgents_other": "{{count}} agents hebben een eigen keuze en veranderen niet."
   },
+  "riskTolerance": {
+    "title": "Vragen vóór",
+    "help": "Zet er een uit en agents die alleen bij risico vragen doen het zonder te vragen, elke aanroep in het auditlog.",
+    "lead": "Een persoon keurt dit goed voordat een agent het doet.",
+    "all": "Alles wat riskant is",
+    "none": "Niets",
+    "some": "{{asks}} van {{total}}",
+    "follow": "Zoals de workspace",
+    "classes": {
+      "deletes": "Verwijderen",
+      "spends_money": "Geld uitgeven",
+      "reaches_people": "Mensen bereiken",
+      "shares_outside": "Extern delen",
+      "replaces_data": "Gegevens vervangen",
+      "deploys": "Deploy en merge"
+    }
+  },
   "brakes": {
     "title": "Werk waar niemand om vroeg",
     "subtitle": "Wat hij zelf begint, na een routine, een melding of een andere agent. Waar een persoon om vraagt, wordt nooit tegengehouden.",
@@ -4939,6 +4956,7 @@
       "routine": "routine «{{name}}»",
       "unattended": "niemand keek mee"
     },
+    "serverAsks": "{{server}} vroeg zelf om deze goedkeuring.",
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Ik heb je akkoord nodig om door te gaan:",
     "askPlainOther": "Ik heb een akkoord nodig om door te gaan:",
@@ -5581,6 +5599,7 @@
     "review": {
       "list": "Verzoeken",
       "where": "Waar",
+      "askedBy": "Gevraagd door",
       "effect": "Effect",
       "effects": {
         "external": "Gaat buiten het bedrijf",
@@ -14263,7 +14282,13 @@
     "missing_one": "Nog {{count}} beslissing. Als je doorgaat, geldt de suggestie.",
     "missing_other": "Nog {{count}} beslissingen. Als je doorgaat, gelden de suggesties.",
     "later": "Je kunt dit allemaal later wijzigen.",
-    "sensitive": "Gevoelige actie: kan alleen om goedkeuring vragen of uit staan.",
+    "sensitive": "Gevoelige actie: vraagt standaard om goedkeuring.",
+    "freedWarning": "De dienst markeert dit als riskant. Op dit niveau gebruiken agents het zonder iemand te vragen.",
+    "trust": {
+      "title": "De dienst vraagt zelf om goedkeuring",
+      "hint": "Voor een gateway zoals Executor die zelf een persoon vraagt vóór riskante acties, zodat ze hier zonder vragen draaien.",
+      "on": "Zijn riskante tools draaien hier zonder te vragen. Zet er een op Goedkeuring om het te laten vragen."
+    },
     "reason": {
       "reads_only": "hij kijkt alleen naar cijfers en wijzigt niets",
       "changes_undoable": "hij verwijdert niets en geeft geen geld uit",
@@ -16724,6 +16749,7 @@
       "via": "Via",
       "approval": "Goedkeuring",
       "unasked": "Niet gevraagd ({{level}})",
+      "unaskedRisks": "Niet gevraagd (toegestaan: {{risks}})",
       "approvalWaiting": "Nog niemand heeft geantwoord",
       "approvalApproved": "Goedgekeurd door {{name}}",
       "approvalRefused": "Geweigerd door {{name}}",

@@ -3509,6 +3509,23 @@
     "workspaceHelp": "누군가 에이전트 페이지에서 따로 바꾸기 전까지 각 에이전트는 이 선택을 따릅니다.",
     "ownAgents_other": "에이전트 {{count}}개는 자체 선택이 있어 바뀌지 않습니다."
   },
+  "riskTolerance": {
+    "title": "승인이 필요한 작업",
+    "help": "하나를 끄면 위험한 일만 묻는 에이전트가 묻지 않고 실행하며, 모든 호출은 감사 로그에 남습니다.",
+    "lead": "에이전트가 실행하기 전에 사람이 승인합니다.",
+    "all": "위험한 모든 작업",
+    "none": "없음",
+    "some": "{{total}}개 중 {{asks}}개",
+    "follow": "워크스페이스와 동일",
+    "classes": {
+      "deletes": "삭제",
+      "spends_money": "비용 지출",
+      "reaches_people": "사람에게 연락",
+      "shares_outside": "외부 공유",
+      "replaces_data": "데이터 교체",
+      "deploys": "배포와 병합"
+    }
+  },
   "brakes": {
     "title": "아무도 요청하지 않은 작업",
     "subtitle": "루틴, 알림, 다른 에이전트에서 시작해 스스로 하는 작업입니다. 사람이 요청한 일은 절대 멈추지 않습니다.",
@@ -4755,6 +4772,7 @@
       "routine": "루틴 «{{name}}»",
       "unattended": "보는 사람 없음"
     },
+    "serverAsks": "{{server}}에서 직접 이 승인을 요청했어요.",
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "계속하려면 확인이 필요해요:",
     "askPlainOther": "계속하려면 확인이 필요해요:",
@@ -5354,6 +5372,7 @@
     "review": {
       "list": "요청",
       "where": "위치",
+      "askedBy": "요청한 곳",
       "effect": "영향",
       "effects": {
         "external": "회사 밖으로 나갑니다",
@@ -13653,7 +13672,13 @@
     "review_other": "제안 {{count}}개 검토",
     "missing_other": "결정할 항목이 {{count}}개 남았어요. 계속하면 제안이 적용돼요.",
     "later": "이 모든 설정은 나중에 바꿀 수 있어요.",
-    "sensitive": "민감한 작업: 승인을 요청하거나 끄는 것만 가능해요.",
+    "sensitive": "민감한 작업: 기본적으로 승인을 요청해요.",
+    "freedWarning": "서비스가 이 작업을 위험하다고 표시했어요. 이 수준에서는 에이전트가 아무에게도 묻지 않고 실행해요.",
+    "trust": {
+      "title": "이 서비스는 자체 승인을 받아요",
+      "hint": "Executor처럼 위험한 작업 전에 직접 사람에게 묻는 게이트웨이용이라, 여기서는 묻지 않고 실행돼요.",
+      "on": "위험한 도구가 여기서 묻지 않고 실행돼요. 계속 묻게 하려면 도구를 승인으로 설정하세요."
+    },
     "reason": {
       "reads_only": "숫자를 보기만 하고 아무것도 바꾸지 않아요",
       "changes_undoable": "아무것도 삭제하지 않고 돈을 쓰지 않아요",
@@ -16073,6 +16098,7 @@
       "via": "경유",
       "approval": "승인",
       "unasked": "묻지 않음 ({{level}})",
+      "unaskedRisks": "묻지 않음 (허용: {{risks}})",
       "approvalWaiting": "아직 아무도 응답하지 않았어요",
       "approvalApproved": "{{name}}님이 승인함",
       "approvalRefused": "{{name}}님이 거절함",

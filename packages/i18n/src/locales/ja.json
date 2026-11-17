@@ -3511,6 +3511,23 @@
     "workspaceHelp": "各エージェントは、誰かがエージェントのページで個別に変更するまでこの設定に従います。",
     "ownAgents_other": "{{count}} 件のエージェントは個別の設定があり、変わりません。"
   },
+  "riskTolerance": {
+    "title": "承認が必要な操作",
+    "help": "オフにすると、リスクのあることだけ確認するエージェントは確認せずに実行し、各呼び出しは監査ログに残ります。",
+    "lead": "エージェントが実行する前に、人がこれらを承認します。",
+    "all": "リスクのあるすべて",
+    "none": "なし",
+    "some": "{{total}} 件中 {{asks}} 件",
+    "follow": "ワークスペースと同じ",
+    "classes": {
+      "deletes": "削除",
+      "spends_money": "支払い",
+      "reaches_people": "人への連絡",
+      "shares_outside": "外部への共有",
+      "replaces_data": "データの置き換え",
+      "deploys": "デプロイとマージ"
+    }
+  },
   "brakes": {
     "title": "誰も頼んでいない作業",
     "subtitle": "ルーティン、アラート、ほかのエージェントをきっかけに自分で始める作業。人が頼んだことは止められません。",
@@ -4757,6 +4774,7 @@
       "routine": "ルーティン「{{name}}」",
       "unattended": "誰も見ていない間"
     },
+    "serverAsks": "{{server}} 自身がこの承認を求めました。",
     "said": "<b>{{name}}:</b>「{{text}}」",
     "askPlain": "続けるにはあなたの承認が必要です:",
     "askPlainOther": "続けるには承認が必要です:",
@@ -5356,6 +5374,7 @@
     "review": {
       "list": "リクエスト",
       "where": "場所",
+      "askedBy": "依頼元",
       "effect": "影響",
       "effects": {
         "external": "社外に出ます",
@@ -13659,7 +13678,13 @@
     "review_other": "{{count}}件の提案を確認",
     "missing_other": "残りの判断は{{count}}件です。続けると提案が適用されます。",
     "later": "これらはすべてあとから変更できます。",
-    "sensitive": "重要な操作: 承認を求めるか、オフにするかのどちらかです。",
+    "sensitive": "重要な操作：既定では承認を求めます。",
+    "freedWarning": "サービスはこれを危険な操作としています。このレベルでは、エージェントは誰にも確認せずに実行します。",
+    "trust": {
+      "title": "このサービスは独自に承認を求めます",
+      "hint": "Executor のように危険な操作の前に自ら人に確認するゲートウェイ向けで、ここでは確認なしで実行されます。",
+      "on": "危険なツールはここでは確認なしで実行されます。確認を続けるツールは「承認」にしてください。"
+    },
     "reason": {
       "reads_only": "数値を見るだけで、何も変更しないため",
       "changes_undoable": "何も削除せず、お金も使わないため",
@@ -16081,6 +16106,7 @@
       "via": "経由",
       "approval": "承認",
       "unasked": "確認なし（{{level}}）",
+      "unaskedRisks": "確認なし（許可: {{risks}}）",
       "approvalWaiting": "まだ誰も応答していません",
       "approvalApproved": "{{name}}が承認",
       "approvalRefused": "{{name}}が却下",

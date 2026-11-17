@@ -3648,6 +3648,23 @@
     "ownAgents_one": "{{count}} ajanın kendi seçimi var ve değişmez.",
     "ownAgents_other": "{{count}} ajanın kendi seçimi var ve değişmez."
   },
+  "riskTolerance": {
+    "title": "Şunlardan önce sor",
+    "help": "Birini kapatırsan yalnızca riskli olanı soran ajanlar bunu sormadan yapar, her çağrı denetim kaydında olur.",
+    "lead": "Bir ajan bunları yapmadan önce bir kişi onaylar.",
+    "all": "Riskli olan her şey",
+    "none": "Hiçbiri",
+    "some": "{{total}} içinden {{asks}}",
+    "follow": "Çalışma alanıyla aynı",
+    "classes": {
+      "deletes": "Silme",
+      "spends_money": "Para harcama",
+      "reaches_people": "İnsanlara ulaşma",
+      "shares_outside": "Dışarıyla paylaşma",
+      "replaces_data": "Verileri değiştirme",
+      "deploys": "Deploy ve merge"
+    }
+  },
   "brakes": {
     "title": "Kimsenin istemediği iş",
     "subtitle": "Bir rutin, bir uyarı veya başka bir ajan üzerine kendi başına başlattığı şeyler. Bir kişinin istediği hiçbir zaman bekletilmez.",
@@ -4924,6 +4941,7 @@
       "routine": "«{{name}}» rutini",
       "unattended": "kimse izlemiyordu"
     },
+    "serverAsks": "Bu onayı {{server}} kendisi istedi.",
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Devam etmek için onayınız gerekiyor:",
     "askPlainOther": "Devam etmek için bir onay gerekiyor:",
@@ -5557,6 +5575,7 @@
     "review": {
       "list": "İstekler",
       "where": "Nerede",
+      "askedBy": "İsteyen",
       "effect": "Etkisi",
       "effects": {
         "external": "Şirket dışına çıkar",
@@ -14136,7 +14155,13 @@
     "missing_one": "{{count}} karar kaldı. Devam ederseniz öneri uygulanır.",
     "missing_other": "{{count}} karar kaldı. Devam ederseniz öneriler uygulanır.",
     "later": "Bunların hepsini daha sonra değiştirebilirsiniz.",
-    "sensitive": "Hassas eylem: yalnızca onay isteyebilir ya da kapalı olabilir.",
+    "sensitive": "Hassas eylem: varsayılan olarak onay ister.",
+    "freedWarning": "Hizmet bunu riskli olarak işaretliyor. Bu seviyede ajanlar bunu kimseye sormadan kullanır.",
+    "trust": {
+      "title": "Hizmet kendi onaylarını alır",
+      "hint": "Riskli işlemlerinden önce bir kişiye kendisi soran Executor gibi bir ağ geçidi için, bu yüzden burada sormadan çalışırlar.",
+      "on": "Riskli araçları burada sormadan çalışır. Sormaya devam etmesi için birini Onay olarak ayarla."
+    },
     "reason": {
       "reads_only": "yalnızca sayılara bakar, hiçbir şeyi değiştirmez",
       "changes_undoable": "hiçbir şey silmez ve para harcamaz",
@@ -16597,6 +16622,7 @@
       "via": "Üzerinden",
       "approval": "Onay",
       "unasked": "Sorulmadı ({{level}})",
+      "unaskedRisks": "Sorulmadı (izin verilen: {{risks}})",
       "approvalWaiting": "Henüz kimse yanıt vermedi",
       "approvalApproved": "{{name}} onayladı",
       "approvalRefused": "{{name}} reddetti",

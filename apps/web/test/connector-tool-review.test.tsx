@@ -13,12 +13,13 @@ import {
   reviewToolsOf,
   subjectLabel,
   toolName,
+  trustChange,
 } from "@agenteschat/client/lib/tool-review";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ToolReview, type ToolReviewState } from "@/components/ToolReview";
+import { ToolReview, type ToolReviewState, TrustRow } from "@/components/ToolReview";
 import { createI18n } from "@/i18n";
 import { AgentAsksLine, agentConnectorTools } from "@/pages/agent/AgentTools";
 import { createFakeApi, seedState } from "./fake-api";
@@ -83,28 +84,34 @@ const SERVER: CustomServer = {
   ],
 };
 
-function Harness({ onState, moved }: { onState: (s: ToolReviewState) => void; moved: string[] }) {
+function Harness({
+  onState,
+  moved,
+  server = SERVER,
+}: {
+  onState: (s: ToolReviewState) => void;
+  moved: string[];
+  server?: CustomServer;
+}) {
   const { t } = useTranslation();
-  const tools = reviewToolsOf(t, SERVER);
+  const tools = reviewToolsOf(t, server);
   const [state, setState] = useState<ToolReviewState>({ levels: {}, decided: new Set() });
+  const change = (s: ToolReviewState) => {
+    setState(s);
+    onState(s);
+  };
   return (
-    <ToolReview
-      name="Ads"
-      tools={tools}
-      state={state}
-      onChange={(s) => {
-        setState(s);
-        onState(s);
-      }}
-      onMoved={(m) => moved.push(m)}
-    />
+    <>
+      <TrustRow server={server} tools={tools} state={state} onChange={change} />
+      <ToolReview name="Ads" tools={tools} state={state} onChange={change} onMoved={(m) => moved.push(m)} />
+    </>
   );
 }
 
-async function mount() {
+async function mount(server = SERVER) {
   const ref: { state: ToolReviewState } = { state: { levels: {}, decided: new Set() } };
   const moved: string[] = [];
-  await renderPage(<Harness onState={(s) => (ref.state = s)} moved={moved} />, {
+  await renderPage(<Harness onState={(s) => (ref.state = s)} moved={moved} server={server} />, {
     api: createFakeApi(seedState()),
   });
   return { ref, moved };
@@ -158,6 +165,40 @@ describe("readable names, subjects and search", () => {
 });
 
 describe("the tools step", () => {
+  test("a sensitive tool the server lets a person free: Muda too, never Consulta, and a warning while it runs alone", async () => {
+    const freeable: CustomServer = {
+      ...SERVER,
+      tools: SERVER.tools.map((x) => (x.name === "campaign_delete" ? { ...x, mayFree: true } : x)),
+    };
+    const { ref } = await mount(freeable);
+    await click(screen().getByRole("button", { name: /^Campanhas/ }));
+    const subject = screen().getByRole("region", { name: "Campanhas" });
+    const levels = within(subject).getByRole("radiogroup", { name: "Nível de Apagar campanha" });
+    expect(
+      within(levels)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["Muda", "Aprovação", "Desligada"]);
+    expect(row("campaign_delete")?.querySelector(".tr-row__why--warn")).toBeNull();
+    await click(within(levels).getByRole("radio", { name: "Muda" }));
+    expect(ref.state.levels.campaign_delete).toBe("write");
+    expect(row("campaign_delete")?.querySelector(".tr-row__why--warn")?.textContent).toBe(
+      "O serviço marca esta ação como arriscada. Neste nível os agentes a usam sem perguntar a ninguém.",
+    );
+    // Composio's, or a server that doesn't say: only ask or off.
+    cleanup();
+    await mount();
+    await click(screen().getByRole("button", { name: /^Campanhas/ }));
+    const locked = within(screen().getByRole("region", { name: "Campanhas" })).getByRole("radiogroup", {
+      name: "Nível de Apagar campanha",
+    });
+    expect(
+      within(locked)
+        .getAllByRole("radio")
+        .map((r) => r.textContent),
+    ).toEqual(["Aprovação", "Desligada"]);
+  });
+
   test("the pending group comes first: illustration, suggestion preselected, reason and OK", async () => {
     await mount();
     const g = group() as HTMLElement;
@@ -328,5 +369,40 @@ describe("the agent page: one line, never a paragraph of tool names", () => {
     expect(del.getAttribute("title")).toContain("campaign_delete");
     await click(within(dialog).getByRole("button", { name: "Mudar acessos" }));
     expect(changed).toBe(1);
+  });
+
+  test("a service that asks for its own approvals (ADR 0175): one switch moves its risky tools to Muda and back", async () => {
+    const freeable: CustomServer = {
+      ...SERVER,
+      mayTrust: true,
+      tools: SERVER.tools.map((x) => (x.name === "campaign_delete" ? { ...x, mayFree: true } : x)),
+    };
+    const { ref } = await mount(freeable);
+    const trust = screen().getByRole("switch", { name: "O serviço pede as próprias aprovações" });
+    expect(trust.getAttribute("aria-checked")).toBe("false");
+    await click(trust);
+    expect(ref.state).toMatchObject({ trusted: true, levels: { campaign_delete: "write" } });
+    expect(trustChange(freeable, ref.state)).toEqual({ trusted: true });
+    expect(
+      screen().getByText(
+        "As ferramentas arriscadas dele rodam aqui sem pedir. Coloque uma em Aprovação para ela continuar pedindo.",
+      ),
+    ).toBeTruthy();
+    await click(screen().getByRole("button", { name: /^Campanhas/ }));
+    expect(row("campaign_delete")?.querySelector(".tr-row__why--warn")).not.toBeNull();
+    // Deciding what waits keeps the switch.
+    await click(screen().getByRole("button", { name: /Aceitar as sugestões/ }));
+    expect(ref.state.trusted).toBe(true);
+    await click(trust);
+    expect(ref.state).toMatchObject({ trusted: false, levels: { campaign_delete: "approval" } });
+    expect(trustChange(freeable, ref.state)).toEqual({});
+
+    // Not offered through Composio, nor with no risky tool a person may free.
+    cleanup();
+    await mount({ ...freeable, mayTrust: false });
+    expect(screen().queryByRole("switch")).toBeNull();
+    cleanup();
+    await mount({ ...SERVER, mayTrust: true });
+    expect(screen().queryByRole("switch")).toBeNull();
   });
 });

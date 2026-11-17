@@ -140,6 +140,11 @@ export interface ApprovalView {
    * so: `decideApprovals` with `only: "routine"` decides nothing else.
    */
   routine: boolean;
+  /**
+   * Asked by the connected server itself (ADR 0180): its name, the action it wants to run and what it asks, in its own
+   * words. Approving answers that server; null for every other approval.
+   */
+  serverRequest: Pick<schema.ServerRequest, "server" | "action" | "message"> | null;
 }
 
 /** What the approval row alone doesn't say: the connector, the issue (and, for one, the trail). */
@@ -506,6 +511,9 @@ export const approvalView = (a: Approval, canDecide = false, routine = false): A
       }
     : null,
   routine,
+  serverRequest: a.serverRequest
+    ? { server: a.serverRequest.server, action: a.serverRequest.action, message: a.serverRequest.message }
+    : null,
 });
 
 /** What "Aprovar sempre" would keep for an approval: the kind the gateway offered on it (`rememberKinds`). */

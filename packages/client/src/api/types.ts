@@ -849,6 +849,8 @@ export interface Agent {
   approvalsLevel?: ApprovalsLevel;
   /** Whether that level is its own choice; false: it follows the workspace's. Absent from an older server. */
   approvalsLevelOwn?: boolean;
+  /** At `risky`, the risk classes it runs without asking (ADR 0181); null or absent follows the workspace's. */
+  unaskedRisks?: RiskClass[] | null;
   /**
    * Its setup checklist at the top of its chat (ADR 0155 §2): the ready-made role it started from and the steps a
    * person confirmed. Null or absent: an agent made before it (none shows).
@@ -886,6 +888,8 @@ export type CostKind = "pr" | "install" | "long";
  * sensitive, the default) or `never` (only merge, deploy, rollback and the like).
  */
 export type ApprovalsLevel = "always" | "risky" | "never";
+/** A kind of risk a call carries (ADR 0181). */
+export type RiskClass = "deletes" | "spends_money" | "reaches_people" | "shares_outside" | "replaces_data" | "deploys";
 
 /** What an agent may start that nobody asked for directly, and which agents it may call (ADR 0131). */
 export interface AgentBrakes {
@@ -1044,6 +1048,8 @@ export interface AgentInput {
   brakes?: Partial<AgentBrakes>;
   /** How much it asks before acting (ADR 0173), as its own choice; null follows the workspace's again. */
   approvalsLevel?: ApprovalsLevel | null;
+  /** At `risky`, the risk classes it runs without asking (ADR 0181); null follows the workspace's. */
+  unaskedRisks?: RiskClass[] | null;
   /**
    * Creating only: the ready-made role it starts from, for its setup checklist (ADR 0155 §2), and what its card said
    * (ADR 0164): how it introduced itself, the personal starter it began as, the apps it will use at their levels.
@@ -2138,6 +2144,11 @@ export interface Approval {
    * decides it only as an approver by role (`requesterDecides`). Null or absent: any other approval.
    */
   approvers?: { label: string; requestedByUserId: string | null; requesterDecides: boolean } | null;
+  /**
+   * Asked by the connected server itself (ADR 0180): the server's name, the action it wants to run and what it asks,
+   * in its own words. Approving answers that server. Null or absent: any other approval.
+   */
+  serverRequest?: { server: string; action: string | null; message: string } | null;
 }
 
 /** A kind of call the agent runs without asking, approved for good by someone who decides its approvals. */
@@ -2490,6 +2501,11 @@ export interface OrgSettings {
   defaultAgentBudgetUsd?: number;
   /** Agents check what the team already did before acting outside (ADR 0064). On by default. */
   actionCheck: boolean;
+  /**
+   * The risk classes an agent at `risky` runs without asking, unless it has its own (ADR 0181). Absent from an older
+   * server: every class asks.
+   */
+  unaskedRisks?: RiskClass[];
   /** Per provider, the models Automático picks per tier where the workspace chose its own (ADR 0087). */
   autoModels: Partial<Record<string, Partial<Record<ModelTier, string>>>>;
   /** People can send GIFs in chat (ADR 0091); only with `gifsAvailable` too. On by default. */
@@ -2935,8 +2951,14 @@ export interface CustomTool {
   suggestionSource?: "annotation" | "verb" | "preset" | "judge" | "judge_failed" | null;
   /** Why we suggest it, as a code (`spends_money`, `unknown`…): `toolReview.reason.*`. */
   suggestionReason?: string | null;
-  /** Deletes, sends, pays…: only "Pede aprovação" or "Desligada". */
+  /** Deletes, sends, pays…: asks for approval unless a person freed it (`freed`). */
   sensitive?: boolean;
+  /** A person set this sensitive tool to write anyway (ADR 0174), or its server is trusted (ADR 0175): it runs unasked. */
+  freed?: boolean;
+  /** Freed only because its server is trusted: distrusting it makes the tool ask again (ADR 0175). */
+  freedByTrust?: boolean;
+  /** Whether a sensitive tool may be set to read or write (`false` through Composio). */
+  mayFree?: boolean;
   /** The name couldn't decide it and no one confirmed the suggestion yet ("Precisam da sua decisão"). */
   pending?: boolean;
   off?: boolean;
@@ -2975,6 +2997,10 @@ export interface CustomServer {
   events?: RoutineConnectorTrigger["event"][];
   /** Last time an admin saved the classification; null = never (nothing exposed). */
   reviewedAt: string | null;
+  /** A person said this server enforces its own approvals (ADR 0175): its sensitive tools at write run unasked. */
+  trusted?: boolean;
+  /** Whether it may be trusted (`false` through Composio, or from an older server). */
+  mayTrust?: boolean;
   createdAt: string;
 }
 

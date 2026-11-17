@@ -3514,6 +3514,23 @@
     "workspaceHelp": "每个智能体都跟随此选择，直到有人在智能体页面上更改它自己的设置。",
     "ownAgents_other": "{{count}} 个智能体有自己的选择，不会改变。"
   },
+  "riskTolerance": {
+    "title": "需要审批的操作",
+    "help": "关闭其中一项，只询问有风险操作的智能体就会直接执行，每次调用都记录在审计日志中。",
+    "lead": "在智能体执行之前，由一个人审批这些操作。",
+    "all": "所有有风险的操作",
+    "none": "无",
+    "some": "{{total}} 项中的 {{asks}} 项",
+    "follow": "与工作区相同",
+    "classes": {
+      "deletes": "删除",
+      "spends_money": "花钱",
+      "reaches_people": "联系他人",
+      "shares_outside": "对外共享",
+      "replaces_data": "替换数据",
+      "deploys": "部署和合并"
+    }
+  },
   "brakes": {
     "title": "没人要求的工作",
     "subtitle": "它因为例程、警报或其他智能体而自己开始的工作。人要求的事从不会被拦下。",
@@ -4757,6 +4774,7 @@
       "routine": "例行工作“{{name}}”",
       "unattended": "无人值守"
     },
+    "serverAsks": "{{server}} 自己请求了此审批。",
     "said": "<b>{{name}}：</b>“{{text}}”",
     "askPlain": "需要你同意才能继续：",
     "askPlainOther": "需要有人同意才能继续：",
@@ -5363,6 +5381,7 @@
     "review": {
       "list": "请求",
       "where": "位置",
+      "askedBy": "请求方",
       "effect": "影响",
       "effects": {
         "external": "会发到公司外部",
@@ -13723,7 +13742,13 @@
     "review_other": "检查这 {{count}} 条建议",
     "missing_other": "还有 {{count}} 项待决定。如果继续，将采用建议。",
     "later": "这些之后都可以修改。",
-    "sensitive": "敏感操作：只能设为需要审批或关闭。",
+    "sensitive": "敏感操作：默认需要审批。",
+    "freedWarning": "服务将此标记为有风险。在此级别，智能体会直接执行，不询问任何人。",
+    "trust": {
+      "title": "此服务自行请求批准",
+      "hint": "适用于 Executor 这类在风险操作前会自行询问他人的网关，因此这些操作在这里无需询问即可运行。",
+      "on": "它的风险工具在这里无需询问即可运行。将某个工具设为「批准」可让它继续询问。"
+    },
     "reason": {
       "reads_only": "它只查看数字，不做任何修改",
       "changes_undoable": "它不删除任何内容，也不花钱",
@@ -16145,6 +16170,7 @@
       "via": "途径",
       "approval": "审批",
       "unasked": "未询问（{{level}}）",
+      "unaskedRisks": "未询问（已允许：{{risks}}）",
       "approvalWaiting": "还没有人回应",
       "approvalApproved": "由 {{name}} 批准",
       "approvalRefused": "由 {{name}} 拒绝",

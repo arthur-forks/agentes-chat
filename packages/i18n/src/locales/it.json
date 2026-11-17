@@ -3803,6 +3803,23 @@
     "ownAgents_many": "{{count}} agenti hanno una scelta propria e non cambiano.",
     "ownAgents_other": "{{count}} agenti hanno una scelta propria e non cambiano."
   },
+  "riskTolerance": {
+    "title": "Chiedi prima di",
+    "help": "Disattivane una e gli agenti che chiedono solo per ciò che è rischioso la fanno senza chiedere, ogni chiamata nel registro di controllo.",
+    "lead": "Una persona approva queste azioni prima che un agente le faccia.",
+    "all": "Tutto ciò che è rischioso",
+    "none": "Niente",
+    "some": "{{asks}} di {{total}}",
+    "follow": "Come il workspace",
+    "classes": {
+      "deletes": "Eliminare",
+      "spends_money": "Spendere denaro",
+      "reaches_people": "Raggiungere persone",
+      "shares_outside": "Condividere all'esterno",
+      "replaces_data": "Sostituire dati",
+      "deploys": "Deploy e merge"
+    }
+  },
   "brakes": {
     "title": "Lavoro che nessuno ha chiesto",
     "subtitle": "Ciò che inizia da solo, da una routine, un avviso o un altro agente. Ciò che chiede una persona non viene mai fermato.",
@@ -5095,6 +5112,7 @@
       "routine": "routine «{{name}}»",
       "unattended": "nessuno guardava"
     },
+    "serverAsks": "{{server}} ha chiesto questa approvazione.",
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Mi serve il tuo OK per andare avanti:",
     "askPlainOther": "Mi serve un OK per andare avanti:",
@@ -5771,6 +5789,7 @@
     "review": {
       "list": "Richieste",
       "where": "Dove",
+      "askedBy": "Chiesto da",
       "effect": "Effetto",
       "effects": {
         "external": "Esce dall'azienda",
@@ -14716,7 +14735,13 @@
     "missing_many": "Mancano {{count}} decisioni. Se continui, si applicano i suggerimenti.",
     "missing_other": "Mancano {{count}} decisioni. Se continui, si applicano i suggerimenti.",
     "later": "Puoi cambiare tutto questo in seguito.",
-    "sensitive": "Azione sensibile: può solo chiedere l'approvazione o essere disattivata.",
+    "sensitive": "Azione sensibile: per impostazione predefinita chiede l'approvazione.",
+    "freedWarning": "Il servizio la segnala come rischiosa. A questo livello gli agenti la usano senza chiedere a nessuno.",
+    "trust": {
+      "title": "Il servizio chiede le proprie approvazioni",
+      "hint": "Per un gateway come Executor, che chiede a una persona prima delle azioni rischiose, così qui girano senza chiedere.",
+      "on": "I suoi strumenti rischiosi qui girano senza chiedere. Imposta uno su Approvazione perché continui a chiedere."
+    },
     "reason": {
       "reads_only": "guarda solo i numeri, non cambia nulla",
       "changes_undoable": "non elimina nulla e non spende denaro",
@@ -17214,6 +17239,7 @@
       "via": "Tramite",
       "approval": "Approvazione",
       "unasked": "Non chiesto ({{level}})",
+      "unaskedRisks": "Non chiesto (consentito: {{risks}})",
       "approvalWaiting": "Nessuno ha ancora risposto",
       "approvalApproved": "Approvata da {{name}}",
       "approvalRefused": "Rifiutata da {{name}}",

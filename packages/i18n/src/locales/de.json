@@ -3659,6 +3659,23 @@
     "ownAgents_one": "{{count}} Agent hat eine eigene Wahl und ändert sich nicht.",
     "ownAgents_other": "{{count}} Agenten haben eine eigene Wahl und ändern sich nicht."
   },
+  "riskTolerance": {
+    "title": "Fragen vor",
+    "help": "Schalte eine aus, und Agenten, die nur bei Riskantem fragen, tun es ohne zu fragen, jeder Aufruf im Prüfprotokoll.",
+    "lead": "Eine Person gibt diese frei, bevor ein Agent sie ausführt.",
+    "all": "Alles Riskante",
+    "none": "Nichts",
+    "some": "{{asks}} von {{total}}",
+    "follow": "Wie im Workspace",
+    "classes": {
+      "deletes": "Löschen",
+      "spends_money": "Geld ausgeben",
+      "reaches_people": "Menschen erreichen",
+      "shares_outside": "Nach außen teilen",
+      "replaces_data": "Daten ersetzen",
+      "deploys": "Deploy und Merge"
+    }
+  },
   "brakes": {
     "title": "Arbeit, um die niemand gebeten hat",
     "subtitle": "Was der Agent selbst beginnt, nach einer Routine, einem Alarm oder einem anderen Agenten. Was eine Person verlangt, wird nie aufgehalten.",
@@ -4939,6 +4956,7 @@
       "routine": "Routine „{{name}}“",
       "unattended": "niemand sah zu"
     },
+    "serverAsks": "{{server}} hat diese Freigabe selbst angefragt.",
     "said": "<b>{{name}}:</b> „{{text}}“",
     "askPlain": "Ich brauche dein OK, um weiterzumachen:",
     "askPlainOther": "Ich brauche ein OK, um weiterzumachen:",
@@ -5574,6 +5592,7 @@
     "review": {
       "list": "Anfragen",
       "where": "Wo",
+      "askedBy": "Angefragt von",
       "effect": "Wirkung",
       "effects": {
         "external": "Verlässt das Unternehmen",
@@ -14199,7 +14218,13 @@
     "missing_one": "{{count}} Entscheidung offen. Wenn du weitermachst, gilt der Vorschlag.",
     "missing_other": "{{count}} Entscheidungen offen. Wenn du weitermachst, gelten die Vorschläge.",
     "later": "Du kannst das alles später ändern.",
-    "sensitive": "Sensible Aktion: Sie kann nur nach Freigabe fragen oder aus sein.",
+    "sensitive": "Sensible Aktion: Sie fragt standardmäßig nach Freigabe.",
+    "freedWarning": "Der Dienst stuft dies als riskant ein. Auf dieser Stufe nutzen Agenten es, ohne jemanden zu fragen.",
+    "trust": {
+      "title": "Der Dienst holt seine eigenen Freigaben ein",
+      "hint": "Für ein Gateway wie Executor, das vor riskanten Aktionen selbst eine Person fragt, damit sie hier ohne Nachfrage laufen.",
+      "on": "Seine riskanten Werkzeuge laufen hier ohne Nachfrage. Stell eines auf Freigabe, damit es weiter fragt."
+    },
     "reason": {
       "reads_only": "es schaut nur auf Zahlen, ändert nichts",
       "changes_undoable": "es löscht nichts und gibt kein Geld aus",
@@ -16660,6 +16685,7 @@
       "via": "Über",
       "approval": "Freigabe",
       "unasked": "Nicht gefragt ({{level}})",
+      "unaskedRisks": "Nicht gefragt (erlaubt: {{risks}})",
       "approvalWaiting": "Noch hat niemand geantwortet",
       "approvalApproved": "Freigegeben von {{name}}",
       "approvalRefused": "Abgelehnt von {{name}}",

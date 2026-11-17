@@ -3521,6 +3521,23 @@
     "workspaceHelp": "Setiap agen mengikuti pilihan ini sampai seseorang mengubah pilihannya di halaman agen.",
     "ownAgents_other": "{{count}} agen punya pilihan sendiri dan tidak berubah."
   },
+  "riskTolerance": {
+    "title": "Minta persetujuan untuk",
+    "help": "Matikan salah satu dan agen yang hanya bertanya untuk hal berisiko melakukannya tanpa bertanya, setiap panggilan tercatat di log audit.",
+    "lead": "Seseorang menyetujui ini sebelum agen melakukannya.",
+    "all": "Semua yang berisiko",
+    "none": "Tidak ada",
+    "some": "{{asks}} dari {{total}}",
+    "follow": "Sama seperti workspace",
+    "classes": {
+      "deletes": "Menghapus",
+      "spends_money": "Mengeluarkan uang",
+      "reaches_people": "Menghubungi orang",
+      "shares_outside": "Berbagi ke luar",
+      "replaces_data": "Mengganti data",
+      "deploys": "Deploy dan merge"
+    }
+  },
   "brakes": {
     "title": "Pekerjaan yang tidak diminta siapa pun",
     "subtitle": "Apa yang dimulainya sendiri, dari rutinitas, peringatan, atau agen lain. Yang diminta seseorang tidak pernah ditahan.",
@@ -4768,6 +4785,7 @@
       "routine": "rutinitas «{{name}}»",
       "unattended": "tidak ada yang memantau"
     },
+    "serverAsks": "{{server}} sendiri yang meminta persetujuan ini.",
     "said": "<b>{{name}}:</b> “{{text}}”",
     "askPlain": "Aku perlu persetujuanmu untuk lanjut:",
     "askPlainOther": "Aku perlu persetujuan untuk lanjut:",
@@ -5371,6 +5389,7 @@
     "review": {
       "list": "Permintaan",
       "where": "Di mana",
+      "askedBy": "Diminta oleh",
       "effect": "Efek",
       "effects": {
         "external": "Keluar dari perusahaan",
@@ -13713,7 +13732,13 @@
     "review_other": "Tinjau {{count}} saran",
     "missing_other": "{{count}} keputusan tersisa. Kalau kamu lanjut, sarannya yang berlaku.",
     "later": "Kamu bisa mengubah semua ini nanti.",
-    "sensitive": "Tindakan sensitif: hanya bisa minta persetujuan atau dimatikan.",
+    "sensitive": "Tindakan sensitif: secara bawaan minta persetujuan.",
+    "freedWarning": "Layanan menandai ini berisiko. Di tingkat ini agen menjalankannya tanpa bertanya kepada siapa pun.",
+    "trust": {
+      "title": "Layanan meminta persetujuannya sendiri",
+      "hint": "Untuk gateway seperti Executor yang bertanya kepada seseorang sebelum tindakan berisikonya, sehingga di sini tindakan itu berjalan tanpa bertanya.",
+      "on": "Alat berisikonya berjalan di sini tanpa bertanya. Atur salah satunya ke Persetujuan agar tetap bertanya."
+    },
     "reason": {
       "reads_only": "hanya melihat angka, tidak mengubah apa pun",
       "changes_undoable": "tidak menghapus apa pun dan tidak mengeluarkan uang",
@@ -16135,6 +16160,7 @@
       "via": "Lewat",
       "approval": "Persetujuan",
       "unasked": "Tidak ditanyakan ({{level}})",
+      "unaskedRisks": "Tidak ditanyakan (diizinkan: {{risks}})",
       "approvalWaiting": "Belum ada yang menjawab",
       "approvalApproved": "Disetujui oleh {{name}}",
       "approvalRefused": "Ditolak oleh {{name}}",

@@ -122,6 +122,7 @@ import {
   NewAgentSetup,
   PlanModelOut,
   ProviderId,
+  RiskClasses,
   SetupStep,
   Usage,
   WorkState,
@@ -205,6 +206,10 @@ const AgentFields = z.object({
   approvalsLevel: ApprovalsLevel.nullable().optional().openapi({
     description:
       "How much it asks before acting (ADR 0173), as its own choice. Null: it follows the workspace's level again. Needs `manage_agents`. A new agent follows the workspace. It never widens what the agent may use.",
+  }),
+  unaskedRisks: RiskClasses.nullable().optional().openapi({
+    description:
+      "At `risky`, the risk classes it runs without asking (ADR 0181); null follows the workspace's. Needs `manage_agents`.",
   }),
 });
 

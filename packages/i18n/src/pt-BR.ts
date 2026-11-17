@@ -3852,6 +3852,24 @@ export const ptBR = {
     ownAgents_one: "{{count}} agente tem a própria escolha e não muda.",
     ownAgents_other: "{{count}} agentes têm a própria escolha e não mudam.",
   },
+  /** Quais tipos de risco pedem uma pessoa antes de um agente em "Só o arriscado" agir (ADR 0181). */
+  riskTolerance: {
+    title: "Pedir aprovação para",
+    help: "Desligue um e os agentes que perguntam só o arriscado fazem sem perguntar, cada chamada no log de auditoria.",
+    lead: "Uma pessoa aprova estes antes de um agente fazer.",
+    all: "Tudo que é arriscado",
+    none: "Nada",
+    some: "{{asks}} de {{total}}",
+    follow: "Igual ao workspace",
+    classes: {
+      deletes: "Apagar",
+      spends_money: "Gastar dinheiro",
+      reaches_people: "Falar com pessoas",
+      shares_outside: "Compartilhar para fora",
+      replaces_data: "Substituir dados",
+      deploys: "Deploy e merge",
+    },
+  },
   /** Configurações do agente: o que ele pode começar sem ninguém pedir diretamente, e quais agentes pode chamar (ADR 0131). */
   brakes: {
     title: "Trabalho que ninguém pediu",
@@ -5186,6 +5204,7 @@ export const ptBR = {
       routine: "rotina «{{name}}»",
       unattended: "sem ninguém acompanhando",
     },
+    serverAsks: "{{server}} pediu esta aprovação.",
     said: "<b>{{name}}:</b> “{{text}}”",
     /** A request in the conversation, as the agent asking (ApprovalAsk). */
     askPlain: "Preciso do seu ok para seguir:",
@@ -5853,6 +5872,7 @@ export const ptBR = {
     review: {
       list: "Pedidos",
       where: "Onde",
+      askedBy: "Pedido por",
       effect: "Efeito",
       effects: {
         external: "Sai da empresa",
@@ -14424,7 +14444,15 @@ export const ptBR = {
     missing_one: "Falta {{count}} decisão. Se continuar, vale a sugestão.",
     missing_other: "Faltam {{count}} decisões. Se continuar, valem as sugestões.",
     later: "Dá para mudar tudo isso depois.",
-    sensitive: "Ação sensível: só pode pedir aprovação ou ficar desligada.",
+    sensitive: "Ação sensível: por padrão, pede aprovação.",
+    /** Under a sensitive tool set to run on its own (ADR 0174). */
+    freedWarning: "O serviço marca esta ação como arriscada. Neste nível os agentes a usam sem perguntar a ninguém.",
+    /** "The service asks for its own approvals" in a server's review (ADR 0175). */
+    trust: {
+      title: "O serviço pede as próprias aprovações",
+      hint: "Para um gateway como o Executor, que pede a alguém antes das ações arriscadas, e por isso elas rodam aqui sem pedir.",
+      on: "As ferramentas arriscadas dele rodam aqui sem pedir. Coloque uma em Aprovação para ela continuar pedindo.",
+    },
     reason: {
       reads_only: "só consulta números, não muda nada",
       changes_undoable: "não apaga nada nem gasta dinheiro",
@@ -16900,6 +16928,7 @@ export const ptBR = {
       approval: "Aprovação",
       /** In place of an approval: it ran without one because its agent never asks. `level`: that choice's name. */
       unasked: "Não perguntou ({{level}})",
+      unaskedRisks: "Não perguntou (permitido: {{risks}})",
       approvalWaiting: "Ainda ninguém respondeu",
       approvalApproved: "Aprovado por {{name}}",
       approvalRefused: "Recusado por {{name}}",

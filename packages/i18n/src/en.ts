@@ -3950,6 +3950,24 @@ export const en = {
     ownAgents_one: "{{count}} agent has its own choice and won't change.",
     ownAgents_other: "{{count}} agents have their own choice and won't change.",
   },
+  /** Which kinds of risk ask a person before an agent at "Only what is risky" acts (ADR 0181). */
+  riskTolerance: {
+    title: "Ask before",
+    help: "Turn one off and agents that ask only for what is risky do it without asking, each call in the audit log.",
+    lead: "A person approves these before an agent does them.",
+    all: "Everything risky",
+    none: "Nothing",
+    some: "{{asks}} of {{total}}",
+    follow: "Same as the workspace",
+    classes: {
+      deletes: "Deleting",
+      spends_money: "Spending money",
+      reaches_people: "Reaching people",
+      shares_outside: "Sharing outside",
+      replaces_data: "Replacing data",
+      deploys: "Deploying and merging",
+    },
+  },
   /** Agent settings: what it may start that nobody asked for directly, and which agents it may call (ADR 0131). */
   brakes: {
     title: "Work nobody asked for",
@@ -5320,6 +5338,8 @@ export const en = {
       routine: "routine «{{name}}»",
       unattended: "nobody watching",
     },
+    /** A connected server asked for this approval itself (ADR 0180): approving answers it. */
+    serverAsks: "{{server}} asked for this approval itself.",
     said: "<b>{{name}}:</b> “{{text}}”",
     /** A request in the conversation, as the agent asking (ApprovalAsk). */
     askPlain: "I need your OK to go on:",
@@ -5970,6 +5990,8 @@ export const en = {
     review: {
       list: "Requests",
       where: "Where",
+      /** The connected server that asked for this approval itself (ADR 0180). */
+      askedBy: "Asked by",
       effect: "Effect",
       effects: {
         external: "Leaves the company",
@@ -14442,7 +14464,15 @@ export const en = {
     missing_one: "{{count}} decision left. If you continue, the suggestion applies.",
     missing_other: "{{count}} decisions left. If you continue, the suggestions apply.",
     later: "You can change all of this later.",
-    sensitive: "Sensitive action: it can only ask for approval or be off.",
+    sensitive: "Sensitive action: it asks for approval by default.",
+    /** Under a sensitive tool set to run on its own (ADR 0174). */
+    freedWarning: "The service marks this as risky. At this level agents run it without asking anyone.",
+    /** "The service asks for its own approvals" in a server's review (ADR 0175). */
+    trust: {
+      title: "The service asks for its own approvals",
+      hint: "For a gateway like Executor that asks a person before its risky actions, so they run here without asking.",
+      on: "Its risky tools run here without asking. Set one to Approval to keep it asking.",
+    },
     reason: {
       reads_only: "it only looks at numbers, changes nothing",
       changes_undoable: "it deletes nothing and spends no money",
@@ -16986,6 +17016,7 @@ export const en = {
       approval: "Approval",
       /** In place of an approval: it ran without one because its agent never asks. `level`: that choice's name. */
       unasked: "Not asked ({{level}})",
+      unaskedRisks: "Not asked (allowed: {{risks}})",
       approvalWaiting: "Nobody has answered yet",
       approvalApproved: "Approved by {{name}}",
       approvalRefused: "Refused by {{name}}",

@@ -113,6 +113,8 @@ export function catalogReviewTools(t: TFunction, def: ConnectorDef): ReviewTool[
       sensitive: tool.sensitive,
       pending: false,
       savedLabel: humanize(tool.name),
+      // Our catalog's sensitive tools are never freed: they only ask or are off.
+      ...(tool.sensitive ? { levels: SENSITIVE_LEVELS } : {}),
     };
   });
 }
@@ -121,6 +123,8 @@ export function catalogReviewTools(t: TFunction, def: ConnectorDef): ReviewTool[
 export interface ReviewState {
   levels: Record<string, ToolDecision>;
   decided: Set<string>;
+  /** "O serviço pede as próprias aprovações", once the person flipped it here (ADR 0175). */
+  trusted?: boolean;
 }
 
 export const emptyReview = (): ReviewState => ({ levels: {}, decided: new Set() });
@@ -132,13 +136,13 @@ export const chosenLevel = (state: ReviewState, tool: ReviewTool): ToolDecision 
 /** Still in "Precisam da sua decisão": the name couldn't decide it and the person hasn't yet. */
 export const isWaiting = (state: ReviewState, tool: ReviewTool) => tool.pending && !state.decided.has(tool.name);
 
-/** The levels a tool can take (sensitive ones only ask or are off). */
-export const choicesOf = (tool: ReviewTool): ToolDecision[] =>
-  tool.levels ?? (tool.sensitive ? SENSITIVE_LEVELS : REVIEW_LEVELS);
+/** The levels a tool can take: every one, unless it says fewer (email reads, a sensitive tool nobody may free). */
+export const choicesOf = (tool: ReviewTool): ToolDecision[] => tool.levels ?? REVIEW_LEVELS;
 
 /** Picking a level; on a waiting tool it is also the decision (it leaves the group). */
 export function choose(state: ReviewState, tool: ReviewTool, level: ToolDecision): ReviewState {
   return {
+    ...state,
     levels: { ...state.levels, [tool.name]: level },
     decided: tool.pending ? new Set([...state.decided, tool.name]) : state.decided,
   };
@@ -151,11 +155,11 @@ export const confirm = (state: ReviewState, tool: ReviewTool): ReviewState =>
 /** "Aceitar as sugestões": every waiting tool keeps its suggestion. */
 export function acceptAll(state: ReviewState, tools: ReviewTool[]): ReviewState {
   const waiting = tools.filter((x) => isWaiting(state, x)).map((x) => x.name);
-  return { levels: state.levels, decided: new Set([...state.decided, ...waiting]) };
+  return { ...state, decided: new Set([...state.decided, ...waiting]) };
 }
 
 /** "Rever as sugestões": the decided ones wait again (their levels stay). */
-export const reviewAgain = (state: ReviewState): ReviewState => ({ levels: state.levels, decided: new Set() });
+export const reviewAgain = (state: ReviewState): ReviewState => ({ ...state, decided: new Set() });
 
 export interface SubjectGroup {
   subject: string;

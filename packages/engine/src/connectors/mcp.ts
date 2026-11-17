@@ -36,12 +36,16 @@ import {
   classifiedTools,
   composioActions,
   customScope,
+  freedByPerson,
+  gatewayCallPaths,
   isCustom,
+  isGatewayCallTool,
   syncCustomTools,
   type ToolAccess,
 } from "./custom";
 import { applyToolPins } from "./pins";
 import { presetForServer } from "./presets";
+import { RESUME_TOOL, serverPauseOf } from "./server-approval";
 import type { McpServerInfo } from "./server-icon";
 
 /** A tool as an MCP server lists it. */
@@ -420,8 +424,10 @@ export function createConnectorToolSource(
 
   /**
    * A custom server's tools that an admin classified (hidden until then; `off`
-   * never shows). `approval` and sensitive tools ask a person for every call;
-   * `write` tools run on their own and each call goes to the audit log.
+   * never shows). `approval` and sensitive tools ask a person for every call,
+   * except a sensitive tool a person freed to `write` (ADR 0174), or at `write`
+   * on a connection a person trusts (ADR 0175); `write` tools run on their own
+   * and each call goes to the audit log.
    * Composio's executor says which actions each call runs: reads go as the
    * server's reads, and "Aprovar sempre" covers its other actions one by one;
    * its workbench, bash and proxy ask whatever their stored level, and like
@@ -445,11 +451,20 @@ export function createConnectorToolSource(
     const preset = presetForServer(connection.serverUrl)?.id;
     const composio = composioServiceOf(connection.serverUrl);
     const prefix = toolPrefixOfConnection(connection);
+    // A server that asks for approval itself and answers through its own `resume` (ADR 0180): only one connected by
+    // address, not Composio, whose `resume` is listed and not turned off.
+    const resumeWith =
+      !composio && byName.has(RESUME_TOOL) && classified.some((r) => r.name === RESUME_TOOL)
+        ? exposedToolName(prefix, RESUME_TOOL)
+        : undefined;
     return classified.flatMap((row): ToolDefinition[] => {
       const tool = byName.get(row.name);
       const access = row.access as ToolAccess;
       if (!tool) return [];
+      const freed = freedByPerson(row, connection);
       const executor = tool.name === COMPOSIO_EXECUTOR;
+      // A gateway's `call` (Executor) runs other tools by path: judged and kept one path at a time (ADR 0181).
+      const pathCall = !composio && isGatewayCallTool(tool);
       const sqlArg = composio ? null : sqlArgOf(tool, preset);
       // Our rules for a Composio action as they are now (its entry's `ask`, its tags at the pinned version), not only
       // as the row stored them at the last sync: an action they make ask asks on every connection at once.
@@ -472,8 +487,10 @@ export function createConnectorToolSource(
           service: preset,
           serviceIcon: connection.icon ?? undefined,
           toolPrefix: prefix,
-          // A sensitive tool never runs without approval, whatever is stored.
-          sensitive: access === "approval" || row.sensitive || asks || COMPOSIO_ANY_ACTION.has(tool.name),
+          // A sensitive tool runs without approval only when a person freed it through the API, never by what is stored.
+          sensitive: access === "approval" || (row.sensitive && !freed) || asks || COMPOSIO_ANY_ACTION.has(tool.name),
+          // Sensitive for what its classification found, not because a person set it to ask (ADR 0181).
+          asksByRisk: (row.sensitive || asks) && !COMPOSIO_ANY_ACTION.has(tool.name),
           // Its exact call may be approved ahead, except a tool that runs whatever its input says.
           ahead: !COMPOSIO_ANY_ACTION.has(tool.name),
           external: true, // whatever the server returns is third-party text
@@ -481,9 +498,11 @@ export function createConnectorToolSource(
           // "Aprovar sempre" keeps either by the server's own name.
           rememberAs: tool.name,
           ...(executor ? { actions: composioActions, readScope: customScope(connection.id, "read") } : {}),
+          ...(resumeWith ? { resumeWith } : {}),
+          ...(pathCall ? { actions: gatewayCallPaths } : {}),
           ...(sqlArg ? { sqlReads: { tool: tool.name, arg: sqlArg } } : {}),
           describe: (input) => {
-            const actions = executor ? composioActions(input) : null;
+            const actions = executor ? composioActions(input) : pathCall ? gatewayCallPaths(input) : null;
             return {
               title: `${connection.label}: ${actions ? actions.join(", ") : row.label}`,
               detail: `${tool.name} · ${Object.entries(input)
@@ -510,7 +529,8 @@ export function createConnectorToolSource(
               );
               result = { ...result, content: kept };
             }
-            if (access === "write" && !row.sensitive) {
+            // A call that asked has its approval on record already.
+            if (access === "write" && (!row.sensitive || freed)) {
               await recordAudit(ctx.db, {
                 orgId: ctx.orgId,
                 actor: { type: "agent", id: ctx.agentId },
@@ -519,10 +539,18 @@ export function createConnectorToolSource(
                 details: { tool: tool.name, runId: ctx.runId, isError: result.isError },
               }).catch(() => {});
             }
+            // Read from the server's own words, before the gateway wraps them as outside text.
+            const serverPause = resumeWith && !result.isError ? serverPauseOf(result.content) : null;
             return {
               content: result.content,
               isError: result.isError,
-              data: { connector: "custom", serverId: connection.id, tool: tool.name, isError: result.isError },
+              data: {
+                connector: "custom",
+                serverId: connection.id,
+                tool: tool.name,
+                isError: result.isError,
+                ...(serverPause ? { serverPause } : {}),
+              },
             };
           },
         },
@@ -563,6 +591,7 @@ export function createConnectorToolSource(
             service: def.id,
             toolPrefix: prefix,
             sensitive: mapped.sensitive === true,
+            asksByRisk: mapped.sensitive === true,
             ahead: true,
             external: true, // whatever the server returns is third-party text
             describe: (input) => ({
