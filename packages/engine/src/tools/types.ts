@@ -58,6 +58,17 @@ export interface ToolContext {
    * approve one exact call for a routine's run later, after every check that call meets then (ADR 0015, ahead).
    */
   prepareAhead?(request: AheadRequest): Promise<AheadOutcome>;
+  /**
+   * What thinks for the run, set by whoever runs it and never from a call's input: `model:<provider>` for a model the
+   * server calls (the provider as the model catalog names it, `custom` for a workspace's own endpoint), else the kind
+   * of the program on a computer. A server the operator listed is told (`callerStatement`, ADR 0181).
+   */
+  thinksWith?: string;
+  /**
+   * Set by the gateway and the executor, never from a call's input: the run's thread holds a confidential result
+   * (ADR 0190), so what it posts goes under the message that asked it (`replyThreadOf`).
+   */
+  confidential?: boolean;
 }
 
 export interface ToolOutput {
@@ -80,6 +91,12 @@ export interface ToolOutput {
    * connected server's tool.
    */
   waitForApproval?: ApprovalRow;
+  /**
+   * The connector source alone sets it, for an answer its server marked confidential when that server is one the
+   * operator listed (ADR 0190): the gateway marks the step and the run's thread, or hands a stub to a run that
+   * can't be held to the lock.
+   */
+  confidential?: true;
 }
 
 export type ConnectorVia = schema.ConnectorVia;
@@ -169,6 +186,12 @@ export interface ToolDefinition {
    * posts next carries `meta.readOutside` (ADR 0117). It changes nothing about the call itself.
    */
   readsOutside?: true;
+  /**
+   * Whose server a connected app's tool runs on, when that says who reads its arguments (ADR 0190): `catalog`, a
+   * connector of our catalog on its vendor's own server; `vouched`, a server by address the operator listed in
+   * `MCP_CALLER_IDENTITY`. Unset: anyone's (a custom server by address, a connections broker, a mailbox, a database).
+   */
+  server?: "catalog" | "vouched";
   /** A mission's tool (agent mode, ADR 0029): its approvals are bound to that mission too. */
   missionId?: string;
   /**
