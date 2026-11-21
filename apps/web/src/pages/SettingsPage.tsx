@@ -83,9 +83,9 @@ import { WorkspaceApprovalsRow } from "@/components/ApprovalsLevelDialog";
 import { AppsDownloadSection } from "@/components/AppsDownload";
 import { AuditSection } from "@/components/Audit";
 import { AutoModelsRow } from "@/components/AutoModels";
-import { usePlanHold } from "@/components/ai/ConnectAiSteps";
 import { EndpointForm } from "@/components/ai/EndpointForm";
 import { WhoPicksSection } from "@/components/ai/Jev";
+import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { ConnectorsSection } from "@/components/Connectors";
 import { DeleteWorkspaceDialog } from "@/components/DeleteWorkspace";
@@ -102,6 +102,7 @@ import { UsageTabs } from "@/components/PeopleUsage";
 import { ApiCard, PlanUsageCards } from "@/components/PlanUsage";
 import { MyFace, OrgLogoDialog, OrgMark } from "@/components/ProfilePhoto";
 import { KeyMismatch, KeyRefused, KeySite, ProviderKeySelect } from "@/components/ProviderKey";
+import { ReportProblem, useProblemReports } from "@/components/ReportProblem";
 import { RiskToleranceCard } from "@/components/RiskTolerance";
 import { RolesSection } from "@/components/roles/RolesSection";
 import { SkillsSection } from "@/components/Skills";
@@ -677,6 +678,7 @@ function GeneralSection() {
       <TeamMemoryCard />
 
       <UsageStatisticsCard />
+      <ProblemReportCard />
       {org.role === "owner" && !org.deletion && <DeleteWorkspaceCard />}
       <OrgLogoDialog open={logo} onClose={() => setLogo(false)} />
       <WorkspaceModeDialog
@@ -800,6 +802,27 @@ function UsageStatisticsCard() {
           </pre>
         </DialogBody>
       </Dialog>
+    </Card>
+  );
+}
+
+/** "Send a report" for anything not tied to one screen: self-hosted servers only. */
+function ProblemReportCard() {
+  const { t } = useTranslation();
+  if (!useProblemReports()) return null;
+  return (
+    <Card aria-labelledby="sec-problem-report">
+      <CardHeader id="sec-problem-report" icon="alert" title={t("problemReport.settingsTitle")} />
+      <div className="settings-rows">
+        <div className="settings-row ac-actrow">
+          <div className="settings-row__text ac-actrow__text">
+            <span className="settings-row__label">{t("problemReport.settingsText")}</span>
+          </div>
+          <div className="settings-row__control">
+            <ReportProblem place="settings" />
+          </div>
+        </div>
+      </div>
     </Card>
   );
 }

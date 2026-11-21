@@ -15,6 +15,7 @@ import type {
 } from "@agenteschat/client";
 import { asksAt, levelOf, resourcesOf } from "@agenteschat/client/lib/access-levels";
 import { agentSections } from "@agenteschat/client/lib/agent-groups";
+import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
 import { planLabel, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
@@ -262,14 +263,21 @@ export function statusCardShown(
   return !now.working;
 }
 
-/** Only the agent's owner or who reviews memory may correct or forget its memories (the server checks it again). */
+/**
+ * Only who answers for the agent (its owner, or who holds the role that does: ADR 0085, addendum of 2026-11-21) or who
+ * reviews memory may correct or forget its memories (the server checks it again). `roleIds`: the viewer's roles.
+ */
 export function canEditMemories(
-  agent: Pick<Agent, "ownerUserId"> | undefined,
-  viewer: { id: string | null; org: Pick<OrgSummary, "permissions"> | null | undefined },
+  agent: Pick<Agent, "ownerUserId" | "ownerRoleId"> | undefined,
+  viewer: {
+    id: string | null;
+    org: Pick<OrgSummary, "permissions"> | null | undefined;
+    roleIds?: readonly string[];
+  },
 ): boolean {
   if (!viewer.id) return false;
   if (can(viewer.org, "review_memory")) return true;
-  return Boolean(agent?.ownerUserId && agent.ownerUserId === viewer.id);
+  return Boolean(agent && ownsAgentAs(agent, viewer.id, viewer.roleIds ?? []));
 }
 
 /** Where a memory came from, said from the viewer's side. */
@@ -446,11 +454,15 @@ export interface UseLine {
   /** The app's connection, for its mark (`ConnectorIcon`); null for built-in areas. */
   connectionId: string | null;
   level: "read" | "write" | "some";
+  /** The viewer's own personal connection (the agent's tree holds no one else's): it works only when they ask. */
+  personal: boolean;
 }
 
+/** What the agent uses, the team's first and then the viewer's own personal connections (ADR 0099 addendum). */
 export function usesOf(access: AgentAccess | null | undefined): { lines: UseLine[]; asks: boolean } {
   if (!access) return { lines: [], asks: false };
   const lines: UseLine[] = [];
+  const personal = new Set(access.connectors.filter((c) => c.ownerUserId).map((c) => c.connectionId));
   let asks = false;
   for (const r of resourcesOf(access)) {
     const level = levelOf(r);
@@ -461,10 +473,18 @@ export function usesOf(access: AgentAccess | null | undefined): { lines: UseLine
       label: r.kind === "connector" || !r.area ? { text: r.label } : { area: r.area },
       connectionId: r.connectionId,
       level: level === "custom" ? "some" : level,
+      personal: r.connectionId !== null && personal.has(r.connectionId),
     });
   }
-  return { lines, asks };
+  return { lines: lines.sort((a, b) => Number(a.personal) - Number(b.personal)), asks };
 }
+
+/**
+ * Other people's personal connections this agent holds (the tree read with `others`): only who may take them off
+ * reads it, and each row offers only that.
+ */
+export const othersPersonalOf = (access: AgentAccess | null | undefined, me: string | null) =>
+  (access?.connectors ?? []).filter((c) => c.ownerUserId && c.ownerUserId !== me);
 
 /**
  * A profile's Modelo row as the web's fact sheet says it: the model it thinks with, and how after it on the value's

@@ -5,6 +5,7 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { Agent } from "./agents";
 import { backgroundAiState } from "./ai-status";
 import { postApprovalsDigest } from "./approvals-digest";
+import { agentOwnerIds, managesAgentSql } from "./audience";
 import type { JobDeps } from "./jobs";
 import {
   inboxVisible,
@@ -26,7 +27,7 @@ import { lastGoodRun, outsideRoutineFailure, routineResumeKey } from "./routine-
 import { ROUTINE_FATIGUE_LIMIT } from "./routine-state";
 import { resumeRoutineBySystem } from "./routines";
 import { openOrg } from "./standing";
-import { DEFAULT_AGENT_BUDGET_NANO_USD, monthStartUtc } from "./usage";
+import { DEFAULT_AGENT_BUDGET_NANO_USD, monthStartUtc, budgetPeriodOf as periodOf } from "./usage";
 
 /**
  * "Cuidar da equipe": the right hand looks for what stops the team and acts. It calls no model.
@@ -115,9 +116,6 @@ const {
   routineRuns,
   routines,
 } = schema;
-
-/** A budget's month, as `agent_budget_periods.period_start` holds it. */
-const periodOf = (now: Date) => monthStartUtc(now).toISOString().slice(0, 10);
 
 // ── The sweep ─────────────────────────────────────────────────────────────────
 
@@ -352,10 +350,19 @@ interface Problem {
    * none back unread.
    */
   ripe: boolean;
-  /** Whose it is to fix, when they still may (`needs`). Else the first person who may `orElse`, else nobody. */
-  to: string | null;
+  /**
+   * Whose it is to fix, when they still may (`needs`): one person, or several (an agent's owner role's holders, ADR
+   * 0085, addendum of 2026-11-21), each told who may. Else the first person who may `orElse`, else nobody.
+   */
+  to: string | readonly string[] | null;
   needs?: RolePermission;
   orElse?: RolePermission;
+  /**
+   * The agent `id`'s own problem: with nobody it is theirs to fix, the first person who manages that agent
+   * (`managesAgent`, ADR 0085 addendum of 2026-11-17) instead of `orElse`, so a private agent's news never reaches
+   * who merely holds "Editar qualquer agente".
+   */
+  orElseManager?: true;
   /** Another kind's notice that says the same of this very thing (`saidElsewhere`). */
   elsewhere?: SQL;
 }
@@ -378,8 +385,9 @@ const saidElsewhere = {
       and exists (select 1 from agents a where a.org_id = ${orgId} and a.brain_account_id = ${accountId}
         and ${namesAgent(sql`a.id`)}))`,
   budget: (agentId: string) =>
-    sql`(${notifications.kind} in ('run_failed', 'routine_failed', 'widget_failed')
-      and ${notifications.latest}->>'reason' = 'budget_exceeded' and ${namesAgent(agentId)})`,
+    sql`((${notifications.kind} in ('run_failed', 'routine_failed', 'widget_failed')
+        and ${notifications.latest}->>'reason' = 'budget_exceeded' and ${namesAgent(agentId)})
+      or (${notifications.kind} = 'budget_paused' and ${notifications.source}->>'agentId' = ${agentId}))`,
   computer: (orgId: string, machineId: string) =>
     sql`((${notifications.kind} in ('routine_stalled', 'device.waiting')
         and ${notifications.source}->>'machineId' = ${machineId})
@@ -436,6 +444,7 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<Probl
       id: connectorConnections.id,
       name: connectorConnections.label,
       by: connectorConnections.createdByUserId,
+      owner: connectorConnections.ownerUserId,
       since: connectorConnections.updatedAt,
     })
     .from(connectorConnections)
@@ -446,15 +455,16 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<Probl
         isNull(connectorConnections.revokedAt),
       ),
     );
-  for (const c of connectors)
+  for (const { owner, ...c } of connectors)
     out.push({
       cause: "connector",
       ...c,
       episode: at(c.since),
       ripe: c.since < stale && recent(c.since),
-      to: c.by,
-      needs: "manage_connectors",
-      orElse: "manage_connectors",
+      // A person's own connection is theirs alone to reconnect: nobody else hears of it, as a mailbox.
+      ...(owner
+        ? { to: owner }
+        : { to: c.by, needs: "manage_connectors" as const, orElse: "manage_connectors" as const }),
     });
 
   // A mailbox is its owner's alone: nobody else hears of it, not even its address.
@@ -515,7 +525,8 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<Probl
     .select({
       id: agents.id,
       name: agents.name,
-      owner: agents.ownerUserId,
+      ownerUserId: agents.ownerUserId,
+      ownerRoleId: agents.ownerRoleId,
       budget: agents.monthlyBudgetNanoUsd,
       spent: agentBudgetPeriods.spentNanoUsd,
     })
@@ -537,9 +548,10 @@ async function problemsOf(db: Database, orgId: string, now: Date): Promise<Probl
       episode: `${period}:${budget}`,
       since: monthStartUtc(now),
       ripe: true,
-      to: a.owner,
+      // Its owner, or everyone holding its owner role now.
+      to: await agentOwnerIds(db, orgId, a),
       needs: "manage_agents",
-      orElse: "manage_agents",
+      orElseManager: true,
       ...(usedUp ? { elsewhere: saidElsewhere.budget(a.id) } : {}),
     });
   }
@@ -619,6 +631,19 @@ async function tellProblems(deps: NotificationDeps, orgId: string, lodi: Agent, 
     }
     return firsts.get(permission) ?? null;
   };
+  const firstManagers = new Map<string, string | null>();
+  const firstManagerOf = async (agentId: string) => {
+    if (!firstManagers.has(agentId)) {
+      const [row] = rowsOf<{ user_id: string }>(
+        await db.execute(sql`select m.user_id from organization_members m
+          join agents a on a.org_id = m.org_id and a.id = ${agentId}
+          where m.org_id = ${orgId} and ${managesAgentSql("a", sql`m.user_id`)}
+          order by (m.role = 'owner') desc, m.created_at asc limit 1`),
+      );
+      firstManagers.set(agentId, row?.user_id ?? null);
+    }
+    return firstManagers.get(agentId) ?? null;
+  };
   const markTold = async (userId: string, list: Problem[]) => {
     for (const p of list) await saidOnce(db, orgId, toldKey(userId, p));
   };
@@ -627,31 +652,39 @@ async function tellProblems(deps: NotificationDeps, orgId: string, lodi: Agent, 
   // notice's: told for good, and in no row of the right hand's.
   const groups = new Map<string, { userId: string; cause: TeamWatchCause; problems: Problem[] }>();
   for (const p of problems) {
-    const own = p.to ? await memberOf(p.to) : null;
-    const userId = own && (!p.needs || can(own, p.needs)) ? p.to : p.orElse ? await firstWhoMay(p.orElse) : null;
-    if (!userId) continue;
-    if (p.elsewhere) {
-      const [other] = await db
-        .select({ id: notifications.id })
-        .from(notifications)
-        .where(
-          and(
-            eq(notifications.orgId, orgId),
-            eq(notifications.userId, userId),
-            p.elsewhere,
-            gt(notifications.createdAt, p.since),
-          ),
-        )
-        .limit(1);
-      if (other) {
-        await markTold(userId, [p]);
-        continue;
-      }
+    const userIds: string[] = [];
+    for (const to of typeof p.to === "string" ? [p.to] : (p.to ?? [])) {
+      const member = await memberOf(to);
+      if (member && (!p.needs || can(member, p.needs))) userIds.push(to);
     }
-    const key = `${userId}:${p.cause}`;
-    const group = groups.get(key) ?? { userId, cause: p.cause, problems: [] };
-    group.problems.push(p);
-    groups.set(key, group);
+    if (userIds.length === 0) {
+      const other = p.orElseManager ? await firstManagerOf(p.id) : p.orElse ? await firstWhoMay(p.orElse) : null;
+      if (other) userIds.push(other);
+    }
+    for (const userId of userIds) {
+      if (p.elsewhere) {
+        const [other] = await db
+          .select({ id: notifications.id })
+          .from(notifications)
+          .where(
+            and(
+              eq(notifications.orgId, orgId),
+              eq(notifications.userId, userId),
+              p.elsewhere,
+              gt(notifications.createdAt, p.since),
+            ),
+          )
+          .limit(1);
+        if (other) {
+          await markTold(userId, [p]);
+          continue;
+        }
+      }
+      const key = `${userId}:${p.cause}`;
+      const group = groups.get(key) ?? { userId, cause: p.cause, problems: [] };
+      group.problems.push(p);
+      groups.set(key, group);
+    }
   }
 
   const causeOf = (row: { latest: Record<string, unknown> }) => String(row.latest.reason ?? "");

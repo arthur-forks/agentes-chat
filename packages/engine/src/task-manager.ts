@@ -10,6 +10,7 @@ import {
   waitsOnViewerIn,
   workStateOf,
 } from "./agent-work";
+import { ACCESS_COLUMNS, managesAgentSql, ownsAgent, ownsAgentSql } from "./audience";
 import { runAuthorityById } from "./authority";
 import type { ModelScope } from "./brains/select";
 import { TtlCache } from "./cache";
@@ -18,9 +19,9 @@ import { isAgentOnlyDm } from "./dms";
 import { NotFoundError } from "./errors";
 import { type CanceledReturn, canceledReturns, type PendingReturn, pendingReturns } from "./follow-through";
 import { replyExcerpt } from "./messages";
-import { can, requireActiveMembership } from "./organizations";
+import { requireActiveMembership } from "./organizations";
 import { pendingIds } from "./recovery";
-import { canceledBySql, personStopOf, shownStatusSql } from "./runs";
+import { canceledBySql, personStopOf, replyThreadOf, shownStatusSql } from "./runs";
 import { channelReaderSql } from "./task-access";
 import { mayContinuePause } from "./usage-pause";
 
@@ -28,8 +29,8 @@ import { mayContinuePause } from "./usage-pause";
  * The task manager (ADR 0128): every task the caller may see, what each one uses right now, each agent's activity
  * over the last hour and what ended since `since`. Who sees what is `seesRunSql`: the conversations the caller is in
  * (`listWorkingRuns`), plus what no person is a member of (routines' background runs, agents' private conversations)
- * for admins (`manage_agents`) and for the agent's owner. The rest only counts (`hidden`). No cost: people stop work
- * here, they don't audit spend.
+ * for who manages that agent (`managesAgent`, ADR 0085 addendum of 2026-11-17) and for its owner. The rest only
+ * counts (`hidden`). No cost: people stop work here, they don't audit spend.
  */
 
 const {
@@ -102,7 +103,7 @@ export interface TaskDelegation {
    */
   from: {
     channelId: string;
-    channelKind: "channel" | "dm" | "task";
+    channelKind: "channel" | "dm" | "task" | "file";
     channelName: string | null;
     threadId: string | null;
     messageId: string | null;
@@ -246,6 +247,14 @@ export interface TaskManagerView {
   doneToday?: number;
 }
 
+/** Where a run of a raw row answers (`replyThreadOf`). */
+const threadOfRow = (r: { thread_root_id: string; trigger_message_id: string; reply_in_thread: boolean | string }) =>
+  replyThreadOf({
+    threadRootId: r.thread_root_id,
+    triggerMessageId: r.trigger_message_id,
+    replyInThread: r.reply_in_thread === true || r.reply_in_thread === "t",
+  });
+
 type Row = {
   id: string;
   agent_id: string;
@@ -253,6 +262,7 @@ type Row = {
   status: string;
   thread_root_id: string;
   trigger_message_id: string;
+  reply_in_thread: boolean | string;
   started_at: string | Date | null;
   created_at: string | Date;
   finished_at: string | Date | null;
@@ -265,6 +275,7 @@ type Row = {
   background: boolean | string;
   brain: string | null;
   owner_user_id: string | null;
+  owner_role_id: string | null;
   machine_id: string | null;
   machine_name: string | null;
   requester_id: string | null;
@@ -282,6 +293,8 @@ type Row = {
   wait: StoredWait | string | null;
   wait_pause: { used?: number; window?: string } | string | null;
   routine_creator: string | null;
+  /** The caller manages its agent (`managesAgentSql`): they stop it as an admin. */
+  manages: boolean | string;
   waiting_machine_id: string | null;
   /** Still on only: it waits on the caller, on its AI provider's outage, and since when it waits. */
   you: boolean | string;
@@ -305,19 +318,36 @@ interface StoredWait {
   since?: number;
 }
 
+/** Who answers for the row's agent: a person or a role (ADR 0085, addendum of 2026-11-21). */
+const ownerOfRow = (r: Pick<Row, "owner_user_id" | "owner_role_id">) => ({
+  ownerUserId: r.owner_user_id,
+  ownerRoleId: r.owner_role_id,
+});
+
 const iso = (v: string | Date | null) => (v === null ? null : new Date(v).toISOString());
 const truthy = (v: boolean | string) => v === true || v === "t";
 const str = (v: unknown) => (typeof v === "string" && v ? v : null);
 const parsed = <T>(v: T | string | null): T | null => (typeof v === "string" ? (JSON.parse(v) as T) : v);
 
-/** The columns of a run named `r`, on channel `c` and agent `a`, as `seesRunSql` reads them. */
-const RUN_COLUMNS = {
+/** The columns of a run named `r`, on channel `c` and agent `a`, as `seesRunSql` reads them, for the viewer. */
+const runColumns = (userId: string) => ({
   channelId: sql`c.id`,
   kind: sql`c.kind`,
   dmKey: sql`c.dm_key`,
   background: sql`r.background`,
-  ownerUserId: sql`a.owner_user_id`,
-};
+  owns: ownsAgentSql("a", sql`${userId}::text`),
+});
+
+/** Whether the caller manages the run's agent `a` (`managesAgentSql`, ADR 0085 addendum of 2026-11-17). */
+const managesSql = (userId: string) => managesAgentSql("a", sql`${userId}::text`);
+
+/**
+ * `seesRunSql` for a run `r` of agent `a`, with who manages that agent (`managesSql`) in place of the workspace's key:
+ * work no person is a member of (a routine's background run, two agents' private conversation) shows to its owner and
+ * to who manages that very agent, so a private agent's work stays out of sight of who merely holds "Edit agents".
+ * Never NULL, as `seesRunSql`: `not` of it counts the hidden ones.
+ */
+const seesSql = (userId: string, orgId: string) => seesRunSql(runColumns(userId), userId, orgId, managesSql(userId));
 
 /** The oldest card a run waiting on a person waits on (an approval, a question, a secret): its message. */
 const CARD_OF_RUN = sql`(case when r.status in ('waiting_approval', 'waiting_input') then (
@@ -342,7 +372,6 @@ async function visibleRuns(
   db: Database,
   userId: string,
   orgId: string,
-  manages: boolean,
   which: { active: true } | { active: false; since: Date },
 ): Promise<Row[]> {
   const status = which.active
@@ -357,18 +386,25 @@ async function visibleRuns(
   const limit = which.active ? TASK_MANAGER_MAX : TASK_MANAGER_ENDED_MAX;
   return rowsOf<Row>(
     await db.execute(sql`select r.id, r.agent_id, r.channel_id, ${shownStatusSql} as status, r.thread_root_id, r.trigger_message_id,
+        r.reply_in_thread,
         r.started_at, r.created_at, r.finished_at, r.error, c.kind, c.name, c.dm_key, t.title,
-        array_to_json(r.pending_message_ids) as pending, r.background, r.brain,
-        a.owner_user_id, a.machine_id, mc.name as machine_name,
+        array_to_json(r.pending_message_ids || r.after_message_ids) as pending, r.background, r.brain,
+        a.owner_user_id, a.owner_role_id, a.machine_id, mc.name as machine_name,
         trig.author_user_id as requester_id, ru.name as requester_name, trig.author_agent_id as asker_agent_id,
         ${which.active ? sql`consult.question` : sql`null`} as question,
         rt.id as routine_id, rt.name as routine_name, w.title as work_title, w.plan as work_plan,
         last.data as last_data, last.created_at as last_at,
         ${which.active ? sql`(select count(*) from ${agentRunSteps} s where s.run_id = r.id and s.kind = 'tool_call')` : sql`0`} as steps,
         su.name as stopper_name,
-        coalesce(r.transcript->'waitingForBrain', case when r.status = 'running' and r.waiting_machine_id is not null
-          then '{"code":"busy"}'::jsonb end) as wait, pause.data as wait_pause, r.waiting_machine_id,
-        rt.created_by_user_id as routine_creator,
+        ${
+          // An ended run's wait is never read, and reading it would detoast every candidate's transcript (a large
+          // jsonb) before the sort keeps the last few.
+          which.active
+            ? sql`coalesce(r.transcript->'waitingForBrain', case when r.status = 'running' and r.waiting_machine_id is not null
+          then '{"code":"busy"}'::jsonb end)`
+            : sql`null`
+        } as wait, pause.data as wait_pause, r.waiting_machine_id,
+        rt.created_by_user_id as routine_creator, ${managesSql(userId)} as manages,
         ${which.active ? waitsOnViewerIn("r", userId) : sql`false`} as you,
         ${which.active ? outageIn("r") : sql`false`} as outage,
         ${which.active ? waitSinceIn("r") : sql`null`} as wait_since,
@@ -409,14 +445,14 @@ async function visibleRuns(
         where s.run_id = r.id and s.kind = 'error' and s.data->>'reason' = 'usage_wait'
         order by s.seq desc limit 1
       ) pause on ${which.active ? sql`r.transcript->'waitingForBrain'->>'code' = 'usage_pause'` : sql`false`}
-      where r.org_id = ${orgId}::uuid and ${status} and ${seesRunSql(RUN_COLUMNS, userId, orgId, manages)}
+      where r.org_id = ${orgId}::uuid and ${status} and ${seesSql(userId, orgId)}
       order by ${which.active ? sql`r.created_at desc` : sql`r.finished_at desc`}, r.id desc
       limit ${limit}`),
   );
 }
 
 /** How many of the runs the caller sees ended done since `since`. */
-async function doneSince(db: Database, userId: string, orgId: string, manages: boolean, since: Date) {
+async function doneSince(db: Database, userId: string, orgId: string, since: Date) {
   const [row] = rowsOf<{ n: number | string }>(
     await db.execute(sql`select count(*) as n
       from ${agentRuns} r
@@ -424,13 +460,13 @@ async function doneSince(db: Database, userId: string, orgId: string, manages: b
         and c.archived_at is null and c.kind in ('channel', 'dm')
       join ${agents} a on a.id = r.agent_id and a.org_id = ${orgId}::uuid
       where r.org_id = ${orgId}::uuid and r.status = 'done' and r.finished_at >= ${since.toISOString()}::timestamptz
-        and ${seesRunSql(RUN_COLUMNS, userId, orgId, manages)}`),
+        and ${seesSql(userId, orgId)}`),
   );
   return Number(row?.n ?? 0);
 }
 
 /** The tasks still on that `visibleRuns` leaves out, as counts: the computers' rows count them all. */
-async function hiddenTasks(db: Database, userId: string, orgId: string, manages: boolean): Promise<HiddenTasks> {
+async function hiddenTasks(db: Database, userId: string, orgId: string): Promise<HiddenTasks> {
   const rows = rowsOf<{ agent_id: string; n: number | string; working: number | string }>(
     await db.execute(sql`select r.agent_id, count(*) as n, count(*) filter (where ${shownStatusSql} = 'running') as working
       from ${agentRuns} r
@@ -438,7 +474,7 @@ async function hiddenTasks(db: Database, userId: string, orgId: string, manages:
       join ${agents} a on a.id = r.agent_id and a.org_id = ${orgId}::uuid
       where r.org_id = ${orgId}::uuid and r.status in ('queued', 'running', 'waiting_approval', 'waiting_input')
         and (c.archived_at is not null or c.kind not in ('channel', 'dm')
-          or not ${seesRunSql(RUN_COLUMNS, userId, orgId, manages)})
+          or not ${seesSql(userId, orgId)})
       group by r.agent_id`),
   );
   return {
@@ -492,15 +528,17 @@ async function handedFrom(db: Database, userId: string, orgId: string, runIds: s
   const rows = rowsOf<{
     run_id: string;
     channel_id: string;
-    kind: "channel" | "dm" | "task";
+    kind: "channel" | "dm" | "task" | "file";
     name: string;
     thread_root_id: string;
     trigger_message_id: string;
+    reply_in_thread: boolean | string;
     reply_message_id: string | null;
     title: string | null;
   }>(
     await db.execute(sql`with ${anchorsSql(orgId, runIds)}
-      select an.run_id, c.id as channel_id, c.kind, c.name, a.thread_root_id, a.trigger_message_id, a.reply_message_id,
+      select an.run_id, c.id as channel_id, c.kind, c.name, a.thread_root_id, a.trigger_message_id, a.reply_in_thread,
+        a.reply_message_id,
         t.title
       from anchors an
       join ${agentRuns} a on a.id = an.anchor_id
@@ -516,7 +554,7 @@ async function handedFrom(db: Database, userId: string, orgId: string, runIds: s
         channelId: r.channel_id,
         channelKind: r.kind,
         channelName: r.kind === "channel" ? r.name : null,
-        threadId: r.thread_root_id === r.trigger_message_id ? null : r.thread_root_id,
+        threadId: threadOfRow(r),
         messageId: r.reply_message_id,
         label: replyExcerpt(r.title?.trim() ?? "", 80) || null,
       },
@@ -652,17 +690,16 @@ export async function taskManager(
   options: { since?: Date; now?: Date; doneToday?: boolean } = {},
 ): Promise<TaskManagerView> {
   const membership = await requireActiveMembership(db, userId, orgId);
-  const manages = can(membership, "manage_agents");
   const now = options.now ?? new Date();
   const since = options.since ?? new Date(now.getTime() - 24 * 3600_000);
   const [active, ended, hidden, asks, followUps, canceledFollowUps, doneToday] = await Promise.all([
-    visibleRuns(db, userId, orgId, manages, { active: true }),
-    visibleRuns(db, userId, orgId, manages, { active: false, since }),
-    hiddenTasks(db, userId, orgId, manages),
+    visibleRuns(db, userId, orgId, { active: true }),
+    visibleRuns(db, userId, orgId, { active: false, since }),
+    hiddenTasks(db, userId, orgId),
     openAsks(db, orgId),
-    pendingReturns(db, userId, orgId, { managesAgents: manages }),
+    pendingReturns(db, userId, orgId),
     canceledReturns(db, userId, orgId, since),
-    options.doneToday ? doneSince(db, userId, orgId, manages, since) : undefined,
+    options.doneToday ? doneSince(db, userId, orgId, since) : undefined,
   ]);
   const delegations = await delegationsOf(db, userId, orgId, active);
   const { edges, waking } = asks;
@@ -672,7 +709,7 @@ export async function taskManager(
     channelKind: r.kind,
     channelName: r.kind === "dm" ? null : r.name,
     betweenAgents: betweenAgents(r),
-    threadId: r.thread_root_id === r.trigger_message_id ? null : r.thread_root_id,
+    threadId: threadOfRow(r),
   });
   const routineOf = (r: Row) => (r.routine_id ? { id: r.routine_id, name: r.routine_name ?? "" } : null);
   const tasks: ManagedTask[] = active.map((r) => ({
@@ -694,23 +731,35 @@ export async function taskManager(
     machine: r.machine_id ? { id: r.machine_id, name: r.machine_name ?? "" } : null,
     now: nowOf(r),
     steps: Number(r.steps ?? 0),
+    // Unread, a separate request left for after the task (`after_message_ids`) too.
     pendingMessageIds: pendingIds(r.pending),
-    canStop: manages || r.requester_id === userId || r.owner_user_id === userId,
+    canStop: truthy(r.manages) || r.requester_id === userId || ownsAgent(ownerOfRow(r), userId, membership.roleIds),
     held: heldOf(r),
     line: null,
     wait: waitOf(r),
     work: workOf(r),
   }));
+  // Who may press "Continue now" on each paused task: their agents are read once for them all, not once a task.
+  const paused = active.flatMap((r, i) => {
+    const wait = tasks[i]?.wait;
+    return wait?.code === "usage_pause" ? [{ r, wait }] : [];
+  });
+  const pausedIds = [...new Set(paused.map(({ r }) => r.agent_id))];
+  const pausedAgents = pausedIds.length
+    ? await db
+        .select({ id: agents.id, ...ACCESS_COLUMNS })
+        .from(agents)
+        .where(and(eq(agents.orgId, orgId), inArray(agents.id, pausedIds)))
+    : [];
   await Promise.all(
-    active.map(async (r, i) => {
-      const wait = tasks[i]?.wait;
-      if (wait?.code !== "usage_pause") return;
+    paused.map(async ({ r, wait }) => {
       wait.canContinue = await mayContinuePause(db, userId, membership, {
-        run: { orgId, triggerMessageId: r.trigger_message_id },
+        run: { orgId, agentId: r.agent_id, triggerMessageId: r.trigger_message_id },
         requester: r.requester_id,
-        ownerUserId: r.owner_user_id,
+        ...ownerOfRow(r),
         routineId: r.routine_id,
         routineCreatorId: r.routine_creator,
+        agent: pausedAgents.find((a) => a.id === r.agent_id),
       });
     }),
   );
@@ -858,14 +907,13 @@ export async function taskSteps(
   orgId: string,
   runId: string,
 ): Promise<{ run: { createdAt: string; finishedAt: string | null }; steps: TaskStep[] }> {
-  const membership = await requireActiveMembership(db, userId, orgId);
-  const manages = can(membership, "manage_agents");
+  await requireActiveMembership(db, userId, orgId);
   const [run] = rowsOf<{ created_at: string | Date; finished_at: string | Date | null }>(
     await db.execute(sql`select r.created_at, r.finished_at
       from ${agentRuns} r
       join ${channels} c on c.id = r.channel_id and c.org_id = ${orgId}::uuid and c.kind in ('channel', 'dm')
       join ${agents} a on a.id = r.agent_id and a.org_id = ${orgId}::uuid
-      where r.org_id = ${orgId}::uuid and r.id = ${runId}::uuid and ${seesRunSql(RUN_COLUMNS, userId, orgId, manages)}`),
+      where r.org_id = ${orgId}::uuid and r.id = ${runId}::uuid and ${seesSql(userId, orgId)}`),
   );
   if (!run) throw new NotFoundError("Task not found");
   type StepRow = {

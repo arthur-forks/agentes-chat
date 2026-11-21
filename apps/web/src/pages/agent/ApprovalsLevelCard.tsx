@@ -1,6 +1,6 @@
 import { useSettings, useUpdateAgent } from "@agenteschat/client";
 import { followsWorkspace, shownApprovalsLevel } from "@agenteschat/client/lib/approvals-level";
-import { can } from "@agenteschat/client/lib/permissions";
+import { managesAgent } from "@agenteschat/client/lib/audience";
 import { agentRiskTolerance, workspaceUnaskedRisks } from "@agenteschat/client/lib/risk-tolerance";
 import { Card, SettingsSection, Switch } from "@agenteschat/ui";
 import { useState } from "react";
@@ -13,10 +13,10 @@ import { useAgentEdit } from "./context";
 
 /**
  * Ferramentas e acesso → Aprovações (ADR 0173): how much the agent asks before acting, as one line with the choice
- * in sight under its name, "Segue o workspace" while it has no choice of its own. Whoever manages agents opens the
- * three choices from it. A choice saves at once, outside the page's save bar. Always and never close the dialog.
- * "Só o arriscado" keeps it open on which kinds of risk ask (ADR 0181): the workspace's, or a list of the agent's
- * own. Anyone else reads the line.
+ * in sight under its name, "Segue o workspace" while it has no choice of its own. Whoever manages the agent
+ * (`managesAgent`) opens the three choices from it. A choice saves at once, outside the page's save bar. Always and
+ * never close the dialog. "Só o arriscado" keeps it open on which kinds of risk ask (ADR 0181): the workspace's, or a
+ * list of the agent's own. Anyone else reads the line.
  */
 export function ApprovalsLevelCard() {
   const { t } = useTranslation();
@@ -41,7 +41,7 @@ export function ApprovalsLevelCard() {
           icon="shield"
           label={title}
           status={followsWorkspace(agent) && !update.isPending ? t("approvalsLevel.follows") : levelWords}
-          onOpen={can(org, "manage_agents") ? () => setOpen(true) : undefined}
+          onOpen={managesAgent(agent) ? () => setOpen(true) : undefined}
         />
       </div>
       <ApprovalsLevelDialog
@@ -50,9 +50,11 @@ export function ApprovalsLevelCard() {
         description={t("approvalsLevel.lead", { name: agent.name })}
         value={level}
         saving={update.isPending}
-        onChoose={(next) =>
-          update.mutate({ approvalsLevel: next }, { onSuccess: () => next !== "risky" && setOpen(false) })
-        }
+        onChoose={(next) => {
+          // The agent shows its level at once; a refusal puts it back.
+          update.mutate({ approvalsLevel: next });
+          if (next !== "risky") setOpen(false);
+        }}
       >
         {level === "risky" && (
           <SettingsSection title={t("riskTolerance.title")} description={t("riskTolerance.lead")}>

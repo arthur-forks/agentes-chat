@@ -15,6 +15,7 @@ import {
   auditQueryOf,
   auditReason,
   auditReasonKey,
+  auditReasonLabel,
   auditRoutine,
   auditSecretText,
   auditSentence,
@@ -26,7 +27,7 @@ import {
   TOOL_CALL,
 } from "@agenteschat/client/lib/audit";
 import { humanize } from "@agenteschat/client/lib/custom-tools";
-import { formatTime, whenAt } from "@agenteschat/client/lib/format";
+import { whenAt } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { auditUnaskedRisksText } from "@agenteschat/client/lib/risk-tolerance";
 import type { TFunction } from "i18next";
@@ -80,7 +81,7 @@ const MARK_ICON: Record<AuditMark, IconName> = {
 };
 
 export function AuditScreen({ agentId: first = null }: { agentId?: string | null } = {}) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const when = useWhen();
   const dir = useDirectory();
   const { orgId, org } = useOrg();
@@ -175,7 +176,8 @@ export function AuditScreen({ agentId: first = null }: { agentId?: string | null
               <GroupedHeader>{day}</GroupedHeader>
               <GroupedList>
                 {list.map((row) => (
-                  <AuditRowView key={row.id} row={row} time={formatTime(i18n.language, row.at)} />
+                  // The list's kept clock format (`useWhen`), not a new one per row.
+                  <AuditRowView key={row.id} row={row} time={when.time(row.at)} />
                 ))}
               </GroupedList>
             </Fragment>
@@ -215,7 +217,7 @@ function byDay(rows: AuditRow[], day: (iso: string) => string): [string, AuditRo
 function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
   const { t, i18n } = useTranslation();
   const { name, text } = auditSentence(t, row, i18n.language);
-  const sub = auditSubLine(t, row);
+  const sub = auditSubLine(t, row, i18n.language);
   const look = auditOutcome(t, row);
   return (
     <GroupedRow
@@ -286,8 +288,9 @@ export function AuditRowScreen({ id }: { id: string }) {
   const name = auditActorName(t, row) ?? t("audit.system");
   const { name: who, text } = auditSentence(t, row, i18n.language);
   const look = auditOutcome(t, row);
-  const reason = auditReason(t, row);
+  const reason = auditReason(t, row, i18n.language);
   const reasonKey = auditReasonKey(row);
+  const reasonLabel = auditReasonLabel(t, row);
   const said = auditToolSaid(row);
   const isCall = row.action === TOOL_CALL;
   const where = auditWhere(t, row);
@@ -296,7 +299,7 @@ export function AuditRowScreen({ id }: { id: string }) {
   const asked = isCall ? askedOf(t, row) : null;
   const input = isCall ? (row.details.input as Record<string, unknown> | undefined) : undefined;
   const sent = input ? Object.entries(input) : [];
-  const changeDetails = isCall ? [] : auditDetailEntries(row.details);
+  const changeDetails = isCall ? [] : auditDetailEntries(row.details, row.action);
   const copy = async () => {
     if (await copyText(row.id)) toast({ title: t("audit.panel.copied"), icon: "check" });
   };
@@ -320,7 +323,7 @@ export function AuditRowScreen({ id }: { id: string }) {
       {reason ? (
         <View style={styles.note}>
           <Note icon={reasonKey === "refused" ? "x" : "info"}>
-            {`${t(`audit.panel.reason.${reasonKey}`)}: ${reason}`}
+            {reasonLabel ? `${reasonLabel}: ${reason}` : reason}
           </Note>
         </View>
       ) : null}
