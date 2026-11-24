@@ -1,4 +1,5 @@
 import type { ActiveRun, BrowserProfileWait, ChannelEvent, Message, RunStatus } from "../api/types";
+import { type CliLine, type CliProgress, cliLineOf, cliProgressOf, mergeCliProgress } from "../lib/cli-tools";
 import { isMediaAfterReply } from "../lib/media";
 import { NO_AI } from "../lib/no-ai";
 
@@ -144,6 +145,13 @@ export interface LiveRun {
    * brain's own that no `agent.tool` told (`tool`, `agent.step`). The next call replaces it.
    */
   step?: LiveStep;
+  /**
+   * What it is about to do, in a few words the server wrote when it started (`agent.intent`): the bar's line instead of
+   * "escrevendo…" until its own line on the way (`say_now`) or its reply comes.
+   */
+  intent?: string;
+  /** Its line on the way (`say_now`) is in the conversation: a late `agent.intent` says nothing more. */
+  said?: boolean;
   /** "Parar" was pressed and the server hasn't confirmed yet. */
   stopping?: boolean;
   /** Its browser command waits for a shared profile someone else has (ADR 0110). */
@@ -204,6 +212,13 @@ export type LiveWork =
       requestId?: string;
       /** A rule ("Aprovar sempre") let it run without asking: whose person, a reads one or not. */
       autoApproved?: { by: string | null; reads: boolean };
+      /** A call of the computer brain's own in a code session (`agent.step`, ADR 0215): its line, as in a terminal. */
+      cli?: CliLine;
+      /**
+       * A subagent or a workflow it started, while it works (`agent.tool.progress`): what it does now, its calls, a
+       * workflow's agents. A workflow goes on after its call ended.
+       */
+      progress?: CliProgress;
     };
 
 export interface LiveCode {
@@ -229,6 +244,17 @@ export interface AgentToolOutputEvent {
   toolUseId?: string;
   stream: "stdout" | "stderr";
   text: string;
+}
+
+/** A subagent or a workflow of a computer brain's own while it works (ADR 0215), by the call that started it. */
+export interface AgentToolProgressEvent {
+  type: "agent.tool.progress";
+  channelId: string;
+  threadId: string | null;
+  runId: string;
+  agentId: string;
+  toolUseId: string;
+  progress: unknown;
 }
 
 /** Appends output, merging with the last chunk of the same stream and keeping the last OUTPUT_LIMIT chars. */
@@ -305,6 +331,24 @@ export interface AgentStepEvent {
   agentId: string;
   tool: string;
   said?: string | null;
+  /**
+   * In a code session (ADR 0215), the call's line in the work: its id and what it does (`cli`), as it starts and again
+   * once it ended (`ended`, `failed`), then with what it came to.
+   */
+  toolUseId?: string;
+  cli?: CliLine | null;
+  ended?: boolean;
+  failed?: boolean;
+}
+
+/** What a run started on a person's message is about to do (`LiveRun.intent`). */
+export interface AgentIntentEvent {
+  type: "agent.intent";
+  channelId: string;
+  threadId: string;
+  runId: string;
+  agentId: string;
+  text: string;
 }
 
 export interface StreamsState {
@@ -430,7 +474,9 @@ type StreamEvent =
   | ChannelEvent
   | AgentToolEvent
   | AgentStepEvent
+  | AgentIntentEvent
   | AgentToolOutputEvent
+  | AgentToolProgressEvent
   | RunCanceledEvent
   | RunSteeredEvent
   | RunReadEvent
@@ -587,8 +633,59 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
       });
     }
     case "agent.step": {
-      if (state.finished[event.runId] || !state.runs[event.runId]) return state;
-      return upsert(state, event, { step: { tool: event.tool, ...(event.said ? { said: event.said } : {}) } });
+      const current = state.runs[event.runId];
+      if (state.finished[event.runId] || !current) return state;
+      const step = { tool: event.tool, ...(event.said ? { said: event.said } : {}) };
+      // In a code session (ADR 0215) the call is a line of the work too: its start adds it, its end closes it.
+      const cli = cliLineOf(event.cli);
+      if (!cli || !event.toolUseId) return upsert(state, event, { step });
+      const work = current.work ?? [];
+      const at = work.findIndex((w) => w.kind === "call" && w.id === event.toolUseId);
+      const told = work[at];
+      if (told?.kind === "call") {
+        if (!event.ended) return state;
+        // Its end leaves the step line as it is: what it does next says so itself.
+        const ms = told.since !== undefined ? { ms: Math.max(0, Date.now() - told.since) } : {};
+        const closed: LiveWork = { ...told, cli, running: false, ...ms, ...(event.failed ? { failed: true } : {}) };
+        return upsert(state, event, { work: work.map((w, i) => (i === at ? closed : w)) });
+      }
+      // Its start, or its end when the brain tells its calls only once they ended (Codex).
+      const line: LiveWork = {
+        kind: "call",
+        id: event.toolUseId,
+        tool: event.tool,
+        connector: null,
+        detail: null,
+        code: null,
+        output: [],
+        running: !event.ended,
+        ...(event.ended ? {} : { since: Date.now() }),
+        ...(event.failed ? { failed: true } : {}),
+        cli,
+      };
+      return upsert(state, event, { step, work: [...work, line] });
+    }
+    case "agent.tool.progress": {
+      if (state.finished[event.runId]) return state;
+      const current = state.runs[event.runId];
+      const progress = cliProgressOf(event.progress);
+      if (!current || !progress) return state;
+      // Onto its call: a subagent's while the call runs, a workflow's after it ended too.
+      const work = current.work ?? [];
+      const at = work.findIndex((w) => w.kind === "call" && w.id === event.toolUseId);
+      const call = work[at];
+      if (call?.kind !== "call") return state;
+      const next: LiveWork = { ...call, progress: mergeCliProgress(call.progress, progress) };
+      return {
+        ...state,
+        runs: { ...state.runs, [event.runId]: { ...current, work: work.map((w, i) => (i === at ? next : w)) } },
+      };
+    }
+    case "agent.intent": {
+      const r = state.runs[event.runId];
+      // Its own words came first: the line it said on the way, or its reply.
+      if (state.finished[event.runId] || !r || r.said) return state;
+      return { ...state, runs: { ...state.runs, [event.runId]: { ...r, intent: event.text } } };
     }
     case "agent.tool.output": {
       if (state.finished[event.runId]) return state;
@@ -612,6 +709,12 @@ function applyEvent(state: StreamsState, event: StreamEvent): StreamsState {
     }
     case "message.created": {
       const m = event.message;
+      const saidFor = (m?.meta?.sayNow as { runId?: unknown } | undefined)?.runId;
+      if (typeof saidFor === "string") {
+        const r = state.runs[saidFor];
+        // Its own line on the way is the words the bar waited for.
+        return r ? { ...state, runs: { ...state.runs, [saidFor]: { ...r, intent: undefined, said: true } } } : state;
+      }
       // Too big for its event, it comes as its run and thread only (read over HTTP), and ends the run all the same: its
       // block waits for that read (`landing`) instead of going blank.
       const runId = m ? m.agentRunId : event.agentRunId;
@@ -734,7 +837,14 @@ function finish(state: StreamsState, runId: string): StreamsState {
  */
 const postedOnTheWay = (state: StreamsState, m: Pick<Message, "agentRunId" | "meta">) =>
   Boolean(m.meta?.talker) ||
-  Boolean(m.agentRunId && state.runs[m.agentRunId]?.work?.some((w) => w.kind === "call" && w.running));
+  Boolean(
+    m.agentRunId &&
+      state.runs[m.agentRunId]?.work?.some(
+        // A call still running, or a subagent or a workflow it started still at work (ADR 0215): the answer it
+        // wrote meanwhile is on the way, its outcome comes after.
+        (w) => w.kind === "call" && (w.running || (w.progress !== undefined && !w.progress.ended)),
+      ),
+  );
 
 /** No event for this long: the row says "sem notícias há 3 min · Atualizar". */
 export const QUIET_AFTER_MS = 3 * 60_000;

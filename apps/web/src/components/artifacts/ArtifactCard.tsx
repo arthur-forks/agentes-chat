@@ -5,6 +5,7 @@ import {
   extensionOf,
   fileIcon,
   formatBytes,
+  hasThumbnail,
   isCodeName,
   pictureRatio,
   previewKind,
@@ -24,8 +25,9 @@ import { MenuEntries } from "@/components/DesktopMenus";
 import { LiveCover } from "@/components/live/LiveCover";
 import { openLivePage } from "@/components/live/open";
 import { useOrg } from "@/components/org-context";
-import { contextMenuHandler, type MenuEntry } from "@/lib/context-menu";
+import { canCopyImage, contextMenuHandler, copyImage, type MenuEntry } from "@/lib/context-menu";
 import { Markdown } from "@/lib/markdown";
+import { useToast } from "@/lib/toast";
 import { useArtifactDownload, useDeleteArtifact } from "./ArtifactActions";
 import { FileVideo, MAX_THUMB_BYTES, usePreviewUrl } from "./FileView";
 import { HtmlFrame } from "./HtmlFrame";
@@ -48,9 +50,10 @@ const COVER_CHARS = 1200;
  * on hover, and the desktop app's right click has the same actions. A picture is only the picture, as is a video its
  * player: their name and size are in their tip and in the viewer's header. A picture alone on its message shows whole inside its tile
  * (CSS: `.artifact-cards > :only-child`), in its own proportions when its size is known (`pictureRatio`). Every tile
- * has its size before what it holds loads (`LoadingTile`).
+ * has its size before what it holds loads (`LoadingTile`). A picture or a video whose card carries its file's facts
+ * (`quickFile`) draws from them at once, while its details load. `alone`: the only one on its message, drawn bigger.
  */
-export function ArtifactCard({ artifact: ref }: { artifact: ArtifactRef }) {
+export function ArtifactCard({ artifact: ref, alone = false }: { artifact: ArtifactRef; alone?: boolean }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const api = useApi();
@@ -58,8 +61,10 @@ export function ArtifactCard({ artifact: ref }: { artifact: ArtifactRef }) {
   const download = useArtifactDownload();
   const share = useFileShare();
   const remove = useDeleteArtifact();
+  const toast = useToast();
   const query = useArtifact(org.id, ref.deleted ? null : ref.id, ref.version);
-  const a = query.data;
+  const full = query.data;
+  const a = full ?? quickFile(ref);
   const navigate = useNavigate();
   // A live file is the file as it is now (ADR 0196 §7), whichever version the message named: its head's preview.
   const live = Boolean(a && isLiveFileKind(a.kind));
@@ -88,28 +93,45 @@ export function ArtifactCard({ artifact: ref }: { artifact: ArtifactRef }) {
   // A live file opens on its own page, as it is now (ADR 0196 §9); the rest in the viewer, at the version they name.
   const open = () => {
     if (live) openLivePage(navigate, org.id, a.id);
-    else viewer.open(a.id, a.shownVersion < a.version ? a.shownVersion : undefined);
+    else viewer.open(a.id, full ? (a.shownVersion < a.version ? a.shownVersion : undefined) : a.shownVersion);
   };
   // A live file downloads as it is now (its versions are checkpoints behind it, ADR 0196 §7).
   const save = () => void download.save(a, undefined, live ? undefined : a.shownVersion, a.content);
-  // Open, download, Compartilhar, its link (through the share dialog while only its conversation sees it), and the
+  const picture = a.content.kind === "file" && previewKind(a.content.contentType) === "image";
+  const copyPicture = () =>
+    copyImage(
+      api.artifacts.fileBlob(org.id, a.id, a.shownVersion),
+      () => toast.show(t("contextMenu.imageCopied")),
+      () => toast.show(t("contextMenu.copyImageFailed"), "error"),
+    );
+  // Open, download, Copiar imagem, Compartilhar, its link (through the share dialog while only its conversation sees it), and the
   // trash for who may delete it: the right click and the More menu.
   const actions = (): MenuEntry[] => [
     { kind: "item", id: "open", label: t("contextMenu.open"), icon: "eye", run: open },
     { kind: "item", id: "download", label: t("contextMenu.download"), icon: "download", run: save },
-    ...(a.inDrive !== false
+    ...(picture && canCopyImage()
       ? ([
-          { kind: "item", id: "share", label: t("share.button"), icon: "personAdd", run: () => share.open(a) },
+          { kind: "item", id: "copy-image", label: t("contextMenu.copyImage"), icon: "image", run: copyPicture },
         ] as const)
       : []),
-    {
-      kind: "item",
-      id: "copy-link",
-      label: t("contextMenu.copyLink"),
-      icon: "link",
-      run: () => share.copyLink(a, a.shownVersion < a.version ? a.shownVersion : undefined),
-    },
-    ...(a.canDelete
+    // Sharing and deleting go by what the file's details say (who may, where it lives): only once they loaded.
+    ...(full && full.inDrive !== false
+      ? ([
+          { kind: "item", id: "share", label: t("share.button"), icon: "personAdd", run: () => share.open(full) },
+        ] as const)
+      : []),
+    ...(full
+      ? ([
+          {
+            kind: "item",
+            id: "copy-link",
+            label: t("contextMenu.copyLink"),
+            icon: "link",
+            run: () => share.copyLink(full, full.shownVersion < full.version ? full.shownVersion : undefined),
+          },
+        ] as const)
+      : []),
+    ...(full?.canDelete
       ? ([
           { kind: "separator" },
           {
@@ -118,7 +140,7 @@ export function ArtifactCard({ artifact: ref }: { artifact: ArtifactRef }) {
             label: t("artifacts.delete"),
             icon: "trash",
             danger: true,
-            run: () => remove.ask(a),
+            run: () => remove.ask(full),
           },
         ] as const)
       : []),
@@ -178,13 +200,15 @@ export function ArtifactCard({ artifact: ref }: { artifact: ArtifactRef }) {
         {share.dialog}
       </>
     );
-  if (kind === "image" && content.size <= MAX_THUMB_BYTES)
+  if (kind === "image" && (hasThumbnail(content.contentType) || content.size <= MAX_THUMB_BYTES))
     return tile({
       media: true,
       ratio: pictureRatio(content) ?? pictureRatio(ref),
       icon: "image",
       meta,
-      cover: <PictureCover content={content} artifactId={a.id} version={a.shownVersion} title={a.title} />,
+      cover: (
+        <PictureCover content={content} artifactId={a.id} version={a.shownVersion} title={a.title} alone={alone} />
+      ),
     });
   if (kind === "pdf")
     return tile({
@@ -279,7 +303,7 @@ function metaOf(t: TFunction, content: ArtifactContent, version: number) {
 }
 
 interface TileProps {
-  artifact: Artifact;
+  artifact: Pick<Artifact, "kind" | "title">;
   icon: IconName;
   meta: string;
   cover: ReactNode;
@@ -468,6 +492,52 @@ function PictureCover({
   artifactId,
   version,
   title,
+  alone = false,
+}: {
+  content: ArtifactFileContent;
+  artifactId: string;
+  version: number;
+  title: string;
+  alone?: boolean;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const api = useApi();
+  // What the server can't make small (a picture it can't decode): the file itself, as before, when not too big.
+  const [whole, setWhole] = useState(!hasThumbnail(content.contentType));
+  if (whole)
+    return content.size <= MAX_THUMB_BYTES ? (
+      <WholePicture content={content} artifactId={artifactId} version={version} title={title} />
+    ) : (
+      <TypeCover content={content} />
+    );
+  const src = (width: 480 | 960) => api.artifacts.thumbUrl(org.id, artifactId, { version, width });
+  return (
+    <span className="artifact-tile__picture">
+      <img
+        src={src(480)}
+        srcSet={`${src(480)} 480w, ${src(960)} 960w`}
+        sizes={alone ? "400px" : "206px"}
+        alt={t("files.imageAlt", { title })}
+        loading="lazy"
+        decoding="async"
+        // Loaded after it showed (a picture just sent, not one the browser kept): it comes in softly.
+        ref={(img) => {
+          if (img && !img.complete)
+            img.addEventListener("load", () => img.setAttribute("data-fresh", ""), { once: true });
+        }}
+        onError={() => setWhole(true)}
+      />
+    </span>
+  );
+}
+
+/** A picture's whole file, for one the server doesn't make small. */
+function WholePicture({
+  content,
+  artifactId,
+  version,
+  title,
 }: {
   content: ArtifactFileContent;
   artifactId: string;
@@ -484,6 +554,26 @@ function PictureCover({
       {url && <img src={url} alt={t("files.imageAlt", { title })} data-fresh={fresh.current || undefined} />}
     </span>
   );
+}
+
+/**
+ * A card's picture or video as its facts tell it (`ArtifactRef`, servers from 2026-11 on): enough to draw its tile at
+ * once, never what its actions need (who may share or delete it), which come with its details.
+ */
+function quickFile(ref: ArtifactRef) {
+  const { name, contentType, size, version } = ref;
+  if (ref.deleted || !name || !contentType || size === undefined || !version) return null;
+  const kind = previewKind(contentType);
+  if (kind !== "video" && !(kind === "image" && hasThumbnail(contentType))) return null;
+  const content: ArtifactFileContent = {
+    kind: "file",
+    name,
+    contentType,
+    size,
+    sha256: "",
+    ...(ref.width && ref.height ? { width: ref.width, height: ref.height } : {}),
+  };
+  return { id: ref.id, kind: "file" as const, title: ref.title ?? name, version, shownVersion: version, content };
 }
 
 /** An uploaded file's cover: a CSV as its table, a small text file as its first lines, anything else its type. */

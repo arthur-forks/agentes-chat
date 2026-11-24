@@ -61,6 +61,7 @@ export {
   stickerSeed,
   WAVE_SECONDS,
 } from "./agent/stickers";
+export { BoundedMap } from "./bounded-map";
 export {
   BRAIN_GRID,
   BRAIN_KINDS,
@@ -369,7 +370,6 @@ export {
   SkeletonRow,
   Spinner,
   skeletonOnScreen,
-  TopProgress,
   useDelayed,
 } from "./components/Skeleton";
 export { StepTrack, type StepTrackState, type StepTrackStep } from "./components/StepTrack";
@@ -399,6 +399,7 @@ export {
   type ToolBlockItem,
   type ToolBlockLine,
   type ToolBlockState,
+  ToolLink,
 } from "./components/ToolBlock";
 export {
   FilterToggle,
@@ -466,6 +467,7 @@ export {
   formatShortcutHint,
   insertText,
   linkSelection,
+  pasteLink,
   prefixLines,
   type TextEdit,
   wrapSelection,
@@ -524,6 +526,7 @@ export { ditherCells, ditherSvg, ditherTones, ditherUrl } from "./sky/dither";
 export {
   drawSprite,
   holdSkies,
+  holdSkiesWhileAway,
   prefersReducedMotion,
   redrawSkies,
   type SkyBlob,
@@ -583,6 +586,7 @@ export {
   zoneOptions,
 } from "./timezones";
 export { installTitleTips, TITLE_TIP_GRACE_MS, TITLE_TIP_ID, TITLE_TIP_OPEN_MS } from "./title-tips";
+export { dragsFiles, pastedFiles, transferFiles } from "./transfer";
 export { DitherLine, fillEnds, paintCells, paintLineArea, useElementWidth } from "./widgets/ChartPieces";
 export { formatWidgetNumber, formatWithUnit, useCountUp, widgetDigits } from "./widgets/format";
 export { ditherTile, WIDGET_CELL, widgetTileVars, widgetTones } from "./widgets/tiles";

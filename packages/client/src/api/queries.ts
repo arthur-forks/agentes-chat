@@ -1,3 +1,4 @@
+import { BoundedMap } from "@agenteschat/ui/bounded-map";
 import {
   hashKey,
   type InfiniteData,
@@ -67,14 +68,15 @@ import { repinAgent, SIDEBAR_VIEW_DEFAULT, unpinAgents } from "../lib/sidebar-vi
 import { playSound } from "../lib/sounds";
 import type { TeamWeekAct } from "../lib/team-week";
 import { threadStartOf } from "../lib/threads";
-import { upsertMessage, withLocalCopies } from "../lib/timeline";
+import { landedAfter, postedAtOf, upsertMessage, withLocalCopies } from "../lib/timeline";
+import { MAX_CHANNEL_UNREAD } from "../lib/unread";
 import { listedText } from "../lib/voice";
 import type { Wallpaper } from "../lib/wallpaper";
 import type { AudienceChoice } from "../lib/who-sees";
 import type { WikiAccess } from "../lib/wiki";
 import { liveRefOf, type ResolvedMark } from "../live/types";
-import type { RealtimeConnection } from "../realtime/connection";
-import { readUnknownMembers, setOrgDeletion } from "../realtime/machines";
+import { type RealtimeConnection, realtimeOpen } from "../realtime/connection";
+import { readList, readUnknownMembers, setOrgDeletion } from "../realtime/machines";
 import type { ApiClient } from "./client";
 import { type AgentReactionEffect, useAgentReaction, useApi, useCardVia } from "./context";
 import { ApiError, type UploadOptions } from "./http";
@@ -298,13 +300,20 @@ export const channelsQuery = (api: ApiClient, orgId: string) =>
 export const peopleQuery = (api: ApiClient, orgId: string) =>
   queryOptions({ queryKey: keys.people(orgId), queryFn: () => api.orgs.people(orgId), staleTime: 30_000 });
 
+/**
+ * How often the agents' statuses are asked again: presence also follows time (busy after 2 minutes on one run, away
+ * after 30 idle), which no event says. With the realtime socket open, `agent.status` brings every other change.
+ */
+export const AGENT_STATUS_POLL_MS = 30_000;
+export const AGENT_STATUS_POLL_LIVE_MS = 120_000;
+
 /** The agents' statuses (`useAgentStatuses`); also for a `select` of one agent. */
 export const agentStatusQuery = (api: ApiClient, orgId: string) =>
   queryOptions({
     queryKey: keys.agentStatus(orgId),
     queryFn: () => api.agents.statuses(orgId),
     staleTime: 15_000,
-    refetchInterval: 30_000,
+    refetchInterval: () => (realtimeOpen() ? AGENT_STATUS_POLL_LIVE_MS : AGENT_STATUS_POLL_MS),
     enabled: orgId.length > 0,
   });
 
@@ -714,15 +723,15 @@ export const useOrganization = (orgId: string) => {
   return useQuery({ queryKey: [...keys.org(orgId), "detail"], queryFn: () => api.orgs.get(orgId) });
 };
 
-export const useMembers = (orgId: string) => {
-  const api = useApi();
-  return useQuery({
+export const membersQuery = (api: ApiClient, orgId: string) =>
+  queryOptions({
     queryKey: keys.members(orgId),
     queryFn: () => api.orgs.members(orgId),
     staleTime: 30_000,
     ...BACK_TO_TAB,
   });
-};
+
+export const useMembers = (orgId: string) => useQuery(membersQuery(useApi(), orgId));
 
 export function useChangeRole(orgId: string) {
   const api = useApi();
@@ -749,10 +758,10 @@ export const refreshRoles = (qc: QueryClient, orgId: string) =>
   ]);
 
 /** The workspace's roles, top first, and the permission areas (ADR 0085). */
-export const useRoles = (orgId: string) => {
-  const api = useApi();
-  return useQuery({ queryKey: keys.roles(orgId), queryFn: () => api.roles.list(orgId), staleTime: 30_000 });
-};
+export const rolesQuery = (api: ApiClient, orgId: string) =>
+  queryOptions({ queryKey: keys.roles(orgId), queryFn: () => api.roles.list(orgId), staleTime: 30_000 });
+
+export const useRoles = (orgId: string) => useQuery(rolesQuery(useApi(), orgId));
 
 /** `silent`: the caller shows a failure itself (in its dialog). */
 export function useCreateRole(orgId: string, silent = false) {
@@ -963,21 +972,21 @@ export const useAgents = (orgId: string, enabled = true) => {
  * Every agent of the team the server sent, unlisted ones too (`listed: false`): only for the directories, which name a
  * message's author and open a link to its public card. A list or picker reads `useAgents`.
  */
-export const useAllAgents = (orgId: string) => {
-  const api = useApi();
-  return useQuery({
+export const agentsQuery = (api: ApiClient, orgId: string) =>
+  queryOptions({
     queryKey: keys.agents(orgId),
     queryFn: () => api.agents.list(orgId),
     staleTime: 30_000,
     ...BACK_TO_TAB,
   });
-};
+
+export const useAllAgents = (orgId: string) => useQuery(agentsQuery(useApi(), orgId));
+
+export const formerAgentsQuery = (api: ApiClient, orgId: string) =>
+  queryOptions({ queryKey: keys.formerAgents(orgId), queryFn: () => api.agents.former(orgId), staleTime: 30_000 });
 
 /** Agents no longer in the team: the directories name their old messages with these (fresh with `useAgents`). */
-export const useFormerAgents = (orgId: string) => {
-  const api = useApi();
-  return useQuery({ queryKey: keys.formerAgents(orgId), queryFn: () => api.agents.former(orgId), staleTime: 30_000 });
-};
+export const useFormerAgents = (orgId: string) => useQuery(formerAgentsQuery(useApi(), orgId));
 
 /** Restaurar on an archived agent (Equipe, the phone's Agentes): back in the team and its lists. */
 export function useUnarchiveAgent(orgId: string) {
@@ -1543,6 +1552,17 @@ export function useAgentGroupAction(orgId: string) {
 // ── Chat ────────────────────────────────────────────────────────────────────
 
 export const useChannels = (orgId: string) => useQuery(channelsQuery(useApi(), orgId));
+
+/**
+ * What a row reads of the channel list (`pick`): it draws again when that changes, never at every unread count or last
+ * message the list moves with (a picked object that is equal keeps its identity).
+ */
+export const useChannelsPick = <T>(orgId: string, pick: (list: Channel[]) => T) =>
+  useQuery({ ...channelsQuery(useApi(), orgId), select: pick }).data;
+
+/** One channel's name, for a row that says where something happens (`useChannelsPick`). */
+export const useChannelName = (orgId: string, channelId: string | null | undefined) =>
+  useChannelsPick(orgId, (list) => (channelId ? list.find((c) => c.id === channelId)?.name : undefined));
 
 /** The sidebar's channel categories, in order (ADR 0080). */
 export const channelCategoriesQuery = (api: ApiClient, orgId: string) =>
@@ -3696,8 +3716,8 @@ export function useCancelUsageQueue(orgId: string, agentId: string) {
 }
 
 /**
- * Each agent's presence and line (ADR 0084). Refetched on `agent.status`, and every 30 s: presence also follows
- * time (busy after 2 minutes on one run, away after 30 idle) and runs elsewhere in the workspace.
+ * Each agent's presence and line (ADR 0084). Refetched on `agent.status`, and every 2 minutes while the realtime
+ * socket is open (30 s while it isn't): presence also follows time (`agentStatusQuery`).
  */
 export const useAgentStatuses = (orgId: string, enabled = true) => {
   const api = useApi();
@@ -4622,8 +4642,11 @@ export function cacheMessageActions(
   });
 }
 
-/** Handed works by the run that handed them (`orgId:runId`), for that run's messages still to come (`cacheMessage`). */
-const handedByRun = new Map<string, WorkView[]>();
+/**
+ * Handed works by the run that handed them (`orgId:runId`), for that run's messages still to come (`cacheMessage`): the
+ * latest runs' only, as a day-long session hears many.
+ */
+const handedByRun = new BoundedMap<string, WorkView[]>(500);
 
 /**
  * A handed work in a cached list: where it already is, else under the last message here of the run that handed it.
@@ -4757,6 +4780,36 @@ export function useCustomServerAction(orgId: string) {
     disconnect: useMutation({
       mutationFn: (id: string) => api.customConnectors.disconnect(orgId, id),
       onSuccess: done,
+    }),
+  };
+}
+
+/**
+ * The workspace's own OAuth client for an MCP server (who manages connectors), read once the form that shows it
+ * opens: asking takes a request to the server.
+ */
+export function useOwnOAuthClient(orgId: string, serverUrl: string, enabled: boolean) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = keys.ownOAuthClient(orgId, serverUrl);
+  return {
+    current: useQuery({
+      queryKey: key,
+      queryFn: () => api.customConnectors.ownClient(orgId, serverUrl),
+      enabled: enabled && serverUrl !== "",
+      retry: false,
+      staleTime: 60_000,
+      meta: { quiet: true },
+    }),
+    save: useMutation({
+      mutationFn: (input: { clientId: string; clientSecret?: string; scopes?: string }) =>
+        api.customConnectors.setOwnClient(orgId, { serverUrl, ...input }),
+      onSuccess: (saved) => qc.setQueryData(key, saved),
+      meta: { silent: true },
+    }),
+    remove: useMutation({
+      mutationFn: (issuer: string) => api.customConnectors.removeOwnClient(orgId, issuer),
+      onSuccess: () => qc.invalidateQueries({ queryKey: key }),
     }),
   };
 }
@@ -5489,14 +5542,19 @@ export const useArtifactBlob = (orgId: string, id: string, version: number, enab
 // ── Issues ───────────────────────────────────────────────────────────────────
 
 /** `project`: only a project's tasks (its id), or `none` for the ones with no project. The server filters. */
-export const useIssues = (orgId: string, q = "", project = "") => {
+/**
+ * The tasks I can see (`q` and `project` filter them). `poll: false` for a screen that only counts them (a tab's badge):
+ * the 10 s look while an agent works is for the screens that show its steps, and the list's events keep counts current.
+ */
+export const useIssues = (orgId: string, q = "", project = "", { poll = true }: { poll?: boolean } = {}) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.issueList(orgId, q, project),
     queryFn: () => api.issues.list(orgId, { ...(q ? { q } : {}), ...(project ? { projectId: project } : {}) }),
     placeholderData: (prev) => prev,
     // While an agent works on an issue its steps change without an event: look again every 10 s.
-    refetchInterval: (query) => (query.state.data?.some((i) => i.work && i.work.state !== "stalled") ? 10_000 : false),
+    refetchInterval: (query) =>
+      poll && query.state.data?.some((i) => i.work && i.work.state !== "stalled") ? 10_000 : false,
   });
 };
 
@@ -5622,7 +5680,7 @@ function issueEdits(orgId: string, id: string, patch: (issue: Issue) => Issue | 
  * project its name and colour. New criteria wait for the answer (their ids are the server's).
  */
 function issuePatched(qc: QueryClient, orgId: string, patch: IssuePatch) {
-  const { criteria: _criteria, columnId, projectId, ...same } = patch;
+  const { criteria: _criteria, columnId, projectId, removeFiles, ...same } = patch;
   const columns = qc.getQueryData<IssueColumn[]>(keys.issueColumns(orgId)) ?? [];
   const projects = qc.getQueryData<IssueProjects>(keys.issueProjects(orgId))?.projects ?? [];
   return (issue: Issue): Issue => {
@@ -5636,6 +5694,7 @@ function issuePatched(qc: QueryClient, orgId: string, patch: IssuePatch) {
     }
     if (projectId === null) next.project = null;
     else if (projectId !== undefined) next.project = projects.find((p) => p.id === projectId) ?? issue.project;
+    if (removeFiles?.length) next.artifacts = issue.artifacts.filter((f) => !removeFiles.includes(f.id));
     return next;
   };
 }
@@ -6451,11 +6510,14 @@ export function useMoveAccountInOrder(orgId: string) {
       qc.setQueryData<{ groups: AccountOrderGroup[] }>(keys.accountOrder(orgId), (old) =>
         old
           ? {
+              ...old,
               groups: old.groups.map((g) => (g.machineId === group.machineId && g.kind === group.kind ? group : g)),
             }
           : old,
       );
       void qc.invalidateQueries({ queryKey: keys.agentPages(orgId) });
+      // "Contas de IA" (`hub.order`) shows the same order.
+      void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
     },
   });
 }
@@ -7396,14 +7458,14 @@ export function useAskAdmins(orgId: string) {
 }
 
 /** Where I put the tools at the top of my sidebar in this workspace (only the ones I moved). */
-export const useSidebarItems = (orgId: string) => {
-  const api = useApi();
-  return useQuery({
+export const sidebarItemsQuery = (api: ApiClient, orgId: string) =>
+  queryOptions({
     queryKey: keys.sidebarItems(orgId),
     queryFn: () => api.orgs.sidebarItems(orgId),
     staleTime: 60_000,
   });
-};
+
+export const useSidebarItems = (orgId: string) => useQuery(sidebarItemsQuery(useApi(), orgId));
 
 /**
  * Moves one tool, or with `null` puts every tool back on its default: the sidebar changes at once and goes back if the
@@ -7897,7 +7959,11 @@ export function useThreadActivity(orgId: string, channelId: string): number {
   return useSyncExternalStore(subscribe, read, read);
 }
 
-/** Marks a channel or DM read now; the channel and DM lists show it with no unread at once. */
+/**
+ * Marks a channel or DM read now; the channel and DM lists show it with no unread at once, and the read's
+ * `channel.read` on my own topic sets where it starts (`applyUnreadEvent`). Only a failed mark reads them again. The
+ * threads' unread stays: reading a channel never reads its threads (`countUnreadThreads`).
+ */
 export function useMarkChannelRead(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
@@ -7906,10 +7972,9 @@ export function useMarkChannelRead(orgId: string) {
     retry: retryRead,
     mutationFn: (channelId: string) => api.dms.markRead(orgId, channelId),
     onMutate: (channelId) => clearUnread(qc, orgId, channelId),
-    onSettled: () => {
+    onError: () => {
       void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
       void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
-      void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
     },
   });
 }
@@ -7957,14 +8022,145 @@ export function addDm(qc: QueryClient, orgId: string, dm: DirectMessage) {
   void qc.refetchQueries({ queryKey: key, exact: true, fetchStatus: "fetching" }, { cancelRefetch: false }).then(add);
 }
 
-/** A conversation shows nothing unread in the cached lists (read here or on another device). */
-function clearUnread(qc: QueryClient, orgId: string, channelId: string) {
-  qc.setQueryData<Channel[]>(keys.channels(orgId), (list) =>
-    list?.map((c) => (c.id === channelId ? { ...c, unreadCount: 0, mentionCount: 0 } : c)),
+/**
+ * A conversation shows nothing unread in the cached lists (read here or on another device), read up to `lastReadAt`
+ * when the server said (`channel.read`). True when its last line came after that read: something there may be unread
+ * still, and the list reads again.
+ */
+function clearUnread(qc: QueryClient, orgId: string, channelId: string, lastReadAt?: string): boolean {
+  let after = false;
+  const read = lastReadAt ? { lastReadAt } : {};
+  patchList<Channel[]>(qc, keys.channels(orgId), (list) =>
+    list?.map((c) => {
+      if (c.id !== channelId) return c;
+      if (lastReadAt && c.lastMessage && landedAfter(c.lastMessage, Date.parse(lastReadAt))) after = true;
+      return { ...c, unreadCount: 0, mentionCount: 0, ...read };
+    }),
   );
-  qc.setQueryData<DirectMessage[]>(keys.dms(orgId), (list) =>
-    list?.map((d) => (d.channelId === channelId ? { ...d, unread: 0 } : d)),
+  patchList<DirectMessage[]>(qc, keys.dms(orgId), (list) =>
+    list?.map((d) => {
+      if (d.channelId !== channelId) return d;
+      if (lastReadAt && d.lastMessage && landedAfter(d.lastMessage, Date.parse(lastReadAt))) after = true;
+      return { ...d, unread: 0, ...(lastReadAt ? { lastReadAt, everRead: true } : {}) };
+    }),
   );
+  return after;
+}
+
+/**
+ * A cached list changed from what an event said, keeping the age of its last read: what the event didn't carry (a
+ * channel made, a name changed) still reads again on its schedule (`staleTime`, a tab shown again).
+ */
+function patchList<T>(qc: QueryClient, queryKey: readonly unknown[], update: (list: T | undefined) => T | undefined) {
+  qc.setQueryData<T>(queryKey, update, { updatedAt: qc.getQueryState(queryKey)?.dataUpdatedAt });
+}
+
+/** The messages `patchConversationRow` put in a list, so a notice about one reads nothing again. */
+const patchedLines = new BoundedMap<string, true>(500);
+
+/** How long after a list's read a message heard may already be counted in it, when its line can't tell. */
+const LIST_READ_OVERLAP_MS = 5000;
+
+/**
+ * A new message's line (`channel.activity`'s `message`) into the cached list, so the list isn't read again for it:
+ * the row's last line and its unread (and mention) count. False when the list reads again instead: an older server
+ * sent no line, the conversation isn't in the list, or a read of the list on its way, or one just in, may hold the
+ * message already.
+ */
+function patchConversationRow(
+  qc: QueryClient,
+  orgId: string,
+  e: Extract<UnreadEvent, { type: "channel.activity" }>,
+): boolean {
+  const line = e.message;
+  if (!line) return false;
+  const queryKey = e.dm ? keys.dms(orgId) : keys.channels(orgId);
+  // A read on its way may have left before the message.
+  if (qc.isFetching({ queryKey }) > 0) return false;
+  const state = qc.getQueryState(queryKey);
+  // Not loaded: it loads whole when shown.
+  if (state?.data === undefined) return true;
+  // A channel's last line is a top-level message; a DM's, any.
+  const last = e.dm || e.threadId === null ? line.last : undefined;
+  const fresh = Date.now() - state.dataUpdatedAt < LIST_READ_OVERLAP_MS;
+  const result = { patched: null as boolean | null };
+  /** The row with the message in it: as it is when its read already holds it, unless that can't be told. */
+  const apply = <R extends { lastMessage?: { id: string; createdAt: string } | null; lastReadAt?: string | null }>(
+    row: R,
+    patch: (unread: boolean, top: boolean) => R,
+  ): R => {
+    const shown = row.lastMessage;
+    // Read after the message was posted: it holds it. Ids are UUIDv7 in post order, whatever the place: an agent's
+    // reply keeps a place before what was posted while it was written (`PLACE_KEPT_MS`), so places can't tell.
+    if (shown && (shown.id === line.id || postedAtOf(shown.id) > postedAtOf(line.id))) {
+      result.patched = true;
+      return row;
+    }
+    // Its line goes on top: the read didn't hold it, or it would show it.
+    const top = last !== undefined && !(shown && shown.createdAt > line.createdAt);
+    // A read that just came in may count it or not, and no line tells: the list reads again.
+    if (!top && fresh) {
+      result.patched = false;
+      return row;
+    }
+    result.patched = true;
+    // Already read past it (its `channel.read` heard first): nothing unread, as the server counts (`landedAfterSql`).
+    return patch(line.counts && !(row.lastReadAt && !landedAfter(line, Date.parse(row.lastReadAt))), top);
+  };
+  if (e.dm) {
+    patchList<DirectMessage[]>(qc, queryKey, (list) =>
+      list?.map((d) =>
+        d.channelId !== e.channelId
+          ? d
+          : apply(d, (unread, top) => ({
+              ...d,
+              unread: d.unread + (unread ? 1 : 0),
+              ...(last && top
+                ? {
+                    lastMessage: {
+                      id: line.id,
+                      body: last.body,
+                      meta: last.meta,
+                      mediaKind: last.mediaKind,
+                      createdAt: line.createdAt,
+                      authorType: last.authorType,
+                    },
+                  }
+                : {}),
+            })),
+      ),
+    );
+  } else {
+    const cap = (n: number) => Math.min(n, MAX_CHANNEL_UNREAD);
+    patchList<Channel[]>(qc, queryKey, (list) =>
+      list?.map((c) =>
+        c.id !== e.channelId || !c.isMember
+          ? c
+          : apply(c, (unread, top) => ({
+              ...c,
+              unreadCount: cap((c.unreadCount ?? 0) + (unread ? 1 : 0)),
+              mentionCount: cap((c.mentionCount ?? 0) + (unread && e.mentioned ? 1 : 0)),
+              ...(last && top
+                ? {
+                    lastMessage: {
+                      id: line.id,
+                      authorType: last.authorType,
+                      authorId: last.authorId,
+                      // The rows name the author from the directory.
+                      authorName: null,
+                      preview: last.preview,
+                      meta: last.meta,
+                      mediaKind: last.mediaKind,
+                      createdAt: line.createdAt,
+                    },
+                  }
+                : {}),
+            })),
+      ),
+    );
+  }
+  if (result.patched) patchedLines.set(line.id, true);
+  return result.patched === true;
 }
 
 /** Mutes or unmutes a channel for me: it never looks unread while muted (a mention of me still counts). */
@@ -8117,7 +8313,9 @@ export function readConversationListsOncePerBurst(qc: QueryClient, orgId: string
  * starts here comes after every `channel.activity` heard so far, so the burst read those asked for is dropped; with a
  * read already under way (it may predate them) the burst read stays.
  */
-export function readConversationListsNow(qc: QueryClient, orgId: string) {
+export function readConversationListsNow(qc: QueryClient, orgId: string, messageId?: string) {
+  // Its message's line is in the lists already (its `channel.activity` came first).
+  if (messageId && patchedLines.has(messageId)) return;
   for (const [list, queryKey] of [
     ["dms", keys.dms(orgId)],
     ["channels", keys.channels(orgId)],
@@ -8178,8 +8376,11 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
     // conversation reads again when it is shown.
     if (!openScreens.get(qc)?.has(`${orgId}:${e.channelId}`))
       void qc.invalidateQueries({ queryKey: ["org", orgId, "channel", e.channelId], refetchType: "none" });
-    if (e.dm) readOncePerBurst(`${orgId}:dms`, () => void qc.invalidateQueries({ queryKey: keys.dms(orgId) }));
-    else readOncePerBurst(`${orgId}:channels`, () => void qc.invalidateQueries({ queryKey: keys.channels(orgId) }));
+    // Its line goes into the list's row; without one (or when the list can't tell), the list reads once per burst.
+    if (!patchConversationRow(qc, orgId, e)) {
+      if (e.dm) readOncePerBurst(`${orgId}:dms`, () => void qc.invalidateQueries({ queryKey: keys.dms(orgId) }));
+      else readOncePerBurst(`${orgId}:channels`, () => void qc.invalidateQueries({ queryKey: keys.channels(orgId) }));
+    }
     if (e.threadId) {
       const store = threadActivityOf(qc);
       const key = `${orgId}:${e.channelId}`;
@@ -8191,17 +8392,12 @@ export function applyUnreadEvent(qc: QueryClient, orgId: string, event: { type: 
       );
     }
   } else if (e.type === "channel.read") {
-    clearUnread(qc, orgId, e.channelId);
-    // The counts already show it: a list whose burst read is on its way reads with it (each message of a conversation
-    // open here marks it read, and that read comes back here too). One with no burst, or a read under way that may
-    // predate this one, reads at once.
-    for (const [list, queryKey] of [
-      ["channels", keys.channels(orgId)],
-      ["dms", keys.dms(orgId)],
-    ] as const)
-      if (!activityTimers.has(`${orgId}:${list}`) || qc.isFetching({ queryKey }) > 0)
-        void qc.invalidateQueries({ queryKey });
-    void qc.invalidateQueries({ queryKey: keys.unreadThreads(orgId) });
+    // The rows show it at once, read up to the server's moment (each message of a conversation open here marks it
+    // read, and that read comes back here too): the lists read again only when that can't be the whole truth, with a
+    // read of them on its way that may predate this one, or a last line that came after the read.
+    const after = clearUnread(qc, orgId, e.channelId, e.lastReadAt);
+    for (const queryKey of [keys.channels(orgId), keys.dms(orgId)])
+      if (after || qc.isFetching({ queryKey }) > 0) void qc.invalidateQueries({ queryKey });
   } else if (e.type === "channel.muted") setMuted(qc, orgId, e.channelId, e.muted);
   else if (e.type === "chat.prefs") putChatPrefs(qc, orgId, e.chatPrefs);
   else if (e.type === "thread.read") {
@@ -8251,7 +8447,7 @@ export function useCancelFollowUp(orgId: string) {
     onSuccess: (_done, { channelId, messageId }) => drop(channelId, messageId),
     onSettled: (_done, _error, { channelId }) => {
       void qc.invalidateQueries({ queryKey: keys.followUps(orgId, channelId) });
-      void qc.invalidateQueries({ queryKey: keys.taskManager(orgId) });
+      readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });
       void qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) });
     },
   });
@@ -8413,7 +8609,7 @@ export function useStopTasks(orgId: string) {
       return { stopped: results.length - failed, failed };
     },
     onSettled: () => {
-      void qc.invalidateQueries({ queryKey: keys.taskManager(orgId) });
+      readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });
       void qc.invalidateQueries({ queryKey: keys.working(orgId) });
     },
   });
@@ -8429,7 +8625,7 @@ export function useContinueTasks(orgId: string) {
       return api.working.continueTasks(orgId, runIds);
     },
     onSettled: () => {
-      void qc.invalidateQueries({ queryKey: keys.taskManager(orgId) });
+      readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });
       void qc.invalidateQueries({ queryKey: keys.working(orgId) });
     },
   });
@@ -8444,7 +8640,7 @@ export function useStopReason(orgId: string) {
       if (!api.agents.stopReason) throw new Error("This server can't take a reason yet");
       return api.agents.stopReason(orgId, input.runId, input.reason);
     },
-    onSettled: () => void qc.invalidateQueries({ queryKey: keys.taskManager(orgId) }),
+    onSettled: () => readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) }),
   });
 }
 

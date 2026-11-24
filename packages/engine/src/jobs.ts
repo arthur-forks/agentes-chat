@@ -12,9 +12,10 @@ import type {
 import { and, count, eq, inArray, isNull, ne, queryTrace, schema, sql } from "@agenteschat/db";
 import { ACCOUNT_CONTACT_JOB, saveAccountContact } from "./account-contacts";
 import { AGENT_MEDIA_JOB, enqueueAgentMedia, maybeSendAgentMedia } from "./agent-media";
+import { ACCOUNT_OPENED_JOB } from "./ai-accounts/serves";
 import { aiConnectIntent, type ConnectIntent } from "./ai-intent";
 import { orgHasAi } from "./ai-status";
-import type { ArtifactDeps } from "./artifacts";
+import { type ArtifactDeps, announceFileConversation } from "./artifacts";
 import { PLAN_OPENED_JOB } from "./audience";
 import { routinePostRun, runAuthorityById } from "./authority";
 import { AUTONOMY_REPORT_JOB, queueAutonomyEmail } from "./autonomy-report";
@@ -52,6 +53,7 @@ import { isAgentOnlyDm } from "./dms";
 import {
   type EmailArt,
   PLAN_WAITING_JOB,
+  queueAccountOpenedEmail,
   queuePlanLent,
   queuePlanOpenedEmail,
   queuePlanWaiting,
@@ -603,6 +605,9 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       await dispatchDm(deps.db, message, { maxHops: deps.maxHops }); // idempotent safety net
       return;
     }
+    // A code session's conversation (ADR 0215): what names nobody is for the session's agent, which got it at post
+    // time once its worktree was ready (`codeAgentSql`) or gets it when the worktree becomes ready; never the router's.
+    if (where?.kind === "code") return;
     if (!routing) return routed("none", [], []);
     // In a mission's thread only its owner and deciders make the agent work (the router included).
     if (message.threadId && message.authorUserId) {
@@ -1095,6 +1100,11 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [PLAN_WAITING_JOB]: async (job) => {
       if (deps.emailArt) await sendPlanWaitingEmail(deps.db, deps.emailArt.home, orgOf(job), job.payload.step);
     },
+    // Someone else let more people use a person's AI account or be answered on it (`setAccountPermissions`).
+    [ACCOUNT_OPENED_JOB]: async (job) => {
+      if (!deps.emailArt) return;
+      await queueAccountOpenedEmail(deps.db, deps.emailArt.home, orgOf(job), job.id, job.payload);
+    },
     // Someone else let more people talk to an agent on a person's plan: that person's email (`planOpened`).
     [PLAN_OPENED_JOB]: async (job) => {
       // No address for the email's link: a server without emailArt sends no email anyway.
@@ -1230,6 +1240,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       }
       // A reply in a task's conversation (ADR 0145): the board's card counts it.
       await announceTaskConversation({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), messageId);
+      // A comment on a picture, a video or a PDF (ADR 0208): its card where it was posted counts it.
+      await announceFileConversation({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), messageId);
     },
     [SURFACE_FALLBACK_JOB]: (job) => fallBack({ db: deps.db, pubsub: deps.pubsub }, String(job.payload.deliveryId)),
     // A request for help in an agent's browser nobody answered within the hour: the people asked hear it again, once.
