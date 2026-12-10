@@ -1,0 +1,4 @@
+app held an outbound WebSocket for 3.2 s                   200 {"opened":true,"got":["8ms:echo: hello from app","503ms:push 1","1005ms:push 2","1505ms:push 3","2005ms:push 4","2506ms:push 5","3006ms:push 6"]}
+what the server's socket saw                               GET http://chat.example/socket?device=1 upgrade=websocket proto=https | frame from app: hello from app | closed by app, code 1000 at 3267 ms
+a second one, its call given up at 1.2 s                   CALLER AbortError
+what the server's socket saw                               GET http://chat.example/socket?device=1 upgrade=websocket proto=https | frame from app: hello from app

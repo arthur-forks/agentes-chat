@@ -1,0 +1,9 @@
+created fresh auth credentials undefined
+auth client credentials ready { registered: false }
+socket open start { urls: 2 }
+socket open success (race winner) { url: 'wss://web.whatsapp.com/ws/chat' }
+socket runtime closed { code: 1000, reason: 'stop_comms', wasClean: true }
+keepalive stop undefined
+worker with zapo-js: connect()                             200 ["store created","client created","connect() rejected: Error: comms connection timeout after 4000ms\n    at app.js:79609:16"]
+took                                                       4036 ms
+what the server's socket saw                               GET http://web.whatsapp.com/ws/chat upgrade=websocket proto=https origin=null ua= | GET http://web.whatsapp.com:5222/ws/chat upgrade=websocket proto=https origin=null ua= | frame of 43 bytes, starts 5741060300002412 | closed by app, code 1006 | closed by app, code 1000

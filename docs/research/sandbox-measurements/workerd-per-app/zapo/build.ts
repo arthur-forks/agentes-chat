@@ -1,0 +1,2 @@
+const r = await Bun.build({ entrypoints: ["./worker.ts"], outdir: "./out", target: "browser", format: "esm", conditions: ["import"], define: { "import.meta.url": JSON.stringify("file:///app/worker.js") }, external: ["node:*", "@zapo-js/*", "https-proxy-agent", "ws", "pino", "pino-pretty"] });
+console.log(r.success, r.outputs.map((o) => `${o.path.split("/").pop()} ${(o.size / 1024).toFixed(0)} kB`).join(", ")); for (const l of r.logs) console.log(String(l).slice(0, 300));

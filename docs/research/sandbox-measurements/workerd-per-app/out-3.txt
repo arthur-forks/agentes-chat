@@ -1,0 +1,5 @@
+call A, given up by its caller at 350 ms                   CALLER AbortError
+ticks from A reached the server at (ms after start)        103, 204, 306
+ticks from B by then                                       18 (still going)
+call B, left alone                                         200 done B
+ticks from A in total / from B in total                    3 / 30

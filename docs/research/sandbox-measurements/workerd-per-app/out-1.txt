@@ -1,0 +1,31 @@
+start to first answer, nothing applied                     44.6 ms, 44.2 ms, 47.6 ms, 60.9 ms
+  idle RSS / PSS, nothing applied                          53.3 MB / 52.2 MB
+start to first answer, Landlock                            49.4 ms, 53.8 ms, 55.4 ms, 48.0 ms
+  idle RSS / PSS, Landlock                                 53.3 MB / 52.2 MB
+start to first answer, Landlock + seccomp no-inet          41.4 ms, 49.4 ms, 44.2 ms, 45.3 ms
+  idle RSS / PSS, Landlock + seccomp no-inet               53.2 MB / 52.2 MB
+fetch https://example.com with authorization header        200 ["400 "]
+fetch http://169.254.169.254 (metadata address)            200 ["400 "]
+server-side saw                                            []
+connect() raw TCP to 1.1.1.1:443                           200 ERR Error: proxy request failed, cannot connect to the specified address. It looks like you might be trying to connect to a HTTP-based service — consider using fetch instead
+globals that exist                                         200 ["Function","EvalError","eval","navigator","process","caches"]
+no globalOutbound + seccomp: fetch https://example.com     200 ["ERR Error: Network connection failed: failed to lookup address information: Temporary failure in name resolution"]
+no globalOutbound + seccomp: connect 1.1.1.1:443           200 ERR Error: proxy request failed, cannot connect to the specified address. It looks like you might be trying to connect to a HTTP-based service — consider using fetch instead
+endless loop: caller gave up after / kill took / new process ready in 250.9 ms (CLIENT AbortError The operation was abor) / 10.3 ms / 61.2 ms
+  the new process answers                                  200 hi 2
+endless loop under prlimit --cpu=2                         1982.5 ms CLIENT TypeError ECONNREFUSED: Was there a typo in the url o | process: null
+heap bomb (cap 1500 MB of slots), no limit                 4731.1 ms | 200 held 180M slots | peak RSS 754.7 MB | process: alive
+  still answers                                            200 hi 3
+heap bomb, v8 --max-old-space-size=128                     1923.0 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0.0 MB | process: code=1 signal=null <--- Last few GCs ---> | [92:0x1310bfd64000]     1650 ms: Mark-Compact (reduce) 130.0 (130.5) -> 130.0 (130.5) MB, poole
+typed-array bomb to 1024 MB, no limit                      1303.5 ms | 200 held 1024 MB | peak RSS 1082.4 MB | process: alive
+  still answers                                            200 hi 3
+typed-array bomb, v8 --max-old-space-size=128              1225.7 ms | 200 held 1024 MB | peak RSS 1082.4 MB | process: alive
+  still answers                                            200 hi 3
+typed-array bomb under prlimit --data=0.5 GB               did not start: code=null signal=SIGTRAP # | # Fatal process out of memory: Failed to reserve virtual memory for CodeRange
+heap bomb under prlimit --data=0.5 GB                      did not start: code=null signal=SIGTRAP # | # Fatal process out of memory: Failed to reserve virtual memory for CodeRange
+typed-array bomb under prlimit --data=1 GB                 566.5 ms | 200 threw at 400 MB: RangeError: Array buffer allocation failed | peak RSS 456.8 MB | process: alive
+  still answers                                            200 hi 3
+heap bomb under prlimit --data=1 GB                        5119.2 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS gone | process: code=1 signal=null <--- Last few GCs ---> | [168:0x72953fd62000]     4405 ms: Mark-Compact (reduce) 370.4 (372.2) -> 370.3 (371.7) MB, pool
+start under prlimit --as=2 GB                              FAILED code=null signal=SIGABRT 189 external/tcmalloc+/tcmalloc/internal/system_allocator.h:620] MmapAligned() failed - unable to allocate with tag (hint=0x735e80000000, si
+start under prlimit --as=8 GB                              FAILED code=1 signal=null workerd/jsg/setup.c++:44: fatal: V8 fatal error; location = Failed to reserve virtual memory for process-wide V8 pointer compression cage; m
+start under prlimit --as=64 GB                             31.2 ms
