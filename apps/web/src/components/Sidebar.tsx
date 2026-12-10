@@ -184,6 +184,8 @@ import { openPalette } from "./palette";
 import { SidebarGrip } from "./SidebarGrip";
 import { ListLines, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
+// PROTOTYPE, throwaway: workspace apps in the sidebar (prototype-apps/ProtoApps.tsx). Never merged.
+import { ProtoColumn, ProtoListSection, ProtoRoot, useProtoListTakeover } from "./prototype-apps/ProtoApps";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
 import { MenuHorizon, SidebarHorizon, WorkspaceSky } from "./Sky";
 import { SetStatusDialog, useSaveStatus } from "./StatusDialog";
@@ -810,6 +812,7 @@ export function Sidebar() {
       <div className="sidebar__block" data-section="tools">
         <div className="sidebar__group sidebar__tools">{toolRow("waiting")}</div>
       </div>
+      <ProtoListSection Section={SidebarSection as never} sections={sections} />
       {favoriteRows.length > 0 && (
         <div className="sidebar__block" data-section="favorites">
           <SidebarSection
@@ -908,6 +911,7 @@ export function Sidebar() {
     tiles.at(to === -1 ? tiles.length - 1 : Math.min(to, tiles.length - 1))?.focus();
   };
 
+  const protoList = useProtoListTakeover();
   const main = (
     <>
       <div className="sidebar__top">
@@ -945,7 +949,7 @@ export function Sidebar() {
           ? sectionOrder.order
               .filter((id) => personalBlocks[id])
               .map((id) => sectionOrder.block(id, personalBlocks[id], !rail))
-          : teamList}
+          : (protoList ?? teamList)}
       </div>
 
       {/* A personal workspace's end (ADR 0159): one More, holding Início, Go to and every tool not in sight. */}
@@ -958,6 +962,7 @@ export function Sidebar() {
       <ArchivedChannelsDialog open={showArchived} onClose={() => setShowArchived(false)} />
       <NewChannelDialog open={creatingChannel} onOpenChange={setCreatingChannel} />
       <SidebarSetupDialog open={customizing} onClose={() => setCustomizing(false)} />
+      <ProtoRoot />
 
       {/* Beta: the way to the feedback form, a row of its own at the bottom, where this server takes it. Not beside
           the person's name, which it would leave no room for; the rail has no room for a row's words. */}
@@ -1017,6 +1022,7 @@ export function Sidebar() {
             </Link>
             <ToolList items={listed} row={toolTile} />
             <MoreTools items={inMore} row={toolTile} countOf={countOf} onCustomize={() => setCustomizing(true)} tile />
+            <ProtoColumn />
             {railList}
             <span className="sidebar__col-gap" />
             <AgoraButton className="sidebar__agora" align="end" />
