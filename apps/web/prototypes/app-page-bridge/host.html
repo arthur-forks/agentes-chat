@@ -1,0 +1,295 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Built by build.ts into index.html. Nothing here ships. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE: an app's page in the sealed frame</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#f4f4f1;color:#1b1b1a;font:14px/1.5 system-ui,"Segoe UI",sans-serif}
+body[data-theme=dark]{background:#0e0e0d;color:#ecece9}
+h1{margin:0 0 4px;font-size:20px;line-height:28px}
+h2{margin:0 0 8px;font-size:15px;line-height:22px}
+p{margin:0 0 8px;max-width:820px}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:#b42a20;color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:16px 0;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}
+.bar label{display:flex;gap:6px;align-items:center;font-weight:600;font-size:13px}
+select,button{font:inherit;font-size:13px;min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid rgba(127,127,127,.4);background:rgba(127,127,127,.08);color:inherit;cursor:pointer}
+button:hover{background:rgba(127,127,127,.18)}
+button[aria-pressed=true]{background:#1b1b1a;color:#fff;border-color:#1b1b1a}
+body[data-theme=dark] button[aria-pressed=true]{background:#ecece9;color:#0e0e0d}
+.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px;margin-bottom:16px}
+.frames[data-phone]{grid-template-columns:repeat(auto-fit,390px)}
+.pane{min-width:0;border-radius:12px;overflow:hidden;border:1px solid rgba(127,127,127,.35);background:#fbfbf9}
+body[data-theme=dark] .pane{background:#141413}
+.who{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 12px;border-bottom:1px solid rgba(127,127,127,.35);font-size:13px}
+.who b{font-weight:700}
+.who code{flex:1 1 200px;min-width:0;overflow-wrap:anywhere;font:12px/18px ui-monospace,monospace;opacity:.75}
+iframe{display:block;width:100%;height:600px;border:0}
+.frames[data-phone] iframe{height:700px}
+.noaccess{display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;height:600px;padding:24px;text-align:center}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.panel{padding:16px;border-radius:12px;background:rgba(127,127,127,.1)}
+.panel[hidden]{display:none}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+td,th{padding:4px 8px;border-bottom:1px solid rgba(127,127,127,.25);text-align:left;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.log{max-height:360px;overflow:auto}
+.log td{font-family:ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}
+.log tr[data-refused] td{color:#b42a20;font-weight:600}
+body[data-theme=dark] .log tr[data-refused] td{color:#f08a80}
+code{font:12.5px ui-monospace,monospace}
+</style>
+</head>
+<body>
+<span class="tag">PROTOTYPE</span>
+<h1>An app's page in the sealed frame</h1>
+<p><b>The question:</b> how should a workspace app's page behave inside the frame agentes.chat already uses for agent-made pages, and what does the bridge between the page and its app look like?</p>
+<p>Both pages below are real sealed frames with the live blocks' own policy: no network, no storage, no way to reach the app around them. They show the same faked WhatsApp inbox to two people. Everything a page knows comes over the bridge, and every message is in the log at the bottom.</p>
+
+<div class="bar">
+  <label>Page written as <select id="variant"><option value="kit">React, on the platform's components</option><option value="plain">Plain HTML and a script</option><option value="react">React, bundled into the page</option><option value="hostile">A page that misbehaves</option></select></label>
+  <label>Network <select id="net"><option value="normal">Normal (120 ms)</option><option value="slow">Slow (3.5 s)</option></select></label>
+  <label>Data <select id="data"><option value="sample">Sample</option><option value="empty">Empty</option><option value="worst">Worst case</option></select></label>
+  <button type="button" id="theme">Dark</button>
+  <button type="button" id="phone">Phone width</button>
+  <button type="button" id="inbound">A customer writes in</button>
+  <button type="button" id="fail">Fail the next request</button>
+  <button type="button" id="audience">Remove Bruno from the audience</button>
+</div>
+
+<div class="frames" id="frames"></div>
+
+<div class="tabs" id="tabs">
+  <button type="button" data-tab="walk" aria-pressed="true">Walkthroughs</button>
+  <button type="button" data-tab="log" aria-pressed="false">Bridge log</button>
+  <button type="button" data-tab="contract" aria-pressed="false">The contract</button>
+  <button type="button" data-tab="sizes" aria-pressed="false">Sizes</button>
+</div>
+
+<div class="panel" id="p-walk">
+  <h2>1. A reply, seen by both</h2>
+  <p>Open the same conversation for both people, then type a reply in Ana's page and press Send. It shows as "Sending" at once, then lands. Bruno's page shows it without doing anything.</p>
+  <div class="steps"><button type="button" data-do="reset">Start over</button><button type="button" data-do="both">Open Marta's conversation for both</button></div>
+  <h2>2. A customer writes in</h2>
+  <p>A webhook arrives while nobody touches anything. Both lists update, and the open conversation gets the message.</p>
+  <div class="steps"><button type="button" data-do="inbound">A customer writes in</button></div>
+  <h2>3. A slow network</h2>
+  <p>The list shows placeholders, then after two seconds says it is still loading and offers a way out.</p>
+  <div class="steps"><button type="button" data-do="slow">Make the network slow and reload the pages</button><button type="button" data-do="normal">Back to normal</button></div>
+  <h2>4. A failure</h2>
+  <p>Make the next request fail, then send a reply. The message stays, marked "Not sent", with "Try again".</p>
+  <div class="steps"><button type="button" data-do="fail">Fail the next request</button></div>
+  <h2>5. A link straight to one conversation</h2>
+  <p>The address belongs to the app around the page, not to the page. Changing it tells the page where to go, so a link to one conversation works and the browser's back button would too.</p>
+  <div class="steps"><button type="button" data-do="deep">Send Bruno to Dona Cida's conversation</button><button type="button" data-do="home">Send Bruno back to the list</button></div>
+  <h2>6. A page that misbehaves</h2>
+  <p>Loads a page that tries to reach the network, the app around it, and tools it has no business calling. Read its own report, then the refusals in the bridge log.</p>
+  <div class="steps"><button type="button" data-do="hostile">Load it</button><button type="button" data-do="plain">Back to the inbox</button></div>
+  <h2>7. Someone outside the audience, worst-case data, a phone</h2>
+  <div class="steps"><button type="button" data-do="audience">Remove Bruno from the audience</button><button type="button" data-do="worst">Worst-case data</button><button type="button" data-do="phone">Phone width</button></div>
+</div>
+
+<div class="panel" id="p-log" hidden>
+  <p>Newest first. "page to host" is what a page asked; "host to page" is what it was told.</p>
+  <div class="log"><table><thead><tr><th>When</th><th>Whose page</th><th>Direction</th><th>Message</th><th>Bytes</th></tr></thead><tbody id="log"></tbody></table></div>
+</div>
+
+<div class="panel" id="p-contract" hidden>
+  <h2>What the page is told when it starts</h2>
+  <p><code>window.__app = { theme, locale, route, caller: { id, name, level } }</code>, where level is "use" or "edit". Nothing else about the person.</p>
+  <h2>What a page may say (on top of the live blocks' <code>agentes: 1</code> messages)</h2>
+  <table>
+    <tr><th>Message</th><th>Meaning</th><th>The host answers</th></tr>
+    <tr><td><code>{type:"call", id, tool, input}</code></td><td>Run one tool of this app, once, as the person looking.</td><td><code>{reply:id, ok:true, value}</code> or <code>{reply:id, ok:false, error:{code,message}}</code></td></tr>
+    <tr><td><code>{type:"watch", id, tool, input}</code></td><td>Run a read and keep it fresh.</td><td><code>{data:id, value}</code> now and again whenever the answer changes, or <code>{data:id, error}</code></td></tr>
+    <tr><td><code>{type:"unwatch", id}</code></td><td>Stop keeping it fresh.</td><td>Nothing.</td></tr>
+    <tr><td><code>{type:"go", path}</code></td><td>Ask to move inside the app.</td><td><code>{route}</code>, to this page, once the address changed.</td></tr>
+    <tr><td><code>{type:"ready"}</code>, <code>{type:"error", message}</code></td><td>As a live block says them today.</td><td>Nothing.</td></tr>
+  </table>
+  <h2>What the host pushes without being asked</h2>
+  <p><code>{route}</code> when the address changed (a link, the back button) and <code>{theme}</code> when the person switched theme.</p>
+  <h2>What the host refuses, in this prototype</h2>
+  <p>A tool the app does not have (<code>unknown_tool</code>), input that fails the tool's schema (<code>invalid_input</code>), a watch on a tool that changes things (<code>not_a_read</code>), more than 20 watches from one page (<code>too_many_watches</code>), a message over 64 KB (<code>too_large</code>), an address that is not a path inside the app (ignored), and anything not tagged <code>agentes: 1</code> (ignored).</p>
+  <h2>How a watch stays fresh</h2>
+  <p>As Executor does it: every change to the app's data bumps one counter for the app, the host runs each open watch again, and sends the answer only if it differs. No tracking of which table a read touched.</p>
+</div>
+
+<div class="panel" id="p-sizes" hidden>
+  <p>What travels into the frame. The first three rows are the platform's and are the same for every app. The last two are the same inbox written two ways.</p>
+  <table><thead><tr><th>Part</th><th>Bytes</th><th>Compressed</th></tr></thead><tbody id="sizes"></tbody></table>
+  <p id="sizenote" style="margin-top:12px"></p>
+</div>
+
+<script>const BUILD = __BUILD__;</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var PEOPLE = [{ id: "u_ana", name: "Ana Prado", level: "edit" }, { id: "u_bruno", name: "Bruno Lima", level: "use" }];
+  var APP = "acme.example/apps/whatsapp-inbox";
+  var MAX_BYTES = 64 * 1024, MAX_WATCHES = 20;
+  var variant = BUILD.pages.kit ? "kit" : "plain", theme = "light", phone = false, net = "normal", failNext = false, brunoIn = true;
+  var store = [], seq = 0, frames = {}, logs = [];
+
+  // ---- The faked app: its data and its tools. In the real thing this is the agent's code in its sandbox. ----
+  function seed(kind) {
+    var now = Date.now(), m = 60e3, h = 3600e3, d = 24 * h;
+    var c = function (id, name, phone, status, unread, windowOpen, msgs) { return { id: id, name: name, phone: phone, status: status, unread: unread, windowOpen: windowOpen, messages: msgs.map(function (x, i) { return { id: id + "m" + i, from: x[0], by: x[0] === "us" ? "Ana Prado" : undefined, text: x[1], at: now - x[2] }; }) }; };
+    if (kind === "empty") return [];
+    var base = [
+      c("c1", "Marta Oliveira", "+55 11 5550-0101", "open", 2, true, [["them", "Bom dia! Vocês abrem no sábado?", 42 * m], ["them", "Preciso retirar um pedido.", 41 * m]]),
+      c("c2", "Dona Cida", "+55 11 5550-0102", "open", 0, true, [["them", "Oi, o boleto de março não chegou.", 3 * h], ["us", "Oi, Dona Cida. Envio de novo agora.", 2 * h + 50 * m], ["them", "Obrigada, minha filha.", 2 * h + 48 * m]]),
+      c("c3", "Oficina do Tito", "+55 11 5550-0103", "open", 1, false, [["them", "Consegue me mandar a nota de fevereiro?", 2 * d]]),
+      c("c4", "Padaria Estrela", "+55 11 5550-0104", "closed", 0, false, [["them", "Recebido, obrigado!", 5 * d], ["us", "Disponha.", 5 * d - m]]),
+    ];
+    if (kind !== "worst") return base;
+    var long = "Associação dos Moradores e Amigos do Conjunto Habitacional Presidente Juscelino Kubitschek de Oliveira, Bloco C, Setor Norte";
+    var worst = [
+      c("w1", long, "+55 11 5550-0111", "open", 12345, true, [["them", new Array(40).join("semespaçonenhum"), 2 * m]]),
+      c("w2", "Ó", "+55 11 5550-0112", "open", 0, true, [["them", "k", 5 * m]]),
+      c("w3", "🎉🎉🎉 Festa da Lu 🎉🎉🎉", "+55 11 5550-0113", "open", 7, true, [["them", "🎂🎈🎁🎊 vai ter bolo?? 🎂🎈🎁🎊", 9 * m]]),
+      c("w4", "مكتبة النور للكتب والقرطاسية", "+55 11 5550-0114", "open", 1, true, [["them", "مرحبا، هل الطلب جاهز؟ أريد أن أعرف موعد التسليم من فضلكم.", 15 * m]]),
+      c("w5", "株式会社サンプル商事 営業部", "+55 11 5550-0115", "open", 0, true, [["them", "お世話になっております。請求書の件でご連絡いたしました。", 20 * m]]),
+      c("w6", "https://example.com/a/very/long/path/that/never/breaks/because/it/has/no/spaces/at/all/index.html", "+55 11 5550-0116", "open", 3, true, [["them", "linha um\nlinha dois\n\n\nlinha seis", 30 * m]]),
+    ];
+    for (var i = 0; i < 200; i++) worst.push(c("g" + i, "Cliente " + (i + 1), "+55 11 5550-" + (1000 + i), i % 5 ? "open" : "closed", i % 7 === 0 ? i : 0, true, [["them", "Mensagem de teste número " + (i + 1) + ".", (40 + i) * m]]));
+    return worst.concat(base);
+  }
+  var find = function (id) { return store.filter(function (c) { return c.id === id; })[0]; };
+  var last = function (c) { return c.messages[c.messages.length - 1]; };
+  var oops = function (code, message) { var e = new Error(message); e.code = code; return e; };
+  var need = function (id) { var c = find(id); if (!c) throw oops("not_found", "No such conversation"); return c; };
+  var TOOLS = {
+    listConversations: { kind: "read", check: function (i) { return i.status === undefined || i.status === "open" || i.status === "closed" ? null : "status must be open or closed"; },
+      run: function (i) { return store.filter(function (c) { return !i.status || c.status === i.status; }).sort(function (a, b) { return last(b).at - last(a).at; }).map(function (c) { return { id: c.id, name: c.name, last: last(c).text.slice(0, 200), lastAt: last(c).at, unread: c.unread, status: c.status }; }); } },
+    getConversation: { kind: "read", check: function (i) { return typeof i.id === "string" ? null : "id is required"; }, run: function (i) { return JSON.parse(JSON.stringify(need(i.id))); } },
+    reply: { kind: "change", check: function (i) { return typeof i.id === "string" && typeof i.text === "string" && i.text.trim() && i.text.length <= 4096 ? null : "id and a text of 1 to 4096 characters are required"; },
+      run: function (i, who) { var c = need(i.id); if (!c.windowOpen) throw oops("window_closed", "The 24-hour window closed"); c.messages.push({ id: "m" + ++seq, from: "us", by: who.name, text: i.text.trim(), at: Date.now() }); return { sent: true }; } },
+    setStatus: { kind: "change", check: function (i) { return typeof i.id === "string" && (i.status === "open" || i.status === "closed") ? null : "id and a status of open or closed are required"; }, run: function (i) { need(i.id).status = i.status; return { ok: true }; } },
+    markRead: { kind: "change", check: function (i) { return typeof i.id === "string" ? null : "id is required"; }, run: function (i) { need(i.id).unread = 0; return { ok: true }; } },
+  };
+
+  // ---- The host's side of the bridge. It trusts nothing a page says. ----
+  var size = function (m) { try { return new TextEncoder().encode(JSON.stringify(m)).length; } catch (_) { return 0; } };
+  var brief = function (m) { var s = JSON.stringify(m, function (k, v) { return typeof v === "string" && v.length > 80 ? v.slice(0, 80) + "…" : v; }) || ""; return s.length > 260 ? s.slice(0, 260) + "…" : s; };
+  function log(f, dir, text, bytes, refused) { logs.unshift({ at: new Date().toLocaleTimeString(), who: f.person.name, dir: dir, text: text, bytes: bytes, refused: refused }); if (logs.length > 300) logs.length = 300; drawLog(); }
+  function drawLog() { if ($("p-log").hidden) return; $("log").innerHTML = ""; logs.slice(0, 120).forEach(function (l) { var tr = document.createElement("tr"); if (l.refused) tr.dataset.refused = ""; [l.at, l.who, l.dir, l.text, l.bytes].forEach(function (v, i) { var td = document.createElement("td"); if (i === 4) td.className = "n"; td.textContent = v; tr.appendChild(td); }); $("log").appendChild(tr); }); }
+  function send(f, m) { if (!f.el.contentWindow) return; f.el.contentWindow.postMessage(m, "*"); log(f, "host to page", brief(m), size(m)); }
+  var wait = function () { return new Promise(function (r) { setTimeout(r, net === "slow" ? 3500 : 120); }); };
+  function attempt(f, m, reads) {
+    var id = typeof m.id === "string" && m.id.length <= 40 ? m.id : null;
+    if (!id) return Promise.reject(oops("invalid_input", "A request needs a short id"));
+    var tool = Object.prototype.hasOwnProperty.call(TOOLS, m.tool) ? TOOLS[m.tool] : null;
+    if (!tool) return Promise.reject(oops("unknown_tool", "This app has no such tool"));
+    if (reads && tool.kind !== "read") return Promise.reject(oops("not_a_read", "Only a read can be kept fresh"));
+    var input = m.input && typeof m.input === "object" && !Array.isArray(m.input) ? m.input : {};
+    var bad = tool.check(input);
+    if (bad) return Promise.reject(oops("invalid_input", bad));
+    return wait().then(function () {
+      if (failNext) { failNext = false; $("fail").setAttribute("aria-pressed", "false"); throw oops("failed", "The app's code failed (made to, for this demo)"); }
+      return { tool: tool, input: input, value: tool.run(input, f.person) };
+    });
+  }
+  function bump() {
+    Object.keys(frames).forEach(function (k) { var f = frames[k]; Object.keys(f.watches).forEach(function (id) { var w = f.watches[id], now; try { now = JSON.stringify(TOOLS[w.tool].run(w.input, f.person)); } catch (e) { return; } if (now !== w.last) { w.last = now; send(f, { data: id, value: JSON.parse(now) }); } }); });
+  }
+  addEventListener("message", function (e) {
+    var f = Object.keys(frames).map(function (k) { return frames[k]; }).filter(function (x) { return x.el.contentWindow === e.source; })[0];
+    if (!f) return;
+    var m = e.data, bytes = size(m);
+    if (!m || typeof m !== "object" || m.agentes !== 1) return log(f, "page to host", "ignored, not one of ours: " + brief(m), bytes, true);
+    var refuse = function (key, err) { var out = {}; out[key] = m.id; if (key === "reply") out.ok = false; out.error = { code: err.code || "failed", message: err.message }; log(f, "page to host", "refused (" + out.error.code + "): " + brief(m), bytes, true); if (typeof m.id === "string") send(f, out); };
+    if (bytes > MAX_BYTES) return refuse(m.type === "watch" ? "data" : "reply", oops("too_large", "A message can be at most 64 KB"));
+    if (m.type === "ready" || m.type === "error") {
+      log(f, "page to host", brief(m), bytes, m.type === "error");
+      // What changed while the page was loading never reached it: a message to a page that is not there yet is lost.
+      if (m.type === "ready" && f.boot) { if (f.boot.theme !== theme) send(f, { theme: theme }); if (f.boot.route !== f.route) send(f, { route: f.route }); f.boot = null; }
+      return;
+    }
+    log(f, "page to host", brief(m), bytes);
+    if (m.type === "go") {
+      if (typeof m.path !== "string" || m.path.length > 200 || !/^\/[\w\-./~%]*$/.test(m.path)) return log(f, "page to host", "refused: not a path inside the app", bytes, true);
+      return route(f, m.path);
+    }
+    if (m.type === "unwatch") { if (typeof m.id === "string") { delete f.watches[m.id]; delete f.open[m.id]; } return; }
+    if (m.type === "call") return attempt(f, m, false).then(function (r) { send(f, { reply: m.id, ok: true, value: r.value }); if (r.tool.kind === "change") bump(); }, function (err) { refuse("reply", err); });
+    if (m.type === "watch") {
+      // Counted when asked, not when answered: thirty asked at once must not all slip under the limit.
+      if (typeof m.id === "string" && !f.open[m.id]) { if (Object.keys(f.open).length >= MAX_WATCHES) return refuse("data", oops("too_many_watches", "A page can keep at most 20 reads fresh")); f.open[m.id] = true; }
+      return attempt(f, m, true).then(function (r) { if (!f.open[m.id]) return; var now = JSON.stringify(r.value); f.watches[m.id] = { tool: m.tool, input: r.input, last: now }; send(f, { data: m.id, value: JSON.parse(now) }); }, function (err) { delete f.open[m.id]; refuse("data", err); });
+    }
+    log(f, "page to host", "ignored, unknown type", bytes, true);
+  });
+  // The address belongs to the host. A page asks; the host changes it and tells the page.
+  function route(f, path) { f.route = path; f.addr.textContent = APP + (path === "/" ? "" : path); send(f, { route: path }); }
+
+  // ---- The frames: the real sandbox attribute and the real policy, the kit ahead of the app's own page. ----
+  function page(f) {
+    f.boot = { theme: theme, route: f.route };
+    var boot = JSON.stringify({ theme: theme, locale: "en", route: f.route, caller: f.person }).replace(/</g, "\\u003c");
+    var head = '<meta name="viewport" content="width=device-width,initial-scale=1"><style>' + BUILD.kitCss + BUILD.appKitCss + "</style><script>window.__app=" + boot + "<\/script><script>" + BUILD.appKitJs + "<\/script>" + (variant === "kit" && BUILD.kitReact ? BUILD.kitReact : "");
+    return BUILD.prefix + head + (BUILD.pages[variant] || '<p style="padding:24px">The React page was not bundled into this build.</p>');
+  }
+  function mount() {
+    $("frames").innerHTML = ""; frames = {};
+    if (phone) $("frames").dataset.phone = ""; else delete $("frames").dataset.phone;
+    PEOPLE.forEach(function (p) {
+      var pane = document.createElement("div"); pane.className = "pane";
+      var who = document.createElement("div"); who.className = "who";
+      who.innerHTML = "<b></b><span></span><code></code>"; who.children[0].textContent = p.name; who.children[1].textContent = p.level === "edit" ? "can use and edit" : "can use";
+      pane.appendChild(who);
+      if (p.id === "u_bruno" && !brunoIn) {
+        who.children[1].textContent = "not in the audience"; who.children[2].textContent = APP;
+        var no = document.createElement("div"); no.className = "noaccess";
+        no.innerHTML = "<b>You don't have access to WhatsApp inbox</b><span>Ask Ana Prado, who owns it.</span><span style=\"opacity:.7;font-size:12.5px\">Drawn by the app around the page. No frame is loaded and the app's code never runs.</span>";
+        pane.appendChild(no); $("frames").appendChild(pane); return;
+      }
+      var el = document.createElement("iframe");
+      el.setAttribute("sandbox", BUILD.sandbox); el.setAttribute("referrerpolicy", "no-referrer"); el.title = "WhatsApp inbox, as " + p.name;
+      var f = frames[p.id] = { el: el, person: p, route: "/", watches: {}, open: {}, addr: who.children[2] };
+      f.addr.textContent = APP;
+      el.srcdoc = page(f);
+      pane.appendChild(el); $("frames").appendChild(pane);
+    });
+  }
+  function pushTheme() { document.body.dataset.theme = theme; $("theme").textContent = theme === "dark" ? "Light" : "Dark"; Object.keys(frames).forEach(function (k) { send(frames[k], { theme: theme }); }); }
+
+  // ---- The demo's own controls. ----
+  var acts = {
+    reset: function () { $("data").value = "sample"; store = seed("sample"); net = "normal"; $("net").value = "normal"; failNext = false; variant = BUILD.pages.kit ? "kit" : "plain"; $("variant").value = variant; mount(); },
+    both: function () { Object.keys(frames).forEach(function (k) { route(frames[k], "/c/c1"); }); },
+    inbound: function () {
+      var texts = ["Oi, tudo bem? Ainda tem aquele produto?", "Pode me ligar quando puder?", "Chegou! Muito obrigada.", "Qual o horário hoje?"], t = texts[seq % texts.length];
+      var c = find("c1") || store[0];
+      if (!c) { c = { id: "n" + ++seq, name: "Novo contato", phone: "+55 11 5550-0199", status: "open", unread: 0, windowOpen: true, messages: [] }; store.push(c); }
+      c.messages.push({ id: "m" + ++seq, from: "them", text: t, at: Date.now() }); c.unread++; c.status = "open"; c.windowOpen = true; bump();
+    },
+    slow: function () { net = "slow"; $("net").value = "slow"; mount(); },
+    normal: function () { net = "normal"; $("net").value = "normal"; },
+    fail: function () { failNext = !failNext; $("fail").setAttribute("aria-pressed", String(failNext)); },
+    deep: function () { if (frames.u_bruno) route(frames.u_bruno, "/c/c2"); },
+    home: function () { if (frames.u_bruno) route(frames.u_bruno, "/"); },
+    hostile: function () { variant = "hostile"; $("variant").value = "hostile"; mount(); },
+    plain: function () { variant = "plain"; $("variant").value = "plain"; mount(); },
+    audience: function () { brunoIn = !brunoIn; $("audience").textContent = brunoIn ? "Remove Bruno from the audience" : "Put Bruno back in the audience"; mount(); },
+    worst: function () { $("data").value = "worst"; store = seed("worst"); bump(); },
+    phone: function () { phone = !phone; $("phone").setAttribute("aria-pressed", String(phone)); mount(); },
+  };
+  document.addEventListener("click", function (e) { var b = e.target.closest("[data-do]"); if (b && acts[b.dataset.do]) acts[b.dataset.do](); });
+  ["inbound", "fail", "audience", "phone"].forEach(function (id) { $(id).onclick = acts[id]; });
+  $("variant").onchange = function () { variant = this.value; mount(); };
+  $("net").onchange = function () { net = this.value; };
+  $("data").onchange = function () { store = seed(this.value); bump(); };
+  $("theme").onclick = function () { theme = theme === "dark" ? "light" : "dark"; pushTheme(); };
+  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); $("p-" + x.dataset.tab).hidden = x !== b; }); drawLog(); });
+
+  Object.keys(BUILD.sizes).forEach(function (k) { var s = BUILD.sizes[k], tr = document.createElement("tr"); [k, s ? s.bytes.toLocaleString() : "not bundled", s ? s.gzip.toLocaleString() : ""].forEach(function (v, i) { var td = document.createElement("td"); if (i) td.className = "n"; td.textContent = v; tr.appendChild(td); }); $("sizes").appendChild(tr); });
+  $("sizenote").textContent = "The frame's policy is: " + BUILD.csp + ". Its sandbox attribute is: " + BUILD.sandbox + ". Both come from the real frame's source, not from this prototype.";
+  store = seed("sample");
+  mount();
+})();
+</script>
+</body>
+</html>

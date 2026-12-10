@@ -1,0 +1,104 @@
+<!-- PROTOTYPE, throwaway. The inbox as an agent would write it by hand: plain HTML and a script over `window.app`. -->
+<div class="ap" id="ap" data-view="list">
+  <aside class="ap-list">
+    <div class="ap-head">
+      <h1 class="ap-title">Inbox</h1>
+      <div class="ap-tools">
+        <input class="ac-in" id="q" type="search" placeholder="Search" aria-label="Search conversations">
+        <div class="ac-seg" role="group" id="seg">
+          <button type="button" data-v="open" aria-pressed="true">Open</button>
+          <button type="button" data-v="closed" aria-pressed="false">Closed</button>
+        </div>
+      </div>
+    </div>
+    <div class="ap-rows" id="rows"></div>
+  </aside>
+  <main class="ap-main" id="main"></main>
+</div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var time = function (t) { var d = new Date(t), now = new Date(); return d.toDateString() === now.toDateString() ? d.toLocaleTimeString(app.locale, { hour: "2-digit", minute: "2-digit" }) : d.toLocaleDateString(app.locale, { day: "numeric", month: "short" }); };
+  var state = function (title, line, btn) { return '<div class="ap-state"><b>' + esc(title) + "</b>" + (line ? "<span>" + esc(line) + "</span>" : "") + (btn ? '<button type="button" id="' + btn[0] + '">' + esc(btn[1]) + "</button>" : "") + "</div>"; };
+  var skel = '<div class="ap-skel"></div><div class="ap-skel"></div><div class="ap-skel"></div>';
+  var filter = "open", q = "", list = null, stopList = null, conv = null, convId = null, stopConv = null, sending = [];
+
+  function watchList() {
+    if (stopList) stopList();
+    list = null;
+    stopList = app.watch("listConversations", { status: filter }, function (s) {
+      if (s.status === "ok") list = s.data;
+      drawList(s);
+    });
+  }
+  function drawList(s) {
+    var el = $("rows");
+    if (s.status === "error") { el.innerHTML = state("Couldn't load the inbox", s.error.message, ["again", "Try again"]); $("again").onclick = s.retry; return; }
+    if (!list) {
+      el.innerHTML = skel + (s.status === "slow" ? '<div class="ap-slow">Still loading. <button type="button" class="ap-link" id="stop">Stop</button></div>' : "");
+      if (s.status === "slow") $("stop").onclick = function () { stopList(); stopList = null; el.innerHTML = state("Stopped", "", ["again", "Load again"]); $("again").onclick = watchList; };
+      return;
+    }
+    var shown = list.filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) >= 0; });
+    if (!shown.length) { el.innerHTML = state(q ? "Nothing matches" : filter === "open" ? "No open conversations" : "No closed conversations", q ? "" : "A customer's message shows here as soon as it arrives."); return; }
+    el.innerHTML = shown.map(function (c) {
+      return '<button type="button" class="ap-row" data-id="' + esc(c.id) + '"' + (c.unread ? " data-unread" : "") + ' aria-current="' + (c.id === convId) + '"><b>' + esc(c.name) + "</b><time>" + time(c.lastAt) + "</time><span>" + esc(c.last) + "</span>" + (c.unread ? "<i>" + (c.unread > 99 ? "99+" : c.unread) + "</i>" : "") + "</button>";
+    }).join("");
+  }
+  $("rows").addEventListener("click", function (e) { var r = e.target.closest(".ap-row"); if (r) app.go("/c/" + r.dataset.id); });
+  $("q").addEventListener("input", function () { q = this.value.trim().toLowerCase(); if (list) drawList({ status: "ok" }); });
+  $("seg").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    filter = b.dataset.v;
+    this.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+    watchList();
+  });
+
+  function open(id) {
+    if (stopConv) stopConv();
+    stopConv = null; conv = null; convId = id; sending = [];
+    $("ap").dataset.view = id ? "detail" : "list";
+    if (list) drawList({ status: "ok" });
+    if (!id) { $("main").innerHTML = state("Pick a conversation", "Its messages and the reply box show here."); return; }
+    stopConv = app.watch("getConversation", { id: id }, function (s) {
+      if (s.status === "ok") { var first = !conv; conv = s.data; if (first && conv.unread) app.call("markRead", { id: id }).catch(function () {}); }
+      drawConv(s);
+    });
+  }
+  function drawConv(s) {
+    var el = $("main");
+    if (s.status === "error") { el.innerHTML = back() + state("Couldn't open this conversation", s.error.message, ["again2", "Try again"]); $("again2").onclick = s.retry; wireBack(); return; }
+    if (!conv) { el.innerHTML = back() + skel + (s.status === "slow" ? '<div class="ap-slow">Still loading. You can go back and it keeps trying.</div>' : ""); wireBack(); return; }
+    var draft = $("text") ? $("text").value : "";
+    var msgs = conv.messages.concat(sending.filter(function (m) { return m.conv === conv.id; }));
+    el.innerHTML = '<div class="ap-bar"><button type="button" class="ap-sm ap-back" id="back">Back</button><div><h2>' + esc(conv.name) + "</h2><small>" + esc(conv.phone) + " · " + (conv.status === "open" ? "Open" : "Closed") + '</small></div><button type="button" class="ap-sm" id="status">' + (conv.status === "open" ? "Close" : "Reopen") + "</button></div>"
+      + '<div class="ap-thread" id="thread">' + msgs.map(function (m) {
+        return '<div class="ap-msg"' + (m.from === "us" ? " data-us" : "") + (m.state ? ' data-state="' + m.state + '"' : "") + ">" + esc(m.text) + "<small>" + (m.state === "sending" ? "Sending" : m.state === "failed" ? 'Not sent. <button type="button" class="ap-link" data-retry="' + m.tmp + '">Try again</button>' : (m.from === "us" ? esc(m.by) + " · " : "") + time(m.at)) + "</small></div>";
+      }).join("") + "</div>"
+      + (conv.windowOpen ? '<form class="ap-compose" id="compose"><textarea class="ac-in" id="text" rows="1" placeholder="Reply" aria-label="Reply"></textarea><button type="submit" data-lead>Send</button></form>' : '<div class="ap-note">The 24-hour window closed. Only an approved template can be sent now.</div>');
+    wireBack();
+    $("thread").scrollTop = 1e9;
+    $("status").onclick = function () { app.call("setStatus", { id: conv.id, status: conv.status === "open" ? "closed" : "open" }).catch(function (e) { alertLine(e.message); }); };
+    if ($("compose")) {
+      $("text").value = draft;
+      $("compose").onsubmit = function (e) { e.preventDefault(); var t = $("text").value.trim(); if (!t) return; $("text").value = ""; send(conv.id, t); };
+      $("text").onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("compose").requestSubmit(); } };
+    }
+    el.querySelectorAll("[data-retry]").forEach(function (b) { b.onclick = function () { var m = sending.filter(function (x) { return String(x.tmp) === b.dataset.retry; })[0]; if (m) { sending = sending.filter(function (x) { return x !== m; }); send(m.conv, m.text); } }; });
+  }
+  var tmp = 0;
+  // Shown at once as "Sending"; the real message arrives through the watch, and a failure stays with a way to retry.
+  function send(id, text) {
+    var m = { tmp: ++tmp, conv: id, from: "us", text: text, at: Date.now(), state: "sending" };
+    sending.push(m); drawConv({ status: "ok" });
+    app.call("reply", { id: id, text: text }).then(function () { sending = sending.filter(function (x) { return x !== m; }); drawConv({ status: "ok" }); }, function () { m.state = "failed"; drawConv({ status: "ok" }); });
+  }
+  function alertLine(text) { var n = document.createElement("div"); n.className = "ap-note"; n.textContent = text; $("main").appendChild(n); }
+  function back() { return '<div class="ap-bar"><button type="button" class="ap-sm ap-back" id="back">Back</button><div></div></div>'; }
+  function wireBack() { if ($("back")) $("back").onclick = function () { app.go("/"); }; }
+
+  watchList();
+  app.onRoute(function (r) { var m = /^\/c\/(.+)$/.exec(r); open(m ? m[1] : null); });
+})();
+</script>

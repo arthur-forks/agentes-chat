@@ -1,0 +1,51 @@
+/* PROTOTYPE, throwaway. What a whole page needs on top of the live blocks' kit (its tokens, buttons, fields). */
+html,body{height:100%}
+html{overflow:hidden}
+body{display:block;padding:0;gap:0;background:var(--well)}
+.ap{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);height:100vh}
+.ap-list{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--line2)}
+.ap-head{display:flex;flex-direction:column;gap:16px;padding:20px 16px 16px}
+.ap-title{font-size:20px;line-height:28px;font-weight:650;letter-spacing:-.01em}
+.ap-tools{display:flex;gap:8px;align-items:center}
+.ap-tools .ac-in{flex:1 1 160px;min-width:0;height:40px;border-radius:12px}
+.ap-tools .ac-seg{flex:none;height:40px;align-items:center}
+.ap-rows{flex:1;min-height:0;overflow:hidden auto;padding:0 8px 16px;display:flex;flex-direction:column;gap:2px}
+.ap-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;width:100%;padding:8px;border-radius:10px;text-align:left;color:var(--ink)}
+.ap-row:hover{background:var(--plate2)}
+.ap-row[aria-current=true]{background:var(--plate)}
+.ap-row b{font-weight:500;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+.ap-row[data-unread] b{font-weight:700}
+.ap-row time{font-size:12.5px;line-height:20px;color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ap-row span{font-size:13px;line-height:18px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ap-row i{font-style:normal;justify-self:end;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--ink);color:var(--raised);font-size:12px;line-height:20px;font-weight:650;text-align:center}
+.ap-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ap-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:20px 24px 16px;border-bottom:1px solid var(--line)}
+.ap-bar>div{flex:1 1 200px;min-width:0}
+.ap-bar h2{font-size:16px;line-height:24px;font-weight:650;overflow-wrap:anywhere}
+.ap-bar small{display:block;font-size:13px;line-height:18px;color:var(--muted)}
+.ap-sm{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:4px 12px;border-radius:10px;font-size:13px;font-weight:600;background:var(--b2);color:var(--ink);white-space:nowrap}
+.ap-sm:hover{background:var(--b2h)}
+.ap-back{display:none}
+.ap-thread{flex:1;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;gap:8px;padding:16px 24px}
+.ap-msg{max-width:min(520px,82%);padding:8px 12px;border-radius:12px;background:var(--raised);box-shadow:var(--e1);font-size:14px;line-height:20px;overflow-wrap:anywhere;white-space:pre-wrap}
+.ap-msg small{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--faint)}
+.ap-msg[data-us]{align-self:flex-end;background:var(--plate);box-shadow:none}
+.ap-msg[data-state=sending]{opacity:.6}
+.ap-msg[data-state=failed] small{color:var(--danger)}
+.ap-link{font:inherit;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ap-compose{display:flex;gap:8px;align-items:flex-end;padding:12px 24px 16px;border-top:1px solid var(--line)}
+.ap-compose textarea.ac-in{flex:1;min-height:40px;height:40px;max-height:160px;border-radius:12px;resize:none}
+.ap-note{padding:12px 24px 16px;border-top:1px solid var(--line);font-size:13px;line-height:18px;color:var(--muted)}
+.ap-state{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto;padding:32px 16px;text-align:center;color:var(--muted);font-size:14px;line-height:20px}
+.ap-state b{color:var(--ink);font-weight:650}
+.ap-skel{height:44px;margin:0 8px;border-radius:10px;background:linear-gradient(90deg,var(--plate2),var(--plate),var(--plate2));background-size:200% 100%;animation:ap-sh 1.2s linear infinite}
+@keyframes ap-sh{to{background-position:-200% 0}}
+.ap-slow{padding:8px 16px;font-size:13px;line-height:18px;color:var(--muted)}
+@media (max-width:639px){
+  .ap{grid-template-columns:minmax(0,1fr)}
+  .ap[data-view=detail] .ap-list,.ap[data-view=list] .ap-main{display:none}
+  .ap-list{border-right:0}
+  .ap-back{display:inline-flex}
+  .ap-bar,.ap-thread,.ap-compose,.ap-note{padding-left:16px;padding-right:16px}
+  .ap-row{padding:12px 8px}
+}

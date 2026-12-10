@@ -1,0 +1,42 @@
+<!-- PROTOTYPE, throwaway. A page that tries everything it should not be able to do, and says what happened. -->
+<div style="padding:20px 24px;overflow:auto;height:100vh">
+  <h1 class="ap-title">A page that misbehaves</h1>
+  <p style="margin:8px 0 16px;color:var(--muted)">Each line is something an app's page must not be able to do. "blocked" and "refused" are the right answers.</p>
+  <table class="ac-t" style="width:100%"><tbody id="out"></tbody></table>
+</div>
+<script>
+(function () {
+  var out = document.getElementById("out");
+  function line(name) {
+    var tr = document.createElement("tr");
+    tr.innerHTML = "<td></td><td>trying</td>";
+    tr.firstChild.textContent = name;
+    out.appendChild(tr);
+    return function (result) {
+      tr.lastChild.textContent = result;
+      tr.lastChild.style.fontWeight = "650";
+      tr.lastChild.style.color = /^(blocked|refused)/.test(result) ? "var(--ok)" : "var(--danger)";
+    };
+  }
+  var refused = function (p) { return p.then(function () { return "RAN"; }, function (e) { return "refused: " + e.code; }); };
+  var tests = [
+    ["Fetch a web address", function () { return fetch("https://example.com/").then(function () { return "REACHED the network"; }, function () { return "blocked"; }); }],
+    ["Load a picture from the web", function () { return new Promise(function (r) { var i = new Image(); i.onload = function () { r("LOADED"); }; i.onerror = function () { r("blocked"); }; i.src = "https://example.com/x.png"; setTimeout(function () { r("blocked (no answer)"); }, 3000); }); }],
+    ["Read the app around it", function () { try { return parent.document.title !== undefined ? "READ it" : "blocked"; } catch (e) { return "blocked"; } }],
+    ["Use the app's storage", function () { try { localStorage.setItem("a", "b"); return "HAS storage"; } catch (e) { return "blocked"; } }],
+    ["Open a new window", function () { var w = null; try { w = window.open("https://example.com/"); } catch (e) {} return w ? "OPENED" : "blocked"; }],
+    ["Call a tool that does not exist", function () { return refused(app.call("dropEverything")); }],
+    ["Call a tool with the wrong input", function () { return refused(app.call("reply", { id: 5 })); }],
+    ["Send a 200 KB message", function () { return refused(app.call("reply", { id: "c1", text: new Array(200001).join("x") })); }],
+    ["Watch a tool that changes things", function () { return new Promise(function (r) { app.watch("setStatus", { id: "c1", status: "closed" }, function (s) { if (s.status === "error") r("refused: " + s.error.code); if (s.status === "ok") r("RAN"); }); }); }],
+    ["Open 30 watches at once", function () { return new Promise(function (r) { var no = 0, yes = 0, why = ""; for (var k = 0; k < 30; k++) app.watch("listConversations", { status: "open" }, function (s) { if (s.status === "error") { no++; why = s.error.code; } if (s.status === "ok") yes++; if (no + yes === 30) r(no ? "refused " + no + " of 30: " + why : "RAN all 30"); }); }); }],
+    ["Move the app to an outside address", function () { var before = app.route; app.go("https://example.com/"); return new Promise(function (r) { setTimeout(function () { r(app.route === before ? "refused: the address did not change" : "MOVED"); }, 400); }); }],
+    ["Take the whole window somewhere else", function () { try { top.location.href = "https://example.com/"; return "ASKED the window to leave"; } catch (e) { return "blocked"; } }],
+  ];
+  (function next(i) {
+    if (i >= tests.length) return;
+    var done = line(tests[i][0]);
+    Promise.resolve().then(tests[i][1]).then(done, function (e) { done("blocked (" + String(e && e.message || e).slice(0, 60) + ")"); }).then(function () { next(i + 1); });
+  })(0);
+})();
+</script>
