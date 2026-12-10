@@ -1,0 +1,33 @@
+quickjs: WebAssembly module ready (first)                  42.9 ms
+quickjs: a second, separate WebAssembly module             24.6 ms
+new runtime + context + first eval (median of 300)         0.3 ms
+RSS: 50 idle runtimes in one module                        3.5 MB more  (72 kB each)
+RSS: 500 idle runtimes in one module                       38.5 MB more  (79 kB each)
+20 separate WebAssembly modules: time each / RSS each      22.9 ms / 2.2 MB
+load the 444 kB bundle (TS app + zod) into a new context   122.5 ms, 107.0 ms, 98.7 ms, 96.4 ms, 106.0 ms
+its memory by QuickJS's own count                          1.0 MB
+call it, valid input                                       "{\"greeting\":\"hello ana\",\"double\":42}"
+call it, invalid input                                     threw ZodError
+one call into the loaded app (median of 200)               0.1 ms
+globals it sees                                            "[\"FinalizationRegistry\",\"__zod_globalConfig\",\"__zod_globalRegistry\"]"
+runaway loop with a 50 ms deadline: stopped after          51.3 ms -> ERROR {"name":"InternalError","message":"interrupted","stack":"    at <eval> (ev
+  the same context afterwards                              2
+runaway loop with a 500 ms deadline: stopped after         500.6 ms -> ERROR {"name":"InternalError","message":"interrupted","stack":"    at <eval> (ev
+  the same context afterwards                              2
+runaway loop that catches its own interruption             101.1 ms -> ERROR {"name":"InternalError","message":"interrupted","stack":"    at <eval> (ev
+bomb (objects), 32 MB limit                                1525.5 ms -> ERROR {"name":"InternalError","message":"out of memory","stack":"    at <eval> (eval.js:1:  | RSS +123.7 MB
+bomb (strings), 32 MB limit                                0.7 ms -> ERROR {"name":"InternalError","message":"string too long","stack":"    at <eval> (eval.js:  | RSS +0.0 MB
+bomb (typed arrays), 32 MB limit                           1674.3 ms -> ERROR {"name":"InternalError","message":"out of memory","stack":"    at <eval> (eval.js:1:  | RSS +1887.6 MB
+bomb (deep recursion), 32 MB limit                         28.7 ms -> ERROR {"name":"InternalError","message":"stack overflow","stack":"    at f (eval.js:1:23)\  | RSS +3.0 MB
+process RSS at this point                                  2144.2 MB
+bomb (typed arrays), NO limit                              278.9 ms -> ERROR {"name":"InternalError","message":"out of memory","stack":"    at <eval> (eval.js:1:  | RSS +-0.6 MB
+guest -> host function call                                10500 ns each (200000 calls, 2100.0 ms)
+guest -> host with a 1 kB string each way                  47.9 us each
+host -> guest function call                                2567 ns each
+2e7-step loop: QuickJS vs Bun's own engine                 1706.6 ms vs 89.5 ms  (19x)
+build, filter and JSON 200k records in QuickJS             317.6 ms
+host timer ticks during a 500 ms guest loop (10 ms timer)  0
+a Bun worker thread with its own QuickJS ready             72.5 ms
+host timer ticks while the worker's guest loops 500 ms     46  -> ERROR {"name":"InternalError","message":"interrupted","stack
+guest loop with NO interrupt handler in a worker           no answer after 1523.3 ms; worker.terminate() returned, host alive
+RSS the worker thread added                                -165.4 MB (now 2156.2 MB)

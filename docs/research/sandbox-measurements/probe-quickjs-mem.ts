@@ -1,0 +1,14 @@
+import { newQuickJSWASMModule, shouldInterruptAfterDeadline } from "quickjs-emscripten";
+import { kb, mb, ms, out } from "./lib";
+const which = process.argv[2], when = process.argv[3];
+const codes: Record<string, string> = { small: "const a=[]; for(;;) a.push(new Uint8Array(1024))", typed: "const a=[]; for(;;) a.push(new Uint8Array(1<<20))", objects: "const a=[]; for(;;) a.push({v:[1,2,3,4,5,6,7,8]})", count: "const a=[]; let n=0; try { for(;;) { a.push(new Uint8Array(1<<20)); n++ } } catch (e) { globalThis.n = n; throw e }" };
+const Q = await newQuickJSWASMModule(); const rt = Q.newRuntime();
+if (when === "before") rt.setMemoryLimit(32 * 1024 * 1024);
+const vm = rt.newContext(); if (when === "after") rt.setMemoryLimit(32 * 1024 * 1024);
+rt.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + 8000));
+const before = kb(process.pid); const t = performance.now(); const r = vm.evalCode(codes[which]); const d = performance.now() - t;
+const msg = r.error ? JSON.stringify(vm.dump(r.error)).slice(0, 60) : "ok"; (r.error ?? r.value).dispose();
+const h = rt.computeMemoryUsage(); const u = vm.dump(h); h.dispose();
+const n = vm.getProp(vm.global, "n"); const nn = vm.dump(n); n.dispose();
+out(`${which}, limit set ${when} the context`, `${ms(d)} ${msg} | RSS +${mb(kb(process.pid) - before)} | quickjs says used ${(u.memory_used_size / 1048576).toFixed(1)} MB, limit ${(u.malloc_limit / 1048576).toFixed(1)} MB | arrays made: ${nn}`);
+process.exit(0);

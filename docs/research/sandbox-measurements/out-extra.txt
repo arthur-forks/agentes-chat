@@ -1,0 +1,18 @@
+esbuild (native binary) bundles the app in the container   111.5 ms, 444 kB
+Bun's own bundler (Bun.build, in process) bundles it       66.8 ms, 86 kB
+esbuild's output loaded in QuickJS                         {"greeting":"hello ana","double":42}
+Bun.build's ESM output (86 kB) loaded in QuickJS as a module {"greeting":"hello ana","double":42}
+Listening on http://127.0.0.1:8807Listening on http://127.0.0.1:8808
+Listening on http://127.0.0.1:8804Listening on http://127.0.0.1:8805
+Listening on http://127.0.0.1:8801
+
+
+Listening on http://127.0.0.1:8800
+Listening on http://127.0.0.1:8806
+Listening on http://127.0.0.1:8802
+Listening on http://127.0.0.1:8803
+Listening on http://127.0.0.1:8809
+ten workerd processes up and each answered from a loaded worker 552.7 ms
+ten workerd processes: RSS each / PSS each                 61.1 MB / 20.5 MB
+neighbour process answers while one spins forever          1.0 ms -> hi a
+kill the spinning process and have a new one answering     82.1 ms

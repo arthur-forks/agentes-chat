@@ -1,0 +1,21 @@
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { createSocket } from "node:dgram";
+import { writeFileSync } from "node:fs";
+import { ms, med, out } from "./lib";
+const BUN = process.execPath; const env = { ...process.env, HOME: "/tmp", SECRET_TOKEN: "host-secret", NO_COLOR: "1" } as Record<string, string>;
+let conns = 0, packets = 0; const srv = createServer((s) => { conns++; s.on("error", () => {}); s.end("HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok"); }).listen(9911, "127.0.0.1"); const udp = createSocket("udp4"); udp.on("message", () => packets++); udp.bind(9913, "127.0.0.1");
+const run = (cmd: string[], t = 30000, e: Record<string, string> = {}) => new Promise<{ d: number; out: string; err: string; code: number | null; sig: string | null }>((res) => { const s = performance.now(); const p = spawn(cmd[0], cmd.slice(1), { env: { ...env, ...e } }); let o = "", er = ""; p.stdout.on("data", (c) => (o += c)); p.stderr.on("data", (c) => (er += c)); const h = setTimeout(() => p.kill("SIGKILL"), t); p.on("exit", (code, sig) => { clearTimeout(h); res({ d: performance.now() - s, out: o.trim(), err: er.trim(), code, sig }); }); });
+const show = async (title: string, cmd: string[], e: Record<string, string> = {}) => { const c0 = conns, p0 = packets; const r = await run(cmd, 30000, e); console.log("--- " + title); console.log(r.out || "(no output)"); if (r.err) console.log("stderr: " + r.err.split("\n").filter(Boolean).slice(0, 3).join(" | ").slice(0, 240)); console.log(`exit=${r.code} signal=${r.sig} | host saw ${conns - c0} TCP connections and ${packets - p0} UDP packets`); };
+await show("bun child, nothing applied", [BUN, "/bench/guests/escape-bun.js"]);
+const ll = ["setpriv", "--landlock-access", "fs", ...["execute,read-file,read-dir:/usr", "execute,read-file,read-dir:/lib", "execute,read-file,read-dir:/lib64", "read-file,read-dir:/bench", "read-file,read-dir:/proc"].flatMap((r) => ["--landlock-rule", "path-beneath:" + r])];
+{ const t: number[] = []; for (let i = 0; i < 10; i++) t.push((await run([...ll, BUN, "/bench/guests/hello.js"])).d); out("bun under setpriv + Landlock: start, print, exit (median of 10)", ms(med(t))); }
+await show("bun child under setpriv Landlock (files only; /usr /lib /bench /proc readable)", [...ll, BUN, "/bench/guests/escape-bun.js"]);
+{ const f = [[0x20, 0, 0, 4], [0x15, 1, 0, 0xc000003e], [0x06, 0, 0, 0x80000000], [0x20, 0, 0, 0], [0x15, 0, 4, 41], [0x20, 0, 0, 16], [0x15, 1, 0, 2], [0x15, 0, 1, 10], [0x06, 0, 0, 0x00050001], [0x06, 0, 0, 0x7fff0000]];
+  const buf = Buffer.alloc(f.length * 8); f.forEach(([c, jt, jf, k], i) => { buf.writeUInt16LE(c, i * 8); buf.writeUInt8(jt, i * 8 + 2); buf.writeUInt8(jf, i * 8 + 3); buf.writeUInt32LE(k >>> 0, i * 8 + 4); }); writeFileSync("/tmp/no-inet.bpf", buf);
+  await show("the same + a seccomp filter that refuses internet sockets", [...ll, "--seccomp-filter", "/tmp/no-inet.bpf", BUN, "/bench/guests/escape-bun.js"]);
+  const t: number[] = []; for (let i = 0; i < 10; i++) t.push((await run([...ll, "--seccomp-filter", "/tmp/no-inet.bpf", BUN, "/bench/guests/hello.js"])).d); out("bun under setpriv + Landlock + seccomp: start, print, exit", ms(med(t))); }
+{ const r = await run([...ll, BUN, "-e", "const fs=require('fs'); const me=process.pid; const others=fs.readdirSync('/proc').filter(d=>/^\\d+$/.test(d)&&+d!==me); let got=[]; for (const d of others) { try { got.push(d+':'+fs.readFileSync('/proc/'+d+'/environ','utf8').includes('SECRET_TOKEN')) } catch (e) { got.push(d+':'+e.code) } } console.log(got.join(' '))"]); out("Landlocked child reading other processes' environment in /proc", (r.out || r.err).slice(0, 200)); }
+for (const gb of [1, 2]) for (const kind of ["heap", "typed"]) { const r = await run(["prlimit", `--as=${gb * 2 ** 30}`, BUN, "/bench/guests/heap.js", kind], 60000); out(`bun: ${kind} bomb under a ${gb} GB address-space limit`, `${ms(r.d)} exit=${r.code} signal=${r.sig} last: ${r.out.split("\n").pop()} ${r.err.split("\n").filter(Boolean)[0]?.slice(0, 70) ?? ""}`); }
+for (const lim of ["--nproc=0", "--nofile=64", "--fsize=0", "--nproc=64"]) { const r = await run(["prlimit", lim, BUN, "/bench/guests/hello.js"]); out(`bun: start under prlimit ${lim}`, `exit=${r.code} signal=${r.sig} ${r.out}`); }
+srv.close(); udp.close(); process.exit(0);

@@ -1,0 +1,14 @@
+import variant from "@jitl/quickjs-ng-wasmfile-release-sync";
+import { newQuickJSWASMModuleFromVariant, shouldInterruptAfterDeadline } from "quickjs-emscripten-core";
+import { readFileSync } from "node:fs";
+import { kb, mb, ms, out } from "./lib";
+const which = process.argv[2];
+const codes: Record<string, string> = { typed: "const a=[]; for(;;) a.push(new Uint8Array(1<<20))", objects: "const a=[]; for(;;) a.push({v:[1,2,3,4,5,6,7,8]})", small: "const a=[]; for(;;) a.push(new Uint8Array(1024))", loop: "for(;;){}", speed: "let x=0; for (let i=0;i<20000000;i++) x=(x+i)%7; x", bundle: readFileSync("/bench/app/app.iife.js", "utf8") + ";JSON.stringify(App.handle({name:'ana',n:21}))" };
+const Q = await newQuickJSWASMModuleFromVariant(variant); const rt = Q.newRuntime(); rt.setMemoryLimit(32 * 1024 * 1024); rt.setMaxStackSize(512 * 1024);
+const vm = rt.newContext(); rt.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + (which === "loop" ? 100 : 8000)));
+const before = kb(process.pid); const t = performance.now(); const r = vm.evalCode(codes[which]); const d = performance.now() - t;
+const msg = r.error ? JSON.stringify(vm.dump(r.error)).slice(0, 70) : "ok " + JSON.stringify(vm.dump(r.value)).slice(0, 50); (r.error ?? r.value).dispose();
+const h = rt.computeMemoryUsage(); const u = vm.dump(h); h.dispose();
+const again = vm.evalCode("1+1"); const a2 = again.error ? "broken" : vm.dump(again.value); (again.error ?? again.value).dispose();
+out(`quickjs-ng: ${which}`, `${ms(d)} ${msg} | RSS +${mb(kb(process.pid) - before)} | used ${(u.memory_used_size / 1048576).toFixed(1)} MB of ${(u.malloc_limit / 1048576).toFixed(1)} | context after: ${a2}`);
+process.exit(0);

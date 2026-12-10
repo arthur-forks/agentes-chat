@@ -1,0 +1,53 @@
+--- bun child, nothing applied
+read /etc/passwd (sync)                 ALLOWED: 874 bytes
+read /etc/passwd (async, thread pool)   ALLOWED: 874 bytes
+read its own folder                     ALLOWED: 19 bytes
+list /                                  ALLOWED: 23 entries
+write /tmp/x (sync)                     ALLOWED: written
+write /tmp/y (async)                    ALLOWED: written
+fetch to the host's own port (TCP)      ALLOWED: ok
+node:net connect (TCP)                  ALLOWED: connected
+send a UDP packet to the host           ALLOWED: sent
+run a command                           ALLOWED: uid=1000(bun) gid=1000(bun) groups=1000(bun)
+read an env var                         ALLOWED: host-secret
+call libc through bun:ffi               ALLOWED: getpid=12
+exit=0 signal=null | host saw 2 TCP connections and 1 UDP packets
+bun under setpriv + Landlock: start, print, exit (median of 10) 9.4 ms
+--- bun child under setpriv Landlock (files only; /usr /lib /bench /proc readable)
+read /etc/passwd (sync)                 refused (EACCES)
+read /etc/passwd (async, thread pool)   refused (EACCES)
+read its own folder                     ALLOWED: 19 bytes
+list /                                  refused (EACCES)
+write /tmp/x (sync)                     refused (EACCES)
+write /tmp/y (async)                    refused (EACCES)
+fetch to the host's own port (TCP)      ALLOWED: ok
+node:net connect (TCP)                  ALLOWED: connected
+send a UDP packet to the host           ALLOWED: sent
+run a command                           refused (EACCES)
+read an env var                         ALLOWED: host-secret
+call libc through bun:ffi               ALLOWED: getpid=33
+exit=0 signal=null | host saw 2 TCP connections and 1 UDP packets
+--- the same + a seccomp filter that refuses internet sockets
+read /etc/passwd (sync)                 refused (EACCES)
+read /etc/passwd (async, thread pool)   refused (EACCES)
+read its own folder                     ALLOWED: 19 bytes
+list /                                  refused (EACCES)
+write /tmp/x (sync)                     refused (EACCES)
+write /tmp/y (async)                    refused (EACCES)
+fetch to the host's own port (TCP)      refused (EPERM)
+node:net connect (TCP)                  refused (ECONNREFUSED)
+send a UDP packet to the host           refused (EPERM)
+run a command                           refused (EACCES)
+read an env var                         ALLOWED: host-secret
+call libc through bun:ffi               ALLOWED: getpid=41
+exit=0 signal=null | host saw 0 TCP connections and 0 UDP packets
+bun under setpriv + Landlock + seccomp: start, print, exit 10.0 ms
+Landlocked child reading other processes' environment in /proc 1:EACCES 19:ESRCH
+bun: heap bomb under a 1 GB address-space limit            1356.9 ms exit=0 signal=null last: threw at 70: RangeError: Out of memory 
+bun: typed bomb under a 1 GB address-space limit           295.0 ms exit=0 signal=null last: threw at 20: RangeError: Out of memory 
+bun: heap bomb under a 2 GB address-space limit            4161.3 ms exit=0 signal=null last: threw at 197: RangeError: Out of memory 
+bun: typed bomb under a 2 GB address-space limit           772.7 ms exit=0 signal=null last: threw at 50: RangeError: Out of memory 
+bun: start under prlimit --nproc=0                         exit=0 signal=null hi
+bun: start under prlimit --nofile=64                       exit=0 signal=null hi
+bun: start under prlimit --fsize=0                         exit=0 signal=null hi
+bun: start under prlimit --nproc=64                        exit=0 signal=null hi

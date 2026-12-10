@@ -1,0 +1,39 @@
+deno: very first run (empty cache)                         129.9 ms -> hi 
+deno: start, print, exit (median of 15)                    34.4 ms
+deno: bundled app (zod inside), first run                  220.6 ms -> {"greeting":"hello ana","double":42}
+deno: bundled app, later runs (median of 10)               56.2 ms
+deno: the TypeScript itself with zod from node_modules, first 125.5 ms -> {"greeting":"hello ana","double":42}
+deno: the TypeScript itself, later runs (median of 5)      65.2 ms
+deno: one idle process RSS / PSS                           32.0 MB / 30.6 MB
+deno: ten idle processes, PSS each (shared pages split)    12.1 MB
+--- deno with no permission flag, what the code can do:
+fetch to the host's own port        refused (NotCapable)
+Deno.connect tcp                    refused (NotCapable)
+Deno.listen                         refused (NotCapable)
+resolve a name                      refused (NotCapable)
+WebSocket                           refused (NotCapable)
+read /etc/passwd                    refused (NotCapable)
+read its own folder                 refused (NotCapable)
+list /                              refused (NotCapable)
+write /tmp/x                        refused (NotCapable)
+read an env var                     refused (NotCapable)
+run a command                       refused (NotCapable)
+node:fs readFileSync                refused (NotCapable)
+node:child_process                  refused (NotCapable)
+node:net connect                    refused (NotCapable)
+process.env                         refused (NotCapable)
+import a file by computed path      refused (TypeError)
+import from an https address        refused (TypeError)
+load a native library               refused (NotCapable)
+hostname and system info            refused (NotCapable)
+connections the host's port actually saw                   0
+deno: runaway loop, killed from outside in                 2.4 ms
+deno: heap bomb with a 64 MB V8 heap flag                  1786.7 ms exit=null signal=SIGTRAP last line:  # Fatal JavaScript out of memory: Reached heap limit
+deno: typed bomb with a 64 MB V8 heap flag                 3056.5 ms exit=null signal=SIGKILL last line: typed 176 
+deno: start under a 2 GB address-space limit               exit=null #
+# Fatal process out of memory: Oilpan: CagedHeap reservation.
+#
+==== C stack trace ===============================
+
+  
+deno: runaway loop under a 1 s CPU limit (ulimit -t)       exit=null signal=SIGKILL

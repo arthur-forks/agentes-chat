@@ -1,0 +1,90 @@
+bun: start, print, exit (median of 15)                     8.2 ms
+bun: bundled app (zod inside) (median of 10)               65.3 ms -> {"greeting":"hello ana","double":42}
+bun: the TypeScript itself with zod from node_modules      45.2 ms -> {"greeting":"hello ana","double":42}
+bun: one idle process RSS / PSS                            14.9 MB / 6.4 MB
+bun: ten idle processes, PSS each                          3.0 MB
+--- bun child, nothing applied
+read /etc/passwd (sync)                 ALLOWED: 874 bytes
+read /etc/passwd (async, thread pool)   ALLOWED: 874 bytes
+read its own folder                     ALLOWED: 19 bytes
+list /                                  ALLOWED: 23 entries
+write /tmp/x (sync)                     ALLOWED: written
+write /tmp/y (async)                    ALLOWED: written
+exit=null signal=SIGTERM | host saw 0 TCP connections, 0 UDP packets so far
+bun: runaway loop under prlimit --cpu=1                    1114.8 ms exit=null signal=SIGKILL
+bun: start under a 1 GB address-space limit                exit=0 signal=null hi
+bun: start under a 4 GB address-space limit                exit=0 signal=null hi
+bun: start under a 16 GB address-space limit               exit=0 signal=null hi
+bun: heap bomb under a 16 GB address-space limit           5494.7 ms exit=null signal=SIGKILL last: heap 384 
+bun: typed bomb under a 16 GB address-space limit          2650.5 ms exit=null signal=SIGKILL last: typed 176 
+--- bun child under prlimit --nproc=0 --nofile=64 --fsize=0
+(no output)
+stderr: ============================================================
+Bun v1.4.4 (38afee6c8) Linux x64
+Linux Kernel v7.3.7 | glibc v2.41
+CPU: sse42 popcnt avx avx2
+Args: "/usr/local/bin/bun" "/bench/guests/escape-bun.js"
+Features: bunfig jsc 
+Builtins: "bun:main" "node:fs" 
+
+Elapsed: 9ms | User: 5ms | Sys: 5
+exit=null signal=SIGABRT | host saw 0 TCP connections, 0 UDP packets so far
+bun under setpriv + Landlock: start, print, exit           21277.2 ms -> ============================================================
+Bun v1.4.4 (38afee6c8) Linux x64
+Linux Kernel v7.3.7 | glibc v2.41
+CPU: sse42 popcnt avx avx2
+Args: "/usr/local/bin/bun" "/bench/guests/hel
+--- bun child under setpriv Landlock (files only)
+(no output)
+stderr: ============================================================
+Bun v1.4.4 (38afee6c8) Linux x64
+Linux Kernel v7.3.7 | glibc v2.41
+CPU: sse42 popcnt avx avx2
+Args: "/usr/local/bin/bun" "/bench/guests/escape-bun.js"
+Features: jsc 
+
+Elapsed: 2ms | User: 0ms | Sys: 2ms
+RSS: 26.80 MB | Peak: 31.68 MB | Com
+exit=null signal=SIGABRT | host saw 0 TCP connections, 0 UDP packets so far
+--- bun child under setpriv Landlock + a seccomp filter that refuses internet sockets
+(no output)
+stderr: ============================================================
+Bun v1.4.4 (38afee6c8) Linux x64
+Linux Kernel v7.3.7 | glibc v2.41
+CPU: sse42 popcnt avx avx2
+Args: "/usr/local/bin/bun" "/bench/guests/escape-bun.js"
+Features: jsc 
+
+Elapsed: 2ms | User: 0ms | Sys: 3ms
+RSS: 26.80 MB | Peak: 31.68 MB | Com
+exit=null signal=SIGABRT | host saw 0 TCP connections, 0 UDP packets so far
+--- bun child restricting itself with Landlock through bun:ffi (calling thread)
+[self-restricted with Landlock ABI 11, this thread only]
+read /etc/passwd (sync)                 refused (EACCES)
+read /etc/passwd (async, thread pool)   ALLOWED: 874 bytes
+read its own folder                     ALLOWED: 19 bytes
+list /                                  refused (EACCES)
+write /tmp/x (sync)                     refused (EACCES)
+write /tmp/y (async)                    refused (EACCES)
+fetch to the host's own port (TCP)      refused (EACCES)
+node:net connect (TCP)                  refused (EACCES)
+send a UDP packet to the host           ALLOWED: sent
+run a command                           refused (EACCES)
+read an env var                         ALLOWED: host-secret
+call libc through bun:ffi               ALLOWED: getpid=671
+exit=0 signal=null | host saw 0 TCP connections, 0 UDP packets so far
+--- bun child restricting itself with Landlock through bun:ffi (all threads)
+[self-restricted with Landlock ABI 11, all threads]
+read /etc/passwd (sync)                 refused (EACCES)
+read /etc/passwd (async, thread pool)   refused (EACCES)
+read its own folder                     ALLOWED: 19 bytes
+list /                                  refused (EACCES)
+write /tmp/x (sync)                     refused (EACCES)
+write /tmp/y (async)                    refused (EACCES)
+fetch to the host's own port (TCP)      refused (EACCES)
+node:net connect (TCP)                  refused (EACCES)
+send a UDP packet to the host           ALLOWED: sent
+run a command                           refused (EACCES)
+read an env var                         ALLOWED: host-secret
+call libc through bun:ffi               ALLOWED: getpid=679
+exit=0 signal=null | host saw 0 TCP connections, 0 UDP packets so far

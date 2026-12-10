@@ -1,0 +1,66 @@
+Listening on http://127.0.0.1:8787
+[workerd exited code=null signal=SIGKILL]
+Listening on http://127.0.0.1:8787
+[workerd exited code=null signal=SIGKILL]
+Listening on http://127.0.0.1:8787
+[workerd exited code=null signal=SIGKILL]
+Listening on http://127.0.0.1:8787
+[workerd exited code=null signal=SIGKILL]
+Listening on http://127.0.0.1:8787
+[workerd exited code=null signal=SIGKILL]
+workerd: process start to first answer (5 runs)            279.6 ms, 69.1 ms, 58.2 ms, 85.6 ms, 70.9 ms
+Listening on http://127.0.0.1:8787
+workerd: idle, no loaded worker: RSS / PSS                 62.0 MB / 60.7 MB
+first request to a new loaded worker                       20.2 ms  -> 200 hi a0
+same worker again (median of 50)                           1.0 ms
+RSS with 1 loaded worker                                   66.5 MB  (+4.5 MB)
+first request to each of 49 more (median / max)            12.1 ms / 36.5 ms
+RSS with 50 loaded workers                                 157.1 MB  (1.9 MB each)
+50 loaded workers answered at once                         38.3 ms
+RSS 12 s later (unloading?)                                160.5 MB
+globals a loaded worker sees (filtered)                    200 ["Function","EvalError","eval","navigator","process","caches"]
+2e9-step loop, no limit                                    7559.4 ms -> 200 spun 3
+2e9-step loop, limits.cpuMs=50                             7565.8 ms -> 200 spun 3
+fetch x1, globalOutbound = egress worker                   200 ["200 {\"seen\":1,\"url\":\"https://api.example.com/v1/things?i=0\",\"method\":\"POST\",\"headers\":{\"authorization\":\"Bearer app-secret\",\"content-length\":\"2\",\"content-type\":\"text/plain;charset=UTF-8\",\"x-app\":\"1\"},\"body\":\"b0\"}"]
+8 fetches with limits.subRequests=3                        ["200 {\"seen\":2,\"url\":\"https://api.example","200 {\"seen\":3,\"url\":\"https://api.example","200 {\"seen\":4,\"url\":\"https://api.example","200 {\"seen\":5,\"url\":\"https://api.example","200 {\"seen\":6,\"url\":\"https://api.example","200 {\"seen\":7,\"url\":\"https://api.example","200 {\"seen\":8,\"url\":\"https://api.example","200 {\"seen\":9,\"url\":\"https://api.example"]
+fetch, globalOutbound = null                               200 ["ERR Error: This worker is not permitted to access the internet via global functions like fetch(). It must use capabilities (such as bindings in 'env') to talk to the outside world."]
+fetch 127.0.0.1, no globalOutbound given                   200 ["ERR Error: Network connection failed: connecting to 127.0.0.1:8787 is not allowed"]
+Received a connect event but we lack a handler. Did you remember to export a connect() function?
+workerd/api/sockets.c++:1484: error: Socket proxy disconnected abruptly; e = workerd/api/global-scope.c++:513: failed: remote.jsg.Error: Handler does not export a connect() function.
+stack: /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@55d2d48 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@4a1291e /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@542d2d8 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@2b6ad41 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@5422164 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@2ac466d /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@4a12434 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@4a13233 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@252b693 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@4a13720 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@4a13bc0 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@3bdeb80 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@5434308 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@56e47f0
+connect() tcp, globalOutbound = egress                     200 ERR Error: proxy request failed, cannot connect to the specified address
+connect() tcp, globalOutbound = null                       200 ERR Error: This worker is not permitted to access the internet via global functions like fetch(). It must use capabilities (such as bindings in 'env') to talk to the outside world.
+host worker /ping while another spins forever              4006.5 ms -> CLIENT AbortError
+another loaded worker while one spins forever              4002.1 ms -> CLIENT AbortError
+the spinning request (client gave up at 6 s)               CLIENT AbortError
+/ping after the client gave up                             5004.6 ms -> CLIENT AbortError
+workerd still alive                                        true
+[workerd exited code=null signal=SIGKILL]
+Listening on http://127.0.0.1:8787
+limits.cpuMs=100: /ping while it spins forever             4004.9 ms -> CLIENT AbortError
+limits.cpuMs=100: the spinning request                     CLIENT AbortError
+[workerd exited code=null signal=SIGKILL]
+Listening on http://127.0.0.1:8787
+hold 256 MB of typed arrays                                200 held 256 MB
+RSS after                                                  324.0 MB
+
+<--- Last few GCs --->
+
+[125:0x5373ffa9a000]    22141 ms: Mark-Compact (reduce) 1400.3 (1401.6) -> 1400.3 (1401.6) MB, pooled: 0.0 MB, 671.24 / 0.00 ms (average mu = 0.006, current mu = 0.001) last resort; GC in old space requested
+[125:0x5373ffa9a000]    22804 ms: Mark-Compact (reduce) 1400.3 (1401.6) -> 1400.3 (1401.6) MB, pooled: 0.0 MB, 662.75 / 0.00 ms (average mu = 0.003, current mu = 0.000) last resort; GC in old space requested
+
+workerd/jsg/setup.c++:44: fatal: V8 fatal error; location = Reached heap limit; message = : allocation failed: JavaScript heap out of memory
+*** Received signal #6: Aborted
+stack: /lib/x86_64-linux-gnu/libc.so.6@0x9469b /lib/x86_64-linux-gnu/libc.so.6@0x3fc41 /lib/x86_64-linux-gnu/libc.so.6@0x284ab /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x5a67d76 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x5a649e4 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x5b5bc66 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x5b5bbfc /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x34906a6 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x2cb2d6e /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x28764b5 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x246433a /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x2463883 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x5e7b8b1 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x5e7b765 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x5e7a061 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x2d7eb08 /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x2d7e12d /bench/node_modules/@cloudflare/workerd-linux-64/bin/workerd@0x3f354b8 
+[workerd exited code=1 signal=null]
+fill the JS heap (up to 4000M slots)                       CLIENT TypeError
+workerd alive after heap fill                              false
+Listening on http://127.0.0.1:8787
+bundled TS app with zod, valid input                       200 {"greeting":"hello ana","double":42}
+bundled TS app with zod, invalid input                     400 invalid: [
+  {
+    "origin": "string",
+    "code": "too_small",
+    "minimum": 1,
+    "in
+[workerd exited code=null signal=SIGKILL]
