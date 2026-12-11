@@ -1,0 +1,16 @@
+engine: pg18; schemas: 5000; tables each: 10
+before | database 7.5 MB | pg_class rows 415 | pg_attribute rows 3161 | schemas 4 | roles 1019
+before: catalog tables | pg_class 0.2 MB | pg_attribute 0.7 MB | pg_depend 0.3 MB | pg_type 0.2 MB
+creating them | 44.2 s in all | first batch 9.0 ms per schema | last batch 8.6 ms per schema
+after | database 1287.2 MB | pg_class rows 205415 | pg_attribute rows 1108161 | schemas 5004 | roles 6019
+after: catalog tables | pg_class 62.7 MB | pg_attribute 210.8 MB | pg_depend 84.5 MB | pg_type 23.0 MB
+one more schema with its ten tables | 10 ms
+first query on a table of a schema not touched yet (median of 5) | 0 ms
+the same query again (median of 5) | 0 ms
+insert one row | 1 ms
+count information_schema.tables | 65 ms
+count pg_class | 11 ms
+drop one schema with its tables | 6 ms
+a new connection and its first query (median of 5) | 97 ms
+done
+pg_dump schema only | failed after 468 ms | pg_dump: error: query failed: ERROR:  out of shared memory HINT:  You might need to increase "max_locks_per_transaction". 

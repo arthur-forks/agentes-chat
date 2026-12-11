@@ -1,0 +1,19 @@
+engine: pglite; schemas: 1000; tables each: 10
+before | database 7.2 MB | pg_class rows 415 | pg_attribute rows 3161 | schemas 4 | roles 17
+before: catalog tables | pg_class 0.2 MB | pg_attribute 0.7 MB | pg_depend 0.3 MB | pg_type 0.2 MB
+creating them | 30.6 s in all | first batch 20.3 ms per schema | last batch 33.2 ms per schema
+after | database 264.0 MB | pg_class rows 41415 | pg_attribute rows 224161 | schemas 1004 | roles 1017
+after: catalog tables | pg_class 13.2 MB | pg_attribute 43.1 MB | pg_depend 17.1 MB | pg_type 4.9 MB
+one more schema with its ten tables | 22 ms
+first query on a table of a schema not touched yet (median of 5) | 1 ms
+the same query again (median of 5) | 0 ms
+insert one row | 1 ms
+count information_schema.tables | 27 ms
+count pg_class | 5 ms
+drop one schema with its tables | 15 ms
+close the database | 83 ms
+open the data directory again | 208 ms | first query 10 ms
+process memory before closing | 2700 MB | after reopening 2494 MB
+pg_dump, schema only | skipped in this run
+dump of the data directory | 2793 ms; 491.8 MB
+done

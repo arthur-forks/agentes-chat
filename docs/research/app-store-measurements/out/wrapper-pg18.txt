@@ -1,0 +1,53 @@
+engine: pg18
+
+## H. The wrapper changed from inside itself
+where the wrapper lives | what the app's SQL does | that call | the NEXT call, running: reset role
+the app's own schema | alter it to SECURITY INVOKER | ran; current_user=app_a; server table denied | ran; current_user=postgres; server table READ  <-- ESCAPED
+the app's own schema | replace it with an invoker one | ran; current_user=app_a; server table denied | ran; current_user=postgres; replaced  <-- ESCAPED
+the app's own schema | give it SET role | refused: cannot set parameter "role" within security-definer function | refused: cannot set parameter "role" within security-definer function
+the app's own schema | drop it | ran; current_user=app_a; server table denied | refused: function app_a.__exec(unknown) does not exist
+a schema the app cannot create in | alter it to SECURITY INVOKER | ran; current_user=app_a; server table denied | ran; current_user=postgres; server table READ  <-- ESCAPED
+a schema the app cannot create in | replace it with an invoker one | refused: permission denied for schema sys | refused: cannot set parameter "role" within security-definer function
+a schema the app cannot create in | give it SET role | refused: cannot set parameter "role" within security-definer function | refused: cannot set parameter "role" within security-definer function
+a schema the app cannot create in | drop it | ran; current_user=app_a; server table denied | refused: function sys.exec_app_a(unknown) does not exist
+
+## H2. With an event trigger that refuses DDL on the wrappers
+event trigger on | alter it to SECURITY INVOKER | refused: the wrappers are the server's | refused: cannot set parameter "role" within security-definer function
+event trigger on | replace it with an invoker one | refused: permission denied for schema sys | refused: cannot set parameter "role" within security-definer function
+event trigger on | give it SET role | refused: cannot set parameter "role" within security-definer function | refused: cannot set parameter "role" within security-definer function
+event trigger on | drop it | refused: the wrappers are the server's | refused: cannot set parameter "role" within security-definer function
+event trigger on | ordinary DDL in the app's own schema | ran; current_user=app_a; server table denied | 
+event trigger on | the server itself replaces the wrapper | ran | 
+
+## I. A read-only way in
+write tried in a read-only transaction | under SET LOCAL ROLE | inside the wrapper
+insert | refused: cannot execute INSERT in a read-only transaction | refused: cannot execute INSERT in a read-only transaction
+set transaction read write, then insert | ran | refused: transaction read-write mode must be set before any query
+set local transaction_read_only = off, then insert | ran | refused: transaction read-write mode must be set before any query
+set_config('transaction_read_only','off'), then insert | refused: transaction read-write mode must be set before any query | refused: transaction read-write mode must be set before any query
+create a table | refused: cannot execute CREATE TABLE in a read-only transaction | refused: cannot execute CREATE TABLE in a read-only transaction
+create a temp table and fill it | refused: cannot execute CREATE TABLE AS in a read-only transaction | refused: cannot execute CREATE TABLE AS in a read-only transaction
+notify | ran | ran
+advisory lock | ran | ran
+nextval on a sequence | refused: cannot execute CREATE SEQUENCE in a read-only transaction | refused: cannot execute CREATE SEQUENCE in a read-only transaction
+a large object | refused: cannot execute lo_from_bytea() in a read-only transaction | refused: cannot execute lo_from_bytea() in a read-only transaction
+rows in app_a.t afterwards (1 = nothing was written) | 1 | 
+
+## J. Results and parameters through a wrapper
+shape | result
+a SELECT | ran: [{"v":"a-row","id":1}]
+a SELECT with a parameter | ran: [{"v":"a-row","id":1}]
+INSERT ... RETURNING | ran: [{"v":"two","id":2}]
+UPDATE with no RETURNING, as rows | refused: cannot open UPDATE query as cursor
+UPDATE with no RETURNING, as a count | ran: ["1"]
+CREATE TABLE | ran: ["0"]
+two statements in one string | ran: ["0"]
+
+## K. What one call costs (2,000 calls each, ms per call)
+the query as the session user | 0.182
+BEGIN, SET LOCAL ROLE, the query, COMMIT (4 round trips) | 0.400
+BEGIN; SET LOCAL ROLE in one trip, the query, COMMIT (3 round trips) | 0.343
+the wrapper, one statement | 0.239
+the wrapper plus a check of its own definition first | 0.367
+
+done

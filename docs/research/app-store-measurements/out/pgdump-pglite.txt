@@ -1,0 +1,6 @@
+2 schemas (memory) | pg_dump schema only | 249 ms | 8 KB | rss 662 MB
+10 schemas (memory) | pg_dump schema only | 227 ms | 40 KB | rss 545 MB
+30 schemas (memory) | pg_dump schema only | 244 ms | 120 KB | rss 551 MB
+60 schemas (memory) | pg_dump schema only | 291 ms | 239 KB | rss 625 MB
+100 schemas (memory) | pg_dump schema only | not finished after 150 s, stopped
+200 schemas (memory) | pg_dump schema only | not finished after 150 s, stopped

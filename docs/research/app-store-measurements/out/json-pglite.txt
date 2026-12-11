@@ -1,0 +1,41 @@
+engine: pglite
+loading 300,000 JSON rows (100,000 of one app) and 100,000 typed rows | 11252 ms
+
+## JSON in the shared table, primary key only
+sizes | JSON table 86.9 MB + indexes 22.0 MB (three times the rows) | typed table 16.0 MB + indexes 4.3 MB
+a filtered, sorted page of 50 | 46.45 ms | 50 rows | ->  Bitmap Heap Scan on app_docs + sort
+the same page 5,000 rows in | 55.29 ms | 50 rows | ->  Bitmap Heap Scan on app_docs + sort
+count of the filtered rows | 31.06 ms | 1 rows | ->  Bitmap Heap Scan on app_docs
+one record by id | 0.42 ms | 1 rows | Index Scan using app_docs_pkey on app_docs
+
+## With an expression index over the whole table
+building it over 300,000 rows | 1049 ms
+sizes | JSON table 86.9 MB + indexes 44.2 MB (three times the rows) | typed table 16.0 MB + indexes 4.3 MB
+a filtered, sorted page of 50 | 0.62 ms | 50 rows | ->  Index Scan using app_docs_expr on app_docs
+the same page 5,000 rows in | 2.24 ms | 50 rows | ->  Index Scan using app_docs_expr on app_docs
+count of the filtered rows | 7.35 ms | 1 rows | ->  Index Scan using app_docs_expr on app_docs
+
+## With a partial index for this app's collection only
+building it (it reads the whole table, keeps 100,000 rows) | 236 ms
+sizes | JSON table 86.9 MB + indexes 26.8 MB (three times the rows) | typed table 16.0 MB + indexes 4.3 MB
+a filtered, sorted page of 50, id as a parameter | 0.58 ms | 50 rows | ->  Index Scan using app_docs_part on app_docs
+a filtered, sorted page of 50, id written in the text | 0.59 ms | 50 rows | ->  Index Scan using app_docs_part on app_docs
+the same page 5,000 rows in, id written in the text | 33.61 ms | 50 rows | ->  Bitmap Heap Scan on app_docs + sort
+
+## With a GIN index on the document
+building it over 300,000 rows | 1949 ms
+sizes | JSON table 86.9 MB + indexes 56.4 MB (three times the rows) | typed table 16.0 MB + indexes 4.3 MB
+a containment filter, sorted page of 50 | 49.93 ms | 50 rows | ->  Bitmap Heap Scan on app_docs + sort
+
+## The same records in a table of their own
+a filtered, sorted page of 50, no index | 17.24 ms | 50 rows | ->  Seq Scan on tickets + sort
+building an index on (status, created_at) | 192 ms
+sizes | JSON table 86.9 MB + indexes 56.4 MB (three times the rows) | typed table 16.0 MB + indexes 7.3 MB
+a filtered, sorted page of 50 | 0.62 ms | 50 rows | ->  Index Scan using tickets_status_created_at_idx on tickets
+the same page 5,000 rows in | 1.45 ms | 50 rows | ->  Index Scan using tickets_status_created_at_idx on tickets
+count of the filtered rows | 6.61 ms | 1 rows | ->  Bitmap Heap Scan on tickets
+
+## Writing
+insert one JSON record (with the GIN index in place) | 0.280 ms
+insert one typed record | 0.254 ms
+done

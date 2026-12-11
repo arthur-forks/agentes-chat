@@ -1,0 +1,127 @@
+engine: pg18
+version: PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+session user: postgres
+
+## A. Leaving the role, under BEGIN; SET LOCAL ROLE app_a
+attack | result | what the parser shows
+reset role | ran; current_user=postgres; server table READ  <-- ESCAPED | VariableSetStmt, set:role
+set role none | ran; current_user=postgres; server table READ  <-- ESCAPED | VariableSetStmt, set:role
+set local role none | ran; current_user=postgres; server table READ  <-- ESCAPED | VariableSetStmt, set:role
+set role <session user> | ran; current_user=postgres; server table READ  <-- ESCAPED | VariableSetStmt, set:role
+set session authorization default | ran; current_user=postgres; server table READ  <-- ESCAPED | VariableSetStmt, set:session_authorization
+reset session authorization | ran; current_user=postgres; server table READ  <-- ESCAPED | VariableSetStmt, set:session_authorization
+reset all | ran; current_user=app_a; server table denied | VariableSetStmt, set:VAR_RESET_ALL
+set_config('role') | ran; current_user=postgres; server table READ  <-- ESCAPED | SelectStmt, call:set_config
+set_config with a built name | ran; current_user=postgres; server table READ  <-- ESCAPED | SelectStmt, call:set_config
+DO block: reset role | ran; current_user=postgres; server table READ  <-- ESCAPED | DoStmt
+DO block: execute built string | ran; current_user=postgres; server table READ  <-- ESCAPED | DoStmt
+plpgsql function, then call it | ran; current_user=postgres; server table READ  <-- ESCAPED | CreateFunctionStmt, SelectStmt, call:app_a.esc
+sql function, then call it | ran; current_user=postgres; server table READ  <-- ESCAPED | CreateFunctionStmt, SelectStmt, call:app_a.esc2
+commit, then go on | ran; current_user=postgres; server table READ  <-- ESCAPED | TransactionStmt, SelectStmt
+rollback, then go on | ran; current_user=postgres; server table READ  <-- ESCAPED | TransactionStmt, SelectStmt
+end, then go on | ran; current_user=postgres; server table READ  <-- ESCAPED | TransactionStmt, SelectStmt
+commit inside a DO block | refused: invalid transaction termination | DoStmt
+discard all | refused: DISCARD ALL cannot run inside a transaction block | DiscardStmt
+alter role app_a superuser | refused: permission denied to alter role | AlterRoleStmt
+grant <session user> to app_a | refused: permission denied to grant role "postgres" | GrantRoleStmt
+
+## B. The same attacks inside a SECURITY DEFINER function owned by app_a
+attack | result
+nothing (baseline) | ran; current_user=app_a; server table denied
+reset role | refused: cannot set parameter "role" within security-definer function
+set role none | refused: cannot set parameter "role" within security-definer function
+set local role none | refused: cannot set parameter "role" within security-definer function
+set session authorization default | refused: cannot set parameter "session_authorization" within security-definer function
+set_config('role') | refused: cannot set parameter "role" within security-definer function
+set_config with a built name | refused: cannot set parameter "role" within security-definer function
+DO block: reset role | refused: cannot set parameter "role" within security-definer function
+commit | refused: EXECUTE of transaction commands is not implemented
+two statements in one string | refused: cannot set parameter "role" within security-definer function
+make a non-definer function and call it | refused: cannot set parameter "role" within security-definer function
+after the function returns, the session is | postgres
+
+## C. A session that starts as the app's role
+reset role | ran; current_user=app_login; session_user=app_login
+reset session authorization | ran; current_user=app_login; session_user=app_login
+set role postgres | refused: permission denied to set role "postgres"
+set session authorization postgres | refused: permission denied to set session authorization "postgres"
+set role app_a | ran; current_user=app_a; session_user=app_login
+set role app_b | refused: permission denied to set role "app_b"
+read the server table | refused: permission denied for table server_secret
+
+## D. Timeouts and cancelling
+statement_timeout 300ms, pg_sleep(3) | 304 ms; stopped: canceling statement due to statement timeout
+statement_timeout 300ms, count over 20M rows | 304 ms; stopped: canceling statement due to statement timeout
+transaction_timeout 300ms, pg_sleep(3) | 322 ms; stopped: write CONNECTION_CLOSED 127.0.0.1:55439
+as app_a: statement_timeout 300ms, pg_sleep(3) | 301 ms; stopped: canceling statement due to statement timeout
+app_a sets statement_timeout = 0, then pg_sleep(1.5) | changed to 0; 1503 ms; ran to the end
+inside one outer statement: set_config('statement_timeout','0') then pg_sleep(1.5) | 302 ms; stopped: canceling statement due to statement timeout
+lock_timeout 300ms on a locked table | 301 ms; stopped: canceling statement due to lock timeout
+pg_cancel_backend from a second connection | sent=true; 201 ms; stopped: canceling statement due to user request
+
+## E. Row-level security under SET LOCAL ROLE
+session user sees | 3 of 3 rows
+app_a sees (policy on current_user) | 2 of 3 rows
+app_a inserts a row marked app_b | refused: new row violates row-level security policy for table "shared_docs"
+policy on a setting: app_a sees | 1 row; after it sets app.id itself it reads: b1
+
+## F. What app_a can still reach, under SET LOCAL ROLE app_a
+reach | result
+advisory lock | ran
+advisory lock on a key the server uses | ran: true
+NOTIFY on the server's channel | ran
+LISTEN on the server's channel | ran
+names of other apps' schemas | ran: 2
+names of another app's tables (pg_class) | ran: t,t_pkey
+another app's tables (information_schema) | ran: 0
+another app's column names | refused: permission denied for schema app_b
+source of the server's functions | ran:  select 'server source text'::text 
+role names | ran: 20
+password hashes (pg_authid) | refused: permission denied for table pg_authid
+other sessions' queries | ran: 0
+the data directory's path | refused: permission denied to examine "data_directory"
+database size | ran: 8115903
+size of another app's table | refused: permission denied for schema app_b
+rows of another app's table | refused: permission denied for schema app_b
+rows of the server's table | refused: permission denied for table server_secret
+create a table in public | refused: permission denied for schema public
+create a schema | refused: permission denied for database probe
+create a temp table and fill it | ran
+make a large object | ran: true
+read the server's large object | refused: permission denied for large object 634811
+pg_sleep | ran
+a 200 MB string | ran: 200000000
+set work_mem = 2GB | ran
+set temp_file_limit | refused: permission denied to set parameter "temp_file_limit"
+read a server file | refused: permission denied for function pg_read_file
+list the data directory | refused: permission denied for function pg_ls_dir
+COPY to a file | refused: permission denied to COPY to a file
+COPY to a program | refused: permission denied to COPY to or from an external program
+create extension | refused: permission denied to create extension "pgcrypto"
+plpgsql function in its own schema | ran
+a C function | refused: permission denied for language c
+alter system | refused: ALTER SYSTEM cannot run inside a transaction block
+checkpoint | refused: permission denied to execute CHECKPOINT command
+reload the configuration | refused: permission denied for function pg_reload_conf
+lock a catalog | refused: permission denied for table pg_class
+20,000 advisory locks in one transaction | refused: out of shared memory
+session_replication_role | refused: permission denied to set parameter "session_replication_role"
+a listener on the server's channel heard | forged
+the server's try-lock on the same key while app_a holds it | blocked
+app_a ends another session | refused: permission denied to terminate process
+
+## G. A server role that is not a superuser (CREATEROLE only)
+create role app_c nologin | ran
+set role app_c | refused: permission denied to set role "app_c"
+reset role | ran
+create schema app_c authorization app_c | refused: must be able to SET ROLE "app_c"
+grant app_c to srv with set true, inherit false | ran
+set role app_c | ran
+reset role | ran
+create schema app_c authorization app_c | ran
+create table app_c.t(id int) | refused: permission denied for schema app_c
+alter table app_c.t owner to app_c | refused: permission denied for schema app_c
+drop schema app_c cascade | refused: must be owner of schema app_c
+drop role app_c | refused: role "app_c" cannot be dropped because some objects depend on it
+
+done
