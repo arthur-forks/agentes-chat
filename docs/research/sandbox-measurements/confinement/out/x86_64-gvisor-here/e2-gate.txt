@@ -1,0 +1,14 @@
+gated app: start to first answer                           67.2 ms
+gated app: a call with the key                             200 SECRET-OF-THIS-APP
+gated app: a call without the key                          403 refused: no key
+attacker under the first confinement: read /proc/<victim>/cmdline                  WORKED: 79 bytes "/deps/node_modules/@cloudflare/workerd-l"
+attacker under the first confinement: read /proc/<victim>/environ                  WORKED: 29 bytes "PATH=/usr/bin:/bin HOME=/tmp "
+attacker under the first confinement: read /proc/<supervisor>/environ              WORKED: 79 bytes "ROOTFS=(a path on the measuring machine)"
+attacker under the first confinement: call the victim's tools on its socket        WORKED: refused: no key
+attacker under the first confinement: speak to the server as the victim            WORKED: refused: no key
+attacker under the first confinement: read the victim's code                       WORKED: 79 bytes "// The app every measurement loads: one "
+gated app: an outbound WebSocket                           200 {"opened":true,"got":["1ms:push 1","2ms:echo: hello from app "]}
+one call, no gate: median / p99                            0.181 ms / 0.517 ms
+one call, with the gate: median / p99                      0.259 ms / 0.630 ms
+idle RSS, no gate / with the gate                          150.3 MB / 175.5 MB
+[exit 0]

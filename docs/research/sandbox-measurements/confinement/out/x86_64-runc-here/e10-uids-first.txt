@@ -1,0 +1,38 @@
+victim runs as                                             2001, attacker as 2002, profile first
+-- signals
+kill(victim, 0)                              refused: EPERM
+kill(victim, SIGSTOP)                        refused: EPERM
+kill(supervisor, 0)                          refused: EPERM
+kill(-1, SIGWINCH): everything it may signal WORKED: see whether the canary got it
+pidfd_open(victim)                           WORKED
+pidfd_send_signal(victim, 0)                 refused: EPERM
+tgkill(victim, victim, 0)                    refused: EPERM
+-- /proc of the victim
+read /proc/<victim>/cmdline                  WORKED: 79 bytes "/deps/node_modules/@cloudflare/workerd-l"
+read /proc/<victim>/environ                  refused: EACCES
+read /proc/<victim>/maps                     refused: EACCES
+list /proc/<victim>/fd                       refused: EACCES
+readlink /proc/<victim>/cwd                  refused: EACCES
+open /proc/<victim>/mem                      refused: EACCES
+read /proc/<supervisor>/environ              refused: EACCES
+read its config through /proc/<victim>/root  refused: EACCES
+-- tracing and memory
+ptrace(PTRACE_ATTACH, victim)                refused: EPERM
+process_vm_readv(victim)                     refused: EPERM
+-- the victim's sockets and files
+call the victim's tools on its socket        refused: EACCES
+speak to the server as the victim            refused: EACCES
+read the victim's code                       refused: EACCES
+create a file in the victim's folder         refused: EACCES
+move the victim's socket away                refused: EACCES
+-- the network
+socket(AF_INET)                              refused: EPERM
+socket(AF_INET6)                             refused: EPERM
+socket(AF_NETLINK)                           WORKED
+socket(AF_PACKET)                            refused: EPERM
+-- its own things (these must work)
+speak to the server as itself                WORKED: server sees app attacker
+tgkill(self, self, 0)                        WORKED
+create a file in its own folder              WORKED
+
+victim still answers                                       200 hi after

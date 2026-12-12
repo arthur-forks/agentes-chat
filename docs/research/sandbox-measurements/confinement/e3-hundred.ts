@@ -5,7 +5,8 @@ import { start, stop, call, out, ms, med, pct, sleep, kb, pss, cpuMs, type App }
 const N = +(process.env.N ?? 100), PROFILE = process.env.PROFILE ?? "best";
 const cg = () => { try { return +readFileSync("/sys/fs/cgroup/memory.current", "utf8") / 2 ** 20; } catch { return -1; } };
 const stat = (a: number[]) => `min ${Math.min(...a).toFixed(1)} / median ${med(a).toFixed(1)} / p99 ${pct(a, 99).toFixed(1)} / max ${Math.max(...a).toFixed(1)}`;
-out("cpus the container may use / host cores", `${readFileSync("/sys/fs/cgroup/cpu.max", "utf8").trim()} / ${navigator.hardwareConcurrency}`);
+const rd = (f: string) => { try { return readFileSync(f, "utf8").trim(); } catch { return "(no cgroup file here)"; } };
+out("cpus the container may use / cores seen", `${rd("/sys/fs/cgroup/cpu.max")} / ${navigator.hardwareConcurrency}`);
 const before = cg();
 // 1. one after another
 let apps: App[] = []; const ups: number[] = [];
@@ -26,7 +27,7 @@ async function probe(title: string, busy: App[], prep?: (b: App[]) => void | Pro
   const lat: number[] = []; const t0 = performance.now();
   while (performance.now() - t0 < 4500) { for (const q of quiet) { const t = performance.now(); const r = await call(q, "/?mode=hello&id=q", 5000); lat.push(r.startsWith("200") ? performance.now() - t : 5000); } await sleep(5); }
   done = true; await side; await Promise.all(spins);
-  const thr = readFileSync("/sys/fs/cgroup/cpu.stat", "utf8").match(/nr_throttled (\d+)/)?.[1];
+  const thr = rd("/sys/fs/cgroup/cpu.stat").match(/nr_throttled (\d+)/)?.[1] ?? "unknown";
   out(title, `${lat.length} calls, ms: median ${med(lat).toFixed(2)} / p99 ${pct(lat, 99).toFixed(1)} / max ${Math.max(...lat).toFixed(1)} | throttled periods so far ${thr}`);
   for (const b of busy) spawnSync("renice", ["-n", "0", "-p", String(b.pid)]);
 }

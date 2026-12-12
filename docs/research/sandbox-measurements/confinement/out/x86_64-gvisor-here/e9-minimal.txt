@@ -1,0 +1,13 @@
+without the system's libraries                             does not start: cage: landlock not available: Function not implemented
+itself, the system's libraries, its folder, urandom, certificates, its own /proc starts, 63.2 ms, answers 200 hi 1
+the same without /proc at all                              starts, 39.6 ms, answers 200 hi 1
+the same without certificates                              starts, 39.9 ms, answers 200 hi 1
+the same without /dev/urandom                              starts, 36.9 ms, answers 200 hi 1
+workerd is linked                                          	linux-vdso.so.1 (0x00007ee2d8f05000);	libm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007ee2d199a000);	libdl.so.2 => /lib/x86_64-linux-gnu/libdl.so.2 (0x00007ee2d1993000);
+start to first answer, "none", 15 starts                   median 36.6 ms, min 35.1 ms, max 46.9 ms
+first                                                      does not start: cage: landlock not available: Function not implemented
+full                                                       does not start: cage: landlock not available: Function not implemented
+tight                                                      does not start: cage: landlock not available: Function not implemented
+the launcher itself (run /usr/bin/true through it, minus running it bare) 0.88 ms
+setpriv of the image (util-linux 2.41.5) knows Landlock scopes? no: only --landlock-access fs and --landlock-rule
+[exit 0]

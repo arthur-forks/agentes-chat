@@ -1,0 +1,8 @@
+gVisor, 0 idle app processes: 17 host processes, PSS 145 MB, RSS 183 MB; host MemAvailable fell by 47 MB
+gVisor, 0 idle app processes: 17 host processes, PSS 145 MB, RSS 183 MB; host MemAvailable fell by 48 MB
+gVisor, 0 idle app processes: 17 host processes, PSS 146 MB, RSS 185 MB; host MemAvailable fell by -11 MB
+0 idle: RSS each as seen inside, MB                        -
+gVisor, 100 idle app processes: 356 host processes, PSS 3135 MB, RSS 18402 MB; host MemAvailable fell by 1069 MB
+gVisor, 100 idle app processes: 356 host processes, PSS 3133 MB, RSS 18399 MB; host MemAvailable fell by 1040 MB
+gVisor, 100 idle app processes: 356 host processes, PSS 3135 MB, RSS 18399 MB; host MemAvailable fell by 777 MB
+100 idle: RSS each as seen inside, MB                      135.6

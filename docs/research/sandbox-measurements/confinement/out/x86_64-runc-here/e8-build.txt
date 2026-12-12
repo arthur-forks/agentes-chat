@@ -1,0 +1,20 @@
+small app, nothing applied                                 7.0 ms wall, peak RSS 0 MB, code=0 signal=null, build ok in 2 ms: index.js 0 kB
+small app, confined                                        5.9 ms wall, peak RSS 27 MB, code=0 signal=null, build ok in 2 ms: index.js 0 kB
+real library (zapo-js), nothing applied                    126.2 ms wall, peak RSS 119 MB, code=0 signal=null, build ok in 114 ms: worker.js 5655 kB
+real library (zapo-js), confined                           130.5 ms wall, peak RSS 121 MB, code=0 signal=null, build ok in 117 ms: worker.js 5655 kB
+real library, confined, prlimit --data=256 MB              238.1 ms wall, peak RSS 7 MB, code=null signal=SIGABRT | ============================================================ ; Bun v1.4.4 (38afee6c8) Linux x64
+real library, confined, prlimit --data=384 MB              561.4 ms wall, peak RSS 55 MB, code=null signal=SIGABRT | memory allocation of 118800 bytes failed ; ============================================================
+real library, confined, prlimit --data=512 MB              784.9 ms wall, peak RSS 77 MB, code=null signal=SIGABRT | ============================================================ ; Bun v1.4.4 (38afee6c8) Linux x64
+real library, confined, prlimit --data=768 MB              130.3 ms wall, peak RSS 119 MB, code=0 signal=null, build ok in 117 ms: worker.js 5655 kB
+real library, confined, prlimit --data=1024 MB             127.8 ms wall, peak RSS 118 MB, code=0 signal=null, build ok in 114 ms: worker.js 5655 kB
+real library, confined, prlimit --data=2048 MB             125.0 ms wall, peak RSS 124 MB, code=0 signal=null, build ok in 113 ms: worker.js 5655 kB
+a macro in the source, nothing applied                     10.6 ms wall, peak RSS 24 MB, code=0 signal=null, build ok in 7 ms: index.js 1 kB
+   what it could do: read the server's environment: WORKED 273 bytes | read another app's folder: WORKED SECRET-OF-ANOTHER-APP | read /etc/passwd: WORKED 874 bytes | write outside the output folder: WORKED written | write into the source folder: WORKED written | fetch http://1.1.1.1: refused (ENETUNREACH) | signal the server: WORKED allowed | run a program: WORKED uid=1000(bun) gid=1000(bun) groups=1000(
+a macro in the source, confined but free to run programs   10.7 ms wall, peak RSS 24 MB, code=0 signal=null, build ok in 7 ms: index.js 1 kB
+   what it could do: read /etc/passwd: refused (EACCES) | run a program: WORKED uid=1000 gid=1000 groups=1000 
+a macro in the source, confined                            10.0 ms wall, peak RSS 25 MB, code=0 signal=null, build ok in 6 ms: index.js 0 kB
+   what it could do: read the server's environment: refused (EACCES) | read another app's folder: refused (EACCES) | read /etc/passwd: refused (EACCES) | write outside the output folder: refused (EACCES) | write into the source folder: refused (EACCES) | fetch http://1.1.1.1: refused (EPERM) | signal the server: refused (EPERM) | run a program: refused (EACCES)
+a macro that loops, confined, prlimit --cpu=5              5011.7 ms wall, peak RSS 34 MB, code=null signal=SIGKILL | 
+a macro that loops, confined, killed by the supervisor at 3 s 3002.7 ms wall, peak RSS 34 MB, code=null signal=SIGKILL | 
+a macro that eats memory, confined, prlimit --data=2048 MB 559.8 ms wall, peak RSS 1307 MB, code=0 signal=null, build FAILED in 473 ms:  | BuildMessage: macro threw exception
+[exit 0]
