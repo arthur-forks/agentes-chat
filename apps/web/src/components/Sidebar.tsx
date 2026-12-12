@@ -181,6 +181,8 @@ import { useOrg } from "./org-context";
 import { StatusLine } from "./Presence";
 import { MyFace, OrgMark } from "./ProfilePhoto";
 import { openPalette } from "./palette";
+// PROTOTYPE, throwaway: what a person grants a workspace app (prototype-app-grants/ProtoGrants.tsx). Never merged.
+import { ProtoGrantsRoot } from "./prototype-app-grants/ProtoGrants";
 import { SidebarGrip } from "./SidebarGrip";
 import { ListLines, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
@@ -958,6 +960,7 @@ export function Sidebar() {
       <ArchivedChannelsDialog open={showArchived} onClose={() => setShowArchived(false)} />
       <NewChannelDialog open={creatingChannel} onOpenChange={setCreatingChannel} />
       <SidebarSetupDialog open={customizing} onClose={() => setCustomizing(false)} />
+      <ProtoGrantsRoot />
 
       {/* Beta: the way to the feedback form, a row of its own at the bottom, where this server takes it. Not beside
           the person's name, which it would leave no room for; the rail has no room for a row's words. */}
