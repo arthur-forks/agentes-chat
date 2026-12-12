@@ -1,0 +1,22 @@
+kernel 7.3.7 x64
+landlock abi 11
+fs bit 13 accepted
+fs bit 14 accepted
+fs bit 15 accepted
+fs bit 16 accepted
+fs bit 17 refused
+fs bit 18 refused
+fs bit 19 refused
+fs bit 20 refused
+fs bit 21 refused
+fs bit 22 refused
+fs bit 23 refused
+scope bit 0 accepted
+scope bit 1 accepted
+scope bit 2 refused
+scope bit 3 refused
+net bit 0 accepted
+net bit 1 accepted
+net bit 2 accepted
+net bit 3 accepted
+[exit 0]

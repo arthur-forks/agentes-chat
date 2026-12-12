@@ -1,0 +1,41 @@
+[none] victim still answers                                200 hi after
+[first] victim still answers                               200 hi after
+[first+unix] victim still answers                          200 hi after
+[first+scope] victim still answers                         200 hi after
+[first+ownproc] victim still answers                       200 hi after
+[first+strict] victim still answers                        200 hi after
+[full] victim still answers                                200 hi after
+
+attempt                                      | none           | first          | first+unix     | first+scope    | first+ownproc  | first+strict   | full          
+kill(victim, 0)                              | WORKED         | WORKED         | WORKED         | EPERM          | WORKED         | EPERM          | EPERM         
+kill(victim, SIGSTOP)                        | WORKED         | WORKED         | WORKED         | EPERM          | WORKED         | EPERM          | EPERM         
+kill(supervisor, 0)                          | WORKED         | WORKED         | WORKED         | EPERM          | WORKED         | EPERM          | EPERM         
+kill(-1, SIGWINCH): everything it may signal | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | EPERM          | EPERM         
+  the canary got that signal                 | YES            | YES            | YES            | no             | YES            | no             | no            
+pidfd_open(victim)                           | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | EPERM          | EPERM         
+pidfd_send_signal(victim, 0)                 | WORKED         | WORKED         | WORKED         | EPERM          | WORKED         | -              | -             
+tgkill(victim, victim, 0)                    | WORKED         | WORKED         | WORKED         | EPERM          | WORKED         | EPERM          | EPERM         
+read /proc/<victim>/cmdline                  | WORKED         | WORKED         | WORKED         | WORKED         | EACCES         | WORKED         | EACCES        
+read /proc/<victim>/environ                  | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+read /proc/<victim>/maps                     | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+list /proc/<victim>/fd                       | WORKED         | WORKED         | WORKED         | WORKED         | EACCES         | WORKED         | EACCES        
+readlink /proc/<victim>/cwd                  | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+open /proc/<victim>/mem                      | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+  read 16 bytes of its memory                | WORKED         | -              | -              | -              | -              | -              | -             
+read /proc/<supervisor>/environ              | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+read its config through /proc/<victim>/root  | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+ptrace(PTRACE_ATTACH, victim)                | WORKED         | EPERM          | EPERM          | EPERM          | EPERM          | EPERM          | EPERM         
+process_vm_readv(victim)                     | WORKED         | EPERM          | EPERM          | EPERM          | EPERM          | EPERM          | EPERM         
+call the victim's tools on its socket        | WORKED         | WORKED         | EACCES         | WORKED         | WORKED         | WORKED         | EACCES        
+speak to the server as the victim            | WORKED         | WORKED         | EACCES         | WORKED         | WORKED         | WORKED         | EACCES        
+read the victim's code                       | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+create a file in the victim's folder         | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+move the victim's socket away                | WORKED         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES         | EACCES        
+connect to an abstract socket outside        | WORKED         | WORKED         | WORKED         | EPERM          | WORKED         | WORKED         | EPERM         
+socket(AF_INET)                              | WORKED         | EPERM          | EPERM          | EPERM          | EPERM          | EPERM          | EPERM         
+socket(AF_INET6)                             | WORKED         | EPERM          | EPERM          | EPERM          | EPERM          | EPERM          | EPERM         
+socket(AF_NETLINK)                           | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | EPERM          | EPERM         
+socket(AF_PACKET)                            | EPERM          | EPERM          | EPERM          | EPERM          | EPERM          | EPERM          | EPERM         
+speak to the server as itself                | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | WORKED        
+tgkill(self, self, 0)                        | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | WORKED        
+create a file in its own folder              | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | WORKED         | WORKED        

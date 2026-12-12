@@ -1,0 +1,14 @@
+heap bomb, data limit 576                                  peak RSS seen 71 MB after 328.1 ms, process ended code=1 signal=null <--- Last few GCs ---> | [14:0x73dc7fd44000]      217 ms: Mark-Compact (reduce) 15.6 (16.5
+heap bomb, data limit 768                                  peak RSS seen 218 MB after 1222.5 ms, process ended code=1 signal=null 22 external/tcmalloc+/tcmalloc/internal/system_allocator.h:390] mprotect(0x70a0ff600000, 2
+heap bomb, data limit 1024                                 peak RSS seen 440 MB after 3836.2 ms, process ended code=1 signal=null <--- Last few GCs ---> | [33:0x10c1ffd64000]     3308 ms: Mark-Compact (reduce) 374.2 (376
+heap bomb, data limit 768, heap flag 128                   peak RSS seen 190 MB after 1917.5 ms, process ended code=1 signal=null <--- Last few GCs ---> | [54:0x73b8bfd60000]     1741 ms: Mark-Compact (reduce) 130.0 (130
+heap bomb, data limit none, heap flag 128                  peak RSS seen 190 MB after 1952.7 ms, process ended code=1 signal=null <--- Last few GCs ---> | [67:0x7294ffd64000]     1701 ms: Mark-Compact (reduce) 130.0 (130
+a 2,000 ms loop as read from outside                       1990 ms of CPU in 1999.7 ms
+reading one process's CPU time                             5.5 µs each
+the same process idle for 2 s                              0 ms of CPU
+state after SIGSTOP                                        T (T is stopped)
+a call made while paused, resumed after 1 s                200 hi p after 1001.4 ms
+a call made while paused, caller gives up at 500 ms        CLIENT AbortError The operatio after 500.7 ms
+  after resuming, the next call                            200 hi p2
+a 1,000 ms loop paused for 1 s in the middle               200 spun 341 after 1201.4 ms; CPU used while paused 0 ms
+WebSocket held 4 s, process paused from 1 s to 3 s         server sent 39 (failed sends 0), app got 39; longest gap 2098 ms; 21 arrived together on resume; call took 4002.0 ms; server saw: closed code 1000 at 4031 ms

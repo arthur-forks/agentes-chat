@@ -1,0 +1,6 @@
+cpus the container may use / host cores                    400000 100000 / 4
+100 started one after another: start to first answer, ms   min 25.9 / median 28.3 / p99 60.8 / max 60.8
+  the first ten / the last ten, median ms                  27.6 / 28.3
+idle RSS each, MB                                          min 53.8 / median 54.4 / p99 55.0 / max 55.0
+idle PSS each, MB                                          min 9.3 / median 9.4 / p99 9.5 / max 9.5
+sum of RSS / sum of PSS / the container's memory grew by   5439 MB / 941 MB / 943 MB

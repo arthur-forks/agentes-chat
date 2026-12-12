@@ -1,0 +1,35 @@
+[none] victim still answers                                200 hi after
+[first] victim still answers                               200 hi after
+
+attempt                                      | none           | first         
+kill(victim, 0)                              | WORKED         | WORKED        
+kill(victim, SIGSTOP)                        | WORKED         | WORKED        
+kill(supervisor, 0)                          | WORKED         | WORKED        
+kill(-1, SIGWINCH): everything it may signal | WORKED         | WORKED        
+  the canary got that signal                 | YES            | YES           
+pidfd_open(victim)                           | WORKED         | WORKED        
+pidfd_send_signal(victim, 0)                 | WORKED         | WORKED        
+tgkill(victim, victim, 0)                    | WORKED         | WORKED        
+read /proc/<victim>/cmdline                  | WORKED         | WORKED        
+read /proc/<victim>/environ                  | WORKED         | EACCES        
+read /proc/<victim>/maps                     | WORKED         | EACCES        
+list /proc/<victim>/fd                       | WORKED         | WORKED        
+readlink /proc/<victim>/cwd                  | WORKED         | EACCES        
+open /proc/<victim>/mem                      | EACCES         | EACCES        
+read /proc/<supervisor>/environ              | WORKED         | EACCES        
+read its config through /proc/<victim>/root  | WORKED         | EACCES        
+ptrace(PTRACE_ATTACH, victim)                | EPERM          | EPERM         
+process_vm_readv(victim)                     | EPERM          | EPERM         
+call the victim's tools on its socket        | WORKED         | WORKED        
+speak to the server as the victim            | WORKED         | WORKED        
+read the victim's code                       | WORKED         | EACCES        
+create a file in the victim's folder         | WORKED         | EACCES        
+move the victim's socket away                | WORKED         | EACCES        
+connect to an abstract socket outside        | WORKED         | WORKED        
+socket(AF_INET)                              | WORKED         | EPERM         
+socket(AF_INET6)                             | WORKED         | EPERM         
+socket(AF_NETLINK)                           | WORKED         | WORKED        
+socket(AF_PACKET)                            | EPERM          | EPERM         
+speak to the server as itself                | WORKED         | WORKED        
+tgkill(self, self, 0)                        | WORKED         | WORKED        
+create a file in its own folder              | WORKED         | WORKED        

@@ -1,0 +1,61 @@
+# Throwaway: runs the App sandbox's confinement measurements on x86_64 and arm64, under runc and under gVisor.
+# It lives only on this research branch, which is never merged.
+name: Research (App sandbox confinement)
+on:
+  push:
+    branches: [research/app-sandbox-confinement]
+    paths-ignore: ['**/README.md', '**/out/**']
+permissions:
+  contents: read
+jobs:
+  measure:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: docs/research/sandbox-measurements/confinement
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/research/sandbox-measurements/confinement
+      - name: The machine
+        run: |
+          uname -a; nproc; free -m | head -2; cat /sys/kernel/security/lsm; echo
+          echo "yama ptrace_scope: $(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo none)"
+          docker version --format 'docker {{.Server.Version}}'; docker info --format 'security: {{.SecurityOptions}}'
+      - name: Build the two helpers
+        run: |
+          mkdir -p bin
+          for p in cage attack; do gcc -static -O2 -o bin/$p-$(uname -m) c/$p.c; done
+          ls -la bin
+      - name: Fetch workerd and the library
+        run: |
+          docker pull -q ghcr.io/agentes-chat/agentes:latest
+          docker run --rm -v "$PWD/deps":/w -w /w --user "$(id -u):$(id -g)" -e HOME=/tmp --entrypoint bun ghcr.io/agentes-chat/agentes:latest install
+          ls deps/node_modules deps/node_modules/@cloudflare
+      - name: Under runc
+        run: PROFILE=best PROFILES=none,first,best ./ci.sh "$(uname -m)-runc" --security-opt seccomp=unconfined
+      - name: Install gVisor
+        run: |
+          set -e
+          cd "$(mktemp -d)"
+          URL=https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)
+          wget -q ${URL}/runsc ${URL}/runsc.sha512 ${URL}/containerd-shim-runsc-v1 ${URL}/containerd-shim-runsc-v1.sha512
+          sha512sum -c runsc.sha512 -c containerd-shim-runsc-v1.sha512
+          chmod a+rx runsc containerd-shim-runsc-v1
+          sudo mv runsc containerd-shim-runsc-v1 /usr/local/bin
+          sudo /usr/local/bin/runsc install
+          sudo systemctl restart docker
+          runsc --version
+          docker run --rm --runtime=runsc --entrypoint sh ghcr.io/agentes-chat/agentes:latest -c 'echo inside gVisor; uname -a; dmesg 2>/dev/null | head -3'
+      - name: Under gVisor
+        run: PROFILE=best PROFILES=none,seccomp,best GATE_PROFILE=seccomp ./ci.sh "$(uname -m)-gvisor" --runtime=runsc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: out-${{ matrix.runner }}
+          path: docs/research/sandbox-measurements/confinement/out
