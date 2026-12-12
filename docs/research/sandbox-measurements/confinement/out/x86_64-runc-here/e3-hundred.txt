@@ -4,3 +4,18 @@ cpus the container may use / host cores                    400000 100000 / 4
 idle RSS each, MB                                          min 53.8 / median 54.4 / p99 55.0 / max 55.0
 idle PSS each, MB                                          min 9.3 / median 9.4 / p99 9.5 / max 9.5
 sum of RSS / sum of PSS / the container's memory grew by   5439 MB / 941 MB / 943 MB
+CPU used by 100 idle processes over 10 s                   60 ms in total
+threads in one process                                     3
+calls to 20 quiet apps, nobody busy                        10000 calls, ms: median 0.19 / p99 0.4 / max 1.5 | throttled periods so far 0
+calls to 20 quiet apps, 1 neighbours looping               9980 calls, ms: median 0.18 / p99 0.4 / max 6.0 | throttled periods so far 0
+calls to 20 quiet apps, 3 neighbours looping               9580 calls, ms: median 0.21 / p99 0.4 / max 2.3 | throttled periods so far 0
+calls to 20 quiet apps, 4 neighbours looping               7680 calls, ms: median 0.22 / p99 2.0 / max 16.5 | throttled periods so far 51
+calls to 20 quiet apps, 8 neighbours looping               3520 calls, ms: median 0.24 / p99 52.1 / max 58.6 | throttled periods so far 111
+calls to 20 quiet apps, 20 neighbours looping              1000 calls, ms: median 0.84 / p99 69.4 / max 95.0 | throttled periods so far 171
+  8 looping, each made nice 19 by the supervisor           2800 calls, ms: median 0.26 / p99 54.1 / max 59.2 | throttled periods so far 232
+  8 looping, each stopped 80% of the time by the supervisor 9860 calls, ms: median 0.19 / p99 0.8 / max 4.3 | throttled periods so far 247
+  20 looping, each stopped 80% of the time by the supervisor 7960 calls, ms: median 0.19 / p99 3.7 / max 14.7 | throttled periods so far 262
+100 started 10 at a time: all up after / each, ms          953.5 ms / min 32.0 / median 82.2 / p99 175.0 / max 175.0
+100 started 100 at a time: all up after / each, ms         989.0 ms / min 112.1 / median 587.6 / p99 930.8 / max 930.8
+one started while 8 neighbours loop: start to first answer, ms min 38.2 / median 90.7 / p99 154.7 / max 154.7
+[exit 0]

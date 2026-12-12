@@ -4,7 +4,6 @@ name: Research (App sandbox confinement)
 on:
   push:
     branches: [research/app-sandbox-confinement]
-    paths-ignore: ['**/README.md', '**/out/**']
 permissions:
   contents: read
 jobs:
