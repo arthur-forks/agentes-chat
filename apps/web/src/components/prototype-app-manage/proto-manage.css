@@ -1,0 +1,969 @@
+/* PROTOTYPE, throwaway: never merged. The few rules the three variants need on top of the kit's own. */
+
+/* Every screen is drawn over the product's own page. */
+.shell__pages {
+  position: relative;
+}
+.pm-page {
+  --pm-bar: calc(var(--space-8) * 3);
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--pane);
+  color: var(--ink);
+}
+.pm-scroll {
+  display: block;
+  overflow-y: auto;
+}
+/* Room under every page for the switcher, so the last row is never behind it. */
+.pm-scroll > .page {
+  padding-bottom: calc(var(--pm-bar) + var(--space-8));
+}
+.pm-ctr {
+  container-type: inline-size;
+  min-width: 0;
+}
+.pm-none {
+  margin: 0;
+  padding: var(--space-6);
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* ---------- The conversation ---------- */
+.pm-chat__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--control-h-md) + var(--space-4));
+  padding: var(--space-2) var(--page-x);
+  border-bottom: 1px solid var(--line);
+}
+.pm-chat__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pm-chat__col {
+  box-sizing: border-box;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--page-x) var(--space-6);
+}
+.pm-chat__foot {
+  flex: none;
+  padding: 0 var(--page-x) var(--pm-bar);
+}
+.pm-chat__field {
+  box-sizing: border-box;
+  max-width: 832px;
+  min-height: var(--control-h-lg);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xl);
+  color: var(--faint);
+}
+
+/* ---------- A request: what every variant shares ---------- */
+.pm-req__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.pm-why {
+  margin: 0;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.pm-words {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.pm-warn {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.pm-said {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.pm-label {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+.pm-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pm-tools {
+  container-type: inline-size;
+}
+.pm-tool {
+  align-items: center;
+}
+/* In a narrow column every tool's choice goes under its name, never some beside and some under. */
+@container (max-width: 520px) {
+  .pm-tool {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .pm-tool__name:has(.ac-check) + * {
+    margin-inline-start: calc(16px + var(--space-2));
+  }
+}
+.pm-tool__name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pm-tool__name > label {
+  min-width: 0;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.pm-tool__kind {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- A: a list to tick ---------- */
+.pm-pieces {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pm-piece {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+  padding: var(--space-2) 0;
+}
+.pm-piece + .pm-piece {
+  border-top: 1px solid var(--line);
+}
+/* The box sits on the title's first line, which is a control tall when a choice ends it. */
+.pm-piece__box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 20px;
+}
+.pm-piece[data-ctl] > .pm-piece__box {
+  height: var(--control-h-sm);
+}
+.pm-piece__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.pm-piece__line {
+  align-items: center;
+}
+.pm-piece__title {
+  font-weight: 500;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.pm-piece[data-ctl] .pm-piece__title {
+  padding-block: calc((var(--control-h-sm) - 20px) / 2);
+}
+.pm-piece[data-off] .pm-piece__title {
+  color: var(--ink-muted);
+}
+.pm-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.pm-group + .pm-group {
+  margin-top: var(--space-2);
+}
+/* A long list keeps its buttons in sight at the foot of whatever scrolls it. */
+.pm-stick {
+  position: sticky;
+  bottom: var(--pm-stick, 0px);
+  z-index: 1;
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  margin-bottom: calc(-1 * var(--space-3));
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.pm-stick__note {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---------- B: one piece at a time ---------- */
+.pm-review {
+  gap: var(--space-4);
+}
+.pm-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: calc(var(--space-8) * 4);
+}
+.pm-step__title {
+  margin: 0;
+  font-size: var(--text-h3);
+  line-height: 24px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pm-step__words {
+  margin: 0;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.pm-step__choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.pm-recap {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pm-recap__row {
+  padding: var(--space-2) 0;
+}
+.pm-recap__row + .pm-recap__row {
+  border-top: 1px solid var(--line);
+}
+.pm-recap__row[data-off] .pm-recap__what {
+  color: var(--ink-muted);
+}
+.pm-recap__what {
+  overflow-wrap: anywhere;
+}
+.pm-recap__end {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+/* ---------- C: a card per piece ---------- */
+.pm-cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: var(--msg-card-w);
+}
+.pm-cards__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+/* A 20 mark on the words' 22 line. */
+.pm-cards__head > .ac-appmark {
+  flex: none;
+  margin-top: 1px;
+}
+.pm-cards__more {
+  align-self: flex-start;
+}
+/* The bulk bar: a small control tall, in the cards' own width. */
+.pm-bulk {
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.pm-bulk__n {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+
+/* ---------- The inbox ---------- */
+.pm-inbox__req {
+  margin-top: var(--space-6);
+}
+.pm-page .ib-read {
+  --pm-stick: var(--pm-bar);
+}
+.pm-page .ib-read__in {
+  padding-bottom: calc(var(--pm-bar) + var(--space-8));
+}
+
+/* ---------- Lists of apps and of what an app holds ---------- */
+.pm-row__name {
+  text-align: start;
+  font-weight: 600;
+}
+.pm-row[data-taken] > .ac-mediarow__head {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+.pm-flag {
+  color: var(--ink);
+}
+.pm-offer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.pm-figure {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pm-address {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+/* Rows inside a fold: the fold's own padding is theirs. */
+.pm-flat {
+  display: flex;
+  flex-direction: column;
+}
+.pm-flat > .pm-row {
+  padding-inline: 0;
+}
+.pm-secs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.pm-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  scroll-margin-top: var(--space-4);
+}
+.pm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.pm-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.pm-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.pm-stat > dd {
+  margin: 0;
+  font-size: var(--text-h2);
+  line-height: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pm-stat > dt {
+  order: 2;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.pm-stat[data-state="halted"] > dd {
+  color: var(--danger);
+}
+.pm-size {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.pm-apphead__lead {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* B: the long page and its rail. */
+.pm-long {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.pm-rail {
+  position: sticky;
+  top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .pm-long {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  /* No room for a rail: the anchors are one row that slides. */
+  .pm-rail {
+    position: static;
+    flex-direction: row;
+    gap: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pm-rail > * {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
+  }
+}
+
+/* C: the app's own page and the panel beside it. */
+.pm-split {
+  flex-direction: row;
+}
+.pm-own {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+.pm-own__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--control-h-md) + var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.pm-own__head > b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pm-own__gap {
+  flex: 1;
+}
+.pm-own__page {
+  flex: 1 0 auto;
+  min-height: calc(var(--space-8) * 8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) var(--space-4) calc(var(--pm-bar) + var(--space-4));
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink-muted);
+}
+.pm-own__page > i {
+  display: block;
+  height: calc(var(--space-8) * 2);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.pm-panel {
+  flex: 0 0 440px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--pane);
+}
+.pm-panel__head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--control-h-md) + var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+.pm-panel__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+}
+.pm-panel__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) calc(var(--pm-bar) + var(--space-8));
+}
+@media (max-width: 760px) {
+  .pm-split > .pm-own:has(+ .pm-panel) {
+    display: none;
+  }
+  .pm-panel {
+    flex: 1 1 auto;
+    border-left: 0;
+  }
+}
+
+/* ---------- Go-live ---------- */
+.pm-go {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pm-go--card {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--e1), var(--top);
+}
+.pm-go__line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+.pm-go__icon {
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+.pm-go__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.pm-go__text > b {
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.pm-go__more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.pm-go__end {
+  margin-top: var(--space-1);
+  max-width: 100%;
+}
+.pm-changes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-4);
+}
+.pm-go__foot {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+/* C: the strip over the app's own page. */
+.pm-strip {
+  flex: none;
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--e1);
+}
+.pm-strip__line {
+  align-items: center;
+}
+.pm-strip__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-2);
+  padding: var(--space-3) 0 var(--space-1);
+  border-top: 1px solid var(--line);
+}
+.pm-strip__foot {
+  align-items: center;
+}
+
+/* ---------- The switcher: plainly not part of what is being judged ---------- */
+.pm-switch {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 9999;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 18px;
+  background: #111;
+  color: #fff;
+  font: 13px/1.2 system-ui, sans-serif;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.pm-switch button,
+.pm-switch select {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: #222;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.pm-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: #111;
+}
+.pm-switch__label {
+  min-width: 170px;
+  text-align: center;
+  white-space: nowrap;
+}
+.pm-switch__tag {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #b42a20;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.pm-gist {
+  position: fixed;
+  left: 50%;
+  bottom: 62px;
+  z-index: 9999;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(720px, calc(100vw - 24px));
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #111;
+  color: #ddd;
+  font: 12.5px/1.35 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .pm-gist {
+    display: none;
+  }
+  .pm-switch {
+    bottom: 8px;
+  }
+  .pm-switch__label {
+    min-width: 0;
+  }
+  .pm-page {
+    --pm-bar: calc(var(--space-8) * 4);
+  }
+}
+
+/* ---------- The phone, drawn by hand: not the phone app's kit, only how things would sit ---------- */
+.pm-phones {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  overflow: auto;
+  padding: 24px 24px 140px;
+  background: var(--pane);
+  color: var(--ink);
+}
+.pm-phones > p {
+  max-width: 76ch;
+  margin: 0 auto 20px;
+  color: var(--ink-muted);
+  text-align: center;
+}
+.pm-phones__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 20px;
+}
+.pm-phone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 390px;
+  margin: 0;
+}
+.pm-phone > figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 64px;
+  text-align: center;
+}
+.pm-phone > figcaption > small {
+  color: var(--ink-muted);
+}
+.pm-phone__screen {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 390px;
+  height: 760px;
+  overflow: hidden;
+  border-radius: 40px;
+  border: 8px solid var(--ink);
+  background: var(--pane);
+}
+.pm-phone__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 14px 8px;
+}
+.pm-phone__bar > b {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.pm-phone__sp {
+  width: 20px;
+}
+.pm-phone__body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 14px 14px;
+}
+.pm-phone__body small,
+.pm-phone__sheet small {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  line-height: 17px;
+}
+.pm-phone__h {
+  font-size: 19px;
+  line-height: 24px;
+}
+.pm-phone__bubble {
+  align-self: flex-start;
+  max-width: 86%;
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 19px;
+}
+.pm-phone__bubble[data-own] {
+  align-self: flex-end;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-color: transparent;
+}
+.pm-phone__card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  border-bottom-left-radius: 3px;
+  background: var(--surface-raised);
+  font-size: 14px;
+  line-height: 19px;
+}
+.pm-phone__tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pm-phone__tick > i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+}
+.pm-phone__tick > i[data-on] {
+  position: relative;
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.pm-phone__tick > i[data-on]::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--surface-raised);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+.pm-phone__tick > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pm-phone em {
+  color: var(--ink-muted);
+  font-size: 12.5px;
+  font-style: normal;
+}
+.pm-phone__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.pm-phone__btn[data-primary] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--pane);
+}
+.pm-phone__pair {
+  display: flex;
+  gap: 8px;
+}
+.pm-phone__pair > * {
+  flex: 1;
+}
+.pm-phone__field {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.pm-phone__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 19px;
+}
+.pm-phone__item[data-sub] {
+  padding-left: 14px;
+}
+.pm-phone__item > span:not(.ac-appmark) {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.pm-phone__item > .ac-appmark {
+  flex: none;
+}
+.pm-phone__seg {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  font-size: 12.5px;
+}
+.pm-phone__seg > span {
+  flex: 1;
+  padding: 5px 0;
+  border-radius: 8px;
+  text-align: center;
+}
+.pm-phone__seg > [data-on] {
+  background: var(--raised);
+  box-shadow: var(--e1);
+}
+.pm-phone__web {
+  flex: 1;
+  margin: 0 -14px -14px;
+  padding: 14px 18px;
+  border-top: 1px dashed var(--line-strong);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+.pm-phone__foot {
+  flex: none;
+}
+.pm-phone__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 14px 22px;
+  border-top: 1px solid var(--line);
+  border-radius: 22px 22px 0 0;
+  background: var(--surface-raised);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14);
+  font-size: 14px;
+  line-height: 19px;
+}
+.pm-phone__sheet > b {
+  font-size: 17px;
+  line-height: 22px;
+}
+@media (max-width: 760px) {
+  .pm-switch[data-under] {
+    display: none;
+  }
+}
