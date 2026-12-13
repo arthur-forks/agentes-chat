@@ -1,0 +1,48 @@
+{
+ "seconds": 5339.8,
+ "starts": 1,
+ "state": {
+  "process": "running",
+  "link": "not connected",
+  "qrAt": 0,
+  "paired": false,
+  "received": 0,
+  "sent": 0,
+  "phase": "waiting to pair",
+  "finished": false,
+  "hist": {
+   "events": 0,
+   "messages": 0,
+   "chats": 0
+  }
+ },
+ "sample": {
+  "rss": 120.7421875,
+  "pss": 0,
+  "cpu": 600
+ },
+ "totals": {
+  "wsIn": 0,
+  "wsOut": 0,
+  "wsFramesIn": 0,
+  "wsFramesOut": 0,
+  "httpUp": 0,
+  "httpDown": 0,
+  "storeCalls": 1,
+  "storeBytes": 66,
+  "storeMs": 5.<id>
+ },
+ "refused": [],
+ "dialled": [],
+ "store": [
+  {
+   "method": "auth.load",
+   "calls": 1,
+   "ms": 5.6,
+   "bytesIn": 53,
+   "bytesOut": 4
+  }
+ ],
+ "dbBytes": 49448,
+ "sockets": []
+}

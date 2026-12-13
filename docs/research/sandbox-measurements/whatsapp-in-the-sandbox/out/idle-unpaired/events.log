@@ -1,0 +1,7 @@
+     0.0 s  stand-in up; approved hosts: web.whatsapp.com, web.whatsapp.com:5222, *.whatsapp.net, *.cdn.whatsapp.net
+     0.4 s  the app's process is up (start 1) after 363 ms, pid 1883562
+     0.4 s  the app opened its control channel
+     0.4 s  the Listener is ready: no credentials in the store
+     0.4 s  phase: waiting to pair
+   360.7 s  the Listener's call ended: TimeoutError: The operation timed out.
+  5339.9 s  the app's process was stopped and its container removed

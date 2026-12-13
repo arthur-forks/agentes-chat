@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pairing test: WhatsApp inside the App sandbox</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; --line: color-mix(in srgb, currentColor 18%, transparent); --soft: color-mix(in srgb, currentColor 6%, transparent); }
+  body { font: 15px/1.45 system-ui, sans-serif; margin: 0 auto; max-width: 980px; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0 0 8px; } .dim { opacity: .7; } .small { font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  section { border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-top: 16px; }
+  section.done { opacity: .55; } section.now { border-color: currentColor; }
+  button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--soft); color: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; } button.danger { border-color: #c0392b; color: #c0392b; }
+  input { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: inherit; min-width: 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } .stats div { background: var(--soft); border-radius: 8px; padding: 8px; } .stats b { display: block; font-size: 17px; }
+  #qr { background: #fff; display: inline-block; padding: 8px; border-radius: 8px; line-height: 0; } #qr svg { width: 280px; height: 280px; }
+  #code { font: 600 30px/1 ui-monospace, monospace; letter-spacing: 4px; }
+  pre { font: 12px/1.4 ui-monospace, monospace; background: var(--soft); border-radius: 8px; padding: 8px; max-height: 260px; overflow: auto; white-space: pre-wrap; margin: 0; }
+  ul { margin: 0; padding-left: 18px; } li { margin: 2px 0; }
+  #note { min-height: 20px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Pairing test: WhatsApp inside the App sandbox</h1>
+<p class="dim">This page talks only to a process on this computer. Nothing reaches WhatsApp until you press Connect. Your number, names and messages are shown here and written to no file.</p>
+<p id="note"></p>
+<div class="stats">
+  <div><span class="dim small">App process</span><b id="s-proc">…</b></div>
+  <div><span class="dim small">Link to WhatsApp</span><b id="s-link">…</b></div>
+  <div><span class="dim small">Memory (RSS)</span><b id="s-mem">…</b></div>
+  <div><span class="dim small">Phase</span><b id="s-phase">…</b></div>
+</div>
+
+<section id="step1">
+  <h2>1. Link the device</h2>
+  <p>On the phone: WhatsApp, Settings, Linked devices, Link a device. Then either scan the code below, or choose "Link with phone number instead" and type the 8 characters shown here.</p>
+  <div class="row"><button id="b-connect">Connect and show a QR code</button></div>
+  <div class="row"><input id="phone" inputmode="numeric" placeholder="Number with country code, digits only" size="34"><button id="b-code">Connect and get an 8-character code</button></div>
+  <div id="qr-wrap" hidden><div id="qr"></div><p class="small dim">The code changes every few seconds. Scan the one on screen.</p></div>
+  <div id="code-wrap" hidden><p>Type this on the phone:</p><div id="code"></div></div>
+  <p id="paired" hidden><b>Linked.</b> The phone now sends its history. Wait until Phase says "idle" (about a minute after the last burst).</p>
+</section>
+
+<section id="step2">
+  <h2>2. Receive</h2>
+  <p>From the phone, send a text and then a picture to your own chat (the chat with yourself, "Message yourself"). Each should appear here within a few seconds. Messages in your other chats are counted, never shown and never downloaded.</p>
+  <ul id="received"><li class="dim">nothing yet</li></ul>
+</section>
+
+<section id="step3">
+  <h2>3. Send</h2>
+  <p>Each button sends one message from the sandbox into your own chat. Check that both arrive on the phone, and whether the picture shows as a picture normally does.</p>
+  <div class="row"><button data-do="text" data-to="me">Send a text to my own chat</button><button data-do="picture" data-to="me">Send a picture to my own chat</button></div>
+  <div class="row"><input id="other" inputmode="numeric" placeholder="Or to this number (optional)" size="28"><button id="b-text-other">Send it a text</button><button id="b-pic-other">Send it a picture</button></div>
+  <ul id="sent"><li class="dim">nothing yet</li></ul>
+</section>
+
+<section id="step4">
+  <h2>4. Stop the process and start it again</h2>
+  <p>The process is killed and a new one started. It should connect by itself, with no code to scan. Then send one more text from the phone and see it arrive above.</p>
+  <div class="row"><button data-do="restart">Stop and start the process</button></div>
+</section>
+
+<section id="step5">
+  <h2>5. Unlink and delete</h2>
+  <p>The app unlinks itself and the kept state is deleted. Afterwards check on the phone that the device is gone from Linked devices, and remove it there if it is not.</p>
+  <div class="row"><button data-do="unlink" class="danger">Unlink the device and delete the kept state</button><button data-do="finish">Finish: stop everything</button></div>
+</section>
+
+<div class="grid">
+  <section><h2>What it dialled</h2><ul id="dialled"><li class="dim">nothing yet</li></ul><div id="refused"></div><p class="small dim" id="store"></p></section>
+  <section><h2>Record</h2><pre id="log"></pre></section>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const list = (el, items, empty) => { el.innerHTML = items.length ? items.map((i) => `<li>${esc(i)}</li>`).join("") : `<li class="dim">${empty}</li>`; };
+async function post(name, body) { $("note").textContent = "working…"; const r = await fetch("/do/" + name, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body || {}) }); const j = await r.json(); $("note").textContent = j.msg; }
+$("b-connect").onclick = () => post("connect");
+$("b-code").onclick = () => post("code", { phone: $("phone").value });
+$("b-text-other").onclick = () => post("text", { to: $("other").value });
+$("b-pic-other").onclick = () => post("picture", { to: $("other").value });
+for (const b of document.querySelectorAll("button[data-do]")) b.onclick = () => { if (b.dataset.do === "unlink" && !confirm("Unlink the device and delete the kept state?")) return; post(b.dataset.do, { to: b.dataset.to }); };
+let lastQr = "";
+async function tick() {
+  try {
+    const s = await (await fetch("/state")).json(); const st = s.state;
+    $("s-proc").textContent = st.process; $("s-link").textContent = st.link; $("s-phase").textContent = st.phase;
+    $("s-mem").textContent = s.sample.rss ? s.sample.rss.toFixed(0) + " MB" : "…";
+    if (st.qrSvg !== lastQr) { $("qr").innerHTML = st.qrSvg; lastQr = st.qrSvg; }
+    $("qr-wrap").hidden = !st.qrSvg; $("code-wrap").hidden = !st.code; $("code").textContent = st.code ? st.code.slice(0, 4) + "-" + st.code.slice(4) : "";
+    $("paired").hidden = !st.paired; $("b-connect").disabled = $("b-code").disabled = st.paired || st.process !== "running";
+    const rk = s.refused.join(","); if ($("refused").dataset.k !== rk) { $("refused").dataset.k = rk; $("refused").innerHTML = s.refused.map((h) => `<div class="row"><b>Refused: ${esc(h)}</b><button data-host="${esc(h)}">Approve this host</button></div>`).join(""); for (const b of $("refused").querySelectorAll("button")) b.onclick = () => post("approve", { host: b.dataset.host }); }
+    list($("received"), st.received, "nothing yet"); list($("sent"), st.sent, "nothing yet");
+    list($("dialled"), s.dialled.map((d) => `${d.host} (${d.kind}): ${d.calls} opened, ${d.up} bytes up, ${d.down} down${d.refused ? ", REFUSED " + d.refused : ""}`), "nothing yet");
+    $("store").textContent = `State store: ${s.totals.storeCalls} calls, ${(s.dbBytes / 1024).toFixed(0)} kB kept. History: ${st.hist.events} batches.`;
+    const log = $("log"); const atEnd = log.scrollTop + log.clientHeight >= log.scrollHeight - 8; log.textContent = s.recent.join("\n"); if (atEnd) log.scrollTop = log.scrollHeight;
+    if (st.finished) $("note").textContent = "Finished. You can close this page.";
+  } catch { $("s-proc").textContent = "page lost the process"; }
+}
+setInterval(tick, 1000); tick();
+</script>
+</body>
+</html>
