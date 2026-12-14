@@ -1,0 +1,89 @@
+     0.0 s  stand-in up; approved hosts: web.whatsapp.com, web.whatsapp.com:5222, *.whatsapp.net, *.cdn.whatsapp.net
+     0.4 s  the app's process is up (start 1) after 390 ms, pid 2681986
+     0.4 s  the app opened its control channel
+     0.4 s  the Listener is ready: no credentials in the store
+     0.4 s  phase: waiting to pair
+   234.4 s  phase: pairing
+   234.4 s  websocket to web.whatsapp.com:443 opening
+   234.4 s  websocket to web.whatsapp.com:5222 opening
+   234.4 s  websocket to web.whatsapp.com:5222 closed by the app, code 1006
+   234.4 s  websocket to web.whatsapp.com:5222: error
+   234.4 s  websocket to web.whatsapp.com:5222 closed by the far side: code 1006, after 0 s
+   235.0 s  websocket to web.whatsapp.com:443 open
+   235.2 s  GAP: workerd's buffer.utf8Write(text, offset) throws without a length: the shim passes the length Node would use, or no text of 40 characters or more could be encoded
+   235.6 s  a QR code arrived (239 characters, good for 60 s)
+   253.9 s  paired with the phone
+   253.9 s  phase: history sync
+   254.7 s  websocket to web.whatsapp.com:443 closed by the app, code 1000
+   254.7 s  websocket to web.whatsapp.com:443 opening
+   254.7 s  websocket to web.whatsapp.com:5222 opening
+   254.7 s  websocket to web.whatsapp.com:5222 closed by the app, code 1006
+   254.7 s  websocket to web.whatsapp.com:5222: error
+   254.7 s  websocket to web.whatsapp.com:5222 closed by the far side: code 1006, after 0 s
+   254.8 s  websocket to web.whatsapp.com:443 closed by the far side: code 1006, after 20 s
+   254.9 s  websocket to web.whatsapp.com:443 open
+   255.1 s  link: open (connected, a new login)
+   257.0 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   257.1 s  phase: media
+   257.6 s  GET mmg.whatsapp.net:443 -> 200, 0 bytes up, 714 down, 45 ms
+   257.6 s  GET mmg.whatsapp.net:443 -> 200, 0 bytes up, 17434 down, 53 ms
+   257.6 s  GET mmg.whatsapp.net:443 -> 200, 0 bytes up, 42650 down, 56 ms
+   257.6 s  GET mmg.whatsapp.net:443 -> 200, 0 bytes up, 82122 down, 64 ms
+   257.6 s  GET mmg.whatsapp.net:443 -> 200, 0 bytes up, 257082 down, 72 ms
+   257.7 s  library warning: snapshot LT-hash verification failed, continuing with partial state [collection=regular_low, version=1540]
+   257.7 s  library warning: app-state mutation remove index mac not found [collection=regular_low]
+   258.9 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   260.1 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   260.4 s  GET mmg.whatsapp.net:443 -> 200, 0 bytes up, 46826 down, 235 ms
+   260.4 s  history: batch of type 5: 0 messages, 18 chats
+   261.8 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   261.9 s  history: batch of type 0: 732 messages, 398 chats, progress 100
+   262.1 s  sent: a text of 67 characters, accepted in 1571 ms
+   262.9 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   263.4 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   263.6 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   263.7 s  history: batch of type 4: 0 messages, 0 chats
+   270.9 s  POST media-bsb1-1.cdn.whatsapp.net:443 -> 200, 193242 bytes up, 493 down, 788 ms
+   271.3 s  sent: a picture of 193225 bytes, accepted in 1256 ms (1 attempt, uploaded to mmg.whatsapp.net, no thumbnail and no dimensions were made)
+   276.1 s  received: protocolMessage (from this account's phone), 0 bytes, in your own chat
+   276.5 s  GET mmg.whatsapp.net:443 -> 200, 0 bytes up, 779034 down, 446 ms
+   276.5 s  received: text (from this account's phone), 4 characters, in your own chat
+   276.6 s  history: batch of type 3: 4926 messages, 9 chats, progress 4
+   280.8 s  restart asked by the person
+   280.9 s  the app's process was stopped and its container removed
+   280.9 s  phase: boot
+   281.0 s  the Listener's call ended: TypeError: ECONNRESET: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()
+   281.0 s  websocket to web.whatsapp.com:443 closed by the app, code 1006
+   281.0 s  the app's control channel closed, code 1006
+   281.1 s  phase: media
+   281.3 s  the app's process is up (start 2) after 355 ms, pid 2692064
+   281.3 s  the app opened its control channel
+   281.3 s  the Listener is ready: credentials are in the store
+   281.3 s  stored credentials found: connecting without pairing
+   281.3 s  websocket to web.whatsapp.com:443 opening
+   281.3 s  websocket to web.whatsapp.com:5222 opening
+   281.3 s  websocket to web.whatsapp.com:5222 closed by the app, code 1000
+   281.3 s  websocket to web.whatsapp.com:5222: error
+   281.3 s  websocket to web.whatsapp.com:5222 closed by the far side: code 1006, after 0 s
+   281.5 s  websocket to web.whatsapp.com:443 open
+   281.5 s  websocket to web.whatsapp.com:443 closed by the far side: code 1006, after 27 s
+   281.6 s  GAP: workerd's buffer.utf8Write(text, offset) throws without a length: the shim passes the length Node would use, or no text of 40 characters or more could be encoded
+   281.6 s  GAP: the library opened a WebSocket with request headers (its routing cookie): workerd's WebSocket takes none, so the shim opened it with fetch and an Upgrade header
+   281.6 s  link: open (connected)
+   284.1 s  phase: idle
+   284.7 s  sent: a text of 67 characters, accepted in 548 ms
+   311.1 s  library warning: received stream:error device removed, logging out
+   311.1 s  websocket to web.whatsapp.com:443 closed by the app, code 1000
+   311.1 s  library warning: logging out due to stream control node [reason=stream_error_device_removed]
+   311.1 s  link: closed (stream_error_device_removed, logged out)
+   311.1 s  the device was unlinked by the app
+   311.1 s  library warning: auth client clearing stored credentials
+   311.2 s  websocket to web.whatsapp.com:443 closed by the far side: code 1006, after 30 s
+   312.7 s  the app's process was stopped and its container removed
+   312.7 s  the kept state was deleted
+   312.7 s  the Listener's call ended: TypeError: ECONNRESET: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()
+   312.7 s  the app's control channel closed, code 1006
+   320.1 s  sent: FAILED text: the app's Listener is not connected
+   327.3 s  unlink FAILED: the app's Listener is not connected
+   328.9 s  the kept state was deleted
+   333.7 s  finished by the person
