@@ -1,0 +1,11 @@
+{
+  "name": "app-database-confinement-measurements",
+  "private": true,
+  "description": "Throwaway measuring code. Nothing here is product code.",
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.8",
+    "@electric-sql/pglite-tools": "0.4.8",
+    "libpg-query": "17.7.4",
+    "postgres": "3.4.9"
+  }
+}

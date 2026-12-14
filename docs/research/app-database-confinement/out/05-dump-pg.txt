@@ -1,0 +1,31 @@
+engine: pg; 50 apps
+apps made, with two tables, two indexes, a view and 200 rows each | 904 ms
+
+## 1. Who can take the dump
+pg_dump as the server's role (it may become each app's role, inherits none) | failed: pg_dump: error: query failed: ERROR:  permission denied for schema app_d0
+the server gives itself pg_read_all_data | permission denied to grant role "pg_read_all_data"
+the server gives itself each app's role with INHERIT | ran, 20 ms for 50
+pg_dump as the server's role after that | ran in 187 ms
+what INHERIT also gives: the server reads an app's table with no role change | reads 100 rows
+pg_dump as the superuser (the Docker install's own user is one) | ran in 182 ms, 605249 bytes
+
+## 2. Restore without owners into a server with none of the roles
+app roles in the second server before | 0
+pg_restore --no-owner as the server's role | 611 ms | exit 0 | 0 errors | 
+what the restore left | {"schemas":50,"tables":100,"owners":1,"function_owner":"agentes_srv","functions_open_to_everyone":0,"app_roles":0}
+a call through an app's function BEFORE the rebuild | RUNS as {"s":"THE SERVER'S ROW","u":"agentes_srv"}
+the same dump restored WITH its owners and grants, the roles missing | 756 ms | exit 1 | 350 errors | role "…" does not exist | what arrived: {"tables":100,"owner_of_one_apps_tables":"agentes_srv"}
+
+## 3. The rebuild from the server's list of apps
+rebuild | 494 ms | 1004 statements | 0 failed | 
+after the rebuild: apps whose rows read back the same through their functions | 50 of 50
+after the rebuild: an insert that takes the next identity and the next serial | [{"id":101}] | [{"id":101}]
+after the rebuild: a view read | [{"n":100}]
+after the rebuild: a migration on a restored table | ran
+after the rebuild: with no allow-list, a call runs as | app_d3 | the server's table: permission denied for table server_secret | another app's table: permission denied for schema app_d4 | its function changed: permission denied for schema apprt
+after the rebuild: ownership | {"relations in an app's schema not owned by its role":0,"app schemas not owned by their role":0,"app schemas with no app on the server's list":0,"relations an app's role owns outside its schema (its TOAST tabl":0,"functions that are not a definer owned by an app's role and clo":0}
+the rebuild run again on the healthy database | 245 ms | 704 statements | 0 failed | 
+a function dropped and a membership lost, then the rebuild | before: function apprt.d5_rows(unknown) does not exist | 0 failed | after: both apps answer
+the dump restored WITH its owners by the server's role, the roles present (after the rebuild) | 316 ms | exit 1 | 1150 errors | permission denied for schema apprt / permission denied for schema app_d0 / permission denied for schema app_d1 | what arrived: {"tables":0,"owner_of_one_apps_tables":null}
+
+done

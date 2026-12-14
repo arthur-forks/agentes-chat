@@ -1,0 +1,13 @@
+PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); work_mem 4MB; temp_file_limit -1; max_locks_per_transaction 64; max_connections 100; container 2 GB, no swap, 4 CPUs
+
+## 7. Past the container's memory (PG_CONTAINER, no swap): what one statement does to every other session
+four values of 1 GB in one row | ended after 6810 ms | write CONNECTION_CLOSED 127.0.0.1:55442
+another session that was idle | lost: write CONNECTION_CLOSED 127.0.0.1:55442
+a new connection is accepted again | 7262 ms after the statement began | 452 ms after it failed
+the container's count of out-of-memory kills | before: oom_kill 0 | after: oom_kill 1
+
+done
+2026-12-14 21:04:40.245 UTC [1] LOG:  database system is ready to accept connections
+2026-12-14 21:11:14.742 UTC [1] LOG:  client backend (PID 108) was terminated by signal 9: Killed
+2026-12-14 21:11:14.744 UTC [1] LOG:  all server processes terminated; reinitializing
+2026-12-14 21:11:15.167 UTC [1] LOG:  database system is ready to accept connections

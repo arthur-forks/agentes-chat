@@ -1,0 +1,91 @@
+engine: pglite; PostgreSQL 18.3 (PGlite 0.5.8) on wasm32
+the server's role | agentes_srv | session user agentes_srv | superuser false | createrole true
+
+## 1. Once for the server
+ran | a schema of the server's for the functions | create schema if not exists apprt
+ran | nobody else looks into it | revoke all on schema apprt from public
+ran | no role makes temp tables | revoke temporary on database "postgres" from public
+ran | nobody makes things in public (the default since 15) | revoke create on schema public from public
+ran | the server's own record of apps | create table if not exists public.apps(id text primary key, org_id text not null, created_
+ran | a receipt per write of a Step | create table if not exists public.app_step_writes( app_id text not null, org_id text not n
+
+## 2. One app, statement by statement
+ran     | the app's role: no login, inherits nothing | create role "app_a1" nologin noinherit
+ran     | the server may become it (needed to hand anything over) | grant "app_a1" to "agentes_srv" with set true, inherit false
+ran     | the app's schema, owned by its role | create schema "app_a1" authorization "app_a1"
+ran     | the role may own a function in the server's schema, and name it to grant on it | grant create, usage on schema apprt to "app_a1"
+ran     | the definer function, made by the server | create or replace function apprt."a1_rows"(q text) returns setof jsonb language plpgsql security definer set s
+ran     | only the server calls it | revoke all on function apprt."a1_rows"(text) from public
+ran     | handed to the app's role, so it runs as that role | alter function apprt."a1_rows"(text) owner to "app_a1"
+ran     | the server may call it: granted as the new owner, since a grant made before the hand-over goes with it | begin; set local role "app_a1"; grant execute on function apprt."a1_rows"(text) to "agentes_srv"; commit
+ran     | the definer function, made by the server | create or replace function apprt."a1_run"(q text) returns bigint language plpgsql security definer set search_
+ran     | only the server calls it | revoke all on function apprt."a1_run"(text) from public
+ran     | handed to the app's role, so it runs as that role | alter function apprt."a1_run"(text) owner to "app_a1"
+ran     | the server may call it: granted as the new owner, since a grant made before the hand-over goes with it | begin; set local role "app_a1"; grant execute on function apprt."a1_run"(text) to "agentes_srv"; commit
+ran     | the role makes and sees nothing more in the server's schema | revoke create, usage on schema apprt from "app_a1"
+ran     | the server's record | insert into public.apps(id, org_id) values ('a1', 'org_a1') on conflict do nothing
+statements for one app | 14
+
+## 3. Orders and shortcuts that do not work
+the schema made for the role before the server may become it | refused at "create schema app_zz authorization app_zz": must be able to SET ROLE "app_zz"
+the function handed over while the role may not create in the server's schema | refused at "alter function apprt."zz_rows"(text) owner to app_zz": permission denied for schema apprt
+the server calls a function it was granted before the hand-over | refused at "select apprt."zz_rows"('select 1')": permission denied for function zz_rows
+the new owner grants on it with no USAGE on the server's schema | refused at "begin; set local role app_zz; grant execute on function appr": permission denied for schema apprt
+an event trigger (the guard the first measurement used) | refused at "create event trigger probe_et on ddl_command_end execute fun": permission denied to create event trigger "probe_et"
+a function that pins temp_file_limit | refused at "create function apprt.pin_tfl() returns int language sql set": permission denied to set parameter "temp_file_limit"
+a function that pins work_mem and statement_timeout | ran
+a setting on the app's role (temp_file_limit) | refused at "alter role app_zz set temp_file_limit = '100MB'": permission denied to set parameter "temp_file_limit"
+a setting on the app's role (work_mem) | ran
+USAGE on schema public taken from everyone | ran
+the role made a superuser, or given the server's role | refused at "alter role app_zz superuser": permission denied to alter role
+a second login role for app calls, with nothing of the server's | ran
+
+## 4. What the roles are afterwards
+agentes_srv | superuser false | createrole true | login true | inherit true
+app_a1 | superuser false | createrole false | login false | inherit false
+membership: agentes_srv in app_a1 | granted by agentes_srv | admin false | inherit false | set true
+membership: agentes_srv in app_a1 | granted by postgres | admin true | inherit false | set false
+
+## 5. What the app's role holds
+USAGE on its own schema | true
+CREATE in its own schema | true
+USAGE on the server's function schema | false
+CREATE in the server's function schema | false
+USAGE on public | true
+CREATE in public | false
+CONNECT to the database | true
+CREATE in the database (new schemas) | false
+TEMP in the database | false
+SELECT on the server's table of apps | false
+EXECUTE on a function of the server in public | true
+EXECUTE on its own definer function | true
+USAGE on the language plpgsql | true
+the server: SELECT on the app's table without becoming its role | error: permission denied for schema app_a1
+the server: EXECUTE on the app's definer function | true
+function a1_rows | owner app_a1 | definer true | pins ["search_path=app_a1, pg_temp","standard_conforming_strings=on"] | acl {app_a1=X/app_a1,agentes_srv=X/app_a1}
+function a1_run | owner app_a1 | definer true | pins ["search_path=app_a1, pg_temp","standard_conforming_strings=on"] | acl {app_a1=X/app_a1,agentes_srv=X/app_a1}
+
+## 6. What the server can do with the app's data itself
+read a row with no role change | refused: permission denied for schema app_a1
+read a row after SET LOCAL ROLE | ran
+its size, the table named | refused: permission denied for schema app_a1
+its size, by the catalog's id | ran
+its estimated rows from the catalog | ran
+an exact count of rows through the definer function | ran
+every table an app has | ran
+
+## 7. Permanent deletion
+the schema dropped by the server as itself | refused at "drop schema "app_a2" cascade": must be owner of schema app_a2
+DROP OWNED BY the app's role, by the server | refused at "drop owned by "app_a2"": permission denied to drop objects
+the role dropped while it owns things | refused at "drop role "app_a2"": role "app_a2" cannot be dropped because some objects depend on it
+ran     | the function goes | drop function if exists apprt."a2_rows"(text)
+ran     | the function goes | drop function if exists apprt."a2_run"(text)
+ran     | the schema and everything in it, as its owner: the server does not own it and inherits nothing | begin; set local role "app_a2"; drop schema if exists "app_a2" cascade; commit
+ran     | the role | drop role if exists "app_a2"
+ran     | the server's record | delete from public.apps where id = 'a2'
+left of the app | roles 0 | schemas 0 | functions 0
+
+## 8. Time to make and to drop an app (20 of each, ms)
+make, median | 3.4 | drop, median | 1.1
+
+done

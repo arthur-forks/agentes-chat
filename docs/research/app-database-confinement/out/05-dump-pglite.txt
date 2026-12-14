@@ -1,0 +1,18 @@
+engine: pglite; 5 apps
+apps made, with two tables, two indexes, a view and 200 rows each | 141 ms
+
+## 1. Dump and restore on PGlite (its own pg_dump, --no-owner --no-acl)
+pg_dump with the server's role as the design leaves it | failed (current transaction is aborted, commands ignored until end o): PGlite's log says its LOCK TABLE was refused, permission denied for the app's schema
+after the server gives itself each app's role with INHERIT | ran
+pg_dump | 132 ms | 152825 characters
+restore as the server's role | ran
+a call through an app's function BEFORE the rebuild | RUNS as {"u":"agentes_srv"}
+rebuild | 44 ms | 104 statements | 0 failed | 
+after the rebuild: apps whose rows read back the same through their functions | 5 of 5
+after the rebuild: an insert that takes the next identity and the next serial | [{"id":101}] | [{"id":101}]
+after the rebuild: a view read | [{"n":100}]
+after the rebuild: a migration on a restored table | ran
+after the rebuild: with no allow-list, a call runs as | app_d3 | the server's table: permission denied for table server_secret | another app's table: permission denied for schema app_d4 | its function changed: permission denied for schema apprt
+after the rebuild: ownership | {"relations in an app's schema not owned by its role":0,"app schemas not owned by their role":0,"app schemas with no app on the server's list":0,"relations an app's role owns outside its schema (its TOAST tabl":0,"functions that are not a definer owned by an app's role and clo":0}
+
+done

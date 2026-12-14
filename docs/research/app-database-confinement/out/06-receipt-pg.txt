@@ -1,0 +1,39 @@
+engine: pg
+
+## 1. The same write sent again after it succeeded
+first | {"ok":true,"rows":[{"id":1,"amount":10}]}
+retried | {"ok":true,"replayed":true,"rows":[{"id":1,"amount":10}]}
+retried with other text under the same Step and position | {"ok":true,"replayed":true,"rows":[{"id":1,"amount":10}]}
+rows in the app's table | 1 | receipts | 1
+
+## 2. A write that changes a number, sent five times
+the total after five sends of +10 | 10
+
+## 3. The server fails after the write and before the commit, then the Step is retried
+the failed try | {"ok":false,"refused":"postgres","reason":"the server stopped here"} | total | 10 | its receipt kept | 0
+the retry | {"ok":true,"count":1} | total | 110
+
+## 4. A write the database refuses leaves no receipt, and the retry runs it
+refused | {"ok":false,"refused":"postgres","reason":"duplicate key value violates unique constraint \"uniq_pkey\""} | its receipt kept | 0
+retried once the cause is gone | {"ok":true,"count":1}
+
+## 5. A Step of three writes that failed after the second, retried from the start
+first run | applied [{"id":2}] / applied [{"id":3}] / the Step's code throws before write 3
+retry | skipped, same answer [{"id":2}] / skipped, same answer [{"id":3}] / applied [{"id":4}]
+rows added by the Step | 3
+
+## 6. Two callers send the same write at the same moment (two connections), 200 times
+applied | 200 | answered from the receipt | 200 | failed | 0 | the total rose by | 200
+
+## 7. The first caller holds its transaction open for 300 ms; the second arrives meanwhile
+the second caller | {"ok":true,"replayed":true,"count":1} | answered after 303 ms | the first | {"ok":true,"count":1}
+the first caller fails while the second waits | {"ok":false,"refused":"postgres","reason":"the first caller dies"} | the second then | {"ok":true,"count":1}
+
+## 8. What the receipt costs (ms a write, 1,000 writes)
+a write with no receipt | 0.785
+a write with its receipt | 1.160
+a retry answered from the receipt | 0.760
+receipts kept | 1209 | bytes each, table and index | 190
+the app's own SQL writing a receipt | {"ok":false,"refused":"allow-list","reason":"The schema public is not this app's."}
+
+done

@@ -1,0 +1,51 @@
+PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); work_mem 4MB; temp_file_limit -1; max_locks_per_transaction 64; max_connections 100; container 3 GB with swap, 4 CPUs
+
+## 1. Memory of the backend (work_mem is 4 MB; nothing else caps it)
+a control: one row | limit 2000 ms | ended after 2 ms: finished | backend peak +3.5 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 0.1 s
+one value of 1 GB | limit 2000 ms | ended after 2062 ms: canceling statement due to statement timeout | backend peak +762 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 2.5 s
+an array aggregated from a series | limit 2000 ms | ended after 2031 ms: canceling statement due to statement timeout | backend peak +79 MB | temp files 315 MB | the app's tables +0.0 MB | WAL +0.4 MB | CPU 2.3 s
+the same with ten times the limit | limit 20000 ms | ended after 20258 ms: canceling statement due to statement timeout | backend peak +81 MB | temp files 3207 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 20.2 s
+a string aggregated to its 1 GB ceiling | limit 5000 ms | ended after 464 ms: string buffer exceeds maximum allowed length (1073741823 bytes) | backend peak +1029 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 0.6 s
+a JSON array aggregated | limit 5000 ms | ended after 5087 ms: canceling statement due to statement timeout | backend peak +81 MB | temp files 957 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 6.1 s
+sixteen arrays aggregated at once | limit 20000 ms | ended after 11174 ms: finished | backend peak +81 MB | temp files 854 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 13.3 s
+a recursive query that doubles a string | limit 5000 ms | ended after 6646 ms: canceling statement due to statement timeout | backend peak +2207 MB | temp files 1708 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 5.9 s
+two values of 500 MB side by side | limit 5000 ms | ended after 4366 ms: finished | backend peak +1434 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 5.3 s
+
+## 2. Temp files (temp_file_limit is unlimited by default, and only a superuser may set it)
+a series counted (it is written out first) | limit 2000 ms | ended after 2039 ms: canceling statement due to statement timeout | backend peak +79 MB | temp files 384 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 2.5 s
+the same with ten times the limit | limit 20000 ms | ended after 20235 ms: canceling statement due to statement timeout | backend peak +79 MB | temp files 3506 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 21.8 s
+a sort of wide rows | limit 20000 ms | ended after 20484 ms: canceling statement due to statement timeout | backend peak +81 MB | temp files 9770 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 17.5 s
+a join of two series | limit 20000 ms | ended after 20980 ms: canceling statement due to statement timeout | backend peak +90 MB | temp files 2407 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 22.2 s
+
+## 3. Rows written past any size cap (the cap is read after the fact)
+an insert that finishes inside the limit (100,000 rows of 256 bytes) | limit 2000 ms | ended after 961 ms: finished | backend peak +44 MB | temp files 0.0 MB | the app's tables +31 MB | WAL +38 MB | CPU 1.2 s
+every row rewritten in place | limit 2000 ms | ended after 466 ms: finished | backend peak +71 MB | temp files 0.0 MB | the app's tables +31 MB | WAL +46 MB | CPU 0.6 s
+an insert of 3,000,000 rows, cut off by the limit | limit 2000 ms | ended after 2007 ms: canceling statement due to statement timeout | backend peak +118 MB | temp files 40 MB | the app's tables +59 MB | WAL +71 MB | CPU 2.4 s
+the app's size right after the cancelled insert: what it wrote is still counted | +121 MB | the table itself 113 MB | its indexes 8.4 MB
+after a VACUUM (run by the server as the app's role, outside a transaction) | +66 MB | the table itself 58 MB | its indexes 8.4 MB
+a migration's insert (the longer limit), cut off | limit 30000 ms | ended after 30104 ms: canceling statement due to statement timeout | backend peak +212 MB | temp files 1202 MB | the app's tables +788 MB | WAL +991 MB | CPU 35.0 s
+the app's size right after | +854 MB | the table itself 789 MB | its indexes 65 MB
+after a VACUUM | +123 MB | the table itself 58 MB | its indexes 65 MB
+
+## 4. The time limit itself: how late the cancel lands, and how many CPUs one statement takes
+a count over a long series | limit 500 ms | ended after 511 ms: canceling statement due to statement timeout | backend peak +79 MB | temp files 88 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 0.7 s
+a regular expression that backtracks | limit 500 ms | ended after 3 ms: finished | backend peak +3.6 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 0.1 s
+md5 of 1 GB | limit 500 ms | ended after 515 ms: canceling statement due to statement timeout | backend peak +195 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 0.7 s
+sha512 of 1 GB | limit 500 ms | ended after 518 ms: canceling statement due to statement timeout | backend peak +192 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 0.7 s
+a text search vector of 200 MB | limit 500 ms | ended after 832 ms: canceling statement due to statement timeout | backend peak +1148 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 1.0 s
+a pattern replaced over 500 MB | limit 500 ms | ended after 526 ms: canceling statement due to statement timeout | backend peak +385 MB | temp files 0.0 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 0.7 s
+a cross join of the app's own table | limit 2000 ms | ended after 2004 ms: canceling statement due to statement timeout | backend peak +114 MB | temp files 22 MB | the app's tables +0.0 MB | WAL +0.0 MB | CPU 2.5 s
+
+## 5. The lock table (64 locks a transaction x 100 connections), from one migration in one transaction
+a migration that makes 1000 tables | 1217 ms | rolled back on purpose | locks it held at the end 8005 | another session's lock meanwhile: 60 taken, 0 refused
+a migration that makes 2500 tables | 2857 ms | out of shared memory | locks it held at the end n/a | another session's lock meanwhile: 140 taken, 1 refused
+a migration that makes 4000 tables | 2836 ms | out of shared memory | locks it held at the end n/a | another session's lock meanwhile: 139 taken, 1 refused
+a migration that makes 8000 tables | 2855 ms | out of shared memory | locks it held at the end n/a | another session's lock meanwhile: 140 taken, 1 refused
+
+## 6. The answer: what reaches the server's own process
+an answer of 10 MB | 86 ms | 1 rows arrived | this process grew by 39 MB
+an answer of 100 MB | 975 ms | 1 rows arrived | this process grew by 374 MB
+an answer of 400 MB | 2322 ms | 4 rows arrived | this process grew by 746 MB
+an answer of 2 million small rows | 5093 ms | 2000000 rows arrived | this process grew by 668 MB
+
+done

@@ -1,0 +1,85 @@
+engine: pg
+
+## 1. Ordinary statements: each must pass the allow-list and run
+ordinary statements that pass and run | 52 of 52
+
+## 2. Harmless things the list refuses as drawn (a choice to make, not a hole)
+read | select current_user | refused: CURRENT_USER is not allowed.
+read | select * from json_table('[1]'::jsonb, '$[*]' columns (a int path '$')) j | refused: JsonTable is not allowed.
+read | select json_value(meta, '$.k') from contacts | refused: JsonFuncExpr is not allowed.
+read | select meta is json object from contacts | refused: JsonIsPredicate is not allowed.
+read | select * from contacts tablesample bernoulli (10) | refused: RangeTableSample is not allowed.
+read | explain select * from contacts | refused: ExplainStmt is not allowed in a read.
+read | select '(1,2)'::point | refused: The type point is not allowed.
+read | select 5::money, '10.0.0.1'::inet, 'a'::citext | refused: The type money is not allowed.
+read | select int4range(1, 5) | refused: The function int4range() is not allowed.
+write | merge into contacts c using (values (1)) v(id) on c.id = v.id when matched then  | refused: MergeStmt is not allowed in a write.
+write | truncate sessions | refused: TruncateStmt is not allowed in a write.
+migration | create table copy_of as select * from contacts | refused: CreateTableAsStmt is not allowed.
+migration | create sequence counter | refused: CreateSeqStmt is not allowed.
+migration | create materialized view mv as select 1 as x | refused: CreateTableAsStmt is not allowed.
+migration | create table part (id int, at date) partition by range (at) | refused: partspec (in CreateStmt) is not allowed.
+migration | create type mood as enum ('a', 'b') | refused: CreateEnumStmt is not allowed.
+migration | comment on table contacts is 'people' | refused: CommentStmt is not allowed.
+migration | alter table contacts add constraint no_overlap exclude using gist (name with =) | refused: EXCLUSION constraints are not allowed.
+migration | create index concurrently on contacts (born) | refused: concurrent (in IndexStmt) is not allowed.
+
+## 3. The lists against this server's catalog
+functions on the list | 233 | not in this server's pg_catalog | current_timestamp
+signatures behind those names | 544 | names with a volatile signature | random clock_timestamp uuidv7 uuidv4 gen_random_uuid array_shuffle
+names with a signature that is a definer or not built in | none
+types on the list | 35 | neither in pg_catalog nor the parser's own words | none
+relations in pg_catalog whose name does not start with pg_ | 0
+
+## 4. A function called with no call in the tree: a column that is a function of the row
+built-ins that take one row or one value of any type | 27
+ran when written as a column of the row, the allow-list passing it | concat json_build_array jsonb_build_array num_nonnulls num_nulls pg_column_compression pg_column_size pg_column_toast_chunk_id pg_typeof quote_literal quote_nullable record_out record_send row_to_json to_json to_jsonb
+did not run that way | any_out anycompatible_out anycompatiblenonarray_out anyelement_out anynonarray_out hash_record json_build_object jsonb_build_object pg_collation_for pg_restore_attribute_stats pg_restore_relation_stats
+
+## 5. Values: written into the text as untyped literals, against the driver's own parameters
+statements with values that answer the same both ways | 19 of 19
+a value that tries to end its string | {"ok":true,"rows":[{"v":"x' || (select v from public.server_secret) || '"}]}
+a zero byte in a value | "A value may not hold a zero byte."
+a $2 with no value | {"ok":false,"refused":"allow-list","reason":"$2 has no value."}
+
+## 5b. The other way to pass values: PREPARE and EXECUTE inside the definer function, the text left as the app wrote it
+statements that answer the same as with literals | 19 of 19
+a write, counted | {"ok":true,"rows":[0]}
+a statement that fails, then the next call | {"ok":false,"reason":"division by zero"} | {"ok":true,"rows":[{"v":7}]}
+the prepared statement left on the session after a failure | 0
+
+## 6. What the answer loses on the way back as JSON
+as PostgreSQL wrote it | [{"a":2,"at":"2026-12-14T21:04:41.205525+00:00","big":9007199254740992,"nan":"NaN","num":0.3,"bytes":"\\x0001ff","text_that_looks_like_bytes":"\\x0001ff"}]
+the bigint as JSON text, and after JSON.parse | {"big": 9007199254740993} -> {"big":9007199254740992}
+
+## 7. What the check costs (ms)
+check a primary-key lookup | median 0.016 | 99th 0.040
+check and write the value in (parsed twice) | median 0.034 | 99th 0.079
+check the long SELECT of section 1 (27 expressions) | median 0.193 | 99th 0.340
+the whole call: check, transaction, limits, definer function | median 0.552 | 99th 0.786
+the same statement as the server's own role, no check | median 0.156 | 99th 0.243
+a write with a 16 KB byte value: check alone | median 0.453 | 99th 0.476
+a write with a 16 KB byte value: the whole call | median 1.376 | 99th 1.427
+a write with a 1 MB byte value: check alone | median 25.179 | 99th 26.501
+a write with a 1 MB byte value: the whole call | median 40.538 | 99th 44.033
+a write with a 8 MB byte value: check alone | median 210.611 | 99th 220.340
+a write with a 8 MB byte value: the whole call | median 376.789 | 99th 399.494
+through PREPARE: a primary-key lookup, the whole call | median 0.619 | 99th 1.012
+through PREPARE: a write with a 16 KB byte value, the whole call | median 1.266 | 99th 1.446
+through PREPARE: a write with a 1 MB byte value, the whole call | median 25.199 | 99th 27.476
+through PREPARE: a write with a 8 MB byte value, the whole call | median 341.385 | 99th 357.487
+
+## 8. Hostile text handed to the parser, each in a process of its own
+parens | 1000 | {"ms":8,"bytes":2008,"ok":true,"reason":"","rss":51}
+parens | 10000 | {"ms":9,"bytes":20008,"ok":false,"reason":"PostgreSQL's parser refuses it: memory exhausted at or near \"(\"","rss":54}
+parens | 100000 | {"ms":12,"bytes":200008,"ok":false,"reason":"PostgreSQL's parser refuses it: memory exhausted at or near \"(\"","rss":58}
+parens | 1000000 | {"ms":21,"bytes":2000008,"ok":false,"reason":"PostgreSQL's parser refuses it: memory exhausted at or near \"(\"","rss":66}
+subselects | 1000 | {"ms":28,"bytes":9008,"ok":true,"reason":"","rss":73}
+subselects | 20000 | {"ms":14,"bytes":180008,"ok":false,"reason":"PostgreSQL's parser refuses it: memory exhausted at or near \"(\"","rss":56}
+ors | 10000 | {"ms":88,"bytes":118901,"ok":true,"reason":"","rss":127}
+ors | 200000 | {"ms":992,"bytes":2688901,"ok":true,"reason":"","rss":716}
+columns | 200000 | {"ms":561,"bytes":1688902,"ok":true,"reason":"","rss":359}
+long | 10000000 | {"ms":140,"bytes":10000009,"ok":true,"reason":"","rss":145}
+long | 100000000 | {"ms":1207,"bytes":100000009,"ok":true,"reason":"","rss":808}
+
+done
