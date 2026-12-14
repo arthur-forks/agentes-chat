@@ -1,0 +1,13 @@
+buffer: utf8Write(40 characters, offset 0) wrote 40
+buffer: utf8Write(40 characters, offset 8) wrote 40
+buffer: utf8Write(40 characters, offset 8, length 56) wrote 40
+buffer: gaps the shim found at load: none
+lt-hash: 300 values added: 20299af7978f3d72
+mailbox: a short text: kept
+mailbox: a text of 60 characters: kept
+mailbox: a history notice, as built: kept
+mailbox: a history notice, decoded from the wire: kept
+mailbox: a history notice inside a device-sent wrapper, decoded: kept
+history: 3 chats of 5 messages (4 kB, 2 kB packed), without the optional hooks: done: 3 chats, 15 messages in 12 ms
+history: 18 chats of 0 messages (4 kB, 1 kB packed), with the optional hooks: done: 18 chats, 0 messages in 7 ms
+history: 60 chats of 120 messages (1759 kB, 333 kB packed), with the optional hooks: done: 60 chats, 7200 messages in 145 ms

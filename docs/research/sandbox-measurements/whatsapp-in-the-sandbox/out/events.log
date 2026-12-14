@@ -1,0 +1,55 @@
+     0.0 s  stand-in up; approved hosts: 
+     0.4 s  the app's process is up (start 1) after 397 ms, pid 2679960
+     0.4 s  the app opened its control channel
+     0.4 s  the Listener is ready: no credentials in the store
+     0.4 s  phase: waiting to pair
+     1.7 s  websocket to 127.0.0.1:4831 opening
+     1.7 s  websocket to 127.0.0.1:4831 open
+     1.7 s  websocket to 127.0.0.1:4831 closed by the app, code 1000
+     1.7 s  websocket to 127.0.0.1:4831 closed by the far side: code 1005, after 0 s
+     1.7 s  GET 127.0.0.1:4831 -> 200, 0 bytes up, 19 down, 1 ms
+     1.7 s  websocket to 127.0.0.1:4831 opening
+     1.7 s  websocket to 127.0.0.1:4831 open
+     1.7 s  websocket to 127.0.0.1:4831 closed by the app, code 1000
+     1.7 s  websocket to 127.0.0.1:4831 closed by the far side: code 1005, after 0 s
+     1.7 s  websocket to 127.0.0.1:4831 opening
+     1.7 s  websocket to 127.0.0.1:4831 open
+     1.7 s  websocket to 127.0.0.1:4831 closed by the app, code 1000
+     1.7 s  websocket to 127.0.0.1:4831 closed by the far side: code 1005, after 0 s
+     1.8 s  phase: pairing
+     1.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     1.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     1.8 s  library warning: socket open error
+     1.8 s  library warning: socket open error
+     1.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     3.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     3.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     3.8 s  library warning: socket open error
+     3.8 s  library warning: socket open error
+     3.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     5.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     5.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     5.8 s  library warning: socket open error
+     5.8 s  library warning: socket open error
+     5.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     7.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     7.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     7.8 s  library warning: socket open error
+     7.8 s  library warning: socket open error
+     7.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     9.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     9.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     9.8 s  library warning: socket open error
+     9.8 s  library warning: socket open error
+     9.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+    11.8 s  GAP: workerd's buffer.utf8Write(text, offset) throws without a length: the shim passes the length Node would use, or no text of 40 characters or more could be encoded
+    11.8 s  GAP: the library opened a WebSocket with request headers (its routing cookie): workerd's WebSocket takes none, so the shim opened it with fetch and an Upgrade header
+    11.8 s  connect: Error: failed: Error: comms connection timeout after 10000ms
+    at app.js:79707:16
+    at connect (app.js:105690:15)
+    at async WebSocket.<anonymous> (app.js:105806:78)
+    17.8 s  app stats: {"store":{"calls":12,"ms":17,"turns":17},"counts":{"messages":0,"texts":0,"pictures":0,"others":0,"history":0,"receipts":0},"gaps":["utf8write","ws-headers"],"state":{"connected":false,"registered":false,"hasQr":false,"hasPairingCode":false}}
+    18.1 s  the app's process was stopped and its container removed
+    18.1 s  finished by the person
+    18.1 s  the Listener's call ended: TypeError: ECONNRESET: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()
+    18.1 s  the app's control channel closed, code 1006

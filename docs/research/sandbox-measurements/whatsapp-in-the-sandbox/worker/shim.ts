@@ -7,6 +7,17 @@ export const gaps: string[] = [];
 // 1. `promisify(generateKeyPair)("x25519")` fails in workerd's node:crypto ("callback must be a function").
 (generateKeyPair as any)[promisify.custom] = (type: string, options?: object) => new Promise((ok, no) => { try { ok(generateKeyPairSync(type as never, (options ?? {}) as never)); } catch (e) { no(e); } });
 
+// 3. `buffer.utf8Write(text, offset)` with no length throws in workerd's node:buffer whenever the offset is past 0
+//    ("length is out of range": it takes the whole buffer's length where Node takes what is left after the offset).
+//    protobufjs writes every string of 40 characters or more this way, so without this no message with a longer
+//    text, address or path can be encoded. Checked once here; the stand-in passes the length Node would use.
+import { Buffer as NodeBuffer } from "node:buffer";
+export const nativeUtf8Write: (this: Uint8Array, text: string, offset?: number, length?: number) => number = (NodeBuffer.prototype as any).utf8Write;
+try { nativeUtf8Write.call(NodeBuffer.alloc(64), "x".repeat(40), 8); } catch {
+  gaps.push("utf8write");
+  (NodeBuffer.prototype as any).utf8Write = function (this: Uint8Array, text: string, offset = 0, length?: number) { return nativeUtf8Write.call(this, text, offset, length === undefined ? this.length - offset : length); };
+}
+
 // 2. workerd says it is Node (`process.versions.node`), so once the library has a routing cookie to send it calls
 //    `new WebSocket(url, { protocols, headers })`, which only Node's WebSocket takes. In workerd a WebSocket with
 //    request headers is opened with `fetch` and an Upgrade header. This stands in for the constructor.

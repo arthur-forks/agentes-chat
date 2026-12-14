@@ -1,0 +1,165 @@
+built worker.js 5672 kB
+selftest: {"msg":"{\"ok\":true,\"value\":{\"out\":[\"with headers: got binary 3, closed 1000\",\"cookie the far side saw: sticky_routing=test\",\"empty headers: got binary 3, closed 1000\",\"plain: got binary 3, closed 1000\",\"pre-keys through the store: asked 5, the generator ran 5 times here, got ids 1,2,3,4,5, key bytes are bytes (32), asked again got 1,2,3,4,5\"]}}"}
+connect: {"msg":"failed: Error: failed: Error: comms connection timeout after 10000ms\n    at app.js:79707:16\n    at connect (app.js:105690:15)\n    at async WebSocket.<anonymous> (app.js:105806:78)"}
+stats: {"msg":"{\"store\":{\"calls\":12,\"ms\":17,\"turns\":17},\"counts\":{\"messages\":0,\"texts\":0,\"pictures\":0,\"others\":0,\"history\":0,\"receipts\":0},\"gaps\":[\"utf8write\",\"ws-headers\"],\"state\":{\"connected\":false,\"registered\":false,\"hasQr\":false,\"hasPairingCode\":false}}"}
+{
+ "dialled": [
+  {
+   "host": "127.0.0.1:4831 websocket",
+   "kind": "websocket",
+   "calls": 3,
+   "up": 9,
+   "down": 9,
+   "statuses": {},
+   "refused": 0
+  },
+  {
+   "host": "127.0.0.1:4831 GET",
+   "kind": "GET",
+   "calls": 1,
+   "up": 0,
+   "down": 19,
+   "statuses": {
+    "200": 1
+   },
+   "refused": 0
+  },
+  {
+   "host": "web.whatsapp.com:443 websocket",
+   "kind": "websocket",
+   "calls": 0,
+   "up": 0,
+   "down": 0,
+   "statuses": {},
+   "refused": 5
+  },
+  {
+   "host": "web.whatsapp.com:5222 websocket",
+   "kind": "websocket",
+   "calls": 0,
+   "up": 0,
+   "down": 0,
+   "statuses": {},
+   "refused": 5
+  }
+ ],
+ "store": [
+  {
+   "method": "auth.load",
+   "calls": 2,
+   "ms": 5.6,
+   "bytesIn": 106,
+   "bytesOut": 8
+  },
+  {
+   "method": "preKey.getOrGenPreKeys",
+   "calls": 2,
+   "ms": 6.8,
+   "bytesIn": 172,
+   "bytesOut": 1822
+  },
+  {
+   "method": "signal.setRegistrationInfo",
+   "calls": 2,
+   "ms": 0.7,
+   "bytesIn": 511,
+   "bytesOut": 18
+  },
+  {
+   "method": "signal.setSignedPreKey",
+   "calls": 2,
+   "ms": 0.3,
+   "bytesIn": 729,
+   "bytesOut": 18
+  },
+  {
+   "method": "preKey.clear",
+   "calls": 1,
+   "ms": 0.6,
+   "bytesIn": 56,
+   "bytesOut": 9
+  },
+  {
+   "method": "preKey.putPreKey",
+   "calls": 1,
+   "ms": 0.3,
+   "bytesIn": 241,
+   "bytesOut": 9
+  },
+  {
+   "method": "auth.save",
+   "calls": 1,
+   "ms": 0.4,
+   "bytesIn": 832,
+   "bytesOut": 9
+  },
+  {
+   "method": "preKey.setServerHasPreKeys",
+   "calls": 1,
+   "ms": 0.2,
+   "bytesIn": 76,
+   "bytesOut": 9
+  }
+ ],
+ "sample": {
+  "rss": 131.1875,
+  "pss": 0,
+  "cpu": 300
+ },
+ "db": 201888
+}
+     0.0 s  stand-in up; approved hosts: 
+     0.4 s  the app's process is up (start 1) after 397 ms, pid 2679960
+     0.4 s  the app opened its control channel
+     0.4 s  the Listener is ready: no credentials in the store
+     0.4 s  phase: waiting to pair
+     1.7 s  websocket to 127.0.0.1:4831 opening
+     1.7 s  websocket to 127.0.0.1:4831 open
+     1.7 s  websocket to 127.0.0.1:4831 closed by the app, code 1000
+     1.7 s  websocket to 127.0.0.1:4831 closed by the far side: code 1005, after 0 s
+     1.7 s  GET 127.0.0.1:4831 -> 200, 0 bytes up, 19 down, 1 ms
+     1.7 s  websocket to 127.0.0.1:4831 opening
+     1.7 s  websocket to 127.0.0.1:4831 open
+     1.7 s  websocket to 127.0.0.1:4831 closed by the app, code 1000
+     1.7 s  websocket to 127.0.0.1:4831 closed by the far side: code 1005, after 0 s
+     1.7 s  websocket to 127.0.0.1:4831 opening
+     1.7 s  websocket to 127.0.0.1:4831 open
+     1.7 s  websocket to 127.0.0.1:4831 closed by the app, code 1000
+     1.7 s  websocket to 127.0.0.1:4831 closed by the far side: code 1005, after 0 s
+     1.8 s  phase: pairing
+     1.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     1.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     1.8 s  library warning: socket open error
+     1.8 s  library warning: socket open error
+     1.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     3.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     3.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     3.8 s  library warning: socket open error
+     3.8 s  library warning: socket open error
+     3.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     5.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     5.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     5.8 s  library warning: socket open error
+     5.8 s  library warning: socket open error
+     5.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     7.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     7.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     7.8 s  library warning: socket open error
+     7.8 s  library warning: socket open error
+     7.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+     9.8 s  REFUSED web.whatsapp.com:443: host not approved (websocket /ws/chat)
+     9.8 s  REFUSED web.whatsapp.com:5222: host not approved (websocket /ws/chat)
+     9.8 s  library warning: socket open error
+     9.8 s  library warning: socket open error
+     9.8 s  library warning: socket open failed [message=websocket connect error for wss://web.whatsapp.com:5222/ws/chat]
+    11.8 s  GAP: workerd's buffer.utf8Write(text, offset) throws without a length: the shim passes the length Node would use, or no text of 40 characters or more could be encoded
+    11.8 s  GAP: the library opened a WebSocket with request headers (its routing cookie): workerd's WebSocket takes none, so the shim opened it with fetch and an Upgrade header
+    11.8 s  connect: Error: failed: Error: comms connection timeout after 10000ms
+    at app.js:79707:16
+    at connect (app.js:105690:15)
+    at async WebSocket.<anonymous> (app.js:105806:78)
+    17.8 s  app stats: {"store":{"calls":12,"ms":17,"turns":17},"counts":{"messages":0,"texts":0,"pictures":0,"others":0,"history":0,"receipts":0},"gaps":["utf8write","ws-headers"],"state":{"connected":false,"registered":false,"hasQr":false,"hasPairingCode":false}}
+    18.1 s  the app's process was stopped and its container removed
+    18.1 s  finished by the person
+    18.1 s  the Listener's call ended: TypeError: ECONNRESET: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()
+    18.1 s  the app's control channel closed, code 1006

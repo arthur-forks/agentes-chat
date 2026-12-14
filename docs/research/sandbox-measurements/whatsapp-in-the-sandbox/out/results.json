@@ -1,0 +1,139 @@
+{
+ "seconds": 17.8,
+ "starts": 1,
+ "state": {
+  "process": "running",
+  "link": "not connected",
+  "qrAt": 0,
+  "paired": false,
+  "received": 0,
+  "sent": 0,
+  "phase": "pairing",
+  "finished": false,
+  "hist": {
+   "events": 0,
+   "messages": 0,
+   "chats": 0
+  }
+ },
+ "sample": {
+  "rss": 131.1875,
+  "pss": 0,
+  "cpu": 300
+ },
+ "totals": {
+  "wsIn": 9,
+  "wsOut": 9,
+  "wsFramesIn": 3,
+  "wsFramesOut": 3,
+  "httpUp": 0,
+  "httpDown": 19,
+  "storeCalls": 12,
+  "storeBytes": 6003,
+  "storeMs": 14.86006999999961
+ },
+ "refused": [
+  "web.whatsapp.com:443",
+  "web.whatsapp.com:5222"
+ ],
+ "dialled": [
+  {
+   "host": "127.0.0.1:4831 websocket",
+   "kind": "websocket",
+   "calls": 3,
+   "up": 9,
+   "down": 9,
+   "statuses": {},
+   "refused": 0
+  },
+  {
+   "host": "127.0.0.1:4831 GET",
+   "kind": "GET",
+   "calls": 1,
+   "up": 0,
+   "down": 19,
+   "statuses": {
+    "200": 1
+   },
+   "refused": 0
+  },
+  {
+   "host": "web.whatsapp.com:443 websocket",
+   "kind": "websocket",
+   "calls": 0,
+   "up": 0,
+   "down": 0,
+   "statuses": {},
+   "refused": 5
+  },
+  {
+   "host": "web.whatsapp.com:5222 websocket",
+   "kind": "websocket",
+   "calls": 0,
+   "up": 0,
+   "down": 0,
+   "statuses": {},
+   "refused": 5
+  }
+ ],
+ "store": [
+  {
+   "method": "auth.load",
+   "calls": 2,
+   "ms": 5.6,
+   "bytesIn": 106,
+   "bytesOut": 8
+  },
+  {
+   "method": "preKey.getOrGenPreKeys",
+   "calls": 2,
+   "ms": 6.8,
+   "bytesIn": 172,
+   "bytesOut": 1822
+  },
+  {
+   "method": "signal.setRegistrationInfo",
+   "calls": 2,
+   "ms": 0.7,
+   "bytesIn": 511,
+   "bytesOut": 18
+  },
+  {
+   "method": "signal.setSignedPreKey",
+   "calls": 2,
+   "ms": 0.3,
+   "bytesIn": 729,
+   "bytesOut": 18
+  },
+  {
+   "method": "preKey.clear",
+   "calls": 1,
+   "ms": 0.6,
+   "bytesIn": 56,
+   "bytesOut": 9
+  },
+  {
+   "method": "preKey.putPreKey",
+   "calls": 1,
+   "ms": 0.3,
+   "bytesIn": 241,
+   "bytesOut": 9
+  },
+  {
+   "method": "auth.save",
+   "calls": 1,
+   "ms": 0.4,
+   "bytesIn": 832,
+   "bytesOut": 9
+  },
+  {
+   "method": "preKey.setServerHasPreKeys",
+   "calls": 1,
+   "ms": 0.2,
+   "bytesIn": 76,
+   "bytesOut": 9
+  }
+ ],
+ "dbBytes": 201888,
+ "sockets": []
+}

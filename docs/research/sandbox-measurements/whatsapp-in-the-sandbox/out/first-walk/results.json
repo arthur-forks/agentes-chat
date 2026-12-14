@@ -1,0 +1,337 @@
+{
+ "seconds": 184.5,
+ "starts": 4,
+ "state": {
+  "process": "stopped",
+  "link": "not connected",
+  "qrAt": 1797218492696,
+  "paired": false,
+  "received": 10,
+  "sent": 2,
+  "phase": "after restart",
+  "finished": false,
+  "hist": {
+   "events": 1,
+   "messages": 0,
+   "chats": 18
+  }
+ },
+ "sample": {
+  "rss": 135.30078125,
+  "pss": 0,
+  "cpu": 430
+ },
+ "totals": {
+  "wsIn": 491198,
+  "wsOut": 49032,
+  "wsFramesIn": 97,
+  "wsFramesOut": 85,
+  "httpUp": 0,
+  "httpDown": 446764,
+  "storeCalls": 104,
+  "storeBytes": 1207119,
+  "storeMs": 296.99750600007326
+ },
+ "refused": [],
+ "dialled": [
+  {
+   "host": "web.whatsapp.com:443 websocket",
+   "kind": "websocket",
+   "calls": 5,
+   "up": 46683,
+   "down": 468005,
+   "statuses": {},
+   "refused": 0
+  },
+  {
+   "host": "web.whatsapp.com:5222 websocket",
+   "kind": "websocket",
+   "calls": 5,
+   "up": 2349,
+   "down": 23193,
+   "statuses": {},
+   "refused": 0
+  },
+  {
+   "host": "mmg.whatsapp.net:443 GET",
+   "kind": "GET",
+   "calls": 6,
+   "up": 0,
+   "down": 446764,
+   "statuses": {
+    "200": 6
+   },
+   "refused": 0
+  }
+ ],
+ "store": [
+  {
+   "method": "auth.save",
+   "calls": 14,
+   "ms": 9.3,
+   "bytesIn": 21839,
+   "bytesOut": 126
+  },
+  {
+   "method": "auth.load",
+   "calls": 8,
+   "ms": 7.7,
+   "bytesIn": 424,
+   "bytesOut": 10292
+  },
+  {
+   "method": "session.getSession",
+   "calls": 6,
+   "ms": 7.1,
+   "bytesIn": 690,
+   "bytesOut": 4394
+  },
+  {
+   "method": "session.setSession",
+   "calls": 6,
+   "ms": 6.1,
+   "bytesIn": 5964,
+   "bytesOut": 54
+  },
+  {
+   "method": "signal.setRegistrationInfo",
+   "calls": 5,
+   "ms": 4,
+   "bytesIn": 1270,
+   "bytesOut": 45
+  },
+  {
+   "method": "signal.setSignedPreKey",
+   "calls": 5,
+   "ms": 0.5,
+   "bytesIn": 1820,
+   "bytesOut": 45
+  },
+  {
+   "method": "preKey.setServerHasPreKeys",
+   "calls": 5,
+   "ms": 0.5,
+   "bytesIn": 372,
+   "bytesOut": 45
+  },
+  {
+   "method": "session.getSessionsBatch",
+   "calls": 5,
+   "ms": 2.6,
+   "bytesIn": 1372,
+   "bytesOut": 12533
+  },
+  {
+   "method": "privacyToken.getByJid",
+   "calls": 5,
+   "ms": 1.3,
+   "bytesIn": 428,
+   "bytesOut": 384
+  },
+  {
+   "method": "signal.getSignedPreKey",
+   "calls": 4,
+   "ms": 1,
+   "bytesIn": 265,
+   "bytesOut": 1192
+  },
+  {
+   "method": "preKey.getServerHasPreKeys",
+   "calls": 4,
+   "ms": 0.4,
+   "bytesIn": 281,
+   "bytesOut": 17
+  },
+  {
+   "method": "signal.getSignedPreKeyRotationTs",
+   "calls": 4,
+   "ms": 0.4,
+   "bytesIn": 308,
+   "bytesOut": 43
+  },
+  {
+   "method": "preKey.getPreKeysById",
+   "calls": 4,
+   "ms": 67.8,
+   "bytesIn": 12814,
+   "bytesOut": 592689
+  },
+  {
+   "method": "session.setSessionsBatch",
+   "calls": 3,
+   "ms": 1.5,
+   "bytesIn": 11784,
+   "bytesOut": 27
+  },
+  {
+   "method": "appState.getSyncKeyDataBatch",
+   "calls": 2,
+   "ms": 1.2,
+   "bytesIn": 248,
+   "bytesOut": 246
+  },
+  {
+   "method": "privacyToken.upsert",
+   "calls": 2,
+   "ms": 0.5,
+   "bytesIn": 351,
+   "bytesOut": 18
+  },
+  {
+   "method": "preKey.putPreKey",
+   "calls": 1,
+   "ms": 0.4,
+   "bytesIn": 241,
+   "bytesOut": 9
+  },
+  {
+   "method": "preKey.getOrGenPreKeys",
+   "calls": 1,
+   "ms": 163.1,
+   "bytesIn": 89,
+   "bytesOut": 149301
+  },
+  {
+   "method": "preKey.markKeyAsUploaded",
+   "calls": 1,
+   "ms": 1.2,
+   "bytesIn": 72,
+   "bytesOut": 9
+  },
+  {
+   "method": "signal.setSignedPreKeyRotationTs",
+   "calls": 1,
+   "ms": 0.3,
+   "bytesIn": 90,
+   "bytesOut": 9
+  },
+  {
+   "method": "signal.getSignedPreKeyById",
+   "calls": 1,
+   "ms": 1.2,
+   "bytesIn": 72,
+   "bytesOut": 298
+  },
+  {
+   "method": "preKey.getPreKeyById",
+   "calls": 1,
+   "ms": 0.7,
+   "bytesIn": 66,
+   "bytesOut": 180
+  },
+  {
+   "method": "preKey.consumePreKeyById",
+   "calls": 1,
+   "ms": 1.1,
+   "bytesIn": 70,
+   "bytesOut": 180
+  },
+  {
+   "method": "identity.setRemoteIdentity",
+   "calls": 1,
+   "ms": 1.3,
+   "bytesIn": 184,
+   "bytesOut": 9
+  },
+  {
+   "method": "appState.upsertSyncKeys",
+   "calls": 1,
+   "ms": 1.8,
+   "bytesIn": 1107,
+   "bytesOut": 1
+  },
+  {
+   "method": "appState.getCollectionStates",
+   "calls": 1,
+   "ms": 0.8,
+   "bytesIn": 153,
+   "bytesOut": 1316
+  },
+  {
+   "method": "appState.getActiveSyncKey",
+   "calls": 1,
+   "ms": 0.8,
+   "bytesIn": 70,
+   "bytesOut": 205
+  },
+  {
+   "method": "appState.getSyncKeyData",
+   "calls": 1,
+   "ms": 0.4,
+   "bytesIn": 92,
+   "bytesOut": 60
+  },
+  {
+   "method": "appState.setCollectionStates",
+   "calls": 1,
+   "ms": 4.5,
+   "bytesIn": 156004,
+   "bytesOut": 9
+  },
+  {
+   "method": "identity.setRemoteIdentities",
+   "calls": 1,
+   "ms": 0.4,
+   "bytesIn": 497,
+   "bytesOut": 9
+  },
+  {
+   "method": "auth.clear",
+   "calls": 1,
+   "ms": 0.4,
+   "bytesIn": 55,
+   "bytesOut": 9
+  },
+  {
+   "method": "appState.clear",
+   "calls": 1,
+   "ms": 2,
+   "bytesIn": 59,
+   "bytesOut": 9
+  },
+  {
+   "method": "signal.clear",
+   "calls": 1,
+   "ms": 0.5,
+   "bytesIn": 57,
+   "bytesOut": 9
+  },
+  {
+   "method": "preKey.clear",
+   "calls": 1,
+   "ms": 1.3,
+   "bytesIn": 57,
+   "bytesOut": 9
+  },
+  {
+   "method": "session.clear",
+   "calls": 1,
+   "ms": 0.6,
+   "bytesIn": 58,
+   "bytesOut": 9
+  },
+  {
+   "method": "identity.clear",
+   "calls": 1,
+   "ms": 0.5,
+   "bytesIn": 59,
+   "bytesOut": 9
+  },
+  {
+   "method": "senderKey.clear",
+   "calls": 1,
+   "ms": 1.4,
+   "bytesIn": 60,
+   "bytesOut": 9
+  },
+  {
+   "method": "privacyToken.clear",
+   "calls": 1,
+   "ms": 0.3,
+   "bytesIn": 63,
+   "bytesOut": 9
+  }
+ ],
+ "dbBytes": 0,
+ "sockets": []
+}

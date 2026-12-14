@@ -1,0 +1,26 @@
+lt-hash: THREW TypeError: c.deriveKeys(...).catch is not a function
+    at ltHash (app.js:66771:52)
+    at async step (app.js:66834:17)
+    at async run (app.js:66841:3)
+    at async Object.fetch (app.js:66854:23)
+mailbox: a text: kept
+mailbox: a history notice, as built: kept
+mailbox: a history notice, decoded from the wire: kept
+mailbox: a history notice inside a device-sent wrapper, decoded: kept
+history: THREW RangeError [ERR_OUT_OF_RANGE]: The value of "length" is out of range. It must be >= 0 && <= 4446. Received 4530
+    at validateOffset (node-internal:internal_buffer:1708:15)
+    at Uint8Array.utf8Write (node-internal:internal_buffer:602:5)
+    at s.a [as fn] (app.js:875:63)
+    at l.finishInto (app.js:856:11)
+    at l.finish (app.js:852:19)
+    at historyBlob (app.js:66808:335)
+    at history (app
+history: 18 chats of 0 messages (4 kB, 1 kB packed), with the optional hooks: done: 18 chats, 0 messages in 11 ms
+history: THREW RangeError [ERR_OUT_OF_RANGE]: The value of "length" is out of range. It must be >= 0 && <= 1801489. Received 1801574
+    at validateOffset (node-internal:internal_buffer:1708:15)
+    at Uint8Array.utf8Write (node-internal:internal_buffer:602:5)
+    at s.a [as fn] (app.js:875:63)
+    at l.finishInto (app.js:856:11)
+    at l.finish (app.js:852:19)
+    at historyBlob (app.js:66808:335)
+    at histor

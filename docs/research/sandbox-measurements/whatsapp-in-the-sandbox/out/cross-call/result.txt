@@ -1,0 +1,11 @@
+worker/cross.ts, in a confined workerd process (workerd 1.20261209.1): the Listener's call opens a WebSocket and keeps it
+in a global; two other calls then try to use it.
+
+another call uses the socket itself:
+  threw: Error: Cannot perform I/O on behalf of a different request. I/O objects (such as streams, request/response
+  bodies, and others) created in the context of one request handler cannot be accessed from a different request's handler.
+another call hands a message to the Listener's call (resolves a promise the Listener's call is waiting on), which sends it:
+  handed over; the far side echoed: ["via the Listener: hello"]
+
+So only the call that opened a socket can use it. Handing over in memory worked here, but only inside one process: a
+step running on another Version's process, or after a restart, has no such memory to reach.
