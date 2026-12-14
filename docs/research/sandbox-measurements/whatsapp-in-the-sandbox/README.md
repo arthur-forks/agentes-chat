@@ -6,7 +6,7 @@ process with no network, closed by Landlock and a seccomp filter, whose only way
 
 **State: walked twice with a person and a phone.** Pairing, texts both ways, a picture sent, a history sync, a
 restart with no new pairing and the unlinking all worked from inside the confined process, after three shims. Not
-walked: receiving a picture, and a long idle while connected.
+walked, and left so by the person: receiving a picture, and a long idle while connected.
 
 ## What is here
 
@@ -37,8 +37,9 @@ and the kept state deleted at the end of each.
 - **Texts cross both ways.** Received in the account's own chat; sent and accepted in 0.5 to 1.6 s.
 - **A picture was sent with no thumbnail tooling.** 193 kB, one `POST` to `media-bsb1-1.cdn.whatsapp.net` (a
   regional name the server hands out, so the approved list needs `*.cdn.whatsapp.net`), accepted in 1.3 s on the
-  first attempt. The library made no thumbnail and no dimensions and did not complain. How it looks on the phone
-  is the person's to say.
+  first attempt. The library made no thumbnail and no dimensions and did not complain. On the phone it opens
+  whole, 1,280 by 960 as sent (the person sent back what the phone showed and called it good); how its preview
+  looked in the chat before opening was not reported.
 - **The history sync works, streamed.** 5,658 messages in four batches (one of 4,926 messages, a 779 kB download),
   about 1.2 MB over HTTPS and 0.6 MB over the socket. With the mailbox stores off nothing of it is kept.
 - **A killed process comes back with no pairing.** With credentials in the store, the link is open again 0.3 to
