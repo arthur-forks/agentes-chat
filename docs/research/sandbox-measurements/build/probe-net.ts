@@ -1,0 +1,8 @@
+// What the install process can reach: run under its confinement with the mirror's address as the argument.
+import net from "node:net";
+import dgram from "node:dgram";
+const [host, port] = process.argv.slice(2);
+const tcp = (h: string, p: number) => new Promise<string>((done) => { try { const s = net.connect({ host: h, port: p, timeout: 1500 }); s.on("connect", () => { s.destroy(); done("connected"); }); s.on("timeout", () => { s.destroy(); done("no answer (timeout)"); }); s.on("error", (e: any) => done("refused: " + (e.code ?? e.message))); } catch (e: any) { done("refused: " + (e.code ?? e.message)); } });
+const udp = () => new Promise<string>((done) => { try { const s = dgram.createSocket("udp4"); s.on("error", (e: any) => done("refused: " + (e.code ?? e.message))); s.send("x", 53, host, (e: any) => { s.close(); done(e ? "refused: " + (e.code ?? e.message) : "sent"); }); } catch (e: any) { done("refused: " + (e.code ?? e.message)); } });
+const listen = () => new Promise<string>((done) => { try { const s = net.createServer(); s.on("error", (e: any) => done("refused: " + (e.code ?? e.message))); s.listen(4999, "0.0.0.0", () => { s.close(); done("listening"); }); } catch (e: any) { done("refused: " + (e.code ?? e.message)); } });
+console.log(JSON.stringify({ [`tcp ${host}:${port} (the mirror)`]: await tcp(host, +port), [`tcp ${host}:${+port + 1} (another port there)`]: await tcp(host, +port + 1), "tcp 1.1.1.1:443": await tcp("1.1.1.1", 443), [`tcp 1.1.1.1:${port} (the same port elsewhere)`]: await tcp("1.1.1.1", +port), "udp to port 53": await udp(), "listen on a port": await listen() }));

@@ -1,0 +1,33 @@
+
+## Where this ran
+kernel, CPUs, Bun                                              7.3.7, 4, 1.4.4
+TypeScript in the image                                        Version 7.0.2 (native compiler, node_modules/.bun/@typescript+typescript-linux-x64@7.0.2/node_modules/@typescript/typescript-linux-x64/lib)
+workerd                                                        workerd 2026-12-09
+platform types laid down                                       React 19.3.0, Node 26.6.5
+
+## App "huge"
+install, first time (resolves, writes the lockfile)            1090 ms, 352 ms of CPU, peak 73.6 MB
+  what the mirror did                                          77 manifests and 85 tarballs, 23.7 MB fetched from the registry (the wait for it is inside the time above)
+  what was installed                                           89 packages, 3956 files, 199.4 MB unpacked; native addons (.node files): 0; binding.gyp: 0; packages with install scripts: none
+  the lockfile                                                 bun.lock, 23911 bytes, 89 sha512 hashes for 89 packages, names a server: YES http://172.31.250.2:4873/@isaacs/cliui/-/cliui-8.0.2.tgz
+  the lockfile, the mirror's address taken out                 18454 bytes, names a server: no
+install, from the lockfile (mirror warm)                       205 ms, 297 ms of CPU, peak 75.0 MB; same files as the first time: yes; lockfile left as it was: yes
+  kept beside it                                               download cache 199.3 MB
+bundle (server and page)                                       358 ms (median of 3), 1305 ms of CPU, peak 450.4 MB
+  server bundle                                                ok, 27334 kB, Bun.build 460 ms
+  imports left out of the bundle                               none
+  built-ins asked for with require(), bridged                  none
+run once and read the Declaration                              616 ms from start to answer (median of 3), peak 0.00 MB, status 0
+  FAILED                                                       service app: Uncaught Error: Dynamic require of "node:child_process" is not supported |   at server.js:81:9 |   at server.js:14888:25 |   at server.js:51:45 |   at server.js:15624:22 |   at server.js:51:45 |   at server.js:19830:31 |   at server.js:51:45
+    | 73:     throw err[0];
+    | 74:   return res;
+    | 75: };
+    | 76: var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
+    | 77:   get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
+    | 78: }) : x)(function(x) {
+    | 79:   if (typeof require !== "undefined")
+    | 80:     return require.apply(this, arguments);
+    | 81:   throw Error('Dynamic require of "' + x + '" is not supported');
+    | 82: });
+type check (TypeScript 7, packages' own types not checked)     3165 ms (median of 3), 12018 ms of CPU, peak 821.7 MB, exit 0, 1223 files, 3029278 lines read
+  the same on one thread                                       1512 ms, 2201 ms of CPU, peak 799.4 MB
