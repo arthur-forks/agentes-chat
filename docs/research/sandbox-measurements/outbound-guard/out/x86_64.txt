@@ -1,0 +1,157 @@
+
+## Where this ran
+Bun, and the guard under test                                      1.4.4; net-guard.ts sha256 9bd12c128dadba66
+the test authority is trusted through                              NODE_EXTRA_CA_CERTS=/certs/ca.pem
+
+## A call with a client certificate, through the guard
+no certificate (the control)                                       refused in 15 ms: TypeError: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED
+.pfx as it is, modern packing (AES-256, SHA-256)                   status 200 in 9 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, legacy packing (RC2-40 and 3DES, SHA-1)             status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, 3DES packing (SHA-1)                                status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, a password with accents                             status 200 in 7 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, legacy packing and a password with accents          status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, the wrong password                                  refused in 1 ms: Error: PFX MAC verification failed - is the passphrase correct?
+.pfx as it is, no password given                                   refused in 1 ms: Error: PFX MAC verification failed - is the passphrase correct?
+.pfx from an authority the service does not know                   refused in 6 ms: TypeError: error:10000418:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNKNOWN_CA
+a service that trusts the root alone: .pfx with its chain          status 200 in 8 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+a service that trusts the root alone: .pfx without its chain       refused in 6 ms: TypeError: error:10000418:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNKNOWN_CA
+
+## The same .pfx unpacked first
+node-forge opens modern.pfx                                        yes in 98 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (modern)                     status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens legacy.pfx                                        yes in 38 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (legacy)                     status 200 in 5 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens tripledes.pfx                                     yes in 32 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (tripledes)                  status 200 in 3 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens accent.pfx (password as it is)                    no: Error: Failed to decrypt PKCS#12 SafeContents.
+node-forge opens accent.pfx (password as UTF-8 bytes)              no: Error: PKCS#12 MAC could not be verified. Invalid password?
+node-forge opens accentlegacy.pfx (password as it is)              yes in 27 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (accentlegacy)               status 200 in 3 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens accentlegacy.pfx (password as UTF-8 bytes)        no: Error: PKCS#12 MAC could not be verified. Invalid password?
+the openssl program opens modern.pfx                               yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+the openssl program opens legacy.pfx                               no: Error outputting keys and certificates
+the openssl program opens legacy.pfx with -legacy                  yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+
+## Bun's own fetch with a client certificate (not through the guard: what the runtime can do)
+fetch with tls: { cert, key }                                      status 200 in 4 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+fetch with tls: { pfx, passphrase }                                refused in 1 ms: TypeError EPROTO: EPROTO: The TLS handshake failed. Does the server speak TLS on this port?
+fetch with no certificate (the control)                            refused in 1 ms: TypeError EPROTO: EPROTO: The TLS handshake failed. Does the server speak TLS on this port?
+
+## What the guard still does with a certificate attached
+a name the resolver cannot find again, pinned to the checked address status 200 in 8 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+a name that resolves to a private address                          refused in 0 ms: OutboundAddressError: This address points to an internal network
+a name that resolves to a public and a private address             refused in 0 ms: OutboundAddressError: This address points to an internal network
+an address typed as a number, private                              refused in 0 ms: OutboundAddressError: This address points to an internal network
+http instead of https                                              refused in 0 ms: OutboundAddressError: Only https:// addresses without a user or password
+a call to another service with the certificate attached            status 200: the guard ties no certificate to a host; attaching it only for the account's hosts is the caller's work
+
+## One account's certificate and the next call
+call 1, with the certificate                                       status 200 in 7 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+call 2 right after, with no certificate                            refused in 3 ms: TypeError: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED
+call 3, with another account's certificate (unknown authority)     refused in 5 ms: TypeError: error:10000418:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNKNOWN_CA
+a later call rode the first call's socket                          no
+20 calls in a row with the certificate                             median 4.9 ms, slowest 8.1 ms (each a new TLS handshake that signs with the key)
+
+## Signing bytes with the certificate's key, inside this process
+the .pfx given to createPrivateKey                                 refused: Error ERR_OSSL_ASN1_DECODE_ERROR: error:0c00006d:ASN.1 encoding routines:OPENSSL_internal:DECODE_ERROR
+the .pfx given to tls.createSecureContext                          accepted, but a TLS context hands out no key and signs nothing but a handshake
+RSA with SHA-256 over 97 bytes, key from node-forge                2048-bit signature Y0+jWiHnytKTUdPxfAR+aIrk…; checked against the certificate here: true
+the same signature checked by the openssl program                  Verified OK
+  and with one byte added to what was signed (the control)         Verification failure
+500 signatures in a row                                            0.54 ms each
+one signature over 5 MB                                            14 ms
+the key held as a WebCrypto key marked not extractable             signs the same bytes: true; export refused (InvalidAccessError 15: key is not extractable)
+
+## Opening an outbound WebSocket: five ways, and which keep the guard's guarantees
+1. Bun's WebSocket, by name                                        opened and echoed
+   the same, a name only a resolver of ours knows (no way to give one) failed: WebSocket connection to 'wss://pinned.measure.example:5222/echo' failed: Failed to connect
+   the same, a handshake that answers 307 to another service       failed: WebSocket connection to 'wss://chat.measure.example:5222/redirect' failed: Expected 101 status code: 307; the other service was reached: no
+   the same, a service whose certificate is for another name       failed: WebSocket connection to 'wss://chat.measure.example:5224/echo' failed: TLS handshake failed: Hostname/IP does not match certificate's altnam
+2. Bun's WebSocket, to the address, Host header and tls.servername opened and echoed
+   the same, with no name given for the certificate                failed: WebSocket connection to 'wss://44.55.66.10:5222/echo' failed: TLS handshake failed: Hostname/IP does not match certificate's altnames
+   the same, a service whose certificate is for another name       failed: WebSocket connection to 'wss://44.55.66.10:5224/echo' failed: TLS handshake failed: Hostname/IP does not match certificate's altnames
+   what the service read as Host on the last good handshake        chat.measure.example:5222
+3. the ws package, by name                                         opened and echoed
+   the same, a name only our lookup knows, with lookup and servername opened and echoed
+4. node:https with Upgrade headers and the pinned lookup           upgrade event, status 101; echoed over the socket it hands out
+   the same, a handshake that answers 307                          a plain answer, status 307
+5. TLS to the checked address, handshake by hand, by name          opened to 44.55.66.10 in 3 ms; echo: true
+   a name only our resolver knows, pinned to the checked address   opened to 44.55.66.10 in 2 ms; echo: true
+   a handshake that answers 307 to another service                 refused: the handshake answered 307: a redirect isn't followed (it pointed to wss://elsewhere.measure.example:5223/echo)
+   and the other service was reached                               no
+   a service whose certificate is for another name                 refused: Hostname/IP does not match certificate's altnames: Host: chat.measure.example. is not in the cert's altnames: DNS:other.measure.example
+   a name that resolves to a private address                       refused: the guard refused pinned.measure.example: blocked
+   a name that resolves to a public and a metadata address         refused: the guard refused pinned.measure.example: blocked
+   a local name                                                    refused: the guard refused printer.local: blocked
+   ws:// instead of wss://                                         refused: only wss:// addresses without a user or password
+   port 5222 when the account's hosts name it (chat.measure.example:5222) opened to 44.55.66.10 in 2 ms; echo: true
+   port 5222 when the account's hosts name only the host (443)     refused: chat.measure.example:5222 is not one of the account's hosts
+   a credential swapped in at the handshake                        opened to 44.55.66.10 in 2 ms; echo: true
+   what the service read on that handshake                         Host chat.measure.example:5222; Authorization Bearer the-real-token
+
+## The name sent in TLS (SNI), against an endpoint that accepts chat.measure.example only
+the guard's fetch, by name                                         TLS accepted
+the guard's fetch, another name pinned to the same address         TLS refused: error:10000458:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNRECOGNIZED_NAME
+Bun's WebSocket to the address, tls.servername the right name      TLS accepted (the endpoint is no WebSocket service, so the handshake after it answered 200)
+Bun's WebSocket to the address, tls.servername another name        TLS refused: TLS handshake failed: error:10000458:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNRECOGNIZED_NAME
+TLS to the checked address, handshake by hand, the right name      TLS accepted (the endpoint is no WebSocket service, so the handshake after it answered 200)
+TLS to the checked address, handshake by hand, another name        TLS refused: error:10000458:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNRECOGNIZED_NAME
+
+## A client certificate on a WebSocket's handshake, against the service that demands one
+handshake by hand, no certificate (the control)                    TLS refused: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED
+handshake by hand, the .pfx as it is                               TLS accepted (the endpoint is no WebSocket service, so the handshake after it answered 200)
+Bun's WebSocket to the address, no certificate (the control)       TLS refused: TLS handshake failed: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED
+Bun's WebSocket to the address, tls: { cert, key }                 TLS accepted (the endpoint is no WebSocket service, so the handshake after it answered 200)
+Bun's WebSocket to the address, tls: { pfx, passphrase }           TLS refused: TLS handshake failed: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED
+
+## A relay refuses what the outbound socket refuses
+tunnel: to a handshake that answers 307                            failed: WebSocket connection to 'ws://127.0.0.1:7001/?to=wss%3A%2F%2Fchat.measure.example%3A5222%2Fredirect' failed: Expected 101 status code: 502
+tunnel: to a local name                                            failed: WebSocket connection to 'ws://127.0.0.1:7001/?to=wss%3A%2F%2Fprinter.local%2Fecho' failed: Expected 101 status code: 502
+tunnel: to the echo service, with a stand-in for a credential      opened and echoed
+   what the service read on that handshake                         Authorization Bearer the-real-token
+messages, by hand: to a handshake that answers 307                 failed: WebSocket connection to 'ws://127.0.0.1:7002/?to=wss%3A%2F%2Fchat.measure.example%3A5222%2Fredirect' failed: Expected 101 status code: 502
+messages, by hand: to a local name                                 failed: WebSocket connection to 'ws://127.0.0.1:7002/?to=wss%3A%2F%2Fprinter.local%2Fecho' failed: Expected 101 status code: 502
+messages, by hand: to the echo service, with a stand-in for a credential opened and echoed
+   what the service read on that handshake                         Authorization Bearer the-real-token
+messages, Bun's socket: to a handshake that answers 307            failed: WebSocket connection to 'ws://127.0.0.1:7003/?to=wss%3A%2F%2Fchat.measure.example%3A5222%2Fredirect' failed: Expected 101 status code: 502
+messages, Bun's socket: to a local name                            failed: WebSocket connection to 'ws://127.0.0.1:7003/?to=wss%3A%2F%2Fprinter.local%2Fecho' failed: Expected 101 status code: 502
+messages, Bun's socket: to the echo service, with a stand-in for a credential opened and echoed
+   what the service read on that handshake                         Authorization Bearer the-real-token
+
+## Relaying for 225 s: 40 s of traffic, 150 s of silence, 30 s of traffic, then closed from the server's side
+after the first stretch                                            straight to the service: 45/45; through the relay "tunnel": 45/45; through the relay "messages, by hand": 45/45; through the relay "messages, Bun's socket": 45/45
+after 150 s of silence                                             straight to the service: still open; through the relay "tunnel": still open; through the relay "messages, by hand": still open; through the relay "messages, Bun's socket": still open
+straight to the service                                            78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; echo time median 0.9 ms, slowest 161 ms
+through the relay "tunnel"                                         78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; echo time median 1.1 ms, slowest 179 ms
+through the relay "messages, by hand"                              78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; echo time median 1.3 ms, slowest 248 ms
+through the relay "messages, Bun's socket"                         78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; echo time median 1.3 ms, slowest 204 ms
+the relay process's memory                                         113 MB before, 204 MB after
+what the relays counted                                            messages, Bun's socket: 8.9 MB out, 8.9 MB in, open 223 s; tunnel: 8.9 MB out, 8.9 MB in, open 223 s; messages, by hand: 8.9 MB out, 8.9 MB in, open 223 s
+closed from the server's side, through the relay "tunnel": the app's side saw code 1001 "closed by the server", clean: true, 2 ms later
+closed from the server's side, through the relay "messages, by hand": the app's side saw code 4001 "closed by the server", clean: true, 2 ms later
+closed from the server's side, through the relay "messages, Bun's socket": the app's side saw code 4001 "closed by the server", clean: true, 2 ms later
+  and the service saw                                              code 1000 "closed by the server"; code 1001 "closed by the server"; code 1001 "closed by the server"
+
+## A cut instead of a close, and a close by the service
+tunnel, both sockets destroyed with no close frame: the app's side saw code 1006, clean: false
+  and the service saw                                              code 1006
+tunnel, the service closes with its own code 4100: the app's side saw code 4100 "the service closed", clean: true
+  sockets the relay still holds                                    0
+messages, by hand, both sockets destroyed with no close frame: the app's side saw code 1006, clean: false
+  and the service saw                                              code 1006
+messages, by hand, the service closes with its own code 4100: the app's side saw code 4100 "the service closed", clean: true
+  sockets the relay still holds                                    0
+messages, Bun's socket, both sockets destroyed with no close frame: the app's side saw code 1006, clean: false
+  and the service saw                                              code 1006
+messages, Bun's socket, the service closes with its own code 4100: the app's side saw code 4100 "the service closed", clean: true
+  sockets the relay still holds                                    0
+
+## A burst one way from another process: 100 messages of 1 MB to a service that reads at once
+tunnel                                                             100 of 100 MB arrived in 0.2 s; the relay's memory went from 100 to at most 135 MB; still waiting in the sender after 4 s: 0 MB
+messages, by hand                                                  100 of 100 MB arrived in 0.4 s; the relay's memory went from 101 to at most 137 MB; still waiting in the sender after 4 s: 0 MB
+messages, Bun's socket                                             100 of 100 MB arrived in 0.3 s; the relay's memory went from 101 to at most 139 MB; still waiting in the sender after 4 s: 0 MB
+
+## The same burst to a service that reads slowly: who holds what has not been read
+tunnel                                                             25 of 100 MB arrived after 8 s; the relay's memory went from 101 to at most 129 MB; still waiting in the sender after 8 s: 69 MB
+messages, by hand                                                  24 of 100 MB arrived after 8 s; the relay's memory went from 101 to at most 395 MB; still waiting in the sender after 8 s: 0 MB
+messages, Bun's socket                                             70 of 100 MB arrived after 8 s; the relay's memory went from 198 to at most 425 MB; still waiting in the sender after 8 s: 0 MB
