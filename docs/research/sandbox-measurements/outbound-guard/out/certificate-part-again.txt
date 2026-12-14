@@ -1,0 +1,57 @@
+
+## Where this ran
+Bun, and the guard under test                                      1.4.4; net-guard.ts sha256 9bd12c128dadba66
+the test authority is trusted through                              NODE_EXTRA_CA_CERTS=/certs/ca.pem
+
+## A call with a client certificate, through the guard
+no certificate (the control)                                       refused in 14 ms: TypeError: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED
+.pfx as it is, modern packing (AES-256, SHA-256)                   status 200 in 9 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, legacy packing (RC2-40 and 3DES, SHA-1)             status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, 3DES packing (SHA-1)                                status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, a password with accents                             status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, legacy packing and a password with accents          status 200 in 5 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+.pfx as it is, the wrong password                                  refused in 1 ms: Error: PFX MAC verification failed - is the passphrase correct?
+.pfx as it is, no password given                                   refused in 1 ms: Error: PFX MAC verification failed - is the passphrase correct?
+.pfx from an authority the service does not know                   refused in 5 ms: TypeError: error:10000418:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNKNOWN_CA
+a service that trusts the root alone: .pfx with its chain          status 200 in 8 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+a service that trusts the root alone: .pfx without its chain       refused in 6 ms: TypeError: error:10000418:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNKNOWN_CA
+
+## The same .pfx unpacked first
+node-forge opens modern.pfx                                        yes in 94 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (modern)                     status 200 in 5 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens legacy.pfx                                        yes in 36 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (legacy)                     status 200 in 5 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens tripledes.pfx                                     yes in 31 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (tripledes)                  status 200 in 3 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens accent.pfx (password as it is)                    no: Error: Failed to decrypt PKCS#12 SafeContents.
+node-forge opens accent.pfx (password as UTF-8 bytes)              no: Error: PKCS#12 MAC could not be verified. Invalid password?
+node-forge opens accentlegacy.pfx (password as it is)              yes in 27 ms: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000; 1 more certificate(s)
+  then cert and key through the guard (accentlegacy)               status 200 in 3 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+node-forge opens accentlegacy.pfx (password as UTF-8 bytes)        no: Error: PKCS#12 MAC could not be verified. Invalid password?
+the openssl program opens modern.pfx                               yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+the openssl program opens legacy.pfx                               no: Error outputting keys and certificates
+the openssl program opens legacy.pfx with -legacy                  yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+the openssl program opens modern.pfx with -legacy                  yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+the openssl program opens tripledes.pfx with -legacy               yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+the openssl program opens accent.pfx with -legacy                  yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+the openssl program opens accentlegacy.pfx with -legacy            yes in 7 ms: 2 certificate(s), 1 key (the key crosses a pipe from another process)
+
+## Bun's own fetch with a client certificate (not through the guard: what the runtime can do)
+fetch with tls: { cert, key }                                      status 200 in 4 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+fetch with tls: { pfx, passphrase }                                refused in 2 ms: TypeError EPROTO: EPROTO: The TLS handshake failed. Does the server speak TLS on this port?
+fetch with no certificate (the control)                            refused in 1 ms: TypeError EPROTO: EPROTO: The TLS handshake failed. Does the server speak TLS on this port?
+
+## What the guard still does with a certificate attached
+a name the resolver cannot find again, pinned to the checked address status 200 in 6 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+a name that resolves to a private address                          refused in 0 ms: OutboundAddressError: This address points to an internal network
+a name that resolves to a public and a private address             refused in 0 ms: OutboundAddressError: This address points to an internal network
+an address typed as a number, private                              refused in 0 ms: OutboundAddressError: This address points to an internal network
+http instead of https                                              refused in 0 ms: OutboundAddressError: Only https:// addresses without a user or password
+a call to another service with the certificate attached            status 200: the guard ties no certificate to a host; attaching it only for the account's hosts is the caller's work
+
+## One account's certificate and the next call
+call 1, with the certificate                                       status 200 in 5 ms; the service saw: C=BR, O=Example Contabilidade Ltda, CN=EXAMPLE CONTABILIDADE LTDA:00000000000000
+call 2 right after, with no certificate                            refused in 2 ms: TypeError: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED
+call 3, with another account's certificate (unknown authority)     refused in 5 ms: TypeError: error:10000418:SSL routines:OPENSSL_internal:TLSV1_ALERT_UNKNOWN_CA
+a later call rode the first call's socket                          no
+20 calls in a row with the certificate                             median 4.4 ms, slowest 8.8 ms (each a new TLS handshake that signs with the key)

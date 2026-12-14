@@ -16,7 +16,8 @@ mkdir certs && docker run --rm --entrypoint sh -v "$PWD":/bench:ro -v "$PWD/cert
 CERTS="$PWD/certs" GUARD=/path/to/packages/engine/src/net-guard.ts ./run.sh
 ```
 
-`ONLY=cert,sign,open,relay` picks parts. The run reported here is `out/x86_64.txt`.
+`ONLY=cert,sign,open,relay` picks parts. The run reported here is `out/x86_64.txt`;
+`out/certificate-part-again.txt` is the certificate part run once more, with the `openssl` program tried on every file.
 
 Two containers of the product's image on a Docker network marked internal. `outguard-up` holds the outside services at
 `44.55.66.10`, an address the guard counts as public, under made-up names (`mtls.measure.example`,
@@ -72,12 +73,13 @@ bytes, the `.pfx` has to be opened by something else first. A TLS call does not 
 | What opens the `.pfx` | Modern | Legacy | 3DES | Accents, modern | Accents, legacy |
 | --- | --- | --- | --- | --- | --- |
 | node-forge 1.4.0, in this process | yes, 98 ms | yes, 38 ms | yes, 32 ms | **no** | yes |
-| The image's `openssl` program | yes, 7 ms | only with `-legacy` | not tried | not tried | not tried |
+| The image's `openssl` program, with `-legacy` | yes, 7 ms | yes | yes | yes | yes |
 
 - **node-forge** is pure JavaScript and keeps the key in the process. It is in the image today only through the phone
   app's build tooling, so the server would have to depend on it (BSD-3-Clause or GPL-2.0). It could not open the
   modern packing with an accented password, given the password as text or as UTF-8 bytes.
-- **`openssl`** is in the image (3.5.7, with its legacy provider). The key then crosses a pipe from another process.
+- **`openssl`** is in the image (3.5.7, with its legacy provider). With `-legacy` it opened all five; without it,
+  the legacy packing fails. The key then crosses a pipe from another process.
 
 Once the key is a key object:
 
@@ -177,5 +179,5 @@ this run did during silence.
 - Hundreds of sockets at once.
 - A certificate with an elliptic-curve key, and one on a hardware token.
 - Signed XML (canonical form).
-- Another library for opening a `.pfx` with an accented password.
+- Another library for opening a `.pfx` in the process.
 - arm64.

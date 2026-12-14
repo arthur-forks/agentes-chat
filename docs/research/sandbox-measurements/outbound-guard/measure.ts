@@ -75,9 +75,9 @@ if (want("cert")) {
       } catch (e) { say(`node-forge opens ${name}.pfx${name.startsWith("accent") ? (utf8 ? " (password as UTF-8 bytes)" : " (password as it is)") : ""}`, `no: ${why(e)}`); }
     }
   }
-  for (const [name, extra] of [["modern", []], ["legacy", []], ["legacy", ["-legacy"]]] as const) {
+  for (const [name, extra] of [["modern", []], ["legacy", []], ["legacy", ["-legacy"]], ["modern", ["-legacy"]], ["tripledes", ["-legacy"]], ["accent", ["-legacy"]], ["accentlegacy", ["-legacy"]]] as const) {
     const t = performance.now();
-    const p = Bun.spawnSync(["openssl", "pkcs12", "-in", `${C}/${name}.pfx`, "-nodes", "-passin", "stdin", ...extra], { stdin: Buffer.from(PASS + "\n") });
+    const p = Bun.spawnSync(["openssl", "pkcs12", "-in", `${C}/${name}.pfx`, "-nodes", "-passin", "stdin", ...extra], { stdin: Buffer.from((name.startsWith("accent") ? ACCENT : PASS) + "\n") });
     const out = p.stdout.toString();
     say(`the openssl program opens ${name}.pfx${extra.length ? " with -legacy" : ""}`, p.exitCode === 0 ? `yes in ${(performance.now() - t).toFixed(0)} ms: ${(out.match(/BEGIN CERTIFICATE/g) ?? []).length} certificate(s), ${(out.match(/BEGIN PRIVATE KEY/g) ?? []).length} key (the key crosses a pipe from another process)` : `no: ${p.stderr.toString().split("\n").find((l) => /error|unsupported|invalid/i.test(l))?.slice(0, 150)}`);
   }
