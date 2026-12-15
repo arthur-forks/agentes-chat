@@ -33,6 +33,10 @@ what is open and the app's state. The address keeps what you picked, so a link r
 | `B`       | A page of its own       | A list per kind, picked on the left                           | As a page with a way back                                                | Steps on the left, the picked step on the right         |
 | `C`       | One stream that unfolds | One stream of everything that happened, newest first, a filter | Where it is, the row unfolding in the stream                             | A log, a line a step, each unfolding                    |
 
+**The one chosen** is `variant=D`, a mix: the tab of A (sections, what needs a person first) and the way of opening of
+B (a page with a way back, an execution's steps on the left and the picked step on the right). A page has an address,
+which the hand-off card, a notification and the list across every app link to.
+
 What a step holds is the same in the three: its attempts, its error, its result, the outside calls as host, method,
 status and time, the changes to the app's data as a count per table, the lines the code logged and, for a Visit, its
 commands as verb and selector. So are a webhook's calls, a schedule's firings, a Listener's key and the history.
@@ -44,7 +48,7 @@ card posted as the app (`screen=chat`) and the phone (`screen=phone`).
 
 | Parameter | Values                                                                                               | What it picks                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `variant` | `A`, `B`, `C`                                                                                        | The variant                                                                              |
+| `variant` | `A`, `B`, `C`, `D`                                                                                   | The variant, `D` the one chosen                                                          |
 | `screen`  | `activity`, `all`, `mine`, `chat`, `phone`                                                           | One app's Activity tab, every app's executions, a person's own reads, a channel, phones  |
 | `open`    | `none`, `halted`, `waiting`, `big`, `long`, `live`, `hook`, `schedule`, `listener`, `history`        | What is open                                                                             |
 | `as`      | `owner`, `holder`                                                                                    | The owner, or someone who manages apps and is outside this app's audience                |

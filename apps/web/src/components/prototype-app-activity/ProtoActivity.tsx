@@ -953,7 +953,7 @@ function ActivityA() {
 /** The second app, shown when what is open is one of its executions: the same three ways, on a shorter list. */
 function ActivityTax() {
   const p = useProto();
-  if (p.variant === "B") return <OwnPage open={p.open} back="Activity" />;
+  if (p.variant === "B" || p.variant === "D") return <OwnPage open={p.open} back="Activity" />;
   const fired = <Line icon="clock" title="Nightly filings" end={<span className="small muted">Next today 22:00</span>} body="Schedule · Every day at 22:00 · started 38 executions yesterday" />;
   if (p.variant === "C")
     return (
@@ -1196,7 +1196,7 @@ function AppScreen() {
         />
         <Banner state={p.state} />
         <Tabs label={`Manage ${name}`} value="activity" onValueChange={() => {}} items={(tax ? TAX_TABS : TABS).map((t) => (t.value === "activity" ? { ...t, label: `Activity · ${halted}` } : t))}>
-          <TabPanel value="activity">{tax ? <ActivityTax /> : p.variant === "A" ? <ActivityA /> : p.variant === "B" ? <ActivityB /> : <ActivityC />}</TabPanel>
+          <TabPanel value="activity">{tax ? <ActivityTax /> : p.variant === "D" ? p.open !== "none" ? <OwnPage open={p.open} back="Activity" /> : <ActivityA /> : p.variant === "A" ? <ActivityA /> : p.variant === "B" ? <ActivityB /> : <ActivityC />}</TabPanel>
         </Tabs>
       </div>
     </Split>
@@ -1209,7 +1209,7 @@ function AllScreen() {
   return (
     <Split>
       <div className="page page--mid">
-        {p.variant === "B" && p.open !== "none" ? (
+        {(p.variant === "B" || p.variant === "D") && p.open !== "none" ? (
           <OwnPage open={p.open} back="Executions" />
         ) : (
           <>

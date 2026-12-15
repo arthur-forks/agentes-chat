@@ -2,11 +2,12 @@
 import { useSyncExternalStore } from "react";
 import type { OpenKey } from "./data";
 
-export type Variant = "A" | "B" | "C";
+export type Variant = "A" | "B" | "C" | "D";
 export const VARIANTS: { key: Variant; name: string; gist: string }[] = [
   { key: "A", name: "A panel beside the list", gist: "The Activity tab is sections on one page. Whatever you click opens in a panel beside it, the list still in sight." },
   { key: "B", name: "A page of its own", gist: "The Activity tab has a list per kind. Whatever you click becomes a page, an execution with its steps on the left and one step on the right." },
   { key: "C", name: "One stream that unfolds", gist: "The Activity tab is one stream of everything that happened, newest first. A row unfolds where it is." },
+  { key: "D", name: "The one chosen", gist: "The tab of A, sections with what needs a person first. Whatever you click becomes a page as in B, with an address of its own." },
 ];
 
 export type Screen = "activity" | "all" | "mine" | "chat" | "phone";
@@ -80,7 +81,7 @@ export function enableProto() {
   const p = params();
   state = {
     on: true,
-    variant: read<Variant>("variant", ["A", "B", "C"], "A"),
+    variant: read<Variant>("variant", ["A", "B", "C", "D"], "A"),
     screen: read<Screen>("screen", ["activity", "all", "mine", "chat", "phone"], "activity"),
     open: read<Open>("open", OPENS.map((o) => o.value), "none"),
     as: read<Viewer>("as", ["owner", "holder"], "owner"),
