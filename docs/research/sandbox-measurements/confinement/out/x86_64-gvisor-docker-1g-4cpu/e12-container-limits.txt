@@ -1,0 +1,10 @@
+what the driver reads of its limits                        memory.max not readable | cpu.max not readable | MemTotal 1024 MB | CPUs seen 4
+eight apps looping 2,000 ms each, at once                  took 2051.0 ms | CPU they got: 5040 ms in all (530 to 770 each) | 2.46 CPUs
+one app looping alone                                      took 1999.8 ms | 1940 ms of CPU
+a typed-array bomb to 4096 MB, a neighbour beside it       started; if nothing follows, the whole container was ended
+  after 1224.6 ms                                          the bomb's caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o" | the bomb: ended (code=null signal=SIGKILL) | the neighbour: alive and answering | the driver: alive
+  the container's own count                                memory.events not readable
+a heap bomb, a neighbour beside it                         started; if nothing follows, the whole container was ended
+  after 5885.2 ms                                          the bomb's caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o" | the bomb: ended (code=null signal=SIGKILL) | the neighbour: alive and answering | the driver: alive
+  the container's own count                                memory.events not readable
+[exit 0]

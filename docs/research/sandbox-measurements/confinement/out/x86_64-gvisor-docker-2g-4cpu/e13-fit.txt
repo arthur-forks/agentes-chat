@@ -1,0 +1,21 @@
+10 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1735 MB
+20 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1644 MB
+30 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1553 MB
+40 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1463 MB
+50 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1373 MB
+60 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1283 MB
+70 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1192 MB
+80 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1103 MB
+90 idle apps                                               memory.current not readable | MemTotal 2048 MB, MemAvailable 1011 MB
+100 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 923 MB
+110 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 833 MB
+120 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 743 MB
+130 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 653 MB
+140 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 563 MB
+150 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 473 MB
+160 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 382 MB
+170 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 291 MB
+180 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 201 MB
+190 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 110 MB
+200 idle apps                                              memory.current not readable | MemTotal 2048 MB, MemAvailable 20 MB
+[exit 137]

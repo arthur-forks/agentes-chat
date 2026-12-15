@@ -1,0 +1,15 @@
+heap bomb, data limit 576                                  peak RSS seen 1649 MB after 15365.9 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit 768                                  peak RSS seen 1649 MB after 14998.1 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit 1024                                 peak RSS seen 1651 MB after 13793.9 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit 768, heap flag 128                   peak RSS seen 275 MB after 1688.4 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit none, heap flag 128                  peak RSS seen 277 MB after 1759.1 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+a 2,000 ms loop as read from outside                       1930 ms of CPU in 2000.3 ms
+reading one process's CPU time                             18.7 µs each
+the same process idle for 2 s                              0 ms of CPU
+state after SIGSTOP                                        T (T is stopped)
+a call made while paused, resumed after 1 s                200 hi p after 1004.3 ms
+a call made while paused, caller gives up at 500 ms        CLIENT AbortError The operatio after 502.5 ms
+  after resuming, the next call                            200 hi p2
+a 1,000 ms loop paused for 1 s in the middle               200 spun 333 after 1203.7 ms; CPU used while paused 0 ms
+WebSocket held 4 s, process paused from 1 s to 3 s         server sent 39 (failed sends 0), app got 39; longest gap 2093 ms; 21 arrived together on resume; call took 4007.2 ms; server saw: closed code 1000 at 4038 ms
+[exit 0]

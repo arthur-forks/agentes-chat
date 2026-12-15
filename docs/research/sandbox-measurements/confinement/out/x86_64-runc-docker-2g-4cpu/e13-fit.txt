@@ -1,0 +1,24 @@
+10 idle apps                                               memory.current 102 MB | MemTotal 31914 MB, MemAvailable 22879 MB
+20 idle apps                                               memory.current 197 MB | MemTotal 31914 MB, MemAvailable 22756 MB
+30 idle apps                                               memory.current 290 MB | MemTotal 31914 MB, MemAvailable 22735 MB
+40 idle apps                                               memory.current 385 MB | MemTotal 31914 MB, MemAvailable 22654 MB
+50 idle apps                                               memory.current 478 MB | MemTotal 31914 MB, MemAvailable 22578 MB
+60 idle apps                                               memory.current 572 MB | MemTotal 31914 MB, MemAvailable 22480 MB
+70 idle apps                                               memory.current 666 MB | MemTotal 31914 MB, MemAvailable 22372 MB
+80 idle apps                                               memory.current 759 MB | MemTotal 31914 MB, MemAvailable 22282 MB
+90 idle apps                                               memory.current 853 MB | MemTotal 31914 MB, MemAvailable 22204 MB
+100 idle apps                                              memory.current 947 MB | MemTotal 31914 MB, MemAvailable 22111 MB
+110 idle apps                                              memory.current 1041 MB | MemTotal 31914 MB, MemAvailable 22009 MB
+120 idle apps                                              memory.current 1135 MB | MemTotal 31914 MB, MemAvailable 21933 MB
+130 idle apps                                              memory.current 1229 MB | MemTotal 31914 MB, MemAvailable 21858 MB
+140 idle apps                                              memory.current 1323 MB | MemTotal 31914 MB, MemAvailable 21781 MB
+150 idle apps                                              memory.current 1417 MB | MemTotal 31914 MB, MemAvailable 21692 MB
+160 idle apps                                              memory.current 1511 MB | MemTotal 31914 MB, MemAvailable 21601 MB
+170 idle apps                                              memory.current 1606 MB | MemTotal 31914 MB, MemAvailable 21512 MB
+180 idle apps                                              memory.current 1700 MB | MemTotal 31914 MB, MemAvailable 21419 MB
+190 idle apps                                              memory.current 1793 MB | MemTotal 31914 MB, MemAvailable 21329 MB
+200 idle apps                                              memory.current 1888 MB | MemTotal 31914 MB, MemAvailable 21237 MB
+210 idle apps                                              memory.current 1982 MB | MemTotal 31914 MB, MemAvailable 21139 MB
+app 218                                                    started | earlier apps ended: 2 (code=null signal=SIGKILL, the first was app 70) | the driver: alive
+  of the first 20 still running                            20 answer
+[exit 0]

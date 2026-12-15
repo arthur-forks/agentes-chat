@@ -1,0 +1,13 @@
+10 idle apps                                               memory.current 102 MB | MemTotal 31914 MB, MemAvailable 22890 MB
+20 idle apps                                               memory.current 196 MB | MemTotal 31914 MB, MemAvailable 22738 MB
+30 idle apps                                               memory.current 290 MB | MemTotal 31914 MB, MemAvailable 22599 MB
+40 idle apps                                               memory.current 385 MB | MemTotal 31914 MB, MemAvailable 22530 MB
+50 idle apps                                               memory.current 479 MB | MemTotal 31914 MB, MemAvailable 22394 MB
+60 idle apps                                               memory.current 572 MB | MemTotal 31914 MB, MemAvailable 22237 MB
+70 idle apps                                               memory.current 666 MB | MemTotal 31914 MB, MemAvailable 22152 MB
+80 idle apps                                               memory.current 760 MB | MemTotal 31914 MB, MemAvailable 22103 MB
+90 idle apps                                               memory.current 855 MB | MemTotal 31914 MB, MemAvailable 22065 MB
+100 idle apps                                              memory.current 948 MB | MemTotal 31914 MB, MemAvailable 22014 MB
+app 109                                                    started | earlier apps ended: 3 (code=null signal=SIGKILL, the first was app 21) | the driver: alive
+  of the first 20 still running                            20 answer
+[exit 0]

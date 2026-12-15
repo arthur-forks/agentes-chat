@@ -1,0 +1,10 @@
+10 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 710 MB
+20 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 620 MB
+30 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 529 MB
+40 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 439 MB
+50 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 349 MB
+60 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 259 MB
+70 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 168 MB
+80 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 79 MB
+90 idle apps                                               memory.current not readable | MemTotal 1024 MB, MemAvailable 0 MB
+[exit 137]

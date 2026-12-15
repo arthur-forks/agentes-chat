@@ -11,18 +11,24 @@ Raw output: `out/x86_64-runc-here/` and `out/x86_64-gvisor-here/`.
 
 ## What was not measured
 
-- **arm64.** There is no arm64 machine or emulation here, and the workflow that would run it
-  (`.github/workflows/research-app-sandbox.yml` on this branch, runners `ubuntu-24.04` and `ubuntu-24.04-arm`) never
-  started. The helpers build for aarch64 and the workflow is ready to run as it is.
-- **gVisor through Docker with cgroup limits.** Docker here has no `runsc` runtime. gVisor was run without root
-  (`runsc do`, release 20261207.4) over the image's files, with four cores given by `taskset` and no memory limit.
-  What a memory or CPU limit of the container does inside gVisor is therefore not known.
+- **arm64.** There is no arm64 machine here and no emulation (an arm64 binary answers `exec format error`; emulating
+  the processor in user space would not exercise an arm64 kernel's Landlock or seccomp anyway). The workflow that
+  would run the suite on `ubuntu-24.04` and `ubuntu-24.04-arm` (`.github/workflows/research-app-sandbox.yml` on this
+  branch) never started on a push, and starting it by hand was refused by GitHub with `HTTP 422: Actions has been
+  disabled for this repository`, while the repository's and the organization's Actions settings both read enabled.
+  The helpers build for aarch64 and the workflow is ready to run as it is.
+- **gVisor on the machine's own Docker.** The machine's Docker has no `runsc` runtime and its configuration was left
+  alone. Section 9 ran gVisor as a Docker runtime inside a second Docker (the `docker:dind` image, privileged, started
+  with `--add-runtime runsc=...`), so its containers sit one cgroup level deeper than they would on a host. Sections 1
+  to 8 ran gVisor without root (`runsc do`, release 20261207.4) over the image's files, with four cores given by
+  `taskset` and no memory limit.
 
 ## How to run it
 
 `deps/` needs `bun install` (workerd and one real library). The two helpers in `c/` are built static into
 `bin/cage-<arch>` and `bin/attack-<arch>`. Then `./run.sh <script.ts> [docker flags]` runs one script in the image,
 `./ci.sh <label>` all of them, `./gvisor.sh <script.ts>` one inside gVisor (`RUNSC` and `ROOTFS` set).
+`./docker-gvisor.sh` and `./docker-gvisor-fit.sh` are section 9's runs, for a Docker that has the `runsc` runtime.
 
 - `c/cage.c`: the launcher. Applies Landlock by the kernel's ABI, no-new-privileges and a seccomp filter, then runs
   the command. It stands in for what the server's supervisor would do before it starts workerd.
@@ -167,6 +173,73 @@ folder alone, execute on Bun and the system's libraries alone, the strict filter
 - Inside gVisor the build has no Landlock and the data limit does nothing: there the macro is confined only by what
   the sandbox itself holds. One memory-eating macro reached 19.5 GB of reported RSS before the wall-clock kill.
 
+## 9. gVisor run by Docker, under the container's limits
+
+`e12-container-limits.ts`, `e13-fit.ts` and the whole suite again, with `--runtime=runsc`. Raw output:
+`out/x86_64-gvisor-docker/` (the suite, 10 GB and 4 CPUs), `out/x86_64-gvisor-docker-1g-4cpu/`,
+`out/x86_64-gvisor-docker-1g-1cpu/`, `out/x86_64-gvisor-docker-2g-4cpu/`, and the same four under runc
+(`x86_64-runc-docker-*`) run beside them. Docker 29.10.2, cgroup v2, gVisor release 20261207.4.
+
+**What is the same as gVisor without root.** The attack table is line for line the same (38 lines): no Landlock, the
+filter closes signals, `ptrace`, `process_vm_readv` and the socket families and nothing else. The gate, the WebSocket
+rules, the thread rule, pausing and the build give the same answers. Times are the same or a little lower: a start
+is 31 ms (37 without root), a hundred ten at a time are up in 1.5 s (1.8 s).
+
+**What the driver can read.** Nothing of the cgroup: `/sys/fs/cgroup/memory.max`, `memory.current`, `memory.events`,
+`cpu.max` and `cpu.stat` are not there. The limits show another way: `MemTotal` is the container's memory limit
+(1,024 MB under `--memory 1g`, where runc shows the machine's 31,914 MB), `MemAvailable` falls as the limit fills and
+reads 0 when it is full, and the CPUs seen follow the quota (2 under `--cpus 1`, 4 under `--cpus 4`, where runc shows
+the machine's 12).
+
+**The CPU quota holds, and gVisor's own work is charged to it.** Eight apps looping for 2 s at once:
+
+| Quota | runc | gVisor |
+| --- | --- | --- |
+| `--cpus 1` | 2,020 ms of CPU between them (1.01 CPUs) | 1,250 ms (0.60 CPUs) |
+| `--cpus 4` | 8,100 ms (4.05 CPUs) | 5,040 ms (2.46 CPUs) |
+
+One app looping alone gets its whole second of CPU a second in both (1,910 to 1,990 ms of 2,000). So under gVisor the
+apps get about 60% of the quota when they fill it. Calls to 20 quiet apps (4 CPUs): with nobody busy a median 0.27 ms,
+p99 0.5 ms; with 4 neighbours looping p99 20 ms (runc: 2 ms); with 8, p99 64 ms (runc: 52 ms); with 20, a median
+9.6 ms and p99 93 ms (runc: 0.84 ms and 69 ms). Pausing each looper 80% of the time brings the median back to 0.27 ms
+and p99 to 3.7 to 16 ms. How often the quota throttled cannot be read from inside.
+
+**One app that eats memory is ended alone.** With no limit of its own, beside a neighbour, in a 1 GB container:
+
+| | runc | gVisor |
+| --- | --- | --- |
+| Typed-array bomb to 4,096 MB | ended by `SIGKILL` after 1.0 s | ended by `SIGKILL` after 1.2 to 1.3 s |
+| Heap bomb | ended by `SIGKILL` after 4.8 to 12 s | ended by `SIGKILL` after 5.9 to 8.4 s |
+| The neighbour and the driver | alive, the neighbour answers | alive, the neighbour answers |
+| What the driver can read of it | `memory.events`: `oom_kill` counts up | nothing |
+
+In both it is the kernel's memory cgroup that ends it. The kernel's log names the process it picked: under runc
+`workerd`, under gVisor a process named `gvisor_sentry` with 40 kB of memory of its own and the app's memory mapped
+as shared (1 GB of it for the typed-array bomb). That is read here as the host process gVisor keeps for the one app,
+which is why the rest of the sandbox goes on; the log does not say so itself.
+
+`prlimit --data` still does nothing inside gVisor: under any data limit the typed-array bomb to 2,048 MB runs until
+the container's 1 GB ends it (1.1 to 1.2 s), and the heap bomb until 5.6 to 5.8 s. V8's `--max-old-space-size=128`
+ends the heap bomb by itself at 274 MB (exit code 1, 1.6 to 1.9 s), and the watch on RSS kills a typed-array bomb at
+263 MB reading every 10 ms, 281 MB every 50 ms, 398 MB every 250 ms: both as without a container limit. In the
+suite's 10 GB container a build's macro that eats memory was ended at 10.4 GB after 5.1 s, the driver alive.
+
+**Many small apps filling the limit end the whole container.** Idle apps started one after another until the limit:
+
+| | runc | gVisor |
+| --- | --- | --- |
+| 1 GB | 108 running; the kernel ended 3 at once, none of them the newest (the first was the 21st started); the driver and the others went on | the container was ended (exit 137) between the 90th and the 100th |
+| 2 GB | 217 running; 2 ended (the first was the 70th); the rest went on | the container was ended between the 200th and the 210th |
+| Each idle app costs | 9.4 MB | 9.0 MB, over about 220 MB that the sandbox takes before any app |
+
+Under gVisor the kernel's log names `gvisor_sentry` again, this time one with 46 to 82 MB of memory of its own where
+an app's had 40 kB: read here as the sandbox's main process. With every app the same small size, no app is larger than
+it. Whatever runs inside goes with it, the driver too, and nothing inside is told first.
+
+The 9 MB an idle app costs under Docker is not the 30 MB that section 3 read from the host for gVisor without root
+(3.0 GB of PSS for a hundred). The two runs differ in how the sandbox is started and in what is counted, and which of
+them explains it was not found out. The limit's own count is the one that decides when a container ends.
+
 ## What follows for the design
 
 1. The rules first measured were not enough: add the socket right and the scopes where the kernel has them, the
@@ -182,3 +255,7 @@ folder alone, execute on Bun and the system's libraries alone, the strict filter
    paused app.
 6. A ping alone is the wrong thread rule: read CPU time and finished calls together.
 7. The build must run confined, with execute narrowed, a time limit and the memory watch.
+8. Under gVisor in a container with a memory limit, the supervisor must keep the sum itself: read `MemAvailable`
+   (or add up what it watches) and refuse to start or wake an app before the limit is reached, because reaching it
+   ends every app at once and no cgroup file is there to read. Under runc the kernel ends a few apps, not the newest,
+   and the supervisor must expect any app to vanish. A CPU quota buys about 60% of itself in app time under gVisor.
