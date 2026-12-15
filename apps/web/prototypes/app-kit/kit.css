@@ -1,0 +1,247 @@
+/* PROTOTYPE, throwaway. The App kit's own rules, over the product's cut stylesheet: the page, the parts the product's
+   kit has no twin for (navigation by route, a person, a workspace chip) and the frame's base. Logical properties
+   throughout, so a right-to-left language lays out by itself. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#ak-root {
+  height: 100%;
+}
+body {
+  overflow-wrap: anywhere;
+}
+:root {
+  --font-sans: "Source Sans 3 Variable", "Segoe UI", system-ui, sans-serif;
+  --font-size-adjust: 0.52;
+  --font-display: var(--font-sans);
+  --font-display-weight: 600;
+  --ak-inset-bottom: 0px;
+}
+:lang(ja),
+:lang(ar) {
+  --font-size-adjust: none;
+}
+
+/* A page */
+.ak-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100%;
+  padding: var(--space-6) var(--space-6) calc(var(--space-6) + var(--ak-inset-bottom));
+}
+.ak-page--fill {
+  height: 100%;
+  min-height: 0;
+  padding-block-end: var(--ak-inset-bottom);
+  padding-inline: 0;
+  gap: 0;
+}
+.ak-page--fill > .ak-page__head {
+  padding: 0 var(--space-6) var(--space-4);
+}
+.ak-page--fill > .ak-page__body {
+  flex: 1;
+  min-height: 0;
+}
+.ak-page__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ak-page__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+.ak-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ak-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.ak-section__title {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 24px;
+  font-weight: 650;
+}
+.ak-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ak-min)), 1fr));
+  gap: var(--space-4);
+}
+/* A lone button keeps its own width in a column. */
+.ak-page__body > .ac-btn,
+.ak-section > .ac-btn {
+  align-self: flex-start;
+}
+.ak-divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+}
+
+/* States */
+.ak-skel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+.ak-skel__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ak-slow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ak-held {
+  cursor: not-allowed;
+}
+
+/* Navigation by route */
+.ak-back {
+  display: flex;
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+[dir="rtl"] .ak-back .ac-icon,
+[dir="rtl"] .ak-back svg {
+  transform: scaleX(-1);
+}
+.ak-lap {
+  display: grid;
+  grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+  border-block-start: 1px solid var(--line);
+}
+.ak-lap__list {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-inline-end: 1px solid var(--line);
+}
+.ak-lap__page {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.ak-lap__back {
+  display: none;
+  padding: var(--space-2) var(--space-4) 0;
+}
+@media (max-width: 760px) {
+  .ak-page {
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + var(--ak-inset-bottom));
+  }
+  .ak-page--fill {
+    padding-inline: 0;
+    padding-block-end: var(--ak-inset-bottom);
+  }
+  .ak-page--fill > .ak-page__head {
+    padding: 0 var(--space-4) var(--space-3);
+  }
+  .ak-lap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ak-lap__list {
+    border-inline-end: 0;
+  }
+  .ak-lap[data-open] > .ak-lap__list,
+  .ak-lap:not([data-open]) > .ak-lap__page {
+    display: none;
+  }
+  .ak-lap__back {
+    display: block;
+  }
+  /* The page's own head makes room for the list alone or the open thing alone. */
+  .ak-page--fill:has(.ak-lap[data-open]) > .ak-page__head {
+    display: none;
+  }
+}
+
+/* Workspace things by id */
+.ak-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+.ak-person__text {
+  min-width: 0;
+}
+.ak-person__name {
+  font-weight: 600;
+}
+.ak-person[data-unknown] .ak-person__name {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.ak-person__handle {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.ak-row__end {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ak-thing {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1h);
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 18px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.ak-thing > svg {
+  flex: none;
+  margin-block-start: 2px;
+}
+.ak-thing:hover {
+  background: var(--plate);
+}
+.ak-thing[data-unnamed] {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.ak-thing__name {
+  min-width: 0;
+}

@@ -1,0 +1,209 @@
+/* PROTOTYPE, throwaway. The table's rules: written into a page only with the table itself. */
+.ak-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ak-table__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-height: var(--control-h-sm);
+  font-size: var(--text-sm);
+}
+.ak-table__bar--count {
+  color: var(--ink-muted);
+}
+.ak-table__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.ak-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+.ak-table th,
+.ak-table td {
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  vertical-align: top;
+  border-block-end: 1px solid var(--line);
+  max-width: 320px;
+  min-width: 136px;
+  /* A cell is as wide as its longest word, never a letter: the table slides sideways instead. */
+  overflow-wrap: break-word;
+}
+.ak-table td * {
+  overflow-wrap: break-word;
+}
+.ak-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+.ak-table th {
+  position: sticky;
+  inset-block-start: 0;
+  color: var(--ink-muted);
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface-sunken);
+}
+.ak-table [data-number] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+/* The first column stays while the rest slide under it. */
+.ak-table [data-first] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: var(--z-raised);
+  min-width: 180px;
+  background: var(--surface-raised);
+  font-weight: 600;
+}
+.ak-table th[data-first] {
+  background: var(--surface-sunken);
+  z-index: var(--z-lifted);
+}
+.ak-table .ak-table__pick {
+  width: 40px;
+  min-width: 40px;
+  padding-inline-end: 0;
+}
+.ak-table tbody tr[data-opens]:hover td {
+  background: var(--plate-soft);
+}
+.ak-table tbody tr[aria-selected="true"] td {
+  background: var(--chosen-bg);
+}
+.ak-table__sort,
+.ak-table__open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ak-table__open {
+  display: inline;
+}
+.ak-table__open:hover {
+  text-decoration: underline;
+}
+.ak-table__unsorted {
+  opacity: 0;
+}
+.ak-table__sort:hover .ak-table__unsorted,
+.ak-table__sort:focus-visible .ak-table__unsorted {
+  opacity: 0.45;
+}
+.ak-table__more {
+  display: none;
+}
+.ak-table__foot {
+  display: flex;
+  justify-content: center;
+  padding-block-start: var(--space-2);
+}
+/* On a narrow screen a row stacks into a card: the first column its title, the next few a label and a value each. */
+@media (max-width: 640px) {
+  .ak-table__scroll {
+    overflow: visible;
+    border: 0;
+    background: none;
+  }
+  .ak-table table,
+  .ak-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .ak-table thead {
+    display: none;
+  }
+  .ak-table tbody tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+  }
+  .ak-table tbody tr[aria-selected="true"] {
+    background: var(--chosen-bg);
+  }
+  .ak-table td {
+    display: contents;
+  }
+  .ak-table tbody tr td,
+  .ak-table tbody tr[data-opens]:hover td,
+  .ak-table tbody tr[aria-selected="true"] td {
+    background: none;
+  }
+  .ak-table__val {
+    justify-self: start;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .ak-table td *,
+  .ak-table td {
+    overflow-wrap: anywhere;
+  }
+  .ak-table td[data-label]:not([data-first])::before {
+    content: attr(data-label);
+    color: var(--ink-muted);
+  }
+  .ak-table td[data-number] {
+    text-align: start;
+  }
+  .ak-table td.ak-table__more::before {
+    content: none;
+  }
+  .ak-table td[data-first] {
+    display: block;
+    position: static;
+    grid-column: 1 / -1;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    padding-inline-end: var(--space-8);
+    border: 0;
+    font-size: var(--text-base);
+  }
+  .ak-table td.ak-table__pick {
+    display: block;
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-end: var(--space-3);
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+  .ak-table td[data-extra] {
+    display: none;
+  }
+  .ak-table td.ak-table__more {
+    display: block;
+    grid-column: 1 / -1;
+    padding: 0;
+    border: 0;
+    max-width: none;
+    color: var(--ink-muted);
+    font-size: var(--text-xs);
+  }
+}

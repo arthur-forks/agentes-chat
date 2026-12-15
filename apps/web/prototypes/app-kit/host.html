@@ -1,0 +1,426 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Built by build.ts into index.html. Nothing here ships. -->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE: an app's page on the App kit's real parts</title>
+<style>/*__HOST_STYLES__*/</style>
+<style>
+*{box-sizing:border-box}
+:root{--font-sans:"Source Sans 3 Variable","Segoe UI",system-ui,sans-serif;--font-size-adjust:.52}
+body{padding:16px;background:var(--surface-sunken)}
+.hx-tag{display:inline-block;padding:2px 8px;border-radius:6px;background:#b42a20;color:#fff;font-size:12px;font-weight:700;letter-spacing:.04em}
+.hx-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 12px;padding:10px 12px;border-radius:12px;border:1px dashed var(--line-strong);background:var(--surface);font-size:13px}
+.hx-bar label{display:flex;gap:6px;align-items:center;font-weight:600}
+.hx-bar select,.hx-bar button{font:inherit;min-height:28px;padding:2px 8px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface-raised);color:inherit;cursor:pointer}
+.hx-bar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+body[data-shot] .hx-proto{display:none}
+body[data-shot]{padding:0;background:var(--surface)}
+/* The product around the page */
+.hx-window{position:relative;display:grid;grid-template-columns:232px minmax(0,1fr);width:1280px;height:800px;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+body[data-shot] .hx-window{border:0;border-radius:0;height:100vh}
+.hx-window[data-w="390"]{grid-template-columns:minmax(0,1fr);width:390px}
+.hx-window[data-w="390"] .hx-side{display:none}
+.hx-side{display:flex;flex-direction:column;gap:2px;padding:12px 8px;background:var(--side,var(--surface-sunken));border-inline-end:1px solid var(--line)}
+.hx-ws{display:flex;align-items:center;gap:8px;padding:6px 8px 12px;font-weight:700}
+.hx-ws i{display:grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--ink);color:var(--bg);font-style:normal;font-size:12px}
+.hx-nav{display:flex;align-items:center;gap:8px;width:100%;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--ink-muted);font:inherit;font-size:14px;text-align:start;cursor:pointer}
+.hx-nav:hover{background:var(--plate)}
+.hx-nav[aria-current=true]{background:var(--surface-raised);color:var(--ink);font-weight:600;box-shadow:var(--e1)}
+.hx-nav b{flex:1;min-width:0;font-weight:inherit;overflow-wrap:anywhere}
+.hx-group{padding:12px 8px 4px;color:var(--faint);font-size:12px;font-weight:600}
+.hx-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.hx-head{display:flex;align-items:center;gap:8px 12px;min-height:48px;padding:6px 16px;border-block-end:1px solid var(--line)}
+.hx-head h1{flex:1;min-width:0;margin:0;font-size:16px;line-height:22px;font-weight:650;overflow-wrap:anywhere}
+.hx-mark{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:7px;background:#1f8f55;color:#fff;font-size:12px;font-weight:700}
+.hx-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 16px;border-block-end:1px solid var(--line);background:var(--surface-sunken);font-size:14px}
+.hx-strip[data-tone=warn]{background:var(--warn-soft);color:var(--ink)}
+.hx-strip span{flex:1 1 220px;min-width:0}
+.hx-strip b{font-weight:650}
+.hx-stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.hx-stage iframe{display:block;flex:1;width:100%;min-height:0;border:0;background:var(--surface)}
+.hx-kb{flex:none;height:0;background:repeating-linear-gradient(90deg,var(--line) 0 34px,transparent 34px 39px),var(--surface-sunken);border-block-start:1px solid var(--line)}
+.hx-window[data-kb] .hx-kb{height:300px}
+.hx-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:32px;text-align:center}
+.hx-panel h2{margin:0;font-size:20px;line-height:28px}
+.hx-panel p{margin:0;max-width:440px;color:var(--ink-muted)}
+.hx-whole{grid-column:1/-1}
+.hx-wsline{grid-column:1/-1}
+.hx-window:has(.hx-wsline){grid-template-rows:auto minmax(0,1fr)}
+/* The dim: over everything of the window but the page, in the scrim's own tone */
+.hx-scrim{position:absolute;inset:0;z-index:5;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .16s}
+.hx-window[data-dim] .hx-scrim{opacity:1;pointer-events:auto}
+.hx-window[data-dim] .hx-stage{z-index:6}
+.hx-card-wrap{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:16px;background:var(--scrim)}
+.hx-card{width:min(440px,100%);padding:20px;border-radius:16px;background:var(--surface-raised);box-shadow:var(--e3)}
+.hx-card h2{margin:0 0 4px;font-size:18px;line-height:24px}
+.hx-card p{margin:0 0 12px;color:var(--ink-muted)}
+.hx-card ul{margin:0 0 16px;padding-inline-start:20px}
+.hx-acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.hx-toast{position:absolute;inset-inline:16px;inset-block-end:16px;z-index:9;padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px}
+/* The prototype's own read-outs */
+.hx-under{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px;margin-top:12px}
+.hx-box{padding:12px;border-radius:12px;border:1px dashed var(--line-strong);background:var(--surface);font-size:13px;min-width:0}
+.hx-box h3{margin:0 0 6px;font-size:14px}
+.hx-box table{width:100%;border-collapse:collapse}
+.hx-box td,.hx-box th{padding:3px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:anywhere}
+.hx-box td.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hx-log{max-height:300px;overflow:auto;font-family:ui-monospace,monospace;font-size:12px}
+.hx-log tr[data-refused] td{color:var(--danger);font-weight:600}
+.hx-stack code{display:inline-block;margin-inline-end:6px;padding:1px 6px;border-radius:6px;background:var(--surface-sunken);font-size:12px}
+</style>
+</head>
+<body>
+<div class="hx-proto">
+  <span class="hx-tag">PROTOTYPE</span> <b>An app's page on the App kit's real parts.</b> The page below runs in the sealed frame, under the product's own sandbox attribute and content policy. Everything around it is the product, faked. The dashed boxes are the prototype's own controls and read-outs.
+  <div class="hx-bar" id="bar"></div>
+</div>
+<div class="hx-window" id="window"></div>
+<div class="hx-proto hx-under">
+  <div class="hx-box hx-stack"><h3>Routes the host keeps for "back"</h3><div id="stack"></div><p id="backnote" style="margin:6px 0 0;color:var(--ink-muted)"></p></div>
+  <div class="hx-box"><h3>How the page loaded</h3><div id="loaded"></div></div>
+  <div class="hx-box"><h3>What travels into the frame</h3><table><tbody id="sizes"></tbody></table><p id="cutnote" style="margin:6px 0 0;color:var(--ink-muted)"></p></div>
+  <div class="hx-box"><h3>Bridge log, newest first</h3><div class="hx-log"><table><tbody id="log"></tbody></table></div></div>
+</div>
+<script>const BUILD = __BUILD__;</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "on") for (const [n, f] of Object.entries(v)) e.addEventListener(n, f); else if (v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v); } for (const k of kids.flat()) if (k != null && k !== false) e.append(k); return e; };
+  const btn = (label, onClick, variant = "default", extra = {}) => el("button", { type: "button", class: `ac-btn ac-btn--${variant} ac-btn--sm`, ...extra, on: { click: onClick } }, el("span", { class: "ac-btn__label" }, label));
+
+  // ---- The prototype's switches, all in the address so a picture is one link ----
+  const OPTIONS = {
+    page: { label: "Page", values: { inbox: "The WhatsApp inbox", parts: "The parts", records: "A table (opt-in piece)", stuck: "A page that will not let go" } },
+    who: { label: "Seen by", values: { u_ana: "Ana Prado (owner, edit)", u_bruno: "Bruno Lima (use)" } },
+    w: { label: "Width", values: { 1280: "1280, the web app", 390: "390, the phone app" } },
+    theme: { label: "Theme", values: { light: "Light", dark: "Dark" } },
+    lang: { label: "Language", values: { en: "English", "pt-BR": "Português", ar: "Arabic (break data)", ja: "Japanese (break data)" } },
+    state: { label: "The app is", values: { live: "Live", paused: "Paused by a person", limit: "Paused by the platform at a limit", hold: "Paused, the workspace is on hold", deleting: "In a workspace being deleted", apphold: "Under an App hold", suspended: "In a suspended workspace", outside: "Not shared with this person" } },
+    lent: { label: "Lent view", values: { 1: "Lent", 0: "Not lent (Not now, or taken back)" } },
+    data: { label: "Data", values: { sample: "Sample", empty: "Empty", worst: "Worst case (90-character names, Arabic, Japanese, 2,000 by 30)" } },
+    net: { label: "Network", values: { normal: "Normal (120 ms)", slow: "Slow (3.5 s)" } },
+    held: { label: "A changing button while paused", values: { 1: "Held, with the reason", 0: "As usual, refused on press" } },
+    review: { label: "The not-lent part", values: { ask: "Asks the host to open the card", point: "Only points at the strip" } },
+    back: { label: "Back", values: { go: "The host reads a go to the route under the top", stack: "The host reads a go to any route it keeps", message: "The bridge has a back message" } },
+    mount: { label: "Frame written by", values: { blob: "A blob address, as the product does", data: "A data address, the product's fallback", srcdoc: "srcdoc" } },
+  };
+  const q = new URLSearchParams(location.search);
+  // An object lists its whole-number keys first and in order, so the first choice is named, not read off the list.
+  const FIRST = { w: "1280", lent: "1", held: "1" };
+  const first = (k) => FIRST[k] || Object.keys(OPTIONS[k].values)[0];
+  const S = {}; for (const k of Object.keys(OPTIONS)) S[k] = q.get(k) && q.get(k) in OPTIONS[k].values ? q.get(k) : first(k);
+  S.route = q.get("route") || "/"; S.kb = q.get("kb") === "1"; S.fail = q.get("fail") === "1";
+  if (q.get("shot")) document.body.dataset.shot = "";
+  const sync = () => { const p = new URLSearchParams(); for (const k of Object.keys(OPTIONS)) if (S[k] !== first(k)) p.set(k, S[k]); if (f && f.stack.length) p.set("route", f.stack[f.stack.length - 1]); if (q.get("shot")) p.set("shot", "1"); history.replaceState(null, "", `?${p}`); };
+
+  // ---- The faked workspace ----
+  const LONG = "Associação dos Moradores e Amigos do Conjunto Habitacional Presidente Juscelino de Oliveira";
+  const AR = "مكتبة النور للكتب والقرطاسية والأدوات المكتبية في شارع الملك فيصل";
+  const JA = "株式会社サンプル商事 営業部 第二営業課 カスタマーサポート担当窓口";
+  const worst = () => S.data === "worst";
+  const WORKSPACE = "Acme";
+  const APPS = { inbox: "WhatsApp inbox", parts: "Parts", records: "Orders", stuck: "Stuck" };
+  const appName = () => (worst() ? `${APPS[S.page]} ${LONG}` : APPS[S.page]);
+  const PEOPLE = () => [
+    { id: "u_ana", name: worst() ? `Ana Prado ${LONG}`.slice(0, 90) : "Ana Prado", handle: "ana", level: "edit" },
+    { id: "u_bruno", name: worst() ? AR : "Bruno Lima", handle: "bruno", level: "use" },
+    { id: "u_carla", name: worst() ? JA : "Carla Mendes", handle: "carla", level: "use" },
+    { id: "u_davi", name: "Davi Rocha", handle: "davi", level: "use" },
+  ];
+  // What the app's reach covers. Anything else has no name for this app.
+  const THINGS = () => ({
+    "channel:ch_support": worst() ? `atendimento-${LONG}`.toLowerCase().replace(/[ ,]/g, "-") : "atendimento",
+    "file:f_prices": worst() ? `${LONG} 2026.pdf` : "Tabela de preços 2026.pdf",
+    "page:p_faq": worst() ? JA : "Perguntas frequentes",
+    "task:t_12": worst() ? AR : "Trocar a maquininha do balcão",
+  });
+  const NAMES = () => ({ long: worst() ? LONG : "", people: ["u_ana", "u_bruno", "u_carla", "u_outside"], things: [{ kind: "channel", id: "ch_support" }, { kind: "channel", id: "ch_finance" }, { kind: "file", id: "f_prices" }, { kind: "file", id: "f_payroll" }, { kind: "page", id: "p_faq" }, { kind: "page", id: "p_board" }, { kind: "task", id: "t_12" }, { kind: "task", id: "t_99" }] });
+  const WORDS = {
+    en: { close: "Close", more: "More options", discardChanges: "Discard changes?", discard: "Discard", keepEditing: "Keep editing", cancel: "Cancel", loading: "Loading", stillLoading: "Still loading", couldNotLoad: "Couldn't load this", tryAgain: "Try again", stale: "This may be out of date. The last update did not arrive.", notLentTitle: "Not shown", notLentLine: "You have not let {app} read {what} in your name.", notLentPoint: "Use Review at the top of the page.", review: "Review", "lent.channels": "your channels", "lent.files": "your files", "lent.this": "this", someone: "Someone", pickPerson: "Pick a person", searchPeople: "Search people", noOne: "No one by that name", "a.channel": "A channel", "a.file": "A file", "a.page": "A wiki page", "a.task": "A task", "exec.running": "Running", "exec.sleeping": "Sleeping", "exec.waiting": "Waiting", "exec.halted": "Halted", "exec.done": "Done", "exec.failed": "Failed", "exec.cancelled": "Cancelled", crashed: "This page stopped working", crashedLine: "Open the app again. If it keeps happening, tell its owner.", pausedRefusal: "This app is paused. Nothing can be changed until it is resumed.", nothingHere: "Nothing here", selected: "{n} selected", clear: "Clear", showing: "Showing {n} of {of}", rows: "{n} rows", selectAll: "Select all", selectRow: "Select {name}", moreColumns: "{n} more inside", showMore: "Show {n} more" },
+    "pt-BR": { close: "Fechar", more: "Mais opções", discardChanges: "Descartar as alterações?", discard: "Descartar", keepEditing: "Continuar editando", cancel: "Cancelar", loading: "Carregando", stillLoading: "Ainda carregando", couldNotLoad: "Não deu para carregar", tryAgain: "Tentar de novo", stale: "Isto pode estar desatualizado. A última atualização não chegou.", notLentTitle: "Não mostrado", notLentLine: "Você não deixou {app} ler {what} em seu nome.", notLentPoint: "Use Revisar no topo da página.", review: "Revisar", "lent.channels": "seus canais", "lent.files": "seus arquivos", "lent.this": "isto", someone: "Alguém", pickPerson: "Escolha uma pessoa", searchPeople: "Buscar pessoas", noOne: "Ninguém com esse nome", "a.channel": "Um canal", "a.file": "Um arquivo", "a.page": "Uma página da wiki", "a.task": "Uma tarefa", "exec.running": "Em execução", "exec.sleeping": "Dormindo", "exec.waiting": "Esperando", "exec.halted": "Parada", "exec.done": "Concluída", "exec.failed": "Falhou", "exec.cancelled": "Cancelada", crashed: "Esta página parou de funcionar", crashedLine: "Abra o app de novo. Se continuar, avise quem cuida dele.", pausedRefusal: "Este app está pausado. Nada pode ser alterado até ser retomado.", nothingHere: "Nada aqui", selected: "{n} selecionados", clear: "Limpar", showing: "Mostrando {n} de {of}", rows: "{n} linhas", selectAll: "Selecionar tudo", selectRow: "Selecionar {name}", moreColumns: "Mais {n} dentro", showMore: "Mostrar mais {n}" },
+    ar: { close: "إغلاق", more: "خيارات أخرى", discardChanges: "تجاهل التغييرات؟", discard: "تجاهل", keepEditing: "متابعة التحرير", cancel: "إلغاء", loading: "جارٍ التحميل", stillLoading: "ما زال التحميل جاريًا", couldNotLoad: "تعذّر التحميل", tryAgain: "حاول مرة أخرى", stale: "قد يكون هذا قديمًا. لم يصل آخر تحديث.", notLentTitle: "غير معروض", notLentLine: "لم تسمح لـ {app} بقراءة {what} باسمك.", notLentPoint: "استخدم «مراجعة» أعلى الصفحة.", review: "مراجعة", "lent.channels": "قنواتك", "lent.files": "ملفاتك", "lent.this": "هذا", someone: "شخص ما", pickPerson: "اختر شخصًا", searchPeople: "ابحث عن أشخاص", noOne: "لا أحد بهذا الاسم", "a.channel": "قناة", "a.file": "ملف", "a.page": "صفحة ويكي", "a.task": "مهمة", "exec.running": "قيد التشغيل", "exec.sleeping": "نائم", "exec.waiting": "بانتظار", "exec.halted": "متوقف", "exec.done": "تم", "exec.failed": "فشل", "exec.cancelled": "أُلغي", crashed: "توقفت هذه الصفحة عن العمل", crashedLine: "افتح التطبيق مرة أخرى.", pausedRefusal: "هذا التطبيق متوقف مؤقتًا. لا يمكن تغيير شيء حتى يُستأنف.", nothingHere: "لا شيء هنا", selected: "{n} محدد", clear: "مسح", showing: "عرض {n} من {of}", rows: "{n} صفوف", selectAll: "تحديد الكل", selectRow: "تحديد {name}", moreColumns: "{n} أخرى في الداخل", showMore: "عرض {n} أخرى" },
+    ja: { close: "閉じる", more: "その他のオプション", discardChanges: "変更を破棄しますか？", discard: "破棄", keepEditing: "編集を続ける", cancel: "キャンセル", loading: "読み込み中", stillLoading: "まだ読み込み中です", couldNotLoad: "読み込めませんでした", tryAgain: "もう一度試す", stale: "古い内容かもしれません。最新の更新が届きませんでした。", notLentTitle: "表示されません", notLentLine: "{app} があなたの名前で{what}を読むことを許可していません。", notLentPoint: "ページ上部の「確認」を使ってください。", review: "確認", "lent.channels": "チャンネル", "lent.files": "ファイル", "lent.this": "これ", someone: "だれか", pickPerson: "人を選ぶ", searchPeople: "人を検索", noOne: "その名前の人はいません", "a.channel": "チャンネル", "a.file": "ファイル", "a.page": "ウィキのページ", "a.task": "タスク", "exec.running": "実行中", "exec.sleeping": "スリープ中", "exec.waiting": "待機中", "exec.halted": "停止", "exec.done": "完了", "exec.failed": "失敗", "exec.cancelled": "キャンセル済み", crashed: "このページは動作を停止しました", crashedLine: "アプリをもう一度開いてください。", pausedRefusal: "このアプリは一時停止中です。再開されるまで何も変更できません。", nothingHere: "何もありません", selected: "{n} 件選択中", clear: "クリア", showing: "{of} 件中 {n} 件を表示", rows: "{n} 行", selectAll: "すべて選択", selectRow: "{name} を選択", moreColumns: "ほか {n} 項目", showMore: "さらに {n} 件表示" },
+  };
+
+  // ---- The faked app: its data and its tools. In the real thing this is the app's code in its sandbox. ----
+  let seq = 0, lentNow = S.lent === "1", failNext = S.fail;
+  const now = Date.now(), m = 60e3, h = 3600e3, d = 24 * h;
+  const conv = (id, name, phone, status, unread, windowOpen, owner, channel, msgs) => ({ id, name, phone, status, unread, windowOpen, owner, channel, messages: msgs.map((x, i) => ({ id: `${id}m${i}`, from: x[0], by: x[0] === "us" ? "Ana Prado" : undefined, text: x[1], at: now - x[2] })) });
+  function seedConvs() {
+    if (S.data === "empty") return [];
+    const base = [
+      conv("c1", "Marta Oliveira", "+55 11 5550-0101", "open", 2, true, "u_ana", "ch_support", [["them", "Bom dia! Vocês abrem no sábado?", 42 * m], ["them", "Preciso retirar um pedido.", 41 * m]]),
+      conv("c2", "Dona Cida", "+55 11 5550-0102", "open", 0, true, "u_bruno", "ch_finance", [["them", "Oi, o boleto de março não chegou.", 3 * h], ["us", "Oi, Dona Cida. Envio de novo agora.", 2 * h + 50 * m], ["them", "Obrigada, minha filha.", 2 * h + 48 * m]]),
+      conv("c3", "Oficina do Tito", "+55 11 5550-0103", "open", 1, false, undefined, undefined, [["them", "Consegue me mandar a nota de fevereiro?", 2 * d]]),
+      conv("c4", "Padaria Estrela", "+55 11 5550-0104", "closed", 0, false, "u_outside", undefined, [["them", "Recebido, obrigado!", 5 * d], ["us", "Disponha.", 5 * d - m]]),
+    ];
+    if (!worst()) return base;
+    const w = [
+      conv("w1", LONG, "+55 11 5550-0111", "open", 12345, true, "u_ana", "ch_support", [["them", new Array(30).join("semespaçonenhum"), 2 * m], ["us", `${LONG}. ${LONG}.`, m]]),
+      conv("w2", AR, "+55 11 5550-0114", "open", 1, true, "u_bruno", "ch_support", [["them", "مرحبا، هل الطلب جاهز؟ أريد أن أعرف موعد التسليم من فضلكم.", 15 * m], ["us", "نعم، سيكون جاهزًا غدًا في الساعة العاشرة صباحًا.", 14 * m]]),
+      conv("w3", JA, "+55 11 5550-0115", "open", 0, true, "u_carla", "ch_finance", [["them", "お世話になっております。請求書の件でご連絡いたしました。", 20 * m], ["us", "承知いたしました。本日中に再送いたします。", 19 * m]]),
+      conv("w4", "Ó", "+55 11 5550-0112", "open", 0, true, undefined, undefined, [["them", "k", 5 * m]]),
+    ];
+    for (let i = 0; i < 200; i++) w.push(conv(`g${i}`, `Cliente ${i + 1}`, `+55 11 5550-${1000 + i}`, i % 5 ? "open" : "closed", i % 7 === 0 ? i : 0, true, undefined, undefined, [["them", `Mensagem de teste número ${i + 1}.`, (40 + i) * m]]));
+    return w.concat(base);
+  }
+  function seedRecords() {
+    if (S.data === "empty") return { rows: [], extra: [] };
+    const huge = worst(), n = huge ? 2000 : 24, extra = huge ? Array.from({ length: 24 }, (_, i) => `Field ${i + 7}`) : [];
+    const names = ["Marta Oliveira", "Dona Cida", "Oficina do Tito", "Padaria Estrela", "Mercado Bom Preço", "Lu Festas", "Clínica Vida", "Bar do Zé"], status = ["New", "Paid", "Waits on you", "Sent"], owners = ["u_ana", "u_bruno", "u_carla", "u_outside"];
+    const rows = Array.from({ length: n }, (_, i) => {
+      const r = { id: String(1042 - i + (huge ? 2000 : 0)), customer: huge && i % 9 === 0 ? LONG : huge && i % 9 === 1 ? AR : huge && i % 9 === 2 ? JA : names[i % names.length], status: status[(i * 7) % 4], total: Math.round((35 + ((i * 7919) % 190000) / 100) * 100) / 100, items: 1 + ((i * 13) % 12), at: now - i * 5 * h, owner: owners[i % 4] };
+      for (const [j, k] of extra.entries()) r[k] = j % 5 === 0 ? `${LONG.slice(0, 20 + ((i + j) % 60))}` : j % 2 ? (i * (j + 3)) % 1000 : `v${(i + j) % 17}`;
+      return r;
+    });
+    return { rows, extra };
+  }
+  let convs = seedConvs(), records = seedRecords(), todos = [{ id: "t1", text: "Confirm Saturday's hours", done: true }, { id: "t2", text: worst() ? LONG : "Send Dona Cida her invoice", done: false }];
+  const execs = () => ["running", "sleeping", "waiting", "halted", "done", "failed", "cancelled"].map((state, i) => ({ id: `e${i}`, title: worst() && i === 0 ? LONG : ["Order 1042 for Marta Oliveira", "Follow up with Dona Cida on Monday", "Refund for Oficina do Tito", "Order 1039 for Padaria Estrela", "Order 1038 for Lu Festas", "Order 1037 for Bar do Zé", "Order 1036 for Clínica Vida"][i], state, step: [1, 2, 2, 1, 4, 3, 1][i], since: now - (i + 1) * 37 * m }));
+  const find = (id) => convs.find((c) => c.id === id);
+  const last = (c) => c.messages[c.messages.length - 1];
+  const oops = (code, message, more) => Object.assign(new Error(message), { code }, more);
+  const need = (id) => find(id) || (() => { throw oops("not_found", "No such conversation"); })();
+  const str = (v) => typeof v === "string" && v.length > 0;
+  const TOOLS = {
+    listConversations: { read: true, check: (i) => (i.status === undefined || i.status === "open" || i.status === "closed" ? null : "status must be open or closed"), run: (i) => convs.filter((c) => !i.status || c.status === i.status).sort((a, b) => last(b).at - last(a).at).map((c) => ({ id: c.id, name: c.name, last: last(c).text.slice(0, 200), lastAt: last(c).at, unread: c.unread, status: c.status })) },
+    getConversation: { read: true, check: (i) => (str(i.id) ? null : "id is required"), run: (i) => JSON.parse(JSON.stringify(need(i.id))) },
+    reply: { check: (i) => (str(i.id) && str(i.text) && i.text.length <= 4096 ? null : "id and a text of 1 to 4096 characters are required"), run: (i, who) => { const c = need(i.id); if (!c.windowOpen) throw oops("window_closed", "The 24-hour window closed."); c.messages.push({ id: `m${++seq}`, from: "us", by: who.name, text: i.text.trim(), at: Date.now() }); return { sent: true }; } },
+    setStatus: { check: (i) => (str(i.id) && (i.status === "open" || i.status === "closed") ? null : "id and a status are required"), run: (i) => { need(i.id).status = i.status; return { ok: true }; } },
+    markRead: { check: (i) => (str(i.id) ? null : "id is required"), run: (i) => { need(i.id).unread = 0; return { ok: true }; } },
+    assign: { check: (i) => (str(i.id) && str(i.owner) ? null : "id and owner are required"), run: (i) => { need(i.id).owner = i.owner; return { ok: true }; } },
+    names: { read: true, check: () => null, run: () => NAMES() },
+    listExecutions: { read: true, check: () => null, run: () => execs() },
+    slowRead: { read: true, check: () => null, wait: 1e9, run: () => [] },
+    brokenRead: { read: true, check: () => null, run: () => { throw oops("failed", "The app's code failed: the orders table could not be read."); } },
+    emptyRead: { read: true, check: () => null, run: () => [] },
+    // A read of the workspace in the person's name: refused outright when they lent nothing.
+    channelPosts: { read: true, lent: "channels", check: () => null, run: () => [{ id: "p1", text: "Pedido 1042 saiu para entrega" }, { id: "p2", text: "Dona Cida pediu a segunda via" }] },
+    listTodos: { read: true, check: () => null, run: () => JSON.parse(JSON.stringify(todos)) },
+    addTodo: { check: (i) => (str(i.text) ? null : "text is required"), run: (i) => { todos.push({ id: `t${++seq + 10}`, text: i.text, done: false }); return { ok: true }; } },
+    toggleTodo: { check: (i) => (str(i.id) ? null : "id is required"), run: (i) => { const t = todos.find((x) => x.id === i.id); if (t) t.done = Boolean(i.done); return { ok: true }; } },
+    listRecords: { read: true, check: () => null, run: () => records },
+    getRecord: { read: true, check: (i) => (str(i.id) ? null : "id is required"), run: (i) => records.rows.find((r) => r.id === i.id) || (() => { throw oops("not_found", "No such order"); })() },
+    archiveRecords: { check: (i) => (Array.isArray(i.ids) ? null : "ids are required"), run: (i) => { records = { ...records, rows: records.rows.filter((r) => !i.ids.includes(r.id)) }; return { ok: true }; } },
+  };
+  const READS = Object.keys(TOOLS).filter((k) => TOOLS[k].read);
+
+  // ---- The app's standing, as the host sees it ----
+  const paused = () => ["paused", "limit", "hold", "deleting"].includes(S.state);
+  const viewer = () => PEOPLE().find((p) => p.id === S.who);
+  const STANDING = {
+    paused: { strip: () => ["Paused by Ana Prado.", " People can read it. Nothing can be changed and it does nothing by itself."], resume: true },
+    limit: { strip: () => ["Paused by agentes.chat.", " It reached this month's limit for an app's runs. People can read it. Nothing can be changed."], resume: false },
+    hold: { strip: () => [`${WORKSPACE} is on hold, so every app is paused.`, " People can read this one. Nothing can be changed."], resume: false },
+  };
+
+  // ---- The host's side of the bridge. It trusts nothing a page says. ----
+  const MAX_BYTES = 64 * 1024, MAX_WATCHES = 20;
+  let f = null, logs = [], loaded = {};
+  const sizeOf = (x) => { try { return new TextEncoder().encode(JSON.stringify(x)).length; } catch (_) { return 0; } };
+  const brief = (x) => { const s = JSON.stringify(x, (k, v) => (typeof v === "string" && v.length > 60 ? `${v.slice(0, 60)}…` : Array.isArray(v) && v.length > 6 ? [`${v.length} items`] : v)) || ""; return s.length > 220 ? `${s.slice(0, 220)}…` : s; };
+  function log(dir, text, bytes, refused) { logs.unshift({ at: new Date().toLocaleTimeString(), dir, text, bytes, refused }); if (logs.length > 200) logs.length = 200; drawLog(); }
+  function drawLog() { $("log").replaceChildren(...logs.slice(0, 80).map((l) => el("tr", { "data-refused": l.refused }, el("td", {}, l.at), el("td", {}, l.dir), el("td", {}, l.text), el("td", { class: "n" }, String(l.bytes))))); }
+  function send(msg, quiet) { if (!f || !f.el.contentWindow) return; f.el.contentWindow.postMessage(msg, "*"); if (!quiet) log("host to page", brief(msg), sizeOf(msg)); }
+  const wait = (tool) => new Promise((r) => setTimeout(r, tool.wait || (S.net === "slow" ? 3500 : 120)));
+  function attempt(msg, reads) {
+    if (!(typeof msg.id === "string" && msg.id.length <= 40)) return Promise.reject(oops("invalid_input", "A request needs a short id"));
+    const tool = Object.prototype.hasOwnProperty.call(TOOLS, msg.tool) ? TOOLS[msg.tool] : null;
+    if (!tool) return Promise.reject(oops("unknown_tool", "This app has no such tool"));
+    if (reads && !tool.read) return Promise.reject(oops("not_a_read", "Only a read can be kept fresh"));
+    // Paused: reads answer, everything else is refused with the reason.
+    if (!tool.read && paused()) return Promise.reject(oops("paused", S.state === "deleting" ? `${WORKSPACE} is being deleted. Nothing can be changed.` : "This app is paused. Nothing can be changed until it is resumed."));
+    if (tool.lent && !lentNow) return Promise.reject(oops("not_lent", "The person lent this app no view of the workspace", { what: tool.lent }));
+    const input = msg.input && typeof msg.input === "object" && !Array.isArray(msg.input) ? msg.input : {};
+    const bad = tool.check(input);
+    if (bad) return Promise.reject(oops("invalid_input", bad));
+    return wait(tool).then(() => {
+      if (failNext && !tool.read) { failNext = false; drawBar(); throw oops("failed", "The app's code failed (made to, for this prototype)."); }
+      return { tool, input, value: tool.run(input, viewer()) };
+    });
+  }
+  // Every open watch runs again. The page hears an answer only when it differs.
+  function bump() {
+    if (!f) return;
+    for (const [id, w] of Object.entries(f.watches)) {
+      let next;
+      try { if (TOOLS[w.tool].lent && !lentNow) continue; next = JSON.stringify(TOOLS[w.tool].run(w.input, viewer())); } catch (_) { continue; }
+      if (next !== w.last) { w.last = next; send({ data: id, value: JSON.parse(next) }); }
+    }
+  }
+  addEventListener("message", (e) => {
+    if (!f || e.source !== f.el.contentWindow) return;
+    const msg = e.data, bytes = sizeOf(msg);
+    if (!msg || typeof msg !== "object" || msg.agentes !== 1) return log("page to host", `ignored, not one of ours: ${brief(msg)}`, bytes, true);
+    const refuse = (key, err) => { const out = { [key]: msg.id, error: { code: err.code || "failed", message: err.message, what: err.what } }; if (key === "reply") out.ok = false; log("page to host", `refused (${out.error.code}): ${brief(msg)}`, bytes, true); if (typeof msg.id === "string") send(out); };
+    if (bytes > MAX_BYTES) return refuse(msg.type === "watch" ? "data" : "reply", oops("too_large", "A message can be at most 64 KB"));
+    if (msg.type === "ready") {
+      loaded.ready = Math.round(performance.now() - f.t0); drawLoaded();
+      log("page to host", brief(msg), bytes);
+      // What changed while the page was loading never reached it.
+      if (f.boot.theme !== S.theme) send({ theme: S.theme });
+      if (f.boot.route !== top()) send({ route: top() });
+      for (const p of f.pokes.splice(0)) setTimeout(() => send({ poke: p.sel }, true), p.at);
+      return;
+    }
+    if (msg.type === "painted") { if (msg.what) loaded[msg.what] = `${msg.ms} ms to draw`; else { loaded.painted = Math.round(performance.now() - f.t0); document.body.dataset.painted = "1"; } return drawLoaded(); }
+    if (msg.type === "error") return log("page to host", brief(msg), bytes, true);
+    log("page to host", brief(msg), bytes);
+    if (msg.type === "go") { if (typeof msg.path !== "string" || msg.path.length > 200 || !/^\/[\w\-./~%]*$/.test(msg.path)) return log("page to host", "refused: not a path inside the app", bytes, true); return go(msg.path); }
+    if (msg.type === "back") return S.back === "message" ? back(typeof msg.fallback === "string" && /^\/[\w\-./~%]*$/.test(msg.fallback) ? msg.fallback : "/") : log("page to host", "ignored: this bridge has no back message", bytes, true);
+    if (msg.type === "dim") return dim(Boolean(msg.on), true);
+    if (msg.type === "open") return toast(`The product opens this ${String(msg.kind).slice(0, 12)} (${String(msg.id).slice(0, 24)}) under ${viewer().name.slice(0, 24)}'s own access.`);
+    if (msg.type === "review") return S.review === "ask" ? card() : log("page to host", "ignored: the part may only point at the strip", bytes, true);
+    if (msg.type === "unwatch") { if (typeof msg.id === "string") { delete f.watches[msg.id]; delete f.open[msg.id]; } return; }
+    if (msg.type === "lookup") {
+      if (typeof msg.people === "string") return send({ reply: msg.id, ok: true, value: PEOPLE().map((p) => ({ kind: "person", id: p.id, name: p.name, handle: p.handle })) });
+      const names = THINGS(), people = PEOPLE();
+      const value = (Array.isArray(msg.things) ? msg.things.slice(0, 100) : []).map((t) => { const p = t.kind === "person" && people.find((x) => x.id === t.id), n = names[`${t.kind}:${t.id}`]; return p ? { kind: "person", id: p.id, name: p.name, handle: p.handle } : n ? { kind: t.kind, id: t.id, name: n } : { kind: t.kind, id: t.id, hidden: true }; });
+      return send({ reply: msg.id, ok: true, value });
+    }
+    if (msg.type === "call") return attempt(msg, false).then((r) => { if (!r.tool.read) bump(); send({ reply: msg.id, ok: true, value: r.value }); }, (err) => refuse("reply", err));
+    if (msg.type === "watch") {
+      // Counted when asked, not when answered.
+      if (typeof msg.id === "string" && !f.open[msg.id]) { if (Object.keys(f.open).length >= MAX_WATCHES) return refuse("data", oops("too_many_watches", "A page can keep at most 20 reads fresh")); f.open[msg.id] = true; }
+      return attempt(msg, true).then((r) => { if (!f.open[msg.id]) return; const next = JSON.stringify(r.value); f.watches[msg.id] = { tool: msg.tool, input: r.input, last: next }; send({ data: msg.id, value: JSON.parse(next) }); }, (err) => { if (err.code === "not_lent") f.waiting[msg.id] = msg; else delete f.open[msg.id]; refuse("data", err); });
+    }
+    log("page to host", "ignored, unknown type", bytes, true);
+  });
+
+  // ---- The address belongs to the host, and so do the routes it keeps for "back" ----
+  const top = () => (f && f.stack[f.stack.length - 1]) || "/";
+  function go(path) {
+    const at = f.stack.lastIndexOf(path);
+    if (S.back === "go" && f.stack.length > 1 && f.stack[f.stack.length - 2] === path) f.stack.pop();
+    else if (S.back === "stack" && at >= 0) f.stack.length = at + 1;
+    else if (top() !== path) f.stack.push(path);
+    moved();
+  }
+  function back(fallback) { if (f.stack.length > 1) f.stack.pop(); else f.stack = [fallback]; moved(); }
+  function moved() { dim(false); send({ route: top() }); drawStack(); sync(); }
+  function drawStack() { $("stack").replaceChildren(...(f ? f.stack.map((p) => el("code", {}, p)) : [el("i", {}, "no page loaded")])); $("backnote").textContent = { go: "A go to the route just under the top is read as one step back. Anything else is a step forward.", stack: "A go to any route already kept is read as going back to it. Anything else is a step forward.", message: "The back row says back, with the route to land on when nothing is under it. A go is always a step forward." }[S.back]; }
+  // The phone's back press: one route inside the app first, then out of the app.
+  function backPress() { if (f && f.stack.length > 1) { f.stack.pop(); moved(); } else leave("The back press left the app."); }
+
+  // ---- The dim: a page's dialog dims the rest of the window, and the person can always clear it ----
+  function dim(on, fromPage) {
+    if (!f) return;
+    if (on && f.dimHeld) return log("page to host", "dim not drawn: the person cleared one and has not touched the page since", 0, true);
+    if (on) $("window").dataset.dim = ""; else delete $("window").dataset.dim;
+    if (!on && !fromPage) send({ dim: false });
+  }
+  function clearByHand() { if (!("dim" in $("window").dataset)) return; dim(false); f.dimHeld = true; }
+  addEventListener("keydown", (e) => { if (e.key === "Escape") clearByHand(); });
+  // The page got the focus: the person is in it again.
+  addEventListener("blur", () => setTimeout(() => { if (f && document.activeElement === f.el) f.dimHeld = false; }));
+
+  // ---- The frame: the product's sandbox attribute and policy, the kit ahead of the page's own code ----
+  function pageOf() {
+    const page = BUILD.pages[S.page], v = viewer();
+    const st = paused() ? { state: "paused", by: S.state === "paused" ? "Ana Prado" : "" } : { state: "live" };
+    const boot = { theme: S.theme, locale: S.lang, dir: S.lang === "ar" ? "rtl" : "ltr", route: top(), caller: { id: v.id, name: v.name, level: v.level }, words: WORDS[S.lang], inset: { bottom: S.w === "390" && !S.kb ? 24 : 0 }, standing: st, reads: READS, appName: appName(), proto: { held: S.held, review: S.review, back: S.back } };
+    const script = (js) => `<script>${js.replace(/<\/script/gi, "<\\/script")}<\/script>`;
+    const head = `<meta name="viewport" content="width=device-width,initial-scale=1"><style>${BUILD.styles}${page.table ? BUILD.table.css : ""}</style>${script(`window.__app=${JSON.stringify(boot).replace(/</g, "\\u003c")}`)}${script(BUILD.bridgeJs)}`;
+    f.boot = { theme: S.theme, route: top() };
+    // The body is written out, so a script that mounts finds one.
+    return `${BUILD.prefix}${head}<body>${script(BUILD.coreJs)}${page.table ? script(BUILD.table.js) : ""}${script(page.js)}`;
+  }
+  function load(frame) {
+    const page = pageOf();
+    loaded = { bytes: new TextEncoder().encode(page).length, way: S.mount };
+    f.t0 = performance.now();
+    if (S.mount === "srcdoc") frame.srcdoc = page;
+    else if (S.mount === "data") frame.src = `data:text/html;charset=utf-8,${encodeURIComponent(page)}`;
+    else {
+      frame.src = URL.createObjectURL(new Blob([page], { type: "text/html" }));
+      // The product's own fallback: no "ready" within 4 seconds, and the page is given as a data address.
+      setTimeout(() => { if (f && f.el === frame && loaded.ready === undefined) { loaded.way = "data, after the blob address said nothing for 4 s"; frame.src = `data:text/html;charset=utf-8,${encodeURIComponent(page)}`; drawLoaded(); } }, 4000);
+    }
+    drawLoaded();
+  }
+  function drawLoaded() { $("loaded").replaceChildren(...Object.entries({ "Written by": loaded.way, "The document": loaded.bytes ? `${loaded.bytes.toLocaleString()} bytes` : "", "Said ready after": loaded.ready !== undefined ? `${loaded.ready} ms` : "not yet", "First drawn after": loaded.painted !== undefined ? `${loaded.painted} ms` : "not yet", ...Object.fromEntries(Object.entries(loaded).filter(([k]) => k.startsWith("table"))) }).map(([k, v]) => el("div", {}, el("b", {}, `${k}: `), String(v)))); }
+
+  // ---- The product around the page ----
+  let leftFor = null;
+  function leave(why) { leftFor = why; f = null; draw(); }
+  function toast(text) { const t = el("div", { class: "hx-toast", role: "status" }, text); $("window").append(t); setTimeout(() => t.remove(), 3200); }
+  function card() {
+    if (document.querySelector(".hx-card-wrap")) return;
+    const close = () => wrap.remove();
+    const wrap = el("div", { class: "hx-card-wrap" }, el("div", { class: "hx-card", role: "dialog", "aria-label": "Review what the app reads in your name" },
+      el("h2", {}, `Let ${APPS[S.page]} read in your name?`),
+      el("p", {}, "It reads what you yourself can see, short of your direct conversations. It only reads, and you can take this back."),
+      el("ul", {}, el("li", {}, "Channels you are in"), el("li", {}, "Files you can open")),
+      el("div", { class: "hx-acts" }, btn("Not now", close), btn("Allow", () => { close(); lentNow = true; S.lent = "1"; draw(true); const again = Object.values(f.waiting); f.waiting = {}; for (const msg of again) attempt(msg, true).then((r) => { const next = JSON.stringify(r.value); f.watches[msg.id] = { tool: msg.tool, input: r.input, last: next }; send({ data: msg.id, value: JSON.parse(next) }); }, () => {}); }, "primary"))));
+    $("window").append(wrap);
+  }
+  function draw(keepFrame) {
+    const win = $("window"), phone = S.w === "390", v = viewer();
+    document.documentElement.dataset.theme = S.theme;
+    win.dataset.w = S.w; if (S.kb && phone) win.dataset.kb = ""; else delete win.dataset.kb;
+    const old = keepFrame && f ? f : null;
+    if (S.state === "suspended") { f = null; win.replaceChildren(el("div", { class: "hx-panel hx-whole" }, el("h2", {}, `${WORKSPACE} is suspended`), el("p", {}, "Nothing in this workspace can be opened. Write to support to sort it out."), el("p", {}, el("i", {}, "The workspace's own screen. Nothing of the app is drawn and none of its code runs.")))); return after(); }
+    const side = el("div", { class: "hx-side" }, el("div", { class: "hx-ws" }, el("i", {}, "A"), WORKSPACE),
+      ...["Home", "Inbox", "Tasks"].map((n) => el("button", { type: "button", class: "hx-nav", on: { click: () => (("dim" in win.dataset) ? clearByHand() : leave(`${n}, another screen of the product.`)) } }, el("b", {}, n))),
+      el("div", { class: "hx-group" }, "Apps"),
+      ...Object.keys(APPS).map((k) => el("button", { type: "button", class: "hx-nav", "aria-current": String(k === S.page && !leftFor), on: { click: () => { if ("dim" in win.dataset) return clearByHand(); leftFor = null; S.page = k; f = null; draw(); drawBar(); } } }, el("b", {}, k === S.page ? appName() : APPS[k]))));
+    const main = el("div", { class: "hx-main" });
+    if (leftFor) { f = null; main.append(el("div", { class: "hx-panel" }, el("h2", {}, "Out of the app"), el("p", {}, leftFor), el("p", {}, el("i", {}, "The page was unloaded and its dialog, if any, went with it.")))); win.replaceChildren(side, main); return after(); }
+    const head = el("div", { class: "hx-head" }, phone ? btn("‹", backPress, "ghost", { "aria-label": "Back" }) : null, el("span", { class: "hx-mark" }, APPS[S.page][0]), el("h1", {}, appName()), v.level === "edit" && !phone ? btn("Manage", () => toast("The management screen opens."), "default") : null);
+    main.append(head);
+    // The workspace's own line, over the whole window: the app under it is as when paused.
+    const wsline = S.state === "deleting" ? el("div", { class: "hx-strip hx-wsline", "data-tone": "warn" }, el("span", {}, el("b", {}, `${WORKSPACE} will be deleted on 22 December.`), " Until then people can read. Nothing can be changed and nothing runs."), v.level === "edit" ? btn("Restore the workspace", () => {}) : null) : null;
+    if (S.state === "outside") { f = null; main.append(el("div", { class: "hx-panel" }, el("h2", {}, `You don't have access to ${APPS[S.page]}`), el("p", {}, "Ask Ana Prado, who owns it."), el("p", {}, el("i", {}, "Drawn by the host. No frame is loaded and the app's code never runs.")))); win.replaceChildren(side, main); return after(); }
+    if (S.state === "apphold") { f = null; main.append(el("div", { class: "hx-panel" }, el("h2", {}, `${APPS[S.page]} is paused by the service`), el("p", {}, `Nobody in ${WORKSPACE} can lift this. Its owner, Ana Prado, was told why and how to ask for a review.`), el("p", {}, el("i", {}, "Drawn by the host. The page does not load, since the page itself may be the harm.")))); win.replaceChildren(side, main); return after(); }
+    const st = STANDING[S.state];
+    if (st) { const [strong, rest] = st.strip(); main.append(el("div", { class: "hx-strip", "data-tone": "warn" }, el("span", {}, el("b", {}, strong), rest), st.resume && v.level === "edit" ? btn("Resume", () => { S.state = "live"; f = null; draw(); drawBar(); }) : null)); }
+    if (!lentNow && S.page !== "stuck") main.append(el("div", { class: "hx-strip" }, el("span", {}, el("b", {}, `${APPS[S.page]} reads nothing of the workspace in your name.`), " Some of this page stays empty."), btn("Review", card)));
+    const stage = el("div", { class: "hx-stage" });
+    let frame;
+    if (old) { frame = old.el; f = old; }
+    else {
+      frame = el("iframe", { sandbox: BUILD.sandbox, referrerpolicy: "no-referrer", title: `${APPS[S.page]}, as ${v.name}` });
+      const pokes = (q.get("poke") || "").split("|").filter(Boolean).map((sel, i) => ({ sel, at: 700 + i * 700 }));
+      f = { el: frame, stack: [S.route], watches: {}, open: {}, waiting: {}, pokes, dimHeld: false };
+      S.route = "/";
+    }
+    stage.append(frame, el("div", { class: "hx-kb", "aria-hidden": "true" }));
+    main.append(stage);
+    win.replaceChildren(...[wsline, el("div", { class: "hx-scrim", on: { click: clearByHand } }), side, main].filter(Boolean));
+    if (!old) load(frame);
+    after();
+  }
+  function after() { if (!f) document.body.dataset.painted = "1"; else delete document.body.dataset.painted; drawStack(); drawLoaded(); sync(); }
+
+  // ---- The prototype's bar ----
+  function drawBar() {
+    const bar = $("bar");
+    const pick = (k) => el("label", {}, OPTIONS[k].label, el("select", { on: { change: (e) => { S[k] = e.target.value; apply(k); } } }, ...Object.entries(OPTIONS[k].values).map(([v, t]) => el("option", { value: v, selected: S[k] === v }, t))));
+    const press = (label, on, f2) => el("button", { type: "button", "aria-pressed": String(Boolean(on)), on: { click: f2 } }, label);
+    bar.replaceChildren(...Object.keys(OPTIONS).map(pick),
+      press("Fail the next write", failNext, () => { failNext = !failNext; drawBar(); }),
+      press("A customer writes in", false, () => { const c = find("c1") || convs[0]; if (!c) return; c.messages.push({ id: `m${++seq}`, from: "them", text: ["Oi, tudo bem? Ainda tem aquele produto?", "Pode me ligar quando puder?", "Chegou! Muito obrigada."][seq % 3], at: Date.now() }); c.unread++; bump(); }),
+      press("Keyboard up (phone)", S.kb, () => { S.kb = !S.kb; if (S.kb && S.w === "390") $("window").dataset.kb = ""; else delete $("window").dataset.kb; send({ inset: { bottom: S.w === "390" && !S.kb ? 24 : 0 } }); drawBar(); }),
+      press("Back press (phone)", false, backPress));
+  }
+  function apply(k) {
+    if (k === "theme") { document.documentElement.dataset.theme = S.theme; send({ theme: S.theme }); return sync(); }
+    if (k === "net" || k === "mount" && false) return sync();
+    if (k === "lent") lentNow = S.lent === "1";
+    if (k === "data") { convs = seedConvs(); records = seedRecords(); }
+    if (k === "back") { drawStack(); }
+    leftFor = null;
+    const route = f ? top() : "/";
+    f = null; S.route = k === "page" ? "/" : route;
+    draw();
+  }
+  for (const [k, v] of Object.entries(BUILD.sizes)) $("sizes").append(el("tr", {}, el("td", {}, k), el("td", { class: "n" }, v.bytes.toLocaleString()), el("td", { class: "n" }, `${v.gzip.toLocaleString()} gz`), el("td", { class: "n" }, v.budget ? `${Math.round((v.bytes / v.budget) * 100)}% of ${v.budget / 1000} KB` : "")));
+  $("cutnote").textContent = `The product's stylesheet was cut by the class names the core's script can write: ${BUILD.cut.kept.toLocaleString()} rules kept, ${BUILD.cut.dropped.toLocaleString()} dropped. Sandbox: ${BUILD.sandbox}. Policy: ${BUILD.csp}.`;
+  drawBar();
+  draw();
+})();
+</script>
+</body>
+</html>

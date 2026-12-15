@@ -1,0 +1,12 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noUnusedLocals": false,
+    "paths": {
+      "@agenteschat/app-kit": ["./kit.tsx"],
+      "@agenteschat/app-kit/table": ["./table.tsx"],
+      "app-kit-inner": ["./inner.d.ts"]
+    }
+  },
+  "include": ["kit.tsx", "table.tsx", "pages", "inner.d.ts"]
+}
