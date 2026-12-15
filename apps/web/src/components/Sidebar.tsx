@@ -185,6 +185,8 @@ import { SidebarGrip } from "./SidebarGrip";
 import { ListLines, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 // PROTOTYPE, throwaway: approving an app's reach and managing apps (prototype-app-manage/ProtoManage.tsx). Never merged.
+// PROTOTYPE, throwaway: an app's activity up close (prototype-app-activity/ProtoActivity.tsx). Never merged.
+import { ProtoActivityRoot } from "./prototype-app-activity/ProtoActivity";
 import { ProtoManageRoot } from "./prototype-app-manage/ProtoManage";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
 import { MenuHorizon, SidebarHorizon, WorkspaceSky } from "./Sky";
@@ -961,6 +963,7 @@ export function Sidebar() {
       <NewChannelDialog open={creatingChannel} onOpenChange={setCreatingChannel} />
       <SidebarSetupDialog open={customizing} onClose={() => setCustomizing(false)} />
       <ProtoManageRoot />
+      <ProtoActivityRoot />
 
       {/* Beta: the way to the feedback form, a row of its own at the bottom, where this server takes it. Not beside
           the person's name, which it would leave no room for; the rail has no room for a row's words. */}

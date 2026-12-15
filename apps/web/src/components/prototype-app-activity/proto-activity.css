@@ -1,0 +1,551 @@
+/* PROTOTYPE, throwaway: never merged. Only what the kit and the managing prototype's sheet do not already give. */
+
+/* ---------- The frame: a page, and in A a panel beside it ---------- */
+.pa-frame {
+  flex-direction: row;
+}
+.pa-frame__main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.pa-side {
+  flex: 0 0 min(520px, 46%);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  background: var(--pane);
+}
+.pa-side__head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.pa-side__title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.pa-side__title > small {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.pa-side__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-4) calc(var(--pm-bar) + var(--space-8));
+}
+@media (max-width: 1199px) {
+  .pa-frame[data-side] > .pa-frame__main {
+    display: none;
+  }
+  .pa-side {
+    flex: 1 1 auto;
+    border-left: 0;
+  }
+}
+
+/* ---------- B: the rail of kinds, and the page an opened thing becomes ---------- */
+.pa-rail {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.pa-rail__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+}
+.pa-rail__nav > [aria-current],
+.pa-split__steps > [aria-current] {
+  background: var(--surface-sunken);
+  font-weight: 600;
+}
+.pa-rail__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pa-own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pa-own__back,
+.pa-split__back {
+  align-self: flex-start;
+}
+@media (max-width: 760px) {
+  .pa-rail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .pa-rail__nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .pa-rail__nav > * {
+    flex: none;
+    width: auto;
+  }
+}
+
+/* ---------- One opened thing ---------- */
+.pa-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.pa-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.pa-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pa-quiet {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.pa-iconline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pa-plain {
+  font-weight: 400;
+}
+.pa-line[data-on] {
+  background: var(--surface-sunken);
+}
+.pa-line__open {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  text-align: start;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.pa-unfold {
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+
+/* ---------- A step's parts ---------- */
+.pa-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block: var(--space-2) var(--space-3);
+}
+.pa-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+.pa-part > * {
+  max-width: 100%;
+}
+.pa-part__h {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.pa-pre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  align-self: stretch;
+  min-width: 0;
+}
+.pa-pre > pre,
+.pa-mono,
+.pa-code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.pa-pre > pre {
+  align-self: stretch;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.pa-code {
+  overflow-wrap: anywhere;
+}
+.pa-changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.pa-lines,
+.pa-cmds {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.pa-lines--calls {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.pa-lines--3 {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.pa-cmds {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.pa-lines > li,
+.pa-cmds > li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+}
+.pa-lines > li > :first-child,
+.pa-cmds > li > :last-child {
+  color: var(--ink-muted);
+}
+.pa-cmds > li > :last-child {
+  text-align: end;
+}
+.pa-cmds > [data-bad] > :last-child {
+  grid-column: 2 / -1;
+  text-align: start;
+}
+.pa-cmds code {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.pa-lines [data-bad],
+.pa-cmds > [data-bad] > :last-child {
+  color: var(--danger);
+}
+
+/* ---------- A Visit, live ---------- */
+.pa-live {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.pa-live__screen {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 16 / 9;
+  max-width: 560px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface-raised);
+}
+.pa-live__bar {
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.pa-live__page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  text-align: center;
+  font-size: var(--text-sm);
+}
+.pa-live__field {
+  width: 160px;
+  height: var(--control-h-sm);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.pa-live__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---------- A: the timeline ---------- */
+.pa-tl,
+.pa-log {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.pa-tl__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+.pa-tl__step::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 30px;
+  bottom: -6px;
+  width: 2px;
+  background: var(--line);
+}
+.pa-tl__step:last-child::before {
+  display: none;
+}
+.pa-tl__mark {
+  display: grid;
+  place-items: center;
+  height: 36px;
+}
+.pa-tl__step > .pa-body {
+  grid-column: 2;
+}
+.pa-tl__fold {
+  padding: var(--space-2) 0 var(--space-2) var(--space-8);
+}
+.pa-tl__row,
+.pa-log__row {
+  width: 100%;
+  text-align: start;
+}
+.pa-tl__step[data-state="todo"] .ac-row__title {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+/* ---------- B: steps on the left, one step on the right ---------- */
+.pa-split {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+.pa-split__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pa-split__steps {
+  max-height: 62vh;
+  overflow-y: auto;
+}
+.pa-split__one {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.pa-split__head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+.pa-split__back {
+  display: none;
+}
+@media (max-width: 760px) {
+  .pa-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pa-split:not([data-picked]) > .pa-split__one,
+  .pa-split[data-picked] > .pa-split__list {
+    display: none;
+  }
+  .pa-split__back {
+    display: inline-flex;
+  }
+  .pa-split__steps {
+    max-height: none;
+  }
+}
+
+/* ---------- C: the log ---------- */
+.pa-log > li {
+  border-bottom: 1px solid var(--line);
+}
+.pa-log > li > .pa-body {
+  padding-inline: var(--space-8) var(--space-2);
+}
+.pa-log__end {
+  flex: none;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.pa-log__fold {
+  padding: var(--space-2) var(--space-8);
+}
+
+/* ---------- A webhook's address, and tables of calls and firings ---------- */
+.pa-address {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.pa-address > code {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.pa-table {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  column-gap: var(--space-4);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.pa-table--4 {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.pa-table > [role="row"] {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  padding-block: var(--row-py);
+  border-bottom: 1px solid var(--line);
+}
+.pa-table__h {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+.pa-table [role="cell"] {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pa-table [role="cell"] > small {
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.pa-table [data-bad] b {
+  color: var(--danger);
+}
+
+/* ---------- The person's own dialog, the hand-off card ---------- */
+.pa-dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+.pa-dl > dt {
+  color: var(--ink-muted);
+}
+.pa-dl > dd {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.pa-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.pa-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 440px;
+  margin-top: var(--space-2);
+  padding: var(--card-pad);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+/* ---------- The prototype's own bar, its line of words above it ---------- */
+.pa-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 9999;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  pointer-events: none;
+}
+.pa-dock > .pm-gist,
+.pa-dock > .pm-switch {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
+.pa-dock > .pm-switch {
+  pointer-events: auto;
+}
+.pa-dock select {
+  max-width: 180px;
+}
+@media (max-width: 760px) {
+  .pa-dock {
+    bottom: 8px;
+  }
+  .pa-dock select {
+    max-width: 112px;
+  }
+  .pa-dock .pm-switch__label {
+    min-width: 0;
+    white-space: normal;
+  }
+}
