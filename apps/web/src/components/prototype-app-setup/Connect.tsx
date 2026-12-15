@@ -131,10 +131,24 @@ const groupsOf = (a: Acct) => [...new Set(a.fields.map((f) => f.group))].map((g)
 // ---------------------------------------------------------------------------------------------------------------
 // A: one form
 // ---------------------------------------------------------------------------------------------------------------
-function FormBody({ a, vals, set }: { a: Acct; vals: Vals; set: (k: string, v: Val) => void }) {
+function FormBody({ a, vals, set, fill }: { a: Acct; vals: Vals; set: (k: string, v: Val) => void; fill?: boolean }) {
   const groups = groupsOf(a);
+  const can = a.fields.filter((f) => f.vault);
   return (
     <FormStack>
+      {fill && can.length > 1 && (
+        <Field label="Fill from a Vault item" example="It fills what it can and you type the rest. The account keeps a pointer to the item, never a copy.">
+          <Select
+            placeholder="Choose an item"
+            value={undefined}
+            onValueChange={(id) => {
+              const item = VAULT_ITEMS.find((i) => i.id === id);
+              for (const f of can) if (item && f.vault && item.fills.includes(f.vault)) set(f.key, { mode: "vault", item: `${item.name} › ${f.vault}` });
+            }}
+            options={VAULT_ITEMS.map((i) => ({ value: i.id, label: i.name, description: `${i.whose}. Fills ${i.fills.join(", ")}: ${can.filter((f) => f.vault && i.fills.includes(f.vault)).length} of ${a.fields.length} fields` }))}
+          />
+        </Field>
+      )}
       <KeyField a={a} />
       {groups.map((g) => (
         <FormStack key={g.name}>
@@ -293,7 +307,8 @@ export function ConnectDialog() {
             {(step === "checking" || step === "failed") && <Outcome a={a} step={step} />}
             {p.variant === "A" && <FormBody a={a} vals={vals} set={set} />}
             {p.variant === "B" && <StepsBody a={a} vals={vals} set={set} at={at} source={source} setSource={setSource} />}
-            {p.variant === "C" && <RowsBody a={a} vals={vals} set={set} open={open} setOpen={setOpen} />}
+            {(p.variant === "C" || (p.variant === "D" && reconnect)) && <RowsBody a={a} vals={vals} set={set} open={open} setOpen={setOpen} />}
+            {p.variant === "D" && !reconnect && <FormBody a={a} vals={vals} set={set} fill />}
           </FormStack>
         )}
       </DialogBody>

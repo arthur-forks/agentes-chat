@@ -22,6 +22,11 @@ the screen and, where a screen has variants, flips them (the arrow keys do too).
 | Reading a Version | Down one page, part after part | A reader: parts and files on the left, one on the right | What changed first, every changed file under the other |
 | Importing a Package | A dialog with steps | Straight to a Draft, read there | A page of its own, in two columns |
 
+## What was chosen
+
+Variant D of each screen. The connect dialog is A's one form, with one picker at the top that fills what a Vault item
+can, and it opens as C's rows when reconnecting. Reading a Version is A. Importing a Package is A.
+
 ## What is drawn once
 
 The Reach tab's accounts (the workspace's, each person's own, one held by the app) and the places it reads with their

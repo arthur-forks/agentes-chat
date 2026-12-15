@@ -363,7 +363,7 @@ function ReadC() {
 export function VersionScreen() {
   const p = useProto();
   const file = p.part === "file" && p.variant !== "B";
-  return <AppPage tab="versions">{file ? <FilePage /> : p.variant === "A" ? <ReadA /> : p.variant === "B" ? <ReadB /> : <ReadC />}</AppPage>;
+  return <AppPage tab="versions">{file ? <FilePage /> : p.variant === "A" || p.variant === "D" ? <ReadA /> : p.variant === "B" ? <ReadB /> : <ReadC />}</AppPage>;
 }
 
 export function VersionsScreen() {

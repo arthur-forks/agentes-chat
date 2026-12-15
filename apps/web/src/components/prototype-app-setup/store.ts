@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { AcctKey } from "./data";
 
-export type Variant = "A" | "B" | "C";
+export type Variant = "A" | "B" | "C" | "D";
 export type Screen = "reach" | "chat" | "page" | "versions" | "version" | "import" | "agent" | "connectors" | "vault" | "phone";
 export const SCREENS: { value: Screen; label: string }[] = [
   { value: "reach", label: "Reach tab, accounts and places" },
@@ -24,16 +24,19 @@ export const VARIANTS: Partial<Record<Screen, { key: Variant; name: string; gist
     { key: "A", name: "One form", gist: "The connect dialog is one form: every field in sight, each typed or pointed at a Vault item." },
     { key: "B", name: "Steps", gist: "The connect dialog is a walk: where the values come from, then a group of fields at a time, then the check." },
     { key: "C", name: "A row per field", gist: "The connect dialog is a list of fields with their state. One opens at a time, and Connect waits for them all." },
+    { key: "D", name: "The one chosen", gist: "Chosen: one form for a new account, with one picker at the top that fills what a Vault item can. Reconnecting opens as a row per field." },
   ],
   version: [
     { key: "A", name: "Down one page", gist: "A Version is one page read from the top: what changed, what it needs, what agents are told, its packages, its files." },
     { key: "B", name: "Files on the left", gist: "A Version is a reader: its parts and its files on the left, the one you picked on the right." },
     { key: "C", name: "Changes first", gist: "A Version opens on what differs from the live one, every changed file under the other. The rest is one switch away." },
+    { key: "D", name: "The one chosen", gist: "Chosen: A. A Version is one page read from the top, and a file opens as a page with a way back." },
   ],
   import: [
     { key: "A", name: "A dialog with steps", gist: "Importing is a dialog: the file, the build, what it declares, where it goes." },
     { key: "B", name: "Straight to a Draft", gist: "Importing asks only where it goes. The Draft opens at once and is read there, with nothing approved." },
     { key: "C", name: "A page of its own", gist: "Importing is a page: the file and the build on the left, everything it declares on the right." },
+    { key: "D", name: "The one chosen", gist: "Chosen: A. Importing is a dialog: the file, the build and what it declares, where it goes." },
   ],
 };
 VARIANTS.chat = VARIANTS.reach;
@@ -101,7 +104,7 @@ export function enableProto() {
   const read = <T extends string>(k: string, all: readonly T[], d: T) => (all.includes(p.get(k) as T) ? (p.get(k) as T) : d);
   state = {
     on: true,
-    variant: read<Variant>("variant", ["A", "B", "C"], "A"),
+    variant: read<Variant>("variant", ["A", "B", "C", "D"], "A"),
     screen: read<Screen>("screen", SCREENS.map((s) => s.value), "reach"),
     dialog: read<Dialog>("dialog", DIALOGS.map((d) => d.value), "none"),
     acct: read<AcctKey>("acct", ["meta", "billing", "portal", "google"], "billing"),
@@ -119,8 +122,8 @@ export function enableProto() {
 
 export const proto = {
   flip: (by: number) => {
-    const all: Variant[] = ["A", "B", "C"];
-    set({ variant: all[(all.indexOf(state.variant) + by + 3) % 3] ?? "A" });
+    const all: Variant[] = ["A", "B", "C", "D"];
+    set({ variant: all[(all.indexOf(state.variant) + by + 4) % 4] ?? "A" });
   },
   set,
   connect: (acct: AcctKey, why: State["why"] = "new", step: Step = "start") => set({ dialog: acct === "google" ? "oauth" : "connect", acct, why, step }),

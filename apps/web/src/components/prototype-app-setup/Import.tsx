@@ -337,7 +337,7 @@ function ImportC() {
 
 export function ImportScreen() {
   const p = useProto();
-  return p.variant === "A" ? <ImportA /> : p.variant === "B" ? <ImportB /> : <ImportC />;
+  return p.variant === "A" || p.variant === "D" ? <ImportA /> : p.variant === "B" ? <ImportB /> : <ImportC />;
 }
 
 export const ImportMark = () => <AppMark color="green" name="Clinic inbox" size={20} />;
