@@ -13,10 +13,8 @@ import { autonomyWords, type NewAgentStart } from "@agenteschat/client/lib/agent
 import {
   type AccountChoice,
   accountAbout,
-  accountChain,
   accountInLine,
   accountTitle,
-  chainHasRoom,
   type ExistingAi,
   existingAi,
   groupPlans,
@@ -25,12 +23,15 @@ import {
   lendable,
   lockedByOwner,
   lockedText,
+  nextAccounts,
   orderStep,
+  ownSignInGoesFirst,
   ownSignInLower,
   pickable,
   signInOf,
   unnamedAccount,
 } from "@agenteschat/client/lib/ai-accounts";
+import { type AiChoice, aiChoiceBrainInput } from "@agenteschat/client/lib/ai-choice";
 import { thinksWith } from "@agenteschat/client/lib/brain";
 import { type Advanced, advancedDefaults, advancedParts } from "@agenteschat/client/lib/brain-advanced";
 import {
@@ -52,7 +53,8 @@ import {
 } from "@agenteschat/client/lib/no-ai";
 import { planWord, roomWord } from "@agenteschat/client/lib/plan-usage";
 import { brainPlan } from "@agenteschat/client/lib/plans";
-import { AUTO, isAuto, keyLine } from "@agenteschat/client/lib/providers";
+import { AUTO, isAuto, keyLine, keyThinks } from "@agenteschat/client/lib/providers";
+import { keyResult, type SavedKey } from "@agenteschat/client/lib/right-hand";
 import { planState, sortHave } from "@agenteschat/ui/plan-state";
 import type { TFunction } from "i18next";
 
@@ -88,6 +90,30 @@ export const FLOW_STEPS = 3;
 /** The step a page stands for: the two ways and what the person has first, any page after them second, done last. */
 export const flowStep = (view: FlowView, done: boolean) =>
   done ? FLOW_STEPS : view.page === "home" || view.page === "have" ? 1 : 2;
+
+/**
+ * What saving a key on the key's page came to, a screen of its own as on the web (ADR 0160, addendum of 2026-12-13): a
+ * key that thinks says who thinks with it now (`keyResult`) under the day, and offers it to everyone when another key
+ * stays the workspace's (`forAll`); one its provider refused says why under the night, with the page that fixes it
+ * (`fix`). Null while the page stays the key's own: nothing saved yet, or a key that doesn't think yet (an endpoint
+ * none of whose models passed a test), which that page says. `saved`: what the save came to, its outcome null when
+ * moving anything onto it failed.
+ */
+export function keyEnding(
+  t: TFunction,
+  view: FlowView,
+  saved: { key: Credential; outcome: SavedKey | null } | undefined,
+  refused: { text: string; href: string; site: string } | null,
+): { title: string; line: string; day: boolean; forAll: boolean; fix: { href: string; label: string } | null } | null {
+  if (view.page !== "key") return null;
+  if (saved && keyThinks(saved.key)) {
+    const { title, lines } = keyResult(t, saved.outcome, saved.key);
+    return { title, line: lines.join(" "), day: true, forAll: saved.outcome?.kind === "other", fix: null };
+  }
+  if (saved || !refused) return null;
+  const fix = refused.href ? { href: refused.href, label: t("aiAccounts.add.openKeys", { site: refused.site }) } : null;
+  return { title: t("connectAi.result.refused"), line: refused.text, day: false, forAll: false, fix };
+}
 
 /** How often a plan's page asks again while it waits (the web's first run asks as often). */
 export const PLAN_POLL_MS = 5000;
@@ -127,24 +153,70 @@ export const agentAccounts = (
   );
 
 /**
- * Where its runs go at a limit (ADR 0041 §6, as the web's "Quem pensa"): `moves`, another account follows its own in
- * the order; `waits`, its own is at its limit and none of the others has room, so it is the agent that waits.
+ * What a tap on an account's row of an agent's "Thinks with" does, as the web's rows: `current`, the one it thinks with;
+ * `use` it; `move`, a login another agent thinks with, taken from it; `also`, one more login of that account for this
+ * agent (one login per agent); `again`, a signed-out login signed in again; `locked`, listed but not for this person
+ * (someone else's, or a sign-in only its owner makes). Null: a signed-out login another agent thinks with, not listed
+ * (it thinks for nobody until its owner signs it in again). `signs`: the person adds sign-ins on the agent's computer.
+ */
+export type AccountRowAct = "current" | "use" | "move" | "also" | "again" | "locked";
+
+export function accountRowAct(o: {
+  /** The agent thinks with one of its logins. */
+  now: boolean;
+  /** The server says it may think for the agent (`usable`), else why not. */
+  usable: boolean;
+  reason?: string | undefined;
+  /** No login of it free for this agent: it takes one more (`accountChoices`). */
+  also: boolean;
+  login: Pick<MachineAccount, "mine" | "status" | "usedBy" | "shared">;
+  agentName: string;
+  signs: boolean;
+}): AccountRowAct | null {
+  if (o.now) return "current";
+  if (!o.usable && o.reason !== "signed_out") return "locked";
+  const signsIt = o.signs && o.login.mine;
+  if (o.also) return signsIt ? "also" : "locked";
+  // One made for all of its owner's agents there is never taken from the others.
+  const taken = o.login.usedBy.some((n) => n !== o.agentName) && o.login.shared !== true;
+  if (o.login.status === "signed_out") return taken ? null : signsIt ? "again" : "locked";
+  return taken ? "move" : "use";
+}
+
+/**
+ * Where its runs go at a limit (ADR 0041 §6, as the web's "Quem pensa"): `next`, the accounts after its own in the order
+ * (`nextAccounts`: null where none ever takes its runs), its computer's own sign-in's included; `moves`, one follows its
+ * own; `goesOnWith`, the first with room while its own is at its limit; `waits`, its own is at its limit and none of the
+ * others has room, so it is the agent that waits; `ownFirst`, alone on an added account, its computer's own sign-in
+ * would go first instead with this one after it (`ownSignInGoesFirst`), as that sign-in thinks for it and, with this one
+ * at its limit, has room.
  */
 export function agentChain(
-  view: Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope">,
-  agentId: string,
+  view: Pick<AgentBrain, "accounts" | "account" | "accountPinned" | "scope" | "brain" | "ownSignIn" | "ownUsage">,
   ownerUserId: string | null | undefined,
 ) {
-  const chain = accountChain(view.accounts, {
-    id: agentId,
+  const kind = accountKindOf(view.brain);
+  const order = {
     ownerId: ownerUserId ?? null,
     account: view.account,
+    kind,
     pinned: view.accountPinned === true,
     ...(view.scope ? { scope: view.scope } : {}),
-  });
-  const limited = (a: MachineAccount) => (a.usage ? planState(a.usage).state === "limited" : false);
-  const own = chain[0];
-  return { moves: chain.length > 1, waits: own !== undefined && limited(own) && !chainHasRoom(chain, limited) };
+  };
+  // The computer's own sign-in only while it can think for it.
+  const next = view.account === null && !view.ownSignIn ? null : nextAccounts(view.accounts, order);
+  const full = (usage: PlanUsage | null | undefined, ownerId: string | null | undefined) =>
+    usage ? planState(usage, Date.now(), ownerId === ownerUserId).state === "limited" : false;
+  const own = kind ? thinkingUsage(view, kind) : undefined;
+  const goesOnWith = full(own, ownerUserId) ? next?.find((a) => !full(a.usage, a.ownerId)) : undefined;
+  const signInFull = full(own, ownerUserId) && kind !== null && full(view.ownUsage[kind], ownerUserId);
+  return {
+    next,
+    moves: (next?.length ?? 0) > 0,
+    goesOnWith,
+    waits: full(own, ownerUserId) && !goesOnWith,
+    ownFirst: view.ownSignIn && ownSignInGoesFirst(view.accounts, order) && !signInFull,
+  };
 }
 
 /** The plan usage of what it thinks with: its account's, or the computer's own sign-in's where that thinks for it. */
@@ -226,7 +298,7 @@ export function accountSaved(
  */
 export const accountRow = (t: TFunction, choice: AccountChoice<MachineAccount>, agentName: string, locale: string) => {
   const usage = choice.login.usage;
-  const word = planWord(t, locale, usage ? planState(usage, Date.now()) : null);
+  const word = planWord(t, locale, usage ? planState(usage, Date.now(), choice.login.mine) : null);
   return {
     label: accountTitle(t, choice.login),
     unnamed: unnamedAccount(choice.login),
@@ -267,7 +339,7 @@ export function existingRows(
       };
     }
     const a = row.choice.login;
-    const state = a.usage ? planState(a.usage, Date.now()) : null;
+    const state = a.usage ? planState(a.usage, Date.now(), a.mine) : null;
     const word = a.mine ? planWord(t, locale, state) : roomWord(t, locale, state);
     return {
       key: a.id,
@@ -370,6 +442,11 @@ export function setupWords(
   return [thinksNow(t, view), ...parts, autonomy].filter(Boolean).join(" · ");
 }
 
+/** Advanced always offers the switch. During setup, a person on their own only sees it if already enabled. */
+export function showPlanReplies({ solo, on, advanced = false }: { solo: boolean; on: boolean; advanced?: boolean }) {
+  return advanced || !solo || on;
+}
+
 /**
  * What "Voltar ao padrão" saves (`advancedDefaults`). On a key a chosen effort goes back to none (`auto`, the
  * provider's default), "Automático" too; on a computer "Automático" keeps picking its own.
@@ -404,7 +481,8 @@ export function newAgentAi(thinks: NewAgentStart | null): {
   model: string;
   credentialId: string | null;
   contextTokens: number | null;
-  plan: { machineId: string; input: AgentBrainInput } | null;
+  /** Saved right after (on `machineId` first, when there is one). */
+  plan: { machineId: string | null; input: AgentBrainInput } | null;
   autonomy: NewAgentStart["autonomy"] | undefined;
   /** A plan to connect once the agent exists (`pickedAi`). */
   connect: PlanChoice | null;
@@ -447,6 +525,53 @@ export function pickedAi(
     model: AUTO,
     plan: { machineId: pick.machineId, input: brainPickInput(pick) },
     connect: needsOwnSignIn(computers, pick) ? planOfKind(pick.kind) : null,
+  };
+}
+
+/**
+ * What Criar agente's "Quem pensa" shows before anything is picked there, as the web's: a plan account it starts on
+ * (`plan`), else the last setup, else Automático on the API when something runs it (`anyModel`); null: nothing thinks.
+ */
+export function newAgentChoice(
+  plan: BrainPick | undefined,
+  start: NewAgentStart | null,
+  anyModel: boolean,
+): AiChoice | null {
+  if (plan && "machineId" in plan)
+    return { brain: plan.kind, machineId: plan.machineId, account: plan.accountId ?? null, model: null };
+  if (start?.brain === "model") return { brain: "model", model: start.model, key: start.key };
+  if (start)
+    return {
+      brain: start.brain,
+      machineId: start.machineId,
+      account: start.account?.id ?? null,
+      model: start.input.model ?? null,
+      ...(start.input.effort !== undefined ? { effort: start.input.effort } : {}),
+    };
+  return anyModel ? { brain: "model", model: AUTO, key: null } : null;
+}
+
+/**
+ * What a choice made in Criar agente's "Quem pensa" sends, as the web's: the API's model and key at creation (its
+ * effort right after); or Automático there and the plan saved right after, on its computer.
+ */
+export function chosenAi(
+  choice: AiChoice,
+  autonomy: NewAgentStart["autonomy"] | undefined,
+): ReturnType<typeof newAgentAi> {
+  const none = { contextTokens: null, autonomy, connect: null };
+  if (choice.brain === "model")
+    return {
+      ...none,
+      model: choice.model ?? AUTO,
+      credentialId: choice.key ?? null,
+      plan: choice.effort != null ? { machineId: null, input: { effort: choice.effort } } : null,
+    };
+  return {
+    ...none,
+    model: AUTO,
+    credentialId: null,
+    plan: { machineId: choice.machineId ?? null, input: aiChoiceBrainInput(choice) },
   };
 }
 

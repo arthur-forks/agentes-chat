@@ -127,9 +127,14 @@ describe("the other screens of tasks, requests and missions", () => {
     expect(screen).not.toContain("ActivityIndicator");
   });
 
-  test("a request's sheet has the task sheets' bar, and loads in its rows' shape", () => {
+  test("a request is a sheet sized to what it holds, the system's close on its first line, and loads in its rows' shape", () => {
     const sheet = src("approvals/ApprovalSheet.tsx");
-    expect(sheet).toContain('<SheetBar title={t("mobile.approval.sheet.title")} onClose={onClose} inset />');
+    // ADR 0277, addendum of 2026-12-06: the request card in the system's sheet; its close the system's bar button,
+    // on the first line beside who asks (no bar with a title of its own).
+    expect(sheet).toContain("<SheetScreen fit flat>");
+    expect(sheet).not.toContain("<SheetBar");
+    expect(sheet).not.toContain("PushedLargeTitle");
+    expect(sheet).toContain("<SkeletonList rows={2} />");
     expect(sheet).not.toContain("ActivityIndicator");
     expect(sheet).toContain("<LoadFailed onRetry={() => void approval.refetch()} />");
   });

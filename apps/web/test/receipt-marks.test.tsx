@@ -5,10 +5,13 @@ setupDom();
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Message, steerStore } from "@agenteschat/client";
+import { keys, type Message, steerStore } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { useEffect } from "react";
+import { MessageReceipts } from "@/components/MessageReceipts";
+import { useLiveStore } from "@/realtime/context";
 import { ADA_ID, ATLAS_ID, comfortable, createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
-import { renderApp, screen, settle } from "./render";
+import { renderApp, renderPage, screen, settle } from "./render";
 
 afterEach(() => {
   cleanup();
@@ -227,6 +230,40 @@ describe("a receipt never changes a message's height", () => {
 });
 
 describe("its words stay reachable", () => {
+  test("ordinary receipts skip the failure and AI queries, and read live reactions when opened", async () => {
+    const sent = said("sent", "Tudo certo?", 2);
+    const answered = said("answered", "Terminou?", 1, {
+      receipts: { seenBy: [ADA_ID], pickedBy: [], handled: [{ agentId: ADA_ID, runId: "r1", status: "done" }] },
+    });
+    function Receipts() {
+      const live = useLiveStore();
+      useEffect(() => live.seed([sent, answered]), [live]);
+      return (
+        <>
+          <MessageReceipts message={sent} part="check" />
+          <MessageReceipts message={sent} part="line" />
+          <MessageReceipts message={answered} part="check" />
+          <MessageReceipts message={answered} part="line" />
+        </>
+      );
+    }
+    const { services } = await renderPage(<Receipts />, { org: true, api: createFakeApi(seedState()) });
+    const qc = services.queryClient;
+    const reactions = keys.reactions(ORG_ID, answered.id);
+    const observers = (queryKey: readonly unknown[]) => qc.getQueryCache().find({ queryKey })?.getObserversCount() ?? 0;
+    for (const key of [keys.health, keys.aiStatus(ORG_ID), keys.computerSetup(ORG_ID), reactions]) {
+      expect(observers(key)).toBe(0);
+    }
+    qc.setQueryData(reactions, [{ reaction: "👍", count: 1, userIds: [], agentIds: [ADA_ID] }]);
+    await act(async () => fireEvent.click(screen().getByRole("button", { name: /Vista por Ada/ })));
+    await settle(2);
+    const popover = screen().getByRole("dialog", { name: "Agentes" });
+    expect(within(popover).getByText("Reagiu")).toBeTruthy();
+    await act(async () => qc.setQueryData(reactions, []));
+    await settle(2);
+    expect(within(popover).queryByText("Reagiu")).toBeNull();
+  });
+
   test("screen readers hear what became of it as it changes; the mark is named and opens the words", async () => {
     const state = comfortable(seedState());
     state.messages = [
@@ -335,7 +372,7 @@ describe("an agent whose AI provider is down", () => {
     ];
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(8);
-    expect(row("o1").textContent).toContain("Ada: o provedor de IA está fora do ar · tenta de novo sozinho");
+    expect(row("o1").textContent).toContain("Ada: a IA não está respondendo · tenta de novo sozinho");
     expect(row("o1").textContent).not.toContain("esperando uma resposta");
   });
 });

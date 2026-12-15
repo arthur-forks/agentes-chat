@@ -31,12 +31,15 @@ import { publishChannelEvent, publishMessageCreated } from "./events";
 import type { Transcript } from "./executor";
 import { cutText, fromNow, pgSafeJson, stringsOf } from "./format";
 import type { Judge } from "./judge";
+import { queueLiveActivityRun } from "./live-activity-queue";
 import { getMessage, insertMessage, type Message, messageView } from "./messages";
 import { notifyCatchUpClosed, notifyCatchUpClosedAsker } from "./notification-producers";
 import { openRequestsOf } from "./open-requests";
 import { withdrawQuestion } from "./questions";
 import { releaseInbox } from "./run-inbox";
 import { resumeRunWithResult } from "./run-resume";
+import { joinsRun, placeAfter } from "./run-scope";
+import { runState } from "./run-state";
 import { type AgentRun, addRunStep, computerWaitOf, replyThreadOf, transitionRun, usageWaitOf } from "./runs";
 import { withdrawSecretRequest } from "./secrets";
 import type { ToolDefinition, ToolSource } from "./tools/types";
@@ -54,7 +57,7 @@ const { agentRuns, agents, messages, outbox, users } = schema;
  */
 
 /** A wait no message can move (`parkedWaitOf`). */
-export type ParkedWait = "plan" | "budget" | "queued" | "away";
+export type ParkedWait = "plan" | "budget" | "queued" | "away" | "offline" | "reconnecting";
 
 /** What a waiting run waits on when a message can't move it: its plan, its budget or its computer. */
 export const parkedWaitOf = (run: Pick<AgentRun, "status" | "waitingMachineId" | "transcript">): ParkedWait | null =>
@@ -77,13 +80,18 @@ export const CLOSED_NOTE_CODE = "catch_up_closed";
  * already be answered here. One statement.
  */
 export async function scheduleParkedChecks(db: Executor, m: Message) {
-  if (m.deletedAt || m.meta.notice || m.meta.usageWait || m.meta.talker) return;
+  // A line before slow work (`say_now`, ADR 0207) answers nothing a waiting run asked.
+  if (m.deletedAt || m.meta.notice || m.meta.usageWait || m.meta.talker || m.meta.sayNow) return;
   if (m.authorType !== "person" && m.authorType !== "agent") return;
   const card = m.authorType === "agent" && Boolean(m.meta.questionId || m.meta.secretRequest || m.meta.browserHandoff);
   // One check per run and window, a whole window after the first message in it: the replies it brings come in.
   const now = Date.now();
   const slot = Math.floor(now / EARLY_CHECK_MS);
   const thread = m.threadId;
+  // In the main timeline it reaches the runs it may join (`joinsRun`). It called several agents when it started runs of
+  // more than one (in a channel that replies in threads each answers under it, joining none, ADR 0214 §5).
+  const several = sql`((select count(*) from ${agentRuns} sr where sr.org_id = ${m.orgId}::uuid
+    and sr.trigger_message_id = ${m.id}::uuid) > 1)`;
   await db.execute(sql`insert into ${outbox} (id, org_id, kind, payload, dedupe_key, max_attempts, next_attempt_at)
     select gen_random_uuid(), r.org_id, ${EARLY_CHECK_JOB}, jsonb_build_object('runId', r.id),
       ${`${EARLY_CHECK_JOB}:`} || r.id || ${`:${slot}`}, 2, ${new Date(now + EARLY_CHECK_MS).toISOString()}::timestamptz
@@ -95,7 +103,7 @@ export async function scheduleParkedChecks(db: Executor, m: Message) {
         thread
           ? sql`((r.thread_root_id = ${thread}::uuid and r.thread_root_id <> r.trigger_message_id)
             or r.trigger_message_id = ${thread}::uuid or ${thread}::uuid = any(r.pending_message_ids))`
-          : sql`r.thread_root_id = r.trigger_message_id`
+          : joinsRun(sql`r`, { main: { userId: m.authorUserId, several } })
       }
     on conflict do nothing`);
 }
@@ -305,6 +313,7 @@ async function closeParked(deps: ParkedDeps, run: AgentRun, r: Release): Promise
       passed: true,
     });
   await announceAgentStatus(deps.pubsub, run.orgId, run.agentId).catch(() => {});
+  await queueLiveActivityRun(db, run).catch(() => {});
   const line = lineMachineOf(run);
   if (line) await publishQueueChanged(deps.pubsub, run.orgId, line);
   // A note that also speaks for later turns waiting here is theirs now; this run's says why it didn't answer.
@@ -391,7 +400,7 @@ async function closeAside(deps: ParkedDeps, run: AgentRun, r: Release): Promise<
           orgId: run.orgId,
           agentId: run.agentId,
           channelId: run.channelId,
-          threadRootId: last.threadId ?? last.id,
+          ...placeAfter(run, last),
           triggerMessageId: last.id,
           trigger: run.trigger,
           hop: run.hop,
@@ -638,7 +647,7 @@ async function parkedOn(
         eq(agentRuns.background, false),
         sql`${agentRuns.workId} is null`,
         sql`(${agentRuns.waitingMachineId} is not null
-          or ${agentRuns.transcript}->'waitingForBrain'->>'code' in ('plan_limit', 'budget', 'usage_pause'))`,
+          or ${runState}->'waitingForBrain'->>'code' in ('plan_limit', 'budget', 'usage_pause'))`,
         sql`(${agentRuns.triggerMessageId} = any(${list}::uuid[]) or ${agentRuns.pendingMessageIds} && ${list}::uuid[])`,
       ),
     )
@@ -656,6 +665,7 @@ function waitWords(p: ParkedOn, now = Date.now()) {
   if (p.wait === "plan") return `is waiting for its plan's limit to reset${when}`;
   if (p.wait === "budget") return `is waiting for its monthly budget to renew${when}`;
   if (p.wait === "queued") return "is in line for its computer";
+  if (p.wait === "offline" || p.wait === "reconnecting") return "has no internet and answers when it's back";
   return "is waiting for its computer to come back";
 }
 

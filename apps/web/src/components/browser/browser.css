@@ -64,7 +64,7 @@
   height: var(--control-h-sm);
   padding: 0 6px 0 10px;
   border-radius: var(--control-r-sm);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line);
   font-size: 13px;
   font-weight: 550;
@@ -126,6 +126,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   flex: 1;
   min-width: 0;
   font: 400 12px / 1 var(--font-mono);
+  font-variant-ligatures: none;
   color: var(--ink2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -205,7 +206,7 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   bottom: 0;
   height: 3px;
   border-radius: 3px 3px 0 0;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   overflow: hidden;
 }
 .brw-fuse > i {
@@ -255,7 +256,8 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   gap: 10px;
   padding: 10px 16px;
   border-radius: 14px;
-  background: var(--glass);
+  /* Opaque: the sky's pixels and the picture under the cover never show through its words. */
+  background: var(--raised);
   box-shadow: var(--e2);
   font-weight: 600;
   font-size: 14px;
@@ -278,8 +280,33 @@ html:not([data-pointer]) .brw-site button:focus-visible {
   width: 100%;
   height: 100%;
 }
-.brw-dim--sky .brw-dim__box {
+.brw-dim--sky :is(.brw-dim__box, .brw-dim__act) {
   position: relative;
+}
+/* The last picture of the agent's computer behind a cover: whole while it opens, dimmed where it can't be reached. */
+.brw-dim__last {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+}
+.brw-dim__last.is-dim {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+/* Take control on the picture of an agent that is idle: the rest of the picture takes its own clicks. */
+.cmp-over {
+  position: absolute;
+  inset: auto 0 var(--space-6);
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.cmp-over > * {
+  pointer-events: auto;
 }
 .brw-typer {
   flex: 1 1 320px;
@@ -411,17 +438,10 @@ html:not([data-pointer]) .brw-key:focus-visible {
   color: var(--ink);
   font-weight: 600;
 }
-.brw-log li.is-now > .ac-icon {
-  color: var(--ink);
-}
 
 /* ---------- the agent's browser in its card ---------- */
 .brw-ac {
   position: relative;
-  max-width: var(--msg-card-w);
-  border-radius: 18px;
-  background: var(--raised);
-  box-shadow: var(--e1), var(--top);
   overflow: hidden;
   animation: brw-grow-in 0.24s var(--out);
 }
@@ -517,27 +537,11 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* An agent's long name wraps its line (`.ac-who`): the spinner stays on the first line's capitals' middle, as an
-   `.ac-iconline` lead does. */
-.brw-ac__tx small > .ac-pixspin,
-.brw-mf__now > .ac-pixspin {
-  /* Browsers without the lh unit: the page's 22px line. */
-  translate: 0 calc(11px - var(--cap-mid) - 50%);
-}
-@supports (top: 1lh) {
-  .brw-ac__tx small > .ac-pixspin,
-  .brw-mf__now > .ac-pixspin {
-    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
-  }
-}
 .brw-ac__acts {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex: none;
-}
-.brw-ac__acts .ac-btn--icon:not(.ac-btn--ghost) {
-  background: var(--raised);
 }
 .brw-ac__chev .ac-icon {
   transition: transform 0.22s var(--spring, ease);
@@ -555,7 +559,7 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
   border-radius: 5px;
   display: grid;
   place-items: center;
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 0 0 1px var(--line2);
   color: var(--ink2);
   font-size: 9.5px;
@@ -591,7 +595,8 @@ html:not([data-pointer]) .brw-ac__tt:focus-visible {
 /* Concentric with the card: its 18 less the stage's 10. */
 .brw-ac__page {
   position: relative;
-  border-radius: 8px;
+  /* Concentric with the card (`--msg-card-r`) round the stage's 10px padding. */
+  border-radius: calc(var(--msg-card-r) - 10px);
   overflow: hidden;
   box-shadow: var(--e2);
   background: var(--site-paper);
@@ -806,18 +811,38 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
   font-size: 14px;
   font-weight: 650;
 }
+/* Handing back: where a code goes, over the row, and why a note shaped like one waits. */
+.brw-ac__hint,
+.brw-ac__warn {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.brw-ac__hint {
+  color: var(--muted);
+}
+.brw-ac__warn {
+  color: var(--danger);
+}
 /* Handing back: "Deixar um recado" beside the row's title, quieter than its buttons. */
 .brw-ac__add {
   font-size: 13px;
 }
-/* The note takes the title's place, and a line of its own where the row is narrow: the buttons stay together, on the right. */
+/* The title and the note's link one group, on one baseline, wrapping together before the buttons go under them. */
+.brw-ac__say {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2);
+  min-width: 0;
+}
+/* The note takes the title's place, and a line of its own where the row is narrow: the buttons stay together, ending
+   the title's line or starting their own under it (`.ac-tailrow`). */
 .brw-ac__ways {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
   gap: 8px;
-  margin-inline-start: auto;
 }
 .brw-ac__back .brw-ac__note {
   flex: 1 1 240px;
@@ -913,7 +938,7 @@ html:not([data-pointer]) .brw-ac__stage[tabindex]:focus-visible {
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
-  background: var(--sunken);
+  background: var(--tray, var(--sunken));
   box-shadow: inset 0 -1px 0 var(--line2);
 }
 .brw-kc:hover {
@@ -1233,10 +1258,6 @@ html:not([data-pointer]) .brw-kc:focus-visible {
   border-radius: 4px;
   background: var(--plate);
 }
-.brw-trail__shot .ac-page-silhouette {
-  flex: 1;
-  min-height: 0;
-}
 .brw-ac.brw-trail .brw-trail__log {
   max-height: none;
   padding: 6px 14px 10px;
@@ -1313,9 +1334,6 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
 /* The steps as pixel columns in the header, one column marking each line. */
 .brw-ac__tx small.brw-trail__sum {
   gap: 8px;
-}
-.brw-trail__sum .ac-run-strip {
-  flex: none;
 }
 .brw-trail .brw-ac__hint {
   display: inline-flex;
@@ -1439,7 +1457,7 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
 /* Full screen (the browser's own, or the card filling the window): the page takes all the room left. */
 .brw-ac.is-full {
   position: fixed;
-  inset: 0;
+  inset: var(--window-top) 0 0;
   z-index: var(--z-dialog);
   display: flex;
   flex-direction: column;
@@ -1470,9 +1488,10 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
 /* The page always in view; the frame's top says where it is and what it does now (its steps on hover);
    Assumir, Parar and full screen show over the page on hover. In control, the frame turns graphite. */
 .brw-ac.brw-mf {
-  max-width: 640px;
   padding: 0 5px 5px;
-  border-radius: 18px 18px 18px 6px;
+  /* The message cards' corners (`.ac-msgcard`), its own colour: the frame's gradient, no hairline. */
+  border-radius: var(--msg-card-r);
+  border-start-start-radius: var(--msg-card-cut);
   overflow: visible;
   box-shadow: none;
   background: linear-gradient(135deg, var(--mf-a), var(--mf-b));
@@ -1517,32 +1536,6 @@ html:not([data-pointer]) .brw-trail__ext:focus-visible {
 .brw-mf__site .brw-ac__path {
   color: rgba(255, 255, 255, 0.72);
 }
-/* A site's icon (or its letter): one 18px tile, centered on the line by its box, not by the glyph. */
-.brw-site-icon {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: var(--site-paper);
-  box-shadow: inset 0 0 0 1px var(--line);
-}
-.brw-site-icon img {
-  display: block;
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
-}
-.brw-site-icon--letter {
-  color: var(--site-ink);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
-}
 .brw-mf__top .ac-pixspin {
   filter: brightness(0) invert(1);
 }
@@ -1582,14 +1575,14 @@ html:not([data-pointer]) .brw-mf__now:focus-visible {
   background: var(--raised);
 }
 .brw-mf > .brw-mf__top + * {
-  border-top-left-radius: 13px;
-  border-top-right-radius: 13px;
+  border-top-left-radius: calc(var(--msg-card-r) - 5px);
+  border-top-right-radius: calc(var(--msg-card-r) - 5px);
   overflow: hidden;
 }
-/* Concentric with the frame (its radius minus the 5px inset): round bottom right, the cut corner bottom left. */
+/* Concentric with the frame (its radius minus the 5px inset), at both bottom corners. */
 .brw-mf > :last-child:not(.brw-mf__top) {
-  border-bottom-left-radius: 2px;
-  border-bottom-right-radius: 13px;
+  border-bottom-left-radius: calc(var(--msg-card-r) - 5px);
+  border-bottom-right-radius: calc(var(--msg-card-r) - 5px);
   overflow: hidden;
 }
 .brw-mf .brw-ac__stage {
@@ -1747,10 +1740,10 @@ html:not([data-pointer]) .brw-mf__now:focus-visible .brw-mf__hist {
 
 /* After the run: the frame closed into its top, a light band of the agent's color that opens to the steps. */
 /* The same size as the tools block under it ("Ver o que ele fez": .ac-tools), so the two bars line up. */
-.brw-ac.brw-trail.brw-mf-end,
-.brw-ac.brw-trail.brw-mf-end.is-open {
+.brw-ac.brw-trail.brw-mf-end {
   max-width: var(--msg-card-w);
-  border-radius: var(--radius-item) var(--radius-item) var(--radius-item) 4px;
+  border-radius: var(--msg-card-r);
+  border-start-start-radius: var(--msg-card-cut);
   background: color-mix(in srgb, var(--mf-a) 14%, var(--raised));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--mf-a) 25%, transparent);
 }
@@ -1762,8 +1755,8 @@ html:not([data-pointer]) .brw-mf__now:focus-visible .brw-mf__hist {
   min-height: 40px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 10px 0 12px;
+  gap: 10px;
+  padding: 0 var(--space-3);
   font-size: 13px;
   color: var(--ink2);
 }
@@ -1806,7 +1799,7 @@ html:not([data-pointer]) .brw-mf-end__row:focus-visible {
 .brw-ac.brw-mf-end .brw-mf-end__log {
   margin: 0 5px 5px;
   border-top: 0;
-  border-radius: calc(var(--radius-item) - 5px) calc(var(--radius-item) - 5px) calc(var(--radius-item) - 5px) 2px;
+  border-radius: var(--radius-xs) var(--radius-xs) calc(var(--msg-card-r) - 5px) calc(var(--msg-card-r) - 5px);
   background: var(--raised);
 }
 
@@ -1832,135 +1825,4 @@ html:not([data-pointer]) .brw-mf-end__row:focus-visible {
 }
 .cmp-status.is-done .ac-who > b {
   font-weight: 600;
-}
-
-/* The agent's cursor over the picture of its page (ADR 0040 §7.2). The layer takes the picture's own shape inside
-   the box (the picture is contained), so a point of the page lands on the same point of the picture. */
-.brw-cur-layer {
-  position: absolute;
-  inset: 0;
-  /* Over a desktop's held picture too. */
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  container-type: size;
-  overflow: hidden;
-}
-.brw-cur-frame {
-  position: relative;
-  max-width: 100%;
-  max-height: 100%;
-  /* A site is a light page in both themes: the name's tag is light on it too. */
-  --cursor-shadow: rgba(10, 20, 40, 0.38);
-}
-.brw-cur {
-  position: absolute;
-  width: 0;
-  height: 0;
-  transition: opacity 0.6s;
-}
-/* Resting where it last went, seen but quiet over the page (`CURSOR_REST_OPACITY`, the phone's too). */
-.brw-cur.is-idle {
-  opacity: 0.45;
-}
-/* Shown already at rest (a view opened, control handed back): there at once, never fading down to it. */
-.brw-cur.is-placed {
-  transition: none;
-}
-.brw-cur > svg {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: block;
-  overflow: visible;
-  transform-origin: 0 0;
-  transition: transform 0.09s;
-  filter: drop-shadow(1.5px 1.5px 0 var(--cursor-shadow));
-}
-.brw-cur.is-press > svg {
-  transform: scale(0.84);
-}
-.brw-cur__edge {
-  fill: var(--site-paper);
-}
-.brw-cur__body {
-  fill: var(--cursor);
-}
-.brw-cur__who {
-  position: absolute;
-  left: 11px;
-  top: 21px;
-  display: flex;
-  align-items: center;
-  height: 24px;
-  padding: 3px;
-  border-radius: 3px 9px 9px 9px;
-  background: var(--site-paper);
-  color: var(--site-ink);
-  box-shadow:
-    0 0 0 1px rgba(20, 20, 20, 0.16),
-    1.5px 1.5px 0 1px var(--cursor-shadow);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-}
-.brw-cur__who b {
-  font-weight: 600;
-  max-width: 120px;
-  padding: 0 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition:
-    max-width 0.22s,
-    padding 0.22s,
-    opacity 0.18s;
-}
-.brw-cur.is-quiet .brw-cur__who b {
-  max-width: 0;
-  padding: 0;
-  opacity: 0;
-}
-.brw-cur.is-flip .brw-cur__who {
-  left: auto;
-  right: 4px;
-  border-radius: 9px 3px 9px 9px;
-}
-/* Near the picture's bottom the name opens above the arrow (`cursorTagLifts`), its small corner still on the tip. */
-.brw-cur.is-lift .brw-cur__who {
-  top: auto;
-  bottom: 4px;
-  border-radius: 9px 9px 9px 3px;
-}
-.brw-cur.is-lift.is-flip .brw-cur__who {
-  border-radius: 9px 9px 3px 9px;
-}
-.brw-cur-ring {
-  position: absolute;
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
-  border: 2px solid var(--cursor);
-  animation: brw-cur-ring 0.5s steps(5) forwards;
-}
-@keyframes brw-cur-ring {
-  from {
-    transform: scale(0.35);
-    opacity: 1;
-  }
-  to {
-    transform: scale(1.35);
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brw-cur,
-  .brw-cur > svg,
-  .brw-cur__who b {
-    transition: none;
-  }
-  .brw-cur-ring {
-    animation-duration: 0.01s;
-  }
 }

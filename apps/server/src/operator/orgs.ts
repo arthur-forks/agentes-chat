@@ -1,10 +1,14 @@
 import { isWorkAreaAnswer, WORK_AREA_ANSWERS } from "@agenteschat/client/lib/work-area";
 import { eq, schema } from "@agenteschat/db";
 import {
+  liveProcesses,
   operatorListOrgs,
   operatorOrg,
   operatorUser,
+  PROCESS_LIVE_MS,
+  RUN_CLAIM_WINDOW_MS,
   removeOrgLogo,
+  runClaimWaits,
   setOrgAccent,
   setOrgLogo,
 } from "@agenteschat/engine";
@@ -56,8 +60,106 @@ const Health = z
     ok: z.literal(true),
     version: z.string(),
     botCheck: BotCheck.openapi({ description: "The bot check before public forms (ADR 0075)." }),
+    eventLoopLag: z
+      .object({ p50Ms: z.number(), p99Ms: z.number(), maxMs: z.number(), at: z.string() })
+      .nullable()
+      .openapi({
+        description:
+          "How late this process ran what was due over its last minute, from the runtime's own sampling (also logged as `event loop lag`). Null: no minute ended yet.",
+      }),
   })
   .openapi("OperatorHealth");
+
+const ms = (description: string) => z.number().int().nullable().openapi({ description });
+
+/** One measure across the apps' reports of a minute. */
+const ClientVitalStat = z
+  .object({ n: z.number().int(), p50: z.number(), p95: z.number(), max: z.number() })
+  .openapi("OperatorClientVitalStat");
+
+const Vitals = z
+  .object({
+    at: z.string(),
+    processes: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          role: z.string().openapi({ description: "`SERVER_ROLE`: `all` (the app and jobs) or `worker`." }),
+          version: z.string(),
+          startedAt: z.string(),
+          seenAt: z.string().openapi({ description: "When it last wrote these, about once a minute." }),
+          rssBytes: z.number().int(),
+          heapUsedBytes: z.number().int(),
+          heapTotalBytes: z.number().int(),
+          externalBytes: z.number().int().nullable().openapi({
+            description: "Memory outside the JS heap (strings and buffers held natively); null: not recorded yet.",
+          }),
+          arrayBuffersBytes: z.number().int().nullable(),
+          eventLoopP99Ms: z.number().nullable().openapi({
+            description: "How late its event loop ran what was due over its last minute; null before one ended.",
+          }),
+          eventLoopMaxMs: z.number().nullable(),
+          heapSnapshot: z
+            .object({ at: z.string(), file: z.string() })
+            .nullable()
+            .openapi({ description: "The heap snapshot it wrote (`HEAP_SNAPSHOT_MB`), in `HEAP_SNAPSHOT_DIR`." }),
+          routes: z
+            .array(
+              z.object({
+                route: z.string().openapi({ description: "Method and route as registered, ids left out." }),
+                count: z.number().int(),
+                p95Ms: z.number().int(),
+                maxMs: z.number().int(),
+                totalMs: z.number().int(),
+              }),
+            )
+            .openapi({
+              description:
+                "The HTTP routes that took it the most time over its last minute, the most first. Empty for a worker.",
+            }),
+          clientVitals: z
+            .record(
+              z.string(),
+              z.object({
+                reports: z.number().int(),
+                coldStartMs: ClientVitalStat.optional(),
+                firstRowsMs: ClientVitalStat.optional(),
+                jsLagP95Ms: ClientVitalStat.optional(),
+                jsLagMaxMs: ClientVitalStat.optional(),
+                heapBytes: ClientVitalStat.optional(),
+                webviewBytes: ClientVitalStat.optional(),
+                getsPerReturn: ClientVitalStat.optional(),
+                reconnects: ClientVitalStat.optional(),
+              }),
+            )
+            .nullable()
+            .openapi({
+              description:
+                "What the apps that reported to it over its last minute measured, by platform (`ios`, `android`, `web`, and the desktop app on each system: `macos`, `windows`, `linux`): cold start to the first screen and to the first rows, JavaScript stalls, heap, the desktop's web view memory (`webviewBytes`), reads after each return to the app, socket reconnects. Null: no report.",
+            }),
+          machineHellosBusy: z.number().int().openapi({
+            description:
+              "Computers' reconnects it turned away busy over its last minute (`MACHINE_HELLOS_AT_ONCE`): each tries again 2 to 10 seconds later. Many after a restart is the cap at work, not computers down.",
+          }),
+        }),
+      )
+      .openapi({
+        description: `Every process on this database that wrote its vitals in the last ${PROCESS_LIVE_MS / 60_000} minutes (the app's and every worker's), the newest first.`,
+      }),
+    runClaims: z
+      .object({
+        windowSeconds: z.number().int(),
+        runs: z.number().int().openapi({ description: "Runs claimed in the window plus runs still waiting." }),
+        queued: z.number().int().openapi({ description: "Runs still waiting for a worker." }),
+        p50Ms: ms("Of `runs`: how long each waited from its creation to its claim, or until now if still waiting."),
+        p95Ms: ms("The same, 95th percentile. Null: no run."),
+        oldestQueuedMs: ms("How long the run waiting longest has waited. Null: none waits."),
+      })
+      .openapi({
+        description: `How long agents' runs for people wait for a worker (routines' background runs, which wait behind them by design, left out): those claimed in the last ${RUN_CLAIM_WINDOW_MS / 60_000} minutes and those still waiting (created in the last hour). Growing while every process looks idle: jobs aren't being claimed.`,
+      }),
+  })
+  .openapi("OperatorVitals");
 
 const OrgSummary = z
   .object({
@@ -188,7 +290,7 @@ const Look = z
       .optional()
       .openapi({
         description:
-          "Its logo, square (the apps show it at 512×512 at most); checked by its bytes, metadata removed. Null: back to the agent mark. Left out: left as it is.",
+          "Its logo, any shape (the apps draw it whole, at 512×512 at most, on a plate that keeps its ink legible: a PNG whose see-through background carries light ink gets a dark one); checked by its bytes, metadata removed. Null: back to the agent mark. Left out: left as it is.",
       }),
   })
   .openapi("OperatorLook");
@@ -196,14 +298,17 @@ const Look = z
 const LookState = z
   .object({
     accent: AccentColor.nullable(),
-    logo: z
-      .string()
-      .nullable()
-      .openapi({ description: "Where its members' apps load the logo; null: the agent mark." }),
+    logo: z.string().nullable().openapi({
+      description:
+        "Where its members' apps load the logo, ending with `#ink=light` when its ink is light; null: the agent mark.",
+    }),
   })
   .openapi("OperatorLookState");
 
-export function registerOperatorOrgs(api: OpenAPIHono, { db, version, humanCheck, pubsub, blobs }: OperatorDeps) {
+export function registerOperatorOrgs(
+  api: OpenAPIHono,
+  { db, version, humanCheck, eventLoopLag, pubsub, blobs }: OperatorDeps,
+) {
   const started = new Date();
   api.openapi(
     createRoute({
@@ -221,7 +326,57 @@ export function registerOperatorOrgs(api: OpenAPIHono, { db, version, humanCheck
         passed: 0,
         testing: false,
       };
-      return c.json({ ok: true as const, version, botCheck: { ...check, since: check.since.toISOString() } }, 200);
+      return c.json(
+        {
+          ok: true as const,
+          version,
+          botCheck: { ...check, since: check.since.toISOString() },
+          eventLoopLag: eventLoopLag?.() ?? null,
+        },
+        200,
+      );
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "get",
+      path: "/vitals",
+      tags,
+      summary: "Each server process's memory and event loop delay, and how long runs wait to be claimed",
+      responses: { 200: json(Vitals), 401: errors[401] },
+    }),
+    async (c) => {
+      const now = new Date();
+      const [processes, claims] = await Promise.all([liveProcesses(db, now), runClaimWaits(db, now)]);
+      return c.json(
+        {
+          at: now.toISOString(),
+          processes: processes.map((p) => ({
+            id: p.id,
+            role: p.role,
+            version: p.version,
+            startedAt: p.startedAt.toISOString(),
+            seenAt: p.seenAt.toISOString(),
+            rssBytes: p.rssBytes,
+            heapUsedBytes: p.heapUsedBytes,
+            heapTotalBytes: p.heapTotalBytes,
+            externalBytes: p.externalBytes,
+            arrayBuffersBytes: p.arrayBuffersBytes,
+            eventLoopP99Ms: p.eventLoopP99Ms,
+            eventLoopMaxMs: p.eventLoopMaxMs,
+            heapSnapshot:
+              p.heapSnapshotAt && p.heapSnapshotFile
+                ? { at: p.heapSnapshotAt.toISOString(), file: p.heapSnapshotFile }
+                : null,
+            routes: p.routes ?? [],
+            clientVitals: p.clientVitals ?? null,
+            machineHellosBusy: p.machineHellosBusy ?? 0,
+          })),
+          runClaims: claims,
+        },
+        200,
+      );
     },
   );
 

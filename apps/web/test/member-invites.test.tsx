@@ -20,7 +20,7 @@ import {
   withRightHand,
 } from "./fake-api";
 import { hintOf } from "./hint";
-import { renderApp, screen, settle } from "./render";
+import { openChannelSettings, renderApp, screen, settle } from "./render";
 
 /*
  * Bringing a teammate in (ADR 0090, 0184): the one invite dialog (E-mail or Link, then Para, Cargo, Canais and
@@ -186,6 +186,31 @@ const link = (over: Partial<InviteLink> & Pick<InviteLink, "id">): InviteLink =>
 });
 
 describe("the invite dialog, one screen", () => {
+  test("a server only its own computer opens: Membros, Convites and the dialog say its invitations open for nobody else, and the way out", async () => {
+    const NOTE =
+      "Este servidor só abre no computador onde ele roda, então quem você convidar não consegue abrir o convite.";
+    const state = withSupport();
+    state.authConfig = { ...state.authConfig, localOnly: true };
+    await members(state);
+    // An expected state, not a failure: the neutral notice (a status), never the red alert.
+    const note = (root: HTMLElement) => within(root).getByText(NOTE).closest(".ac-alert");
+    expect(note(document.body)?.getAttribute("role")).toBe("status");
+    expect(document.body.querySelector('[role="alert"]')).toBeNull();
+    const invite = await openInvite();
+    expect(note(invite)?.classList.contains("ac-alert--neutral")).toBe(true);
+    expect(invite.textContent).toContain(
+      "ligue Acessar pelo celular e pela equipe em Configurações\u00a0›\u00a0Servidor neste Mac",
+    );
+    cleanup();
+    await members(state, "invites");
+    expect(note(document.body)?.getAttribute("role")).toBe("status");
+    cleanup();
+    // Any other server: not a word of it.
+    await members(withSupport());
+    expect(document.body.textContent).not.toContain(NOTE);
+    expect((await openInvite()).textContent).not.toContain(NOTE);
+  });
+
   test("E-mail or Link on top, then Para, Cargo, Canais and Agentes: each label and its ⓘ over its field", async () => {
     await members(withSupport());
     const invite = await openInvite();
@@ -194,7 +219,7 @@ describe("the invite dialog, one screen", () => {
     expect(invite.querySelector(".auth__ask")).toBeNull();
     const how = within(invite).getByRole("radiogroup", { name: "Como convidar" });
     expect(within(how).getByRole("radio", { name: "E-mail" }).getAttribute("aria-checked")).toBe("true");
-    // Every field the app's way: its label (and ⓘ) first, the control under it at the form's width.
+    // Every field the app's way: its label first, no ⓘ, the control under it at the form's width.
     const fields = [...invite.querySelectorAll(".ac-field")] as HTMLElement[];
     expect(fields.map((f) => f.querySelector(".ac-field__label")?.textContent)).toEqual([
       "Para",
@@ -202,18 +227,7 @@ describe("the invite dialog, one screen", () => {
       "Canais",
       "Agentes",
     ]);
-    for (const f of fields) {
-      expect(f.firstElementChild?.classList.contains("ac-hintline")).toBe(true);
-      expect(f.firstElementChild?.querySelector(".ac-hint")).toBeTruthy();
-    }
-    expect(hintOf("Para", invite).text).toBe("Cole uma lista, se quiser: vírgula, espaço ou uma por linha.");
-    expect(hintOf("Cargo", invite).text).toBe(
-      "O que a pessoa pode fazer. Cargos somam ao que Todos podem. Vale só para pessoas.",
-    );
-    expect(hintOf("Canais", invite).text).toBe("Onde a pessoa já entra. Os canais do cargo vêm marcados.");
-    expect(hintOf("Agentes", invite).text).toBe(
-      "Com quem a pessoa trabalha. Ficam no topo da lista dela. Um agente restrito passa a responder a ela.",
-    );
+    for (const f of fields) expect(f.querySelector(".ac-hint")).toBeNull();
     // Todos' "Membro" with no cargo; #general and Lodi stay, each saying why.
     expect(within(invite).getByRole("button", { name: /^Cargo/ }).textContent).toBe("Membro");
     expect(tokensOf("invite-channels")).toEqual(["general"]);
@@ -284,6 +298,26 @@ describe("the invite dialog, one screen", () => {
     await key(to, "Backspace");
     expect(tokensOf("invite-to")).toEqual(["ana@acme.com", "bia@acme.com", "joao@acme.com.br"]);
     expect(invite.querySelector("#invite-to-line")?.textContent).toBe("Quem já está ou já foi convidado fica de fora.");
+  });
+
+  test("Para: an address still being typed is never marked; once finished, one that isn't an address is", async () => {
+    await members();
+    const invite = await openInvite();
+    const to = within(invite).getByLabelText("Para");
+    // Half an address, then a member's: nothing said under the field while it is being typed.
+    for (const value of ["a", "ana@", "joao@acme.com.br"]) {
+      await act(async () => fireEvent.change(to, { target: { value } }));
+      expect({ value, line: invite.querySelector("#invite-to-line")?.textContent ?? null }).toEqual({
+        value,
+        line: null,
+      });
+    }
+    await act(async () => fireEvent.change(to, { target: { value: "ana@" } }));
+    await key(to, "Enter");
+    expect(tokensOf("invite-to")).toEqual(["ana@"]);
+    expect(invite.querySelector("#invite-to-line")?.textContent).toBe(
+      "Confira os e-mails marcados: eles não recebem convite.",
+    );
   });
 
   test("agents: each one says whether it can go and why; a restricted one you open starts answering the person", async () => {
@@ -510,10 +544,10 @@ describe("the invite dialog, one screen", () => {
     const state = seedState();
     await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
     await settle(6);
-    await click(within(screen().getByRole("main")).getByRole("button", { name: "Configurações do canal" }));
+    await openChannelSettings();
     await settle(3);
     const details = screen().getByRole("dialog", { name: "#eng" });
-    await click(within(details).getByRole("button", { name: "Membros" }));
+    await click(within(details).getByRole("button", { name: /^Membros/ }));
     await click(within(details).getByRole("button", { name: "Adicionar pessoa ou agente" }));
     const add = screen().getByRole("dialog", { name: "Adicionar a #eng" });
     const search = within(add).getByRole("searchbox", { name: "Buscar pessoa ou agente" });
@@ -550,7 +584,6 @@ describe("People › Convites", () => {
           email: "ana@estudio.com",
           note: null,
           verified: true,
-          confirmed: true,
           createdAt: new Date(Date.now() - 2 * 3_600_000).toISOString(),
           expiresAt: new Date(Date.now() + 12 * 86_400_000).toISOString(),
         },
@@ -571,7 +604,7 @@ describe("People › Convites", () => {
     if (member.me?.organizations[0]) member.me.organizations[0].role = "member";
     await members(member);
     expect(screen().queryByRole("tablist")).toBeNull();
-    expect(screen().getByRole("region", { name: "Quer trazer alguém para a Acme?" })).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Sugerir pessoa" }).closest(".settings__head-acts")).not.toBeNull();
   });
 
   test("links: their cargos, what they give and their state; Editar keeps the address, Desativar asks", async () => {
@@ -691,7 +724,7 @@ describe("People › Convites", () => {
     await click(screen().getByRole("menuitem", { name: "Editar" }));
     await settle(4);
     const edit = screen().getByRole("dialog", { name: "Convite de rafael@acme.com" });
-    expect(edit.textContent).toContain("Muda o que a pessoa recebe ao entrar. O link continua o mesmo.");
+    expect(edit.querySelector(".ac-dialog__desc")).toBeNull();
     // Exactly what it gives: Max, the cargo's agent it left out, stays out.
     expect([...edit.querySelectorAll("#edit-invitation-agents")].length).toBe(1);
     expect(
@@ -733,6 +766,35 @@ describe("People › Convites", () => {
     await wait(120);
     await settle(4);
     expect(state.calls.filter((c) => c.method === "orgs.revokeInvitation").at(-1)?.args).toEqual([ORG_ID, "inv-old"]);
+  });
+
+  test("an email that never arrived: the row says why, with Copiar link and Reenviar, even after a resend", async () => {
+    const state = withSupport();
+    state.invitations.push(
+      invitation({ id: "inv-ana", email: "ana@acme.com", undelivered: "suppressed" }),
+      invitation({ id: "inv-bia", email: "bia@acme.com", undelivered: "rejected" }),
+    );
+    await members(state, "invites");
+    const row = (email: string) =>
+      within(screen().getByRole("region", { name: "Convites por e-mail" })).getByRole("group", {
+        name: `Convite para ${email}`,
+      });
+    const said = (email: string) => row(email).querySelector(".members-row__state") as HTMLElement;
+    expect(said("ana@acme.com").textContent).toBe(
+      "Não chegou: o provedor de e-mail bloqueou este endereço depois de uma devolução. Confira se está certo e reenvie, ou copie o link.",
+    );
+    expect(said("ana@acme.com").getAttribute("data-tone")).toBe("soon");
+    expect(said("bia@acme.com").textContent).toBe(
+      "Não chegou: o endereço foi recusado. Confira se está certo, ou copie o link e mande de outro jeito.",
+    );
+    expect(within(row("ana@acme.com")).getByRole("button", { name: "Copiar link" })).toBeTruthy();
+    await click(within(row("ana@acme.com")).getByRole("button", { name: "Reenviar" }));
+    await settle(4);
+    // Still refused by the time the list comes back: it can be sent again.
+    expect(said("ana@acme.com").textContent).toStartWith("Não chegou:");
+    expect((within(row("ana@acme.com")).getByRole("button", { name: "Reenviar" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
 
   test("pending: while a row's call runs its other actions wait; Desativar's dialog holds until the link is off", async () => {
@@ -935,15 +997,15 @@ describe("Members › a member who may not invite", () => {
     return state;
   };
 
-  test("suggests someone: the card, the dialog, its refusals in our words; then theirs, waiting, to take back", async () => {
+  test("suggests someone: on the page's header, the dialog, its refusals in our words; then theirs, waiting, to take back", async () => {
     const { state } = await members(asMember());
     expect(screen().queryByRole("button", { name: "Convidar pessoas" })).toBeNull();
     expect(screen().queryByRole("region", { name: "Convites por e-mail" })).toBeNull();
-    const card = screen().getByRole("region", { name: "Quer trazer alguém para a Acme?" });
-    expect(card.textContent).toContain(
-      "Quem convida aqui é João. Sugira a pessoa: a sugestão chega e é aprovada com um clique.",
-    );
-    await click(within(card).getByRole("button", { name: "Sugerir pessoa" }));
+    // Where Invite people stands for someone who invites; no card over the list.
+    const suggestButton = screen().getByRole("button", { name: "Sugerir pessoa" });
+    expect(suggestButton.closest(".settings__head-acts")).not.toBeNull();
+    expect(document.querySelector(".members-page .ac-card")).toBeNull();
+    await click(suggestButton);
     await settle(2);
     const suggest = () => screen().getByRole("dialog", { name: "Sugerir alguém para a Acme" });
     const email = within(suggest()).getByLabelText("E-mail");
@@ -1026,9 +1088,7 @@ describe("a newcomer's first #general", () => {
     await open(newcomer());
     const card = welcome() as HTMLElement;
     expect(card.querySelector("h2")?.textContent).toBe("Boas-vindas à Acme, Walter");
-    expect(card.textContent).toContain(
-      "Aqui o time e os agentes trabalham juntos: escreva no #general ou chame um agente pelo nome. Você também está em #eng.",
-    );
+    expect(card.textContent).toContain("Escreva no #general ou chame um agente pelo nome. Você também está em #eng.");
     expect([...card.querySelectorAll(".welcome-card__name")].map((n) => n.textContent)).toEqual([
       "Ada",
       "Atlas",
@@ -1049,7 +1109,6 @@ describe("a newcomer's first #general", () => {
     const state = newcomer();
     state.sidebarView = {
       agentSort: "workspace",
-      showAllAgents: false,
       pins: { agents: [ATLAS_ID], channels: [], people: [] },
     };
     const first = await open(state);

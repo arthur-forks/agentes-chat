@@ -221,6 +221,9 @@ describe("Quem pensa as one list (the new agent's step)", () => {
     expect(brainModelLine(t, "claude_code", undefined, { value: "opus", label: "Opus" })).toBe(
       "agentPage.work.brain.modelLine.opus",
     );
+    expect(brainModelLine(t, "claude_code", undefined, { value: "fable", label: "Fable" })).toBe(
+      "agentPage.work.brain.modelLine.fable",
+    );
     expect(brainModelLine(t, "codex", undefined, { value: "gpt", label: "GPT" })).toBeUndefined();
   });
 
@@ -330,6 +333,20 @@ describe("OpenCode (ADR 0132) in Quem pensa", () => {
   });
 });
 
+test('two keys of one coding plan: an unnamed one reads by its key\'s end, a named one by its name, never "OpenCode Go 2"', () => {
+  const go2 = { ...goKey, id: "acc-go2", label: "OpenCode Go 2", named: false, keyHint: "wxyz" };
+  const work = { ...goKey, id: "acc-go3", label: "Trabalho", named: true, keyHint: "1234" };
+  const groups = new Set(
+    build([go2, work])
+      .filter((o) => "accountId" in o.pick && o.pick.accountId)
+      .map((o) => o.group),
+  );
+  expect([...groups].map((g) => g?.split(" · ").at(-1))).toEqual([
+    'aiAccounts.page.keyEnds{"hint":"wxyz"}',
+    "Trabalho",
+  ]);
+});
+
 test("the plan account just connected: one not among the options when Conectar uma IA opened, else none", () => {
   const row = (value: string, accountId?: string) =>
     ({
@@ -395,6 +412,11 @@ test("who changes an agent's model in place: an admin or its owner, never on the
   expect(mayPickModel(agent, "u2", true)).toBe(true);
   expect(mayPickModel({ builtin: "right_hand", ownerUserId: "u1" }, "u1", true)).toBe(false);
   expect(mayPickModel(undefined, "u1", true)).toBe(false);
+  // A role owns it: whoever holds the role (the server's `owns`) picks, whoever doesn't needs to be an admin.
+  const roleOwned = { builtin: null, ownerUserId: null };
+  expect(mayPickModel({ ...roleOwned, owns: true }, "u2", false)).toBe(true);
+  expect(mayPickModel({ ...roleOwned, owns: false }, "u2", false)).toBe(false);
+  expect(mayPickModel({ ...roleOwned, owns: false }, "u2", true)).toBe(true);
 });
 
 describe("the model picker: the agent's AI changed in place", () => {
@@ -423,16 +445,74 @@ describe("the model picker: the agent's AI changed in place", () => {
     effort: "medium" as const,
   };
   const api = modelChoices(MODELS, [{ id: "k0", provider: "anthropic" } as never], false);
+  // The computer reported Claude Code's own sign-in there.
+  const row = { own: { claude_code: {} } };
 
   test("tiles: the plans the computer runs with the owner's accounts and its own sign-in, then the keys", () => {
-    const tiles = modelPickerTiles(t, view, "u1", api, "auto", MODELS);
+    const tiles = modelPickerTiles(t, view, "u1", api, "auto", MODELS, row);
     expect(tiles.map((x) => [x.key, x.current])).toEqual([
       ["claude", false],
       ["opencode", true],
       ["api:anthropic", false],
     ]);
-    // Someone else's account isn't the owner's to pick; the computer's own sign-in is. The most room first.
-    expect(tiles[0]?.accounts.map((a) => a.id)).toEqual([null, "acc-claude"]);
+    // Someone else's account isn't the owner's to pick; active connected accounts beat an unmeasured computer sign-in.
+    expect(tiles[0]?.accounts.map((a) => a.id)).toEqual(["acc-claude", null]);
+    // Before the computer's row is in, no own sign-in either: only accounts.
+    expect(modelPickerTiles(t, view, "u1", api, "auto", MODELS)[0]?.accounts.map((a) => a.id)).toEqual(["acc-claude"]);
+    // When the computer's own sign-in has measured usage with more room, it still ranks first.
+    const measuredOwn = {
+      ...view,
+      ownUsage: {
+        claude_code: { windows: [{ kind: "five_hour" as const, usedPercent: 0 }], source: "probe" as const, at },
+      },
+    };
+    expect(modelPickerTiles(t, measuredOwn, "u1", api, "auto", MODELS, row)[0]?.accounts.map((a) => a.id)).toEqual([
+      null,
+      "acc-claude",
+    ]);
+    // Account-only brains (Antigravity / Gemini, Grok) never offer the computer's own sign-in (`id: null`),
+    // even if a computer row reports them in `own` or the agent currently holds `account: null`.
+    const geminiOpt: BrainOption = {
+      kind: "antigravity",
+      available: true,
+      models: [{ value: "gemini-4-neon-high", label: "Gemini 4 Neon (High)" }],
+      defaultModel: null,
+    };
+    const grokOpt: BrainOption = {
+      kind: "grok",
+      available: true,
+      models: [{ value: "grok-4.7", label: "Grok 4.7" }],
+      defaultModel: null,
+    };
+    const geminiAcc = {
+      ...otherClaude,
+      id: "acc-gemini",
+      kind: "antigravity" as const,
+      label: "Gemini",
+      usage: { windows: [{ kind: "five_hour" as const, usedPercent: 15 }], source: "probe" as const, at },
+    };
+    const allOwnRow = { own: { claude_code: {}, antigravity: {}, grok: {} } };
+    const geminiTiles = modelPickerTiles(
+      t,
+      { ...view, options: [claudeCode, geminiOpt, grokOpt], accounts: [go, otherClaude, geminiAcc] },
+      "u1",
+      api,
+      "auto",
+      MODELS,
+      allOwnRow,
+    );
+    expect(geminiTiles.find((x) => x.key === "gemini")?.accounts.map((a) => a.id)).toEqual(["acc-gemini"]);
+    expect(geminiTiles.find((x) => x.key === "grok")).toBeUndefined();
+    const brokenGemini = modelPickerTiles(
+      t,
+      { ...view, brain: "antigravity", account: null, options: [geminiOpt], accounts: [geminiAcc] },
+      "u1",
+      api,
+      "auto",
+      MODELS,
+      allOwnRow,
+    );
+    expect(brokenGemini.find((x) => x.key === "gemini")?.accounts.map((a) => a.id)).toEqual(["acc-gemini"]);
     // Without a computer brain that runs, no plan tile.
     expect(
       modelPickerTiles(
@@ -447,7 +527,7 @@ describe("the model picker: the agent's AI changed in place", () => {
   });
 
   test("models: Automático first, the one it runs checked on its own tile, a refused one dimmed", () => {
-    const tiles = modelPickerTiles(t, view, "u1", api, "auto", MODELS);
+    const tiles = modelPickerTiles(t, view, "u1", api, "auto", MODELS, row);
     const goTile = tiles.find((x) => x.key === "opencode");
     if (!goTile) throw new Error("no OpenCode tile");
     const rows = modelPickerModels(t, "pt-BR", view, goTile, goTile.accounts[0], api, "auto");
@@ -458,9 +538,19 @@ describe("the model picker: the agent's AI changed in place", () => {
     // Another tile: nothing checked there.
     const claudeTile = tiles.find((x) => x.key === "claude");
     if (!claudeTile) throw new Error("no Claude tile");
-    const claude = modelPickerModels(t, "pt-BR", view, claudeTile, claudeTile.accounts[1], api, "auto");
+    const claude = modelPickerModels(t, "pt-BR", view, claudeTile, claudeTile.accounts[0], api, "auto");
     expect(claude.map((r) => r.label)).toEqual(["brain.auto.label", "Opus", "Sonnet", "Haiku"]);
     expect(claude.some((r) => r.checked)).toBe(false);
+    // Claude Fable stays checked as Fable (never downgraded to Sonnet).
+    const withFable: BrainOption = {
+      ...claudeCode,
+      models: [{ value: "fable", label: "Fable 5.2" }, ...claudeCode.models],
+    };
+    const fableView = { ...view, options: [withFable], account: "acc-claude", model: "fable", effectiveModel: "fable" };
+    const fableTile = modelPickerTiles(t, fableView, "u1", api, "auto", MODELS).find((x) => x.key === "claude");
+    if (!fableTile) throw new Error("no Fable Claude tile");
+    const fableRows = modelPickerModels(t, "pt-BR", fableView, fableTile, fableTile.accounts[0], api, "auto");
+    expect(fableRows.find((r) => r.checked)?.value).toBe("fable");
     const keys = tiles.find((x) => x.key === "api:anthropic");
     if (!keys) throw new Error("no key tile");
     expect(modelPickerModels(t, "pt-BR", view, keys, undefined, api, "auto").map((r) => r.value)).toEqual([
@@ -470,7 +560,7 @@ describe("the model picker: the agent's AI changed in place", () => {
   });
 
   test("a pick saves the model in place, switches the plan or account, or moves onto the API", () => {
-    const tiles = modelPickerTiles(t, view, "u1", api, "auto", MODELS);
+    const tiles = modelPickerTiles(t, view, "u1", api, "auto", MODELS, row);
     const [claudeTile, goTile, keys] = tiles;
     if (!claudeTile || !goTile || !keys) throw new Error("missing tiles");
     expect(modelPickerSave(view, goTile, goTile.accounts[0], "glm-5.3")).toEqual({
@@ -479,10 +569,10 @@ describe("the model picker: the agent's AI changed in place", () => {
     expect(modelPickerSave(view, goTile, goTile.accounts[0], "auto")).toEqual({
       brain: { brain: "claude_code", model: "auto", effort: "auto" },
     });
-    expect(modelPickerSave(view, claudeTile, claudeTile.accounts[1], "opus")).toEqual({
+    expect(modelPickerSave(view, claudeTile, claudeTile.accounts[0], "opus")).toEqual({
       brain: { brain: "claude_code", account: "acc-claude", model: "opus" },
     });
-    expect(modelPickerSave(view, claudeTile, claudeTile.accounts[0], "auto")).toEqual({
+    expect(modelPickerSave(view, claudeTile, claudeTile.accounts[1], "auto")).toEqual({
       brain: { brain: "claude_code", account: null, model: "auto", effort: "auto" },
     });
     expect(modelPickerSave(view, keys, undefined, "claude-sonnet-5-5")).toEqual({

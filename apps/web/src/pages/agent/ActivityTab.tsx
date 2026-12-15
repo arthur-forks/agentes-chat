@@ -31,18 +31,20 @@ import {
   Toolbar,
 } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AccountSwitchLine } from "@/chat/AccountRef";
 import { usd } from "@/components/AgentFields";
 import { AskAgentButton } from "@/components/AskAgentButton";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
-import { groupByDay, isRoutineRun, type RunFilter, runMatches } from "@/lib/agent-edit";
+import { groupByDay, isRoutineRun, ownsOrManages, type RunFilter, runMatches } from "@/lib/agent-edit";
 import { lookOf } from "@/lib/look";
 import { usageShown } from "@/lib/plan-usage";
 import { BrainDialog } from "./brain/BrainDialog";
 import { useAgentEdit } from "./context";
+import { PerformanceCard } from "./Performance";
 import { RunChip, runWhere } from "./pieces";
 
 /** How many runs show at first, and how many more each "Carregar mais". */
@@ -112,20 +114,26 @@ function MonthStrip({
         >
           <MonthRuns days={days} today={today} perDay={perDay} color={color} />
         </div>
-        <div className="agp-month__axis" aria-hidden="true">
-          {ticks.map((d) => (
-            <span key={d}>{d}</span>
+        {/* A column per day, as the chart draws them: each number under its own day's bar. */}
+        <div className="agp-month__axis" style={{ "--days": days } as CSSProperties} aria-hidden="true">
+          {Array.from({ length: days }, (_, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a day of the month is its place
+            <span key={i}>{ticks.includes(i + 1) ? i + 1 : ""}</span>
           ))}
         </div>
       </div>
       <dl className="agp-month__legend">
         <dt>
-          <RunMark color={color} status="ok" />
+          <span className="agp-month__mark">
+            <RunMark color={color} status="ok" />
+          </span>
           {t("agentPage.activity.runs")}
         </dt>
         <dd>{formatInt(locale, runs)}</dd>
         <dt>
-          <RunMark color={color} status="failed" />
+          <span className="agp-month__mark">
+            <RunMark color={color} status="failed" />
+          </span>
           {t("agentPage.activity.failures")}
         </dt>
         <dd>{formatInt(locale, failures)}</dd>
@@ -169,8 +177,8 @@ export function ActivityTab() {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const { org } = useOrg();
-  const { agent, g, viewer, ownerFirst, saved, can, pickRepos } = useAgentEdit();
-  const allowed = viewer !== "member";
+  const { agent, g, viewer, ownerLabel, saved, can, pickRepos } = useAgentEdit();
+  const allowed = ownsOrManages(viewer);
   const runs = useRuns(org.id, agent.id, allowed);
   const detail = useAgentDetail(org.id, agent.id);
   const channels = useChannels(org.id);
@@ -185,14 +193,13 @@ export function ActivityTab() {
     [routines.data, agent.id],
   );
   const month = formatMonth(locale, new Date());
+  // Who sees its runs, as one quiet line, the other read-only notes' look: not a tall card holding one sentence.
   if (!allowed) {
     return (
-      <Card className="agp-card">
-        <div className="agp-empty">
-          <Icon name="lock" />
-          <b>{t("agentPage.activity.hidden", { owner: ownerFirst ?? t("roles.adminLower") })}</b>
-        </div>
-      </Card>
+      <p className="agp-readonly ac-iconline">
+        <Icon name="lock" size={16} />
+        <span>{t("agentPage.activity.hidden", { owner: ownerLabel ?? t("roles.adminLower") })}</span>
+      </p>
     );
   }
   // Newest first (the day groups rely on it).
@@ -235,6 +242,7 @@ export function ActivityTab() {
               : { percent: used }
         }
       />
+      <PerformanceCard />
       <Card as="section" className="agp-card" aria-label={t("agentPage.activity.title")}>
         <Toolbar
           size="sm"
@@ -342,6 +350,11 @@ export function ActivityTab() {
                             {r.repo && <Chip icon="repo">{r.repo}</Chip>}
                             {x.routine && <Chip icon="routines">{t("agentPage.activity.routine")}</Chip>}
                           </span>
+                          {r.accountSwitch && (
+                            <span className="small muted">
+                              <AccountSwitchLine move={r.accountSwitch} />
+                            </span>
+                          )}
                           {r.status === "failed" && (
                             <span className="agp-run__fail ac-iconline">
                               <Icon name="alert" size={14} />

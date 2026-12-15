@@ -11,10 +11,13 @@ import {
   useRuleDescribe,
   useRuleParse,
 } from "@agenteschat/client";
+import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { splitAddresses } from "@agenteschat/client/lib/mail";
 import { routineReachWarnings } from "@agenteschat/client/lib/reach";
+import { isGitHubPrEvent } from "@agenteschat/client/lib/routine-github";
 import {
   blankLeft,
   ownWords,
@@ -25,12 +28,13 @@ import { busyOnComputer, eventWebhook, runsPerDay } from "@agenteschat/client/li
 import {
   connectionReader,
   mailboxReader,
+  routineZoneNote,
   timezoneName,
   triggerChoices,
   zoneDisplayName,
 } from "@agenteschat/client/lib/routines";
 import { WEEKDAYS } from "@agenteschat/ui/recurrence";
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -63,6 +67,7 @@ import { pickOne } from "../shared/PickerSheet";
 import { goBack, successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { EventWebhookSetup } from "./EventWebhookSetup";
+import { GitHubFilterFields } from "./GitHubFilterFields";
 import { useFailed, useMyZone, useSay, useTargetLabel } from "./hooks";
 import {
   draftChanges,
@@ -169,7 +174,14 @@ function Form({ routine }: { routine: Routine | undefined }) {
   );
   const targetLabel = useTargetLabel();
   const action = useRoutineAction(orgId);
-  const agents = dir.agents;
+  // The agents this person may make a routine for (`createsRoutinesFor`: they set up its routines, who edits each one
+  // and "Create routines" where it reaches, and it answers them, since a routine asks it on its creator's behalf; ADR
+  // 0085 addendum of 2026-11-17), as the server checks a new routine and a move to another agent. A routine being
+  // edited keeps its own agent, which whoever edits it needn't talk to.
+  const agents = useMemo(
+    () => dir.agents.filter((a) => createsRoutinesFor(a) || a.id === routine?.agentId),
+    [dir.agents, routine?.agentId],
+  );
   const editing = Boolean(routine);
   const myZone = useMyZone("America/Sao_Paulo");
   const savedZone = zoneOf(routine);
@@ -273,7 +285,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
     ? every
       ? t("recurrence.s.minutely", { count: every })
       : cron.description
-    : ruleSentence(t, i18n.language, d.rule, new Date(), false);
+    : `${ruleSentence(t, i18n.language, d.rule, new Date(), false)}${routineZoneNote(d.rule.timezone, i18n.language)}`;
   const phraseError = (() => {
     if (!phraseFailed || !parsed.data || parsed.data.ok) return null;
     const tt = t as unknown as (key: string, options?: Record<string, unknown>) => string;
@@ -465,8 +477,10 @@ function Form({ routine }: { routine: Routine | undefined }) {
       : null;
 
   const promptHidden = routine !== undefined && routine.prompt === null;
+  // What's typed in a GitHub routine's filters is something it takes.
+  const [githubOk, setGithubOk] = useState(true);
   const scheduleOk =
-    d.kind === "event" ||
+    (d.kind === "event" && (!isGitHubPrEvent(d.event) || githubOk)) ||
     d.kind === "webhook" ||
     (d.kind === "connector"
       ? Boolean(d.connector.connectionId) && !msFromBad
@@ -535,7 +549,9 @@ function Form({ routine }: { routine: Routine | undefined }) {
             toast({
               ...toastParts(
                 next
-                  ? t("routines.form.saved", { next: t("routines.next", { when: nextLabel(i18n.language, next) }) })
+                  ? t("routines.form.saved", {
+                      next: t("routines.next", { when: nextLabel(i18n.language, next, zoneOf(saved as Routine)) }),
+                    })
                   : t("routines.form.savedNoNext"),
               ),
               agentId: d.agentId,
@@ -565,7 +581,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
   };
 
   const agent = dir.agentById.get(d.agentId);
-  /** The agent: the app's agent picker, pushed (every agent of the workspace, as the web's form offers). */
+  /** The agent: the app's agent picker, pushed (the agents whose routines this person sets up, talked to or not). */
   const pickAgent = () => {
     if (agents.length === 0) return;
     openAgentPick({
@@ -574,6 +590,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
       title: t("routines.form.agent"),
       note: "",
       everyone: true,
+      ids: agents.map((a) => a.id),
     });
     router.push("/agent-pick");
   };
@@ -782,7 +799,17 @@ function Form({ routine }: { routine: Routine | undefined }) {
               />
             ))}
           </GroupedList>
-          {eventWebhook(d.event) ? <EventWebhookSetup provider={eventWebhook(d.event) ?? "github"} /> : null}
+          {/* A pull request's events also come without a webhook: its page shows the setup when none reaches. */}
+          {isGitHubPrEvent(d.event) ? (
+            <GitHubFilterFields
+              event={d.event}
+              value={d.github}
+              onChange={(next) => edit((x) => ({ ...x, github: next(x.github) }))}
+              onValid={setGithubOk}
+            />
+          ) : eventWebhook(d.event) ? (
+            <EventWebhookSetup provider={eventWebhook(d.event) ?? "github"} />
+          ) : null}
         </>
       ) : null}
       {d.kind === "email" ? (
@@ -796,7 +823,7 @@ function Form({ routine }: { routine: Routine | undefined }) {
               size="sm"
               icon="bolt"
               label={t("mail.routine.openConnectors")}
-              onPress={() => router.push("/connectors")}
+              onPress={() => router.push("/connectors/store")}
             />
           </View>
         ) : (
@@ -812,7 +839,11 @@ function Form({ routine }: { routine: Routine | undefined }) {
               <GroupedRow
                 icon="mail"
                 label={t("mail.routine.mailbox")}
-                value={mailbox?.address}
+                value={
+                  mailbox?.address ??
+                  // Someone else's mailbox the routine already watches isn't listed to the viewer: it stays, unnamed.
+                  (d.email.accountId ? upperFirst(t("mail.routine.unknownMailbox"), i18n.language) : undefined)
+                }
                 chevron={mailList.length > 1}
                 {...(mailList.length > 1 ? { onPress: pickMailbox } : {})}
               />

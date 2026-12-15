@@ -1,4 +1,8 @@
 import type { DeletionProofInput } from "@agenteschat/client";
+import { liveActivitySignOut } from "@/features/live-activity/sign-out";
+import { forgetPushFaces } from "@/features/push-faces/native";
+import { forgetSuggestions } from "@/features/share/suggestions";
+import { clearWatchLink } from "@/features/watch/link";
 import { authClient, authedFetch } from "@/lib/auth";
 import { outboxStoreFor } from "@/lib/outbox";
 import { SIGN_OUT_WAIT_MS, unregisterPush, unregisterPushOn } from "@/lib/push";
@@ -37,6 +41,14 @@ export async function signOut(): Promise<void> {
 export async function signOutOf(server: string, last = false): Promise<void> {
   if (last) await unregisterPush({ optOut: false });
   else await unregisterPushOn(server);
+  // The agents' Live Activity too (ADR 0210): the previous account's would keep reaching this phone.
+  await liveActivitySignOut(server);
+  // And its agents in the share sheet's suggestions (ADR 0213).
+  await forgetSuggestions();
+  // And the faces its pushes showed (ADR 0071, addendum of 2026-12-10).
+  await forgetPushFaces();
+  // And the Apple Watch's session (ADR 0279).
+  clearWatchLink();
   await authClient(server)
     .signOut({ fetchOptions: { timeout: SIGN_OUT_WAIT_MS } })
     .catch(() => {});

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { applyReceiptEvent, receiptTicks } from "@agenteschat/client";
 import { dayInView } from "../../src/features/chat/logic";
 import { appColors, toastToneOf, toneColor } from "../../src/ui/palette";
+import { chatScreenSource } from "./chat-screen-source";
 import { message } from "./fixtures";
 
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
@@ -47,10 +48,11 @@ describe("the floating date while the conversation scrolls", () => {
   });
 
   test("it shows while the person drags or flings the list and fades a moment after it stops", () => {
-    const screen = src("features/chat/ChatScreen.tsx");
+    const screen = chatScreenSource();
     // The faces hold still while it moves (`useStillWhileScrolling`): a drag or a glide holds them, the end lets go.
+    // (A drag also takes the list's reach to a screen's height at once: `setReachStep`.)
     expect(screen).toMatch(
-      /const onDragStart = useCallback\(\(\) => \{\s*dragging\.current = true;\s*still\.hold\(\);\s*showDay\(\);/,
+      /const onDragStart = useCallback\(\(\) => \{\s*dragging\.current = true;\s*setReachStep\(lastStep\);\s*still\.hold\(\);\s*showDay\(\);/,
     );
     expect(screen).toContain("onScrollBeginDrag={onDragStart}");
     expect(screen).toMatch(/const onGlide = useCallback\(\(\) => \{\s*still\.hold\(\);\s*showDay\(\);/);
@@ -114,7 +116,7 @@ describe("a reply in a task's conversation", () => {
 
 describe("my message's clock from the moment it is sent", () => {
   test("sent into a channel with agents, it wears the clock before the server says anything, as the web's", () => {
-    const screen = src("features/chat/ChatScreen.tsx");
+    const screen = chatScreenSource();
     // At the optimistic write, as the web's: the clock is on my message's copy from its first frame (a GIF or a
     // sticker alone routes to nobody), and moves to its server id with it.
     const optimistic = screen.slice(
@@ -143,31 +145,43 @@ describe("my message's clock from the moment it is sent", () => {
 
 describe("a conversation with a pinned message", () => {
   test("no header fade over the first messages: the list starts below the pinned bar, whose hairline is the edge", () => {
-    const screen = src("features/chat/ChatScreen.tsx");
-    const fade = screen.indexOf("styles.topFade, { height: headerHeight + 28 }");
+    const screen = chatScreenSource();
+    const fade = screen.indexOf("{underBar}");
     expect(fade).toBeGreaterThan(0);
     // Inside the keyboard's gesture area (`DockGestureArea`), only without a pinned bar or card.
     expect(screen.lastIndexOf("<DockGestureArea", fade)).toBeGreaterThan(0);
-    expect(screen.lastIndexOf("{!hasPin ? (", fade)).toBeGreaterThan(screen.lastIndexOf("<DockGestureArea", fade));
+    expect(screen).toContain("const underBar = hasPin ? null : ");
+    expect(screen).toContain("topEdge={edgeInList && !hasPin ? topEdge : null}");
     expect(src("features/chat/PinsSheet.tsx")).not.toMatch(/boxShadow|shadowOpacity|elevation/);
+  });
+
+  test("on Android a pinned mission's card stands under the bar's own band, as the conversation does", () => {
+    const screen = chatScreenSource();
+    // First in the card's box, under the clear header: the bar's tone, exactly its height, nothing over the card.
+    const box = screen.indexOf("{hasPin ? (");
+    const band = screen.indexOf("{barBand}", box);
+    expect(box).toBeGreaterThan(0);
+    expect(band).toBeGreaterThan(box);
+    expect(screen.indexOf("<MissionCardView mission={pinned} pinned />", band)).toBeGreaterThan(band);
+    expect(screen).toContain("style={[styles.topFade, { height: headerHeight, backgroundColor: c.chrome }]}");
   });
 });
 
 describe("going to a message", () => {
-  test("out of pages, it waits for a cached page refreshing before saying the message can't be reached", () => {
-    const screen = src("features/chat/ChatScreen.tsx");
-    const missing = screen.indexOf('toast({ title: t("channel.jumpMissing")');
-    expect(missing).toBeGreaterThan(0);
-    expect(screen.lastIndexOf("if (seekRefreshing) return;", missing)).toBeGreaterThan(
-      screen.lastIndexOf("seekPages.current >= SEEK_MAX_PAGES", missing),
-    );
+  test("not shown after its page was read, it waits for a cached page refreshing before saying it's gone", () => {
+    const screen = chatScreenSource();
+    const refresh = screen.indexOf("if (!seekRefreshing) missing();");
+    expect(refresh).toBeGreaterThan(0);
+    expect(screen.lastIndexOf("if (around?.id === seek && around.done) {", refresh)).toBeGreaterThan(0);
+    // In a thread too, once the conversation's own page has none of it.
+    expect(screen.indexOf("if (seekRefreshing) return;", refresh)).toBeGreaterThan(refresh);
     expect(screen).toContain("const seekRefreshing = isThread ? threadMessages.isFetching : top.isFetching;");
   });
 });
 
 describe("back to the latest messages", () => {
   test("the round button sits at the bottom right, above the composer, riding the keyboard with it", () => {
-    const screen = src("features/chat/ChatScreen.tsx");
+    const screen = chatScreenSource();
     // In the composer's own dock, before the box: one view rides the keyboard and both move in the same frame.
     const dock = screen.indexOf("style={styles.composerDock}");
     expect(dock).toBeGreaterThan(0);
@@ -177,7 +191,7 @@ describe("back to the latest messages", () => {
     const button = screen.indexOf("<ToLatest unseen={unseen} onPress={toEnd} />", dock);
     expect(button).toBeGreaterThan(dock);
     expect(screen.indexOf("ref={composerRef}", dock)).toBeGreaterThan(button);
-    expect(screen).toContain('jumpAt: { alignSelf: "flex-end", marginRight: 14, marginBottom: 10 },');
+    expect(screen).toContain('jumpAt: { alignSelf: "flex-end", marginRight: DOCK_SIDE + JUMP_END, marginBottom: 10 },');
     expect(screen).not.toContain("bottom: composerHeight + 10");
   });
 });

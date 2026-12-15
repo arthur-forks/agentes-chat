@@ -12,34 +12,46 @@ import {
   cancelRun,
   createAgent,
   createAgentRuns,
+  createFollowUpToolSource,
   createIssue,
   createJobHandlers,
   createPassToolSource,
+  createRole,
   drainOutbox,
+  FOLLOW_THROUGH_NUDGE,
+  FOLLOW_THROUGH_NUDGE_DM,
   FOLLOW_UP_JOB,
   FOLLOW_UP_TOOL,
   insertMessage,
   invokeToolForRun,
+  JevOffError,
   joinChannel,
   listThreads,
+  moveRun,
   openAgentDm,
+  openDm,
   openPersonAgentDm,
   openTaskConversation,
+  PLATFORM_CAP,
   pendingReturns,
   postPersonMessage,
+  RETURNS_BRIEF_HEADING,
   RIGHT_HAND,
   removeChannelMember,
   runAuthority,
+  runReturns,
   STRETCH,
   STRETCH_JOB,
   STRETCH_REFUSAL,
   saveAgentStyle,
+  setMemberRoles,
   type ToolSource,
   taskManager,
   toolPolicy,
   wakeFollowUp,
 } from "../src";
-import { advance, decideTurnEnd, type TurnEnd, toolsNamed } from "../src/continuation";
+import { advance, decideTurnEnd, RETURN_PAUSE_NUDGE, type TurnEnd, toolsNamed } from "../src/continuation";
+import { createLlmJudge, JudgeBudgetError, withJudgeFallback } from "../src/judge";
 import { personCanPost } from "../src/routine-state";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -170,21 +182,36 @@ test("every run's end is read once by the judge, in any language: a promise in J
   expect(f.provider.calls.length).toBe(3);
 });
 
+test("no nudge or follow-up tool tells the agent to say when it comes back: the line people see says it", async () => {
+  const tools = await createFollowUpToolSource({}).tools({} as never);
+  for (const text of [
+    FOLLOW_THROUGH_NUDGE,
+    FOLLOW_THROUGH_NUDGE_DM,
+    RETURN_PAUSE_NUDGE,
+    ...tools.map((t) => t.description),
+  ])
+    expect(text).not.toMatch(/when you'?ll be back|say when|says when|saying when/i);
+});
+
 test("the prompt asks to finish what it starts, and names follow_up only when the run has it", async () => {
   f = await setup({ followUps: true, reply: () => ({ chunks: ["ok"] }) });
   await ask(f, "@dev oi");
   await drainOutbox(f.db, f.handlers);
   const withTool = systemText(f.provider.calls[0]?.request.system ?? []);
-  expect(withTool).toContain("Finish what you start.");
-  expect(withTool).toContain("set a follow_up to come back to it");
-  expect(withTool).toContain("After a person approves or answers what you waited on, go on with the task at once");
+  expect(withTool).toContain("Before you end your turn, reread your reply.");
+  // Only for a wait on something outside it, and no time announced: the bar above the composer shows it.
+  expect(withTool).toContain(
+    "If it really waits on something outside you (a deploy, a reply, a later hour), set a follow_up.",
+  );
+  expect(withTool).not.toContain("say when");
+  expect(withTool).toContain("After a person approves or answers what you waited on, go on at once");
   await f.close();
 
   f = await setup({ react: true, reply: () => ({ chunks: ["ok"] }) });
   await ask(f, "@dev oi");
   await drainOutbox(f.db, f.handlers);
   const without = systemText(f.provider.calls[0]?.request.system ?? []);
-  expect(without).toContain("Finish what you start.");
+  expect(without).toContain("Before you end your turn, reread your reply.");
   expect(without).not.toContain("follow_up");
 });
 
@@ -324,13 +351,25 @@ test("follow_up bounds: a day ahead at most, two per run, three per conversation
   expect((await call(run.id, { at: new Date(Date.now() + 25 * 3600_000).toISOString() })).result.content).toContain(
     "At most 24 hours ahead",
   );
-  expect((await call(run.id, { at: new Date(Date.now() - 60_000).toISOString() })).result.isError).toBe(true);
+  // A past time is a wrong one (often its offset), not work to do now.
+  expect((await call(run.id, { at: new Date(Date.now() - 60_000).toISOString() })).result.content).toContain(
+    "That time has passed",
+  );
   expect((await call(run.id, {})).result.isError).toBe(true);
+  // Nearer than 3 minutes is a pause in its own work, not a wait: refused, either way it is given.
+  expect((await call(run.id, { minutes: 2 })).result.isError).toBe(true);
+  expect((await call(run.id, { at: new Date(Date.now() + 2 * 60_000).toISOString() })).result.content).toContain(
+    "Too soon",
+  );
   // A time without its offset would be read in the server's zone, not the person's: refused, a bare date too.
   const local = new Date(Date.now() + 3600_000).toISOString().slice(0, 19);
   expect((await call(run.id, { at: local })).result.content).toContain("offset");
   expect((await call(run.id, { at: local.slice(0, 10) })).result.content).toContain("offset");
-  expect((await call(run.id, { minutes: 10 })).result.isError).toBeUndefined();
+  const set = await call(run.id, { minutes: 10 });
+  expect(set.result.isError).toBeUndefined();
+  // The line people see says when: the agent doesn't write the time.
+  expect(set.result.content).toContain("don't write the time");
+  expect(set.result.content).not.toContain("when you'll be back");
   expect((await call(run.id, { at: new Date(Date.now() + 3600_000).toISOString() })).result.isError).toBeUndefined();
   expect((await call(run.id, { minutes: 20 })).result.content).toContain("already set 2 follow-ups");
 
@@ -372,9 +411,9 @@ test("follow_up bounds: a day ahead at most, two per run, three per conversation
   expect(refusedAtLimit.result).toMatchObject({ content: STRETCH_REFUSAL, isError: true });
   expect((await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, STRETCH_JOB))).length).toBe(1);
 
-  // A routine's background work runs again on its own schedule: no follow-ups there.
+  // A routine's background work may set its own resume, for work it is blocked on (`routine-room.test.ts`).
   const tool = { name: FOLLOW_UP_TOOL, scope: "" };
-  expect(toolPolicy({ kind: "routine", personId: null, brief: null }, tool).action).toBe("refuse");
+  expect(toolPolicy({ kind: "routine", personId: null, brief: null }, tool).action).toBe("allow");
   expect(toolPolicy({ kind: "person", personId: f.owner.id }, tool).action).toBe("allow");
 });
 
@@ -460,6 +499,90 @@ const lineState = async (fx: Fixture, id: string) => {
   const [line] = await fx.db.select().from(schema.messages).where(eq(schema.messages.id, id));
   return (line?.meta.notice as { refs?: { state?: string } } | undefined)?.refs?.state;
 };
+
+test("a return ends where its work is done: a run elsewhere for the same person sees it and cancels it by id", async () => {
+  f = await setup({ followUps: true });
+  await ask(f, "@dev me avisa quando o deploy terminar");
+  await drainOutbox(f.db, f.handlers);
+  const [first] = await f.db.select().from(schema.agentRuns);
+  if (!first) throw new Error("no run");
+  const line = await setFollowUp(f, first.id, 30);
+  const deps = { db: f.db, pubsub: f.pubsub, tools: f.tools };
+  const cancel = (runId: string) =>
+    invokeToolForRun(
+      deps,
+      { orgId: f.org.id, agentId: f.agent.id, runId, machineId: "" },
+      { id: `c-${runId}`, name: CANCEL_FOLLOW_UP_TOOL, input: { id: line } },
+    );
+  const latestRun = async () =>
+    (await f.db.select().from(schema.agentRuns).orderBy(schema.agentRuns.createdAt)).at(-1)?.id ?? "";
+
+  // Someone else's run in that conversation neither sees it nor ends it.
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await joinChannel(f.db, bia.id, f.org.id, f.general.id);
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, bia.id, f.org.id, f.general.id, { body: "@dev oi" });
+  await drainOutbox(f.db, f.handlers);
+  expect(systemText(f.provider.calls.at(-1)?.request.system ?? [])).not.toContain(RETURNS_BRIEF_HEADING);
+  expect((await cancel(await latestRun())).result.isError).toBe(true);
+  expect(await lineState(f, line)).toBe("pending");
+
+  // The same person in their direct message with the agent: listed there, with where it waits, and ended from there.
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, dm.id, { body: "o deploy terminou" });
+  await drainOutbox(f.db, f.handlers);
+  const system = systemText(f.provider.calls.at(-1)?.request.system ?? []);
+  expect(system).toContain(RETURNS_BRIEF_HEADING);
+  expect(system).toContain(`- id ${line}: "ver o deploy", due `);
+  expect(system).toContain("in #general");
+  expect((await cancel(await latestRun())).result.content).toBe("Canceled 1 follow-up.");
+  expect(await lineState(f, line)).toBe("canceled");
+  expect(await pendingReturns(f.db, f.owner.id, f.org.id)).toEqual([]);
+});
+
+test("a run ends only its own person's returns elsewhere, even behind someone who may cancel others' by hand", async () => {
+  f = await setup({ followUps: true });
+  const bia = await addMember(f.db, f.org.id, "member", "bia");
+  await joinChannel(f.db, bia.id, f.org.id, f.general.id);
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, bia.id, f.org.id, f.general.id, { body: "@dev me avisa" });
+  await drainOutbox(f.db, f.handlers);
+  const [first] = await f.db.select().from(schema.agentRuns);
+  if (!first) throw new Error("no run");
+  const line = await setFollowUp(f, first.id, 30);
+  // The owner, an admin who may cancel Bia's return in the list, asks in their own DM with the agent.
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, dm.id, { body: "o deploy terminou" });
+  await drainOutbox(f.db, f.handlers);
+  const [latest] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.channelId, dm.id));
+  const out = await invokeToolForRun(
+    { db: f.db, pubsub: f.pubsub, tools: f.tools },
+    { orgId: f.org.id, agentId: f.agent.id, runId: latest?.id ?? "", machineId: "" },
+    { id: "c-owner", name: CANCEL_FOLLOW_UP_TOOL, input: { id: line } },
+  );
+  expect(out.result.isError).toBe(true);
+  expect(await lineState(f, line)).toBe("pending");
+});
+
+test("a run moved elsewhere after it set a follow-up still counts on it, and wakes where it answers now", async () => {
+  f = await setup({ followUps: true });
+  await ask(f, "@dev acompanha o deploy");
+  await drainOutbox(f.db, f.handlers);
+  const [run] = await f.db.select().from(schema.agentRuns);
+  if (!run) throw new Error("no run");
+  const line = await setFollowUp(f, run.id, 10);
+  const dm = await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id);
+  const to = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: dm.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "continua por aqui",
+  });
+  await moveRun({ db: f.db, pubsub: f.pubsub }, run, to);
+  const [moved] = await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, run.id));
+  if (!moved) throw new Error("no run");
+  expect((await runReturns(f.db, moved)).map((r) => r.id)).toEqual([line]);
+  await f.db.update(schema.agentRuns).set({ status: "done" }).where(eq(schema.agentRuns.id, run.id));
+  expect((await wakeFollowUp({ db: f.db, pubsub: f.pubsub }, f.org.id, line))?.channelId).toBe(dm.id);
+});
 
 test("at its time, an agent no longer in the conversation, or for a person who left it, wakes nobody", async () => {
   f = await setup({ followUps: true });
@@ -806,6 +929,60 @@ describe("between agents (ADR 0095)", () => {
         "Passei a fila ao Ops; te digo quando ele terminar.\n\n[@ops, to whom @infra handed part of it]: Fila limpa.",
     });
   });
+  test("handed work whose agent isn't where the person asked comes back in the agents' DM, at its time", async () => {
+    f = await setup({
+      askAgent: true,
+      followUps: true,
+      judge,
+      reply: handing((request, call) =>
+        call === 1
+          ? {
+              chunks: ["O CI ainda roda."],
+              toolUses: [
+                { name: FOLLOW_UP_TOOL, input: { minutes: 30, note: "Check staging CI.", about: "ver o CI" } },
+              ],
+            }
+          : JSON.stringify(request.messages.at(-1)?.content).includes("tool_result")
+            ? { chunks: ["Volto quando o CI terminar."] }
+            : { chunks: ["Fila limpa."] },
+      ),
+    });
+    const fx = f;
+    const infra = await addAgent(fx, "Infra");
+    infraId = infra.id;
+    await ask(fx, "@dev pede ao infra para limpar a fila");
+    await drainOutbox(fx.db, fx.handlers);
+    const dm = await openAgentDm(fx.db, fx.org.id, fx.agent.id, infra.id);
+    const lines = (await fx.db.select().from(schema.messages)).filter(
+      (m) => (m.meta.notice as { kind?: string } | undefined)?.kind === "follow_up",
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines[0]?.channelId).toBe(dm.id);
+    expect(lines[0]?.meta.notice).toMatchObject({ refs: { state: "pending" } });
+    const [job] = await fx.db.select().from(schema.outbox).where(eq(schema.outbox.kind, FOLLOW_UP_JOB));
+    await fx.db
+      .update(schema.outbox)
+      .set({ nextAttemptAt: new Date() })
+      .where(eq(schema.outbox.id, job?.id ?? ""));
+    await drainOutbox(fx.db, fx.handlers);
+    const woken = (await fx.db.select().from(schema.agentRuns).orderBy(schema.agentRuns.createdAt))
+      .filter((r) => r.agentId === infra.id)
+      .at(-1);
+    const [trigger] = await fx.db
+      .select()
+      .from(schema.messages)
+      .where(eq(schema.messages.id, woken?.triggerMessageId ?? ""));
+    expect(woken?.channelId).toBe(dm.id);
+    expect(trigger?.meta.notice).toMatchObject({ kind: "follow_up", refs: { wake: "1", followUpId: lines[0]?.id } });
+    // What it says then reaches the agent that handed it the work, in the person's conversation.
+    const heard = (await fx.db.select().from(schema.messages)).find(
+      (m) =>
+        (m.meta.notice as { kind?: string; refs?: { runId?: string } } | undefined)?.kind === "agent_note" &&
+        (m.meta.notice as { refs?: { runId?: string } }).refs?.runId === woken?.id,
+    );
+    expect(heard?.channelId).not.toBe(dm.id);
+    expect(heard?.meta.notice).toMatchObject({ from: "@infra", text: "Fila limpa." });
+  });
 });
 
 describe("returns, as the apps list them (ADR 0037, amended 2026-11-13)", () => {
@@ -835,8 +1012,8 @@ describe("returns, as the apps list them (ADR 0037, amended 2026-11-13)", () => 
     await expect(cancelFollowUp(deps, caio.id, f.org.id, first)).rejects.toMatchObject({ code: "follow_up.not_yours" });
     expect(await lineState(f, first)).toBe("pending");
     // The lists say the same, per person: Caio sees them without the control.
-    const mine = async (userId: string, managesAgents = false) =>
-      (await pendingReturns(f.db, userId, f.org.id, { managesAgents })).map((r) => [r.messageId, r.canCancel]);
+    const mine = async (userId: string) =>
+      (await pendingReturns(f.db, userId, f.org.id)).map((r) => [r.messageId, r.canCancel]);
     expect(await mine(caio.id)).toEqual([
       [first, false],
       [second, false],
@@ -845,10 +1022,27 @@ describe("returns, as the apps list them (ADR 0037, amended 2026-11-13)", () => 
       [first, true],
       [second, true],
     ]);
-    expect(await mine(f.owner.id, true)).toEqual([
+    expect(await mine(f.owner.id)).toEqual([
       [first, true],
       [second, true],
     ]);
+    // "Edit agents" cancels for an agent whose audience takes them (ADR 0085 addendum of 2026-11-17), never for
+    // someone's private agent.
+    const leads = await createRole(f.db, f.owner.id, f.org.id, { name: "Leads", permissions: ["manage_agents"] });
+    const dani = await addMember(f.db, f.org.id, "member", "dani");
+    await joinChannel(f.db, dani.id, f.org.id, f.general.id);
+    await setMemberRoles(f.db, f.owner.id, f.org.id, dani.id, [leads.id]);
+    expect(await mine(dani.id)).toEqual([
+      [first, true],
+      [second, true],
+    ]);
+    await f.db.update(schema.agents).set({ audienceMode: "owner" }).where(eq(schema.agents.id, f.agent.id));
+    expect(await mine(dani.id)).toEqual([
+      [first, false],
+      [second, false],
+    ]);
+    await expect(cancelFollowUp(deps, dani.id, f.org.id, first)).rejects.toMatchObject({ code: "follow_up.not_yours" });
+    await f.db.update(schema.agents).set({ audienceMode: "everyone" }).where(eq(schema.agents.id, f.agent.id));
     // The agent's owner.
     await f.db.update(schema.agents).set({ ownerUserId: caio.id }).where(eq(schema.agents.id, f.agent.id));
     expect(await mine(caio.id)).toEqual([
@@ -1455,5 +1649,192 @@ describe("a reply that names its own tools to a person", () => {
     await drainOutbox(f.db, f.handlers);
     expect(f.provider.calls.length).toBe(2);
     expect((await agentMessages(f)).map((m) => m.body)).toEqual([answer, answer]);
+  });
+});
+
+describe("a turn end's reads and judgment", () => {
+  const WAIT = 250;
+  const slowly = <T>(value: T) => Bun.sleep(WAIT).then(() => value);
+  const turn = (over: Partial<TurnEnd> = {}): TurnEnd => ({
+    state: { count: 0 },
+    kind: "conversation",
+    executed: 0,
+    bound: null,
+    quiet: false,
+    decided: null,
+    unanswered: false,
+    unreached: "",
+    judged: "Vou checar o deploy e já volto.",
+    mission: false,
+    wakesLater: () => slowly(false),
+    comesBack: () => slowly(false),
+    verdict: () => slowly("continue" as const),
+    ...over,
+  });
+  const timed = async (t: TurnEnd) => {
+    const started = performance.now();
+    const d = await decideTurnEnd(t);
+    return { d, ms: performance.now() - started };
+  };
+
+  test("overlap: what the judgment reads starts beside `wakes_later`; `comes_back` is read only after a continue", async () => {
+    let prepared = 0;
+    let judgedAt = 0;
+    const started = performance.now();
+    const { d, ms } = await timed(
+      turn({
+        prepare: () => {
+          prepared++;
+        },
+        verdict: () => {
+          judgedAt = performance.now() - started;
+          return slowly("continue" as const);
+        },
+      }),
+    );
+    expect(d).toMatchObject({ outcome: "continue", rule: "promise" });
+    expect(prepared).toBe(1);
+    expect(judgedAt).toBeGreaterThanOrEqual(WAIT - 5);
+    // wakes_later, the judgment, then comes_back: a read most turn ends (a done) never pay for.
+    expect(ms).toBeGreaterThanOrEqual(3 * WAIT - 5);
+    expect(ms).toBeLessThan(4 * WAIT);
+  });
+
+  test("the rules keep their order, and something that brings it back still spares the judgment", async () => {
+    let judged = 0;
+    const counted = () => {
+      judged++;
+      return slowly("continue" as const);
+    };
+    expect((await timed(turn({ wakesLater: () => slowly(true), verdict: counted }))).d).toMatchObject({
+      outcome: "waiting",
+      rule: "wakes_later",
+    });
+    expect(judged).toBe(0);
+    // A promise something keeps here rests on it.
+    expect((await timed(turn({ comesBack: () => slowly(true) }))).d).toMatchObject({
+      outcome: "waiting",
+      rule: "comes_back",
+    });
+    // Read only for a promise in a person's conversation.
+    expect(
+      (await timed(turn({ comesBack: () => slowly(true), verdict: () => slowly("done" as const) }))).d,
+    ).toMatchObject({ outcome: "done", rule: "judged" });
+    expect((await timed(turn({ kind: "agents_dm", comesBack: () => slowly(true) }))).d).toMatchObject({
+      outcome: "continue",
+      rule: "promise",
+    });
+    // A failed judgment, or a failed read, is what it always was (only the platform cap checks itself: below).
+    expect((await timed(turn({ verdict: () => Promise.reject(new Error("down")) }))).d).toMatchObject({
+      outcome: "done",
+      rule: "judge_error",
+    });
+    expect((await timed(turn({ wakesLater: () => Promise.reject(new Error("db")) }))).d).toMatchObject({
+      outcome: "continue",
+      rule: "promise",
+    });
+  });
+
+  test("its own return to work it could do now goes on in this run; one that waits on something outside it waits", async () => {
+    const returns = async () => [
+      { id: "r1", at: new Date(Date.now() + 5 * 60_000).toISOString(), note: "Continue the review." },
+    ];
+    let asked = 0;
+    const pause = (is: boolean) => async () => {
+      asked++;
+      return is;
+    };
+    const notJudged = () => Promise.reject(new Error("the turn's own verdict isn't asked"));
+    const paused = await decideTurnEnd(turn({ returns, isPause: pause(true), verdict: notJudged }));
+    expect(paused).toEqual({ outcome: "continue", rule: "pause", nudge: RETURN_PAUSE_NUDGE });
+    expect(advance({ count: 0 }, paused, 3)).toEqual({ count: 1, executedAtNudge: 3, paused: 1 });
+    // Its reply announced the return: never held for its wording, it isn't posted at all.
+    expect(await decideTurnEnd(turn({ returns, isPause: pause(true), namedTools: ["follow_up"] }))).toMatchObject({
+      rule: "pause",
+    });
+    // A wait on something outside it (a build, a reply, an hour) is what every return was.
+    expect(await decideTurnEnd(turn({ returns, isPause: pause(false), verdict: notJudged }))).toEqual({
+      outcome: "waiting",
+      rule: "wakes_later",
+    });
+    asked = 0;
+    // Unjudged, it waits: something else brings it back, its reply ends asking, two pauses were canceled already,
+    // nothing judges returns there (a routine's run), or the judgment failed.
+    for (const over of [
+      { wakesLater: async () => true },
+      { judged: "Revisei três capítulos. Sigo pelo manual novo nos outros?" },
+      { state: { count: 2, executedAtNudge: 1, paused: 2 }, executed: 4 },
+      { kind: "routine" as const, isPause: null },
+      { isPause: () => Promise.reject(new Error("judge down")) },
+    ])
+      expect(await decideTurnEnd(turn({ returns, isPause: pause(true), ...over }))).toEqual({
+        outcome: "waiting",
+        rule: "wakes_later",
+      });
+    expect(asked).toBe(0);
+  });
+
+  test("a promise is nudged on past two continues while the run works between them; one that stopped is told to ask", async () => {
+    const working = { state: { count: 2, executedAtNudge: 3 }, executed: 5 };
+    expect(await decideTurnEnd(turn(working))).toMatchObject({ outcome: "continue", rule: "promise" });
+    expect(await decideTurnEnd(turn({ ...working, kind: "routine" }))).toMatchObject({
+      outcome: "continue",
+      rule: "promise",
+    });
+    const stopped = { state: { count: 2, executedAtNudge: 5 }, executed: 5 };
+    expect(await decideTurnEnd(turn(stopped))).toMatchObject({ outcome: "continue", rule: "ask" });
+    expect(await decideTurnEnd(turn({ ...stopped, kind: "routine" }))).toEqual({ outcome: "done", rule: "cap" });
+    // The other nudges keep their budget: a give-up past it is posted as it is.
+    expect(await decideTurnEnd(turn({ ...working, verdict: () => slowly("untried" as const) }))).toMatchObject({
+      outcome: "done",
+      rule: "untried_cap",
+    });
+  });
+
+  test("a check refused past the platform cap: once per run the agent checks itself, held in an agents' DM; then done", async () => {
+    const down = () => Promise.reject(new Error(PLATFORM_CAP));
+    const evidence = { means: ["terminal (run_code)"], tried: ["github_get_issue #12 → ok"] };
+    const first = await decideTurnEnd(turn({ verdict: down, evidence }));
+    expect(first).toMatchObject({ outcome: "continue", rule: "untried", judgeError: true });
+    // A person's conversation got the reply already (the executor posts it and wraps this in `shownNudge`).
+    expect(first.nudge).not.toContain("Not posted yet");
+    expect((await decideTurnEnd(turn({ kind: "agents_dm", verdict: down, evidence }))).nudge).toStartWith(
+      "Not posted yet",
+    );
+    expect(first.nudge).toContain("check it yourself");
+    expect(first.nudge).toContain("terminal (run_code)");
+    expect(first.nudge).toContain("github_get_issue #12");
+    const state = advance({ count: 0 }, first, 1);
+    expect(state).toMatchObject({ count: 1, uncheckedNudged: true });
+    // Bounded: the next failure ends the run as before, even with a nudge left.
+    expect(await decideTurnEnd(turn({ state, verdict: down }))).toMatchObject({
+      outcome: "done",
+      rule: "judge_error",
+    });
+    // A routine's record isn't posted: nothing to hold.
+    const routine = await decideTurnEnd(turn({ kind: "routine", verdict: down }));
+    expect(routine).toMatchObject({ outcome: "continue", rule: "untried", judgeError: true });
+    expect(routine.nudge).not.toContain("Not posted yet");
+    // Out of the turn end's wait (a slow judge), or no judge at all (no Jev key, no small model): done at once.
+    expect(await decideTurnEnd(turn({ verdict: () => Promise.reject(new JudgeBudgetError()) }))).toMatchObject({
+      outcome: "done",
+      rule: "judge_error",
+    });
+    const noJudge = withJudgeFallback(
+      {
+        name: "jev",
+        ask: () => Promise.reject(new JevOffError()),
+      },
+      createLlmJudge({
+        gateway: { complete: () => Promise.reject(new Error("unused")) },
+        resolveModel: async () => null,
+      }),
+    );
+    const askNoJudge = () => noJudge.ask({ orgId: "org-1", kind: "continuation", state: {}, questions: {} });
+    expect(await askNoJudge().catch((e: unknown) => e)).toBeInstanceOf(JevOffError);
+    expect(await decideTurnEnd(turn({ verdict: () => askNoJudge().then(() => "done" as const) }))).toMatchObject({
+      outcome: "done",
+      rule: "judge_error",
+    });
   });
 });

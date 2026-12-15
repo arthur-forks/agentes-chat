@@ -1,16 +1,24 @@
 import { expect, test } from "bun:test";
 import {
+  brainTopic,
   CODEX_FOLDER_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   CONTEXT_LIMIT_PROTOCOL,
+  createMemoryPubSub,
+  FRESH_PROMPT_PROTOCOL,
+  GROK_WINDOWS_PROTOCOL,
+  HELD_TURN_PROTOCOL,
   MACHINE_PROTOCOL_VERSION,
+  type MachineRequest,
   OPENCODE_ACP_PROTOCOL,
+  type WireBrainEvent,
 } from "@agenteschat/adapters";
 import {
   type BrainTurnRequest,
   CodexBrain,
   type ComputerBrainLink,
-  codexVersionOk,
+  GrokBrain,
+  hubBrainLink,
   OpencodeBrain,
 } from "../src/brains/codex";
 import { computerPrompt } from "../src/brains/prompt";
@@ -57,7 +65,7 @@ function link(opts: {
         execAllowed: true,
         ...(opts.protocol !== undefined ? { protocol: opts.protocol } : {}),
         ...(opts.os ? { os: opts.os } : {}),
-        executors: opts.version === null ? {} : { codex: { version: opts.version ?? "codex-cli 0.163.0" } },
+        executors: opts.version === null ? {} : { codex: { version: opts.version ?? "codex-cli 0.170.0" } },
       };
     },
     async turn(_machineId, request, { onEvent }) {
@@ -80,15 +88,6 @@ async function collect(it: AsyncIterable<BrainEvent>) {
   for await (const e of it) out.push(e);
   return out;
 }
-
-test("version gate: 0.163.0 and newer only", () => {
-  expect(codexVersionOk("codex-cli 0.163.0")).toBe(true);
-  expect(codexVersionOk("codex-cli 0.164.2")).toBe(true);
-  expect(codexVersionOk("codex-cli 1.0.0")).toBe(true);
-  expect(codexVersionOk("codex-cli 0.162.9")).toBe(false);
-  expect(codexVersionOk("codex")).toBe(false);
-  expect(codexVersionOk(undefined)).toBe(false);
-});
 
 test("on Windows a runner before CODEX_WINDOWS_PROTOCOL refuses every Codex turn: too old there, nothing sent", async () => {
   const brain = (l: ComputerBrainLink) => new CodexBrain({ link: l, mcp: async () => ({ token: "t" }) });
@@ -138,13 +137,40 @@ test("on Windows a runner before OPENCODE_ACP_PROTOCOL refuses every OpenCode tu
   expect(mac.sent).toHaveLength(1);
 });
 
+test("Grok runs on Windows from GROK_WINDOWS_PROTOCOL; an older Windows runner is too old there, nothing sent", async () => {
+  const grokLink = (os: string, protocol: number) => {
+    const l = link({ os, protocol, events: [{ type: "done", text: "ok" }] });
+    l.status = async () => ({
+      online: true,
+      execAllowed: true,
+      protocol,
+      os,
+      executors: { grok: { version: "1.0.45" } },
+    });
+    return l;
+  };
+  const brain = (l: ComputerBrainLink) => new GrokBrain({ link: l, mcp: async () => ({ token: "t" }) });
+  const old = grokLink("windows", GROK_WINDOWS_PROTOCOL - 1);
+  expect(await collect(brain(old).run(turn(), io()))).toMatchObject([
+    { type: "error", code: "runner_outdated", message: expect.stringContaining("Grok Build on Windows") },
+  ]);
+  expect(old.sent).toEqual([]);
+  const current = grokLink("windows", GROK_WINDOWS_PROTOCOL);
+  await collect(brain(current).run(turn(), io()));
+  expect(current.sent).toHaveLength(1);
+  expect(current.sent[0]).toMatchObject({ kind: "grok" });
+  const mac = grokLink("darwin", GROK_WINDOWS_PROTOCOL - 1);
+  await collect(brain(mac).run(turn(), io()));
+  expect(mac.sent).toHaveLength(1);
+});
+
 test("a first turn sends the context and the conversation; events pass through; done carries our session", async () => {
   const l = link({
     events: [
       { type: "tool_call", id: "i1", name: "shell", input: { command: "npm test" }, executed: { content: "ok" } },
       { type: "usage", input: 100, output: 5, source: "plan" },
       { type: "text_delta", text: "Tests pass." },
-      { type: "done", text: "Tests pass.", session: { id: "whatever" } },
+      { type: "done", text: "Tests pass.", session: { id: "whatever" }, timings: { warm: true, firstEventMs: 420 } },
     ],
   });
   const brain = new CodexBrain({
@@ -155,7 +181,13 @@ test("a first turn sends the context and the conversation; events pass through; 
   expect(brain.kind).toBe("codex");
   const events = await collect(brain.run(turn({ model: "gpt-5.5" }), io()));
   expect(events.map((e) => e.type)).toEqual(["tool_call", "usage", "text_delta", "done"]);
-  expect(events[3]).toEqual({ type: "done", text: "Tests pass.", session: { id: SESSION } });
+  // The runner's timings stay on it, for the run's profile.
+  expect(events[3]).toEqual({
+    type: "done",
+    text: "Tests pass.",
+    session: { id: SESSION },
+    timings: { warm: true, firstEventMs: 420 },
+  });
   expect(l.sent[0]).toMatchObject({
     kind: "codex",
     session: { id: SESSION, resume: false },
@@ -164,10 +196,26 @@ test("a first turn sends the context and the conversation; events pass through; 
     system: "You are Dev.",
     mcp: { token: "tok" },
     agent: { id: "agent", handle: "dev" },
+    // Each answer it finishes before it goes on is its own message (ADR 0112).
+    answers: "each",
   });
   expect(l.sent[0]?.prompt).toBe(
     "The conversation so far:\n\nUser: hi\n\nYou: hello\n\nNow answer this:\n\nrun the tests",
   );
+});
+
+test("an answer posted on its own is never the turn's text again, even when the runner ends without a done", async () => {
+  const l = link({
+    events: [
+      { type: "text_delta", text: "Oi!" },
+      { type: "answer", text: "Oi!" },
+      { type: "text_delta", text: "Já olho o deploy." },
+    ],
+  });
+  const brain = new CodexBrain({ link: l, mcp: async () => ({ token: "tok" }) });
+  const events = await collect(brain.run(turn(), io()));
+  expect(events.filter((e) => e.type === "answer")).toEqual([{ type: "answer", text: "Oi!" }]);
+  expect(events.at(-1)).toEqual({ type: "done", text: "Já olho o deploy.", session: { id: SESSION } });
 });
 
 test("each turn sends its tool names, sorted: a kept-alive Codex starts again when one is new", async () => {
@@ -207,17 +255,57 @@ test("a resumed turn sends only what came after the brain's last reply", () => {
   );
 });
 
-test("refuses before sending: offline, no Codex, Codex too old, no session", async () => {
+test("a resumed turn also sends the whole conversation (promptFresh) to a runner that reads it; never a fresh turn's", async () => {
+  const resumed = turn({ session: { id: SESSION, resume: true, machineId: "m1", cwd: "app" } });
+  const whole = "The conversation so far:\n\nUser: hi\n\nYou: hello\n\nNow answer this:\n\nrun the tests";
+  const current = link({ protocol: FRESH_PROMPT_PROTOCOL, events: [{ type: "done", text: "ok" }] });
+  await collect(new CodexBrain({ link: current, mcp: async () => ({ token: "t" }) }).run(resumed, io()));
+  expect(current.sent[0]).toMatchObject({ prompt: "run the tests", promptFresh: whole });
+  await collect(new CodexBrain({ link: current, mcp: async () => ({ token: "t" }) }).run(turn(), io()));
+  expect(current.sent[1]?.prompt).toBe(whole);
+  expect(current.sent[1]?.promptFresh).toBeUndefined();
+  const older = link({ protocol: FRESH_PROMPT_PROTOCOL - 1, events: [{ type: "done", text: "ok" }] });
+  await collect(new CodexBrain({ link: older, mcp: async () => ({ token: "t" }) }).run(resumed, io()));
+  expect(older.sent[0]?.promptFresh).toBeUndefined();
+});
+
+test("a model the ChatGPT sign-in refused stays out of that sign-in's later turns; other brains and sign-ins keep it", async () => {
+  const refusal = "The 'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account.";
+  const l = link({});
+  l.turn = async (_machineId, request, { onEvent }) => {
+    l.sent.push(request);
+    onEvent(
+      request.model
+        ? { type: "error", code: "codex_failed", message: refusal }
+        : { type: "done", text: "Feito.", session: { id: SESSION } },
+    );
+  };
+  const brain = new CodexBrain({ link: l, mcp: async () => ({ token: "t" }) });
+  const on = (machineId: string) =>
+    turn({ model: "gpt-6.2-sol", session: { id: SESSION, resume: false, machineId, cwd: "app" } });
+  // The refusal is the turn's error: the executor takes it again in a fresh session.
+  expect(await collect(brain.run(on("m-refused"), io()))).toMatchObject([{ type: "error", message: refusal }]);
+  expect(await collect(brain.run(on("m-refused"), io()))).toMatchObject([{ type: "done", text: "Feito." }]);
+  expect(await collect(brain.run(on("m-other"), io()))).toMatchObject([{ type: "error" }]);
+  expect(l.sent.map((r) => r.model)).toEqual(["gpt-6.2-sol", undefined, "gpt-6.2-sol"]);
+});
+
+test("refuses before sending: offline, no Codex, no session, a Codex below its floor; any other version goes", async () => {
   const run = async (l: ComputerBrainLink, t = turn()) =>
     collect(new CodexBrain({ link: l, mcp: async () => ({ token: "t" }) }).run(t, io()));
   const offline = link({ online: false });
   expect(await run(offline)).toMatchObject([{ type: "error", code: "machine_offline", retryable: true }]);
   expect(await run(link({ version: null }))).toMatchObject([{ type: "error", code: "codex_missing" }]);
-  const old = link({ version: "codex-cli 0.162.0" });
-  const refused = await run(old);
-  expect(refused).toMatchObject([{ type: "error", code: "codex_too_old" }]);
-  expect((refused[0] as { message: string }).message).toContain("0.163.0");
+  // Older than `CLI_FLOORS.codex`: the turn waits for an update there, never sent to fail.
+  const old = link({ version: "codex-cli 0.100.0" });
+  expect(await run(old)).toMatchObject([{ type: "error", code: "cli_outdated", retryable: true }]);
   expect(old.sent).toHaveLength(0);
+  // A line with no version in it is never held back on a guess.
+  for (const version of ["codex-cli 0.170.0", "WARNING: proceeding\ncodex-cli 0.170.0", ""]) {
+    const any = link({ version });
+    await run(any);
+    expect(any.sent).toHaveLength(1);
+  }
   expect(await run(link({}), turn({ session: undefined }))).toMatchObject([{ type: "error", code: "no_session" }]);
 });
 
@@ -391,4 +479,44 @@ test("a runner before CODEX_FOLDER_PROTOCOL: the turn stays in the agent's folde
     sent: { cwd: "repos/acme/app", system: `You are Dev.\n\n${code.prompt}` },
     prepared: 1,
   });
+});
+
+test("Codex, Antigravity and the rest: a turn the link cut mid-way is taken over on the computer, not failed", async () => {
+  const pubsub = createMemoryPubSub();
+  const runId = turn().runId;
+  const calls: MachineRequest[] = [];
+  let online = true;
+  const hub = {
+    status: async () => ({ online, protocol: HELD_TURN_PROTOCOL, lastSeenAt: new Date().toISOString() }) as never,
+    call: async (_machineId: string, request: MachineRequest) => {
+      calls.push(request);
+      const say = (event: WireBrainEvent) =>
+        pubsub.publish(brainTopic(runId), { type: "brain.event", machineId: "m1", event });
+      if (calls.length === 1) {
+        await say({ type: "text_delta", text: "On it" });
+        online = false;
+        setTimeout(() => (online = true), 200);
+        throw new MachineDroppedError("mac");
+      }
+      await say({ type: "done", text: "On it: done." });
+      await pubsub.publish(brainTopic(runId), { type: "brain.done", machineId: "m1" });
+      return { runId, final: { type: "done", text: "On it: done." } } as never;
+    },
+  };
+  const events: unknown[] = [];
+  await hubBrainLink({ hub, pubsub, finalGraceMs: 20, heldTurnWaitMs: 2_000 }).turn(
+    "m1",
+    {
+      runId,
+      kind: "codex",
+      session: { id: SESSION, resume: true },
+      cwd: "",
+      system: "",
+      prompt: "hi",
+      mcp: { token: "t" },
+    },
+    { signal: new AbortController().signal, onEvent: (e) => events.push(e) },
+  );
+  expect(events.at(-1)).toEqual(expect.objectContaining({ type: "done", text: "On it: done." }));
+  expect(calls.map((r) => (r as { reattach?: boolean }).reattach === true)).toEqual([false, true]);
 });

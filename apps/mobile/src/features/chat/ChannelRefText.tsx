@@ -1,14 +1,17 @@
 import {
+  type Channel,
+  channelsQuery,
+  useApi,
   useArchivedChannels,
   useChannelCard,
-  useChannels,
   useJoinChannel,
   useUnarchiveChannel,
 } from "@agenteschat/client";
 import { joinable } from "@agenteschat/client/lib/channel-access";
 import { channelCardFacts, resolveChannelRef } from "@agenteschat/client/lib/channel-refs";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { Button, Icon, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -16,6 +19,9 @@ import { chatHref } from "../links/logic";
 import { useColors, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { useSheetIfAny } from "../shared/SheetHost";
+import { useRowEnv } from "./row-env";
+
+const NO_CHANNELS: Channel[] = [];
 
 /**
  * `#name` in a message (the web's `ChannelRef`): a tap opens the channel it means, a long press shows its card
@@ -23,13 +29,17 @@ import { useSheetIfAny } from "../shared/SheetHost";
  * struck through and says so.
  */
 export function ChannelRefText({ name, text, refs }: { name: string; text: string; refs?: Record<string, string> }) {
-  const { t } = useTranslation();
+  const { t } = useRowEnv();
   const c = useColors();
   const toast = useToast();
   const orgId = useOrgId();
+  const api = useApi();
   const sheet = useSheetIfAny();
-  const channels = useChannels(orgId).data ?? [];
-  const ref = resolveChannelRef(name, refs, channels);
+  // Only the channel this name means from the list: the list is read again for a message anywhere in the workspace.
+  const resolve = useCallback((all: Channel[]) => resolveChannelRef(name, refs, all), [name, refs]);
+  const resolved = useQuery({ ...channelsQuery(api, orgId), select: resolve });
+  // Before the list loads, as against an empty one.
+  const ref = resolved.data === undefined ? resolveChannelRef(name, refs, NO_CHANNELS) : resolved.data;
   const lookup = useChannelCard(orgId, ref?.id ?? "", Boolean(ref && !ref.known));
   if (!ref || (!ref.known && !lookup.data)) return <RNText>{text}</RNText>;
   const shown = ref.known?.name ?? lookup.data?.name ?? name;
@@ -89,7 +99,7 @@ function ChannelCardSheet({
   archived: boolean;
   onDone: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t, language } = useRowEnv();
   const orgId = useOrgId();
   const toast = useToast();
   const card = useChannelCard(orgId, channelId);
@@ -106,7 +116,7 @@ function ChannelCardSheet({
       <>
         <SheetTitle
           leading={<Icon name={archivedHere ? "archive" : "hash"} size={20} />}
-          title={`#${name}`}
+          title={name}
           {...(card.isError ? { subtitle: t("channelRefs.gone") } : {})}
         />
         {card.isError || archivedHere ? null : (
@@ -121,7 +131,7 @@ function ChannelCardSheet({
     <>
       <SheetTitle
         leading={<Icon name={c.archived ? "archive" : c.visibility === "private" ? "lock" : "hash"} size={20} />}
-        title={`#${c.name}`}
+        title={c.name}
         subtitle={c.archived ? `${t("channelRefs.archived")} · ${channelCardFacts(t, c)}` : channelCardFacts(t, c)}
       />
       {c.topic ? <Text variant="body">{c.topic}</Text> : null}
@@ -138,7 +148,7 @@ function ChannelCardSheet({
                   toast({ title: t("channel.restored", { channel: c.name }), icon: "check" });
                   openIt();
                 },
-                onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+                onError: (error) => toast({ title: errorText(t, error, language), icon: "x" }),
               })
             }
           />
@@ -155,7 +165,7 @@ function ChannelCardSheet({
               onPress={() =>
                 join.mutate(undefined, {
                   onSuccess: openIt,
-                  onError: (error) => toast({ title: errorText(t, error, i18n.language), icon: "x" }),
+                  onError: (error) => toast({ title: errorText(t, error, language), icon: "x" }),
                 })
               }
             />

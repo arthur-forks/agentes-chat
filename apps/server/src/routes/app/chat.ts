@@ -2,12 +2,14 @@ import {
   activeRunsIn,
   addChannelMember,
   answerNow,
-  can,
+  ConflictError,
+  callsAvailable,
   cancelFollowUp,
   channelCard,
   consultationConversation,
   consultationsIn,
   createChannel,
+  handedConversation,
   idRef,
   joinChannel,
   listChannelMembers,
@@ -15,18 +17,24 @@ import {
   listMessages,
   listWorkingRuns,
   MAX_MESSAGE_LENGTH,
+  MAX_MESSAGE_QUOTES,
   MEDIA_REFUSALS,
   type MessageView,
   messageCard,
+  messageCards,
   openConsultationsIn,
   pendingReturns,
   postPersonMessage,
+  QUOTE_TEXT_CHARS,
   requireChannelAccess,
   STICKER_MOODS,
   ValidationError,
+  withPersonFacts,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../../http/errors";
+import { Approval } from "./approvals";
+import { ArtifactDetail, BlockState, Choices, Poll } from "./artifacts";
 import {
   type AppDeps,
   aiStatusDeps,
@@ -40,7 +48,7 @@ import {
   requireSession,
   security,
 } from "./context";
-import { Channel, Message, PendingReturn } from "./schemas";
+import { Channel, LiveSelection, Message, PendingReturn } from "./schemas";
 
 const tags = ["Chat"];
 const ChannelParams = OrgParams.extend({ channelId: z.uuid() });
@@ -59,20 +67,52 @@ const Consultation = z.object({
     .nullable()
     .openapi({ description: "The consulted agent's run: the cards it posts here carry it (`agentRunId`)." }),
   status: z.enum(["open", "answered", "expired", "failed"]),
-  waiting: z.enum(["approval", "input", "computer", "agents", "outage", "queued"]).nullable().openapi({
-    description:
-      "Open, and the consulted agent waits: on a person (`approval`; `input`: an answer or a secret), for its computer to come back online (`computer`), for its AI provider to come back (`outage`: it retries by itself), for a worker to take its run (`queued`), or, its part done, on agents it handed some to (`agents`).",
-  }),
+  waiting: z
+    .enum(["approval", "input", "computer", "agents", "outage", "plan", "budget", "queued"])
+    .nullable()
+    .openapi({
+      description:
+        "Open, and the consulted agent waits: on a person (`approval`; `input`: an answer or a secret), for its computer to come back online (`computer`), for its AI provider to come back (`outage`: it retries by itself), for its plan's limit or its budget to renew (`plan`, `budget`), for a worker to take its run or for its own long work to end (`queued`), or, its part done, on agents it handed some to (`agents`).",
+    }),
   waitingSince: z
     .string()
     .nullable()
     .openapi({ description: "Since when it waits (`waiting`), for the row's clock; null while it works." }),
   question: z.string(),
   answer: z.string().nullable().openapi({ description: "The answer once answered; why it couldn't once failed." }),
+  closeReason: z
+    .enum([
+      "delivered",
+      "no_reply",
+      "run_failed",
+      "stopped",
+      "chain_stopped",
+      "never_started",
+      "waited_computer",
+      "waited_plan",
+      "waited_ai",
+      "waited_work",
+    ])
+    .nullable()
+    .openapi({
+      description:
+        "How it closed: `delivered` (a heads-up: a note that needed no answer), `no_reply` (its run ended without replying), `run_failed` (see `failure`), `stopped` (a person stopped its run; see `failure`), `chain_stopped` (stopped with the work that asked), `never_started`, or `waited_*` (its run never got going: its computer, its plan or budget, its AI, its own long work). Null while open and on older rows.",
+    }),
+  failure: z
+    .object({ errorCode: z.string(), errorParams: z.record(z.string(), z.string()).optional() })
+    .nullable()
+    .openapi({ description: "`run_failed` or `stopped`: the run's error, as a failed run's `errorCode`." }),
   progress: z.object({ posts: z.number().int(), latest: z.string(), at: z.string() }).nullable().openapi({
     description:
       "Open: what the consulted agent posted in the agents' DM so far (how many messages, the start of the latest, when). Null when nothing yet.",
   }),
+  thoughtWith: z
+    .object({ personId: z.string().nullable(), plan: z.string().nullable(), planOwnerId: z.string().nullable() })
+    .nullable()
+    .openapi({
+      description:
+        "The team's right hand asked, opened alone: whom its run was for (`personId`, null: nobody behind it) and whose AI it took (`plan`, the plan's name, and `planOwnerId`, whose account; `plan` null: an API key). Null otherwise.",
+    }),
   createdAt: z.string(),
   answeredAt: z.string().nullable(),
   expiresAt: z.string(),
@@ -109,13 +149,20 @@ export function chatRoutes(deps: AppDeps) {
             seenAsAdmin: r.seenAsAdmin,
             createdByUserId: r.createdByUserId,
             createdAt: r.createdAt.toISOString(),
-            categoryId: r.categoryId,
+            groupId: r.groupId,
             position: r.position,
+            replyInThreads: r.replyInThreads,
+            voice: r.voice,
+            leadAgentId: r.leadAgentId,
             unreadCount: r.unreadCount,
             mentionCount: r.mentionCount,
             lastReadAt: iso(r.lastReadAt),
             muted: r.muted,
             can: r.can,
+            agentIds: r.agentIds,
+            agentCount: r.agentCount,
+            personIds: r.personIds,
+            personCount: r.personCount,
             lastMessage: r.lastMessage ? { ...r.lastMessage, createdAt: r.lastMessage.createdAt.toISOString() } : null,
           })),
         },
@@ -208,13 +255,31 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 "Private only: people holding one of these roles (departments) also see it and may join (ADR 0125); empty: invite only.",
             }),
-            categoryId: z.uuid().nullable().optional().openapi({ description: "Put it in this sidebar category." }),
+            groupId: z.uuid().nullable().optional().openapi({ description: "Put it in this sector (`agent-groups`)." }),
+            voice: z.boolean().optional().openapi({
+              description:
+                "A voice channel (ADR 0298): its page is a call. Refused (409 `call.unavailable`) without calls.",
+            }),
+            members: z
+              .array(z.union([z.object({ userId: z.string() }), z.object({ agentId: z.uuid() })]))
+              .max(200)
+              .optional()
+              .openapi({
+                description:
+                  "Who joins it right after you, with the same checks as adding each one. Its agents answer in threads (ADR 0214) only when another person is among them, and never in a personal workspace.",
+              }),
           }),
         ),
       },
       responses: { 201: json(Channel, "Created"), ...errors },
     }),
     async (c) => {
+      if (c.req.valid("json").voice) {
+        const calls = deps.extras?.calls;
+        if (!calls || !(await callsAvailable(calls, c.req.valid("param").orgId))) {
+          throw new ConflictError("Calls can't be started in this workspace now", "call.unavailable");
+        }
+      }
       const r = await createChannel(db, c.get("user").id, c.req.valid("param").orgId, c.req.valid("json"), {
         pubsub: adapters.pubsub,
       });
@@ -228,8 +293,11 @@ export function chatRoutes(deps: AppDeps) {
           isMember: true,
           createdByUserId: r.createdByUserId,
           createdAt: r.createdAt.toISOString(),
-          categoryId: r.categoryId,
+          groupId: r.groupId,
           position: r.position,
+          replyInThreads: r.replyInThreads,
+          voice: r.voice,
+          leadAgentId: r.leadAgentId,
         },
         201,
       );
@@ -442,6 +510,10 @@ export function chatRoutes(deps: AppDeps) {
                   description:
                     "Work in the background (a routine's, or long work, ADR 0121): not the conversation's working row.",
                 }),
+                replyInThread: z.boolean().openapi({
+                  description:
+                    "Asked in the main timeline, it answers in the thread under that message, as its channel said when it was asked (ADR 0214). `threadId` stays its conversation's root either way.",
+                }),
               }),
             ),
             consults: z
@@ -535,14 +607,25 @@ export function chatRoutes(deps: AppDeps) {
       security,
       summary: "One question asked from here, opened: what the two agents said for it (read only)",
       description:
-        "The question as it went into the agents' DM, the consulted agent's messages there and the cards it posted here (approvals, questions, secret requests), oldest first. Only this question's part of their DM. 404 when it wasn't asked from this conversation.",
-      request: { params: ChannelParams.extend({ consultationId: z.uuid() }) },
-      responses: { 200: json(z.object({ consultation: Consultation, messages: z.array(Message) })), ...errors },
+        "The question as it went into the agents' DM, the consulted agent's messages there and the cards it posted here (approvals, questions, secret requests), oldest first. Only this question's part of their DM; `whole=1` adds the other questions between the two agents asked from here (`others` counts them). Also from the DM of the agent it was asked of, where it left its trace, for a person who reads where it was asked. 404 otherwise.",
+      request: {
+        params: ChannelParams.extend({ consultationId: z.uuid() }),
+        query: z.object({ whole: z.literal("1").optional() }),
+      },
+      responses: {
+        200: json(z.object({ consultation: Consultation, messages: z.array(Message), others: z.number().int() })),
+        ...errors,
+      },
     }),
     async (c) => {
       const { orgId, channelId, consultationId } = c.req.valid("param");
-      await requireChannelAccess(db, c.get("user").id, orgId, channelId);
-      const found = await consultationConversation(db, orgId, channelId, consultationId);
+      const userId = c.get("user").id;
+      await requireChannelAccess(db, userId, orgId, channelId);
+      // Asked from here, or handed to the agent of this DM for the person who reads it (its trace here).
+      const found =
+        (await consultationConversation(db, orgId, channelId, consultationId, {
+          whole: c.req.valid("query").whole === "1",
+        })) ?? (await handedConversation(db, orgId, channelId, consultationId, userId));
       if (!found) return apiError(c, 404, "not_found", "Question not found");
       const q = found.consultation;
       return c.json(
@@ -556,6 +639,7 @@ export function chatRoutes(deps: AppDeps) {
             expiresAt: q.expiresAt.toISOString(),
           },
           messages: found.messages,
+          others: found.others,
         },
         200,
       );
@@ -574,25 +658,66 @@ export function chatRoutes(deps: AppDeps) {
         query: z.object({
           threadId: z.uuid().optional(),
           before: z.iso.datetime().optional().openapi({ description: "Page backwards from this time." }),
-          limit: z.coerce.number().int().min(1).max(200).optional(),
-          include: z
-            .string()
+          after: z.iso
+            .datetime()
             .optional()
-            .openapi({ description: "`replies`: add reply count, last activity and the latest replies per thread." }),
+            .openapi({ description: "Page forwards from this time: the oldest `limit` after it." }),
+          around: z.uuid().optional().openapi({
+            description:
+              "The page with this top-level message in its middle (404 when it is deleted or not in this channel).",
+          }),
+          limit: z.coerce.number().int().min(1).max(200).optional(),
+          include: z.string().optional().openapi({
+            description:
+              "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes and question cards show, so they draw whole at once.",
+          }),
         }),
       },
-      responses: { 200: json(z.object({ messages: z.array(Message) })), ...errors },
+      responses: {
+        200: json(
+          z.object({
+            messages: z.array(Message),
+            cards: z
+              .object({
+                artifacts: z.array(ArtifactDetail),
+                polls: z.array(Poll),
+                choices: z.array(Choices),
+                blocks: z.array(BlockState),
+                approvals: z.array(Approval).optional().openapi({
+                  description:
+                    "The approvals these messages' cards ask for (`meta.approvalId`), each as `GET …/approvals/{approvalId}` answers it. Absent from an older server.",
+                }),
+              })
+              .optional()
+              .openapi({
+                description:
+                  "With `include=cards`: each card on these messages at the version it shows, with its state, the details of the files they attach (in `artifacts`, as `GET …/artifacts/{artifactId}` answers them, the newest 40) and the approvals their cards ask for (cards the reader can't see are left out).",
+              }),
+          }),
+        ),
+        ...errors,
+      },
     }),
     async (c) => {
       const { orgId, channelId } = c.req.valid("param");
       const q = c.req.valid("query");
-      const messages = await listMessages(db, c.get("user").id, orgId, channelId, {
+      const userId = c.get("user").id;
+      const include = q.include?.split(",") ?? [];
+      const messages = await listMessages(db, userId, orgId, channelId, {
         threadId: q.threadId,
         before: q.before ? new Date(q.before) : undefined,
+        after: q.after ? new Date(q.after) : undefined,
+        around: q.around,
         limit: q.limit,
-        includeReplies: q.include?.split(",").includes("replies") ?? false,
+        includeReplies: include.includes("replies"),
       });
-      return c.json({ messages }, 200);
+      const artifacts = deps.extras?.artifacts;
+      if (!include.includes("cards") || !artifacts) return c.json({ messages }, 200);
+      const cards = await messageCards(artifacts, userId, orgId, messages);
+      return c.json(
+        { messages, cards: { ...cards, artifacts: await withPersonFacts(db, userId, orgId, cards.artifacts) } },
+        200,
+      );
     },
   );
 
@@ -643,6 +768,27 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 "Sent while an agent works here (it goes into its task): stop its current model call and read this message now. Without it, the agent reads it at its next step.",
             }),
+            liveRef: z
+              .object({ artifactId: z.uuid(), selection: LiveSelection.optional() })
+              .nullable()
+              .optional()
+              .openapi({
+                description:
+                  "In a live file's conversation (ADR 0199): what you had selected in the file. Stored as `meta.liveRef` ({ artifactId, kind, title, selection? }) and shown as the message's `liveRef`. Only that conversation's own file (400 `message.live_ref`).",
+              }),
+            quotes: z
+              .array(
+                z.object({
+                  text: z.string().max(QUOTE_TEXT_CHARS * 2),
+                  messageId: z.uuid().optional(),
+                  artifactId: z.uuid().optional(),
+                }),
+              )
+              .max(MAX_MESSAGE_QUOTES)
+              .optional()
+              .openapi({
+                description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
+              }),
             clientId: z
               .string()
               .max(64)
@@ -673,11 +819,12 @@ export function chatRoutes(deps: AppDeps) {
             judge: deps.extras?.context?.judge,
             talker: deps.extras?.talker,
             gifs: adapters.gifs,
+            packageFiles: deps.extras?.artifacts,
           },
           user.id,
           orgId,
           channelId,
-          c.req.valid("json"),
+          { ...c.req.valid("json"), origin: "app" },
         );
       } catch (error) {
         // A GIF or sticker that can't go (ADR 0091): the request was fine, what it names can't be sent.
@@ -742,11 +889,8 @@ export function chatRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, channelId } = c.req.valid("param");
       const userId = c.get("user").id;
-      const { workspace } = await requireChannelAccess(db, userId, orgId, channelId);
-      const followUps = await pendingReturns(db, userId, orgId, {
-        channelId,
-        managesAgents: can(workspace, "manage_agents"),
-      });
+      await requireChannelAccess(db, userId, orgId, channelId);
+      const followUps = await pendingReturns(db, userId, orgId, { channelId });
       return c.json({ followUps }, 200);
     },
   );

@@ -1,5 +1,6 @@
 import { useImportVaultKeys, useVault, type VaultAccess, type VaultScope } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { plainInline } from "@agenteschat/client/lib/markdown";
 import {
   ENV_MAX_BYTES,
   ENV_MAX_KEYS,
@@ -67,7 +68,6 @@ export function VaultEnvScreen({ scope: asked }: { scope: VaultScope }) {
       title={t("vault.env.title")}
       action={{ label: t("vault.env.review"), onPress: () => review(pasted), disabled: pasted.trim() === "" }}
     >
-      <GroupedFooter>{t("vault.env.text")}</GroupedFooter>
       <Gap />
       <GroupedList>
         <GroupedRow icon="file" label={t("vault.import.choose")} chevron onPress={() => void pick()} />
@@ -154,11 +154,13 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
   };
   const stateOf = (row: EnvReviewRow) =>
     row.state === "problem"
-      ? t(`vault.env.problem.${row.problem}`)
+      ? plainInline(t(`vault.env.problem.${row.problem}`))
       : row.state === "exists"
         ? t("vault.env.exists")
         : t("vault.env.new");
   const saved = rows.filter((row) => row.state === "exists");
+  // "New" on every row says nothing: a state shows only where the rows differ.
+  const allNew = rows.every((row) => row.state === "new");
 
   return (
     <SettingsPage
@@ -178,7 +180,7 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
             icon="key"
             label={row.name}
             labelLines={3}
-            value={stateOf(row)}
+            {...(allNew ? {} : { value: stateOf(row) })}
             faint={row.state === "problem"}
             media
             // A tap shows one key's value, another hides it. What can't be imported shows nothing.
@@ -219,7 +221,6 @@ function EnvReview({ draft }: { draft: EnvDraft }) {
       ) : (
         <GroupedFooter>{t("vault.import.asPersonal")}</GroupedFooter>
       )}
-      {scope === "team" ? <GroupedFooter>{t("mobile.vault.teamAudience")}</GroupedFooter> : null}
       <AgentRows scope={scope} access={access} onChange={setTouched} disabled={save.isPending} />
     </SettingsPage>
   );

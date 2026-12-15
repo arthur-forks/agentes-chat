@@ -1,3 +1,4 @@
+import { formatTime } from "@agenteschat/i18n/format";
 import type { SurfaceLink, SurfaceLinkCode, SurfaceLinks } from "../api/types";
 import { CONNECTOR_MARK } from "./connected";
 import { capitalize } from "./format";
@@ -21,6 +22,22 @@ export function surfaceRowOf(data: SurfaceLinks | null | undefined, now = Date.n
   const active = data.links.find((l) => l.status === "active");
   return active ? { kind: "active", surface, link: active } : { kind: "none", surface };
 }
+
+/**
+ * The workspaces the settings offer for the link to answer in: the ones the server says it can. An older server names
+ * none, so every workspace of the person is offered and the server refuses the pick it can't answer in.
+ */
+export const surfaceWorkspacesOf = (
+  data: Pick<SurfaceLinks, "workspaces"> | null | undefined,
+  orgs: readonly { id: string; name: string }[],
+): { orgId: string; name: string }[] => data?.workspaces ?? orgs.map((o) => ({ orgId: o.id, name: o.name }));
+
+/**
+ * Whether the settings offer the workspace that answers on the surface: only to someone with a workspace besides the
+ * link's (several, or the link's own is gone). Someone whose one workspace answers has nothing to choose.
+ */
+export const surfaceWorkspaceChoice = (link: Pick<SurfaceLink, "orgId">, workspaces: readonly { orgId: string }[]) =>
+  workspaces.some((w) => w.orgId !== link.orgId);
 
 /** While a code waits to come back from the surface, the links are read this often besides the live event. */
 export const LINK_POLL_MS = 3000;
@@ -63,3 +80,22 @@ export function surfaceMarkUrl(name: string): string | null {
   const url = `/connectors/${name.trim().toLowerCase()}.svg`;
   return CONNECTOR_MARK.test(url) ? url : null;
 }
+
+/** The nudge's delays the apps offer, in hours (ADR 0234). */
+export const NUDGE_AFTER_HOURS = [1, 2, 4, 8, 12, 24] as const;
+
+/** Every whole hour of the day, for the quiet hours. */
+export const DAY_HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+/** An hour of the day as the reader's clock writes it ("22:00", "10 PM"). */
+export const hourLabel = (locale: string, hour: number) => formatTime(locale, new Date(2000, 0, 1, hour));
+
+/** What the field for a link asked for from the surface keeps of what's typed or pasted: its first two digits. */
+export const linkDigits = (typed: string) => typed.replace(/\D/g, "").slice(0, 2);
+
+/**
+ * Whether the confirm step may send: a link asked for from the surface waits for both digits its chat shows, since
+ * the one try is spent on whatever is sent.
+ */
+export const linkConfirmReady = (link: Pick<SurfaceLink, "asked">, digits: string) =>
+  !link.asked || digits.length === 2;

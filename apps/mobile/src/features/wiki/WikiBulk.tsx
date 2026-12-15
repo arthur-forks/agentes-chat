@@ -3,7 +3,7 @@ import { relativeTime } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, RefreshControl, StyleSheet, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
@@ -17,9 +17,12 @@ import {
   LIST_AVATAR,
   ListRow,
   Locked,
+  padPastFold,
+  RefreshControl,
   SCREEN_X,
   SkeletonList,
   Text,
+  useFoldRoom,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -92,6 +95,8 @@ export function WikiTrashScreen() {
   const pull = usePullRefresh(trash.refetch);
   const bulk = useWikiBulk(orgId);
   const writes = can(org, "edit_wiki");
+  // Folded like a book (ADR 0212), the bar's buttons keep to the half past the fold, never across it.
+  const foldSide = useFoldRoom();
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const pages = trash.data ?? [];
   const busy = bulk.isPending;
@@ -139,7 +144,13 @@ export function WikiTrashScreen() {
   // Pages chosen: what to do with them stays at the screen's foot, over the list.
   const bar =
     picked.size > 0 ? (
-      <View style={[styles.bar, { paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderColor: c.line }]}>
+      <View
+        style={[
+          styles.bar,
+          { paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderColor: c.line },
+          foldSide && padPastFold(foldSide, 16),
+        ]}
+      >
         <Button variant="secondary" label={t("wiki.trash.purge")} disabled={busy} onPress={() => purge([...picked])} />
         <View style={styles.grow}>
           <Button
@@ -255,6 +266,7 @@ export function WikiAgentsScreen({ ids }: { ids: string[] }) {
                   leading={<AgentFace agentId={a.id} size={GROUPED_ROW.lead} live={false} />}
                   label={a.name}
                   checked={on}
+                  many
                   onPress={() => {
                     const next = new Set(picked);
                     if (on) next.delete(a.id);

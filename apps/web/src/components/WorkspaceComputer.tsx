@@ -20,6 +20,7 @@ import {
   useEtaNow,
   WORKSPACE_COMPUTER_KIND,
 } from "@agenteschat/client/lib/computer";
+import { maintenanceOf } from "@agenteschat/client/lib/computer-maintenance";
 import { joinNames, lowerFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { namesComputers } from "@agenteschat/client/lib/machines";
@@ -29,6 +30,7 @@ import {
   Button,
   Card,
   Chip,
+  CloseButton,
   ComputerIcon,
   ComputerPortrait,
   Icon,
@@ -41,6 +43,7 @@ import { Link, useMatchRoute } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
+import { MachineChip } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
@@ -217,7 +220,7 @@ export function SetupWaitLines({ view, reader }: { view: SetupView; reader: Wait
   );
 }
 
-/** "4 CPUs · 8 GB de memória · 100 GB de disco", once the provisioner said. */
+/** "8 CPUs · 16 GB de memória · 200 GB de disco", once the provisioner said. */
 export function SetupFacts({ view }: { view: SetupView }) {
   const { t } = useTranslation();
   if (!view.specs) return null;
@@ -261,12 +264,7 @@ export function SetupWait({ view, reader, said }: { view: SetupView; reader: Wai
 function SetupChip({ view, machine }: { view: SetupView; machine: Machine | undefined }) {
   const { t } = useTranslation();
   if (view.phase !== "ready") return <Chip icon={PHASE_ICON[view.phase]}>{t(view.chipKey)}</Chip>;
-  const online = machine?.online ?? false;
-  return (
-    <Chip icon={online ? "check" : "dash"} className="machine-chip">
-      {online ? t("machines.online") : t("machines.offline")}
-    </Chip>
-  );
+  return <MachineChip online={machine?.online ?? false} maintenance={maintenanceOf(machine)} />;
 }
 
 /** The workspace's computer row of the list, once the provisioner made it. */
@@ -391,13 +389,9 @@ export function ComputerSetupNotice() {
             </Link>
           </Button>
         </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          iconOnly
-          icon="close"
+        <CloseButton
+          label={t("computerSetup.notice.hide")}
           className="outage__close"
-          aria-label={t("computerSetup.notice.hide")}
           onClick={() => {
             storage.set(STORAGE_KEYS.setupNoticeHidden, key);
             setHidden(key);

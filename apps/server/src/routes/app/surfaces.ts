@@ -4,8 +4,11 @@ import {
   mintLinkCode,
   removeLink,
   requireSurface,
+  setNudge,
   surfaceAllowed,
   surfaceOn,
+  surfaceWorkspaces,
+  switchLinkWorkspace,
   undoSurfaceLink,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -28,6 +31,20 @@ const tags = ["Account"];
 const CODES_PER_HOUR = { limit: 10, windowMs: 3_600_000 };
 /** As "This wasn't me": room for a few retries, never for guessing a token. */
 const UNDO_PER_IP = { limit: 10, windowMs: 10 * 60_000 };
+const Digits = z
+  .string()
+  .regex(/^\d{2}$/)
+  .openapi({ description: "Two digits." });
+
+const hour = z.number().int().min(0).max(23);
+const Nudge = z
+  .object({
+    on: z.boolean(),
+    afterHours: z.number().int().min(1).max(24).openapi({ description: "Hours something stays unread first." }),
+    quietFrom: hour.openapi({ description: "No nudge from this hour (the person's time zone)…" }),
+    quietTo: hour.openapi({ description: "…until this one. Equal: no quiet hours." }),
+  })
+  .openapi("SurfaceNudge");
 
 const SurfaceLink = z
   .object({
@@ -43,6 +60,15 @@ const SurfaceLink = z
     createdAt: z.string(),
     confirmedAt: z.string().nullable(),
     expiresAt: z.string().nullable().openapi({ description: "Pending only: when it stops counting (10 minutes)." }),
+    asked: z.boolean().openapi({
+      description:
+        "Pending only: asked for from the surface by my email address. Confirming takes the two digits its chat shows.",
+    }),
+    shared: z.boolean().openapi({
+      description:
+        "The same sender is linked to another account too, never said which. Pending: confirming adds mine beside it. Active: unlinking ends only mine.",
+    }),
+    nudge: Nudge,
   })
   .openapi("SurfaceLink");
 
@@ -73,13 +99,14 @@ export function surfaceRoutes(deps: AppDeps) {
       security,
       summary: "The outside chat surface this server bridges to, whether I may link it, and my links",
       description:
-        "`surface` is null and `allowed` false when the bridge is off. `allowed` decides whether the apps offer linking. `links`: active first, then pending ones younger than 10 minutes.",
+        "`surface` is null and `allowed` false when the bridge is off. `allowed` decides whether the apps offer linking. `links`: active first, then pending ones younger than 10 minutes. `workspaces`: with an active link, the workspaces it can answer in (mine, whose assistant may talk to me), which are the ones `PUT /me/surface-links/{id}/workspace` takes.",
       responses: {
         200: json(
           z.object({
             surface: z.object({ name: z.string() }).nullable(),
             allowed: z.boolean(),
             links: z.array(SurfaceLink),
+            workspaces: z.array(z.object({ orgId: z.uuid(), name: z.string() })),
           }),
         ),
         401: errors[401],
@@ -88,11 +115,11 @@ export function surfaceRoutes(deps: AppDeps) {
     async (c) => {
       const user = c.get("user");
       const surface = surfaceOn();
-      if (!surface) return c.json({ surface: null, allowed: false, links: [] }, 200);
-      return c.json(
-        { surface: { name: surface.name }, allowed: surfaceAllowed(user.email), links: await listLinks(db, user.id) },
-        200,
-      );
+      if (!surface) return c.json({ surface: null, allowed: false, links: [], workspaces: [] }, 200);
+      const links = await listLinks(db, user.id);
+      // Only a linked account chooses where it is answered, so only it pays for the list.
+      const workspaces = links.some((l) => l.status === "active") ? await surfaceWorkspaces(db, user.id) : [];
+      return c.json({ surface: { name: surface.name }, allowed: surfaceAllowed(user.email), links, workspaces }, 200);
     },
   );
 
@@ -138,16 +165,20 @@ export function surfaceRoutes(deps: AppDeps) {
       security,
       summary: "Confirm a pending link: the sender it shows is me",
       description:
-        "Replaces my other link (or moves this sender's link to the pending one's workspace). The surface then says the link is active.",
-      request: { params: LinkParams },
+        "Replaces my other link (or moves this sender's link to the pending one's workspace). The surface then says the link is active. A sender linked to other accounts (`shared`) keeps those links, up to 5 accounts in all, and each of those accounts is told that another one was linked to the same sender. A link that was `asked` for from the surface takes `digits`, the two its chat shows, in one try. They are checked against every request of mine still waiting, each of which they spend: the one whose digits they are is confirmed, even when it is not `{id}`, and the answer is that link. None: every request ends. Several: every request ends too, and the sender asks again.",
+      request: { params: LinkParams, body: body(z.object({ digits: Digits.optional() })) },
       responses: {
         200: json(SurfaceLink),
-        401: errors[401],
+        ...errors,
         404: errorResponse(
-          "Not mine, not pending or older than 10 minutes (`surface.link_gone`), or off (`surface.off`)",
+          "Not mine, not pending, older than 10 minutes, or sent digits it was not asked for (`surface.link_gone`), or off (`surface.off`)",
         ),
-        403: errorResponse("Not among who may link now (`surface.not_allowed`)"),
-        409: errorResponse("`surface.taken`, `surface.no_workspace` or `surface.no_assistant`"),
+        403: errorResponse(
+          "Not among who may link now (`surface.not_allowed`), or wrong digits, which end the request (`surface.digits_wrong`)",
+        ),
+        409: errorResponse(
+          "The sender is linked to 5 other accounts already (`surface.accounts_full`), `surface.no_workspace`, `surface.no_assistant`, an asked link sent without digits (`surface.digits_needed`), or digits that two waiting requests share, which end them all (`surface.digits_shared`)",
+        ),
       },
     }),
     async (c) => {
@@ -156,7 +187,60 @@ export function surfaceRoutes(deps: AppDeps) {
       if (surfaceOn() && !surfaceAllowed(user.email)) {
         return apiError(c, 403, "surface.not_allowed", "Linking isn't open to this account yet");
       }
-      return c.json(await confirmLink(linkDeps, user.id, id), 200);
+      return c.json(await confirmLink(linkDeps, user.id, id, c.req.valid("json").digits), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/me/surface-links/{id}/workspace",
+      tags,
+      security,
+      summary: "Choose the workspace my link on the outside chat surface answers in",
+      description:
+        "One of my workspaces whose assistant may talk to me. The link stays as it is: its nudge and its sender. What I write on the surface from now on goes there.",
+      request: { params: LinkParams, body: body(z.object({ orgId: z.uuid() })) },
+      responses: {
+        200: json(SurfaceLink),
+        ...errors,
+        403: errorResponse("Not among who may link now (`surface.not_allowed`)"),
+        404: errorResponse("Not my active link (`surface.link_gone`), or off (`surface.off`)"),
+        409: errorResponse("`surface.no_workspace` or `surface.no_assistant`"),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      const user = c.get("user");
+      requireSurface();
+      if (!surfaceAllowed(user.email)) {
+        return apiError(c, 403, "surface.not_allowed", "Linking isn't open to this account yet");
+      }
+      const { view } = await switchLinkWorkspace(linkDeps, { userId: user.id }, id, c.req.valid("json").orgId);
+      return c.json(view, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "patch",
+      path: "/me/surface-links/{id}/nudge",
+      tags,
+      security,
+      summary: "My unread nudge on the surface: on or off, its delay, its quiet hours",
+      description:
+        "ADR 0234. On an active link of mine. The nudge comes at most once a day, only when no phone of mine takes pushes and I wrote through the surface in the last 30 days.",
+      request: { params: LinkParams, body: body(Nudge.partial()) },
+      responses: {
+        200: json(Nudge),
+        401: errors[401],
+        404: errorResponse("Not mine or not active (`surface.link_gone`), or off (`surface.off`)"),
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid("param");
+      requireSurface();
+      return c.json(await setNudge(db, c.get("user").id, id, c.req.valid("json")), 200);
     },
   );
 
@@ -167,6 +251,7 @@ export function surfaceRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Cancel a pending link or unlink an active one",
+      description: "Only my own link ends: another account linked to the same sender stays linked.",
       request: { params: LinkParams },
       responses: {
         ...noContent,

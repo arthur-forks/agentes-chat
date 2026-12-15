@@ -71,10 +71,12 @@ export function MailLoss({ lost }: { lost: readonly RoleMailLoss[] }) {
       <List className="roles-mail">
         {lost.map((m) => (
           <div key={`${m.agentId}-${m.accountId}`} className="ac-list__row roles-mail__row">
-            <Icon name="mail" size={18} />
-            <span className="roles-mail__text">
-              <b>{m.address}</b>
-              <span>{t("rolesPage.mail.of", { owner: m.ownerName ?? m.address, agent: m.agentName })}</span>
+            <span className="ac-iconline roles-mail__line">
+              <Icon name="mail" size={18} />
+              <span className="roles-mail__text">
+                <b>{m.address}</b>
+                <span>{t("rolesPage.mail.of", { owner: m.ownerName ?? m.address, agent: m.agentName })}</span>
+              </span>
             </span>
           </div>
         ))}
@@ -204,7 +206,6 @@ export function RolePeople({
                     gives && (
                       <Button
                         size="sm"
-                        variant="ghost"
                         disabled={set.isPending && set.variables?.userId === p.userId}
                         aria-label={t("rolesPage.removeOf", { person: p.name, name })}
                         onClick={() => (mine ? setSelf(true) : take(p))}
@@ -240,7 +241,7 @@ export function RolePeople({
         title={t("rolesPage.holders.selfTitle", { name })}
         description={t("rolesPage.holders.selfText", { name })}
         closeLabel={t("common.close")}
-        width={440}
+        size="sm"
       >
         <DialogFooter>
           <Button onClick={() => setSelf(false)}>{t("common.cancel")}</Button>
@@ -315,7 +316,7 @@ export function AddPeopleDialog({
       title={mail ? mailTitle(t, mail.lost) : title}
       description={mail ? undefined : description}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <Locked when={busy && !mail}>
         <DialogBody className="roles-add">

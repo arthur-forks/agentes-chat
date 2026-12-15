@@ -1,6 +1,5 @@
 import { useChannels, useRoles } from "@agenteschat/client";
 import type { InviteLists, RefusedPick } from "@agenteschat/client/lib/invite-start";
-import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { everyoneOf, sortRoles } from "@agenteschat/client/lib/roles";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
@@ -58,7 +57,8 @@ export function useStartFields(
   const start = startOf(roles, d);
   const general = channels.find((ch) => ch.name === "general");
   const right = dir.agents.find(isRightHand);
-  const viewer = { userId: meId ?? "", managesAgents: can(org, "manage_agents") };
+  // Who may open an agent to them: its owner, or who manages that agent (`inviteAgentCase` reads it from the agent).
+  const viewer = { userId: meId ?? "" };
   const agentIds = start.agentIds.filter((id) => id !== right?.id);
   const talk = agentLines(t, { roles, roleIds: d.roleIds, agents: dir.agents, agentIds, viewer });
   const picked = sortRoles(roles.filter((r) => d.roleIds.includes(r.id)));
@@ -80,13 +80,7 @@ export function useStartFields(
   // A personal workspace with no group conversation besides #general has nothing to pick (ADR 0159).
   const noChannels = personal && !channels.some((ch) => ch.id !== general?.id);
   const fields: ReactElement[] = [
-    <GroupedField
-      key="cargo"
-      stacked
-      label={roleLabel}
-      hint={{ name: t("common.about", { label: roleLabel }), text: t("invites.roleHint") }}
-      {...(open("cargo") ? { onPress: open("cargo") } : {})}
-    >
+    <GroupedField key="cargo" stacked label={roleLabel} {...(open("cargo") ? { onPress: open("cargo") } : {})}>
       <View style={styles.cargos}>
         {personal ? (
           <Text variant="callout">{cargoWords(t, roles, d.roleIds, true)}</Text>
@@ -114,7 +108,6 @@ export function useStartFields(
             key="channels"
             stacked
             label={channelLabel}
-            hint={{ name: t("common.about", { label: channelLabel }), text: t("invites.channelsHint") }}
             {...(open("channels") ? { onPress: open("channels") } : {})}
           >
             <TokenWrap lines={2} more={more}>
@@ -137,7 +130,6 @@ export function useStartFields(
       key="agents"
       stacked
       label={agentLabel}
-      hint={{ name: t("common.about", { label: agentLabel }), text: t("invites.agentsHint") }}
       {...(open("agents") && !talk.off ? { onPress: open("agents") } : {})}
     >
       <TokenWrap lines={2} more={more}>

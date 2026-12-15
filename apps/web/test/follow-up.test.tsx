@@ -156,7 +156,7 @@ test("a cancel the server refuses says why, and the return stays", async () => {
   );
 });
 
-test("work comes first: an agent at work here takes the box, and the return comes back after", async () => {
+test("work comes first: an agent at work here is the conversation's last row, its return comes back after", async () => {
   const state = seedState();
   state.followUps = [ret()];
   const { socket } = await open(state);
@@ -166,7 +166,7 @@ test("work comes first: an agent at work here takes the box, and the return come
     );
   await push({ type: "agent.thinking", runId: "r-ada", agentId: ADA_ID });
   await settle(2);
-  expect(bar().dataset.active).toBe("true");
+  expect(document.querySelector(".working-tail")).not.toBeNull();
   expect(bar().dataset.rest).toBeUndefined();
   expect(bar().querySelector(".ac-typing__menu")).toBeNull();
   await push({ type: "run.finished", runId: "r-ada", agentId: ADA_ID, status: "done" });
@@ -228,6 +228,11 @@ test("worst case: three returns (the cap), two agents, a long name, 80-character
   expect(list().querySelectorAll(".pins-pop__item").length).toBe(3);
   expect(list().querySelector(".pins-pop__time")?.textContent).toBe(`amanhã ${formatTime("pt-BR", tomorrow)}`);
   expect(list().querySelector(".thread-pop__sub")?.textContent).toBe(about);
+  // The time ends the name's line, or starts the next one when the long name takes the line (`.ac-tailrow`): never a
+  // column of its own beside the name, which a narrow popover leaves a word a line.
+  for (const item of list().querySelectorAll(".pins-pop__item")) {
+    expect(item.querySelector(".thread-pop__name.ac-tailrow > .pins-pop__time.ac-tail")).not.toBeNull();
+  }
 });
 
 test("in English, 12-hour time; her words stay in the language she wrote them in", async () => {

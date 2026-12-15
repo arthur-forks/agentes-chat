@@ -1,6 +1,7 @@
-import { type Agent, useUpdateAgent } from "@agenteschat/client";
+import { type Agent, useSettings, useUpdateAgent } from "@agenteschat/client";
+import { usdSign } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { readBudget } from "@agenteschat/client/lib/new-agent";
+import { readBudget, workspaceBudgetText } from "@agenteschat/client/lib/new-agent";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, View } from "react-native";
@@ -9,7 +10,8 @@ import { useFailed } from "../routines/hooks";
 import { useColors, useOrgId } from "../shared/hooks";
 
 /**
- * A monthly budget in dollars as a field row of a grouped list: "US$" before what is typed, "/mês" after it, on the
+ * A monthly budget in dollars as a field row of a grouped list: the dollar's sign before what is typed ("$" or "US$",
+ * as the language writes amounts), "/mês" after it, on the
  * list's own surface (Edit agent's Orçamento mensal, a setup step's limit).
  */
 export function BudgetField({
@@ -27,13 +29,13 @@ export function BudgetField({
   editable?: boolean;
   placeholder?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const c = useColors();
   return (
     <GroupedList>
       <View style={styles.row}>
         <Text variant="body" tone="muted">
-          US$
+          {usdSign(i18n.language)}
         </Text>
         <TextInput
           value={value}
@@ -59,10 +61,12 @@ export function BudgetField({
  * field is left, with a toast, a group of the form as every other (its header, the field, the note under it).
  */
 export function BudgetSection({ agent }: { agent: Agent }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const failed = useFailed();
-  const update = useUpdateAgent(useOrgId(), agent.id);
+  const orgId = useOrgId();
+  const update = useUpdateAgent(orgId, agent.id);
+  const defaultBudget = useSettings(orgId).data?.defaultAgentBudgetUsd;
   const [typed, setTyped] = useState(agent.monthlyBudgetUsd == null ? "" : String(agent.monthlyBudgetUsd));
   const save = () => {
     const { amount, invalid } = readBudget(typed);
@@ -82,7 +86,7 @@ export function BudgetSection({ agent }: { agent: Agent }) {
         onChangeText={setTyped}
         onEndEditing={save}
         label={t("rightHand.settings.budget")}
-        placeholder={t("rightHand.value.budgetDefault")}
+        placeholder={workspaceBudgetText(t, i18n.language, defaultBudget)}
       />
       <GroupedFooter>{t("agent.budgetHelp", { ...agentGrammar(agent.name), ownerNote: "" }).trim()}</GroupedFooter>
     </>

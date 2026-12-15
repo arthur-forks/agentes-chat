@@ -2,7 +2,7 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { type SwipeAction, SwipeRow } from "@/ui";
-import type { RowAction } from "../categories/menus";
+import type { RowAction } from "../channel-sectors/menus";
 import { useColors } from "../shared/hooks";
 import { ConversationItem } from "./ConversationRowView";
 import type { ConversationRow } from "./logic";
@@ -23,6 +23,8 @@ export interface HomeRowProps {
   onStart?: (agentId: string) => void;
   /** A channel's "Silenciar" (or "Reativar"), beside the pin. */
   onMute: (row: ConversationRow) => void;
+  /** One of Favoritos while their strip is hidden: it leads Recentes, a small pin before its time. */
+  pinned?: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export const HomeRow = memo(function HomeRow({
   holdLabel,
   onStart,
   onMute,
+  pinned = false,
 }: HomeRowProps) {
   const { t } = useTranslation();
   const c = useColors();
@@ -51,7 +54,7 @@ export const HomeRow = memo(function HomeRow({
     if (pinLabel === null) return null;
     const pin: SwipeAction = {
       label: pinLabel,
-      icon: "pin",
+      icon: "star",
       color: c.agent,
       ink: c.onAgent,
       // The menu's own action, as it stands when the pane is pressed.
@@ -81,6 +84,7 @@ export const HomeRow = memo(function HomeRow({
       onHold={onHold}
       holdLabel={holdLabel}
       holdActions={holdActions}
+      pinned={pinned}
       {...(onStart ? { onStart } : {})}
     />
   );

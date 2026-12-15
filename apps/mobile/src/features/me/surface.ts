@@ -2,6 +2,7 @@ import type { Agent, SurfaceLink, SurfaceLinks } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
 import { rightHandName } from "@agenteschat/client/lib/right-hand";
 import {
+  hourLabel,
   RENEW_BEFORE_MS,
   type SurfaceRow,
   surfaceMarkUrl,
@@ -30,17 +31,23 @@ export const codeLeftText = (t: TFunction, deadline: number, now: number) =>
   t("openOnPhone.validFor", { time: formatTimeLeft(Math.max(0, deadline - now)) });
 
 /**
- * Who the consent line and the sheet name: null only while the agents load. A workspace with no right hand, or agents
- * that failed to load, gets the generic label, and the server's confirm says why when it refuses.
+ * Who the consent line and the sheet name: undefined only while the agents load. A workspace with no right hand, or
+ * agents that failed to load, gets null (the generic label), and the server's confirm says why when it refuses.
  */
-export const linkAssistant = (
-  agents: { isPending: boolean; data?: readonly Pick<Agent, "builtin" | "name">[] | undefined },
-  fallback: string,
-) => (agents.isPending ? null : (rightHandName(agents.data) ?? fallback));
+export const linkAssistant = (agents: {
+  isPending: boolean;
+  data?: readonly Pick<Agent, "builtin" | "name">[] | undefined;
+}) => (agents.isPending ? undefined : rightHandName(agents.data));
 
 /** A pending link whose 10 minutes ran out on this device's clock; a link removed by "Not me" has not. */
 export const linkRanOut = (link: Pick<SurfaceLink, "expiresAt">, now: number) =>
   link.expiresAt !== null && Date.parse(link.expiresAt) <= now;
+
+/**
+ * Whether the code step says the emailed request ran out: the sheet still holds `asked` (opened from that email, and
+ * nothing since started again) and no error says why instead, as one that ran out while the sheet was open does.
+ */
+export const askExpiredShown = (asked: boolean, error: string | null) => asked && !error;
 
 /** The sender the confirm step names: the number formatted, and the surface's profile name. */
 export const surfaceSenderText = (link: Pick<SurfaceLink, "display" | "profileName">) => ({
@@ -70,6 +77,16 @@ export function surfaceRowText(
 }
 
 /**
+ * The workspace that answers on the surface, as its row shows it: its name among the ones the link can answer in
+ * (`surfaceWorkspacesOf`), and "Choose a workspace" once it is none of them.
+ */
+export const surfaceWorkspaceText = (
+  t: TFunction,
+  link: Pick<SurfaceLink, "orgId">,
+  workspaces: readonly { orgId: string; name: string }[],
+) => workspaces.find((w) => w.orgId === link.orgId)?.name ?? t("surface.workspace.choose");
+
+/**
  * The tag on a person's message written on the surface, or null. `data`: the links answer, for the surface's name.
  * `mark`: the surface's logo's path, for one written there (a forwarded one keeps the quote glyph).
  */
@@ -91,3 +108,7 @@ export function surfaceTagText(
         mark: surfaceMarkUrl(via.surface),
       };
 }
+
+/** The quiet hours as the nudge row shows them: "22:00 to 8:00" on the reader's clock (ADR 0234). */
+export const quietHoursText = (t: TFunction, locale: string, nudge: SurfaceLink["nudge"]) =>
+  t("surface.nudge.quietRange", { from: hourLabel(locale, nudge.quietFrom), to: hourLabel(locale, nudge.quietTo) });

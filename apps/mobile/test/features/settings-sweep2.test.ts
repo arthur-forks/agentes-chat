@@ -9,15 +9,18 @@ const src = (path: string) => readFileSync(join(import.meta.dir, "..", "..", "sr
 describe("the settings and Você page frames", () => {
   test("a form page lets a drag take the keyboard away, and its docked action rides over the keyboard", () => {
     const page = src("features/settings/parts.tsx");
-    expect(page).toContain('keyboardDismissMode="interactive"');
+    expect(page).toContain("keyboardDismissMode={DRAG_DISMISS}");
     // The docked action sits over the keyboard (over the system's ‹ › bar too) and a focused field stays clear of it.
     expect(page).toContain("<KeyboardStickyView");
-    expect(page).toContain("offset={{ opened: insets.bottom - toolbarRoom }}");
+    // With the keyboard up, the home indicator's room drops behind it (less the ‹ › bar the action stands on).
+    expect(page).toContain("const behind = insets.bottom - toolbarRoom;");
+    expect(page).toContain("offset={{ opened: behind }}");
     expect(page).toContain("const bar = toolbarRoom + docked;");
     expect(page).toContain("bottomOffset={bar + FIELD_CLEARANCE}");
     // The home indicator's room is the docked bar's, never added twice under the content.
     expect(page).toContain("paddingBottom: bottom ? 24 : 24 + insets.bottom");
-    expect(src("features/me/parts.tsx")).toContain('keyboardDismissMode="interactive"');
+    // A drag takes the keyboard away on both platforms ("interactive" on iOS, "on-drag" on Android).
+    expect(src("features/me/parts.tsx")).toContain("keyboardDismissMode={DRAG_DISMISS}");
   });
 
   test("a list read from the server is read again on a pull, on both frames", () => {
@@ -32,10 +35,10 @@ describe("the settings and Você page frames", () => {
 });
 
 describe("no field takes the keyboard as its screen opens", () => {
-  test("renaming a computer, a new category, suggesting someone, an invitation's note, a server's address", () => {
+  test("renaming a computer, a channel's sector, suggesting someone, an invitation's note, a server's address", () => {
     for (const file of [
       "features/settings/MachineScreen.tsx",
-      "features/categories/CategoryScreens.tsx",
+      "features/channel-sectors/PickSectorScreen.tsx",
       "features/members/SuggestPerson.tsx",
       "features/members/InvitePickers.tsx",
       "features/server/ServerAddress.tsx",
@@ -67,7 +70,7 @@ describe("requests to join", () => {
   test("a pushed screen with the system's bar, so each card's choices push over it", () => {
     // Out of the sheets: a choice pushed from a sheet would land under it, or close it with the card's draft.
     expect(route("_layout.tsx")).not.toContain('name="join-requests"');
-    expect(route("(main)/join-requests.tsx")).toContain("<JoinRequestsScreen focus={request} />");
+    expect(route("(main,sheet)/join-requests.tsx")).toContain("<JoinRequestsScreen focus={request} />");
     expect(ownOptionsOf("join-requests")).toBeNull();
     const screen = src("features/members/JoinRequestsScreen.tsx");
     expect(screen).toContain("<SettingsPage");
@@ -86,22 +89,23 @@ describe("requests to join", () => {
 
 describe("a connection's screen", () => {
   test("its name is said once: the bar's title comes in as the name under the mark scrolls away", () => {
-    const screen = src("features/connectors/ConnectionScreen.tsx");
+    // Its head is the connection's cover, which "Who uses it" shares: the title under the mark, the bar's coming in.
+    const screen = src("features/connectors/ConnectionCover.tsx");
     expect(screen).toMatch(/<PushedHeader\s+title=\{\s*<FadingHeaderTitle/);
-    expect(screen).toContain("from={nameBox.top - headerHeight}");
-    expect(screen).not.toContain("<PushedHeader title={name}");
+    expect(screen).toContain("from={titleBox.top - headerHeight}");
+    expect(screen).not.toContain("<PushedHeader title={title}");
   });
 
   test("renaming is a pushed screen with Save in the bar, and its field waits for a tap", () => {
     const screen = src("features/connectors/ConnectionScreen.tsx");
-    expect(screen).toContain('router.push({ pathname: "/connectors/rename", params: { id } })');
+    expect(screen).toContain('router.push(connectorsHref("/rename", { id }) as never)');
     expect(screen).not.toContain("RenameSheet");
     const rename = screen.slice(screen.indexOf("export function RenameConnectionScreen"));
     expect(rename).toContain('action={{ label: t("common.save"), disabled: !ready, onPress: save }}');
     expect(rename).toContain("useUnsavedGuard(");
     expect(rename).not.toContain("autoFocus");
     const route = readFileSync(
-      join(import.meta.dir, "..", "..", "app", "(app)", "(main)", "connectors", "rename.tsx"),
+      join(import.meta.dir, "..", "..", "app", "(app)", "(main,sheet)", "connectors", "rename.tsx"),
       "utf8",
     );
     expect(route).toContain('<RenameConnectionScreen id={id ?? ""} />');
@@ -109,13 +113,12 @@ describe("a connection's screen", () => {
 });
 
 describe("lists read again on a pull, and searches make room for the keyboard", () => {
-  test("Skills, the audit, invitations, devices, categories and workspaces pull to read again", () => {
+  test("Skills, the audit, invitations, devices and workspaces pull to read again", () => {
     for (const file of [
       "features/settings/SkillsScreen.tsx",
       "features/settings/AuditScreen.tsx",
       "features/members/InvitesScreen.tsx",
       "features/devices/DevicesScreen.tsx",
-      "features/categories/CategoryScreens.tsx",
       "features/me/WorkspacesPages.tsx",
     ])
       expect({ file, pull: src(file).includes("onRefresh") }).toEqual({ file, pull: true });
@@ -123,7 +126,7 @@ describe("lists read again on a pull, and searches make room for the keyboard", 
 
   test("a list with a search under a large title makes room for the keyboard, and a drag takes it away", () => {
     expect(src("features/settings/SkillsScreen.tsx")).toContain("keyboard={searchable}");
-    expect(src("features/connectors/ConnectorsScreen.tsx")).toMatch(/\/\/ The search's results[^\n]*\n\s+keyboard\n/);
+    expect(src("features/connectors/AppStoreScreen.tsx")).toMatch(/\/\/ The search's results[^\n]*\n\s+keyboard\n/);
     const zones = src("features/me/AccountPage.tsx");
     expect(zones).toContain('keyboardDismissMode="on-drag"');
     for (const file of [
@@ -131,23 +134,27 @@ describe("lists read again on a pull, and searches make room for the keyboard", 
       "features/computer/ComputerScreen.tsx",
       "features/browser/ProfileLoginScreen.tsx",
     ])
-      expect({ file, drag: src(file).includes('keyboardDismissMode="interactive"') }).toEqual({ file, drag: true });
+      expect({ file, drag: /keyboardDismissMode=("interactive"|\{DRAG_DISMISS\})/.test(src(file)) }).toEqual({
+        file,
+        drag: true,
+      });
   });
 
-  test("Ferramentas is the settings page, its Save docked over the keyboard", () => {
+  test("what agents can do is a settings page pushed over the connection, each pick saved: no Save to dock", () => {
     const tools = src("features/connectors/ToolsScreen.tsx");
-    expect(tools).toContain("<SettingsPage");
-    expect(tools).not.toContain("<BottomBar");
-    expect(tools).not.toContain("<PushedHeader");
+    const screen = tools.slice(
+      tools.indexOf("export function ToolsScreen"),
+      tools.indexOf("export function InstructionsScreen"),
+    );
+    expect(screen).toContain("<SettingsPage");
+    expect(screen).not.toContain("bottom=");
+    expect(screen).not.toContain("<BottomBar");
+    expect(screen).not.toContain("<Button");
   });
 
-  test("a profile's live view and a channel's category show their shape while they load", () => {
+  test("a profile's live view and a channel's sector show their shape while they load", () => {
     expect(src("features/browser/ProfileLoginScreen.tsx")).toContain("<SkeletonList rows={2} />");
-    const pick = src("features/categories/CategoryScreens.tsx");
-    const screen = pick.slice(
-      pick.indexOf("export function PickCategoryScreen"),
-      pick.indexOf("export function NewCategoryScreen"),
-    );
+    const screen = src("features/channel-sectors/PickSectorScreen.tsx");
     expect(screen).toContain("<SkeletonList rows={3} />");
     expect(screen).toContain("<LoadFailed");
   });
@@ -158,8 +165,31 @@ describe("forms", () => {
     const skills = src("features/settings/SkillsScreen.tsx");
     expect(skills).toContain('toolbar={tab === "write"}');
     expect(skills).toMatch(/minHeight=\{50\}\s+\{\.\.\.NEXT_FIELD\}\s+accessibilityLabel=\{t\("skills\.name"\)\}/);
-    const edit = skills.slice(skills.indexOf("export function EditSkillScreen"));
-    expect(edit).toMatch(/locked=\{action\.isPending\}[^>]*\btoolbar\b/);
+    const page = skills.slice(skills.indexOf("export function SkillScreen"));
+    expect(page).toMatch(/locked=\{saveText\.isPending\}\s+toolbar=\{mode === "edit"\}/);
+    // Unsaved text keeps Pedir ao Lodi away: its "Editar antes" would replace what was typed.
+    expect(page).toMatch(/manages && mode === "read" && !dirty \? \(\s+<AskLodi/);
+  });
+
+  test("a save refused as changed meanwhile moves the typed text or Lodi's change onto the new version", () => {
+    const skills = src("features/settings/SkillsScreen.tsx");
+    const page = skills.slice(skills.indexOf("export function SkillScreen"));
+    expect(page).toContain("if (fresh && skillChangedMeanwhile(e)) moved?.(skillTextOn(fresh));");
+    expect(page).toContain("setDraft((d) => d && { ...d, version: fresh.version });");
+    expect(page).toContain("<TextDiff before={meanwhile.before} after={meanwhile.after} />");
+    // Refused twice: Mudanças stays against the text editing began on, not the one read after the first refusal.
+    expect(page).not.toContain("setBase(fresh)");
+    // Lodi's proposal stays until saved, then moves onto the new version; "Editar antes" leaves its words behind.
+    expect(page).toContain("(version) => setProposal((p) => p && { ...p, version })");
+    expect(page).toContain("setDraft(from ? skillTextOn(from) : (draft ?? skillTextOn(s)));");
+  });
+
+  test("a skill's page lists every agent with a switch for who manages agents, all locked while one saves", () => {
+    const skills = src("features/settings/SkillsScreen.tsx");
+    expect(skills).toContain("{manages && admin ? <SkillAgents skill={s} users={users} /> : null}");
+    const list = skills.slice(skills.indexOf("function SkillAgents"));
+    expect(list).toContain("disabled={action.isPending}");
+    expect(list).toContain('{ type: "assign", agentId: a.id, skills: [{ skillId: skill.id, enabled: !checked }] }');
   });
 
   test("the status line is named for screen readers", () => {
@@ -169,7 +199,7 @@ describe("forms", () => {
   test("a workspace computer's address never renders as bare text: ternaries, not `&&`", () => {
     const machine = src("features/settings/MachineScreen.tsx");
     expect(machine).not.toMatch(/\{managed && [^\n]*&& \(/);
-    expect(machine).toContain("{managed && m.online && m.egress?.ip ? (");
+    expect(machine).toContain("{egressIp ? (");
   });
 });
 
@@ -180,5 +210,14 @@ describe("connecting a device", () => {
     expect(connect).not.toContain("onPress={() => openComputer(");
     // Both of the flow's Done buttons (a computer by the app, a server by its line).
     expect(connect.match(/onPress=\{\(\) => [^\n]*finishOn\(/g)?.length).toBe(2);
+  });
+});
+
+describe("a computer's folders", () => {
+  test("the line on allowing more names the kind of computer, never a bare {{device}}", () => {
+    expect(src("features/settings/MachineScreen.tsx")).toContain(
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the screen's source
+      't("machines.access.grantText", { device: t(`machines.thisMac.device.${computerKind(m.os)}`) })',
+    );
   });
 });

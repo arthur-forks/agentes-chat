@@ -1,8 +1,7 @@
 import type { Approval } from "@agenteschat/client";
 import { approvalCards } from "@agenteschat/client/lib/approval-card";
-import { approvalWhy } from "@agenteschat/client/lib/approval-origin";
-import { approvalValues } from "@agenteschat/client/lib/approval-words";
-import { plainLine } from "@agenteschat/client/lib/markdown";
+import { type ApprovalChangeKind, approvalChange } from "@agenteschat/client/lib/approval-review";
+import { approvalLetter, approvalValues } from "@agenteschat/client/lib/approval-words";
 import type { TFunction } from "i18next";
 import { genderOf } from "../shared/logic";
 
@@ -44,12 +43,12 @@ export function waitingApprovals(list: Approval[], now = Date.now()): Approval[]
 /**
  * The details table of a request: where it goes
  * (`via`: the connector and its account) first, then the exact values it runs with, in words and one level
- * into objects (the web's `approvalValues`: a tool run by name shows its arguments, not `name`). Only what
+ * into objects (the web's `approvalValues`: one sent empty has an empty value, which its row says). Only what
  * the request carries; nothing is made up. `label: null` is the "Por onde" row (its label is translated).
  * `long`: every value whole (the request's sheet); else values over 60 characters stay out (cards).
  */
 export function approvalTable(
-  a: Pick<Approval, "params" | "connector" | "connectorAccount" | "email">,
+  a: Pick<Approval, "tool" | "scope" | "detail" | "params" | "connector" | "connectorAccount" | "email">,
   max = 3,
   connectorName: (id: string) => string = (id) => id,
   long = false,
@@ -60,8 +59,17 @@ export function approvalTable(
   return rows.slice(0, max);
 }
 
-/** What the agent said right before asking: its `why`, else the last turn of the trail. */
-export function approvalSaid(a: Pick<Approval, "why" | "trail">): string | null {
-  const last = a.trail?.at(-1)?.text;
-  return approvalWhy(a) || (last ? plainLine(last) : "") || null;
+/**
+ * The text a request will write, for its screens (ADR 0273): what `approvalChange` finds (a description, a comment, a
+ * message), else a message a connector sends (`approvalLetter`), its subject in bold over its text. Null when it
+ * writes none, and for an email, which shows as the email.
+ */
+export function approvalWrites(
+  a: Pick<Approval, "tool" | "params" | "email" | "connector">,
+): { kind: ApprovalChangeKind; text: string } | null {
+  const change = approvalChange(a);
+  if (change) return { kind: change.kind, text: change.text };
+  const letter = approvalLetter(a);
+  if (!letter?.body) return null;
+  return { kind: "message", text: letter.subject ? `**${letter.subject}**\n\n${letter.body}` : letter.body };
 }

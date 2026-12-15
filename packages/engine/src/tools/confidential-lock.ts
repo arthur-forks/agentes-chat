@@ -15,6 +15,7 @@ const HERE = new Set([
   "react",
   "send_sticker",
   "ask_user",
+  "ask_location",
   "ask_choices",
   "show_block",
   "start_poll",
@@ -28,13 +29,13 @@ const HERE = new Set([
  * run types into them is kept inert, as its reply is (`inertLinks`). A block runs in a frame with no network, and a
  * follow-up's line is a message.
  */
-export const CARD_WORDS: ReadonlySet<string> = new Set(["ask_user", "ask_choices", "start_poll"]);
+export const CARD_WORDS: ReadonlySet<string> = new Set(["ask_user", "ask_location", "ask_choices", "start_poll"]);
 
 /** On the run or its agent alone, with nothing anyone else reads. */
 const SELF = new Set(["withdraw_request", "set_reply_style", "wait_for_device", "commit_co_author"]);
 
 /** Built-in reads whose words leave the server: the web, and the wiki's search (its query is embedded). */
-const READS_OUT = new Set(["web_search", "web_fetch", "search_wiki"]);
+const READS_OUT = new Set(["web_search", "web_fetch", "image_search", "search_wiki"]);
 
 /** What a run reads when the lock refuses a call. A refusal, never a card: an agent that never asks would lift one. */
 export const CONFIDENTIAL_REFUSAL =
@@ -57,7 +58,7 @@ export interface LockedCall {
 }
 
 /** What puts a card for a person to answer. */
-const ASKS = new Set(["ask_user", "ask_choices"]);
+const ASKS = new Set(["ask_user", "ask_location", "ask_choices"]);
 
 interface Place {
   channelId: string;

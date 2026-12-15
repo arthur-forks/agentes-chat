@@ -4,7 +4,16 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, Text as RNText, StyleSheet, View } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  Text as RNText,
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Animated, { Easing, FadeIn, FadeOut } from "react-native-reanimated";
 import {
   CHROME_MAX_SCALE,
@@ -13,10 +22,12 @@ import {
   Icon,
   SkeletonList,
   Text,
+  TOUCH,
   useReducedMotion,
   useTheme,
   useToast,
 } from "@/ui";
+import { confirmAction } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId } from "../shared/hooks";
@@ -35,12 +46,21 @@ export function useReturnsHere(channelId: string, threadId: string | null) {
 }
 
 /**
- * The dock's line at rest, in the working line's slot while nobody works here (the web's resting bar): 28 points,
- * bare, up to three faces (one per agent), the clock (the amber wait mark when it waits on the reader's answer),
- * "Ada retorna às 00:32", her words after " · " only when they fit whole beside it, "+1", then ⋯. The whole line
- * opens the Retornos sheet.
+ * The working line at rest, in its place while nobody works here (the conversation's last line, the web's resting
+ * bar): 28 points, bare, up to three faces (one per agent), the clock (the amber wait mark when it waits on the
+ * reader's answer), "Ada retorna às 00:32", her words after " · " only when they fit whole beside it, "+1", then ⋯.
+ * The whole line opens the Retornos sheet.
  */
-export function ReturnLine({ returns, onOpen }: { returns: PendingReturn[]; onOpen: () => void }) {
+export function ReturnLine({
+  returns,
+  onOpen,
+  style,
+}: {
+  returns: PendingReturn[];
+  onOpen: () => void;
+  /** Its room where it is drawn, as the working line's (`WorkingLine` `style`). */
+  style?: StyleProp<ViewStyle>;
+}) {
   const { t, i18n } = useTranslation();
   const dir = useDirectory();
   const { colors: c } = useTheme();
@@ -74,7 +94,7 @@ export function ReturnLine({ returns, onOpen }: { returns: PendingReturn[]; onOp
     </Text>
   ));
   return (
-    <View style={styles.dock}>
+    <View style={[styles.dock, style]}>
       <Animated.View
         entering={reduced ? undefined : LINE_IN}
         exiting={reduced ? undefined : LINE_OUT}
@@ -82,8 +102,8 @@ export function ReturnLine({ returns, onOpen }: { returns: PendingReturn[]; onOp
       >
         <Pressable
           onPress={onOpen}
-          // 28 points tall, 44 to touch.
-          hitSlop={{ top: 8, bottom: 8 }}
+          // 28 points tall, a finger's target to touch (44 on iOS; on Android 48, the dock's whole row).
+          hitSlop={{ top: (TOUCH - 28) / 2, bottom: (TOUCH - 28) / 2 }}
           accessibilityRole="button"
           accessibilityLabel={[`${plain}${about}`, more, t("followUps.title")].filter(Boolean).join(". ")}
           style={({ pressed }) => [styles.line, pressed && styles.pressed]}
@@ -225,16 +245,27 @@ export function ReturnsSheet({
                           context: g.context,
                           when: returnWhen(t, i18n.language, r.at, now),
                         }),
-                        onPress: () => {
-                          mark(r.messageId, true);
-                          cancel.mutate(
-                            { channelId, messageId: r.messageId },
-                            {
-                              onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-                              onSettled: () => mark(r.messageId, false),
+                        // Asked first: the return it drops isn't scheduled again on its own.
+                        onPress: () =>
+                          confirmAction({
+                            title: t("mobile.chat.followUpCancelTitle", {
+                              name: g.name,
+                              context: g.context,
+                              when: returnWhen(t, i18n.language, r.at, now),
+                            }),
+                            action: t("followUps.cancel"),
+                            cancel: t("mobile.common.back"),
+                            onConfirm: () => {
+                              mark(r.messageId, true);
+                              cancel.mutate(
+                                { channelId, messageId: r.messageId },
+                                {
+                                  onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+                                  onSettled: () => mark(r.messageId, false),
+                                },
+                              );
                             },
-                          );
-                        },
+                          }),
                       },
                     }
                   : {})}
@@ -253,8 +284,10 @@ const LINE_IN = FadeIn.duration(160).easing(LINE_EASE);
 const LINE_OUT = FadeOut.duration(120).easing(LINE_EASE);
 
 const styles = StyleSheet.create({
-  // The working line's box (`LiveRows` `pill`), bare: no glass, no shadow, no sky, one line.
-  dock: { paddingBottom: 6 },
+  // The working line's box (`LiveRows` `pill`), bare: no glass, no shadow, no sky, one line. In the working line's
+  // dock too (`LiveRows` `dock`): on Android a finger's 48-point row with the 28-point line in its middle, on iOS 8
+  // over the field, so the dock keeps its height as the two replace each other.
+  dock: Platform.OS === "android" ? { paddingVertical: (TOUCH - 28) / 2 } : { paddingBottom: 8 },
   line: {
     flexDirection: "row",
     alignItems: "center",

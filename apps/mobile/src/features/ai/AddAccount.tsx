@@ -1,17 +1,21 @@
 import type { AccountLoginStart, MachineAccount, MachineAccountKind } from "@agenteschat/client";
-import { keys, useAccountLogin, useAiAccounts, useApi } from "@agenteschat/client";
+import { keys, useAccountLogin, useAiAccounts, useApi, useMachines } from "@agenteschat/client";
 import { accountInLine, reusableAccount, signInOf } from "@agenteschat/client/lib/ai-accounts";
-import { knownErrorText } from "@agenteschat/client/lib/errors";
+import { useStalled } from "@agenteschat/client/lib/devices";
+import { errorText, loginStartErrorText } from "@agenteschat/client/lib/errors";
 import {
   beginLogin,
   freeDuplicate,
   geminiNotShared,
+  isEmailVerificationCode,
   isSignInCode,
   isUrlWithoutCode,
+  keptSignIn,
   loginFailureLine,
   loginRead,
   loginReadPasses,
   otherThanHint,
+  SIGN_IN_STALL_MS,
 } from "@agenteschat/client/lib/machines";
 import { GEMINI_ENTERPRISE_PROVIDER, planKeyFits, signInKey } from "@agenteschat/client/lib/plans";
 import { accountCodeAad } from "@agenteschat/client/lib/secret-box";
@@ -165,6 +169,9 @@ function AddAccountFlow({
   // Gemini: a personal Google account, or (chosen under it, or the account's own) Gemini Enterprise.
   const [enterprise, setEnterprise] = useState(planId === GEMINI_ENTERPRISE_PROVIDER);
   const provider = keyProvider ?? (kind === "antigravity" && enterprise ? GEMINI_ENTERPRISE_PROVIDER : undefined);
+  // On Windows the Antigravity CLI keeps its sign-in in the user's one Credential Manager (ADR 0143).
+  const machines = useMachines(orgId, kind === "antigravity");
+  const windows = kind === "antigravity" && machines.data?.find((m) => m.id === machineId)?.os === "windows";
   const [login, setLogin] = useState<AccountLoginStart | null>(null);
   const [starting, setStarting] = useState(false);
   // Why the sign-in didn't start, in the person's language.
@@ -203,8 +210,7 @@ function AddAccountFlow({
       setLogin(l);
       return l;
     } catch (error) {
-      if (!gone.current)
-        setStartFailed(knownErrorText(t, error) ?? t("agentPage.work.brain.add.startFailed", { computer }));
+      if (!gone.current) setStartFailed(loginStartErrorText(t, error, computer));
       return null;
     } finally {
       if (!gone.current) setStarting(false);
@@ -254,6 +260,10 @@ function AddAccountFlow({
   // The code or the key on its way to the computer, then the computer signing in with it: a line stands in for the
   // field and Enviar until the sign-in ends.
   const busy = (sending || sent) && !ended;
+  const stalled = useStalled(
+    kind === "claude_code" && !plan && login && opened && !busy ? login.loginId : null,
+    SIGN_IN_STALL_MS,
+  );
   const busyText = plan
     ? sent
       ? t("aiAccounts.add.keySent", { computer })
@@ -267,6 +277,24 @@ function AddAccountFlow({
   }, [busy, busyText]);
   // For the agent in view: the account that came back, one the person already connected there and free.
   const reuse = plan || !onUse ? null : freeDuplicate(result);
+  // Signing in again: the account that came back, kept for this account's agents (`keptSignIn`).
+  const keepAs = keptSignIn(again, result);
+  const [keeping, setKeeping] = useState(false);
+  const [keepFailed, setKeepFailed] = useState<string | null>(null);
+  const keep = async (email: string) => {
+    if (!again) return;
+    setKeeping(true);
+    setKeepFailed(null);
+    try {
+      const account = await api.machines.keepSignedInAccount(orgId, machineId, again, email);
+      for (const key of [keys.aiAccounts(orgId), keys.agents(orgId)]) void qc.invalidateQueries({ queryKey: key });
+      onAdded(account);
+    } catch (e) {
+      setKeepFailed(errorText(t, e));
+    } finally {
+      setKeeping(false);
+    }
+  };
 
   /** The code (Claude) or the plan's key, sealed here to the computer's key for this sign-in. */
   const send = async (value = code) => {
@@ -371,24 +399,28 @@ function AddAccountFlow({
   const byCode = !otherEmail && !noAnswer && result?.state !== "expired" && !result?.duplicate;
   // Trying again would end the same way: no Tentar de novo, the words say what to use instead.
   const notShared = geminiNotShared(kind, result);
-  const why = otherEmail
-    ? t(`connectAi.otherAccount.${kind}`, { email: otherEmail, account: hint })
-    : noAnswer
-      ? (startFailed ?? t("agentPage.work.brain.add.startFailed", { computer }))
-      : result?.state === "expired"
-        ? t("agentPage.work.brain.add.expired")
-        : result?.duplicate
-          ? plan
-            ? t("aiAccounts.add.duplicateKey", { account: result.duplicate.label })
-            : t(`agentPage.work.brain.add.duplicate.${kind}`, {
-                account: result.duplicate.account ? accountInLine(t, result.duplicate.account) : result.duplicate.label,
-              })
-          : notShared
-            ? t("agentPage.work.brain.add.geminiNotShared", { computer })
-            : t(failure.key ?? "agentPage.work.brain.add.failed", {
-                brand: plan?.label ?? t(`aiAccounts.connect.${kind}`),
-                computer,
-              });
+  const why = keepFailed
+    ? keepFailed
+    : otherEmail
+      ? t(`connectAi.otherAccount.${kind}`, { email: otherEmail, account: hint })
+      : noAnswer
+        ? (startFailed ?? t("agentPage.work.brain.add.startFailed", { computer }))
+        : result?.state === "expired"
+          ? t("agentPage.work.brain.add.expired")
+          : result?.duplicate
+            ? plan
+              ? t("aiAccounts.add.duplicateKey", { account: result.duplicate.label })
+              : t(`agentPage.work.brain.add.duplicate.${kind}`, {
+                  account: result.duplicate.account
+                    ? accountInLine(t, result.duplicate.account)
+                    : result.duplicate.label,
+                })
+            : notShared
+              ? t("agentPage.work.brain.add.geminiNotShared", { computer })
+              : t(failure.key ?? "agentPage.work.brain.add.failed", {
+                  brand: plan?.label ?? t(`aiAccounts.connect.${kind}`),
+                  computer,
+                });
   // What the provider's own program said, under the line about it.
   const said = byCode && !notShared && failure.detail ? result?.message?.trim() || null : null;
 
@@ -402,7 +434,7 @@ function AddAccountFlow({
     if (l) openPage(l.url);
   };
   const openAgain = (url: string) => (
-    <OpenPage href={url} label={t("agentPage.work.brain.add.openAgain")} onOpened={() => setOpened(true)} />
+    <OpenPage href={url} label={t("agentPage.work.brain.add.openAgain")} wide onOpened={() => setOpened(true)} />
   );
   // The computer starting the sign-in, or the page still asking about it: the button's own spinner.
   const startButton = (label: string, disabled: boolean) => (
@@ -410,6 +442,7 @@ function AddAccountFlow({
       size="sm"
       variant="primary"
       icon="out"
+      wide
       label={label}
       loading={starting || loading}
       disabled={disabled}
@@ -450,6 +483,7 @@ function AddAccountFlow({
             <OpenPage
               href={plan.site}
               primary={!opened}
+              wide
               label={t("aiAccounts.add.openKeys", { site: site.host })}
               onOpened={() => setOpened(true)}
             />
@@ -463,7 +497,6 @@ function AddAccountFlow({
             ? busyLine
             : pasteRow(t("aiAccounts.add.keyLabel", { plan: plan.label }), plan.placeholder, true, keyOk)}
           {key && !keyOk ? <Note icon="x">{t("aiAccounts.add.keyShape", { plan: plan.label })}</Note> : null}
-          <StepText>{t("aiAccounts.add.keySafe", { computer })}</StepText>
         </Step>
       </>
     );
@@ -499,6 +532,7 @@ function AddAccountFlow({
     steps = (
       <>
         {!enterprise ? <Note icon="info">{t("connectAi.plan.gemini.warning")}</Note> : null}
+        {windows ? <Note icon="info">{t("connectAi.plan.gemini.windowsOne")}</Note> : null}
         <Step
           n={1}
           state={login && opened ? "done" : "now"}
@@ -547,6 +581,39 @@ function AddAccountFlow({
         ) : null}
       </>
     );
+  } else if (kind === "devin") {
+    // ADR 0253: Devin's page shows a code, pasted back here, as Gemini's.
+    steps = (
+      <>
+        <Step
+          n={1}
+          state={login && opened ? "done" : "now"}
+          title={t("agentPage.work.brain.add.stepOne.devin")}
+          hint={signInHint}
+          side={login ? openAgain(login.url) : startButton(t("agentPage.work.brain.add.open.devin"), !ready)}
+        >
+          {starting ? <StepText>{t("agentPage.work.brain.add.starting", { computer })}</StepText> : null}
+        </Step>
+        {login && opened ? (
+          <Step
+            n={2}
+            divider
+            title={t("agentPage.work.brain.add.stepTwoDevin")}
+            hint={t("agentPage.work.brain.add.codeHintDevin")}
+            side={read === "reconnecting" ? waiting : undefined}
+          >
+            {busy
+              ? busyLine
+              : pasteRow(
+                  t("agentPage.work.brain.add.codeLabelDevin"),
+                  t("agentPage.work.brain.add.codeLabelDevin"),
+                  false,
+                  key.length > 0 && !/^https?:\/\//i.test(key.trim()),
+                )}
+          </Step>
+        ) : null}
+      </>
+    );
   } else if (kind === "grok") {
     steps = (
       <>
@@ -572,7 +639,7 @@ function AddAccountFlow({
         <Step
           n={1}
           title={t("connectAi.chatgptCode.title")}
-          side={<OpenPage href={CHATGPT_SECURITY} label={t("connectAi.chatgptCode.open")} />}
+          side={<OpenPage href={CHATGPT_SECURITY} label={t("connectAi.chatgptCode.open")} wide />}
         >
           <StepText>{t("connectAi.chatgptCode.text")}</StepText>
         </Step>
@@ -606,6 +673,7 @@ function AddAccountFlow({
             n={2}
             divider
             title={t("agentPage.work.brain.add.stepTwo")}
+            hint={t("agentPage.work.brain.add.codeHint")}
             side={read === "reconnecting" ? waiting : undefined}
           >
             {busy
@@ -614,10 +682,24 @@ function AddAccountFlow({
                   t("agentPage.work.brain.add.codeLabel"),
                   t("agentPage.work.brain.add.codeLabel"),
                   false,
-                  key.length > 0,
+                  key.length > 0 && !isEmailVerificationCode(key),
                 )}
             {!busy && key && !isSignInCode(key, login.url) ? (
-              <Note icon="x">{t("agentPage.work.brain.add.notCode")}</Note>
+              <Note icon="x">
+                {t(
+                  isEmailVerificationCode(key)
+                    ? "agentPage.work.brain.add.notCodeEmail"
+                    : "agentPage.work.brain.add.notCode",
+                )}
+              </Note>
+            ) : null}
+            {stalled && !busy && !key ? (
+              <View style={styles.ended}>
+                <Note icon="info" live>
+                  {t("agentPage.work.brain.add.stalled")}
+                </Note>
+                <Button size="sm" variant="secondary" icon="undo" label={t("common.retry")} onPress={onRetry} />
+              </View>
             ) : null}
             {local && !busy ? <StepText>{t("agentPage.work.brain.add.local", { computer })}</StepText> : null}
           </Step>
@@ -644,6 +726,7 @@ function AddAccountFlow({
               variant="secondary"
               icon="undo"
               label={t("common.retry")}
+              disabled={keeping}
               onPress={() => {
                 // A new login that came back as another account goes; one signed in again stays the person's account.
                 if (other && !again) void api.machines.removeAccount(orgId, machineId, other.id).catch(() => undefined);
@@ -664,6 +747,15 @@ function AddAccountFlow({
               variant="secondary"
               label={t("connectAi.useAnyway", { email: reuse.email ?? reuse.label })}
               onPress={() => onUse(reuse)}
+            />
+          ) : keepAs ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              label={t("connectAi.useAnyway", { email: keepAs })}
+              loading={keeping}
+              disabled={keeping}
+              onPress={() => void keep(keepAs)}
             />
           ) : null}
         </View>

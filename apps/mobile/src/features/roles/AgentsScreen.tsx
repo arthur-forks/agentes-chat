@@ -1,6 +1,7 @@
 import type { Agent, AgentAudience, OrgRole } from "@agenteschat/client";
 import { useAgents, useUpdateRole, useWidenAudience } from "@agenteschat/client";
 import { sameAudience } from "@agenteschat/client/lib/agent-edit";
+import { hasAgentOwner } from "@agenteschat/client/lib/agent-owner";
 import { audienceOf, audiencePatch, canEditAudience } from "@agenteschat/client/lib/audience";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -9,13 +10,14 @@ import { holdsAll, isEveryone, roleLock, roleName, sortRoles, withRow } from "@a
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { useWidenAsk } from "../chat/ReachLines";
 import { SettingsPage } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
-import { useDirectory } from "../shared/hooks";
+import { useDirectory, useMyRoleIds } from "../shared/hooks";
+import { ownerNameIn, ownerRoleOf } from "../shared/owner";
 import { goBack, successHaptic, tapHaptic } from "../shared/parts";
 import { closePersonChoose, openPersonChoose } from "../team/person-choose";
 import {
@@ -117,12 +119,15 @@ function AgentRow({ role, agent, roles, locked }: { role: OrgRole; agent: Agent;
   const dir = useDirectory();
   const widen = useWidenAudience(orgId, agent.id);
   const askWiden = useWidenAsk(agent);
-  const mine = canEditAudience(org ?? undefined, agent, viewer.userId);
+  const myRoleIds = useMyRoleIds();
+  // Who holds the role that answers for it changes it too (ADR 0085, addendum of 2026-11-21).
+  const mine = canEditAudience(org ?? undefined, agent, viewer.userId, myRoleIds);
   const nameOf = (id: string) => dir.memberById.get(id)?.name;
   const tap = () => {
     tapHaptic();
     if (!mine) {
-      const owner = agent.ownerUserId ? nameOf(agent.ownerUserId) : undefined;
+      // The person, or the role that answers for it, by name.
+      const owner = ownerNameIn(agent, dir.memberById, roles);
       return toast({
         title: owner
           ? t("mobile.roles.agents.locked", { ...agentGrammar(agent.name), owner })
@@ -137,13 +142,14 @@ function AgentRow({ role, agent, roles, locked }: { role: OrgRole; agent: Agent;
   };
   return (
     <GroupedRow
-      leading={<AgentFace agentId={agent.id} size={30} live={false} />}
+      leading={<AgentFace agentId={agent.id} size={rowFace(30)} live={false} />}
       label={agent.name}
       labelLines={0}
       sub={agentAudienceLine(t, agent, roles, nameOf)}
       subLines={2}
       media
       checked={agentTicked(role, agent)}
+      many
       faint={!mine}
       disabled={locked || widen.busy}
       onPress={tap}
@@ -177,11 +183,21 @@ export function AgentWhoScreen({ roleId, agentId }: { roleId: string; agentId: s
   const who: AgentAudience = { ...start, ...edit };
   const roleIds = who.roleIds ?? [];
   const owner = agent.ownerUserId ? dir.memberById.get(agent.ownerUserId)?.name : undefined;
+  // A role that answers for it (ADR 0085, addendum of 2026-11-21): whoever holds it always talks to it, so "only its
+  // owner" names them and the role is no pick of its own.
+  const ownerRole = ownerRoleOf(agent, data.roles);
   const saved = audienceOf(agent);
   const next = agentWhoPatch(who, saved);
   const changed = !sameAudience(next, saved);
   const valid = audienceValid(who, agent);
-  const roles = sortRoles(data.roles.filter((r) => !isEveryone(r)));
+  const ownerLine = ownerRole
+    ? t("audience.ownerRoleAlways", { role: ownerRole.name })
+    : owner
+      ? t("audience.ownerAlways", { name: owner })
+      : null;
+  // Who stops talking to it, or that someone must be picked; nothing when nobody loses it.
+  const losing = valid ? agentLosingLine(t, agent, next, people, viewer.userId) : t("audience.pickSomeone");
+  const roles = sortRoles(data.roles.filter((r) => !isEveryone(r) && r.id !== agent.ownerRoleId));
   const picked = people.filter((p) => who.userIds.includes(p.userId));
   const flipRole = (id: string) => {
     tapHaptic();
@@ -235,9 +251,15 @@ export function AgentWhoScreen({ roleId, agentId }: { roleId: string; agentId: s
           onPress={() => setEdit((e) => ({ ...e, mode: "people" }))}
         />
         <GroupedRow
-          label={owner ? t("mobile.roles.only", { names: owner }) : t("audience.mode.owner")}
+          label={
+            ownerRole
+              ? t("audience.mode.ownerRole", { role: ownerRole.name })
+              : owner
+                ? t("mobile.roles.only", { names: owner })
+                : t("audience.mode.owner")
+          }
           checked={who.mode === "owner"}
-          disabled={!agent.ownerUserId}
+          disabled={!hasAgentOwner(agent)}
           onPress={() => setEdit((e) => ({ ...e, mode: "owner" }))}
         />
       </GroupedList>
@@ -252,12 +274,13 @@ export function AgentWhoScreen({ roleId, agentId }: { roleId: string; agentId: s
                   return (
                     <GroupedRow
                       key={r.id}
-                      leading={<CargoMark role={r} size={30} />}
+                      leading={<CargoMark role={r} size={rowFace(30)} />}
                       label={r.name}
                       labelLines={0}
                       sub={count ? t("rolesPage.people", { count }) : t("mobile.roles.nobody")}
                       media
                       checked={roleIds.includes(r.id)}
+                      many
                       onPress={() => flipRole(r.id)}
                     />
                   );
@@ -265,12 +288,19 @@ export function AgentWhoScreen({ roleId, agentId }: { roleId: string; agentId: s
               </GroupedList>
             </>
           ) : null}
-          <GroupedHeader>{t("audience.people")}</GroupedHeader>
+          {/* That its owner always talks to it, behind the header's ⓘ. */}
+          <GroupedHeader
+            {...(ownerLine
+              ? { hint: { name: t("common.about", { label: t("audience.people") }), text: ownerLine } }
+              : {})}
+          >
+            {t("audience.people")}
+          </GroupedHeader>
           <GroupedList>
             {picked.map((p) => (
               <GroupedRow
                 key={p.userId}
-                leading={<Face who={{ type: "person", id: p.userId }} size={30} live={false} />}
+                leading={<Face who={{ type: "person", id: p.userId }} size={rowFace(30)} live={false} />}
                 label={p.name}
                 sub={p.email}
                 subLines={2}
@@ -283,12 +313,9 @@ export function AgentWhoScreen({ roleId, agentId }: { roleId: string; agentId: s
             ))}
             <GroupedRow icon="plus" label={t("mobile.roles.agents.addPerson")} chevron onPress={addPerson} />
           </GroupedList>
-          {owner ? <GroupedFooter>{t("audience.ownerAlways", { name: owner })}</GroupedFooter> : null}
         </>
       ) : null}
-      <GroupedFooter>
-        {valid ? agentLosingLine(t, agent, next, people, viewer.userId) : t("audience.pickSomeone")}
-      </GroupedFooter>
+      {losing ? <GroupedFooter>{losing}</GroupedFooter> : null}
     </SettingsPage>
   );
 }

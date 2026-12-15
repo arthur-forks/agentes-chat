@@ -2,6 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { ACCOUNTS_PROTOCOL, LOCKED_BRAIN_PROTOCOL, MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
+  addRunStep,
+  answerNow,
   type Brain,
   BrainFailure,
   type BrainTurn,
@@ -11,6 +13,7 @@ import {
   drainOutbox,
   getAgentBrain,
   insertMessage,
+  listMessages,
   type MachineStatus,
   machineAgents,
   OpencodeBrain,
@@ -91,7 +94,10 @@ async function world() {
   /** Nothing can stand in for Lodi's plan (ADR 0137 §7, amended): no API key, and Caio's plan serves only him. */
   const noStandIn = async () => {
     await fx.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
-    await fx.db.update(schema.machineAccounts).set({ serves: "owner" }).where(eq(schema.machineAccounts.id, CAIOS));
+    await fx.db
+      .update(schema.machineAccounts)
+      .set({ serves: "owner", useMode: "owner" })
+      .where(eq(schema.machineAccounts.id, CAIOS));
   };
   return { fx, deps: { db: fx.db }, machineId, bia, caio, lodi, account, noStandIn };
 }
@@ -144,9 +150,8 @@ test("a plan given to Lodi starts with its switch off, whatever was set before i
   await setAgentBrain(deps, fx.owner.id, fx.org.id, id, { onlyOwner: false });
   await setAgentBrain(deps, caio.id, fx.org.id, id, { account: CAIOS });
   expect(await lodi()).toMatchObject({ brainAccountId: CAIOS, planForOthers: false });
-  // Its long work never spends a plan's paid extra usage, nor on the previous release, which reads the column.
+  // Its long work never spends a plan's paid extra usage.
   expect(paysExtraUsage(await lodi())).toBe(false);
-  expect((await lodi()).brainExtraUsage).toBe(false);
 });
 
 test("its turns think on the plan's computer and owner; another person's DM while a plan serves them", async () => {
@@ -345,7 +350,53 @@ test("its CLI killed at a tool of its own after a bridge call: nothing of the tu
   );
   expect(said.map((m) => m.meta.bodyCode)).toEqual(["no_ai"]);
   expect(said[0]?.meta.noAi).toMatchObject({ reason: "plan_tools" });
+  expect(said[0]?.body).toBe("I stopped: my plan's AI tried to use a tool outside agentes.chat.");
   expect(said.some((m) => m.body.includes("Looking it up"))).toBe(false);
+  const steps = await fx.db
+    .select()
+    .from(schema.agentRunSteps)
+    .where(eq(schema.agentRunSteps.runId, run?.id ?? ""));
+  // What the CLI reached for stays in the run, for whoever looks into the stop.
+  expect(steps.map((s) => s.data)).toContainEqual({
+    reason: "brain_unavailable",
+    code: "tools_not_locked",
+    message: "Codex used a tool of its own",
+  });
+  // Whom it worked for and whose plan it took, for another agent's conversation.
+  expect(steps.map((s) => s.data.thoughtWith).find(Boolean)).toEqual({
+    person: fx.owner.id,
+    brain: "claude_code",
+    account: ANAS,
+  });
+  // The turn was thrown away whole: "Tentar de novo" starts it over though it had looked things up.
+  const card = said[0];
+  if (!card || !run) throw new Error("no card");
+  const answer = () =>
+    answerNow(
+      { db: fx.db, pubsub: fx.pubsub, gateway: fx.gateway, machines: { status: async (id) => statusOf(id) } },
+      fx.owner.id,
+      fx.org.id,
+      card.id,
+    );
+  await addRunStep(fx.db, run, "tool_call", { toolUseId: "l1", name: "web_fetch", input: {}, builtIn: true });
+  await addRunStep(fx.db, run, "tool_call", { toolUseId: "l2", name: "find_tools", input: {}, builtIn: true });
+  // What may have changed something would happen twice.
+  const wrote: [Parameters<typeof addRunStep>[2], Record<string, unknown>][] = [
+    ["message", { messageId: "m1" }],
+    ["approval", { approvalId: "a1" }],
+    ["tool_call", { toolUseId: "w1", name: "create_issue", input: {}, builtIn: true }],
+    ["tool_call", { toolUseId: "w2", name: "list_issues", input: {}, connector: "Linear" }],
+  ];
+  for (const [kind, data] of wrote) {
+    await addRunStep(fx.db, run, kind, data);
+    expect(await answer().catch((e) => e)).toMatchObject({ code: "run.not_restartable" });
+    await fx.db
+      .delete(schema.agentRunSteps)
+      .where(and(eq(schema.agentRunSteps.runId, run.id), eq(schema.agentRunSteps.kind, kind)));
+    if (kind === "tool_call")
+      await addRunStep(fx.db, run, "tool_call", { toolUseId: "l1", name: "web_fetch", input: {}, builtIn: true });
+  }
+  expect((await answer()).runs).toHaveLength(1);
 });
 
 test("its locked turn is never told of a computer's own tools: it has only ours, and no computer", async () => {
@@ -395,7 +446,10 @@ test("its plan's CLI failing: its line says so, and what the CLI said stays in t
     machines: { status: async (id) => statusOf(id) },
   });
   const dm = await openPersonAgentDm(fx.db, fx.org.id, fx.owner.id, agent.id);
-  await postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, dm.id, { body: "oi" });
+  const asked = await postPersonMessage({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, dm.id, {
+    body: "oi",
+  });
+  const events = fx.listen(dm.id);
   const reported: { code: string; message: string }[] = [];
   await drainOutbox(fx.db, handlers, {
     onError: (_job, error, outcome) => {
@@ -419,6 +473,18 @@ test("its plan's CLI failing: its line says so, and what the CLI said stays in t
     message: words,
   });
   expect(reported).toEqual([{ code: "claude_failed", message: words }]);
+  // The receipt under the person's message says the same, live and on a reload, never only "no AI": another account
+  // of that plan wouldn't make the CLI start there.
+  const handled = {
+    agentId: agent.id,
+    runId: run?.id ?? "",
+    status: "failed",
+    reason: "no_ai",
+    errorCode: "cli_failed",
+  } as const;
+  expect(events).toContainEqual(expect.objectContaining({ type: "message.handled", messageId: asked.id, ...handled }));
+  const listed = (await listMessages(fx.db, fx.owner.id, fx.org.id, dm.id)).find((m) => m.id === asked.id);
+  expect(listed?.receipts?.handled).toEqual([handled]);
 });
 
 test("its turn goes to the runner as the locked-down chat profile, with no checkout and none of the owner's servers", async () => {
@@ -436,7 +502,8 @@ test("its turn goes to the runner as the locked-down chat profile, with no check
     pubsub: { publish: async () => {}, subscribe: () => () => {} } as never,
     agentScope: async () => ({ id: "a", handle: "lodi" }),
     permissions: () => RIGHT_HAND_TURN,
-    personalMcp: () => true,
+    // What `agentOwnMcp` gives the right hand (sandbox.test.ts): its chat turn asks, like any chat turn.
+    ownMcp: async () => ({}),
     prepare: async () => {
       prepared++;
       return { cwd: "repos/acme/app", prompt: "# Your code", start: "" } as never;

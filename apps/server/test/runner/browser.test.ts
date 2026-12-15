@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import {
   chmodSync,
   existsSync,
@@ -19,6 +20,7 @@ import {
   BROWSER_PROTOCOL,
   browserSetupOf,
   CHROME_FAILURES,
+  CHROME_FOR_TESTING_VERSION,
   CHROMIUM_LINUX,
   chromeExitCause,
   chromeExitText,
@@ -64,6 +66,7 @@ import {
   isWebPage,
   jpegSize,
   launchChrome,
+  listenerUidsIn,
   NAME_CONTROLS,
   type OwnChrome,
   readableDisplay,
@@ -72,10 +75,12 @@ import {
   selectFieldScript,
 } from "../../runner/browser";
 import { BrowserViews } from "../../runner/browser-views";
+import { ChromeForTesting } from "../../runner/chrome-for-testing";
 import { handleRequest, type RequestScope } from "../../runner/handlers";
 import { agentWorkspace } from "../../runner/paths";
 import { handleSecret, secretValue } from "../../runner/secrets";
-import { FILL_MARK_ATTR, GET_BLOCKED, runnerVault, UNGUARDED } from "../../runner/vault";
+import { BROWSER_RESTARTED, FILL_MARK_ATTR, GET_BLOCKED, runnerVault, UNGUARDED } from "../../runner/vault";
+import { zipFolder } from "../../runner/zip";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
 
 const dirs: string[] = [];
@@ -344,7 +349,7 @@ test("only the computer's Google Chrome is driven, at its standard path on each 
   expect(chromeVersion(path.join(home, "missing"), "linux")).toBeNull();
   // On every launch: nothing updating Chrome's components and no updater started by our Chrome, pages asked to hold
   // still (`prefers-reduced-motion`), no chip asking to sign in to Chrome itself, and the sites' sessions kept across
-  // its restarts.
+  // its restarts, and WebGL drawn in software where the computer has no GPU.
   expect(CHROME_ARGS).toEqual([
     "--no-first-run",
     "--no-default-browser-check",
@@ -353,8 +358,9 @@ test("only the computer's Google Chrome is driven, at its standard path on each 
     "--disable-updater-scheduler",
     "--disable-search-engine-choice-screen",
     "--force-prefers-reduced-motion",
-    "--disable-features=SigninPromoOnAvatarPill",
+    "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
     "--restore-last-session",
+    "--enable-unsafe-swiftshader",
   ]);
 });
 
@@ -707,7 +713,7 @@ test("a tab in the background comes to the front before a command; one that show
   // Switching tabs and waiting need no page in front.
   const before = calls().filter((c) => c === LOOK).length;
   now += 31_000;
-  expect(await t.act("tab", ["2"])).toMatchObject({ success: true });
+  expect(await t.act("tab", ["t2"])).toMatchObject({ success: true });
   expect(await t.act("wait", ["10"])).toMatchObject({ success: true });
   expect(calls().filter((c) => c === LOOK)).toHaveLength(before);
 });
@@ -747,6 +753,37 @@ test("an action on a point of the page: the pointer goes along a path, text as k
   t.page({ focusedRef: null });
   await t.act("keyboard", ["inserttext", "oi"]);
   expect(t.logged().at(-1)?.args.slice(-3)).toEqual(["keyboard", "inserttext", "oi"]);
+});
+
+test("a gesture with no point of its own shows where the pointer is: a scroll (from the view's middle at first), a wait, a page opening, a drag", async () => {
+  const t = setup();
+  await t.act("open", ["https://shop.example.com"]);
+  t.page({ viewport: [1280, 800] });
+  const said = () =>
+    t.frames.flatMap((f) => {
+      if (f.type !== "browser.pointer") return [];
+      const { x, y, act } = f as { x: number; y: number; act: string };
+      return [{ x, y, act }];
+    });
+  // Opened before the pointer was ever on the page: nothing to show yet.
+  expect(said()).toEqual([]);
+  await t.act("scroll", ["down", "400"]);
+  expect(said()).toEqual([{ x: 640, y: 400, act: "scroll-down" }]);
+  await t.act("mouse", ["move", "900", "300"]);
+  await t.act("mouse", ["wheel", "-300", "0"]);
+  await t.act("wait", ["10"]);
+  await t.act("open", ["https://shop.example.com/cart"]);
+  await t.act("mouse", ["down", "left"]);
+  await t.act("mouse", ["move", "950", "320"]);
+  await t.act("mouse", ["up", "left"]);
+  expect(said().slice(1)).toEqual([
+    { x: 900, y: 300, act: "move" },
+    { x: 900, y: 300, act: "scroll-up" },
+    { x: 900, y: 300, act: "wait" },
+    { x: 900, y: 300, act: "open" },
+    { x: 900, y: 300, act: "click" },
+    { x: 950, y: 320, act: "drag" },
+  ]);
 });
 
 test("fill clicks the field, selects it and types over it with a person's gaps; a date field is filled at once", async () => {
@@ -1149,6 +1186,73 @@ describe("a person takes control while the agent's pointer and keys are going", 
       relay.server.stop(true);
     }
   });
+
+  test.if(posix)(
+    "a tab the page opens or closes while a person drives: their input and the view follow it there",
+    async () => {
+      // `agent-browser` moves its stream to a new tab, and says so, only after a command; the person's input is none.
+      let tabs = [{ targetId: "AB12CD34", url: "https://dash.example.com/login", active: true }];
+      const relay = fakeRelay((body) => (body.action === "tab_list" ? { success: true, data: { tabs } } : {}));
+      const devtools: FakeSocket[] = [];
+      const pages: FakePage[] = [];
+      const chromes = fakeChromes();
+      const t = setup({
+        startChrome: async (exe, args, profile) => ({
+          ...(await chromes.start(exe, args, profile)),
+          wsPath: "/devtools/browser/tabs",
+        }),
+        connectDevtools: (url) => {
+          const s = new FakeSocket(url);
+          devtools.push(s);
+          queueMicrotask(() => {
+            s.onopen?.();
+            s.push({ id: 1, result: {} });
+          });
+          return s;
+        },
+        connectPage: (url) => {
+          const p = new FakePage(url);
+          pages.push(p);
+          queueMicrotask(() => p.onopen?.());
+          return p;
+        },
+      });
+      try {
+        await t.act("open", ["https://dash.example.com/login"]);
+        t.page({ port: relay.port });
+        await t.manager.streamStart(dev, "control");
+        (t.sockets.at(-1) as FakeSocket).push({ type: "tabs", tabs });
+        const click = [
+          { kind: "mouse", type: "mousePressed", x: 5, y: 6, button: "left", clickCount: 1 },
+          { kind: "mouse", type: "mouseReleased", x: 5, y: 6, button: "left", clickCount: 1 },
+        ];
+        const targetsOfInput = () =>
+          pages.flatMap((p) => p.calls.filter((c) => c.method.startsWith("Input.")).map(() => p.url.split("/").at(-1)));
+        expect(await t.manager.input(dev, click)).toEqual({ accepted: 2 });
+        // The click opened a sign-in popup.
+        tabs = [
+          { targetId: "AB12CD34", url: "https://dash.example.com/login", active: false },
+          { targetId: "EF56", url: "https://id.example.com/", active: true },
+        ];
+        const cdp = devtools[0] as FakeSocket;
+        cdp.push({
+          method: "Target.attachedToTarget",
+          params: { sessionId: "s-pop", targetInfo: { type: "page", targetId: "EF56", openerId: "AB12CD34" } },
+        });
+        expect(await t.manager.input(dev, click)).toEqual({ accepted: 2 });
+        expect(targetsOfInput()).toEqual(["AB12CD34", "AB12CD34", "EF56", "EF56"]);
+        // Signed in, the popup closes itself: back to the tab that opened it.
+        tabs = [{ targetId: "AB12CD34", url: "https://dash.example.com/home", active: true }];
+        cdp.push({ method: "Target.detachedFromTarget", params: { sessionId: "s-pop" } });
+        expect(await t.manager.input(dev, click)).toEqual({ accepted: 2 });
+        expect(targetsOfInput().slice(4)).toEqual(["AB12CD34", "AB12CD34"]);
+        // Only the tab lists went on the relay, each asked once.
+        expect(relay.received.map((r) => r.body.action)).toEqual(["tab_list", "tab_list"]);
+      } finally {
+        relay.server.stop(true);
+      }
+    },
+  );
 });
 
 /** The start of a JPEG of that size, in base64: all a frame's size is read from. */
@@ -1333,6 +1437,47 @@ test.if(posix)("a started Chrome's browser endpoint comes from the second line o
   expect(await start("45680\\nws://elsewhere/devtools/browser/x")).not.toHaveProperty("wsPath");
 });
 
+test("a listener holds Chrome's 127.0.0.1 port on 127.0.0.1, any IPv4 or dual-stack IPv6, never v6-only or ::1", () => {
+  const ss = [
+    "LISTEN 0 4096 127.0.0.1:10000 0.0.0.0:* uid:20000 ino:1 sk:0",
+    "LISTEN 0 4096 0.0.0.0:10000 0.0.0.0:* ino:2 sk:0",
+    "LISTEN 0 4096 *:10000 *:* uid:1000 ino:3 sk:0",
+    "LISTEN 0 4096 [::]:10000 [::]:* uid:1001 ino:4 sk:0",
+    "LISTEN 0 4096 [::1]:10000 [::]:* uid:1002 ino:5 sk:0",
+    "LISTEN 0 4096 127.0.0.1:10001 0.0.0.0:* uid:1003 ino:6 sk:0",
+  ].join("\n");
+  expect(listenerUidsIn(ss, 10000)).toEqual([20000, 0, 1000]);
+  expect(listenerUidsIn("LISTEN 0 4096 [::]:10000 [::]:* uid:1001 ino:4 sk:0", 10000)).toEqual([]);
+});
+
+test("a fixed CDP port another program listens on fails at once, saying which port and how to free it", async () => {
+  let started = 0;
+  const start = (() => {
+    started++;
+    throw new Error("Chrome must not start");
+  }) as unknown as Parameters<typeof launchChrome>[4];
+  // Root's listener (ss leaves its uid out) or another user's, beside or without the agent's own.
+  for (const uids of [[0], [1000], [20000, 1000]]) {
+    const err = await launchChrome(
+      "/chrome",
+      ["--remote-debugging-port=10000"],
+      "/p",
+      undefined,
+      start,
+      () => uids,
+      20000,
+    ).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(err).toBeInstanceOf(ChromeStartError);
+    expect((err as ChromeStartError).why).toBe(
+      "Another program on this computer listens on port 10000, which this agent's browser needs. Move that program to another port or stop it (sudo ss -tlnp 'sport = :10000' shows which), then try again.",
+    );
+  }
+  expect(started).toBe(0);
+});
+
 test.if(posix)("a fixed CDP port accepts only its owned listener and ignores a stale port file", async () => {
   const dir = tempDir("chrome-fixed-");
   dirs.push(dir);
@@ -1359,7 +1504,8 @@ test.if(posix)("a fixed CDP port accepts only its owned listener and ignores a s
       dir,
       undefined,
       undefined,
-      () => true,
+      () => [20001],
+      20001,
     );
     expect(chrome).toMatchObject({ port, wsPath: "/devtools/browser/owned" });
     chrome.kill();
@@ -1600,14 +1746,14 @@ test.if(posix)(
       // Our notice, in the app's look and in one language only: the person's, English when it isn't one of the app's.
       const notice = (memory: boolean, tag?: string) =>
         decodeURIComponent(crashPage(memory, tag).slice("data:text/html;charset=utf-8,".length));
-      expect(notice(true, "pt-BR")).toContain('<html lang="pt-BR">');
+      expect(notice(true, "pt-BR")).toContain('<html lang="pt-BR" translate="no">');
       expect(notice(true, "pt-BR")).toContain("<title>A página ficou sem memória</title>");
       expect(notice(true, "pt-BR")).not.toContain("The page");
       expect(notice(false, "de")).toContain(
         "<h1>Die Seite funktioniert nicht mehr</h1><p>Der Agent wird benachrichtigt.</p>",
       );
       expect(notice(false, "de")).not.toContain("The page");
-      expect(notice(true, "xx")).toContain('<html lang="en">');
+      expect(notice(true, "xx")).toContain('<html lang="en" translate="no">');
       expect(notice(true)).toContain("<title>The page ran out of memory</title>");
       expect(notice(true)).not.toContain("página");
       expect(notice(true)).toContain("background:#fbfbfa");
@@ -1971,7 +2117,7 @@ test.if(posix)("with an allowlist, an off-list page is never read and never left
   expect(JSON.parse(readFileSync(process.env.FAKE_AB_STATE as string, "utf8")).url).toBe("about:blank");
   // Switching to a new tab a link opened on another site: checked too, and blanked.
   t.page({ url: "https://shop.example.com/", tabTo: "https://evil.com/phish", noHistory: true });
-  expect(await t.act("tab", ["1"], { allowedDomains })).toMatchObject({
+  expect(await t.act("tab", ["t2"], { allowedDomains })).toMatchObject({
     success: false,
     error: expect.stringContaining("evil.com"),
   });
@@ -2532,6 +2678,52 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "no Google Chrome: Chrome for Testing is fetched into the runner's home and used, said in the hello and when it came",
+  async () => {
+    const src = tempDir("cft-src-");
+    dirs.push(src);
+    mkdirSync(path.join(src, "chrome"), { recursive: true });
+    writeFileSync(path.join(src, "chrome", "chrome"), "#!/bin/sh\n", { mode: 0o755 });
+    const zip = await zipFolder(path.join(src, "chrome"), { prefix: "chrome-linux64", maxBytes: 1 << 20 });
+    const home = tempDir("cft-home-");
+    dirs.push(home);
+    const cft = new ChromeForTesting({
+      home,
+      log: () => {},
+      target: "linux64",
+      sha256: createHash("sha256").update(zip).digest("hex"),
+      fetch: (async () => new Response(zip)) as unknown as typeof fetch,
+    });
+    const told: unknown[] = [];
+    const exes: string[] = [];
+    const chromes = fakeChromes();
+    const t = setup({
+      chrome: () => null,
+      chromeForTesting: cft,
+      infoChanged: (info) => told.push(info),
+      startChrome: (exe, args, profile) => {
+        exes.push(exe);
+        return chromes.start(exe, args, profile);
+      },
+    });
+    const coming = `Chrome for Testing ${CHROME_FOR_TESTING_VERSION}`;
+    // Not fetched yet, but on its way: the computer isn't said to have no browser.
+    expect(t.manager.info()).toEqual({
+      available: true,
+      version: AGENT_BROWSER_VERSION,
+      chrome: coming,
+      chromeForTesting: true,
+    });
+    expect(await t.act("open", ["https://a.example/"])).toMatchObject({ success: true });
+    expect(exes).toEqual([cft.file() as string]);
+    expect(told).toEqual([{ available: true, version: AGENT_BROWSER_VERSION, chrome: coming, chromeForTesting: true }]);
+    // The person's own Chrome, once installed, comes first.
+    expect(chromeName("/opt/google/chrome/chrome")).toBe("Google Chrome");
+    expect(chromeName(cft.file() as string)).toBe("Chrome for Testing");
+  },
+);
+
+test.if(posix)(
   "a Chrome that won't start, or whose profile won't open, is told in plain words; Chrome's own output stays in the log",
   async () => {
     const lines: string[] = [];
@@ -2799,7 +2991,12 @@ test.if(posix)(
       t.manager.act(dev, folder, { op: "browser.act", command, args, timeoutSeconds: 30, desktop: true });
     const first = await act("open", ["https://a.example/"]);
     expect(first).toMatchObject({ success: true });
-    expect(Object.keys(first.setup ?? {}).sort()).toEqual(["desktop", "launch"]);
+    // Opening the session is "install" only past 10 ms, which a slow machine's file work can take.
+    expect(
+      Object.keys(first.setup ?? {})
+        .filter((step) => step !== "install")
+        .sort(),
+    ).toEqual(["desktop", "launch"]);
     for (const ms of Object.values(first.setup ?? {})) expect(ms).toBeGreaterThanOrEqual(10);
     expect((await act("click", ["@e1"])).setup).toBeUndefined();
     // A batch says it too; the runner's log puts it in words.
@@ -3278,6 +3475,41 @@ test.if(posix)("text with nothing on the page to take it is said, and the pictur
   }
 });
 
+test.if(posix)("copy or cut keys bring the page's selection back, read before the keys go", async () => {
+  const t = setup();
+  let selected: unknown = "Order 1234";
+  const relay = fakeRelay((body) => (body.action === "evaluate" ? { data: { result: selected } } : { success: true }));
+  try {
+    await t.act("open", ["https://shop.example.com"]);
+    t.page({ port: relay.port });
+    await t.manager.streamStart(dev, "control");
+    const copy = (key: string, modifiers: number) => [
+      { kind: "key", type: "keyDown", key, modifiers },
+      { kind: "key", type: "keyUp", key, modifiers },
+    ];
+    relay.received.length = 0;
+    expect(await t.manager.input(dev, copy("x", 2))).toEqual({ accepted: 2, copied: "Order 1234" });
+    // A cut takes the selection away: it is read first.
+    expect(relay.received.map((r) => r.body.action)).toEqual(["evaluate", "press"]);
+    expect(String(relay.received[0]?.body.script)).toContain("password");
+    expect(await t.manager.input(dev, copy("c", 4))).toMatchObject({ copied: "Order 1234" });
+    // Nothing selected, or the page couldn't be asked: empty.
+    selected = undefined;
+    expect(await t.manager.input(dev, copy("c", 2))).toMatchObject({ copied: "" });
+    // A page that answers past the cap (its own `slice` replaced) is cut on the runner too.
+    selected = "a".repeat(BROWSER_LIMITS.copiedText + 10);
+    expect((await t.manager.input(dev, copy("c", 2))).copied).toHaveLength(BROWSER_LIMITS.copiedText);
+    // Not a copy: Ctrl+Alt+C, Ctrl+A, a plain c.
+    relay.received.length = 0;
+    for (const events of [copy("c", 3), copy("a", 2), copy("c", 0)]) {
+      expect(await t.manager.input(dev, events)).not.toHaveProperty("copied");
+    }
+    expect(relay.received.some((r) => r.body.action === "evaluate")).toBe(false);
+  } finally {
+    relay.server.stop(true);
+  }
+});
+
 test.if(posix)("a drag in one batch reaches the page in order, its button held, with its gaps", async () => {
   const t = setup();
   const relay = fakeRelay();
@@ -3305,9 +3537,12 @@ test.if(posix)("a drag in one batch reaches the page in order, its button held, 
     ]);
     const at = relay.received.map((r) => r.at);
     const gap = (i: number) => (at[i] ?? 0) - (at[i - 1] ?? 0);
-    // Each move 60 ms after the one before it (a little less for the timer's rounding), not all at once.
-    expect(gap(2)).toBeGreaterThan(50);
-    expect(gap(3)).toBeGreaterThan(50);
+    // Each move 60 ms after the one before it, not all at once (a few ms each). The runner paces from when it sent
+    // the event before, which reaches the page a little later on a loaded machine (12 ms seen in CI): one gap can
+    // come short while the two moves still take their 120 ms together.
+    expect(gap(2)).toBeGreaterThan(30);
+    expect(gap(3)).toBeGreaterThan(30);
+    expect((at[3] ?? 0) - (at[1] ?? 0)).toBeGreaterThan(100);
   } finally {
     relay.server.stop(true);
   }
@@ -4497,11 +4732,57 @@ test.if(posix)("a code goes one character per field, each field checked where it
   expect(missing.error).toContain("save it to the Vault");
 });
 
+test.if(posix)("a code goes whole into one plain text field; a password never does", async () => {
+  const code = "482913";
+  const secretsDir = path.join(tempDir("secrets-"), "secrets");
+  dirs.push(path.dirname(secretsDir));
+  const t = setup({ secret: (agent, name) => secretValue(secretsDir, agent, name) });
+  // Delivered as the server does, the code one marked as asked for a code (outside its AAD).
+  const deliver = async (name: string, value: string, code: boolean, n: number) => {
+    const requestId = `req-site-000${n}`;
+    const site = { kind: "site" as const, site: "https://shop.example.com" };
+    const keypair = await handleSecret(secretsDir, dev, t.ws, { action: "keypair", requestId });
+    const aad = secretAad({ requestId, orgId: "org-1", name, target: site });
+    const box = await sealSecret(keypair.publicKey ?? "", value, aad);
+    const target = code ? { ...site, code: true as const } : site;
+    await handleSecret(secretsDir, dev, t.ws, { action: "deliver", requestId, name, target, aad, box });
+    await handleSecret(secretsDir, dev, t.ws, {
+      action: "activate",
+      requestId,
+      order: `2026-10-31T12:00:0${n}.000Z|${requestId}`,
+    });
+  };
+  await deliver("SHOP_CODE", code, true, 1);
+  await deliver("SHOP_PASSWORD", "not-a-real-pass", false, 2);
+  // The mark isn't in the AAD: one put on a password's delivery doesn't let it into a text field.
+  await deliver("SHOP_MARKED", "not-a-real-pass", true, 3);
+  const type = (name: string) => t.act("agentes:type_secret", ["e1", name, "https://shop.example.com"]);
+  await t.act("open", ["https://shop.example.com/verify"]);
+  t.page({ attrs: { "@e1": { type: "text", autocomplete: "off" } } });
+  expect(await type("SHOP_CODE")).toEqual({
+    success: true,
+    data: { typed: "SHOP_CODE", into: "@e1", fields: ["@e1"] },
+  });
+  const fills = (JSON.parse(batchesOf(t).at(-1)?.stdin ?? "[]") as string[][]).filter((c) => c[0] === "fill");
+  expect(fills.map((c) => c[2])).toEqual([code]);
+  for (const name of ["SHOP_PASSWORD", "SHOP_MARKED"]) {
+    expect(await type(name)).toMatchObject({
+      success: false,
+      error: expect.stringContaining("isn't a password or one-time-code field"),
+    });
+  }
+  // A field that isn't for a code (here an email box) still refuses it.
+  t.page({ attrs: { "@e1": { type: "email" } } });
+  expect(await type("SHOP_CODE")).toMatchObject({ success: false, code: "not_code_field" });
+});
+
+const PAGE_1 = { sessionId: "page-1", targetInfo: { type: "page", targetId: "t1" } };
+
 /**
  * A Chrome whose DevTools socket answers the counter's first command, and `Fetch.enable` as `fetch` says: acknowledged
  * (noting how many `agent-browser` batches had run by then), never, or by closing.
  */
-function guardedChrome(fetch: { answer: "reply" | "close" | "never" }) {
+function guardedChrome(fetch: { answer: "reply" | "close" | "close-once" | "never" }) {
   const devtools: FakeSocket[] = [];
   const acknowledgedAfter: number[] = [];
   const chromes = fakeChromes();
@@ -4519,19 +4800,23 @@ function guardedChrome(fetch: { answer: "reply" | "close" | "never" }) {
         if (m.method !== "Fetch.enable" || fetch.answer === "never") return;
         queueMicrotask(() => {
           if (fetch.answer === "close") return s.close();
+          if (fetch.answer === "close-once" && devtools.length === 1) return s.close();
           acknowledgedAfter.push(batchesOf(t).length);
           s.push({ id: m.id, result: {} });
         });
       };
       devtools.push(s);
+      const again = devtools.length > 1;
       queueMicrotask(() => {
         s.onopen?.();
         s.push({ id: 1, result: {} });
+        // A connection made again: Chrome tells of the tab it has.
+        if (again) s.push({ method: "Target.attachedToTarget", params: PAGE_1 });
       });
       return s;
     },
   });
-  return { t, devtools, acknowledgedAfter };
+  return { t, devtools, acknowledgedAfter, chromes: chromes.started };
 }
 
 test.if(posix)("a request carrying a typed login in its address is stopped; the next action says so", async () => {
@@ -4578,12 +4863,77 @@ test.if(posix)("a request carrying a typed login in its address is stopped; the 
   expect(await act("click", ["@e1"])).toMatchObject({ success: true });
 });
 
+test.if(posix)(
+  "a Vault login for a field in a frame is checked and typed in that frame, through Chrome's DevTools",
+  async () => {
+    const { t, devtools } = guardedChrome({ answer: "reply" });
+    const act = (command: string, args: string[]) => t.act(command, args, { agent: keeper });
+    await act("open", ["https://shop.example.com/login"]);
+    const cdp = devtools[0] as FakeSocket;
+    cdp.push({ method: "Target.attachedToTarget", params: { sessionId: "page-1", targetInfo: { type: "page" } } });
+    cdp.push({ method: "Target.attachedToTarget", params: { sessionId: "frame-1", targetInfo: { type: "iframe" } } });
+    // `agent-browser`'s eval runs in the top frame, which sees the frame element the field is in.
+    t.page({ attrs: { "@e6": { tag: "IFRAME" } } });
+    // The sign-in frame of another origin on the login's site: its password field has the focus.
+    const field = { tagName: "INPUT", type: "password", value: "", getAttribute: () => null, form: null, select() {} };
+    const frame = { origin: "https://shop.example.com", ancestors: ["https://shop.example.com"] };
+    const inFrame = (expression: string) =>
+      new Function("document", "location", "window", "top", "HTMLInputElement", "Event", `return ${expression}`)(
+        {
+          activeElement: field,
+          body: {},
+          documentElement: {},
+          hasFocus: () => true,
+          execCommand: (_: string, __: boolean, text: string) => {
+            field.value = text;
+          },
+        },
+        { origin: frame.origin, ancestorOrigins: frame.ancestors },
+        {},
+        {},
+        class {},
+        class {},
+      );
+    const send = cdp.send.bind(cdp);
+    cdp.send = (data: string) => {
+      send(data);
+      const m = JSON.parse(data) as { id: number; method: string; sessionId?: string; params: Record<string, unknown> };
+      const reply = (result: Record<string, unknown>) => queueMicrotask(() => cdp.push({ id: m.id, result }));
+      if (m.method === "Page.getFrameTree") reply({ frameTree: { frame: { id: `top-${m.sessionId}` } } });
+      if (m.method === "Page.createIsolatedWorld") reply({ executionContextId: m.sessionId === "frame-1" ? 7 : 1 });
+      if (m.method === "Runtime.evaluate")
+        reply({ result: { value: m.params.contextId === 7 ? inFrame(String(m.params.expression)) : null } });
+    };
+    const password = "hunter2-in-a-frame";
+    const box = await sealLogin(keeper.id, SHOP_RULE, password);
+    expect(await act("agentes:type_vault", ["e6", SHOP_RULE, box])).toMatchObject({
+      success: true,
+      data: { typed: "vault", into: "@e6" },
+    });
+    expect(field.value).toBe(password);
+    // Typed after the guard was armed, and only into the frame that holds the field.
+    const methods = cdp.sent.map((m) => m.method);
+    expect(methods.indexOf("Fetch.enable")).toBeLessThan(methods.indexOf("Runtime.evaluate"));
+    const typing = cdp.sent.filter((m) => String((m.params as { expression?: string })?.expression).includes(password));
+    expect(typing).toEqual([expect.objectContaining({ sessionId: "frame-1" })]);
+    // The same field on another site's frame: refused there, nothing typed.
+    field.value = "";
+    frame.origin = "https://ads.test";
+    const again = await sealLogin(keeper.id, SHOP_RULE, password);
+    expect(await act("agentes:type_vault", ["e6", SHOP_RULE, again])).toMatchObject({
+      success: false,
+      code: "wrong_site",
+    });
+    expect(field.value).toBe("");
+  },
+);
+
 test.if(posix)("a login isn't typed when Chrome doesn't confirm the guard first", async () => {
-  const { t, devtools } = guardedChrome({ answer: "close" });
+  const { t, devtools, chromes } = guardedChrome({ answer: "never" });
   const act = (command: string, args: string[]) => t.act(command, args, { agent: keeper });
   await act("open", ["https://shop.example.com/login"]);
   const cdp = devtools[0] as FakeSocket;
-  cdp.push({ method: "Target.attachedToTarget", params: { sessionId: "page-1", targetInfo: { type: "page" } } });
+  cdp.push({ method: "Target.attachedToTarget", params: PAGE_1 });
   t.page({ attrs: { "@e4": { type: "password" } } });
   const box = await sealLogin(keeper.id, SHOP_RULE, "hunter2-unconfirmed guard");
   expect(await act("agentes:type_vault", ["e4", SHOP_RULE, box])).toMatchObject({
@@ -4591,9 +4941,50 @@ test.if(posix)("a login isn't typed when Chrome doesn't confirm the guard first"
     code: "unguarded",
     error: UNGUARDED,
   });
-  // Nothing reached the page.
+  // Nothing reached the page, and Chrome, which answers otherwise, wasn't restarted for it.
   expect(batchesOf(t)).toHaveLength(0);
+  expect(chromes).toHaveLength(1);
 });
+
+test.if(posix)(
+  "a DevTools connection that closed under a running Chrome is made again, and the login is typed",
+  async () => {
+    const { t, devtools } = guardedChrome({ answer: "close-once" });
+    const act = (command: string, args: string[]) => t.act(command, args, { agent: keeper });
+    await act("open", ["https://shop.example.com/login"]);
+    (devtools[0] as FakeSocket).push({ method: "Target.attachedToTarget", params: PAGE_1 });
+    t.page({ attrs: { "@e4": { type: "password" } } });
+    const box = await sealLogin(keeper.id, SHOP_RULE, "hunter2-dropped connection");
+    expect(await act("agentes:type_vault", ["e4", SHOP_RULE, box])).toMatchObject({ success: true });
+    // Armed on the new connection before the fill.
+    expect(devtools).toHaveLength(2);
+    expect((devtools[1] as FakeSocket).sent).toContainEqual(
+      expect.objectContaining({ method: "Fetch.enable", sessionId: "page-1" }),
+    );
+    expect(batchesOf(t)).toHaveLength(1);
+  },
+);
+
+test.if(posix)(
+  "a Chrome whose DevTools can't be reached again restarts on its page; the agent is told to type again",
+  async () => {
+    const { t, devtools, chromes } = guardedChrome({ answer: "close" });
+    const act = (command: string, args: string[]) => t.act(command, args, { agent: keeper });
+    await act("open", ["https://shop.example.com/login"]);
+    (devtools[0] as FakeSocket).push({ method: "Target.attachedToTarget", params: PAGE_1 });
+    t.page({ attrs: { "@e4": { type: "password" } } });
+    const box = await sealLogin(keeper.id, SHOP_RULE, "hunter2-unreachable guard");
+    expect(await act("agentes:type_vault", ["e4", SHOP_RULE, box])).toMatchObject({
+      success: false,
+      code: "browser_restarted",
+      error: BROWSER_RESTARTED,
+    });
+    expect(batchesOf(t)).toHaveLength(0);
+    expect(chromes).toHaveLength(2);
+    expect(chromes[0]?.closed || chromes[0]?.killed).toBe(true);
+  },
+  15_000,
+);
 
 test.if(posix)(
   "a page that moves on between the check and the fill gets nothing: the fill finds no marked field",

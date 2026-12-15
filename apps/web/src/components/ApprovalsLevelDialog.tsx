@@ -15,7 +15,7 @@ import {
   ownApprovalsCount,
 } from "@agenteschat/client/lib/approvals-level";
 import { can } from "@agenteschat/client/lib/permissions";
-import { Button, Checkbox, cx, Dialog, DialogBody, InfoHint, OptionList } from "@agenteschat/ui";
+import { Button, Checkbox, Dialog, DialogBody, OptionList, SettingRow } from "@agenteschat/ui";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -24,12 +24,13 @@ import { useToast } from "@/lib/toast";
 /**
  * The three approvals levels in a dialog (ADR 0173): an agent's page, Settings' workspace row and an approval's
  * "Mudar quando perguntar" all choose here. A choice saves at once; `children` go under the choices. With no `value`
- * none is chosen, so every one of them saves.
+ * none is chosen, so every one of them saves. `agentName`: the agent a choice changes, after the title; the workspace's
+ * dialog has none.
  */
 export function ApprovalsLevelDialog({
   open,
   onOpenChange,
-  description,
+  agentName,
   value,
   saving,
   onChoose,
@@ -37,7 +38,7 @@ export function ApprovalsLevelDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  description: string;
+  agentName?: string;
   value: ApprovalsLevel | null;
   saving: boolean;
   onChoose: (level: ApprovalsLevel) => void;
@@ -49,10 +50,9 @@ export function ApprovalsLevelDialog({
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
-      title={title}
-      description={description}
+      title={agentName ? `${title} · ${agentName}` : title}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       <DialogBody>
         <OptionList<ApprovalsLevel | "">
@@ -73,19 +73,12 @@ export function ApprovalsLevelDialog({
 }
 
 /**
- * "Mudar quando perguntar" under a waiting approval, for who decides it and may set its agent's level: the agent's
- * three choices open in place. Choosing approves nothing. Who may set the workspace's level also gets "Para todos os
- * agentes do workspace", which sets it and clears every agent's own choice. A toast says the new choice, with Desfazer.
+ * "Mudar quando perguntar" on a waiting approval, for who decides it and may set its agent's level: an entry of the
+ * card's ⋯ (`ApprovalMore`) that opens the agent's three choices in place. Choosing approves nothing. Who may set the
+ * workspace's level also gets "Para todos os agentes do workspace", which sets it and clears every agent's own choice.
+ * A toast says the new choice, with Desfazer. `value`: the choice now, in a word or two, for the entry's end.
  */
-export function WhenAsksLink({
-  approval,
-  agent,
-  className,
-}: {
-  approval: Approval;
-  agent: Agent | undefined;
-  className?: string;
-}) {
+export function useWhenAsksChoice(approval: Approval | undefined, agent: Agent | undefined) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
@@ -94,8 +87,9 @@ export function WhenAsksLink({
   const [open, setOpen] = useState(false);
   const [everyAgent, setEveryAgent] = useState(false);
   const boxId = useId();
-  if (!agent || !changesWhenAsks(org, approval)) return null;
+  const shown = Boolean(approval && agent && changesWhenAsks(agent, approval));
   const choose = (level: ApprovalsLevel) => {
+    if (!agent) return;
     const all = everyAgent;
     change.mutate(
       { agentId: agent.id, level, everyAgent: all },
@@ -115,23 +109,13 @@ export function WhenAsksLink({
     );
   };
   const saving = change.isPending || undo.isPending;
-  return (
-    <>
-      <Button
-        variant="link"
-        className={cx("when-asks", className)}
-        disabled={saving}
-        onClick={() => {
-          setEveryAgent(false);
-          setOpen(true);
-        }}
-      >
-        {t("approvalsLevel.change")}
-      </Button>
+  const level = (change.isPending ? change.variables?.level : undefined) ?? approvalsLevelOf(agent);
+  const dialog =
+    shown && agent ? (
       <ApprovalsLevelDialog
         open={open}
         onOpenChange={setOpen}
-        description={t("approvalsLevel.lead", { name: agent.name })}
+        agentName={agent.name}
         // For every agent, the agent's own level is no answer: each choice, its level too, sets the workspace's.
         value={
           (change.isPending ? change.variables?.level : undefined) ?? (everyAgent ? null : approvalsLevelOf(agent))
@@ -139,20 +123,32 @@ export function WhenAsksLink({
         saving={saving}
         onChoose={choose}
       >
-        {can(org, "manage_agents") && (
+        {/* The workspace's level reaches private agents too: owners and administrators only (ADR 0085 addendum of
+            2026-11-17, the server's `setWorkspaceApprovalsLevel`). */}
+        {can(org, "administrator") && (
           <label htmlFor={boxId} className="scope-row">
             <Checkbox id={boxId} checked={everyAgent} onCheckedChange={setEveryAgent} disabled={saving} />
             <span className="scope-row__text">{t("approvalsLevel.everyAgent")}</span>
           </label>
         )}
       </ApprovalsLevelDialog>
-    </>
-  );
+    ) : null;
+  return {
+    shown,
+    saving,
+    value: t(`approvalsLevel.${level}.when`),
+    open: () => {
+      setEveryAgent(false);
+      setOpen(true);
+    },
+    dialog,
+  };
 }
 
 /**
- * Settings → Aprovações (ADR 0173 addendum 2026-11-15), for who may set every agent's level: the workspace's level,
- * which every agent without its own choice follows. The dialog says how many agents keep their own.
+ * Settings → Aprovações (ADR 0173 addendum 2026-11-15), for who may set every agent's level, private ones included
+ * (owners and administrators, ADR 0085 addendum of 2026-11-17): the workspace's level, which every agent without its
+ * own choice follows. The dialog says how many agents keep their own.
  */
 export function WorkspaceApprovalsRow() {
   const { t } = useTranslation();
@@ -161,34 +157,30 @@ export function WorkspaceApprovalsRow() {
   const agents = useAgents(org.id).data ?? [];
   const set = useSetWorkspaceApprovalsLevel(org.id);
   const [open, setOpen] = useState(false);
-  if (!can(org, "manage_agents")) return null;
+  if (!can(org, "administrator")) return null;
   const title = t("approvalsLevel.title");
   const level = (set.isPending ? set.variables?.level : undefined) ?? settings.data?.approvalsLevel ?? "risky";
   const own = ownApprovalsCount(agents);
   return (
-    <div className="settings-row ac-actrow">
-      <div className="settings-row__text ac-actrow__text">
-        <span className="ac-hintline">
-          <span className="settings-row__label">{title}</span>
-          <InfoHint name={t("common.about", { label: title })}>{t("approvalsLevel.workspaceHelp")}</InfoHint>
-        </span>
-      </div>
-      <div className="settings-row__control">
-        <span className="settings-row__value">{t(`approvalsLevel.${level}.title`)}</span>
+    <>
+      <SettingRow title={title} hint={t("approvalsLevel.workspaceHelp")} value={t(`approvalsLevel.${level}.title`)}>
         <Button size="sm" type="button" disabled={!settings.data} onClick={() => setOpen(true)}>
           {t("approvalsLevel.edit")}
         </Button>
-      </div>
+      </SettingRow>
       <ApprovalsLevelDialog
         open={open}
         onOpenChange={setOpen}
-        description={t("approvalsLevel.workspaceLead")}
         value={level}
         saving={set.isPending}
-        onChoose={(next) => set.mutate({ level: next }, { onSuccess: () => setOpen(false) })}
+        onChoose={(next) => {
+          // The workspace and its agents show the level at once; a refusal puts it back.
+          set.mutate({ level: next });
+          setOpen(false);
+        }}
       >
         {own > 0 && <p className="small muted">{t("approvalsLevel.ownAgents", { count: own })}</p>}
       </ApprovalsLevelDialog>
-    </div>
+    </>
   );
 }

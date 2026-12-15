@@ -24,6 +24,7 @@ import {
   receiptShows,
 } from "../../src/features/chat/agent-receipts";
 import { endsOnNoAiCard, noAiBanner } from "../../src/features/chat/no-ai-banner";
+import { chatScreenSource } from "./chat-screen-source";
 import { message, translator } from "./fixtures";
 
 const routed = (
@@ -141,10 +142,10 @@ describe("the agents' receipt line under a person's message", () => {
     expect(receiptLine(asking.m1)?.words?.key).toBe("receipts.asking");
     const pt = await translator("pt-BR");
     expect(pt("receipts.outage", { count: 1, names: "Ada" })).toBe(
-      "Ada: o provedor de IA está fora do ar · tenta de novo sozinho",
+      "Ada: a IA não está respondendo · tenta de novo sozinho",
     );
     const en = await translator("en");
-    expect(en("receipts.outage", { count: 1, names: "Ada" })).toBe("Ada: the AI provider is down · retries by itself");
+    expect(en("receipts.outage", { count: 1, names: "Ada" })).toBe("Ada: the AI isn't answering · retries by itself");
   });
 
   test("a run waiting for its computer: in line, or until it is back, on its own line", async () => {
@@ -163,7 +164,7 @@ describe("the agents' receipt line under a person's message", () => {
     expect(waiting("away")?.words).toEqual({ key: "receipts.away", agents: ["ada"] });
     expect(waiting("queued")?.alert).toBe(false);
     const pt = await translator("pt-BR");
-    expect(pt("receipts.queued", { count: 1, names: "Ada" })).toBe("Ada está na fila do computador");
+    expect(pt("receipts.queued", { count: 1, names: "Ada" })).toBe("Ada está na fila");
     const en = await translator("en");
     expect(en("receipts.away", { count: 2, names: "Ada and Theo" })).toBe("Ada and Theo are waiting for the computer");
   });
@@ -261,14 +262,6 @@ describe("the agents' receipt line under a person's message", () => {
     const pt = await translator("pt-BR");
     const reply = receiptView(routed({}, { decidedBy: { step: "rule", rule: "reply" } }).m1);
     expect(deciderOf(pt, reply, names)?.text).toBe("Uma resposta para a Ada");
-    // A decision stored before the team's coordinator was retired (ADR 0137) reads as the default rule's line.
-    const coordinated = receiptView(
-      routed({}, { pickedBy: ["theo"], decidedBy: { step: "rule", rule: "coordinator" } }).m1,
-    );
-    expect(deciderOf(pt, coordinated, names)).toEqual({
-      rule: "default",
-      text: "Ninguém foi chamado, então o Theo respondeu",
-    });
   });
 
   test("waiting on its plan: a line under the message that says so, never 'waiting for your answer'; canceled: two ticks", async () => {
@@ -591,21 +584,20 @@ describe("a receipt never adds a line to its row", () => {
   test("the mark stands in a line the row already keeps: after the time under my turn, at the end of a name line", () => {
     const row = src("features/chat/MessageRow.tsx");
     const marks = src("features/chat/AgentReceipts.tsx");
-    // The time's line holds the tallest mark, and the mark sits in it, after the time.
-    expect(num(marks, /mark: \{[^}]*height: (\d+)/)).toBe(num(row, /meTime: \{[^}]*height: (\d+)/));
+    // The time's line fits the mark even at the smallest type size. Larger captions can grow past it.
+    expect(num(marks, /mark: \{[^}]*height: (\d+)/)).toBe(num(row, /meTime: \{[^}]*minHeight: (\d+)/));
     const line = row.slice(row.indexOf("<View style={[styles.meTime, "));
     expect(line.indexOf("when.time(m.createdAt)")).toBeLessThan(line.indexOf("<ReceiptMark message={m} mine"));
     expect(line).toContain("<ReceiptMark message={m} mine receipt={receipt} seenBy={seenBy} />");
-    // The turn's last bubble ends on the cut corner, on the side it stands.
-    expect(row).toContain("solo: { borderBottomRightRadius: BUBBLE_CUT }");
-    expect(row).toContain("end: { borderTopRightRadius: 6, borderBottomRightRadius: BUBBLE_CUT }");
+    // Every bubble of mine keeps the conversation's one shape, its top right cut, wherever it stands in the run.
+    expect(row).toMatch(/import \{[^}]*\bMY_BUBBLE_CORNERS\b[^}]*\} from "\.\.\/shared\/bubble-part";/);
     // Someone else's: absolutely placed in room their name line always keeps, so a mark that comes wraps nothing.
     expect(row).toContain('m.author.type === "person" && !inBubble && !compact && styles.whoRoom');
     expect(row).toMatch(/whoMark: \{ position: "absolute"/);
     expect(num(row, /whoRoom: \{ paddingRight: (\d+) \}/)).toBeGreaterThanOrEqual(16 + 4 + 12);
     // No line of its own: neither the steer line under my bubble nor "Visto" under the list's row.
     expect(row).not.toContain("SteerLine");
-    expect(src("features/chat/ChatScreen.tsx")).not.toContain('t("mobile.chat.seen")');
+    expect(chatScreenSource()).not.toContain('t("mobile.chat.seen")');
   });
 });
 

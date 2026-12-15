@@ -27,6 +27,7 @@ import {
   isOpen,
   PRIORITIES,
   STATUSES,
+  withoutOwnNumber,
 } from "@agenteschat/client/lib/issues";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
 import { shownSteps } from "@agenteschat/client/lib/work";
@@ -34,10 +35,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
+  AfterTransition,
   Button,
   Disclosure,
   EmptyState,
@@ -49,6 +51,7 @@ import {
   Locked,
   PixelOrbit,
   PressScale,
+  RefreshControl,
   RowPressable,
   SCREEN_X,
   SkeletonList,
@@ -127,6 +130,17 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
   );
   // Out of reach since it opened (someone changed who sees it): what's on screen goes.
   const i = issue.error instanceof ApiError && issue.error.status === 404 ? undefined : issue.data;
+  // The activity at the page's foot is drawn once the push has ended (`AfterTransition`); its read starts now, so it
+  // comes no later than before.
+  const api = useApi();
+  const taskId = i?.id;
+  useEffect(() => {
+    if (!taskId) return;
+    void qc.prefetchQuery({
+      queryKey: keys.issueActivity(orgId, taskId),
+      queryFn: () => api.issues.activity(orgId, taskId),
+    });
+  }, [qc, api, orgId, taskId]);
   const openConversation = useOpenConversation();
   // A notice or a link named a message of its conversation: straight there, once.
   const focused = useRef(false);
@@ -166,6 +180,7 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
           contentContainerStyle={styles.scroll}
         >
           <Head issue={i} />
+          <WaitingCard issue={i} />
           <WorkCard issue={i} />
           <IssueWorkLine issue={i} style={styles.section} />
           <ConversationRow issue={i} onOpen={() => openConversation(i)} />
@@ -173,7 +188,10 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
           <Criteria issue={i} />
           <Linked issue={i} />
           <SubIssues issue={i} />
-          <IssueActivityFeed issue={i} />
+          {/* Comments and changes, the page's longest part: out of the slide's frames, faded in if in view. */}
+          <AfterTransition fade>
+            <IssueActivityFeed issue={i} />
+          </AfterTransition>
         </ScrollView>
       </FocusLive>
     </View>
@@ -311,12 +329,15 @@ function Head({ issue: i }: { issue: Issue }) {
         </Text>
       ) : null}
       <View style={styles.chips}>
-        <PropChip
-          label={t("issues.projects.label")}
-          value={i.project?.name ?? t("issues.projects.none")}
-          leading={<ProjectDot color={i.project?.color} />}
-          onPress={pickers.pickProject}
-        />
+        {/* A default (no project, normal priority, no due date, everyone sees it) is no chip: the "…" sets it. */}
+        {i.project ? (
+          <PropChip
+            label={t("issues.projects.label")}
+            value={i.project.name}
+            leading={<ProjectDot color={i.project.color} />}
+            onPress={pickers.pickProject}
+          />
+        ) : null}
         <PropChip
           label={t("issues.column")}
           value={pickers.column ? pickers.columnLabel(pickers.column) : t(`issues.status.${i.status}`)}
@@ -333,24 +354,33 @@ function Head({ issue: i }: { issue: Issue }) {
               : { icon: "person" as const })}
           onPress={pickers.pickAssignee}
         />
-        <PropChip
-          label={t("issues.form.priority")}
-          value={t(`issues.priority.${i.priority}`)}
-          icon="flag"
-          onPress={pickers.pickPriority}
-        />
-        <PropChip
-          label={t("issues.due")}
-          value={i.dueDate ? dueLabel(t, i18n.language, i.dueDate) : t("issues.noDue")}
-          icon="clock"
-          onPress={pickers.pickDue}
-        />
-        <PropChip
-          label={t("whoSees.label")}
-          value={whoSees(audience)}
-          icon={audience.mode === "people" ? "lock" : "globe"}
-          onPress={pickers.pickWhoSees}
-        />
+        {i.priority === "normal" ? null : (
+          <PropChip
+            label={t("issues.form.priority")}
+            value={t(`issues.priority.${i.priority}`)}
+            icon="flag"
+            onPress={pickers.pickPriority}
+          />
+        )}
+        {i.dueDate ? (
+          <PropChip
+            label={t("issues.due")}
+            value={dueLabel(t, i18n.language, i.dueDate)}
+            icon="clock"
+            onPress={pickers.pickDue}
+          />
+        ) : null}
+        {audience.mode === "people" ? (
+          <PropChip label={t("whoSees.label")} value={whoSees(audience)} icon="lock" onPress={pickers.pickWhoSees} />
+        ) : null}
+        {i.after ? (
+          <PropChip
+            label={t("issues.after.label")}
+            value={t("issues.after.value", { number: i.after.number })}
+            icon={STAGE_ICON[i.after.status]}
+            onPress={() => router.push(`/issues/${i.after?.number}`)}
+          />
+        ) : null}
         {i.githubUrl ? (
           <Pressable
             accessibilityRole="link"
@@ -471,8 +501,8 @@ function WorkCard({ issue: i }: { issue: Issue }) {
         : mins < 1
           ? t("mobile.issues.justStarted")
           : t("mobile.issues.workingFor", { count: mins });
-  // What a person reads: never an engine-only step (the silent `pass`).
-  const steps = shownSteps(w.steps);
+  // What a person reads: never an engine-only step (the silent `pass`), nor the task's own number.
+  const steps = shownSteps(w.steps).map((s) => withoutOwnNumber(s, i.number));
   const last = steps.at(-1);
   const lines = workLines(t, steps, state === "running", i18n.language);
   return (
@@ -576,6 +606,58 @@ function WorkCard({ issue: i }: { issue: Issue }) {
   );
 }
 
+/**
+ * A task waiting on another ("Depois de") that nobody started yet: its first agent starts when that one is done, with
+ * Começar agora and Tirar a ordem, as on the web.
+ */
+function WaitingCard({ issue: i }: { issue: Issue }) {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const surface = useSurface();
+  const orgId = useOrgId();
+  const action = useIssueAction(orgId);
+  const toast = useToast();
+  const after = i.after;
+  const agent = i.assignees.find((a) => a.type === "agent");
+  if (!after || after.status === "done" || !agent || i.status !== "todo" || i.work || i.backgroundWork) return null;
+  const name = dir.nameOf(agent);
+  const failed = (error: unknown) => toast({ title: errorText(t, error), icon: "x" });
+  return (
+    <View style={[styles.work, surface]}>
+      <View style={styles.workHead}>
+        <Face who={agent} size={24} mode="idle" />
+        <Text variant="body" style={[styles.bold, styles.grow]}>
+          {t("issues.after.waits", { ...agentGrammar(name), number: after.number })}
+        </Text>
+      </View>
+      <Pressable accessibilityRole="link" onPress={() => router.push(`/issues/${after.number}`)}>
+        <Text variant="small" tone="muted">
+          {`#${after.number}${after.title ? ` ${after.title}` : ""} · ${t(`issues.statusLower.${after.status}`)}`}
+        </Text>
+      </Pressable>
+      <View style={styles.waitActs}>
+        <Button
+          variant="primary"
+          size="sm"
+          icon="right"
+          label={t("issues.after.startNow")}
+          disabled={action.isPending}
+          onPress={() => action.mutate({ type: "ask", id: i.id, agentId: agent.id }, { onError: failed })}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          label={t("issues.after.clear")}
+          disabled={action.isPending}
+          onPress={() =>
+            action.mutate({ type: "update", id: i.id, patch: { afterIssueId: null } }, { onError: failed })
+          }
+        />
+      </View>
+    </View>
+  );
+}
+
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View>
@@ -587,6 +669,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 function Description({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
+  // A closed task with none: no empty section on a record, as the web's.
+  if (!isOpen(i) && !i.description.trim()) return null;
   return (
     <Group title={t("issues.description")}>
       <View style={styles.desc}>
@@ -664,20 +748,37 @@ function Criteria({ issue: i }: { issue: Issue }) {
   );
 }
 
+/** `remove`: what a held touch (and VoiceOver's actions) offers to take the row off. */
 function LinkRow({
   icon,
   label,
   onPress,
   first,
+  remove,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   first: boolean;
+  remove?: LinkRemove | undefined;
 }) {
   const c = useColors();
   return (
-    <RowPressable hold onPress={onPress} accessibilityRole="link" style={styles.link}>
+    <RowPressable
+      hold
+      onPress={onPress}
+      accessibilityRole="link"
+      style={styles.link}
+      {...(remove
+        ? {
+            onLongPress: remove.run,
+            accessibilityActions: [{ name: "remove", label: remove.label }],
+            onAccessibilityAction: (e) => {
+              if (e.nativeEvent.actionName === "remove") remove.run();
+            },
+          }
+        : {})}
+    >
       {!first ? <View style={[styles.linkLine, { backgroundColor: c.line }]} /> : null}
       <View style={[styles.tile, { backgroundColor: c.sunken }]}>
         <Icon name={icon} size={16} color={c.muted} />
@@ -690,13 +791,52 @@ function LinkRow({
   );
 }
 
-/** Ligados: the message it came from, the Drive files, the pull requests. */
+interface LinkRemove {
+  label: string;
+  run: () => void;
+}
+
+/**
+ * A Drive file held in Ligados: asks, then takes it off the task (an `artifact_unlinked` in its activity), never out
+ * of the Drive. Anyone who sees the task may change it, as on the web.
+ */
+function useRemoveFile(i: Issue) {
+  const { t } = useTranslation();
+  const action = useIssueAction(useOrgId());
+  const toast = useToast();
+  return (file: { id: string; title: string }): LinkRemove => ({
+    label: t("issues.files.removeShort"),
+    run: () => {
+      tapHaptic();
+      confirmAction({
+        title: t("issues.files.remove", { name: file.title }),
+        text: t("mobile.issues.removeFileText"),
+        action: t("issues.files.removeShort"),
+        cancel: t("common.cancel"),
+        onConfirm: () =>
+          action.mutate(
+            { type: "update", id: i.id, patch: { removeFiles: [file.id] } },
+            {
+              onSuccess: () => toast({ title: t("issues.files.removed", { name: file.title }) }),
+              onError: (error) => {
+                errorHaptic();
+                toast({ title: errorText(t, error), icon: "x" });
+              },
+            },
+          ),
+      });
+    },
+  });
+}
+
+/** Ligados: the message it came from, the Drive files (held, one comes off the task), the pull requests. */
 function Linked({ issue: i }: { issue: Issue }) {
   const { t } = useTranslation();
   const surface = useSurface();
   const orgId = useOrgId();
   const channels = useChannels(orgId);
-  const rows: { key: string; icon: IconName; label: string; onPress: () => void }[] = [];
+  const removeFile = useRemoveFile(i);
+  const rows: { key: string; icon: IconName; label: string; onPress: () => void; remove?: LinkRemove }[] = [];
   const dms = useDms(orgId);
   const source = i.source;
   const dm =
@@ -727,6 +867,7 @@ function Linked({ issue: i }: { issue: Issue }) {
       icon: "doc",
       label: a.title,
       onPress: () => openFile({ id: a.id, title: a.title }),
+      remove: removeFile(a),
     });
   for (const pr of i.pullRequests)
     rows.push({
@@ -744,7 +885,7 @@ function Linked({ issue: i }: { issue: Issue }) {
     <Group title={t("issues.links")}>
       <View style={[styles.card, surface]}>
         {rows.map((r, k) => (
-          <LinkRow key={r.key} icon={r.icon} label={r.label} onPress={r.onPress} first={k === 0} />
+          <LinkRow key={r.key} icon={r.icon} label={r.label} onPress={r.onPress} first={k === 0} remove={r.remove} />
         ))}
       </View>
     </Group>
@@ -980,6 +1121,8 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
       onPress: pickers.pickColumn,
     },
     { label: t("mobile.issues.actions.priority"), icon: "flag", sf: "flag", onPress: pickers.pickPriority },
+    { label: t("issues.projects.label"), icon: "drive", sf: "folder", onPress: pickers.pickProject },
+    { label: t("issues.due"), icon: "calendar", sf: "calendar", onPress: pickers.pickDue },
     {
       label: t("mobile.issues.actions.assignee"),
       icon: "agent",
@@ -1011,11 +1154,20 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
     });
   if (w?.state === "running" && w.runId) {
     const runId = w.runId;
+    const agentName = dir.nameOf({ type: "agent", id: w.agentId });
     items.push({
       label: t("issues.work.stop"),
       icon: "pause",
       sf: "stop.circle",
-      onPress: () => stop.mutate(runId, { onError: failed }),
+      // Asked first, as a task's stop: the work it ends can't be taken back.
+      onPress: () =>
+        confirmAction({
+          title: t("mobile.taskManager.stopTitle", { title: i.title }),
+          text: t("mobile.taskManager.stopBody", agentGrammar(agentName)),
+          action: t("taskManager.confirm.stop", { count: 1 }),
+          cancel: t("common.cancel"),
+          onConfirm: () => stop.mutate(runId, { onError: failed }),
+        }),
     });
   }
   if (isOpen(i))
@@ -1024,14 +1176,22 @@ function useIssueMenu(i: Issue): HeaderMenuItem[] {
       icon: "x",
       sf: "xmark.circle",
       destructive: true,
+      // Asked first: a stray tap would close the task for everyone.
       onPress: () =>
-        action.mutate(
-          { type: "update", id: i.id, patch: { status: "canceled" } },
-          {
-            onSuccess: () => toast({ title: t("mobile.issues.actions.canceled", { number: i.number }) }),
-            onError: failed,
-          },
-        ),
+        confirmAction({
+          title: t("mobile.issues.actions.cancelTitle", { number: i.number }),
+          text: t("mobile.issues.actions.cancelText"),
+          action: t("mobile.issues.actions.cancel"),
+          cancel: t("mobile.common.back"),
+          onConfirm: () =>
+            action.mutate(
+              { type: "update", id: i.id, patch: { status: "canceled" } },
+              {
+                onSuccess: () => toast({ title: t("mobile.issues.actions.canceled", { number: i.number }) }),
+                onError: failed,
+              },
+            ),
+        }),
     });
   if (canDeleteIssue(org, i, meId))
     items.push({
@@ -1087,6 +1247,7 @@ const styles = StyleSheet.create({
   },
   section: { marginHorizontal: 16, marginTop: 12 },
   workHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  waitActs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   steps: { gap: 6 },
   stepRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   bold: { fontWeight: "600" },

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   type AccessInput,
+  checkVaultLogin,
   createChannel,
   createRoutine,
   createVaultItem,
@@ -16,6 +17,8 @@ import {
   openPersonAgentDm,
   RIGHT_HAND,
   type RoutineDeps,
+  releaseVaultKeys,
+  releaseVaultLogin,
   setAgentAccess,
   setAgentMail,
   setAgentScopes,
@@ -24,6 +27,7 @@ import {
   toolAccess,
   VAULT_GUIDANCE,
   VAULT_LIST_GUIDANCE,
+  VaultRefusal,
   type VaultRun,
 } from "../src";
 import { addMember, type Fixture } from "./fixtures";
@@ -186,6 +190,74 @@ describe("the Vault", () => {
       .insert(schema.channelMembers)
       .values({ orgId: v.f.org.id, channelId: own.channelId, agentId: v.dev.id });
     expect(await titles(own)).toEqual(["Fornecedor"]);
+  });
+
+  test("a person's routine works in their own seat with what is theirs; the shared seat gets only the team's open to everyone", async () => {
+    v = await vaultSetup();
+    open = v.f;
+    const lodi = await lodiOf(v.f);
+    const everyone = { everyone: true, roleIds: [], userIds: [], allAgents: false, agentIds: [lodi.id] };
+    const item = (scope: "personal" | "team", fields: Record<string, string>) =>
+      createVaultItem(v.deps, scope === "personal" ? v.bruno.id : v.carla.id, v.f.org.id, {
+        scope,
+        ...(scope === "team" ? { access: everyone } : {}),
+        ...fields,
+      } as Parameters<typeof createVaultItem>[3]);
+    const mine = await item("personal", {
+      kind: "login",
+      title: "Bruno's mail",
+      website: "https://mail.example.com",
+      username: "bruno",
+      secret: "fake-mail-password-0001",
+    });
+    const team = await item("team", {
+      kind: "login",
+      title: "Status page",
+      website: "https://status.example.com",
+      secret: "fake-status-password-0002",
+    });
+    await item("personal", {
+      kind: "key",
+      title: "Bruno's token",
+      keyName: "BRUNO_TOKEN",
+      secret: "fake-bruno-key-0003",
+    });
+    await item("personal", { kind: "key", title: "Deploy (Bruno)", keyName: "DEPLOY_TOKEN", secret: "fake-own-0004" });
+    const teamDeploy = await item("team", {
+      kind: "key",
+      title: "Deploy",
+      keyName: "DEPLOY_TOKEN",
+      secret: "fake-team-0005",
+    });
+    const asRun = (ctx: ToolContext): VaultRun => ({ orgId: ctx.orgId, agentId: ctx.agentId, runId: ctx.runId });
+    const refusal = (work: Promise<unknown>) => work.then(() => null).catch((e: unknown) => e as VaultRefusal);
+
+    // A routine Bruno made that reports in his own DM is his: it works in his own seat, with what is his, as what he
+    // asks there himself does.
+    for (const run of [asRun(await lodiRoutineRun(v.f, v.bruno.id)), asRun(await lodiRun(v.f, v.bruno.id))]) {
+      expect(await checkVaultLogin(v.deps, run, mine.id, null)).toBeUndefined();
+      expect(await releaseVaultLogin(v.deps, run, mine.id, null)).toMatchObject({
+        password: "fake-mail-password-0001",
+      });
+      expect((await releaseVaultKeys(v.deps, run, ["DEPLOY_TOKEN"]))[0]?.value).toBe("fake-own-0004");
+    }
+    // A channel's run works in the workspace's shared seat: nothing of his, the team's open to everyone, yes.
+    const channel = asRun(await lodiRun(v.f, v.bruno.id, v.f.general.id));
+    const refused = await refusal(releaseVaultLogin(v.deps, channel, mine.id, null));
+    expect(refused).toBeInstanceOf(VaultRefusal);
+    expect(refused?.message).not.toContain("fake-mail-password-0001");
+    const key = await refusal(releaseVaultKeys(v.deps, channel, ["BRUNO_TOKEN"]));
+    expect(key).toBeInstanceOf(VaultRefusal);
+    expect(key?.message).not.toContain("fake-bruno-key-0003");
+    // His own key, held back only by the channel: he is told to ask in his DM, never to make it a team key.
+    expect(key?.message).toContain("bruno's personal key");
+    expect(key?.message).toContain("direct messages");
+    expect(await releaseVaultLogin(v.deps, channel, team.id, null)).toMatchObject({
+      password: "fake-status-password-0002",
+    });
+    expect(await releaseVaultKeys(v.deps, channel, ["DEPLOY_TOKEN"])).toEqual([
+      { name: "DEPLOY_TOKEN", value: "fake-team-0005", itemId: teamDeploy.id },
+    ]);
   });
 });
 

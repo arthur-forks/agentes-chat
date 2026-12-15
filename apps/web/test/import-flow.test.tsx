@@ -300,7 +300,7 @@ describe("Configurações → Importar e exportar", () => {
     expect(steps()).toEqual([
       "Na conversa com o seu bot, mande:",
       "Clique em Add it e depois em Authorize.",
-      "Entre com sua conta do agentes.chat na página que abrir e escolha Criar e editar agentes, rotinas e skills.",
+      "Entre com sua conta do agentes.chat na página que abrir e escolha Tudo o que você pode fazer.",
       "Na conversa, digite @ e escolha agentes.",
       "Cole este pedido no app:",
     ]);
@@ -357,7 +357,7 @@ describe("Configurações → Importar e exportar", () => {
     expect(within(sheet).getByText(SERVER_URL)).toBeTruthy();
     expect(sheet.textContent).toContain("Não dá para adicionar pelo app do celular.");
     expect(sheet.textContent).toContain(
-      "Entre com sua conta do agentes.chat na página que abrir e escolha Criar e editar agentes, rotinas e skills.",
+      "Entre com sua conta do agentes.chat na página que abrir e escolha Tudo o que você pode fazer.",
     );
   });
 
@@ -1102,9 +1102,9 @@ describe("Configurações → Importar e exportar", () => {
       await go();
       await click(button("OpenBot.run"), 6);
       const ways = sheetOf("Trazer o time do OpenBot");
-      const rows = [...ways.querySelectorAll(".imp-paths .imp-row__open")].map((b) => b.textContent);
+      const rows = [...ways.querySelectorAll(".imp-paths .ac-optrow")].map((b) => b.textContent);
       expect(rows).toEqual([
-        "Com um comando o mais completoTraz tudo, até arquivos e workflows. Pelo assistente de código ou terminal",
+        "Com um comandoO mais completoTraz tudo, até arquivos e workflows. Pelo assistente de código ou terminal",
         "Conectando o OpenBotEle cria os agentes aqui pelo MCP. Sem arquivos nem workflows",
         "Pedindo ao OpenBotEle escreve o que sabe, você cola aqui. Sem arquivos nem workflows",
       ]);

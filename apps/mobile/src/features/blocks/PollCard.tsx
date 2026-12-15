@@ -6,26 +6,40 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { photoSource } from "@/lib/photo";
 import { serverUrl } from "@/lib/server";
-import { Icon, PressScale, Sky, Text, textLineOf, useToast } from "@/ui";
+import { Icon, PressScale, RADIUS, Sky, Text, textLineOf, useToast } from "@/ui";
 import { useFontScale } from "@/ui/text-scale";
 import { leadBox } from "@/ui/type-scale";
+import { useMessageCardFrame } from "../chat/look";
+import { useRowDirectory, useRowMeId } from "../chat/row-data";
 import { Face } from "../shared/Face";
-import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { useColors, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { faceOverlap } from "./logic";
 
 const FACES = 4;
+
+/** The closing time's format, made once per language (building one reads the language's data). */
+const closeFormats = new Map<string, Intl.DateTimeFormat>();
+function closeFormat(locale: string): Intl.DateTimeFormat {
+  let format = closeFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short" });
+    closeFormats.set(locale, format);
+  }
+  return format;
+}
 
 /**
  * A vote in the conversation (ADR 0113), drawn by the app and never by a page: a vote is an act of the person's.
  * Everyone sees the marks arrive (`poll.updated`).
  */
 export function PollCard({ id, version }: { id: string; version?: number }) {
+  const card = useMessageCardFrame();
   const { t, i18n } = useTranslation();
   const c = useColors();
   const orgId = useOrgId();
-  const meId = useMeId();
-  const dir = useDirectory();
+  const meId = useRowMeId();
+  const dir = useRowDirectory();
   const toast = useToast();
   const artifact = useArtifact(orgId, id, version);
   const query = usePoll(orgId, id);
@@ -37,7 +51,7 @@ export function PollCard({ id, version }: { id: string; version?: number }) {
   const poll = query.data;
   if (a?.content.kind !== "poll" || !poll) {
     return (
-      <View style={[styles.card, styles.loading, { backgroundColor: c.raised, borderColor: c.line2 }]}>
+      <View style={[styles.card, styles.loading, card.style]}>
         <ActivityIndicator color={c.faint} />
         <Text variant="footnote" tone="muted">
           {t("mobile.blocks.building")}
@@ -57,18 +71,19 @@ export function PollCard({ id, version }: { id: string; version?: number }) {
   };
   // An option's label wraps: its box, mark and faces sit on its first line, not centred on the whole option.
   const line = textLineOf("body", fontScale);
-  const closes = new Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" }).format(
-    new Date(poll.closesAt),
-  );
+  const closes = closeFormat(i18n.language).format(new Date(poll.closesAt));
   return (
-    <View style={[styles.card, { backgroundColor: c.raised, borderColor: c.line2 }]}>
-      <Sky
-        color={agentLook(dir.agentById.get(a.createdBy.id)).color}
-        surface="raised"
-        depth={0.95}
-        fade={0}
-        style={styles.sky}
-      />
+    <View style={[styles.card, card.style]}>
+      {/* A bubble of the message has no sky across its top (as a request's card there). */}
+      {card.bubble ? null : (
+        <Sky
+          color={agentLook(dir.agentById.get(a.createdBy.id)).color}
+          surface="raised"
+          depth={0.95}
+          fade={0}
+          style={styles.sky}
+        />
+      )}
       <View style={styles.head}>
         <Text variant="subhead" style={styles.bold}>
           {question}
@@ -97,7 +112,7 @@ export function PollCard({ id, version }: { id: string; version?: number }) {
                   onError: () => toast({ title: t("mobile.blocks.voteFailed"), icon: "x" }),
                 });
               }}
-              style={[styles.option, { borderColor: c.line2 }]}
+              style={[styles.option, { backgroundColor: card.well }]}
               contentStyle={styles.optionIn}
             >
               {/* The share fills the option up to its faces, never under them: their rings stay the card's face. */}
@@ -114,7 +129,7 @@ export function PollCard({ id, version }: { id: string; version?: number }) {
                     {mine ? <Icon name="check" size={13} color={c.raised} /> : null}
                   </View>
                 </View>
-                <Text variant="body" style={[styles.label, styles.bold]}>
+                <Text variant="subhead" style={[styles.label, styles.medium]}>
                   {o.label}
                 </Text>
                 {won ? (
@@ -135,7 +150,7 @@ export function PollCard({ id, version }: { id: string; version?: number }) {
                 {o.voters.slice(0, FACES).map((v, i, shown) => (
                   <View
                     key={v}
-                    style={[styles.ring, { backgroundColor: c.raised }, i > 0 && faceOverlap(hasPhoto(shown[i - 1]))]}
+                    style={[styles.ring, { backgroundColor: card.fill }, i > 0 && faceOverlap(hasPhoto(shown[i - 1]))]}
                   >
                     <Face who={{ type: "person", id: v }} size={20} />
                   </View>
@@ -173,15 +188,18 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 16,
-    borderBottomLeftRadius: 4,
+    borderTopLeftRadius: 4,
   },
   loading: { flexDirection: "row", alignItems: "center", gap: 10, padding: 14 },
   sky: { position: "absolute", top: 0, left: 0, right: 0, height: 8, opacity: 0.7 },
   head: { gap: 1, paddingHorizontal: 14, paddingTop: 12 },
   bold: { fontWeight: "600" },
-  options: { gap: 6, padding: 14, paddingTop: 10 },
-  // The option's plate (its border, corners and the share's fill cut to them) around the press area.
-  option: { overflow: "hidden", borderWidth: 1, borderRadius: 12, borderBottomLeftRadius: 4 },
+  // An option's word, as every card's options: the card's text (15), medium.
+  medium: { fontWeight: "500" },
+  // Each option a well of the card, 8 from its edge and 4 apart (ADR 0259, addendum of 2026-12-14).
+  options: { gap: 4, padding: 8, paddingTop: 8 },
+  // The option's well (its corners and the share's fill cut to them) around the press area.
+  option: { overflow: "hidden", borderRadius: RADIUS.md },
   // Top-aligned with 12 above and below: one line is 46 tall and centred as before, a wrapping label grows down.
   optionIn: {
     flexDirection: "row",
@@ -199,7 +217,7 @@ const styles = StyleSheet.create({
     height: 20,
     borderWidth: 1.6,
     borderRadius: 6,
-    borderBottomLeftRadius: 2,
+    borderTopLeftRadius: 2,
   },
   label: { flex: 1, minWidth: 0 },
   // At the end of the room every option keeps for its faces.

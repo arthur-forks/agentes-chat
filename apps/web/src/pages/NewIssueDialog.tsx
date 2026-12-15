@@ -8,6 +8,7 @@ import { NO_PROJECT, pickableProjects } from "@agenteschat/client/lib/issue-proj
 import { type AudienceChoice, EVERYONE } from "@agenteschat/client/lib/who-sees";
 import {
   Button,
+  CloseButton,
   ColorDot,
   cx,
   DatePicker,
@@ -25,6 +26,7 @@ import {
   MenuSeparator,
   modKey,
   overLimit,
+  pastedFiles,
   Spinner,
   Switch,
   useAutoGrow,
@@ -32,12 +34,12 @@ import {
 import { type ClipboardEvent, type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useActors } from "@/components/actors";
-import { useFileDrop } from "@/components/drive/DriveUploads";
 import { PendingTile } from "@/components/IssueFiles";
 import { useOrg } from "@/components/org-context";
 import { WhoSeesButton, WhoSeesDialog } from "@/components/WhoSees";
 import { useComposerFiles } from "@/hooks/useComposerFiles";
 import { useEdited } from "@/hooks/useEdited";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { usePersonalView } from "@/hooks/usePersonalView";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { columnIdOf, columnsOf, PRIORITIES, splitCriteria, useColumnTitle } from "@/lib/issues";
@@ -214,7 +216,7 @@ export function NewIssueDialog({
   };
   // A print pasted anywhere in the form (title, text, criteria) becomes an attachment.
   const onPaste = (e: ClipboardEvent) => {
-    const pasted = Array.from(e.clipboardData?.files ?? []);
+    const pasted = pastedFiles(e.clipboardData);
     if (pasted.length === 0) return;
     e.preventDefault();
     files.onFiles(pasted);
@@ -349,7 +351,7 @@ export function NewIssueDialog({
       subtitle={wide && chosenColumn ? t("issues.newIn", { column: columnTitle(chosenColumn) }) : undefined}
       closeLabel={t("common.close")}
       unsaved={unsaved}
-      width={wide ? 1040 : 640}
+      size={wide ? "lg" : "md"}
       className={cx("issue-new", wide && "issue-new--wide")}
       actions={
         <Button
@@ -440,12 +442,8 @@ export function NewIssueDialog({
                           }}
                           aria-label={t("issues.criteria")}
                         />
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          iconOnly
-                          icon="close"
-                          aria-label={t("issues.form.removeCriterion")}
+                        <CloseButton
+                          label={t("issues.form.removeCriterion")}
                           onClick={() => setCriteria((all) => all.filter((_, j) => j !== i))}
                         />
                       </li>

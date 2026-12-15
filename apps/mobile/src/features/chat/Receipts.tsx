@@ -1,5 +1,4 @@
 import { type AgentAction, type Message, useApi } from "@agenteschat/client";
-import { actionCardOf } from "@agenteschat/client/lib/action-cards";
 import {
   hookToCopy,
   type ReceiptRow,
@@ -8,15 +7,15 @@ import {
   receiptRows,
   receiptUnder,
 } from "@agenteschat/client/lib/actions";
-import { handedTasksOf } from "@agenteschat/client/lib/issues";
-import { can } from "@agenteschat/client/lib/permissions";
+import { managesRoutinesOf } from "@agenteschat/client/lib/audience";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type GestureResponderEvent, Pressable, StyleSheet, View } from "react-native";
+import { type GestureResponderEvent, Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig } from "react-native-reanimated";
-import { useOrg } from "@/providers/org";
 import { Disclosure, GroupedFooter, LineIcon, Text, useReducedMotion, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { CHAT_CARD_EDGES } from "@/ui/rhythm";
+import { ReceiptChange } from "../agents/InstructionProposalCard";
 import { agoOf } from "../agents/logic";
 import { agoText } from "../agents/work";
 import { useColors, useOrgId } from "../shared/hooks";
@@ -25,7 +24,7 @@ import { ActionList, copyText, tapHaptic } from "../shared/parts";
 import { useSheetIfAny } from "../shared/SheetHost";
 import { groupStart, receiptIcon, receiptLayout, targetHref } from "./actions";
 import { DOUBLE_TAP_MS } from "./logic";
-import { useCardTop } from "./look";
+import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
 /**
@@ -38,26 +37,22 @@ import { useRowDirectory, useRowMeId } from "./row-data";
  */
 export function Receipts({
   message: m,
+  list,
   onTap,
   onLongPress,
 }: {
   message: Message;
+  list: readonly AgentAction[];
   /** The message's own: a double tap reacts and a long press opens its menu, on a receipt as on its words. */
   onTap?: (e: GestureResponderEvent) => void;
   onLongPress?: () => void;
 }) {
   const { t } = useTranslation();
   const c = useColors();
+  const card = useMessageCardFrame();
   const meId = useRowMeId();
   const dir = useRowDirectory();
   const sheet = useSheetIfAny();
-  // A task the right hand handed on is its chip (`HandedTaskChips`): its agent is at work on it already.
-  const handed = new Set(handedTasksOf(m.meta).map((h) => h.issueId));
-  // A workspace change's card says what was applied and has its own Undo.
-  const onCard = actionCardOf(m.meta)?.kind === "workspace_action";
-  const list = (m.actions ?? []).filter(
-    (a) => !(a.kind === "issue.created" && handed.has(a.target.id)) && !(onCard && a.kind === "workspace.changed"),
-  );
   const layout = receiptLayout(list);
   // A card under the message's words: the body's card gap above it, as every card in a message.
   const cardTop = useCardTop();
@@ -92,22 +87,29 @@ export function Receipts({
         {lines.files ? <UnderLine text={lines.files} /> : null}
         {lines.own ? <UnderLine text={lines.own} /> : null}
         {lines.undone ? <UndoneLine text={lines.undone} /> : r.refs ? null : <CopyHook action={a} />}
+        {a.kind === "agent.settings_changed" && typeof a.params.proposalId === "string" && !a.undoneAt ? (
+          <ReceiptChange proposalId={a.params.proposalId} />
+        ) : null}
       </View>
     );
   };
   const start = groupStart(list);
+  // In a conversation of bubbles, a bubble of the message it came with (its fill, joined to it); else the card.
+  const frame = [styles.card, card.style];
+  const inset = { paddingHorizontal: CHAT_CARD_EDGES[card.bubble ? "bubbles" : "lines"].x };
   // What changes while it shows (undone from somewhere else) fades in; what is there when it mounts just shows.
   return (
     <View style={cardTop}>
+      {card.face}
       <LayoutAnimationConfig skipEntering>
         {layout === "one" ? (
-          <View style={[styles.one, styles.card, { backgroundColor: c.raised, borderColor: c.line2 }]}>
+          <View style={[styles.one, inset, frame]}>
             <LineIcon name={receiptIcon((list[0] as AgentAction).kind)} size={15} color={c.muted} variant="small" />
             {row(rows[0] as ReceiptRow, "one")}
           </View>
         ) : (
-          <View style={[styles.group, styles.card, { backgroundColor: c.raised, borderColor: c.line2 }]}>
-            <View style={styles.hd}>
+          <View style={[styles.group, frame]}>
+            <View style={[styles.hd, inset]}>
               <Text variant="small" tone="muted" style={styles.fit}>
                 <Text variant="small" tone="ink" style={styles.bold}>
                   {t("agentActions.changes", { count: list.length })}
@@ -116,7 +118,7 @@ export function Receipts({
               </Text>
             </View>
             {rows.map((r) => (
-              <View key={r.actions[0]?.id} style={[styles.it, { borderTopColor: c.line2 }]}>
+              <View key={r.actions[0]?.id} style={[styles.it, inset, { borderTopColor: c.line2 }]}>
                 <LineIcon
                   name={receiptIcon((r.actions[0] as AgentAction).kind)}
                   size={13}
@@ -244,10 +246,11 @@ function ChangesSheet({
             icon: receiptIcon(l.action.kind),
             label: l.text,
             ...(l.files ? { hint: l.files } : {}),
-            // A change that opens its own thing says so with the chevron; one with nowhere to go is only read.
+            // A change that opens its own thing says so with the chevron on iOS (Android's rows open with no mark, so
+            // no room is kept for one); one with nowhere to go is only read.
             ...(href
               ? {
-                  trailing: <Disclosure />,
+                  ...(Platform.OS === "ios" ? { trailing: <Disclosure /> } : {}),
                   onPress: () => close(() => router.push(href)),
                 }
               : {}),
@@ -263,14 +266,14 @@ function ChangesSheet({
 
 /**
  * A webhook routine the agent just made: its address, kept out of the message text, copied from here by who may
- * manage the routine (the person who asked, admins; the server checks again).
+ * manage the routine (the person who asked, who sets up that agent's routines; the server checks again).
  */
 function CopyHook({ action: a }: { action: AgentAction }) {
   const { t } = useTranslation();
   const api = useApi();
   const orgId = useOrgId();
   const meId = useRowMeId();
-  const manages = can(useOrg().org, "manage_routines");
+  const manages = managesRoutinesOf(useRowDirectory().agentById.get(a.agentId));
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const routineId = hookToCopy(a, { userId: meId, managesRoutines: manages });
@@ -280,8 +283,11 @@ function CopyHook({ action: a }: { action: AgentAction }) {
     setBusy(true);
     try {
       const hook = await api.routines.hook(orgId, routineId);
-      const ok = await copyText(hook.url);
-      toast({ title: t(ok ? "routines.webhookCopied" : "agentActions.errors.generic"), icon: ok ? "check" : "x" });
+      // The copy's word is copyText's to say (Android 13 and later say it themselves); a refusal is said everywhere.
+      const ok = await copyText(hook.url, {
+        confirm: () => toast({ title: t("routines.webhookCopied"), icon: "check" }),
+      });
+      if (!ok) toast({ title: t("agentActions.errors.generic"), icon: "x" });
     } catch {
       toast({ title: t("agentActions.errors.generic"), icon: "x" });
     } finally {
@@ -325,29 +331,33 @@ const styles = StyleSheet.create({
   fit: { flexShrink: 1, minWidth: 0 },
   bold: { fontWeight: "600" },
   struck: { textDecorationLine: "line-through" },
-  // The tool block's card (ToolCalls.tsx): a hairline and the cut corner, bottom left. As wide as its words.
+  // The tool block's card (ToolCalls.tsx): a hairline and the cut corner, top left. As wide as its words.
   card: {
     alignSelf: "flex-start",
     maxWidth: "100%",
     borderWidth: StyleSheet.hairlineWidth,
-    borderTopLeftRadius: 14,
+    borderTopLeftRadius: 6,
     borderTopRightRadius: 14,
     borderBottomRightRadius: 14,
-    borderBottomLeftRadius: 6,
+    borderBottomLeftRadius: 14,
   },
   // The icon on the sentence's line (as the conversation's event lines): a list row's 12 above and below, one line 44.
-  one: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingVertical: 12, paddingHorizontal: 12 },
+  one: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingVertical: 12,
+  },
   pressed: { opacity: 0.6 },
   under: { marginTop: 2 },
   copyHook: { alignSelf: "flex-start", marginTop: 6, paddingVertical: 2 },
   group: { overflow: "hidden" },
-  hd: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10, paddingHorizontal: 12 },
+  hd: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 10 },
   it: {
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 8,
     paddingVertical: 8,
-    paddingHorizontal: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

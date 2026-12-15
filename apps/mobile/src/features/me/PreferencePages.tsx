@@ -15,7 +15,8 @@ import type { SoundStyle } from "@agenteschat/ui/sfx";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, StyleSheet, View } from "react-native";
+import { Linking, Platform, StyleSheet, View } from "react-native";
+import { setLiveActivityOn, useLiveActivityOn } from "@/features/live-activity/switch";
 import { pushPermission, unregisterPush } from "@/lib/push";
 import { readValue, STORED } from "@/lib/storage";
 import { deviceLocale, readLocaleState, rememberLocale, setLocale } from "@/providers/i18n";
@@ -94,14 +95,16 @@ const NOTICE_ICONS: Record<NoticeCategory, IconName> = {
 
 /**
  * Notificações: this phone's switch, then what notifies me in this workspace (ADR 0071 §8), the same choices as
- * the web's Configurações › Notificações (kept on the server, for every device). Off on this phone, the kinds stay,
- * dimmed: they still decide the browser and the Mac app.
+ * the web's Configurações › Notificações (kept on the server, for every device). Off on this phone, the kinds stay as
+ * they are, never dimmed: they still decide the browser and the Mac app, and the phone's switch says it is off.
  */
 export function NotificationsPage() {
   const { t } = useTranslation();
   const toast = useToast();
   const { orgId } = useOrg();
   const push = usePushSwitch();
+  // The agents at work in the Dynamic Island (ADR 0210): this phone's own switch.
+  const liveActivityOn = useLiveActivityOn();
   const prefs = useNoticePrefs(orgId);
   const set = useSetNoticePref(orgId);
   const on = push.on ?? false;
@@ -118,6 +121,17 @@ export function NotificationsPage() {
           toggle={on}
           onPress={() => void push.set(!on)}
         />
+        {Platform.OS === "ios" ? (
+          <GroupedRow
+            label={t("mobile.me.liveActivity")}
+            hint={{
+              name: t("common.about", { label: t("mobile.me.liveActivity") }),
+              text: t("mobile.me.liveActivityHint"),
+            }}
+            toggle={liveActivityOn}
+            onPress={() => setLiveActivityOn(!liveActivityOn)}
+          />
+        ) : null}
       </GroupedList>
       <SurfaceLinkRow />
       {prefs.isLoading ? (
@@ -138,28 +152,27 @@ export function NotificationsPage() {
           >
             {t("noticePrefs.whatTitle")}
           </GroupedHeader>
-          <View style={on ? null : styles.dimmed}>
-            <GroupedList>
-              {prefs.data.categories.map((c) => (
-                <GroupedRow
-                  key={c.id}
-                  icon={NOTICE_ICONS[c.id]}
-                  label={t(`noticePrefs.category.${c.id}.title`)}
-                  hint={{
-                    name: t("common.about", { label: t(`noticePrefs.category.${c.id}.title`) }),
-                    text: t(`noticePrefs.category.${c.id}.help`),
-                  }}
-                  toggle={c.on}
-                  onPress={() =>
-                    set.mutate(
-                      { category: c.id, on: !c.on },
-                      { onError: () => toast({ title: t("noticePrefs.failed"), icon: "x" }) },
-                    )
-                  }
-                />
-              ))}
-            </GroupedList>
-          </View>
+          <GroupedList>
+            {prefs.data.categories.map((c) => (
+              <GroupedRow
+                key={c.id}
+                icon={NOTICE_ICONS[c.id]}
+                label={t(`noticePrefs.category.${c.id}.title`)}
+                labelLines={2}
+                hint={{
+                  name: t("common.about", { label: t(`noticePrefs.category.${c.id}.title`) }),
+                  text: t(`noticePrefs.category.${c.id}.help`),
+                }}
+                toggle={c.on}
+                onPress={() =>
+                  set.mutate(
+                    { category: c.id, on: !c.on },
+                    { onError: () => toast({ title: t("noticePrefs.failed"), icon: "x" }) },
+                  )
+                }
+              />
+            ))}
+          </GroupedList>
         </>
       ) : null}
     </Page>
@@ -238,7 +251,7 @@ export function ActivityPage() {
       <GroupedList>
         <GroupedRow
           label={t("mobile.me.activityShow")}
-          labelLines={2}
+          labelLines={0}
           hint={{ name: t("common.about", { label: t("mobile.me.activityShow") }), text: t("mobile.me.activityHint") }}
           toggle={on}
           onPress={() => set.mutate(!on, { onError: () => toast({ title: t("mobile.me.activityFailed"), icon: "x" }) })}
@@ -318,5 +331,4 @@ export function LanguagePage({ signedIn = true }: { signedIn?: boolean }) {
 
 const styles = StyleSheet.create({
   gap: { height: 14 },
-  dimmed: { opacity: 0.5 },
 });

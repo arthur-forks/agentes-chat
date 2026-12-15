@@ -15,12 +15,12 @@ import {
 } from "@agenteschat/client/lib/blocks";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
-import { Button, Menu, MenuItem, Spinner } from "@agenteschat/ui";
+import { BoundedMap, Button, MenuItem, MoreMenu, Spinner } from "@agenteschat/ui";
 import { chartRamp } from "@agenteschat/ui/sky/chart";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useArtifactViewer } from "@/components/artifacts/ArtifactViewer";
 import { usePageUrl } from "@/components/artifacts/HtmlFrame";
+import { useArtifactViewer } from "@/components/artifacts/viewer-context";
 import { useOrg } from "@/components/org-context";
 import { CardSky, colorOf } from "@/components/Sky";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -41,7 +41,7 @@ type Kept = { height?: number; open?: boolean; sent?: { text: string; at: string
  * What stays when a frame goes away (scrolled out, opened big). Its state is everyone's and lives on the server
  * (`useSharedBlock`); this is only how tall it was, whether it was shown whole and what this person sent from it.
  */
-const kept = new Map<string, Kept>();
+const kept = new BoundedMap<string, Kept>(500);
 const keptOf = (key: string): Kept => {
   const found = kept.get(key);
   if (found) return found;
@@ -370,7 +370,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
   const a = query.data;
   if (a?.content.kind !== "block") {
     return (
-      <div className="live-block live-block--loading" aria-busy="true">
+      <div className="live-block ac-msgcard live-block--loading" aria-busy="true">
         <Spinner />
         <span>{t("blocks.building")}</span>
       </div>
@@ -379,7 +379,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
   const agentId = a.createdBy.id;
   const subtitle = a.inDrive ? t("blocks.inDrive") : a.content.subtitle;
   return (
-    <section className="live-block" aria-label={a.title}>
+    <section className="live-block ac-msgcard" aria-label={a.title}>
       <CardSky color={colorOf(dir.anyAgent(agentId))} />
       <header className="live-block__head ac-actline">
         <span className="live-block__titles">
@@ -396,11 +396,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
             title={t("blocks.openBig")}
             onClick={() => viewer.open(a.id)}
           />
-          <Menu
-            align="end"
-            label={t("blocks.more")}
-            trigger={<Button variant="ghost" size="sm" iconOnly icon="more" aria-label={t("blocks.more")} />}
-          >
+          <MoreMenu label={t("blocks.more")}>
             <MenuItem
               icon="drive"
               disabled={a.inDrive || keep.isPending}
@@ -408,7 +404,7 @@ export function LiveBlockCard({ id, version }: { id: string; version?: number })
             >
               {a.inDrive ? t("blocks.inDrive") : t("blocks.keep")}
             </MenuItem>
-          </Menu>
+          </MoreMenu>
         </span>
       </header>
       {a.content.spec ? (

@@ -118,8 +118,10 @@ test("agent brain: defaults, who may, letting others talk to a plan, what the co
     ["opencode", false, "no_computer"],
     ["grok", false, "no_computer"],
     ["antigravity", false, "no_computer"],
+    ["devin", false, "no_computer"],
   ]);
   expect(fresh.options.find((o) => o.kind === "claude_code")?.models.map((m) => m.value)).toEqual([
+    "fable",
     "opus",
     "sonnet",
     "haiku",
@@ -224,7 +226,7 @@ test("agent brain: defaults, who may, letting others talk to a plan, what the co
   await t.db
     .update(schema.machines)
     .set({
-      executors: { claude: { version: "2.1.0" }, codex: { version: "codex-cli 0.170.0" }, detectedAt: "2026-10-17" },
+      executors: { claude: { version: "2.1.300" }, codex: { version: "codex-cli 0.170.0" }, detectedAt: "2026-10-17" },
     })
     .where(eq(schema.machines.id, mac.machineId));
   const codex = await api(`/agents/${agentId}/brain`, {
@@ -356,7 +358,7 @@ test("the agent list carries a plan agent's account and its last windows, for ev
   const week = usage("seven_day", 40);
   await t.db
     .update(schema.machines)
-    .set({ executors: { claude: { version: "2.1.0", plan: "max" }, ownUsage: { claude_code: week } } })
+    .set({ executors: { claude: { version: "2.1.300", plan: "max" }, ownUsage: { claude_code: week } } })
     .where(eq(schema.machines.id, mac.machineId));
   expect(await brainOf(api)).toMatchObject({ account: "Claude Max", usage: week });
   expect(await brainOf(asBia)).toMatchObject({ account: "Claude Max", usage: week });
@@ -378,11 +380,12 @@ test("the agent list carries a plan agent's account and its last windows, for ev
   });
   await t.db.update(schema.agents).set({ brainAccountId: accountId }).where(eq(schema.agents.id, agentId));
   const unknown = await brainOf(asBia);
-  expect(unknown?.account).toBe("Claude Team 2");
+  // Someone else's automatic name reads as its maker and plan, never "Claude Team 2".
+  expect(unknown?.account).toBe("Claude · Team");
   expect(unknown && "usage" in unknown).toBe(false);
   const hours = usage("five_hour", 12);
   await t.db.update(schema.machineAccounts).set({ usage: hours }).where(eq(schema.machineAccounts.id, accountId));
-  expect(await brainOf(asBia)).toMatchObject({ account: "Claude Team 2", usage: hours });
+  expect(await brainOf(asBia)).toMatchObject({ account: "Claude · Team", usage: hours });
 
   // Someone else's agent on that computer: its own sign-in isn't theirs, so no plan and nothing to show.
   const [bia] = await t.db
@@ -413,7 +416,7 @@ test("a new agent starts on Automático on every brain; one with a fixed model k
   await t.db
     .update(schema.machines)
     .set({
-      executors: { claude: { version: "2.1.0" }, codex: { version: "codex-cli 0.170.0" }, detectedAt: "2026-10-17" },
+      executors: { claude: { version: "2.1.300" }, codex: { version: "codex-cli 0.170.0" }, detectedAt: "2026-10-17" },
     })
     .where(eq(schema.machines.id, mac.machineId));
   for (const id of [eva.id, fixedId]) {
@@ -460,9 +463,10 @@ test("one agent's setup on others (ADR 0094): a preview keeps nothing, each agen
   const brainOf = async (id: string) => (await (await api(`/agents/${id}/brain`)).json()) as Brain;
   const newAgentSetup = async () => ((await (await api("/agent-setup")).json()) as { setup: unknown }).setup;
   // Dev was created on Sonnet with the workspace's key, Eva on Automático: Dev's is the last pick.
+  // Its key carries over; its model starts on Automático.
   const created = {
     brain: "model",
-    model: "claude-sonnet-5-5",
+    model: "auto",
     key: credentialId,
     contextTokens: null,
     autonomy: null,
@@ -480,12 +484,22 @@ test("one agent's setup on others (ADR 0094): a preview keeps nothing, each agen
   expect(await brainOf(eva.id)).toMatchObject({ brain: "claude_code", model: "opus", effort: "high" });
   expect(await newAgentSetup()).toMatchObject({
     brain: "claude_code",
-    model: "opus",
+    model: "auto",
     computer: { machineId: mac.machineId, name: "mac" },
     account: null,
     ownSignIn: true,
-    effort: "high",
+    effort: "auto",
   });
+  // Desfazer: each one's AI before, back on it, and what new agents start with stays.
+  const kept = await newAgentSetup();
+  const was = (done.results as { agentId: string; before?: Record<string, unknown> }[]).find(
+    (r) => r.agentId === eva.id,
+  );
+  expect(was?.before).toMatchObject({ brain: "model" });
+  const undone = (await (await use({ setup: was?.before, agentIds: [eva.id], remember: false })).json()) as Results;
+  expect(undone.results.map((r) => r.status)).toEqual(["applied"]);
+  expect((await brainOf(eva.id)).brain).toBe("model");
+  expect(await newAgentSetup()).toEqual(kept);
 
   // A member changes only their own agents; creating agents (Todos' by default), she reads what new ones start with.
   const bia = (await (await use({ setup, agentIds: [eva.id] }, asBia)).json()) as Results;
@@ -516,7 +530,8 @@ test("the Autonomia goes with the setup (ADR 0094); a new agent starts with one 
   expect(((await preview.json()) as { results: unknown[] }).results).toEqual(expected);
   expect(await autonomyOf(eva.id)).toBe("always");
   const done = await use({ setup, agentIds: [agentId, eva.id] });
-  expect(((await done.json()) as { results: unknown[] }).results).toEqual(expected);
+  const results = ((await done.json()) as { results: { before?: unknown }[] }).results;
+  expect(results.map(({ before: _, ...r }) => r)).toEqual(expected);
   expect([await autonomyOf(agentId), await autonomyOf(eva.id)]).toEqual(["never", "never"]);
   const last = (await (await api("/agent-setup")).json()) as { setup: { autonomy: string | null } };
   expect(last.setup.autonomy).toBe("never");
@@ -687,4 +702,26 @@ test("the team's right hand: `mine` is every member's own by default, `workspace
   const workspaceAi = await api(`/agents/${id}/brain?scope=workspace`);
   expect(workspaceAi.status).toBe(200);
   expect(await workspaceAi.json()).toMatchObject({ scope: "workspace" });
+});
+
+test("a new owner who doesn't own the agent's plan: the PATCH says what it thought with before (aiBefore), for Desfazer", async () => {
+  const { api, agentId } = await workspace();
+  const mac = await pairMac(api);
+  const [bia] = await t.db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(eq(schema.users.email, "bia@example.com"));
+  // On the computer's own sign-in: the plan of whoever connected it, the owner.
+  await t.db
+    .update(schema.agents)
+    .set({ machineId: mac.machineId, brain: "claude_code" })
+    .where(eq(schema.agents.id, agentId));
+  const edit = async (json: Record<string, unknown>) =>
+    (await (await api(`/agents/${agentId}`, { method: "PATCH", json })).json()) as Record<string, unknown>;
+  const moved = await edit({ ownerUserId: bia?.id });
+  expect(moved.aiBefore).toMatchObject({ brain: "claude_code", machineId: mac.machineId, account: null });
+  expect(moved.brain).toMatchObject({ kind: "model" });
+  // On the API, with any owner: nothing to put back.
+  expect(await edit({ name: "Nova" })).not.toHaveProperty("aiBefore");
+  expect(await edit({ ownerUserId: null })).not.toHaveProperty("aiBefore");
 });

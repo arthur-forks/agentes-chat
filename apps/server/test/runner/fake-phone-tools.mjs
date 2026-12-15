@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Fake adb, xcrun, xcode-select, maestro, scrcpy, bundletool, plutil and idevicesyslog for the phone tests:
+// Fake adb, xcrun, xcode-select, open, emulator, maestro, scrcpy, bundletool, plutil and idevicesyslog for the phone tests:
 // `fake-phone-tools.mjs <tool> args…`. Answers come from $FAKE_PHONE_STATE (JSON, read on every call); every call
 // is logged to $FAKE_PHONE_LOG as one JSON line, [tool, ...args]. State:
 //   adbDevices: what `adb devices -l` prints
@@ -7,7 +7,8 @@
 //   install: adb install's answer (installFail: its error, exit 1)   monkey, logcat, pidof: { app: pid }
 //   simctl, devicectl: the JSON each lists   launchFail: devicectl's error   simlog: `log show`'s text
 //   devicectlFail: `devicectl list devices` fails with it   sdk: the iPhone SDK's version   lockState: devicectl says the iPhone asks for its passcode
-//   wdaLocked: WDA says the lock screen shows   wdaRefuse: WDA's error for a tap
+//   wdaLocked: WDA says the lock screen shows   wdaRefuse: WDA's error for every call under a session
+//   wdaSay: printed by the helper when a call under a session comes, which then never answers (iOS refusing it)
 //   maestroExit, maestroOutput   javaMissing: maestro says JAVA_HOME isn't set
 //   videoFirst: maestro answers once a flow's recording (`*-flow.mp4`, not empty) sits beside its YAML, as on a phone
 //   where the recorder is up before the flow ends (on a loaded machine maestro's process could end before the
@@ -23,6 +24,7 @@
 //   pair: what `adb pair` prints (pairFail: on stderr, exit 1)
 //   connectable: { "host:port": "the adb devices -l line `adb connect` adds" }
 //   details: what `devicectl device info details` writes (an iPhone's tunnel); without it, it fails
+//   simPowerFail: simctl boot/shutdown's error   avds, emulatorFail: the SDK emulator's AVDs and its start's error
 //   observeEnds: `devicectl device notification observe` (the tunnel's keeper) ends at once instead of waiting
 //   for SIGTERM. The fake WebDriverAgent listens on TEST_RUNNER_USE_IP, and logs ["wda-listen", ip, port]
 import {
@@ -168,8 +170,16 @@ else if (tool === "xcrun" && args[0] === "xcodebuild") {
   else if (line.startsWith("simctl launch")) out(`${args.at(-1)}: 4242\n`);
   else if (line.startsWith("simctl get_app_container")) out("/tmp/Acme.app\n");
   else if (line.startsWith("simctl spawn")) out(state.simlog ?? "one\ntwo\nthree\n");
+  else if (line.startsWith("simctl boot") || line.startsWith("simctl shutdown"))
+    state.simPowerFail ? process.stderr.write(state.simPowerFail, () => process.exit(149)) : out("");
   else out("");
-} else if (tool === "maestro") {
+} else if (tool === "emulator") {
+  // The SDK's emulator: `-list-avds` lists `avds`; a start fails with `emulatorFail` or runs a moment, then ends.
+  if (args[0] === "-list-avds") out(`INFO    | Storing crashdata in: /tmp/crash\n${(state.avds ?? []).join("\n")}\n`);
+  else if (state.emulatorFail) process.stdout.write(state.emulatorFail, () => process.exit(1));
+  else setTimeout(() => process.exit(0), 1500);
+} else if (tool === "open") out("");
+else if (tool === "maestro") {
   if (args[0] === "--version") out("2.11.0\n");
   else if (state.javaMissing) fail("ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.\n");
   else if (state.videoFirst) {
@@ -238,7 +248,8 @@ function fakeWda() {
         };
         if (req.url === "/status") send({ ready: true });
         else if (req.url === "/wda/locked") send(now.wdaLocked === true);
-        else if (now.wdaRefuse && req.url.endsWith("/wda/tap"))
+        else if (now.wdaSay && req.url.startsWith("/session/")) process.stdout.write(now.wdaSay);
+        else if (now.wdaRefuse && req.url.startsWith("/session/"))
           send({ error: "unknown error", message: now.wdaRefuse });
         else if (req.url === "/session") send({ sessionId: "s1" }, { sessionId: "s1" });
         else if (req.url === "/screenshot") send(png().toString("base64"));

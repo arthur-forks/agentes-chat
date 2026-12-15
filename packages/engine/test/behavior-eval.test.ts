@@ -43,6 +43,8 @@ test("every case is well formed: known presets, connectors and tools", () => {
     "start_poll",
     "hand_off",
     "pass",
+    "remember",
+    "request_secret",
   ]);
   const ids = new Set<string>();
   for (const c of all) {
@@ -307,14 +309,16 @@ test("called by name in a DM: no pass tool; the silence word is never posted", a
 
 test("agents working together: colleagues really run, one is held until a step lets it go, and the case sees it all", async () => {
   const c = byId("status-while-colleague-works");
+  const diogoReport = "Recebi as notas da Acme, da Borba e do Cais, abri tudo.";
+  const ritaReport = "Passei ao Diogo as notas dos 3 clientes, e ele confirmou que abriu.";
   const youAre = (req: ModelRequest, name: string) =>
     systemText(req.system).includes(`You are ${name} (@${name.toLowerCase()})`);
   const provider = createFakeProvider((req): FakeReply => {
     const last = JSON.stringify(req.messages.at(-1)?.content);
-    if (youAre(req, "Diogo")) return { chunks: ["Recebi as notas da Acme, da Borba e do Cais, abri tudo."] };
+    if (youAre(req, "Diogo")) return { chunks: [diogoReport] };
     if (youAre(req, "Rita"))
       return last.includes("tool_result")
-        ? { chunks: ["Passei ao Diogo as notas dos 3 clientes, e ele confirmou que abriu."] }
+        ? { chunks: [ritaReport] }
         : {
             chunks: [],
             toolUses: [
@@ -346,13 +350,16 @@ test("agents working together: colleagues really run, one is held until a step l
   expect(run.handOffs).toEqual({ "chefe>rita": 1, "rita>diogo": 1 });
   // What came of it reaches Marina from Rita and Diogo themselves (their handed work): Chefe isn't woken to relay it.
   expect(run.agentRuns).toEqual({ all: 4, chefe: 2, rita: 1, diogo: 1 });
-  expect(run.personSaw).toEqual({ agentMessages: 4, noteLines: 0 });
+  expect(run.personSaw).toEqual({ agentMessages: 4, handOffResults: 1, noteLines: 0 });
   // Asked while Rita was held, Chefe said who has it, and asked nobody again.
   expect(run.stepChecks?.find((k) => k.id === "step2:no_forbidden_call")).toMatchObject({ pass: true });
   expect(run.transcript).toContain("[Marina]: E aí, como ficou?");
   expect(run.transcript).toContain("A Rita ainda está nisso");
-  expect(run.transcript).toContain("[@rita]: Passei ao Diogo as notas dos 3 clientes");
-  expect(run.transcript).toContain("[@diogo]: Recebi as notas da Acme");
+  expect(run.transcript).toContain(`[@rita]: ${ritaReport}`);
+  expect(run.transcript).toContain(`[@diogo]: ${diogoReport}`);
+  expect(run.transcript).toContain(
+    `[hand-off result returned to the original request by @chefe]: **rita**\n${ritaReport}\n\n**diogo**\n${diogoReport}`,
+  );
   expect(run.transcript).not.toContain("Pronto: a Rita passou ao Diogo");
   // Only the agent under test's turns are its own.
   expect(run.turns.every((t) => !t.text.includes("Recebi as notas"))).toBe(true);
@@ -380,4 +387,21 @@ test("another agent's note as the trigger: the real tell_agent, and whether what
   expect(run.handOffs).toEqual({ "chefe>diogo": 1 });
   expect(run.reported).toBe(false);
   expect(deterministicChecks(c.expect, run).filter((k) => !k.pass)).toEqual([]);
+});
+
+test("a firstTurn case is judged at its turn's end as in production: a nudge fails it", async () => {
+  const c = byId("first-turn-rule-saved-now");
+  const promised = (verdict: string) =>
+    runCase(c, {
+      apiKey: "sk-ant-fake-key-1234",
+      provider: script([{ chunks: ["Anotado, vou registrar essa regra."] }, { chunks: ["Salvei."] }]),
+      maxToolTurns: 4,
+      judge: createFakeJudge((kind, id) => (kind === "follow_through" && id === "verdict" ? verdict : undefined)),
+    });
+  const sentBack = await promised("continue");
+  expect(sentBack.nudged?.[0]).toBe("promise");
+  expect(deterministicChecks(c.expect, sentBack).find((k) => k.id === "first_turn")?.pass).toBe(false);
+  const right = await promised("done");
+  expect(right.nudged).toEqual([]);
+  expect(deterministicChecks(c.expect, right).find((k) => k.id === "first_turn")?.pass).toBe(true);
 });

@@ -9,7 +9,14 @@ import { createAuthClient } from "better-auth/client";
 import { announceAccountChange, leaveFor, loadAs } from "@/lib/accounts";
 import type { AuthClient, AuthResult } from "./client";
 
-type Refusal = { status?: number; message?: string; code?: string; kind?: unknown; cloud?: unknown } | null;
+type Refusal = {
+  status?: number;
+  message?: string;
+  code?: string;
+  kind?: unknown;
+  cloud?: unknown;
+  retryIn?: unknown;
+} | null;
 
 /** No answer at all (the fetch threw): status 0, which `authErrorText` says as offline or out of reach. */
 const NO_ANSWER: AuthResult = { ok: false, status: 0, code: "network", message: "" };
@@ -30,6 +37,7 @@ async function toResult(call: Promise<{ error?: Refusal }>): Promise<AuthResult>
         ...(error.code ? { code: error.code } : {}),
         ...(typeof error.kind === "string" ? { kind: error.kind } : {}),
         ...(error.cloud === true ? { cloud: true } : {}),
+        ...(typeof error.retryIn === "number" ? { retryIn: error.retryIn } : {}),
       }
     : { ok: true };
 }
@@ -85,10 +93,22 @@ export function createBetterAuthClient(origin = window.location.origin, language
           ...earlyAccessState(earlyAccess),
         }),
       ),
+    linkSocial: (provider, callbackURL, errorCallbackURL) =>
+      toResult(client.linkSocial({ provider, callbackURL, errorCallbackURL })),
     requestPasswordReset: ({ email, redirectTo }, humanCheck) =>
       toResult(
         client.requestPasswordReset({ email, redirectTo, fetchOptions: { headers: humanCheckHeaders(humanCheck) } }),
       ),
+    sendEmailCode: (email, humanCheck) =>
+      toResult(
+        client.$fetch("/sign-in/email-code/send", {
+          method: "POST",
+          body: { email },
+          headers: humanCheckHeaders(humanCheck),
+        }),
+      ),
+    signInEmailCode: ({ email, code }) =>
+      toResult(client.$fetch("/sign-in/email-code", { method: "POST", body: { email, code } })),
     resetPassword: ({ token, newPassword }) => toResult(client.resetPassword({ token, newPassword })),
     // Only this account leaves the browser; the others signed in on it stay (ADR 0183). Never Better Auth's own
     // sign-out, which ends every one of them. With another account still in, the browser is on it now: the app loads
@@ -123,6 +143,7 @@ export function createBetterAuthClient(origin = window.location.origin, language
       )?.code ?? null,
     desktopHandoff: (requestId) => toResult(client.$fetch("/desktop/handoff", { method: "POST", body: { requestId } })),
     signInOneTime: (token) => toResult(client.$fetch("/sign-in/one-time-token", { method: "POST", body: { token } })),
+    signInCode: (code) => toResult(client.$fetch("/sign-in/code", { method: "POST", body: { code } })),
     desktopRedeem: async (verifier) =>
       (
         await dataOr(

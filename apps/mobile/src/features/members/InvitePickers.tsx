@@ -1,9 +1,8 @@
-import { type InviteLinkTtl, useApi, useChannelCategories, useChannels, useRoles } from "@agenteschat/client";
+import { type InviteLinkTtl, useAgentGroups, useApi, useChannels, useRoles } from "@agenteschat/client";
 import { formatShortDate } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { INVITE_LINK_MAX_USES, INVITE_LINK_TTLS, inviteStart } from "@agenteschat/client/lib/invite-start";
 import { INVITE_NOTE_MAX } from "@agenteschat/client/lib/join-requests";
-import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { everyoneOf, ROLES_SEARCH_FROM } from "@agenteschat/client/lib/roles";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -14,7 +13,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics, SearchField } from "@/ui";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics, rowFace, SearchField } from "@/ui";
 import { router } from "@/ui/navigation";
 import { openAgentAi } from "../ai/AgentAiScreen";
 import { listedAgents } from "../roles/logic";
@@ -125,11 +124,12 @@ function CargoPick({ draft, change }: PickProps) {
               return (
                 <GroupedRow
                   key={p.id ?? "member"}
-                  {...(role && !personal ? { leading: <CargoMark role={role} size={30} /> } : {})}
+                  {...(role && !personal ? { leading: <CargoMark role={role} size={rowFace(30)} /> } : {})}
                   label={p.label}
                   labelLines={2}
                   sub={p.sub}
                   checked={p.on}
+                  many
                   disabled={p.disabled}
                   onPress={() => flip(p.id)}
                 />
@@ -147,16 +147,16 @@ function CargoPick({ draft, change }: PickProps) {
   );
 }
 
-/** Canais: what the picked cargos bring first, then the sidebar's categories; #general ticked and fixed. */
+/** Canais: what the picked cargos bring first, then the sidebar's sectors; #general ticked and fixed. */
 function ChannelsPick({ draft, change }: PickProps) {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const [query, setQuery] = useState("");
   const roles = useRoles(orgId).data?.roles ?? [];
   const channels = useChannels(orgId).data ?? [];
-  const categories = useChannelCategories(orgId).data ?? [];
-  const all = channelPicks(t, { channels, categories, roles, draft });
-  const groups = query ? channelPicks(t, { channels, categories, roles, draft, query }) : all;
+  const sectors = useAgentGroups(orgId).data ?? [];
+  const all = channelPicks(t, { channels, sectors, roles, draft });
+  const groups = query ? channelPicks(t, { channels, sectors, roles, draft, query }) : all;
   const flip = (id: string) => change((d) => ({ ...d, ...flipStart(roles, d, "channelIds", id) }));
   return (
     <SettingsPage
@@ -182,6 +182,7 @@ function ChannelsPick({ draft, change }: PickProps) {
                 labelLines={0}
                 {...(p.sub ? { sub: p.sub } : {})}
                 checked={p.on}
+                many
                 disabled={p.fixed}
                 onPress={() => flip(p.channel.id)}
               />
@@ -200,13 +201,14 @@ function ChannelsPick({ draft, change }: PickProps) {
  */
 function AgentsPick({ draft, change }: PickProps) {
   const { t } = useTranslation();
-  const { orgId, org } = useOrg();
+  const { orgId } = useOrg();
   const api = useApi();
   const meId = useMeId();
   const dir = useDirectory();
   const [query, setQuery] = useState("");
   const roles = useRoles(orgId).data?.roles ?? [];
-  const viewer = { userId: meId ?? "", managesAgents: can(org, "manage_agents") };
+  // Who may open an agent to them: its owner, or who manages that agent (`inviteAgentCase` reads it from the agent).
+  const viewer = { userId: meId ?? "" };
   const listed = listedAgents(dir.agents);
   const right = dir.agents.find(isRightHand);
   const rightShown = right && agentMatches(right, query) ? right : undefined;
@@ -241,12 +243,12 @@ function AgentsPick({ draft, change }: PickProps) {
   const row = (p: (typeof others)[number]) => (
     <GroupedRow
       key={p.agent.id}
-      leading={<AgentFace agentId={p.agent.id} size={30} live={false} />}
+      leading={<AgentFace agentId={p.agent.id} size={rowFace(30)} live={false} />}
       label={p.agent.name}
       labelLines={2}
       {...(p.sub ? { sub: p.sub, subLines: 2 } : {})}
       checked={p.on}
-      faint={p.disabled}
+      many
       disabled={p.disabled}
       chevron={Boolean(p.opens)}
       onPress={() =>
@@ -271,16 +273,17 @@ function AgentsPick({ draft, change }: PickProps) {
       ) : null}
       {rightShown || others.length > 0 ? (
         <>
-          <GroupedHeader>{t("members.agents")}</GroupedHeader>
+          {/* "Agents" over the list only beside a role's group: the title says it already. */}
+          {fromCargo.length > 0 ? <GroupedHeader>{t("members.agents")}</GroupedHeader> : <Gap />}
           <GroupedList>
             {rightShown ? (
               <GroupedRow
                 key={rightShown.id}
-                leading={<AgentFace agentId={rightShown.id} size={30} live={false} />}
+                leading={<AgentFace agentId={rightShown.id} size={rowFace(30)} live={false} />}
                 label={rightShown.name}
                 sub={t("invites.agent.rightHand", agentGrammar(rightShown.name))}
                 checked
-                faint
+                many
                 disabled
               />
             ) : null}

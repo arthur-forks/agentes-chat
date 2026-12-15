@@ -7,19 +7,24 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statfsSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES } from "@agenteschat/adapters/command-policy";
+import { AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES, PLUGIN_BIN, PLUGIN_RUN } from "@agenteschat/adapters/command-policy";
 import { type AgentScope, isAccountId } from "@agenteschat/adapters/machine-protocol";
 import { agentTmpOnDisk, isAgentUid } from "./config";
 import { RunnerError } from "./errors";
 import { readJson, writeJson } from "./json-file";
+import { NO_MCP_RESULT_FILES_ENV } from "./mcp";
 import { validateNetworkMark } from "./network-mark";
 import { agentId8 } from "./paths";
 import {
   AGENT_DISK_TMP_ROOT,
   AGENT_RAM_ROOT,
+  AGENT_TMP_POOL,
+  AGENT_TMP_POOL_SHARE,
   AGENT_TMP_ROOT,
   agentCategorySlice,
   agentSlice,
@@ -67,31 +72,57 @@ export interface Launcher {
 const TMPFS = 'mount -t tmpfs -o mode=0700,size=50%,nr_inodes=1m agentes-runner-tmp "$1"';
 
 /**
- * Root, under the lock, at an agent's first launch after a boot with its /tmp on disk (`$1` its tmpfs, `$2`
- * `AGENT_DISK_TMP_ROOT`, `$3` its uid). The agents' /tmp is a filesystem of their own, `fs` there, made anew at the
- * boot's first such launch from a sparse `image` of half what the disk has free: agents can't take the system's
- * inodes or more than half its room, and each boot starts empty. A new file, never the old one rewritten: an agent
- * still bound into an earlier one keeps it. No journal, since nothing in it outlives the boot.
+ * Root, under the lock, at an agent's first launch after a boot (`$1` its tmpfs, `$2` its uid, `$3` `AGENT_TMP_POOL`,
+ * with `tmpOnDisk` `$4` `AGENT_DISK_TMP_ROOT`): its tmpfs, for its /dev/shm, /run/lock and runtime dir, and its /tmp
+ * bound into it from its folder in one filesystem all agents' /tmp share. On disk (`tmpOnDisk`), that is `fs` there,
+ * made anew at the boot's first such launch from a sparse `image` of half what the disk has free: agents can't take the
+ * system's inodes or more than half its room, and each boot starts empty. A new file, never the old one rewritten: an
+ * agent still bound into an earlier one keeps it. No journal, since nothing in it outlives the boot. Where it can't be
+ * made (no loop devices, no mkfs.ext4), or in memory, it is the pool: one tmpfs of `AGENT_TMP_POOL_SHARE`% of the RAM
+ * for all agents, so what they leave in /tmp fills that and fails there, never the computer's memory.
  */
-const DISK_TMP = [
-  'mountpoint -q "$1" && exit',
-  'mkdir -p "$2/fs"',
-  'chmod 0700 "$2"',
-  'mountpoint -q "$2/fs" || { rm -f "$2/image"; truncate -s $(($(findmnt -bno AVAIL -T "$2") / 2)) "$2/image"; /usr/sbin/mkfs.ext4 -q -F -m 0 -i 4096 -O ^has_journal "$2/image"; mount -o loop,discard,nosuid,nodev "$2/image" "$2/fs"; }',
-  'mkdir -p "$2/fs/$3"',
-  TMPFS,
-  'mkdir "$1/tmp"',
-  'mount --bind "$2/fs/$3" "$1/tmp"',
-].join("; ");
+const tmpStep = (tmpOnDisk: boolean) =>
+  [
+    'mountpoint -q "$1" && exit',
+    't="$3"',
+    ...(tmpOnDisk
+      ? [
+          'if { mkdir -p "$4/fs" && chmod 0700 "$4" && { mountpoint -q "$4/fs" || { rm -f "$4/image" && truncate -s $(($(findmnt -bno AVAIL -T "$4") / 2)) "$4/image" && /usr/sbin/mkfs.ext4 -q -F -m 0 -i 4096 -O ^has_journal "$4/image" && mount -o loop,discard,nosuid,nodev "$4/image" "$4/fs"; }; }; } 2>/dev/null; then t="$4/fs"; fi',
+        ]
+      : []),
+    `[ "$t" != "$3" ] || mountpoint -q "$3" || { mkdir -p "$3"; mount -t tmpfs -o mode=0700,size=${AGENT_TMP_POOL_SHARE}%,nr_inodes=1m agentes-runner-tmp "$3"; }`,
+    'mkdir -p "$t/$2"',
+    TMPFS,
+    'mkdir "$1/tmp"',
+    'mount --bind "$t/$2" "$1/tmp"',
+  ].join("; ");
 
 /**
- * Runs as root on the computer, before the agent's own mount namespace (`$1` its uid): the agent's tmpfs, so its
- * /tmp, /dev/shm and /run/lock are in memory as the computer's are, each with its own room, or (`tmpOnDisk`) its /tmp
- * on the system disk, bound into that tmpfs (`DISK_TMP`). Made at its first launch after the computer starts, under a
- * lock (two first launches at once would stack two mounts), and kept until the next boot: whatever a later launch
- * says, all of the agent's processes see one /tmp.
+ * Runs as root on the computer, before the agent's own mount namespace (`$1` its uid): its tmpfs and /tmp
+ * (`tmpStep`). Made at its first launch after the computer starts, under a lock (two first launches at once would
+ * stack two mounts), and kept until the next boot: whatever a later launch says, all of the agent's processes see one
+ * /tmp.
  */
 const agentRam = (tmpOnDisk: boolean) =>
+  [
+    "set -e",
+    `r=${AGENT_RAM_ROOT}`,
+    'mkdir -p "$r"',
+    'chmod 0700 "$r"',
+    'd="$r/$1"',
+    'u="$1"',
+    "shift",
+    'mkdir -p "$d"',
+    `flock "$r/.lock" sh -ec '${tmpStep(tmpOnDisk)}' sh "$d" "$u" ${AGENT_TMP_POOL}${tmpOnDisk ? ` ${AGENT_DISK_TMP_ROOT}` : ""}`,
+    'exec "$@"',
+  ].join("\n");
+
+/**
+ * `agentRam` as it was before the pool (ADR 0185), which names the step in the containers service's hash
+ * (`ensureContainers`): the step acts only at the agent's first launch after a boot, so a running service has nothing
+ * to restart for when it changes, and restarting would stop its containers.
+ */
+const hashedRamStep = (tmpOnDisk: boolean) =>
   [
     "set -e",
     `r=${AGENT_RAM_ROOT}`,
@@ -102,10 +133,65 @@ const agentRam = (tmpOnDisk: boolean) =>
     "shift",
     'mkdir -p "$d"',
     tmpOnDisk
-      ? `flock "$r/.lock" sh -ec '${DISK_TMP}' sh "$d" ${AGENT_DISK_TMP_ROOT} "$u"`
+      ? `flock "$r/.lock" sh -ec '${[
+          'mountpoint -q "$1" && exit',
+          'mkdir -p "$2/fs"',
+          'chmod 0700 "$2"',
+          'mountpoint -q "$2/fs" || { rm -f "$2/image"; truncate -s $(($(findmnt -bno AVAIL -T "$2") / 2)) "$2/image"; /usr/sbin/mkfs.ext4 -q -F -m 0 -i 4096 -O ^has_journal "$2/image"; mount -o loop,discard,nosuid,nodev "$2/image" "$2/fs"; }',
+          'mkdir -p "$2/fs/$3"',
+          TMPFS,
+          'mkdir "$1/tmp"',
+          'mount --bind "$2/fs/$3" "$1/tmp"',
+        ].join("; ")}' sh "$d" ${AGENT_DISK_TMP_ROOT} "$u"`
       : `flock "$r/.lock" sh -c 'mountpoint -q "$1" || ${TMPFS}' sh "$d"`,
     'exec "$@"',
   ].join("\n");
+
+/**
+ * What the agents' temporary folders hold in memory (bytes): the pool and each agent's own tmpfs (its /tmp too, for
+ * one mounted before the pool), each filesystem once. A folder that isn't a mount point is its parent's filesystem,
+ * never counted. 0 where there are none.
+ */
+export function agentTmpMemoryBytes(
+  root = AGENT_RAM_ROOT,
+  pool = AGENT_TMP_POOL,
+  fs: {
+    stat: (p: string) => { dev: number };
+    statfs: (p: string) => { blocks: number; bfree: number; bsize: number };
+  } = {
+    stat: statSync,
+    statfs: statfsSync,
+  },
+): number {
+  let names: string[] = [];
+  try {
+    names = readdirSync(root).filter((n) => /^\d+$/.test(n));
+  } catch {
+    // no agent launched since the boot
+  }
+  const seen = new Set<number>();
+  let total = 0;
+  for (const dir of [pool, ...names.map((n) => path.join(root, n))]) {
+    try {
+      const { dev } = fs.stat(dir);
+      if (dev === fs.stat(path.dirname(dir)).dev || seen.has(dev)) continue;
+      seen.add(dev);
+      const s = fs.statfs(dir);
+      total += (s.blocks - s.bfree) * s.bsize;
+    } catch {
+      // gone meanwhile
+    }
+  }
+  return total;
+}
+
+/**
+ * systemd-tmpfiles' lines (`--clean`) for agents with nothing running (ADR 0243): what their work left in /tmp and
+ * /dev/shm and nobody touched for 6 hours goes, long before the 10 days of `AGENT_TMP_CLEANUP`, which an agent at work
+ * keeps. tmpfiles never follows a link an agent put there, nor removes a socket in use.
+ */
+export const idleTmpLines = (uids: readonly number[]) =>
+  uids.flatMap((uid) => ["tmp", "shm"].map((f) => `e ${AGENT_RAM_ROOT}/${uid}/${f} - - - 6h\n`)).join("");
 
 /**
  * Runs as root in the agent's new mount namespace, before it becomes the agent (`$1` its uid): its own temporary
@@ -134,7 +220,19 @@ const PRIVATE_TMP_STEPS = [
   "mkdir -m 1777 /tmp/.X11-unix 2>/dev/null || :",
   "mkdir -m 1777 /tmp/.ICE-unix 2>/dev/null || :",
 ];
-const PRIVATE_TMP = [...PRIVATE_TMP_STEPS, 'exec "$@"'].join("\n");
+
+/**
+ * Root, last in a launch's view: every mount under the agents' root-only temp roots taken out of its namespace, the
+ * agent's own /tmp included, which stays bound at /tmp alone. Codex's sandbox masks its daemon folder in /tmp at every
+ * place mountinfo shows the same filesystem folder, and bwrap, as the agent, can't make a mask under a root-only
+ * folder ("Can't mkdir parents for /run/agentes-runner-tmp/<uid>/tmp/codex-daemon-<uid>"). The binds made from them
+ * (/tmp, /dev/shm, the runtime dir) keep their filesystems.
+ */
+export const HIDE_TMP_SOURCES = [
+  "for p in $(cut -d ' ' -f 5 /proc/self/mountinfo); do",
+  `  case $p in ${AGENT_RAM_ROOT}/*|${AGENT_TMP_POOL}|${AGENT_DISK_TMP_ROOT}/*) umount -l "$p" 2>/dev/null || : ;; esac`,
+  "done",
+];
 
 /**
  * Rootless containers for the agents (ADR 0169): Podman, and the set-user-ID helpers that map an agent's own ids
@@ -149,6 +247,16 @@ export const rootlessContainers = (exists: (file: string) => boolean = existsSyn
 export const agentRuntimeDir = (uid: number) => `/run/user/${uid}`;
 export const containersUnit = (uid: number) => `agentes-containers-${uid}.service`;
 const podmanSocket = (uid: number) => `unix://${agentRuntimeDir(uid)}/podman/podman.sock`;
+
+/**
+ * Docker's own rootless daemon (`docker-ce-rootless-extras`, ADR 0209): where it is, each agent's containers service
+ * runs one under the agent's user, started by the first connection to its socket, and every launch's `DOCKER_HOST`
+ * names that socket. Podman's stays `CONTAINER_HOST`.
+ */
+const DOCKER_TOOLS = ["/usr/bin/docker", "/usr/bin/dockerd", "/usr/bin/dockerd-rootless.sh", "/usr/bin/rootlesskit"];
+export const rootlessDocker = (exists: (file: string) => boolean = existsSync) =>
+  DOCKER_TOOLS.every((file) => exists(file));
+const dockerSocket = (uid: number) => `unix://${agentRuntimeDir(uid)}/docker.sock`;
 
 /** Root, in the agent's namespace before it becomes the agent (`$m` its tmpfs): its runtime dir where XDG puts it. */
 const RUNTIME_DIR = [
@@ -198,12 +306,16 @@ const NOSUID_VIEW = [
 /**
  * As the agent, the containers service's start: its own defaults where it has none (`$1` and `$2`, Podman's
  * containers.conf and storage.conf), Podman's socket and its restart of `restart: always` containers switched on,
- * then its user manager. All of it is the agent's to change; none of it keeps it apart from the others. A user manager
+ * Docker's units where the computer has rootless Docker (`$3` to `$5`, `dockerUnits`), then its user manager. All of it is the agent's to change; none of it keeps it apart from the others. A user manager
  * logs to /dev/console, which the agent can't open, unless told the journal; and one that exits at once loses its
  * unit there (journald reads that from the gone process), so the cgroup it needs is checked here first, out loud.
  */
 const CONTAINERS_START = [
   'c="$HOME/.config"',
+  // Docker's units, written at every start in the runtime dir, which systemd reads after ~/.config: a unit of the
+  // agent's own by the same name there takes their place, and `systemctl --user mask docker-api.socket` turns it off.
+  'r="$XDG_RUNTIME_DIR/systemd/user"',
+  'if [ -n "$3" ]; then mkdir -p "$r/sockets.target.wants" && printf %s "$3" > "$r/docker.service" && printf %s "$4" > "$r/docker-api.socket" && printf %s "$5" > "$r/docker-api@.service" && ln -sfn ../docker-api.socket "$r/sockets.target.wants/docker-api.socket" || :; fi',
   'mkdir -p "$c/containers" "$c/systemd/user/sockets.target.wants" "$c/systemd/user/default.target.wants" || :',
   '[ -e "$c/containers/containers.conf" ] || printf %s "$1" > "$c/containers/containers.conf" || :',
   '[ -e "$c/containers/storage.conf" ] || printf %s "$2" > "$c/containers/storage.conf" || :',
@@ -215,6 +327,58 @@ const CONTAINERS_START = [
   '[ -w "$g" ] || { echo "its user manager has no cgroup to run in ($g is not writable)" >&2; exit 1; }',
   "exec /usr/lib/systemd/systemd --user --log-target=journal",
 ].join("\n");
+
+/**
+ * The agent's Docker (ADR 0209), as three user units: rootless dockerd under its user manager, its containers' network
+ * through pasta as the agent's uid in the agent's network, the computer's loopback out of their reach, its API on a
+ * socket of its own; and `DOCKER_HOST`'s socket, whose first connection starts the daemon, so an agent that never uses
+ * Docker never pays its memory. Each connection is `docker system dial-stdio`, which keeps a half-closed stream open
+ * the other way (`docker exec -i … < file`), as systemd-socket-proxyd before systemd 258 doesn't. Absolute paths, no
+ * `%t`: these go through the system manager's ExecStart first, whose specifiers would name root's runtime dir.
+ */
+function dockerUnits(uid: number): string[] {
+  const run = agentRuntimeDir(uid);
+  const engine = `--host=unix://${run}/docker-engine.sock`;
+  return [
+    [
+      "[Unit]",
+      "Description=Docker, rootless, as this agent",
+      "[Service]",
+      "Type=notify",
+      "NotifyAccess=all",
+      "Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_NET=pasta",
+      "Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=implicit",
+      "Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_DISABLE_HOST_LOOPBACK=true",
+      `ExecStart=/usr/bin/dockerd-rootless.sh ${engine}`,
+      "Restart=on-failure",
+      "RestartSec=5",
+      "KillMode=mixed",
+      "Delegate=yes",
+    ],
+    [
+      "[Unit]",
+      "Description=Docker's API for this agent, its daemon started at the first connection",
+      "[Socket]",
+      `ListenStream=${run}/docker.sock`,
+      "SocketMode=0600",
+      "Accept=yes",
+      "MaxConnections=256",
+    ],
+    [
+      "[Unit]",
+      "Description=A connection to this agent's Docker",
+      "Requires=docker.service",
+      "After=docker.service",
+      "CollectMode=inactive-or-failed",
+      "[Service]",
+      `ExecStart=/usr/bin/docker ${engine} system dial-stdio`,
+      "StandardInput=socket",
+      "StandardOutput=socket",
+      "StandardError=journal",
+    ],
+  ].map((lines) => `${lines.join("\n")}\n`);
+}
 
 /** The identifier of its steps' lines in the journal, where the runner reads why it stopped (`containersFailure`). */
 const CONTAINERS_LOG = "agentes-containers";
@@ -244,7 +408,8 @@ const GRADLE_OPTS = "-Dorg.gradle.daemon.idletimeout=300000";
 
 const USER_NAME = /^ag-[a-z0-9]{8}$/;
 const AGENT_SHELL = "/bin/bash";
-const AGENT_PATH = "/usr/local/bin:/usr/bin:/bin";
+/** The PATH every agent shares (its own `~/.local/bin` comes after it), and the sign-ins' users' whole PATH. */
+export const AGENT_PATH = "/usr/local/bin:/usr/bin:/bin";
 
 export const agentUserName = (agentId: string) => `ag-${agentId8(agentId)}`;
 export const agentHome = (user: string) => `/home/${user}`;
@@ -358,6 +523,9 @@ export class AgentUsers {
         ids = err instanceof Error ? err.message : String(err);
       }
       if (ids) this.opts.log?.(`${user.user} has no ids for containers: ${ids}`);
+      // `/dev` beside the `/etc` it was given: a test's scratch root has none.
+      const kvm = joinKvm(user.user, path.join(path.dirname(this.opts.etc ?? "/etc"), "dev/kvm"), this.opts.run);
+      if (kvm) this.opts.log?.(`${user.user} can't use /dev/kvm: ${kvm}`);
       // A computer that can't share still serves the agent, in its own folders.
       const { shared } = this.opts;
       for (const p of shared ? joinShared(user.user, agentHome(user.user), shared, this.opts.run) : []) {
@@ -432,6 +600,24 @@ export function denySchedulers(user: string, etc = "/etc") {
 }
 
 /**
+ * The agent's user in `/dev/kvm`'s group, where the computer has one (a VM with nested virtualization, bare metal), so
+ * its emulators and VMs (Android's emulator, QEMU) run with KVM as the agent itself (ADR 0209). Each open of the device
+ * makes VMs of that opener's alone: no agent reaches another's. Never a group that is root's, nor one the device doesn't
+ * open to. Returns why it can't, or null.
+ */
+export function joinKvm(user: string, device = "/dev/kvm", run: RunCommand = runSync): string | null {
+  let kvm: { gid: number; mode: number };
+  try {
+    kvm = statSync(device);
+  } catch {
+    return null;
+  }
+  if (kvm.gid === 0 || (kvm.mode & 0o060) !== 0o060) return null;
+  const r = run("usermod", ["-aG", String(kvm.gid), user]);
+  return r.code === 0 ? null : `usermod failed (${r.code}): ${r.output.slice(0, 200)}`;
+}
+
+/**
  * An agent's subordinate uids and gids (`/etc/subuid`, `/etc/subgid`), which the users inside its rootless
  * containers map to: the 65536 from `uid << 16`. Taken from the uid alone, they are the same on every computer where
  * the agent keeps its uid (a move keeps it), so what its containers left in its home keeps owners it maps. No two
@@ -501,7 +687,7 @@ export function ensureSubids(user: Pick<AgentUser, "user" | "uid">, etc = "/etc"
 /**
  * Runs a command as the agent's user inside its slice (whose limits then
  * hold), with its own temporary folders (`agentRam`, its /tmp on disk with
- * `tmpOnDisk`, and `PRIVATE_TMP`), or with `asAgent` alone where systemd isn't
+ * `tmpOnDisk`, `PRIVATE_TMP_STEPS` and `HIDE_TMP_SOURCES`), or with `asAgent` alone where systemd isn't
  * PID 1 (a container). Absolute paths: root never looks these up on a PATH.
  * `--collect`: a scope the OOM killer ended doesn't stay behind as a failed
  * unit. `OOMPolicy=continue` (`oomPolicy`): a process the kernel stops for
@@ -519,13 +705,18 @@ export function systemLauncher(
   oomPolicy = systemd && scopeOomPolicy(),
   containers = systemd && rootlessContainers(),
   tmpOnDisk = systemd && agentTmpOnDisk(),
+  docker = containers && rootlessDocker(),
 ): Launcher {
   const home = agentHome(u.user);
   const command = [...networkPrefix(u), ...networkRestrictions(u), ...asAgent(u.user)];
   const socket = podmanSocket(u.uid);
   const env = {
     ...agentEnv(u, containers),
-    ...(containers ? { CONTAINER_HOST: socket, DOCKER_HOST: socket } : {}),
+    // Its plugins' launchers ahead of their programs (its own home's too), so a plugin runs by its name. Here and not
+    // in `agentEnv`: the containers service's command is hashed (`ensureContainers`), and a new one restarts every
+    // agent's containers.
+    PATH: `${AGENT_PATH}:${home}/.local/bin:${home}/${PLUGIN_RUN}:${home}/${PLUGIN_BIN}`,
+    ...(containers ? { CONTAINER_HOST: socket, DOCKER_HOST: docker ? dockerSocket(u.uid) : socket } : {}),
   };
   if (!systemd) return { prefix: command, env, home };
   return {
@@ -549,7 +740,7 @@ export function systemLauncher(
       "--",
       "/bin/sh",
       "-c",
-      agentView(u, containers ? RUNTIME_DIR : []),
+      agentView(u, containers ? RUNTIME_DIR : [], true),
       "sh",
       String(u.uid),
       ...command,
@@ -569,8 +760,9 @@ function agentEnv(u: AgentUser, containers: boolean): Record<string, string> {
     LOGNAME: u.user,
     SHELL: AGENT_SHELL,
     // The shared `bin/` is never on it: every agent can write there, and a tool found by name would run as
-    // whichever agent called it, with that agent's files and sign-ins. Agents reach it by full path.
-    PATH: AGENT_PATH,
+    // whichever agent called it, with that agent's files and sign-ins. Agents reach it by full path. Its own
+    // ~/.local/bin is (only it writes there), last: what it installs for itself its subagents find by name too.
+    PATH: `${AGENT_PATH}:${home}/.local/bin`,
     [SHARED_BIN_ENV]: `${home}/${SHARED_LINK}/bin`,
     LANG: "C.UTF-8",
     ANDROID_ADB_SERVER_PORT: String(adbServerPort(u.uid)),
@@ -579,9 +771,12 @@ function agentEnv(u: AgentUser, containers: boolean): Record<string, string> {
   };
 }
 
-/** Root's steps in the agent's new mount namespace (`PRIVATE_TMP`, with `more` before it becomes the agent). */
-function agentView(u: AgentUser, more: string[]) {
-  const view = more.length > 0 ? [...PRIVATE_TMP_STEPS, ...more, 'exec "$@"'].join("\n") : PRIVATE_TMP;
+/**
+ * Root's steps in the agent's new mount namespace (`PRIVATE_TMP_STEPS`, then `more` before it becomes the agent, then
+ * `HIDE_TMP_SOURCES` with `hide`).
+ */
+function agentView(u: AgentUser, more: string[], hide = false) {
+  const view = [...PRIVATE_TMP_STEPS, ...more, ...(hide ? HIDE_TMP_SOURCES : []), 'exec "$@"'].join("\n");
   // A configured isolation policy gets a fresh private proc instance, never a host remount.
   return u.networkLauncher || u.networkMark || u.networkRevision
     ? `set -e\n/usr/bin/mount -t proc -o nosuid,nodev,noexec,hidepid=2 proc /proc\n${view}`
@@ -602,19 +797,23 @@ function agentView(u: AgentUser, more: string[]) {
  * only itself. A service's command line is its ExecStart=, unlike a scope's: systemd expands `$` in it, and writes it
  * to the unit's file under /run/systemd/transient with every `$` doubled, which is what runs after any daemon-reload.
  * So `--expand-environment=no` (`literal`, systemd 254 and later), which keeps it as it is in both; before 254 there is
- * no such switch, and every `$` goes doubled, which it reads as one.
+ * no such switch, and every `$` goes doubled, which it reads as one. Its view keeps the temp roots' mounts
+ * (`HIDE_TMP_SOURCES` is the launches'): `CGROUP_BACK` binds the kept cgroup2 from there after the hook, and a new
+ * command would restart every agent's containers.
  */
 export function containersCommand(
   u: AgentUser,
   literal = installedSystemd() >= 254,
   tmpOnDisk = agentTmpOnDisk(),
+  docker = rootlessDocker(),
+  ramStep = agentRam,
 ): string[] {
   const env = Object.entries(agentEnv(u, true)).map(([name, value]) => `${name}=${value}`);
   const hook = networkPrefix(u);
   const command = [
     "/bin/sh",
     "-c",
-    agentRam(tmpOnDisk),
+    ramStep(tmpOnDisk),
     "sh",
     String(u.uid),
     "/usr/bin/unshare",
@@ -641,6 +840,7 @@ export function containersCommand(
     "sh",
     CONTAINERS_CONF,
     storageConf(agentHome(u.user)),
+    ...(docker ? dockerUnits(u.uid) : []),
   ];
   return [
     "/usr/bin/systemd-run",
@@ -665,14 +865,17 @@ export function containersCommand(
 /**
  * The agent's containers service running as `containersCommand` says now: started when it isn't, and started again
  * when what it would run changed (its network hook above all: a namespace's containers live where the agent's other
- * processes do), which stops its containers. Its description carries that command's hash. One its start limit stopped
+ * processes do), which stops its containers. Its description carries that command's hash, its first step as
+ * `hashedRamStep` names it. One its start limit stopped
  * stays down for that same command, which would fail the same way: started again once the command changes, the
  * computer restarts, or someone runs `systemctl reset-failed` on it. Returns why it doesn't run, or null.
  */
 export function ensureContainers(u: AgentUser, run: RunCommand = runSync): string | null {
-  const [file = "", ...args] = containersCommand(u);
+  const tmpOnDisk = agentTmpOnDisk();
+  const [file = "", ...args] = containersCommand(u, undefined, tmpOnDisk);
+  const named = containersCommand(u, undefined, tmpOnDisk, undefined, hashedRamStep);
   const description = `agentes.chat containers ${createHash("sha256")
-    .update([file, ...args].join("\0"))
+    .update(named.join("\0"))
     .digest("hex")
     .slice(0, 16)}`;
   const unit = containersUnit(u.uid);
@@ -806,7 +1009,7 @@ export function ensureGitCacheUser(run: RunCommand = runSync): { uid: number; gi
  * computer's egress rules can route them (and nothing else of root) like the agents' traffic. Nobody is a member.
  */
 export const AUTH_EGRESS_GROUP = "agentes-auth";
-const SETPRIV = "/usr/bin/setpriv";
+export const SETPRIV = "/usr/bin/setpriv";
 
 /**
  * Becomes the agent's user: its own group and its groups. Never `runuser` or `su`, whose PAM session may load
@@ -892,7 +1095,7 @@ export const underMaskedRoot = (p: string) => ACCOUNT_MASKED_ROOTS.some((root) =
 
 /**
  * Runs as root in the CLI's new mount namespace (`$1` the sign-in, `$2` its room under `run/`, `$3` the path the CLI
- * should see as its cwd, empty for its room). The temporary folders are new and in memory: unlike `PRIVATE_TMP`'s,
+ * should see as its cwd, empty for its room). The temporary folders are new and in memory: unlike a launch's,
  * nothing an agent wrote is in them. The masks hide every agent's data; the sign-in's own folders come back through a
  * bind taken before its parent is masked. The cwd is a new path in a mask, so no link an agent planted is followed,
  * with this room's empty folder bound on it: nothing an agent can write lies above or below the CLI.
@@ -1014,6 +1217,7 @@ export function accountLauncher(
       // Undocumented, so `neutralizeFileMentions` covers a CLI that ignores it.
       CLAUDE_CODE_DISABLE_FILE_MENTIONS: "1",
       DISABLE_AUTOUPDATER: "1",
+      ...NO_MCP_RESULT_FILES_ENV,
     },
     home: run,
   };
@@ -1143,9 +1347,14 @@ export class AccountUsers {
     for (const key of this.rooms) if (key.startsWith(`${id}/`)) this.rooms.delete(key);
   }
 
-  /** The runner just started: no CLI of a sign-in survives it, and turns resume from their sessions. */
+  /**
+   * The runner just started: no CLI of a sign-in survives it, and turns resume from their sessions. Asked to end first
+   * (`SWEEP`): a CLI that ends on TERM gets to write a refresh token its provider just rotated, which a KILL in between
+   * would lose; one that doesn't handle TERM ends as with KILL. `remove` kills at once: its login goes anyway.
+   */
   sweep() {
-    for (const { uid } of readAccountUsers(this.opts.home)) this.kill(uid);
+    const uids = readAccountUsers(this.opts.home).map((r) => String(r.uid));
+    if (uids.length > 0) (this.opts.run ?? runSync)("/bin/sh", ["-c", SWEEP, "sh", ...uids]);
   }
 
   /** A session's transcript into another folder's project, as the sign-in's user: only it and root write there. */
@@ -1221,6 +1430,18 @@ export class AccountUsers {
     return r.output;
   }
 }
+
+/** Each sign-in's user (`$@`) has its processes asked to end, killed after 5 s if any is still there. */
+export const SWEEP = [
+  'for u; do pkill -TERM -U "$u"; done',
+  "i=0",
+  'while [ "$i" -lt 50 ]; do',
+  '  left=; for u; do pgrep -U "$u" >/dev/null && left=1; done',
+  '  [ -z "$left" ] && exit 0',
+  "  sleep 0.1; i=$((i + 1))",
+  "done",
+  'for u; do pkill -KILL -U "$u"; done',
+].join("\n");
 
 /**
  * Stops the CLIs root launched for this agent (`accountLauncher`). They run as a sign-in's user, so nothing that stops

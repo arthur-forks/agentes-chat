@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { z } from "zod";
 import { parseFirebaseServiceAccount, parsePemKey } from "./pem";
 
@@ -34,6 +35,7 @@ export interface EnvVarDefinition {
     | "Operator"
     | "Chat surfaces"
     | "Usage report"
+    | "Product analytics"
     | "Observability";
   /** Example value for docs. Never a real secret. */
   example?: string;
@@ -63,6 +65,34 @@ function isOrigin(value: string): boolean {
 /** Claude model ids accepted as defaults. Prices live in `@agenteschat/providers` (`MODEL_CATALOG`). */
 const modelId = z.string().regex(/^[a-z0-9][a-z0-9.-]*$/, "must be a model id such as claude-sonnet-5-5");
 
+/** A comma-separated list, trimmed and normalized, empty entries dropped; each entry checked by `ok`. */
+const commaList = (ok: (entry: string) => boolean, message: string, normalize = (entry: string) => entry) =>
+  z
+    .string()
+    .optional()
+    .transform((value) =>
+      (value ?? "")
+        .split(",")
+        .map((entry) => normalize(entry.trim()))
+        .filter(Boolean),
+    )
+    .refine((entries) => entries.every(ok), message);
+
+const HOST_LABELS = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+/**
+ * A host name, or `*.` and a suffix of two labels or more (never a whole top-level domain). `localhost` is the one
+ * single label: it lets a custom MCP server on this machine through.
+ */
+const allowedHost = (entry: string) =>
+  entry === "localhost" || (!isIP(entry) && HOST_LABELS.test(entry.startsWith("*.") ? entry.slice(2) : entry));
+/** An IPv4 or IPv6 address, alone or with a prefix length in range. */
+const allowedRange = (entry: string) => {
+  const [address = "", bits, ...rest] = entry.split("/");
+  const family = isIP(address);
+  if (!family || rest.length > 0) return false;
+  return bits === undefined || (/^\d{1,3}$/.test(bits) && Number(bits) <= (family === 6 ? 128 : 32));
+};
+
 export const envVars = {
   NODE_ENV: {
     schema: z.enum(["development", "test", "production"]).default("development"),
@@ -86,6 +116,18 @@ export const envVars = {
       "Public base URL of this instance, without a trailing slash. Used for sign-in callbacks, invitation links and the allowed browser origin.",
     section: "Server",
     example: "https://chat.example.com",
+  },
+  DRIVE_PUBLIC_URL: {
+    schema: z
+      .string()
+      .trim()
+      .transform((url) => url.replace(/\/+$/, ""))
+      .refine(isOrigin, "must be an http or https origin such as https://files.example.com, with no path")
+      .optional(),
+    description:
+      "Optional origin for anonymous Drive links, including direct file URLs for agents. Point this host at the same server's /api/public-drive/, /s/ and /assets/ without a sign-in gate. It grants no app access. Unset: use the workspace's registered host or PUBLIC_URL.",
+    section: "Server",
+    example: "https://files.example.com",
   },
   EXTRA_TRUSTED_ORIGINS: {
     schema: z
@@ -142,16 +184,46 @@ export const envVars = {
       "Directory containing the built web app (single-page app). Served by this server when it exists; otherwise only the API runs.",
     section: "Server",
   },
+  FONTS_DIR: {
+    schema: z.string().optional(),
+    description:
+      "Directory of the fonts live files use (ADR 0220): the catalog built by `scripts/fonts/build.py` (the image sets it). Served at `/api/fonts/*`, read to measure text, draw pictures and embed fonts in PDFs. Unset: the catalog is still offered, and every app and export falls back to system fonts.",
+    section: "Server",
+  },
   SHUTDOWN_DELAY_MS: {
     schema: z.coerce.number().int().min(0).max(5_000).default(0),
     description:
       "On SIGTERM, how long the server keeps serving while `/api/health` answers 503, before it stops taking requests. Behind a reverse proxy with an active health check (and a retry window), set it above the check's interval so the proxy stops sending requests here first and holds them for the next instance instead of failing them (2000 for a check every second). 0 (default): stop taking requests at once.",
     section: "Server",
   },
+  LOAD_SHED_EVENT_LOOP_MS: {
+    schema: z.coerce.number().int().min(0).default(500),
+    description:
+      "Load shedding: while the event loop's p99 delay over the last 5 seconds is above this, the process is overloaded. It then answers new WebSocket connections and the apps' reads (`GET /api/app/*`, not links a person opens) with 503 and a `Retry-After` of 5 to 15 seconds instead of queueing everyone. `/api/health` says `overloaded`, still with 200; `/api/health?load=1` answers 503 then, for a proxy's active health check across several app processes (never a single process's: it would take out the only one). Writes, sign-in and open sockets carry on. 0: off.",
+    section: "Server",
+  },
+  LOAD_SHED_DB_WAIT_MS: {
+    schema: z.coerce.number().int().min(0).default(2_000),
+    description:
+      "Load shedding: while a `select 1` (waiting for one of the `DATABASE_POOL_MAX` connections included) takes longer than this, the process is overloaded (see `LOAD_SHED_EVENT_LOOP_MS`). 0: off.",
+    section: "Server",
+  },
+  LOAD_SHED_MAX_SOCKETS: {
+    schema: z.coerce.number().int().min(0).default(4_000),
+    description:
+      "Load shedding: at this many of the apps' open sockets in one process, it is overloaded (see `LOAD_SHED_EVENT_LOOP_MS`): a new one is turned away until some close, and behind a proxy goes to another process. Each person has at most 50 per process. 0: no cap.",
+    section: "Server",
+  },
+  MACHINE_HELLOS_AT_ONCE: {
+    schema: z.coerce.number().int().min(0).default(16),
+    description:
+      "How many connected computers' hellos (the first message after each reconnect: a dozen database reads and writes) one process works on at once. One more is turned away and its computer tries again 2 to 10 seconds later, a moment of its own, so a restart that drops every computer at once doesn't take the whole database pool when they come back. One computer has at most one hello in the count; keep it under `DATABASE_POOL_MAX`. The process's vitals count the ones turned away. 0: no cap.",
+    section: "Server",
+  },
   OUTBOX_MAX_IN_FLIGHT: {
     schema: z.coerce.number().int().min(1).default(48),
     description:
-      "How many jobs one server process runs at once besides its requests: agents' runs, routines, a message's routing, notifications, emails. Agents' runs spend most of their time waiting for their model or their computer, so this can be far above the number of CPUs. A job holds a database connection only while it reads or writes (`DATABASE_POOL_MAX`).",
+      "How many jobs one server process runs at once besides its requests: agents' runs, routines, a message's routing, notifications, emails. Agents' runs spend most of their time waiting for their model or their computer, so this can be far above the number of CPUs. A job holds a database connection only while it reads or writes (`DATABASE_POOL_MAX`). Native mode (`agentes-server`, with the database built in: one process, one connection) defaults to 16, 4 of them quick (`OUTBOX_QUICK_SLOTS`).",
     section: "Server",
   },
   OUTBOX_QUICK_SLOTS: {
@@ -163,7 +235,13 @@ export const envVars = {
   OUTBOX_MAX_IN_FLIGHT_CEILING: {
     schema: z.coerce.number().int().min(1).optional(),
     description:
-      "At most this many jobs at once in one process, however far the slots could grow. While jobs wait for a slot (a burst of routines, a busy hour), the slots double every 30 seconds from `OUTBOX_MAX_IN_FLIGHT`: agents' runs as far as half the process's memory holds them (about 4 MB each while they wait), quick jobs to 4 per database connection (`DATABASE_POOL_MAX`); they shrink back once nothing waits. Unset (default): only those limits. Set it to `OUTBOX_MAX_IN_FLIGHT` to keep the slots fixed. With the built-in database they never grow.",
+      "At most this many jobs at once in one process, however far the slots could grow. While jobs wait for a slot (a burst of routines, a busy hour), the slots double every 30 seconds from `OUTBOX_MAX_IN_FLIGHT`: agents' runs as far as half the process's memory holds them (about 4 MB each while they wait), quick jobs to 4 per database connection (`DATABASE_POOL_MAX`); they shrink back once nothing waits. After a restart, agents' runs already waiting start as a ramp over the first minute, not all at once. Unset (default): 8 jobs per database connection (160 with 20). Set it to `OUTBOX_MAX_IN_FLIGHT` to keep the slots fixed. With the built-in database they never grow.",
+    section: "Server",
+  },
+  OUTBOX_MAX_PER_WORKSPACE: {
+    schema: z.coerce.number().int().min(1).optional(),
+    description:
+      "At most this many jobs of one workspace at once in each lane (quick jobs, agents' runs, routines), across every process, while another workspace has jobs waiting or running in that lane: one workspace's burst can't take every slot before the others' jobs come in. A workspace alone in a lane takes every slot. Unset (default): a quarter of the lane's slots in each process, at least 2, growing with the slots.",
     section: "Server",
   },
   SERVER_ROLE: {
@@ -188,7 +266,25 @@ export const envVars = {
   DATABASE_POOL_MAX: {
     schema: z.coerce.number().int().min(1).default(20),
     description:
-      "Maximum number of open connections per agentes.chat process, shared by its HTTP requests and its jobs (`OUTBOX_MAX_IN_FLIGHT`). Keep it, times the number of processes, under the database's `max_connections`.",
+      "Maximum number of open connections per agentes.chat process, shared by its HTTP requests and its jobs (`OUTBOX_MAX_IN_FLIGHT`). Give it at least one per 4 job slots (12 for the default 48): below that the server warns as it starts. Keep it, times the number of processes, under the database's `max_connections`.",
+    section: "Database",
+  },
+  DATABASE_STATEMENT_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(0).default(60_000),
+    description:
+      "Longest a statement of the server's connections may run before Postgres cancels it with an error, so a stuck query gives its connection back instead of holding it. The few that may rightly take longer (deleting or resetting a workspace, deleting a channel or an account, one-off upgrades) lift it for themselves; migrations run on a connection of their own, without it. 0: no limit (the database's own setting).",
+    section: "Database",
+  },
+  DATABASE_LOCK_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(0).default(10_000),
+    description:
+      "Longest a statement of the server's connections waits for a lock (a row, a table, an advisory lock) before it fails, so requests piling up behind one held lock end instead of taking every connection. 0: no limit (the database's own setting).",
+    section: "Database",
+  },
+  DATABASE_IDLE_IN_TRANSACTION_TIMEOUT_MS: {
+    schema: z.coerce.number().int().min(0).default(60_000),
+    description:
+      "Longest one of the server's connections may sit idle inside an open transaction: Postgres then ends that session, releasing its locks. 0: no limit (the database's own setting).",
     section: "Database",
   },
   RUN_MIGRATIONS_ON_BOOT: {
@@ -209,6 +305,12 @@ export const envVars = {
     schema: z.stringbool().default(false),
     description:
       "Forces sign-up open: anyone can create an account. When off (default), the **first** account can sign up (it becomes owner of the installation), and after it sign-up is by invitation only until the operator API's sign-up mode is set to open, live, with no restart (ADR 0078). Keep it off on a self-hosted instance reachable from the internet.",
+    section: "Sign-in",
+  },
+  SESSION_IDLE_DAYS: {
+    schema: z.coerce.number().int().min(0).max(400).optional(),
+    description:
+      "Days a sign-in lasts without use (at most 400, the longest a browser keeps a cookie); each day it is used starts the count again. 0 = as long as a browser allows: only 400 days with no use at all end it (signing out, a new password, a block or deleting the account still end it at once). Unset: 0 on a self-hosted server, 90 on agentes.chat Cloud.",
     section: "Sign-in",
   },
   OWNER_CLAIM_SHA256: {
@@ -254,7 +356,7 @@ export const envVars = {
           .filter(Boolean),
       ),
     description:
-      "Comma-separated IPs/CIDRs of your reverse proxies (load balancer, Cloudflare…). Used to find the real client IP for every rate limit. Leave empty if agentes.chat is reached directly.",
+      "Comma-separated IPs/CIDRs of public proxies in front of agentes.chat (a load balancer, Cloudflare…). Every rate limit reads the client's address from X-Forwarded-For only when the connection comes from loopback, a private network or one of these; from anyone else, the connection's own address counts. CF-Connecting-IP is never read. Leave empty behind the bundled Caddy or Tailscale, a proxy on the same machine or private network, or with nothing in front.",
     section: "Sign-in",
     example: "10.0.0.0/8,172.16.0.0/12",
   },
@@ -354,6 +456,12 @@ export const envVars = {
       "Unused: new agents start on Automático (`auto`, each run picks the model and effort), whatever this says. Still checked when set; to be removed.",
     section: "Agents",
   },
+  MODEL_PROGRESS_NOTES: {
+    schema: z.stringbool().default(true),
+    description:
+      "Ask the models that keep their notes between tool calls apart from the reply (Claude's progress updates, OpenAI's reasoning summaries) to send them, so the conversation shows what an agent is doing while it works. Their reasoning stays hidden either way. Off = only the words a model writes as text.",
+    section: "Agents",
+  },
   ROUTER_ENABLED: {
     schema: z.stringbool().default(true),
     description:
@@ -412,14 +520,21 @@ export const envVars = {
     section: "Agents",
   },
   AGENT_MAX_OUTPUT_TOKENS: {
-    schema: z.coerce.number().int().min(256).max(128_000).default(16_000),
-    description: "Upper bound on tokens an agent may generate in one reply.",
+    schema: z.coerce.number().int().min(256).max(128_000).optional(),
+    description:
+      "Upper bound on tokens an agent may generate in one model call, thinking included. Unset: 64,000 (up to 128,000 at maximum effort), within the model's own limit: known, read from its provider's model list, or learned when the provider refuses a larger request. A reply cut at the limit goes on in the next call. The agent's monthly budget is still reserved before each call.",
+    section: "Agents",
+  },
+  CLAUDE_PLAN_CONCURRENCY: {
+    schema: z.coerce.number().int().min(0).max(50).optional(),
+    description:
+      "An optional cap on how many agent runs one Claude plan sign-in (a subscription, never an API key) works on at once. Past it, the next run waits in line like any other and starts as soon as one ends. Unset or 0: no cap.",
     section: "Agents",
   },
   AGENT_MAX_TOOL_TURNS: {
     schema: z.coerce.number().int().min(1).max(200).default(200),
     description:
-      "Maximum model calls in one agent run (each tool round trip is one, browser and desktop steps included). A backstop for runaway runs: a run that goes in circles stops long before it. Near it the agent wraps up, and a conversation run ends with Continuar.",
+      "Maximum model calls in one agent run (each tool round trip is one, browser and desktop steps included). A backstop for runaway runs: a run that goes in circles stops long before it. Near it a run whose last steps still bring something new goes on by itself with a fresh count, up to twice; otherwise the agent wraps up, and a conversation run ends with Continuar.",
     section: "Agents",
   },
   AGENT_WORK_MAX_PER_ORG: {
@@ -452,11 +567,56 @@ export const envVars = {
       "Workspace id for the platform key, when the key is not scoped to a workspace (sent as `anthropic-workspace-id`).",
     section: "Agents",
   },
+  PLATFORM_OPENAI_API_KEY: {
+    schema: z.string().optional(),
+    description:
+      "The server's own OpenAI API key. Workspaces without an OpenAI key of their own use it to generate images on canvases (GPT Image, ADR 0197) and for agents on OpenAI models. Usage is still recorded per organization.",
+    section: "Agents",
+    secret: true,
+  },
+  PLATFORM_GEMINI_API_KEY: {
+    schema: z.string().optional(),
+    description:
+      "The server's own Gemini API key. Workspaces without a Gemini key of their own use it to generate images on canvases (Nano Banana, ADR 0197) and for agents on Gemini models. Usage is still recorded per organization.",
+    section: "Agents",
+    secret: true,
+  },
+  PLATFORM_OPENROUTER_API_KEY: {
+    schema: z.string().optional(),
+    description:
+      "The server's own OpenRouter API key. Workspaces without an OpenRouter key of their own use it to generate images on canvases (ADR 0197) and for agents on OpenRouter models. Usage is still recorded per organization.",
+    section: "Agents",
+    secret: true,
+  },
   MODEL_ENDPOINTS_PRIVATE: {
     schema: z.stringbool().optional(),
     description:
-      "Whether a workspace's own model endpoint (Settings › AI keys › Other provider) may be on this server's network or over http: an Ollama, vLLM, LM Studio or LiteLLM next to it. The same switch covers the other addresses a workspace names: custom MCP servers and their sign-in, its own bucket, server icons and the pages agents read. Unset: allowed, except on agentes.chat Cloud (https://app.agentes.chat) and with `ALLOW_SIGNUP=true`, where only public https addresses are, checked again at every connection.",
+      "Whether a workspace's own model endpoint (Settings › AI keys › Other provider) may be on this server's network or over http: an Ollama, vLLM, LM Studio or LiteLLM next to it. The other addresses a workspace names (custom MCP servers and their sign-in, its own bucket, server icons, the pages agents read) reach a private network only through `OUTBOUND_ALLOW_CIDRS` or `OUTBOUND_ALLOW_HOSTS`. Unset: allowed, except on agentes.chat Cloud (https://app.agentes.chat) and with `ALLOW_SIGNUP=true`, where only public https addresses are, checked again at every connection.",
     section: "Agents",
+  },
+  OUTBOUND_ALLOW_HOSTS: {
+    schema: commaList(
+      allowedHost,
+      "must be host names or *.suffixes such as *.tail1234.ts.net, comma-separated",
+      (host) => host.toLowerCase(),
+    ),
+    description:
+      "Comma-separated host names, or `*.` suffixes, that addresses a workspace types (custom MCP servers and their sign-in, its own bucket, a database, a mail server, a password manager, the pages its agents read) may reach on a private network, such as a Tailscale tailnet or a LAN, whatever they resolve to, checked again at every connection. A custom MCP server (and its sign-in) on a listed host may also use http://, and `localhost` here lets one on this machine through; every other loopback and cloud metadata address stays refused, and agentes.chat Cloud ignores it. Listing loopback opens every port on this machine (this server included) to everyone who can add a custom MCP server, so do it only with sign-up closed; a LAN address listed alone is narrower. Name a narrow suffix: everyone who can make a name under it can point it at your network. Unset: none.",
+    section: "Security",
+    example: "*.tail1234.ts.net,nas.example.com",
+  },
+  OUTBOUND_ALLOW_CIDRS: {
+    schema: commaList(allowedRange, "must be IP addresses or CIDR ranges such as 100.64.0.0/10, comma-separated"),
+    description:
+      "Comma-separated IP ranges (CIDR) or addresses that addresses a workspace types may reach, as with `OUTBOUND_ALLOW_HOSTS`: Tailscale's are `100.64.0.0/10` and `fd7a:115c:a1e0::/48`. A custom MCP server (and its sign-in) in a listed range may also use http://, and `127.0.0.1` or `::1` written here alone (not inside a range) lets one on this machine through. Other loopback, link-local and cloud metadata addresses stay refused even inside a range, and agentes.chat Cloud ignores it. Listing loopback opens every port on this machine (this server included) to everyone who can add a custom MCP server, so do it only with sign-up closed; a LAN address listed alone is narrower. Unset: none.",
+    section: "Security",
+    example: "100.64.0.0/10,fd7a:115c:a1e0::/48",
+  },
+  WEBHOOK_LIMIT_PER_WORKSPACE: {
+    schema: z.coerce.number().int().min(0).default(1200),
+    description:
+      "Calls a minute one workspace's incoming webhooks (its Telegram bots) may take, counted once the call's workspace is known, so one busy workspace can't take the whole server's share. 0 = no limit.",
+    section: "Security",
   },
   SUMMARY_MODEL: {
     schema: modelId.default("claude-haiku-5-5"),
@@ -762,6 +922,90 @@ export const envVars = {
     section: "Connectors",
     example: "keefast.tailnet.example,localhost",
   },
+  CONNECTOR_GITLAB_CLIENT_ID: {
+    schema: z.string().optional(),
+    description:
+      "Application ID of this server's GitLab application (gitlab.com › Preferences › Applications, confidential, scopes `api` and `write_repository`), so people connect GitLab by signing in (ADR 0227). Set together with `CONNECTOR_GITLAB_CLIENT_SECRET`. Redirect URI: `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Without it, GitLab connects with an access token, as a GitLab of one's own always does.",
+    section: "Connectors",
+  },
+  CONNECTOR_GITLAB_CLIENT_SECRET: {
+    schema: z.string().optional(),
+    description: "Secret of the GitLab application for the GitLab connector.",
+    section: "Connectors",
+    secret: true,
+  },
+  CONNECTOR_BITBUCKET_CLIENT_ID: {
+    schema: z.string().optional(),
+    description:
+      "Key of this server's Bitbucket OAuth consumer (a workspace's settings › OAuth consumers; permissions: Account read, Repositories write, Pull requests write), so people connect Bitbucket by signing in (ADR 0227). Set together with `CONNECTOR_BITBUCKET_CLIENT_SECRET`. Callback URL: `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Without it, Bitbucket connects with an access token.",
+    section: "Connectors",
+  },
+  CONNECTOR_BITBUCKET_CLIENT_SECRET: {
+    schema: z.string().optional(),
+    description: "Secret of the Bitbucket OAuth consumer for the Bitbucket connector.",
+    section: "Connectors",
+    secret: true,
+  },
+  CONNECTOR_X_CLIENT_ID: {
+    schema: z.string().optional(),
+    description:
+      "OAuth 2.0 client id of this server's X app (console.x.com, type Web App, Automated App or Bot; Read and write), for the X connector (ADR 0170). Set together with `CONNECTOR_X_CLIENT_SECRET`. Callback URL: `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Without it, X isn't offered. Steps: docs/social-apps-checklist.md.",
+    section: "Connectors",
+  },
+  CONNECTOR_X_CLIENT_SECRET: {
+    schema: z.string().optional(),
+    description: "OAuth 2.0 client secret of this server's X app (not its API key).",
+    section: "Connectors",
+    secret: true,
+  },
+  CONNECTOR_X_CALLS_PER_MONTH: {
+    schema: z.coerce.number().int().min(0).default(0),
+    description:
+      "X calls a workspace may make per calendar month (UTC): X bills this server's app per post written and read. At the cap its X tools stop until the next month. 0: no cap.",
+    section: "Connectors",
+  },
+  CONNECTOR_THREADS_APP_ID: {
+    schema: z.string().optional(),
+    description:
+      "Threads app id of this server's Meta app with the Threads use case (its own id, not the main app's), for the Threads connector (ADR 0170). Set together with `CONNECTOR_THREADS_APP_SECRET`. Redirect URI: `{PUBLIC_URL}/api/app/connectors/oauth/callback`; uninstall and delete callbacks: `{PUBLIC_URL}/api/webhooks/meta/deauthorize` and `/api/webhooks/meta/data-deletion`. Without it, Threads isn't offered. Steps: docs/social-apps-checklist.md.",
+    section: "Connectors",
+  },
+  CONNECTOR_THREADS_APP_SECRET: {
+    schema: z.string().optional(),
+    description: "Threads app secret of this server's Meta app for Threads.",
+    section: "Connectors",
+    secret: true,
+  },
+  CONNECTOR_META_ADS_APP_ID: {
+    schema: z.string().optional(),
+    description:
+      "App id of this server's Meta business app (Marketing API), for the Meta Ads connector (ADR 0170). Set together with `CONNECTOR_META_ADS_APP_SECRET` and `CONNECTOR_META_ADS_CONFIG_ID`. Valid OAuth redirect URI: `{PUBLIC_URL}/api/app/connectors/oauth/callback`; deauthorize and data deletion callbacks as for Threads. Without them, Meta Ads isn't offered.",
+    section: "Connectors",
+  },
+  CONNECTOR_META_ADS_APP_SECRET: {
+    schema: z.string().optional(),
+    description: "App secret of this server's Meta business app for Meta Ads.",
+    section: "Connectors",
+    secret: true,
+  },
+  CONNECTOR_META_ADS_CONFIG_ID: {
+    schema: z.string().optional(),
+    description:
+      "Configuration ID of the app's Facebook Login for Business configuration (a system-user token that doesn't expire; ad accounts and Pages).",
+    section: "Connectors",
+  },
+  CONNECTOR_TIKTOK_CLIENT_KEY: {
+    schema: z.string().optional(),
+    description:
+      "Client key of this server's TikTok for Developers app (Login Kit for Web and the Content Posting API), for the TikTok connector (ADR 0170). Set together with `CONNECTOR_TIKTOK_CLIENT_SECRET`. Redirect URI: `{PUBLIC_URL}/api/app/connectors/oauth/callback`. Without it, TikTok isn't offered.",
+    section: "Connectors",
+  },
+  CONNECTOR_TIKTOK_CLIENT_SECRET: {
+    schema: z.string().optional(),
+    description: "Client secret of this server's TikTok app.",
+    section: "Connectors",
+    secret: true,
+  },
   MCP_CALLER_IDENTITY: {
     schema: z
       .string()
@@ -1055,6 +1299,12 @@ export const envVars = {
       "Path-style bucket URLs (`https://endpoint/bucket/key`), for MinIO, Garage and similar stores. Off: virtual-hosted URLs (`https://bucket.endpoint/key`), as R2 and AWS expect.",
     section: "Storage",
   },
+  S3_PRESIGNED_URLS: {
+    schema: z.stringbool().default(true),
+    description:
+      "Browsers and the apps download files of the platform bucket straight from it, by short-lived presigned links the server hands out after its own checks (videos and downloads; previews still come through the server). Only for an `https` `S3_ENDPOINT`: an `http` one is never linked to. Set to `false` when browsers can't reach `S3_ENDPOINT` (a bucket on a private network): the server then sends every file itself.",
+    section: "Storage",
+  },
   HOST_COMPUTER_TOKEN: {
     schema: z
       .string()
@@ -1118,7 +1368,7 @@ export const envVars = {
   OPERATOR_API_PORT: {
     schema: z.coerce.number().int().min(1).max(65535).default(3001),
     description:
-      "Port of the operator API's listener, on the same `HOST`; only with `OPERATOR_API_TOKEN` or `SURFACE_BRIDGE_TOKEN`. The compose file doesn't publish it: containers on the same Docker network reach it as `agentes:3001`.",
+      "Port of the operator API's listener, on the same `HOST`; only with `OPERATOR_API_TOKEN`, `SURFACE_BRIDGE_TOKEN` or `VOICE_BRIDGE_TOKEN`. The compose file doesn't publish it: containers on the same Docker network reach it as `agentes:3001`.",
     section: "Operator",
   },
   SURFACE_BRIDGE_TOKEN: {
@@ -1131,6 +1381,78 @@ export const envVars = {
     section: "Chat surfaces",
     example: "<output of openssl rand -base64 48>",
     secret: true,
+  },
+  VOICE_SERVICE_URL: {
+    schema: z.url().optional(),
+    description:
+      "Turns on calls with agents (ADR 0298): the address of a voice service that hosts the calls' media and gives agents a voice. The server asks it which workspaces may call, opens a room per call and invites agents. It must speak the voice-service protocol in the ADR. Needs `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN`. Unset (default): no calls, and nothing about them shows in the apps.",
+    section: "Chat",
+    example: "http://voice.internal:7890",
+  },
+  VOICE_SERVICE_TOKEN: {
+    schema: z
+      .string()
+      .min(32, "must be at least 32 characters. Generate one with `openssl rand -base64 48`")
+      .optional(),
+    description:
+      "What the server sends the voice service as `Authorization: Bearer`. Only with `VOICE_SERVICE_URL`. Generate with `openssl rand -base64 48`.",
+    section: "Chat",
+    example: "<output of openssl rand -base64 48>",
+    secret: true,
+  },
+  VOICE_BRIDGE_TOKEN: {
+    schema: z
+      .string()
+      .min(32, "must be at least 32 characters. Generate one with `openssl rand -base64 48`")
+      .optional(),
+    description:
+      "What the voice service sends back as `Authorization: Bearer` to `/api/voice/v1` on the operator API's listener (`OPERATOR_API_PORT`): what was said in a call, who came and went, an agent's spoken answers and the work it hands over. It opens nothing else there, and no other token opens it. Only with `VOICE_SERVICE_URL`, and must differ from every other token. Generate with `openssl rand -base64 48`.",
+    section: "Chat",
+    example: "<output of openssl rand -base64 48>",
+    secret: true,
+  },
+  VOICE_REPLY_URL: {
+    schema: z.url().optional(),
+    description:
+      "The calls' reply model (ADR 0298): the base address of an endpoint speaking `VOICE_REPLY_STYLE`'s API that agents' spoken answers in calls and the calls' recaps use, ahead of the workspace's own models, so a workspace with no API key of its own can still talk in a call. Only calls use it: never routing, agents' runs or anything else, and workspaces are never offered it. Each call goes through the Model Gateway and is recorded with the workspace and the agent at `VOICE_REPLY_PRICES`. On agentes.chat Cloud it must be a public https address, like workspaces' own endpoints. Needs `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES`. Unset (default): calls use the workspace's own models.",
+    section: "Chat",
+    example: "https://api.example.com/v1",
+  },
+  VOICE_REPLY_STYLE: {
+    schema: z.enum(["openai", "anthropic"]).optional(),
+    description:
+      "The API the calls' reply model endpoint speaks, as for workspaces' own endpoints: `openai` (default), Chat Completions, with `VOICE_REPLY_URL` the address requests go to `/chat/completions` under, version path included (`https://api.example.com/v1`); or `anthropic`, the Messages API, with `VOICE_REPLY_URL` the address without `/v1` (`https://api.example.com`; requests go to `/v1/messages`), which caches the prompt and turns thinking off for spoken answers where the model allows. Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+    example: "openai",
+  },
+  VOICE_REPLY_API_KEY: {
+    schema: z.string().min(1).optional(),
+    description:
+      "The key the calls' reply model endpoint asks for, sent as `Authorization: Bearer` (`openai`) or `x-api-key` (`anthropic`). Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+    secret: true,
+  },
+  VOICE_REPLY_MODEL: {
+    schema: z.string().trim().min(1).max(200).optional(),
+    description: "The model id sent to the calls' reply model endpoint. Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+  },
+  VOICE_REPLY_PRICES: {
+    schema: z
+      .string()
+      .regex(
+        /^\s*\d+(\.\d+)?\s*,\s*\d+(\.\d+)?\s*(,\s*\d+(\.\d+)?\s*,\s*\d+(\.\d+)?\s*)?$/,
+        "must be two prices in US dollars per million tokens, input then output, such as 0.1,0.4, or four with a cache read and a cache write after them, such as 0.1,0.4,0.01,0.125",
+      )
+      .transform((value) => {
+        const [input = 0, output = 0, cacheRead, cacheWrite] = value.split(",").map(Number);
+        return { input, output, ...(cacheRead === undefined ? {} : { cacheRead, cacheWrite }) };
+      })
+      .optional(),
+    description:
+      "What the calls' reply model costs, in US dollars per million tokens: input, then output, then optionally a cache read and a cache write, comma-separated. Its calls' usage is recorded at these prices. Without the cache prices, the `anthropic` style records a cache read at a tenth of the input price and a cache write at 1.25 times it (that API's 5-minute cache), and the `openai` style both at the input price. Only with `VOICE_REPLY_URL`.",
+    section: "Chat",
+    example: "0.1,0.4",
   },
   SURFACE_NAME: {
     schema: z.string().trim().min(1).max(32).optional(),
@@ -1196,6 +1518,26 @@ export const envVars = {
     description: "Where `FEEDBACK_RELAY` sends a feedback (as JSON in a POST).",
     section: "Operator",
   },
+  SUPPORT_CHAT_URL: {
+    schema: z.url().optional(),
+    description:
+      "A Chatwoot-compatible support chat (optional): the address of its server. With `SUPPORT_CHAT_WEBSITE_TOKEN` and `SUPPORT_CHAT_HMAC_TOKEN`, the apps show Chat with us, which opens that server's chat page (`/widget`) in a panel, signed in as the person (their id, name and email, the workspace's id, their role and the app's version). Any of the three unset (default): no chat, and no page loads anything from it.",
+    section: "Operator",
+    example: "https://chat.example.com",
+  },
+  SUPPORT_CHAT_WEBSITE_TOKEN: {
+    schema: z.string().min(1).optional(),
+    description:
+      "The support chat's website inbox token (`SUPPORT_CHAT_URL`). Public: every signed-in browser and phone gets it.",
+    section: "Operator",
+  },
+  SUPPORT_CHAT_HMAC_TOKEN: {
+    schema: z.string().min(1).optional(),
+    description:
+      "The support chat's identity validation key (`SUPPORT_CHAT_URL`): this server signs each person's id with it (HMAC-SHA256), so the chat knows who they are and nobody can open another person's conversations. Never sent to an app.",
+    section: "Operator",
+    secret: true,
+  },
   OPS_REPORT_EMAIL: {
     schema: z
       .string()
@@ -1225,7 +1567,7 @@ export const envVars = {
       .min(32, "must be at least 32 characters; generate one with `openssl rand -base64 48`")
       .optional(),
     description:
-      "Signs the link to the billing service (HMAC-SHA256, 5 minutes). The billing service holds the same value. Generate with `openssl rand -base64 48`.",
+      "Seals the link to the billing service (AES-256-GCM under a key derived from it, 5 minutes). The billing service holds the same value. Generate with `openssl rand -base64 48`.",
     section: "Operator",
     example: "<output of openssl rand -base64 48>",
     secret: true,
@@ -1233,7 +1575,7 @@ export const envVars = {
   REFERRALS_URL: {
     schema: z.url({ protocol: /^https$/ }).optional(),
     description:
-      "Your referral service's address (ADR 0192). Signed-in people get Refer and earn in their menu, and `/refer`, which open it signed in as them. Needs `REFERRALS_LINK_SECRET`, or `BILLING_LINK_SECRET` when this server also has a billing service, to sign the link. Unset (default): no referrals anywhere.",
+      "Your referral service's address (ADR 0192). Signed-in people get Affiliates in their menu, and `/refer`, which open it signed in as them. Needs `REFERRALS_LINK_SECRET`, or `BILLING_LINK_SECRET` when this server also has a billing service, to seal the link. Unset (default): no referrals anywhere.",
     section: "Operator",
     example: "https://refer.example.com",
   },
@@ -1243,7 +1585,7 @@ export const envVars = {
       .min(32, "must be at least 32 characters; generate one with `openssl rand -base64 48`")
       .optional(),
     description:
-      "Signs the link to the referral service (HMAC-SHA256, 5 minutes). The referral service holds the same value. Unset (default): `BILLING_LINK_SECRET` signs it. Generate with `openssl rand -base64 48`.",
+      "Seals the link to the referral service (AES-256-GCM under a key derived from it, 5 minutes). The referral service holds the same value. Unset (default): `BILLING_LINK_SECRET` seals it. Generate with `openssl rand -base64 48`.",
     section: "Operator",
     example: "<output of openssl rand -base64 48>",
     secret: true,
@@ -1266,13 +1608,19 @@ export const envVars = {
       "Where workspaces get their computer. `off` (default): people connect their own computers. `external`: from a provisioner you run (ADR 0056 §10): every workspace without a ready computer is a request it reads on the operator API, its people see the computer being prepared, and it hands the computer a single-use code to connect with. People may still connect computers of their own under Settings › Devices: agents use them when they name them, but always live on the workspace's computer. Needs `OPERATOR_API_TOKEN`; can't be set with `HOST_COMPUTER_TOKEN`.",
     section: "Operator",
   },
+  WAKE_AT_RUN_START: {
+    schema: z.stringbool().default(false),
+    description:
+      "Asks a workspace's computer in standby to wake as soon as a person's message, an integration's post or the router's pick starts a run of an agent that thinks on it (a command-line brain), instead of once the run's job is picked up and its context built, so the wake overlaps them. Not for an agent that thinks with the API, one on hold, or a workspace that can't work. Off (default): the run asks when it lines up for the computer. Only matters with `MACHINE_PROVISIONING=external`.",
+    section: "Operator",
+  },
   TELEMETRY: {
     schema: z
       .stringbool()
       .transform((on) => (on ? "on" : "off") as "on" | "off")
       .default("on"),
     description:
-      "Send anonymous usage statistics to agentes.chat once a day: counts such as people, agents, machine sizes, AI tokens used and how much data the agents' browsers send and receive. Never messages, files, names or sites. `off` stops it, whatever the switch in Settings → General says (the installation's owner can turn it off there too). `docker compose run --rm agentes telemetry` prints exactly what would be sent (https://agentes.chat/docs/install-on-a-server#data).",
+      "Send anonymous usage statistics to agentes.chat once a day: counts such as people, agents, machine sizes, AI tokens used, how much data the agents' browsers send and receive, and how fast the apps open and run. Never messages, files, names or sites. `off` stops it, whatever the switch in Settings → General says (the installation's owner can turn it off there too). `docker compose run --rm agentes telemetry` prints exactly what would be sent (https://agentes.chat/docs/install-on-a-server#data).",
     section: "Usage report",
   },
   TELEMETRY_URL: {
@@ -1280,11 +1628,60 @@ export const envVars = {
     description: "Where the usage report is sent (the report as JSON in a POST).",
     section: "Usage report",
   },
+  PROBLEM_REPORT_URL: {
+    schema: z.union([z.literal("off"), z.url()]).default("https://telemetry.agentes.chat/v1/problem-report"),
+    description:
+      "Where Send a report sends a report someone chose to send after seeing it in full (versions, which settings are set, what failed, recent log lines; never messages, pages, names or keys). Sent even with `TELEMETRY=off`, since a person clicked Send. `off`: the button only copies the report.",
+    section: "Usage report",
+  },
   INSTALL_MODE: {
     schema: z.enum(["docker", "native", "desktop"]).optional(),
     description:
       "How this server was installed, as the usage report says it: `docker`, `native` or `desktop`. The desktop app sets it, and `agentes-server` (no Docker) when it isn't set. Unset: `docker` inside a container, else `native`.",
     section: "Usage report",
+  },
+  ANALYTICS_API_URL: {
+    schema: z.url().optional().catch(undefined),
+    description:
+      "Where product analytics goes: a collector this server forwards to, never the apps. It takes two things by `POST`: the apps' tracker calls at `<url>/t/<call>` (`e` a page or screen view, `ce` an event, `i` the signed-in person, `b` a view's duration, `h` a visit coming back; JSON bodies as `@agenteschat/analytics` defines them, forwarded at once as each app sends them to this server), and what happens inside the workspaces at `<url>` itself (a JSON batch in the Segment spec's shape, `{ batch: [...] }` of `identify` and `track` calls, and a `delete` for a person whose account is deleted, from the job queue). Views are routes' templates (`/org/$orgId/c/$channelId`), events come from a closed list with ids, counts and choices, and a signed-in person is said by account id, e-mail and language; never a name or anything anyone writes. On by default for each person; the onboarding says so, and each person turns it off there or under Settings › Your account. In the EEA, the UK and Switzerland, and wherever the country isn't known (it is read from Cloudflare's `CF-IPCountry`), it is off until the person allows it. Unset (default): nothing is sent, and the apps neither track nor show the switch. No `ANALYTICS_*` value ever stops the server: one that isn't valid, or set without this one, is left unused, with a warning at start.",
+    section: "Product analytics",
+  },
+  ANALYTICS_API_KEY: {
+    schema: z.string().min(1).max(500).optional().catch(undefined),
+    description:
+      "The collector's key (`ANALYTICS_API_URL`), sent as `Authorization: Bearer <key>`. This server's alone: no app ever gets it.",
+    section: "Product analytics",
+    secret: true,
+  },
+  ANALYTICS_COOKIE_PREFIX: {
+    schema: z
+      .string()
+      .regex(/^[A-Za-z0-9_]{1,16}$/)
+      .default("pa_")
+      .catch("pa_"),
+    description:
+      "The prefix of the web tracker's cookies and stored keys: `<prefix>vid` (the visitor, a year), `<prefix>sid` and `<prefix>sts` (the session, half an hour without anything), `<prefix>ref` and `<prefix>utm` (where the visit came from and its campaign). With `ANALYTICS_COOKIE_DOMAIN`, a website on that domain whose tracker uses the same names shares its visitor with the app, so a visit before sign-up joins the account.",
+    section: "Product analytics",
+  },
+  ANALYTICS_COOKIE_DOMAIN: {
+    schema: z
+      .string()
+      .regex(/^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+      .optional()
+      .catch(undefined),
+    description:
+      "The parent domain the web tracker's cookies go on (`.example.com`), shared with a website there. Unset: the browser's own storage, for this server's site alone.",
+    section: "Product analytics",
+  },
+  ANALYTICS_WEB_SCRIPT_URL: {
+    schema: z
+      .url({ protocol: /^https$/ })
+      .optional()
+      .catch(undefined),
+    description:
+      "An extra analytics script for the web app (an https address), loaded only for signed-in people with analytics on. Unset (default): none.",
+    section: "Product analytics",
+    example: "https://example.com/analytics.js",
   },
   LOG_LEVEL: {
     schema: z.enum(["debug", "info", "warn", "error"]).default("info"),
@@ -1308,7 +1705,7 @@ export const envVars = {
   SENTRY_WEB_DSN: {
     schema: z.string().regex(DSN, DSN_MESSAGE).optional(),
     description:
-      "The same for the web and desktop apps: every browser that opens this server gets this DSN (a browser DSN is public by design) and reports its own errors there. Unset (default): browsers report nothing and load no reporting code.",
+      "The same for the web app (and the desktop app, without `SENTRY_DESKTOP_DSN`): every browser that opens this server gets this DSN (a browser DSN is public by design) and reports its own errors there. Unset (default): browsers report nothing and load no reporting code.",
     section: "Observability",
     example: "https://<key>@errors.example.com/2",
   },
@@ -1319,10 +1716,34 @@ export const envVars = {
     section: "Observability",
     example: "https://<key>@errors.example.com/3",
   },
+  SENTRY_DESKTOP_DSN: {
+    schema: z.string().regex(DSN, DSN_MESSAGE).optional(),
+    description:
+      "The same for the desktop app, so its reports land in a project of their own. Unset (default): the desktop app reports where `SENTRY_WEB_DSN` says, and nowhere without it.",
+    section: "Observability",
+    example: "https://<key>@errors.example.com/4",
+  },
   SENTRY_ENVIRONMENT: {
     schema: z.string().min(1).max(64).default("production"),
     description: "The environment error reports are filed under (`production`, `staging`).",
     section: "Observability",
+  },
+  HEAP_SNAPSHOT_MB: {
+    schema: z.coerce.number().int().min(64).optional(),
+    description:
+      "Once a process's JavaScript heap passes this many MiB, it writes one heap snapshot to `HEAP_SNAPSHOT_DIR` (once per process start), to find what holds the memory. Writing it pauses the process for seconds to minutes and takes about as much memory again as the heap, so set it well under the process's memory limit. The file holds everything in the process's memory in clear (decrypted keys, sessions, messages), readable by the server's user alone: delete it once read. No process writes one while the folder holds 3. Unset (default): never.",
+    section: "Observability",
+    example: "3072",
+  },
+  HEAP_SNAPSHOT_DIR: {
+    schema: z
+      .string()
+      .regex(/^(\/|[A-Za-z]:[\\/]|\\\\)/, "must be an absolute path")
+      .optional(),
+    description:
+      "Absolute path of the folder `HEAP_SNAPSHOT_MB` writes its snapshot to; in a container, a mounted volume, or it is gone with the container. Unset: the system's temporary folder.",
+    section: "Observability",
+    example: "/data/heap",
   },
 } satisfies Record<string, EnvVarDefinition>;
 

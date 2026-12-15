@@ -12,6 +12,8 @@ import {
   useSettings,
   useUpdateSettings,
 } from "@agenteschat/client";
+import { CLI_OF_BRAIN } from "@agenteschat/client/lib/activity";
+import { ownsAgentMe } from "@agenteschat/client/lib/agent-owner";
 import {
   accountSub,
   accountTitle,
@@ -21,6 +23,7 @@ import {
   identityUnknown,
   keyRemovalText,
   newestUsage,
+  nextAccountOf,
   offersSignInAgain,
   onSeveralComputers,
   orderAccounts,
@@ -38,6 +41,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { agentAi, aiStateOf, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey, settingsSectionTextKey } from "@agenteschat/client/lib/personal-view";
+import { notSharedText } from "@agenteschat/client/lib/plan-usage";
 import { planOf } from "@agenteschat/client/lib/plans";
 import { keyCopiesLine, keyName, keyNamedAfterProvider, keySource, shownKeys } from "@agenteschat/client/lib/providers";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
@@ -45,7 +49,7 @@ import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
@@ -57,6 +61,7 @@ import {
   InfoHint,
   Locked,
   ProviderLogo,
+  RefreshControl,
   SkeletonList,
   Text,
   useToast,
@@ -70,8 +75,10 @@ import { SheetTitle } from "../shared/PromptForm";
 import { errorHaptic, goBack, PushedHeader, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { overLimit, TextArea } from "../shared/TextArea";
-import { PlanMeter } from "../usage/parts";
-import { openKeyForAll } from "./KeyForAllScreen";
+import { PlanMeter, useUsageLink } from "../usage/parts";
+import { openKeyForAll } from "./AgentSetupScreen";
+import { HubList } from "./AiHubScreens";
+import { CliFetchNote } from "./CliFetchNote";
 import { orderMoves, ownAccountRows } from "./logic";
 import { openConnectAi } from "./NoAiCard";
 import { alertKeyRefused, Note, openRenameAiAccount, PasteField, PlanHoldNote, usePlanHold } from "./parts";
@@ -109,23 +116,20 @@ export function AiAccountsScreen() {
 }
 
 function AiAccounts() {
+  const usageLink = useUsageLink("/usage");
   const { t, i18n } = useTranslation();
   const { orgId, org } = useOrg();
   /** A computer's name in this workspace's words (a personal one's: its person's agents', ADR 0159). */
   const computerOf = (name: string) => computerNameOf(t, org?.name ?? "", name, isPersonal(org));
   const api = useApi();
   const qc = useQueryClient();
-  const toast = useToast();
   const c = useColors();
   const insets = useSafeAreaInsets();
   const ai = useAiAccounts(orgId);
   const machines = useMachines(orgId);
-  const dir = useDirectory();
-  const meId = useMeId();
   const status = useAiStatus(orgId);
   const hold = usePlanHold(orgId, org);
   const order = useAccountOrder(orgId);
-  const move = useMoveAccountInOrder(orgId);
   // Looking at the plans: their usage is looked up again (it comes back as `machine.updated`).
   useEffect(() => {
     void api.machines.refreshAccountUsage(orgId).catch(() => undefined);
@@ -145,15 +149,230 @@ function AiAccounts() {
   const owned = ownAccountRows(ai.data?.accounts ?? []);
   const rows = owned.map((o) => o.account);
   const ownOf = (a: Account) => owned.find((o) => o.account.id === a.id) ?? { logins: [a], signedOut: [], unknown: [] };
-  const loginsOf = (a: Account) => ownOf(a).logins;
   const own = ownSignIns(ai.data);
   const several = onSeveralComputers(rows);
+  const { actions, moves, moving } = useAccountActions(ownOf);
+  const names = (list: string[]) => joinNames(list, t);
+  const machineOf = (a: Account) => machines.data?.find((m) => m.id === a.machineId);
+  // An order of one account shows nothing of an order; an account signed in once per agent is one place in it.
+  const groups = (order.data?.groups ?? []).filter((g) => orderAccounts(g.accounts).length > 1);
+  const placed = new Set(groups.flatMap((g) => g.accounts.map((a) => a.id)));
+  const severalOrders = new Set(groups.map((g) => g.machineId)).size > 1;
+
+  /**
+   * One of the viewer's accounts: its meter and actions, with its place `n` when it is in an order (`g`), blank (null)
+   * when a run never moves to it.
+   */
+  const accountRow = (a: Account, g?: AccountOrderGroup, n?: number | null) => {
+    const plan = planOf(a.provider);
+    // Every login of the account: one agent's sign-in may have ended while the row goes by another's.
+    const note = signInNote(t, ownOf(a), Boolean(plan), i18n.language);
+    const off = ownOf(a).signedOut.length === ownOf(a).logins.length;
+    const unread = notSharedText(t, a);
+    const facts = [
+      accountSub(a) ??
+        (a.keyHint
+          ? t("aiAccounts.page.keyEnds", { hint: a.keyHint })
+          : identityUnknown(a, machineOf(a))
+            ? t("aiAccounts.page.identityUnknown")
+            : null),
+      several ? t("aiAccounts.page.on", { computer: computerOf(a.computer) }) : null,
+      a.usedBy.length > 0
+        ? t("aiAccounts.page.usedBy", { count: a.usedBy.length, agents: names(a.usedBy) })
+        : t("aiAccounts.page.noAgent"),
+    ].filter(Boolean);
+    return (
+      <GroupedRow
+        key={a.id}
+        leading={
+          n !== undefined ? (
+            <Text variant="callout" tone="muted" style={styles.place}>
+              {n ?? ""}
+            </Text>
+          ) : (
+            <ProviderLogo id={a.provider ?? a.kind} size="row" off={off} />
+          )
+        }
+        leadingSaid={n?.toString()}
+        label={accountTitle(t, a)}
+        faint={unnamedAccount(a)}
+        sub={facts.join(" · ")}
+        subLines={2}
+        more
+        disabled={g !== undefined && moving}
+        onPress={() => actions(a, g)}
+        below={
+          note || a.usage || unread ? (
+            <View style={styles.below}>
+              {note ? <Note icon={note.state === "out" ? "x" : "info"}>{note.text}</Note> : null}
+              {a.usage ? (
+                <PlanMeter usage={a.usage} compact />
+              ) : unread ? (
+                <Text variant="footnote" tone="faint">
+                  {unread}
+                </Text>
+              ) : null}
+            </View>
+          ) : undefined
+        }
+      />
+    );
+  };
+
+  // Under a hold its note says what comes first: an invitation to connect a plan would contradict it.
+  const hub = ai.data?.hub ?? null;
+  const none = !hold && ai.isSuccess && (hub ? hub.accounts.length : rows.length) === 0 && own.length === 0;
+  const adds = !none && !hold;
+  const connect =
+    adds && ai.isSuccess ? (
+      <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={() => openConnectAi()} />
+    ) : null;
+  const ownRows = own.map((o) => (
+    <GroupedRow
+      key={o.key}
+      leading={<ProviderLogo id={o.kind} size="row" />}
+      label={ownSignInTitle(t, o)}
+      sub={t("aiAccounts.page.ownOn", { computer: o.computer })}
+      below={
+        o.usage ? (
+          <View style={styles.below}>
+            <PlanMeter usage={o.usage} compact />
+          </View>
+        ) : undefined
+      }
+    />
+  ));
+  return (
+    <View style={[styles.screen, { backgroundColor: c.grouped }]}>
+      <PushedHeader
+        title={t(isPersonal(org) ? "settings.section.keysPersonal" : "mobile.ai.row")}
+        {...usageLink}
+        solid={false}
+        grouped
+      />
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+        contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
+      >
+        {hub ? null : (
+          <GroupedHeader
+            hint={{ name: t("common.about", { label: t("aiAccounts.page.title") }), text: t("aiAccounts.page.hint") }}
+          >
+            {t("aiAccounts.page.title")}
+          </GroupedHeader>
+        )}
+        {ai.isLoading ? <SkeletonList rows={2} /> : null}
+        {ai.isError && !ai.data ? <LoadFailed onRetry={() => void ai.refetch()} /> : null}
+        {none ? (
+          <FirstUse place="ai" size="panel" acts label={t("aiAccounts.page.connect")} onPress={() => openConnectAi()} />
+        ) : null}
+        {hub ? (
+          <>
+            {hold ? <PlanHoldNote org={org} inset /> : null}
+            {none ? null : <HubList hub={hub} connect={adds && ai.isSuccess} before={ownRows} />}
+          </>
+        ) : (
+          <>
+            {/* One list, as Settings' own: the computers' sign-ins, the person's accounts not in an order, then the way to
+            one more, which follows the orders when there are any. The mark sits in the rows' leading column and the
+            hairlines start at the words. */}
+            <GroupedList>
+              {ownRows}
+              {rows.filter((a) => !placed.has(a.id)).map((a) => accountRow(a))}
+              {groups.length === 0 ? connect : null}
+            </GroupedList>
+            {hold ? <PlanHoldNote org={org} inset /> : null}
+            {/* A computer fetching the CLI of an account here (ADR 0228 §6), or why that failed. */}
+            {(machines.data ?? []).flatMap((m) =>
+              Object.keys(m.cliFetch ?? {})
+                .filter((cli) => rows.some((r) => r.machineId === m.id && CLI_OF_BRAIN[r.kind] === cli))
+                .map((cli) => <CliFetchNote key={`${m.id}:${cli}`} machineId={m.id} cli={cli} />),
+            )}
+            {groups.map((g) => (
+              <OrderSection
+                key={`${g.machineId}:${g.kind}`}
+                group={g}
+                computer={severalOrders ? computerOf(g.computer) : null}
+              >
+                {orderAccounts(g.accounts).map((block, i) => {
+                  const a = block.find((l) => rows.some((r) => r.id === l.id)) ?? block[0];
+                  if (!a) return null;
+                  const n = orderPlaces(g.accounts)[i] ?? null;
+                  const mine = rows.find((r) => r.id === a.id);
+                  if (mine) return accountRow(mine, g, n);
+                  const them = moves(g, a);
+                  const usage = newestUsage(block);
+                  return (
+                    <GroupedRow
+                      key={a.id}
+                      leading={
+                        <Text variant="callout" tone="muted" style={styles.place}>
+                          {n ?? ""}
+                        </Text>
+                      }
+                      leadingSaid={n?.toString()}
+                      label={accountTitle(t, a)}
+                      sub={a.ownerName ?? undefined}
+                      more={them.length > 0}
+                      disabled={moving}
+                      {...(them.length > 0
+                        ? { onPress: () => choose(accountTitle(t, a), them, t("common.cancel")) }
+                        : {})}
+                      below={
+                        usage ? (
+                          <View style={styles.below}>
+                            <PlanMeter usage={usage} compact />
+                          </View>
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
+              </OrderSection>
+            ))}
+          </>
+        )}
+        {ai.isSuccess && order.isError && !order.data ? <LoadFailed onRetry={() => void order.refetch()} /> : null}
+        {groups.length > 0 && connect ? (
+          <>
+            <Gap />
+            <GroupedList>{connect}</GroupedList>
+          </>
+        ) : null}
+        {can(org, "manage_credentials") ? <KeysSection locale={i18n.language} /> : null}
+        <PersonalParts />
+      </ScrollView>
+    </View>
+  );
+}
+
+/**
+ * An account's actions (the web's row buttons and its detail's ⋯), in the app's sheet: its place in an order (`g`),
+ * giving it to one more of the viewer's agents, Usar em todos os agentes, Renomear, Entrar de novo and Desconectar.
+ * `ownOf`: its logins (one per agent where it signs in once per agent), every one of them removed together.
+ */
+export function useAccountActions(
+  ownOf: (a: Account) => { logins: Account[]; signedOut: Account[]; unknown: Account[] },
+) {
+  const { t } = useTranslation();
+  const { orgId, org } = useOrg();
+  const computerOf = (name: string) => computerNameOf(t, org?.name ?? "", name, isPersonal(org));
+  const api = useApi();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const machines = useMachines(orgId);
+  const dir = useDirectory();
+  const meId = useMeId();
+  const status = useAiStatus(orgId);
+  const move = useMoveAccountInOrder(orgId);
+  const loginsOf = (a: Account) => ownOf(a).logins;
+  const ai = useAiAccounts(orgId);
   const refetch = () => void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
   const failed = () => {
     errorHaptic();
     toast({ title: t("agentPage.work.failed"), icon: "x" });
   };
-
   // Renaming on a screen of its own, on every system (screens, not sheets): its field waits for the person's tap.
   const rename = (a: Account) => openRenameAiAccount(a.machineId, a.id);
   // Signing in again (a coding plan's new key) on its plan's page of Connect an AI, a screen with room for the keyboard:
@@ -161,7 +380,7 @@ function AiAccounts() {
   const signInAgain = (a: Account) => {
     const agentId = a.usedByIds?.find((id) => {
       const agent = dir.agentById.get(id);
-      return agent !== undefined && (agent.ownerUserId === meId || isRightHand(agent));
+      return agent !== undefined && (ownsAgentMe(agent, meId) || isRightHand(agent));
     });
     openConnectAi({
       plan: planOfAccount(a),
@@ -176,20 +395,26 @@ function AiAccounts() {
   const give = (a: Account, agent: { id: string; name: string }) =>
     api.agents.setBrain(orgId, agent.id, { brain: a.kind, account: a.id }).then(() => {
       successHaptic();
-      toast({ title: t("aiAccounts.done.savedAgent", { agent: agent.name, label: a.label }), icon: "check" });
+      toast({
+        title: t("aiAccounts.done.savedAgent", { agent: agent.name, label: accountTitle(t, a) }),
+        icon: "check",
+      });
       refetch();
       for (const key of [keys.agents(orgId), keys.aiStatus(orgId), keys.agentBrain(orgId, agent.id)])
         void qc.invalidateQueries({ queryKey: key });
     }, failed);
-  const remove = (a: Account) =>
+  const remove = (a: Account) => {
+    // Where its agents go: another account of its owner's of its kind there, else none.
+    const next = nextAccountOf(loginsOf(a), ai.data?.hub?.accounts ?? ai.data?.accounts ?? []);
     Alert.alert(
-      t("aiAccounts.page.disconnectTitle", { label: a.label }),
+      t("aiAccounts.page.disconnectTitle", { label: accountTitle(t, a) }),
       [
         a.usedBy.length > 0
-          ? t("aiAccounts.page.disconnectAgents", {
+          ? t(next ? "aiAccounts.page.disconnectMoves" : "aiAccounts.page.disconnectAgents", {
               count: a.usedBy.length,
               agents: names(a.usedBy),
               computer: computerOf(a.computer),
+              ...(next ? { next: accountTitle(t, next) } : {}),
             })
           : t("aiAccounts.page.disconnectNone", { computer: computerOf(a.computer) }),
         ...(endsOnClaude(a, machineOf(a)) ? [t("aiAccounts.page.revokeOnClaude")] : []),
@@ -203,7 +428,7 @@ function AiAccounts() {
             Promise.all(loginsOf(a).map((l) => api.machines.removeAccount(orgId, l.machineId, l.id))).then(
               () => {
                 successHaptic();
-                toast({ title: t("aiAccounts.page.disconnected", { label: a.label }), icon: "check" });
+                toast({ title: t("aiAccounts.page.disconnected", { label: accountTitle(t, a) }), icon: "check" });
                 refetch();
                 void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
               },
@@ -216,10 +441,7 @@ function AiAccounts() {
         },
       ],
     );
-  // An order of one account shows nothing of an order; an account signed in once per agent is one place in it.
-  const groups = (order.data?.groups ?? []).filter((g) => orderAccounts(g.accounts).length > 1);
-  const placed = new Set(groups.flatMap((g) => g.accounts.map((a) => a.id)));
-  const severalOrders = new Set(groups.map((g) => g.machineId)).size > 1;
+  };
   const put = (accountId: string, index: number | null) => {
     if (index === null) return;
     move.mutate(
@@ -278,169 +500,14 @@ function AiAccounts() {
     );
   };
 
-  /**
-   * One of the viewer's accounts: its meter and actions, with its place `n` when it is in an order (`g`), blank (null)
-   * when a run never moves to it.
-   */
-  const accountRow = (a: Account, g?: AccountOrderGroup, n?: number | null) => {
-    const plan = planOf(a.provider);
-    // Every login of the account: one agent's sign-in may have ended while the row goes by another's.
-    const note = signInNote(t, ownOf(a), Boolean(plan));
-    const off = ownOf(a).signedOut.length === loginsOf(a).length;
-    const facts = [
-      accountSub(a) ??
-        (a.keyHint
-          ? t("aiAccounts.page.keyEnds", { hint: a.keyHint })
-          : identityUnknown(a, machineOf(a))
-            ? t("aiAccounts.page.identityUnknown")
-            : null),
-      several ? t("aiAccounts.page.on", { computer: computerOf(a.computer) }) : null,
-      a.usedBy.length > 0
-        ? t("aiAccounts.page.usedBy", { count: a.usedBy.length, agents: names(a.usedBy) })
-        : t("aiAccounts.page.noAgent"),
-    ].filter(Boolean);
-    return (
-      <GroupedRow
-        key={a.id}
-        leading={
-          n !== undefined ? (
-            <Text variant="callout" tone="muted" style={styles.place}>
-              {n ?? ""}
-            </Text>
-          ) : (
-            <ProviderLogo id={a.provider ?? a.kind} size="sm" off={off} />
-          )
-        }
-        leadingSaid={n?.toString()}
-        label={accountTitle(t, a)}
-        faint={unnamedAccount(a)}
-        sub={facts.join(" · ")}
-        subLines={2}
-        more
-        disabled={g !== undefined && move.isPending}
-        onPress={() => actions(a, g)}
-        below={
-          note || a.usage || (plan && !plan.usage) ? (
-            <View style={styles.below}>
-              {note ? <Note icon={note.state === "out" ? "x" : "info"}>{note.text}</Note> : null}
-              {a.usage ? (
-                <PlanMeter usage={a.usage} compact />
-              ) : plan && !plan.usage ? (
-                <Text variant="footnote" tone="faint">
-                  {t("aiAccounts.usage.notShared", { maker: plan.maker })}
-                </Text>
-              ) : null}
-            </View>
-          ) : undefined
-        }
-      />
-    );
+  return {
+    actions,
+    moves,
+    moving: move.isPending,
+    remove,
+    rename,
+    signInAgain: (a: Account) => signInAgain(againLogin(ownOf(a)) ?? a),
   };
-
-  // Under a hold its note says what comes first: an invitation to connect a plan would contradict it.
-  const none = !hold && ai.isSuccess && rows.length === 0 && own.length === 0;
-  const adds = !none && !hold;
-  const connect =
-    adds && ai.isSuccess ? (
-      <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={() => openConnectAi()} />
-    ) : null;
-  return (
-    <View style={[styles.screen, { backgroundColor: c.grouped }]}>
-      <PushedHeader
-        title={t(isPersonal(org) ? "settings.section.keysPersonal" : "mobile.ai.row")}
-        solid={false}
-        grouped
-      />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-        contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
-      >
-        <GroupedHeader
-          hint={{ name: t("common.about", { label: t("aiAccounts.page.title") }), text: t("aiAccounts.page.hint") }}
-        >
-          {t("aiAccounts.page.title")}
-        </GroupedHeader>
-        {ai.isLoading ? <SkeletonList rows={2} /> : null}
-        {ai.isError && !ai.data ? <LoadFailed onRetry={() => void ai.refetch()} /> : null}
-        {none ? (
-          <FirstUse place="ai" size="panel" acts label={t("aiAccounts.page.connect")} onPress={() => openConnectAi()} />
-        ) : null}
-        {/* One list, as Settings' own: the computers' sign-ins, the person's accounts not in an order, then the way to
-            one more, which follows the orders when there are any. The mark sits in the rows' leading column and the
-            hairlines start at the words. */}
-        <GroupedList>
-          {own.map((o) => (
-            <GroupedRow
-              key={o.key}
-              leading={<ProviderLogo id={o.kind} size="sm" />}
-              label={ownSignInTitle(t, o)}
-              sub={t("aiAccounts.page.ownOn", { computer: o.computer })}
-              below={
-                o.usage ? (
-                  <View style={styles.below}>
-                    <PlanMeter usage={o.usage} compact />
-                  </View>
-                ) : undefined
-              }
-            />
-          ))}
-          {rows.filter((a) => !placed.has(a.id)).map((a) => accountRow(a))}
-          {groups.length === 0 ? connect : null}
-        </GroupedList>
-        {hold ? <PlanHoldNote org={org} inset /> : null}
-        {groups.map((g) => (
-          <OrderSection
-            key={`${g.machineId}:${g.kind}`}
-            group={g}
-            computer={severalOrders ? computerOf(g.computer) : null}
-          >
-            {orderAccounts(g.accounts).map((block, i) => {
-              const a = block.find((l) => rows.some((r) => r.id === l.id)) ?? block[0];
-              if (!a) return null;
-              const n = orderPlaces(g.accounts)[i] ?? null;
-              const mine = rows.find((r) => r.id === a.id);
-              if (mine) return accountRow(mine, g, n);
-              const them = moves(g, a);
-              const usage = newestUsage(block);
-              return (
-                <GroupedRow
-                  key={a.id}
-                  leading={
-                    <Text variant="callout" tone="muted" style={styles.place}>
-                      {n ?? ""}
-                    </Text>
-                  }
-                  leadingSaid={n?.toString()}
-                  label={accountTitle(t, a)}
-                  sub={a.ownerName ?? undefined}
-                  more={them.length > 0}
-                  disabled={move.isPending}
-                  {...(them.length > 0 ? { onPress: () => choose(accountTitle(t, a), them, t("common.cancel")) } : {})}
-                  below={
-                    usage ? (
-                      <View style={styles.below}>
-                        <PlanMeter usage={usage} compact />
-                      </View>
-                    ) : undefined
-                  }
-                />
-              );
-            })}
-          </OrderSection>
-        ))}
-        {ai.isSuccess && order.isError && !order.data ? <LoadFailed onRetry={() => void order.refetch()} /> : null}
-        {groups.length > 0 && connect ? (
-          <>
-            <Gap />
-            <GroupedList>{connect}</GroupedList>
-          </>
-        ) : null}
-        {can(org, "manage_credentials") ? <KeysSection locale={i18n.language} /> : null}
-        <PersonalParts />
-      </ScrollView>
-    </View>
-  );
 }
 
 type OrderAccount = AccountOrderGroup["accounts"][number];
@@ -484,7 +551,7 @@ function OrderSection({
 }
 
 /**
- * AI and apps in a personal workspace (ADR 0159 §3): Connectors and MCPs and Skills at the foot of the AI accounts,
+ * AI and apps in a personal workspace (ADR 0159 §3): Apps and Skills at the foot of the AI accounts,
  * those this person opens, each a row to its own screen as in Settings. Nothing in a team's workspace.
  */
 function PersonalParts() {
@@ -620,9 +687,11 @@ function KeysSection({ locale }: { locale: string }) {
           return (
             <GroupedRow
               key={k.id}
-              leading={<ProviderLogo id={k.provider} size="sm" />}
+              leading={<ProviderLogo id={k.provider} size="row" />}
               label={k.label}
+              labelLines={2}
               sub={[
+                isDefault ? t("settings.default") : null,
                 keyNamedAfterProvider(k) ? null : keySource(k),
                 t("settings.keyEndsIn", { hint: k.keyHint }),
                 t("settings.keyAdded", { when: relativeTime(t, locale, k.createdAt) }),
@@ -630,8 +699,7 @@ function KeysSection({ locale }: { locale: string }) {
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              subLines={2}
-              value={isDefault ? t("settings.default") : undefined}
+              subLines={0}
               more
               onPress={() => actions(k, isDefault)}
             />
@@ -643,8 +711,8 @@ function KeysSection({ locale }: { locale: string }) {
       </GroupedList>
       {held ? (
         <PlanHoldNote org={org} keys inset />
-      ) : credentials.isSuccess ? (
-        <GroupedFooter>{live.length === 0 ? t("settings.noKeys") : t("settings.keysSubtitle")}</GroupedFooter>
+      ) : credentials.isSuccess && live.length === 0 ? (
+        <GroupedFooter>{t("settings.noKeys")}</GroupedFooter>
       ) : null}
     </>
   );
@@ -716,7 +784,10 @@ export function RenameAiAccountScreen({ machineId, accountId }: { machineId: str
   const qc = useQueryClient();
   const toast = useToast();
   const ai = useAiAccounts(orgId);
-  const account = ai.data?.accounts.find((a) => a.id === accountId && a.machineId === machineId);
+  // Someone else's account too, for whoever manages it (Gerenciar).
+  const account = [...(ai.data?.accounts ?? []), ...(ai.data?.hub?.accounts ?? [])].find(
+    (a) => a.id === accountId && a.machineId === machineId,
+  );
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The automatic name ("Claude 2") is no name of theirs: the field starts empty, showing the email.
@@ -731,14 +802,13 @@ export function RenameAiAccountScreen({ machineId, accountId }: { machineId: str
       await api.machines.renameAccount(orgId, machineId, accountId, name);
       leave();
       successHaptic();
-      toast({ title: t("aiAccounts.page.renamed", { label: name }), icon: "check" });
       // Every list that shows it reads it again: the accounts, each agent's AI (`keys.agentBrain`'s prefix), usage.
       for (const key of [keys.aiAccounts(orgId), keys.planUsage(orgId), ["org", orgId, "agent"]])
         void qc.invalidateQueries({ queryKey: key });
       goBack();
-    } catch {
+    } catch (e) {
       errorHaptic();
-      toast({ title: t("agentPage.work.failed"), icon: "x" });
+      toast({ title: errorText(t, e), icon: "x" });
     } finally {
       setBusy(false);
     }

@@ -20,24 +20,22 @@ import {
   Alert,
   Avatar,
   Button,
-  Card,
-  CardHeader,
   Chip,
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   FilterBar,
   FilterChip,
-  FoldRow,
   GroupHeading,
   Input,
   List,
   Locked,
-  Menu,
   MenuItem,
   MenuSeparator,
   MenuSub,
+  MoreMenu,
   overLimit,
   PageHeader,
   PlanMeter,
@@ -56,13 +54,15 @@ import { usePersonMenu } from "@/components/entity-menus";
 import { useFilterCopy } from "@/components/filters";
 import { useCopied } from "@/components/invite/copied";
 import { State, Who, whenWords } from "@/components/invite/InviteRows";
+import { LocalOnlyInvites } from "@/components/invite/LocalOnlyInvites";
 import { LoadingList } from "@/components/Loading";
-import { CreateAgentLink } from "@/components/new-agent/NewAgentDialog";
+import { CreateAgentLink } from "@/components/new-agent/new-agent-context";
 import { useOrg } from "@/components/org-context";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { MailLoss, mailTitle } from "@/components/roles/RolePeople";
 import { RoleChoices } from "@/components/roles/RolesPicker";
 import { RoleChip } from "@/components/roles/RolesSection";
+import { SettingsHeadActions } from "@/components/SettingsHead";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import type { MenuEntry } from "@/lib/context-menu";
@@ -128,20 +128,42 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
   // A personal workspace (ADR 0159): a few people need no filter by role, and its owner's own row leaves their roles
   // out (they say nothing to them); everyone else's keep theirs, and their menu gives one.
   const personal = isPersonal(org);
+  // Each row: a message button for anyone else, and "⋯" only when the viewer has an admin action on them (roles, a
+  // new-password link, removing). Leaving stays in one's own right-click and profile card, unless "⋯" shows anyway.
+  const rows = people.map((m) => {
+    const isMe = m.userId === me.user.id;
+    // The server says who is below whom; here the roles show in the menu when there's anything to give.
+    const gives = manage && (m.role !== "owner" || org.role === "owner") && orgRoles.some((r) => r.givable);
+    const linksPassword = !isMe && makesPasswordLinks;
+    const entries = personEntries(m).filter((e): e is MenuItemEntry => e.kind === "item");
+    const dm = entries.find((e) => e.id === "dm");
+    const out = entries.find((e) => e.id === "remove");
+    const admin = gives || linksPassword || (!isMe && out !== undefined);
+    return { m, isMe, gives, linksPassword, dm, out, admin };
+  });
 
   return (
     <div className={`${embedded ? "settings__section" : "page"} members-page`}>
-      <PageHeader
-        level={embedded ? 2 : 1}
-        title={t(settingsSectionNameKey(org, "members"))}
-        meta={t(modeKey(org, "members.subtitle"), {
-          count: people.length,
-          people: people.length,
-          agents: dir.agents.length,
-          org: org.name,
-        })}
-        actions={invites && <InviteActions />}
-      />
+      {embedded ? (
+        invites && (
+          <SettingsHeadActions>
+            <InviteActions />
+          </SettingsHeadActions>
+        )
+      ) : (
+        <PageHeader
+          level={1}
+          title={t(settingsSectionNameKey(org, "members"))}
+          meta={t(modeKey(org, "members.subtitle"), {
+            count: people.length,
+            people: people.length,
+            agents: dir.agents.length,
+            org: org.name,
+          })}
+          actions={invites && <InviteActions />}
+        />
+      )}
+      {invites && <LocalOnlyInvites />}
 
       <div className="ac-groups">
         {!invites && <Suggestions />}
@@ -179,18 +201,9 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
           )}
           {peopleQuery.isLoading && <LoadingList count={3} trailing />}
           <List>
-            {people.map((m) => {
-              const isMe = m.userId === me.user.id;
+            {rows.map(({ m, isMe, gives, linksPassword, dm, out, admin }) => {
               const held = rolesOf(m, orgRoles);
-              // The server says who is below whom; here the roles show in the menu when there's anything to give.
-              const gives = manage && (m.role !== "owner" || org.role === "owner") && orgRoles.some((r) => r.givable);
               const ownRoles = personal && isMe && m.role === "owner";
-              const linksPassword = !isMe && makesPasswordLinks;
-              // The row's own menu: of the person's right-click menu, what acts on them here.
-              const acts = personEntries(m).filter(
-                (e): e is MenuItemEntry => e.kind === "item" && (e.id === "dm" || e.id === "remove"),
-              );
-              const out = acts.filter((e) => e.id === "remove");
               return (
                 <div key={m.userId} className="ac-list__row members-person" {...entityMenu(() => personEntries(m))}>
                   <ProfileTrigger
@@ -199,46 +212,42 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                     decorative
                   >
                     <Avatar
-                      size="md"
+                      size="sm"
                       name={m.name}
                       imageUrl={m.image}
                       presence={m.presence}
                       presenceLabel={t(`presence.${m.presence}`)}
                     />
                   </ProfileTrigger>
-                  <span className="list-col">
+                  <span className="members-person__head">
                     <ProfileTrigger
                       actor={{ type: "person", id: m.userId }}
                       label={t("profile.of", { name: m.name })}
-                      className="profile-trigger--name members-person__name ac-captop"
+                      className="profile-trigger--name members-person__name"
                     >
                       {m.name}
                       {isMe ? t("common.youSuffix") : ""}
                     </ProfileTrigger>
-                    <span className="small muted members-person__ids">
-                      {m.handle && <span>@{m.handle}</span>}
-                      <span>{m.email}</span>
-                    </span>
+                    {!ownRoles && (m.role === "owner" || held.length > 0 || m.outsideOf) && (
+                      <span className="members-roles">
+                        {m.outsideOf && (
+                          <>
+                            <Chip icon="globe">{t("members.outside.chip")}</Chip>
+                            <span className="small muted members-roles__of">{m.outsideOf}</span>
+                          </>
+                        )}
+                        {m.role === "owner" && (
+                          <Chip icon="audienceOwner" title={t("roles.ownerTitle")}>
+                            {t("roles.owner")}
+                          </Chip>
+                        )}
+                        {held.map((r) => (
+                          <RoleChip key={r.id} role={r} />
+                        ))}
+                      </span>
+                    )}
                   </span>
-                  {!ownRoles && (m.role === "owner" || held.length > 0 || m.outsideOf) && (
-                    <span className="members-roles">
-                      {m.outsideOf && (
-                        <>
-                          <Chip icon="globe">{t("members.outside.chip")}</Chip>
-                          <span className="small muted members-roles__of">{m.outsideOf}</span>
-                        </>
-                      )}
-                      {m.role === "owner" && (
-                        <Chip icon="audienceOwner" title={t("roles.ownerTitle")}>
-                          {t("roles.owner")}
-                        </Chip>
-                      )}
-                      {held.map((r) => (
-                        <RoleChip key={r.id} role={r} />
-                      ))}
-                    </span>
-                  )}
-                  <span className="members-person__seen ac-captail ac-captop">
+                  <span className="members-person__seen">
                     <span className="small muted">
                       {m.online
                         ? t("members.activeNow")
@@ -247,22 +256,11 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                           : t("members.joined", { when: formatShortDate(i18n.language, m.joinedAt) })}
                     </span>
                   </span>
-                  <span className="members-person__menu ac-captail ac-captop">
-                    {(acts.length > 0 || gives || linksPassword) && (
-                      <Menu
-                        align="end"
-                        label={t("members.moreOf", { name: m.name })}
-                        trigger={
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            iconOnly
-                            icon="more"
-                            aria-label={t("members.moreOf", { name: m.name })}
-                          />
-                        }
-                      >
-                        <MenuEntries entries={acts.filter((e) => e.id === "dm")} />
+                  <span className="members-person__menu">
+                    {(admin || dm) && (
+                      <MoreMenu label={t("members.moreOf", { name: m.name })} className="members-person__more">
+                        {dm && <MenuEntries entries={[dm]} />}
+                        {dm && admin && <MenuSeparator />}
                         {gives && (
                           <MenuSub icon="shield" label={t("rolesPage.rolesCta")}>
                             <RoleChoices
@@ -274,18 +272,18 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                           </MenuSub>
                         )}
                         {linksPassword && (
-                          <MenuItem
-                            icon="key"
-                            description={t("members.passwordLink.hint")}
-                            onSelect={() => setPasswordLinkFor({ userId: m.userId, name: m.name })}
-                          >
+                          <MenuItem icon="key" onSelect={() => setPasswordLinkFor({ userId: m.userId, name: m.name })}>
                             {t("members.passwordLink.item")}
                           </MenuItem>
                         )}
-                        {out.length > 0 && (acts.length > out.length || gives || linksPassword) && <MenuSeparator />}
-                        <MenuEntries entries={out} />
-                      </Menu>
+                        {out && (gives || linksPassword) && <MenuSeparator />}
+                        {out && <MenuEntries entries={[out]} />}
+                      </MoreMenu>
                     )}
+                  </span>
+                  <span className="small muted members-person__ids">
+                    {m.handle && <span>@{m.handle}</span>}
+                    <span>{m.email}</span>
                   </span>
                 </div>
               );
@@ -301,7 +299,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
             }}
             title={mail ? mailTitle(t, mail.lost) : ""}
             closeLabel={t("common.close")}
-            width={440}
+            size="sm"
           >
             <DialogBody>{mail && <MailLoss lost={mail.lost} />}</DialogBody>
             <DialogFooter bar>
@@ -331,24 +329,25 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
           <List>
             {dir.agents.length === 0 && <div className="ac-list__row muted">{t("members.noAgents")}</div>}
             {dir.agents.map((a) => {
-              const owner = a.ownerUserId ? dir.memberById.get(a.ownerUserId) : undefined;
+              // A person's name or, when a role answers for it, the role's (ADR 0085, addendum of 2026-11-21).
+              const owner = dir.ownerName(a);
               // Its plan's limits, the budget under them only once it spent through the API (ADR 0063 §5).
               const shown = usageShown(a.brain, a.budgetUsedPercent ?? 0);
               const budget = shown.budget && a.budgetUsedPercent !== undefined;
               const attention = shown.plan && planAttention(shown.plan.usage, meterText);
               return (
-                <FoldRow
+                <Disclosure
                   key={a.id}
                   className="members-agent"
                   face={<AgentAvatar agentId={a.id} size="md" name={a.name} />}
-                  title={
+                  summary={
                     <>
                       <b>
                         {a.name}
                         {a.role ? ` · ${a.role}` : ""}
                       </b>
                       <span className="ac-mediarow__meta">
-                        {owner ? t("members.ownerLine", { name: owner.name }) : t("members.noOwner")}
+                        {owner ? t("members.ownerLine", { name: owner }) : t("members.noOwner")}
                       </span>
                     </>
                   }
@@ -387,7 +386,7 @@ export function MembersPage({ embedded = false }: { embedded?: boolean } = {}) {
                       </Link>
                     </Button>
                   </div>
-                </FoldRow>
+                </Disclosure>
               );
             })}
           </List>
@@ -429,7 +428,7 @@ function PasswordLinkDialog({
       title={t("members.passwordLink.title", { name: person?.name ?? "" })}
       description={t("members.passwordLink.lead")}
       closeLabel={t("common.close")}
-      width={460}
+      size="sm"
     >
       <DialogBody>
         {make.isError ? (
@@ -492,34 +491,23 @@ function Suggestions() {
   const [open, setOpen] = useState(false);
   const [n, setN] = useState(0);
   const inviters = invitersOf(people, orgRoles);
-  const names = namesText(t, inviters, 2);
   const waiting = mine.data ?? [];
+  // Where Invite people stands for someone who invites: the page's header. Its dialog says whoever invites approves;
+  // their names come in the toast once it is sent.
   return (
     <>
-      <Card aria-labelledby="suggest-title">
-        <CardHeader
-          id="suggest-title"
-          icon="person"
-          title={t("members.suggest.title", { org: org.name })}
-          subtitle={
-            inviters.length
-              ? t("members.suggest.lead", { count: inviters.length, names })
-              : t("members.suggest.leadNoNames")
-          }
-        />
-        <div className="ac-acts">
-          <Button
-            variant="primary"
-            icon="plus"
-            onClick={() => {
-              setN((x) => x + 1);
-              setOpen(true);
-            }}
-          >
-            {t("members.suggest.button")}
-          </Button>
-        </div>
-      </Card>
+      <SettingsHeadActions>
+        <Button
+          variant="primary"
+          icon="plus"
+          onClick={() => {
+            setN((x) => x + 1);
+            setOpen(true);
+          }}
+        >
+          {t("members.suggest.button")}
+        </Button>
+      </SettingsHeadActions>
       {waiting.length > 0 && (
         <section aria-labelledby="sec-mine" className="section section--tight">
           <GroupHeading id="sec-mine" title={t("members.suggest.mine")} />
@@ -606,7 +594,7 @@ function SuggestDialog({ open, onClose, inviters }: { open: boolean; onClose: ()
       title={t("members.suggest.dialogTitle", { org: org.name })}
       description={emails ? t("members.suggest.dialogText") : t("members.suggest.dialogTextNoEmail")}
       closeLabel={t("common.close")}
-      width={480}
+      size="sm"
     >
       <Locked when={suggest.isPending}>
         <DialogBody>

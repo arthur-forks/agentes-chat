@@ -1,26 +1,28 @@
-import { type Issue, type IssueColumn, useIssueColumns, useIssueProjects, useIssues } from "@agenteschat/client";
+import {
+  type Issue,
+  type IssueColumn,
+  type UnreadTask,
+  useIssueColumns,
+  useIssueProjects,
+  useIssues,
+  useUnreadTasks,
+} from "@agenteschat/client";
 import { dueLabel } from "@agenteschat/client/lib/format";
 import { liveProjectFilter, NO_PROJECT } from "@agenteschat/client/lib/issue-projects";
 import { assigneeNames } from "@agenteschat/client/lib/issues";
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  RefreshControl,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
-  Button,
   EmptyState,
   Filters,
   Icon,
   LIST_PREVIEW,
   ListRow,
+  RefreshControl,
+  Refreshing,
   SCREEN_X,
   SearchField,
   SectionHeader,
@@ -30,13 +32,16 @@ import {
   textLineOf,
   useFontScale,
   useReducedMotion,
+  useRevealCount,
 } from "@/ui";
 import { mediaRowAxis } from "@/ui/media-row";
 import { router } from "@/ui/navigation";
+import { useContentWidth, useReadableSide } from "@/ui/pane";
+import { useRowDirectory } from "../chat/row-data";
 import { mayCreate } from "../new/logic";
 import { Face } from "../shared/Face";
-import { FirstUse, LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
+import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
+import { useColors, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { type BoardColumn, issueBoard, taskListSections, taskTitleText } from "./logic";
 import {
@@ -114,7 +119,7 @@ export function IssuesScreen() {
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
       ) : all.isError && !all.data ? (
-        <LoadFailed onRetry={() => void all.refetch()} />
+        <LoadFailed onRetry={() => void all.refetch()} size="page" />
       ) : empty ? (
         <FirstUse place="tasks" acts={mayNew} label={t("mobile.issues.new")} onPress={openNew} />
       ) : (
@@ -122,6 +127,7 @@ export function IssuesScreen() {
           <View style={styles.views}>
             <Segmented
               wide
+              size="page"
               items={[
                 { key: "list", label: t("mobile.issues.viewList") },
                 { key: "board", label: t("mobile.issues.viewBoard") },
@@ -144,11 +150,15 @@ export function IssuesScreen() {
           {issues.isLoading ? (
             <SkeletonList rows={4} />
           ) : issues.isError && !issues.data ? (
-            <LoadFailed onRetry={() => void issues.refetch()} />
-          ) : view === "board" ? (
-            <Board issues={list} columns={columns.data ?? []} mayNew={mayNew} project={shown} />
+            <LoadFailed onRetry={() => void issues.refetch()} size="panel" />
           ) : (
-            <TaskList issues={list} project={shown} onAllProjects={() => setFilter("")} />
+            <Refreshing busy={issues.isPlaceholderData} label={t("common.loading")}>
+              {view === "board" ? (
+                <Board issues={list} columns={columns.data ?? []} mayNew={mayNew} project={shown} />
+              ) : (
+                <TaskList issues={list} project={shown} onAllProjects={() => setFilter("")} />
+              )}
+            </Refreshing>
           )}
         </>
       )}
@@ -180,6 +190,8 @@ function TaskList({
       : issues;
     return taskListSections(shown, meId);
   }, [issues, query, meId]);
+  // A screenful of rows while the list slides in, the rest once it is in (each row has a face to draw).
+  const reveal = useRevealCount();
   let row = 0;
   return (
     <>
@@ -194,30 +206,31 @@ function TaskList({
       </View>
       {sections.length === 0 ? (
         query ? (
-          <EmptyState
-            size="inline"
-            title={t("mobile.issues.noMatch")}
-            action={<Button variant="secondary" size="sm" label={t("filters.clearSearch")} onPress={() => setQ("")} />}
-          />
+          <NoResults title={t("mobile.issues.noMatch")} label={t("filters.clearSearch")} onPress={() => setQ("")} />
         ) : project ? (
-          <EmptyState
-            size="inline"
+          <NoResults
+            icon="filter"
             title={t("issues.noResults")}
-            action={<Button variant="secondary" size="sm" label={t("filters.clearAll")} onPress={onAllProjects} />}
+            label={t("filters.clearAll")}
+            onPress={onAllProjects}
           />
         ) : (
           <EmptyState size="inline" title={t("mobile.issues.columnEmpty")} />
         )
       ) : (
-        sections.map((s) => (
-          <Fragment key={s.key}>
-            <SectionHeader title={t(`mobile.issues.list.${s.key}`)} count={s.items.length} />
-            {s.items.map((i, n) => {
-              row += 1;
-              return <TaskRow key={i.id} issue={i} divider={n > 0} live={row <= LIVE_CARDS} project={project === ""} />;
-            })}
-          </Fragment>
-        ))
+        sections.map((s) =>
+          row >= reveal ? null : (
+            <Fragment key={s.key}>
+              <SectionHeader title={t(`mobile.issues.list.${s.key}`)} count={s.items.length} />
+              {s.items.map((i, n) => {
+                row += 1;
+                return row > reveal ? null : (
+                  <TaskRow key={i.id} issue={i} divider={n > 0} live={row <= LIVE_CARDS} project={project === ""} />
+                );
+              })}
+            </Fragment>
+          ),
+        )
       )}
     </>
   );
@@ -227,9 +240,10 @@ function TaskList({
  * A task in the list, in the app's list row: the check in the lead column (green once done, faint before), the title in
  * the row's own type on two lines at most (its screen says it whole), then who has it (the agent's face, moving while
  * it works) and its one state in the board card's words ("Pergunta algo" in the attention color), else its due date in
- * words. A long name wraps beside its face, and a state that doesn't fit goes under it, whole.
+ * words. A long name wraps beside its face, and a state that doesn't fit goes under it, whole. Drawn again only when
+ * its task changes: a letter typed in the search redraws none of the rows that stay.
  */
-function TaskRow({
+const TaskRow = memo(function TaskRow({
   issue: i,
   divider,
   live,
@@ -243,7 +257,7 @@ function TaskRow({
 }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const dir = useDirectory();
+  const dir = useRowDirectory();
   const { state, words } = useCardState(i);
   const done = i.status === "done";
   const running = state?.kind === "running";
@@ -261,6 +275,7 @@ function TaskRow({
     <ListRow
       divider={divider}
       leading={<Icon name={done ? "checkc" : "circle"} size={CHECK} color={done ? c.ok : c.faint} />}
+      leadingSize={CHECK}
       title={title}
       titleLines={2}
       sub={
@@ -268,7 +283,7 @@ function TaskRow({
           <View style={styles.person}>
             {i.assignees.length > 1 ? (
               <View style={{ marginTop: axis.face }}>
-                <AssigneeFace issue={i} size={20} live={live} ring={c.bg} />
+                <AssigneeFace issue={i} size={20} live={live} ring={c.bg} running={running} />
               </View>
             ) : i.assignees[0] ? (
               <View style={{ marginTop: axis.face }}>
@@ -281,7 +296,7 @@ function TaskRow({
             </Text>
           </View>
           {project && i.project ? <ProjectName project={i.project} variant="small" /> : null}
-          {state && words ? <StateWords issue={i} state={state} words={words} /> : null}
+          {state && words ? <StateWords state={state} words={words} /> : null}
         </View>
       }
       accessibilityRole="button"
@@ -289,7 +304,7 @@ function TaskRow({
       onPress={() => router.push(`/issues/${i.number}`)}
     />
   );
-}
+});
 
 /**
  * Quadro, under the views: the stage chips with their counts, then the stages side by side, one column a swipe wide
@@ -307,7 +322,17 @@ function Board({
   project: string;
 }) {
   const { t } = useTranslation();
-  const { width } = useWindowDimensions();
+  // The width the pager lays out in: the readable column on a large screen (ADR 0212), the pane's in a split; the
+  // window's on a phone.
+  const width = useContentWidth() - 2 * useReadableSide();
+  const unreadList = useUnreadTasks(useOrgId()).data;
+  // Each task's unread replies and mentions of me (ADR 0145), read once for the board: a card that reads the whole list
+  // itself is drawn again, every card, whenever any task's count changes.
+  const unread = useMemo(() => {
+    const byTask = new Map<string, UnreadTask>();
+    for (const u of unreadList ?? []) if (!byTask.has(u.issueId)) byTask.set(u.issueId, u);
+    return byTask;
+  }, [unreadList]);
   const pager = useRef<ScrollViewInstance>(null);
   const [tab, setTab] = useState(0);
   // A tab tapped: where the pager is going, so the columns it passes on the way don't light up.
@@ -352,7 +377,7 @@ function Board({
         onScroll={(e) => onPagerScroll(e.nativeEvent.contentOffset.x)}
       >
         {board.map((b) => (
-          <Column key={b.stage} column={b} width={columnWidth} mayNew={mayNew} project={project} />
+          <Column key={b.stage} column={b} width={columnWidth} mayNew={mayNew} project={project} unread={unread} />
         ))}
       </ScrollView>
     </>
@@ -365,14 +390,15 @@ function Column({
   width,
   mayNew,
   project,
+  unread,
 }: {
   column: BoardColumn;
   width: number;
   mayNew: boolean;
   project: string;
+  unread: ReadonlyMap<string, UnreadTask>;
 }) {
   const { t } = useTranslation();
-  const c = useColors();
   const columnLabel = useColumnLabel();
   // A task that moves to another stage while the person watches leaves this column and fades into its new one;
   // the rest slide into place. The cards there when the board loads don't each fade.
@@ -386,7 +412,7 @@ function Column({
     });
   let card = 0;
   return (
-    <View style={[styles.column, { width, backgroundColor: c.sunken }]}>
+    <View style={[styles.column, { width }]}>
       <LayoutAnimationConfig skipEntering>
         {b.groups.length === 0 ? (
           <Animated.View {...fade}>
@@ -406,9 +432,16 @@ function Column({
             ) : null}
             {g.items.map((i) => {
               card += 1;
+              const counts = unread.get(i.id);
               return (
                 <Animated.View key={i.id} {...fade} layout={layout}>
-                  <BoardCard issue={i} live={card <= LIVE_CARDS} project={project === ""} />
+                  <BoardCard
+                    issue={i}
+                    live={card <= LIVE_CARDS}
+                    project={project === ""}
+                    mentions={counts?.mentions ?? 0}
+                    unread={counts?.unread ?? 0}
+                  />
                 </Animated.View>
               );
             })}

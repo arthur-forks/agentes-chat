@@ -31,9 +31,31 @@ export interface ConnectAiAsk {
   forNew?: string;
   /** With `plan`: one of the person's logins signed in again on that plan's page. */
   again?: string;
+  /** "1": one more account of `plan` ("Add another"): a new sign-in for nobody in particular. */
+  more?: string;
+  /** With `more`: the computer it signs in on, an agent's, whose order of use it joins. */
+  machine?: string;
+  /**
+   * "1": a step of the agent's own brain screens (`brain-flow.ts`), opened over its "Add account": Done leaves
+   * that too, back on its "Thinks with".
+   */
+  brain?: string;
 }
 
-const ASK_KEYS = ["from", "provider", "agentId", "intent", "plan", "email", "ready", "forNew", "again"] as const;
+const ASK_KEYS = [
+  "from",
+  "provider",
+  "agentId",
+  "intent",
+  "plan",
+  "email",
+  "ready",
+  "forNew",
+  "again",
+  "more",
+  "machine",
+  "brain",
+] as const;
 
 /** The ask in a page's address, its empty and repeated values left out. */
 export function askOf(params: Partial<Record<string, string | string[]>>): ConnectAiAsk {
@@ -43,6 +65,15 @@ export function askOf(params: Partial<Record<string, string | string[]>>): Conne
     if (typeof value === "string" && value) ask[key] = value;
   }
   return ask;
+}
+
+/** The address of the flow's first page for `ask` (`openConnectAi`, a brain screen's step), empty values left out. */
+export function connectAiStartHref(ask: ConnectAiAsk = {}): string {
+  const query = Object.entries(ask)
+    .filter(([, v]) => Boolean(v))
+    .map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`)
+    .join("&");
+  return query ? `/connect-ai?${query}` : "/connect-ai";
 }
 
 /** The API key being typed on the key's page, and whose it is (chosen on the makers' page). */
@@ -74,17 +105,27 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
+/** A key the chat caught, for the next flow's key page: never in its address, which would carry the secret. */
+let handedKey = "";
+
+/** The next flow opens with `key` typed on its key's page (`openConnectAi` with the intent `api_key` follows). */
+export function handKeyToConnectAi(key: string) {
+  handedKey = key;
+}
+
 /** A new flow for its first page, the key's maker the ask named (or guessed); returns its id. */
 export function startConnectAi(ask: ConnectAiAsk): string {
   made += 1;
   const id = `connect-${made}`;
+  const text = handedKey;
+  handedKey = "";
   flows.set(id, {
     ask,
     linked: [],
     pickedAgent: null,
     login: null,
     waited: false,
-    key: { provider: providerGuess(undefined, ask.provider), custom: ask.provider === CUSTOM_PROVIDER, text: "" },
+    key: { provider: providerGuess(text || undefined, ask.provider), custom: ask.provider === CUSTOM_PROVIDER, text },
   });
   return id;
 }
@@ -124,3 +165,19 @@ export type PushedPage = Exclude<FlowView, { page: "home" }>;
 /** The address of a page pushed inside the flow `id`, `depth` pages deep (the first page is 1). */
 export const connectAiHref = (id: string, depth: number, view: PushedPage) =>
   `/connect-ai/${view.page}?s=${encodeURIComponent(id)}&d=${depth}${view.page === "plan" ? `&choice=${view.choice}` : ""}`;
+
+/** The messages asked to be answered in this run of the app (`answerOnce`). */
+const answering = new Set<string>();
+
+/**
+ * Has the agent answer the message a no-AI notice came from, once: Connect answers it when its step connects an AI, and
+ * the agent's "Thinks with" when it sees the agent able to think, both maybe for the same message. A refused answer
+ * (the agent still has no AI) may be asked again.
+ */
+export function answerOnce(messageId: string, send: (messageId: string) => Promise<unknown>) {
+  if (answering.has(messageId)) return;
+  answering.add(messageId);
+  void send(messageId).catch(() => {
+    answering.delete(messageId);
+  });
+}

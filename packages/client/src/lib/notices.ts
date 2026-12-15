@@ -20,7 +20,16 @@ export const NOTICE_KINDS = [
   "work_check_in",
   "run_stopped",
   "github_event",
+  "github_check",
   "work_follow_up",
+  "channel_work",
+  "hand_off",
+  "joined",
+  "left",
+  "member_joined",
+  "first_delivery",
+  "code_session",
+  "video_result",
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -44,12 +53,18 @@ export interface MessageNotice {
  * them, the agent says in its reply.
  */
 export const AGENT_ONLY_NOTICES: ReadonlySet<string> = new Set<NoticeKind>([
+  "channel_work",
   "agent_note",
   "wait_result",
   "proposal_result",
   "poll_result",
   "work_check_in",
   "work_follow_up",
+  "member_joined",
+  // The brief of a person's first delivery (ADR 0264 addendum): the agent's reply is what they read.
+  "first_delivery",
+  // A clip it started ended (ADR 0293): the clip posts by itself; a failure, the agent tells.
+  "video_result",
 ]);
 
 /** A message that is a notice only its agent reads: left out of the conversation. */
@@ -98,8 +113,35 @@ export function noticeAgentHandle(notice: MessageNotice): string | null {
 /** `wake_skipped`: the handles an agent's mention couldn't wake (ADR 0097), for the line's names. */
 export const skippedHandles = (notice: MessageNotice) => (notice.refs.agentHandles ?? "").split(",").filter(Boolean);
 
-/** An automatic line in the conversation (a notice): nothing groups with it. */
-export const isEventLine = (meta: Meta) => noticeOf(meta) !== null;
+/** Who joined or left a channel (`joined`, `left`): the members its line names, in order (`refs.members`). */
+export interface JoinLine {
+  kind: "joined" | "left";
+  members: { type: "person" | "agent"; id: string }[];
+  /** Who added them; absent when they joined by themselves. */
+  byUserId: string | null;
+}
+
+export function joinLineOf(meta: Meta): JoinLine | null {
+  const n = noticeOf(meta);
+  if (!n || (n.kind !== "joined" && n.kind !== "left")) return null;
+  const members = (n.refs.members ?? "").split(",").flatMap((ref) => {
+    const [type, id] = ref.split(":");
+    return (type === "person" || type === "agent") && id ? [{ type, id } as const] : [];
+  });
+  return { kind: n.kind === "joined" ? "joined" : "left", members, byUserId: n.refs.by ?? null };
+}
+
+/** What the server posts in its own words, whoever is stored as its author: the workspace speaking, not a voice. */
+const SYSTEM_BODIES: ReadonlySet<unknown> = new Set(["call_recap", "call_voice_capped"]);
+
+/**
+ * A line the workspace posts itself (a call's recap, the month's voice time used up): drawn with no sender, no face,
+ * name or time header, its time in the line or card. The author it is stored with stays for data and audit.
+ */
+export const isSystemLine = (meta: Meta) => SYSTEM_BODIES.has(meta?.bodyCode);
+
+/** An automatic line in the conversation (a notice, a system line): nothing groups with it. */
+export const isEventLine = (meta: Meta) => noticeOf(meta) !== null || isSystemLine(meta);
 
 /**
  * A return's line (`follow_up`, ADR 0037): the agent coming back to a conversation, set (`pending`, then `done` or
@@ -155,7 +197,14 @@ export function githubLineKey(r: Record<string, string>) {
 
 export function noticeView(
   m: { body: string; meta?: Meta | null },
-  names: { author: string; agentByHandle: (handle: string) => string | null },
+  names: {
+    author: string;
+    agentByHandle: (handle: string) => string | null;
+    /** A member's or a person's name by id (`joined`, `left`); absent: the line names its author. */
+    nameOf?: (member: { type: "person" | "agent"; id: string }) => string | null;
+    /** The names as one list in the reader's language ("Iara, Bento e Ada"). */
+    list?: (names: string[]) => string;
+  },
 ): NoticeView | null {
   const notice = noticeOf(m.meta ?? undefined);
   if (!notice) return null;
@@ -223,14 +272,65 @@ export function noticeView(
       if (r.answerFor) return line("chat.notice.github.asked", values, detail);
       return { ...line(githubLineKey(r), values, detail), answer: r.outside === "1" && !r.answeredBy };
     }
+    // A check that failed on a code session's branch (ADR 0215): which, and on which pull request or commit. "Ver"
+    // opens what the check itself said and its page; the agent's reply says what it does about it.
+    case "github_check": {
+      const r = notice.refs;
+      const values = {
+        check: r.check ?? "",
+        number: r.number ?? "",
+        commit: (r.sha ?? "").slice(0, 7),
+        repo: r.repo ?? "",
+      };
+      const said = [notice.text.trim(), r.url ?? ""].filter(Boolean).join("\n\n");
+      const key = r.number ? "chat.notice.github.checkFailed" : "chat.notice.github.checkFailedCommit";
+      return line(key, values, said ? { content: said } : null);
+    }
+    // A code session's milestone, told in the conversation it was opened from (ADR 0215 §19): its pull request opened
+    // or merged, or the session closed. A session's newest one may show as its card (`newestCodeSessionNotices`).
+    case "code_session": {
+      const r = notice.refs;
+      const key =
+        r.milestone === "pr_merged"
+          ? "chat.notice.codeSession.prMerged"
+          : r.milestone === "closed"
+            ? "chat.notice.codeSession.closed"
+            : "chat.notice.codeSession.prOpened";
+      return line(key, { title: r.title ?? "", number: r.number ?? "" });
+    }
+    // Another agent's request, in the DM of the agent it went to (the apps draw it as its pair row, `handOffOf`).
+    case "hand_off": {
+      const handle = noticeAgentHandle(notice);
+      return line("chat.notice.handOff", {
+        from: handle ? (names.agentByHandle(handle) ?? handle) : "",
+        to: names.author,
+      });
+    }
+    // Who joined or left the channel: everyone's line, with who added them.
+    case "joined":
+    case "left": {
+      const join = joinLineOf(m.meta ?? undefined);
+      const who = (join?.members ?? []).map((x) => names.nameOf?.(x) ?? null).filter((x): x is string => Boolean(x));
+      const values = {
+        who: who.length > 0 ? (names.list?.(who) ?? who.join(", ")) : names.author,
+        count: String(Math.max(1, join?.members.length ?? 1)),
+      };
+      if (kind === "left") return line("chat.notice.left", values);
+      const by = join?.byUserId ? names.nameOf?.({ type: "person", id: join.byUserId }) : null;
+      return by ? line("chat.notice.joinedBy", { ...values, by }) : line("chat.notice.joined", values);
+    }
     // A return's line is the bar's (`isReturnLine`), never one of the conversation's.
     case "follow_up":
+    case "member_joined":
     case "proposal_result":
     case "poll_result":
     case "work_check_in":
     case "work_follow_up":
+    case "channel_work":
     case "talker_reply":
     case "run_stopped":
+    case "first_delivery":
+    case "video_result":
       return line("chat.notice.other", { name: names.author });
     default:
       kind satisfies never;

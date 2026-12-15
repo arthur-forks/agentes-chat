@@ -17,7 +17,7 @@ import {
   planState,
   planWindows,
 } from "../src";
-import { planBinding } from "../src/plan-state";
+import { aroundOwnSignIn, planBinding } from "../src/plan-state";
 
 afterEach(() => cleanup());
 
@@ -31,9 +31,12 @@ const text: PlanMeterText = {
   resets: (iso) => `renova ${iso.slice(11, 16)}`,
   almost: "Quase no limite",
   limited: (until) => (until ? `No limite até ${until.slice(11, 16)}` : "No limite"),
+  paid: (by) => (by === "credits" ? "Usando os créditos" : "Usando o uso extra"),
+  credits: (c) => (c.left ? { name: "Créditos", amount: c.unlimited ? "Ilimitados" : String(c.balance) } : null),
   updated: (iso) => `Atualizado ${iso.slice(11, 16)}`,
   ago: (iso) => `atualizado ${iso.slice(11, 16)}`,
   stale: (iso) => `números antigos, de ${iso.slice(11, 16)}`,
+  lastRead: (windows, iso) => `${windows}: última leitura ${iso.slice(11, 16)}`,
 };
 
 const rows = (el: HTMLElement) =>
@@ -43,7 +46,7 @@ const rows = (el: HTMLElement) =>
     li.querySelector(".ac-planmeter__reset")?.textContent ?? null,
   ]);
 
-test("a bar per window, tightest first, each with its percentage and reset; how old the numbers are", () => {
+test("a bar per window, tightest first, each with its percentage and reset; how old the numbers are, once 10 minutes", () => {
   const usage: PlanMeterUsage = {
     windows: [
       { kind: "seven_day", usedPercent: 35, resetsAt: at(48 * HOUR) },
@@ -68,7 +71,11 @@ test("a bar per window, tightest first, each with its percentage and reset; how 
     ["Semana", "35"],
     ["Fable", "35"],
   ]);
-  expect(el.querySelector(".ac-planmeter__at")?.textContent).toBe("Atualizado 11:55");
+  // Five minutes old: fresh numbers need no date.
+  expect(el.querySelector(".ac-planmeter__at")).toBeNull();
+  cleanup();
+  const old = render(<PlanMeter usage={{ ...usage, at: at(-15 * 60_000) }} text={text} now={NOW} />).container;
+  expect(old.querySelector(".ac-planmeter__at")?.textContent).toBe("Atualizado 11:45");
 });
 
 test("from 80% it says so; at 100% it is at the limit until every full window resets", () => {
@@ -246,8 +253,10 @@ test("compact says how old its numbers are from 10 minutes, and out of date past
   expect(old.dataset.stale).toBeUndefined();
   cleanup();
   const stale = read(7 * HOUR);
-  expect(stale.querySelector(".ac-planmeter__line")?.textContent).toBe("5h 30% · números antigos, de 05:00");
+  // Past 6 hours a number is no longer one to trust: only when it was last read, and no bar.
+  expect(stale.querySelector(".ac-planmeter__line")?.textContent).toBe("5h: última leitura 05:00");
   expect(stale.dataset.stale).toBe("true");
+  expect(stale.querySelector("[role=meter]")).toBeNull();
   expect(planLine({ windows: [{ kind: "five_hour", usedPercent: 30 }], at: at(-6 * HOUR) }, text, NOW)).toMatchObject({
     stale: false,
     age: "atualizado 06:00",
@@ -379,6 +388,24 @@ test("at the limit, the owner's other free accounts of the same kind and maker, 
   expect(limitOffers(team, "claude_code", "t1", NOW).map((o) => o.account.id)).toEqual(["m1"]);
 });
 
+test("OpenCode's free models sit after the accounts with room and before those at their limit; another kind's lead", () => {
+  const usage = (used: number): PlanMeterUsage => ({
+    windows: [{ kind: "five_hour", usedPercent: used, resetsAt: at(HOUR) }],
+    at: at(0),
+  });
+  const rows = [
+    { id: "full", usage: usage(100) },
+    { id: "room", usage: usage(20) },
+    { id: "unknown", usage: null },
+  ];
+  const ids = ([before, after]: [{ id: string }[], { id: string }[]]) => [
+    before.map((r) => r.id),
+    after.map((r) => r.id),
+  ];
+  expect(ids(aroundOwnSignIn("opencode", rows, NOW))).toEqual([["room", "unknown"], ["full"]]);
+  expect(ids(aroundOwnSignIn("claude_code", rows, NOW))).toEqual([[], ["full", "room", "unknown"]]);
+});
+
 test("a model group's own quota (Antigravity's Claude and GPT week at 0%) binds only its models, never the account", () => {
   const usage: PlanMeterUsage & { at: string } = {
     windows: [
@@ -441,4 +468,74 @@ test("full meter: a model group's quotas under its own heading, after the accoun
   const plain = render(<PlanMeter usage={usage} text={text} now={NOW} />).container;
   expect(plain.querySelector(".ac-planmeter__group")).toBeNull();
   expect(rows(plain)[2]?.[0]).toBe("Claude and GPT models · 7d");
+});
+
+test("a window whose own reading is out of date shows only its age, after the known ones, and never pauses work", () => {
+  // A turn a minute ago named the 5 hours only; the week is the one read 7 hours ago (a new week may have started).
+  const week = { kind: "seven_day", usedPercent: 73, resetsAt: at(48 * HOUR), at: at(-7 * HOUR) };
+  const usage: PlanMeterUsage = {
+    windows: [week, { kind: "five_hour", usedPercent: 12, resetsAt: at(2 * HOUR) }],
+    at: at(-60_000),
+  };
+  expect(planWindows(usage, NOW).map((w) => [w.kind, w.stale])).toEqual([
+    ["five_hour", false],
+    ["seven_day", true],
+  ]);
+  const line = planLine(usage, text, NOW);
+  expect(line).toMatchObject({ line: "5h 12% · semana: última leitura 05:00", stale: true, age: null, state: "ok" });
+  expect(line?.top?.kind).toBe("five_hour");
+  expect(line?.title).toBe("5 horas 12% · renova 14:00\nSemana: última leitura 05:00");
+  // The full meter: its age in place of the percentage, no bar, no reset it may no longer have.
+  const { container } = render(<PlanMeter usage={usage} text={text} now={NOW} />);
+  expect(rows(container)).toEqual([
+    ["5 horas", "12%", "renova 14:00"],
+    ["Semana", "atualizado 05:00", null],
+  ]);
+  expect([...container.querySelectorAll("[role=meter]")].map((m) => m.getAttribute("aria-label"))).toEqual(["5 horas"]);
+  // Long work pauses on what is known, never on an old number; read again, it binds.
+  expect(planBinding({ ...usage, windows: [{ ...week, usedPercent: 99 }] }, { now: NOW })).toBeNull();
+  expect(planBinding({ ...usage, windows: [{ ...week, usedPercent: 99, at: at(-HOUR) }] }, { now: NOW })?.used).toBe(
+    99,
+  );
+  // One that reset since is known: empty again.
+  expect(planWindows({ ...usage, windows: [{ ...week, resetsAt: at(-HOUR) }] }, NOW)[0]).toMatchObject({
+    used: 0,
+    stale: false,
+  });
+});
+
+test("a full week with credits left isn't at its limit: it says so and how many, except where the plan is lent", () => {
+  const usage: PlanMeterUsage = {
+    windows: [{ kind: "seven_day", usedPercent: 100, resetsAt: at(48 * HOUR) }],
+    credits: { left: true, balance: 1250 },
+    creditsOn: true,
+    at: at(-60_000),
+  };
+  const { container } = render(<PlanMeter usage={usage} text={text} now={NOW} />);
+  const el = container.querySelector(".ac-planmeter") as HTMLElement;
+  expect(el.dataset.level).toBe("almost");
+  expect(el.querySelector(".ac-planmeter__state")?.textContent).toBe("Usando os créditos");
+  expect(rows(el)).toEqual([
+    ["Semana", "100%", "renova 12:00"],
+    ["Créditos", "1250", null],
+  ]);
+  expect(planLine(usage, text, NOW)?.alert).toBe("Usando os créditos · 1250 · renova 12:00");
+  expect(planState(usage, NOW).state).toBe("almost");
+  expect(planState(usage, NOW, false)).toMatchObject({ state: "limited", until: at(48 * HOUR) });
+  // A refusal is a refusal, and no credits leaves the limit as it was.
+  expect(planState({ ...usage, limited: true }, NOW).state).toBe("limited");
+  expect(planState({ ...usage, credits: { left: false, ended: true } }, NOW).state).toBe("limited");
+});
+
+test("credits its owner didn't turn on are shown, never gone on into: the full week is the limit", () => {
+  const usage: PlanMeterUsage = {
+    windows: [{ kind: "seven_day", usedPercent: 100, resetsAt: at(48 * HOUR) }],
+    credits: { left: true, balance: 1250 },
+    at: at(-60_000),
+  };
+  expect(planState(usage, NOW)).toMatchObject({ state: "limited", until: at(48 * HOUR) });
+  const { container } = render(<PlanMeter usage={usage} text={text} now={NOW} />);
+  const el = container.querySelector(".ac-planmeter") as HTMLElement;
+  expect(el.dataset.level).toBe("limited");
+  expect(rows(el)).toContainEqual(["Créditos", "1250", null]);
 });

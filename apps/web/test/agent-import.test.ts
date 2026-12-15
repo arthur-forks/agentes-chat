@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { MigrationBundle } from "@agenteschat/client";
-import { cronOf, everyMinutes, sha256, splitNote } from "@agenteschat/client/lib/import/shared";
+import { cronOf, everyMinutes, holdsKey, sha256, splitNote } from "@agenteschat/client/lib/import/shared";
 import { en } from "@agenteschat/i18n/en";
 import {
   detectSource,
@@ -129,6 +129,7 @@ describe("OpenMausBot", () => {
         prompt: "Summarize new leads from yesterday with one line each.",
         channel: null,
         trigger: { cron: "0 9 * * 1,2,3,4,5", timezone: null },
+        paused: true,
       },
       {
         key: "weekly-review",
@@ -137,7 +138,14 @@ describe("OpenMausBot", () => {
         prompt: "Review the pipeline together and agree the week's priorities.",
         channel: "desk",
         trigger: { cron: "0 10 * * 1", timezone: "UTC" },
+        paused: true,
       },
+    ]);
+    // A package is anyone's file: "ask" makes its agent always ask, "auto" leaves it to the workspace.
+    expect(b.agents.map((a) => [a.key, a.approvals])).toEqual([
+      ["lead", undefined],
+      ["scout", undefined],
+      ["writer", "always"],
     ]);
     expect(b.notes).toEqual([
       {
@@ -229,6 +237,57 @@ describe("OpenMausBot", () => {
     expect(left(b, "model")).toEqual(["openai/gpt-imaginary-1"]);
   });
 
+  test("the team file: approval modes, the working folder and the MCP servers the runner listed by name", () => {
+    const team = [
+      "version: 1",
+      "defaults:",
+      "  approval: edits",
+      "bots:",
+      "  - name: Ada",
+      "    approval: full",
+      "    cwd: /work/room",
+      "  - name: Theo",
+      "    approval: ask",
+      "    tools: { allow: ['mcp:notes:read_note', 'native:read'] }",
+      "  - name: Lia",
+      "    tools: { deny: ['mcp:notes:*'] }",
+      "",
+    ].join("\n");
+    const servers = {
+      servers: [
+        { name: "notes", env: ["NOTES_TOKEN"] },
+        { name: "crm", url: "https://mcp.example.com" },
+        { name: "socket", remote: true },
+      ],
+    };
+    const b = parseImport([
+      { name: "openmausbot/team.yaml", text: team },
+      { name: "openmausbot/mcp-servers.json", text: JSON.stringify(servers) },
+    ]);
+    expect(b.source.files).toEqual(["openmausbot/team.yaml", "openmausbot/mcp-servers.json"]);
+    // "full" (never asks) comes only from the person's own team file; "edits" and "auto" follow the workspace.
+    expect(b.agents.map((a) => [a.key, a.approvals])).toEqual([
+      ["ada", "never"],
+      ["theo", "always"],
+      ["lia", undefined],
+    ]);
+    // Theo's selection offers only notes; Lia's leaves notes out; Ada has none, so every server.
+    expect(b.todo).toEqual([
+      { kind: "computer", label: "/work/room", agents: ["ada"] },
+      { kind: "computer", label: "notes (NOTES_TOKEN)", agents: ["ada", "theo"] },
+      { kind: "connection", label: "crm", agents: ["ada", "lia"], url: "https://mcp.example.com" },
+    ]);
+    // One at an address it can't connect to is still named, among the connections that don't come.
+    expect(left(b, "connection")).toEqual(["socket"]);
+
+    // A team file dropped by hand has no list: the servers its selections name, to set up on the computer.
+    const alone = parseImport([{ name: "team.yaml", text: team }]);
+    expect(alone.todo).toEqual([
+      { kind: "computer", label: "/work/room", agents: ["ada"] },
+      { kind: "computer", label: "notes", agents: ["ada", "theo"] },
+    ]);
+  });
+
   test("the Grok Bot reply to the export prompt, fenced or bare", () => {
     const reply = {
       format: "openmaus.grok/1",
@@ -265,7 +324,9 @@ describe("OpenMausBot", () => {
       expect(b.skills[0]?.markdown).toBe(
         "---\nname: port-delays\ndescription: Find port delays.\n---\n\nCheck the port authority pages first.\n",
       );
-      expect(b.routines.map((r) => r.trigger)).toEqual([{ cron: "0 7 * * *", timezone: "Asia/Singapore" }]);
+      expect(b.routines.map((r) => [r.trigger, r.paused])).toEqual([
+        [{ cron: "0 7 * * *", timezone: "Asia/Singapore" }, true],
+      ]);
       expect(left(b, "routine")).toEqual(["On new mail · when a customs email arrives"]);
       expect(left(b, "skill")).toEqual(["untold"]);
       expect(b.todo).toEqual([{ kind: "app", label: "Gmail", agents: ["harbor"] }]);
@@ -831,6 +892,24 @@ describe("OpenClaw", () => {
     expect(parsePackage(files, { root: "workspace" }).files.map((f) => [f.agent, f.path])).toEqual([
       ["pinch", "notes/ideas.md"],
     ]);
+  });
+
+  test("a file or folder the instructions point at that the import didn't bring is listed to do, never dropped quietly", () => {
+    const soul =
+      "You are Pinch. Each morning read ~/household/bills/ and notes/ideas.md, then the list in /Users/pinch/Documents/compras.md. Bills come from POST /api/v1/bills/sync. Docs: [soul](/concepts/soul), https://example.com/a/b, e/ou 24/11.";
+    const files = folder("openclaw-workspace").map((f) => (f.name === "SOUL.md" ? { ...f, text: soul } : f));
+    const b = parseImport(files, { models: MODELS, root: "workspace" });
+    expect(b.agents[0]?.instructions).toContain("~/household/bills/");
+    expect(b.todo.filter((t) => t.kind === "path")).toEqual([
+      { kind: "path", label: "~/household/bills/", agents: ["pinch"] },
+      { kind: "path", label: "/Users/pinch/Documents/compras.md", agents: ["pinch"] },
+    ]);
+    const line = en.onboarding.import.need.path_one
+      .replace("{{who}}", "Pinch")
+      .replace("{{label}}", "~/household/bills/");
+    expect(line).toBe(
+      "Pinch points to ~/household/bills/ in its instructions, but it didn't come in the import, so the agent can't open it. Add those files to the Drive, or take that path out of the instructions.",
+    );
   });
 
   test("files left as OpenClaw seeds them are dropped; a purpose before the AGENTS.md seed is kept", () => {
@@ -1413,6 +1492,18 @@ describe("helpers", () => {
     for (const text of ["", "abc", "🦞 OpenClaw", "x".repeat(1000)]) {
       expect(sha256(text)).toBe(createHash("sha256").update(text).digest("hex"));
     }
+  });
+
+  test("a long run of JWT starts is read in time, and a JWT it runs into or follows is still redacted", () => {
+    // Each took seconds when every `eyJ` after a `-` in a long run read the run to its end.
+    const run = "eyJ-".repeat(50_000);
+    const jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl";
+    const started = performance.now();
+    expect(holdsKey(run)).toBe(false);
+    expect(scrubSecrets(run)).toEqual({ text: run, redacted: false });
+    expect(holdsKey(`${run} ${jwt}`)).toBe(true);
+    expect(scrubSecrets(`${run}${jwt}`)).toEqual({ text: "[redacted]", redacted: true });
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 
   test("the same agent always gets the same look", () => {

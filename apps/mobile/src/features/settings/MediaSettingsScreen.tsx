@@ -1,13 +1,12 @@
 import type { Agent, AgentMediaLevel, GifRating, OrgSettings } from "@agenteschat/client";
 import { useAgents, useSettings, useUpdateAgent, useUpdateSettings } from "@agenteschat/client";
+import { managesAgent } from "@agenteschat/client/lib/audience";
 import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { shownMediaSettings } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
-import { Note } from "../ai/parts";
+import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, rowFace, SkeletonList, useToast } from "@/ui";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { Loaded } from "../shared/parts";
@@ -56,14 +55,8 @@ export function MediaSettingsScreen() {
         : null;
 
   return (
-    <SettingsPage title={title} frozen={settingsFrozen(org, "media")}>
+    <SettingsPage title={title} frozen={settingsFrozen(org, "media")} readOnly={!editable}>
       <Loaded>
-        <GroupedFooter>{t("settings.sectionText.media")}</GroupedFooter>
-        {!editable ? (
-          <View style={styles.note}>
-            <Note icon="lock">{t("settings.readOnly")}</Note>
-          </View>
-        ) : null}
         <GroupedHeader>{t("settings.media.chatTitle")}</GroupedHeader>
         <GroupedList>
           <GroupedRow
@@ -136,7 +129,8 @@ export function MediaSettingsScreen() {
           ))}
         </GroupedList>
         {shown.agentMediaAvailable ? null : <GroupedFooter>{t("settings.media.levelUnavailable")}</GroupedFooter>}
-        <GroupedHeader>{t("settings.media.agentsTitle")}</GroupedHeader>
+        {/* The header says what each switch does, so each row is the agent alone. */}
+        <GroupedHeader>{t("mobile.settings.mediaAgents")}</GroupedHeader>
         <GroupedList>
           {team.map((agent) => (
             <AgentMediaRow key={agent.id} agent={agent} />
@@ -149,31 +143,27 @@ export function MediaSettingsScreen() {
 }
 
 /**
- * One agent's own switch: whoever edits agents changes it. It counts at any level: at Nunca the agent sends none on
- * its own, and still sends one when asked while it is on.
+ * One agent's own switch: whoever manages that agent changes it (the server's `canManage`). It counts at any level: at
+ * Nunca the agent sends none on its own, and still sends one when asked while it is on.
  */
 function AgentMediaRow({ agent }: { agent: Agent }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { orgId, org } = useOrg();
+  const { orgId } = useOrg();
   const update = useUpdateAgent(orgId, agent.id);
   const saved = agent.mediaReplies ?? true;
   const on = (update.isPending ? update.variables?.mediaReplies : undefined) ?? saved;
   return (
     <GroupedRow
-      leading={<AgentFace agentId={agent.id} size={32} live={false} />}
-      label={t("settings.media.agentOn", { name: agent.name })}
+      leading={<AgentFace agentId={agent.id} size={rowFace(32)} live={false} />}
+      label={agent.name}
       labelLines={2}
       {...(agent.role ? { sub: agent.role } : {})}
       toggle={on}
-      disabled={!can(org, "manage_agents")}
+      disabled={!managesAgent(agent)}
       onPress={() =>
         update.mutate({ mediaReplies: !on }, { onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }) })
       }
     />
   );
 }
-
-const styles = StyleSheet.create({
-  note: { paddingHorizontal: 4, paddingTop: 10 },
-});

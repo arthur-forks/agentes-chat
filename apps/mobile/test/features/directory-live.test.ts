@@ -16,11 +16,13 @@ test("the phone hears the team and the channels change, whatever screen is open"
   for (const key of lists) expect(qc.getQueryState(key)?.isInvalidated).toBe(true);
 });
 
-test("a reconnect reads everything again, and coming back to the app reads what went stale", () => {
-  expect(src("providers/realtime.tsx")).toContain("c.onReconnect(() => void queryClient.invalidateQueries())");
-  const query = src("providers/query.ts");
-  expect(query).toContain("refetchOnWindowFocus: true");
-  expect(query).toContain('focusManager.setFocused(s === "active")');
+test("a reconnect marks everything and reads what shows, as does the socket started again when the app comes back", () => {
+  expect(src("providers/realtime.tsx").replace(/\s+/g, " ")).toContain(
+    "c.onCatchUp((full) => void catchUpQueries(queryClient, full))",
+  );
+  // The workspace's catch-up (`catchUpWorkspace`, packages/client): its tests are the client's (`boot.test.ts`).
+  const query = src("providers/query.ts").replace(/\s+/g, " ");
+  expect(query).toContain("return catchUpWorkspace(queryClient, full);");
 });
 
 test("the channel's members screen and the mention picker read the shared roster", () => {
@@ -44,6 +46,6 @@ test("the channel's members: agents out of office, paused or with no AI and peop
   expect(sheet).toContain("faint={off(w)}");
   // An off agent's line by the web column's rule (its work, its own line while it lasts, why it is off), in place of how
   // it answers here.
-  expect(sheet).toContain("agentMemberLine(workText(w.id), own && agentStatusShort(");
+  expect(sheet).toContain("agentMemberLine(workText(agentId), own && agentStatusShort(");
   expect(sheet).toContain("liveLine(a.noAi ? null : a.status?.status, now)");
 });

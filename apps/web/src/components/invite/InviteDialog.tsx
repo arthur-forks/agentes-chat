@@ -20,7 +20,6 @@ import { playSound } from "@agenteschat/client/lib/sounds";
 import { isEmail } from "@agenteschat/client/lib/text";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
-  Avatar,
   Button,
   ChipField,
   type ChipFieldToken,
@@ -53,7 +52,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { OnlyYouNote } from "@/components/AgentAudience";
-import { usePlanHold } from "@/components/ai/ConnectAiSteps";
+import { usePlanHold } from "@/components/ai/plan-hold";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
 import { MembersFull } from "@/components/Limits";
 import { useOrg } from "@/components/org-context";
@@ -62,8 +61,8 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useEdited } from "@/hooks/useEdited";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { useToast } from "@/lib/toast";
+import { addressToken, type ChipAddress, type ChipState, chipsFrom } from "./AddressTokens";
 import { useCopied } from "./copied";
-import { type ChipAddress, chipsFrom } from "./EmailChips";
 import {
   AgentsField,
   agentsToSend,
@@ -74,6 +73,7 @@ import {
   rolesToSend,
   useInviteChoices,
 } from "./InviteFields";
+import { LocalOnlyInvites } from "./LocalOnlyInvites";
 import "./invite.css";
 
 /**
@@ -196,13 +196,14 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
   const send = useMutation({
     mutationFn: (input: InviteBatch) => api.orgs.inviteMany(org.id, input),
     meta: { silent: true },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.invitations(org.id) }),
+    // Not awaited: the dialog answers when the server did, not after the list was read again.
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.invitations(org.id) }),
   });
   // Link's: the workspace's link renewed as it opens, or a link of its own. Here, so it locks the whole dialog.
   const make = useMutation({
     mutationFn: (c: LinkChoices) => api.invites.createLink(org.id, c),
     meta: { silent: true },
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.inviteLinks(org.id) }),
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.inviteLinks(org.id) }),
   });
   const pending = send.isPending || make.isPending;
   const unsaved = useEdited(open, [chips, draft, note]) || pending;
@@ -212,13 +213,14 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
   const waiting = new Set(
     (invitations.data ?? []).filter((i) => i.status === "pending").map((i) => i.email.toLowerCase()),
   );
-  const stateOf = (c: ChipAddress) =>
+  const stateOf = (c: ChipAddress): ChipState =>
     !c.valid ? "bad" : members.has(c.email) ? "member" : waiting.has(c.email) ? "invited" : "ok";
-  // What's typed and not a token yet counts, as leaving the field would make it one.
+  // What's typed and not a token yet counts for the send, as leaving the field would make it one.
   const all = draft.trim() ? [...chips, ...chipsFrom(draft, chips)] : chips;
   const ready = all.filter((c) => stateOf(c) === "ok");
-  const bad = all.some((c) => !c.valid);
-  const leftOut = all.some((c) => stateOf(c) === "member" || stateOf(c) === "invited");
+  // The line under the field reads the tokens alone: an address still being typed isn't finished, so it is never marked.
+  const bad = chips.some((c) => !c.valid);
+  const leftOut = chips.some((c) => stateOf(c) === "member" || stateOf(c) === "invited");
 
   // An agent's page opens over this dialog's place: the dialog closes for it.
   const goTo = (a: Agent) => {
@@ -286,24 +288,8 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
     void sendNow();
   };
 
-  const tokens: ChipFieldToken[] = chips.map((c) => {
-    const state = stateOf(c);
-    return {
-      key: c.email,
-      label: c.email,
-      leading: <Avatar name={c.email} initials={c.email.charAt(0).toUpperCase()} size="xs" />,
-      removeLabel: t("common.removeName", { name: c.email }),
-      state: state === "bad" ? "invalid" : state === "ok" ? undefined : "soft",
-      note:
-        state === "bad"
-          ? t("members.chips.check")
-          : state === "member"
-            ? t(modeKey(org, "members.chips.member"), { org: org.name })
-            : state === "invited"
-              ? t("members.chips.invited")
-              : undefined,
-    };
-  });
+  const inAlready = t(modeKey(org, "members.chips.member"), { org: org.name });
+  const tokens: ChipFieldToken[] = chips.map((c) => addressToken(t, c, stateOf(c), { member: inAlready }));
 
   if (held) {
     return (
@@ -312,7 +298,7 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
         onOpenChange={(o) => !o && onClose()}
         title={t(modeKey(org, "members.dialog.title"), { org: org.name })}
         closeLabel={t("common.close")}
-        width={480}
+        size="sm"
       >
         <DialogBody>
           <p>{t("standing.billing.invites")}</p>
@@ -337,13 +323,13 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
       title={t(modeKey(org, "members.dialog.title"), { org: org.name })}
       closeLabel={t("common.close")}
       unsaved={unsaved}
-      width={600}
       initialFocus={mode === "mail" ? emails : undefined}
     >
       <Locked when={pending}>
         <DialogBody className="invite-dialog" onKeyDown={onKeys}>
           <FormStack>
-            <MembersFull />
+            <LocalOnlyInvites />
+            <MembersFull onChat={onClose} />
             <OnlyYouNote orgId={org.id} viewerId={me.user.id} />
             {!byLink && (
               <Segmented
@@ -359,11 +345,7 @@ function InviteDialog({ request, open, onClose }: { request: InviteRequest; open
             )}
             {mode === "mail" ? (
               <>
-                <Field
-                  label={toLabel}
-                  id="invite-to"
-                  hint={{ name: t("common.about", { label: toLabel }), text: t("members.dialog.pasteHelp") }}
-                >
+                <Field label={toLabel} id="invite-to">
                   <ChipField
                     tokens={tokens}
                     inputRef={emails}

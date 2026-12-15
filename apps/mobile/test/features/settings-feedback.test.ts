@@ -34,12 +34,26 @@ describe("a switch moves as it is tapped", () => {
       }).toEqual({ row, waits: false });
     }
     const computer = flat("features/devices/ComputerSection.tsx");
-    expect(computer).toContain("(spill.isPending ? spill.variables?.[key] : undefined) ?? d.spill[key]");
+    expect(computer).toContain("const spillOn = (spill.isPending ? spill.variables : undefined) ?? d.spill.own;");
     expect(computer).toContain(
       "const belongs = (mark.isPending ? mark.variables : undefined) ?? d.belongsToWorkspace;",
     );
     expect(computer).not.toContain("disabled={mark.isPending}");
     expect(computer).not.toContain("spill.isPending ||");
+  });
+
+  test("a computer whose tasks start on room: Automatic with what fits, and its owner's Push harder switch", () => {
+    const computer = flat("features/devices/ComputerSection.tsx");
+    // What runs and what still fits, in one line under the row's name.
+    expect(computer).toContain("status={tasksLine}");
+    expect(computer).toContain('t("mobile.settings.machine.tasksRoom", { running, more: d.taskRoom.more })');
+    expect(computer).toContain(
+      "const pushing = (push.isPending ? push.variables : undefined) ?? d.taskRoom?.pushHarder ?? false;",
+    );
+    expect(computer).toContain("{d.taskRoom && tasksEditable && brought ? (");
+    expect(computer).toContain("api.devices.updateComputer(orgId, d.id, { pushHarder: on })");
+    // The count's picker stays only where the computer still decides by a count.
+    expect(computer).toContain("{!d.taskRoom && maxTasks !== null ? (");
   });
 });
 
@@ -52,10 +66,11 @@ describe("a list that didn't load says so, with the way to ask again", () => {
     ["features/settings/SkillsScreen.tsx", "skills.refetch()"],
     ["features/vault/VaultScreen.tsx", "vault.refetch()"],
     ["features/vault/VaultItemScreen.tsx", "item.refetch()"],
-    ["features/usage/UsageScreen.tsx", "usage.refetch()"],
+    ["features/usage/UsageScreen.tsx", "overview.refetch()"],
   ])("%s", (file, refetch) => {
     const text = flat(file);
-    expect(text).toContain(`<LoadFailed onRetry={() => void ${refetch}} />`);
+    // Page and inline failures both retry their own query.
+    expect(text).toContain(`<LoadFailed onRetry={() => void ${refetch}}`);
     expect(text).not.toContain('<Note icon="x">{t("common.loadFailed")}</Note>');
   });
 
@@ -67,7 +82,7 @@ describe("a list that didn't load says so, with the way to ask again", () => {
     expect(query).toContain("return () => sub.remove();");
     expect(query).toContain("bindOnlineToNetwork(); return new LiveQueryClient(");
     // Nothing waits paused for a network: a screen still says it couldn't load, a change still says it failed.
-    expect(query).toContain('refetchOnWindowFocus: true, networkMode: "always" }');
+    expect(query).toContain('refetchOnWindowFocus: false, networkMode: "always", }');
     expect(query).toContain('mutations: { retry: 0, networkMode: "always" }');
   });
 });
@@ -114,8 +129,6 @@ describe("who approves for me: one row and the app's picker", () => {
     );
     expect(page).toContain('{ key: NOBODY, label: t("approvalCover.nobody"), leading: { kind: "icon", name: "x" } }');
     expect(page).toContain('leading: { kind: "person" as const, userId: m.userId }');
-    // No longer every member as a row of the page.
-    expect(page).not.toContain("{people.map((m) => ( <GroupedRow");
   });
 });
 

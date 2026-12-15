@@ -1,4 +1,5 @@
 import { type Message, useAiStatus, useApi, useMessages, useThreadMessages } from "@agenteschat/client";
+import { managesAgent } from "@agenteschat/client/lib/audience";
 import type { BillingHold } from "@agenteschat/client/lib/billing";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
@@ -8,6 +9,7 @@ import {
   type NoAiCard as NoAiCardMeta,
   noAiCardOf,
   noAiLineKey,
+  noAiLockedLine,
   planLineFix,
   planLineKey,
   planLinePasses,
@@ -28,7 +30,10 @@ import { router } from "@/ui/navigation";
 import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
 import { openTeamTemplates } from "../right-hand/TeamTemplates";
 import { useFailed } from "../routines/hooks";
-import { useDirectory, useMeId } from "../shared/hooks";
+import { useDirectory, useMeId, useOwnerRoles } from "../shared/hooks";
+import { ownerNameIn, ownsIn } from "../shared/owner";
+import { BRAIN_LIST, type BrainStep, brainFlowHrefs, brainStepOf, opensAgentBrain } from "./brain-flow";
+import { type ConnectAiAsk, connectAiStartHref } from "./connect-flow";
 import { usePlanHold } from "./parts";
 
 type Answer = "pending" | "answering" | "still_missing";
@@ -38,31 +43,23 @@ type Answer = "pending" | "answering" | "still_missing";
  * `intent`, the step it asked for; `provider`, the key's maker it named; `agentId`, the agent to connect; `plan`, the
  * plan's page it opens on (Sign in again: the agent's own); `email`, one more login of the account with this email
  * (one other agents use), Claude's hint; `again`, with `plan`, one of the person's logins signed in again on that
- * plan's page (a new key for a coding plan's), `email` then its own.
+ * plan's page (a new key for a coding plan's), `email` then its own; `forNew`, from the create-agent step; `more`, one
+ * more account for none of the agents in particular (`ConnectAiAsk`).
  */
-export const openConnectAi = (
-  request: {
-    from?: string;
-    intent?: string;
-    provider?: string;
-    agentId?: string;
-    plan?: string;
-    email?: string;
-    /** "1": from the create-agent step, for the agent being made (a plan signs in for the agents I create). */
-    forNew?: string;
-    again?: string;
-  } = {},
-) => {
-  const query = Object.entries(request)
-    .filter(([, v]) => Boolean(v))
-    .map(([k, v]) => `${k}=${encodeURIComponent(v as string)}`)
-    .join("&");
-  router.push((query ? `/connect-ai?${query}` : "/connect-ai") as never);
+export const openConnectAi = (request: ConnectAiAsk = {}) => router.push(connectAiStartHref(request) as never);
+
+/**
+ * Opens an agent's own brain screens at `step` (`brain-flow.ts`): "Thinks with", then "Add account" and the key's or
+ * a plan's page when the notice asked for one, each a pushed screen, so the system's back walks back through them.
+ * `from`: the message the notice came from, answered once the agent can think.
+ */
+export const openAgentBrain = (agentId: string, step: BrainStep, from?: string) => {
+  for (const href of brainFlowHrefs(agentId, step, from)) router.push(href as never);
 };
 
 /**
- * The right hand answered with another AI than its plan (ADR 0137 §7, amended 2026-11-15), as the web's: a quiet pill
- * saying with what and why, and "Change", which opens its settings (each person's own AI, and the workspace's).
+ * The right hand answered with another maker's plan or the workspace's key (ADR 0137 §7, amended 2026-11-15), as the
+ * web's: a quiet pill saying which and why, and "See accounts", the workspace's AI accounts.
  */
 function StandInLine({ standIn }: { standIn: StandIn }) {
   const { t } = useTranslation();
@@ -70,13 +67,10 @@ function StandInLine({ standIn }: { standIn: StandIn }) {
     <EventPill
       mark="info"
       actions={
-        <EventPillAction
-          label={t("chat.standIn.change")}
-          onPress={() => router.push("/settings/right-hand" as never)}
-        />
+        <EventPillAction label={t("chat.standIn.accounts")} onPress={() => router.push("/ai-accounts" as never)} />
       }
     >
-      {t(standInKey(standIn.why), { via: standIn.via, plan: standIn.plan })}
+      {t(standInKey(standIn), { via: standIn.via, plan: standIn.plan })}
     </EventPill>
   );
 }
@@ -94,6 +88,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const status = useAiStatus(orgId);
   const [answer, setAnswer] = useState<Answer | null>(null);
   const meId = useMeId();
+  const roles = useOwnerRoles();
   const hold = usePlanHold(orgId, org);
   const failed = useFailed();
   const card = noAiCardOf(m.meta);
@@ -108,18 +103,19 @@ export function NoAiCard({ message: m }: { message: Message }) {
   const plan = card.own ? planOfKind(card.own) : again;
   const state = aiStateOf(status.data, card.agentId);
   const ready = state !== undefined && state !== "no_ai" && answer !== "still_missing";
-  const mayAnswer =
-    card.forUserId === meId || (meId !== null && agent?.ownerUserId === meId) || can(org, "manage_agents");
+  // Who asked, its owner (or one who holds the role that answers for it, ADR 0085, addendum of 2026-11-21) or an admin.
+  const mayAnswer = card.forUserId === meId || ownsIn(dir.memberById, meId, agent) || managesAgent(agent);
   const answering = answer === "answering";
   // The team's right hand on a plan that can't think now (ADR 0137 §7): one plain line, and the way to an API key.
   const planLine = card.planLine && !(planLinePasses(card.planLine) && state === "ready") ? card.planLine : null;
   const mayConnect = mayConnectAi(agent, meId, org);
   const fix = planLine ? planLineFix(planLine, agent, meId, org) : null;
-  const owner = agent?.ownerUserId ? dir.memberById.get(agent.ownerUserId)?.name.split(" ")[0] : undefined;
   const locked = (
     <EventPillText>
       <Text variant="footnote" tone="muted">
-        {!planLine && owner ? t("noAi.locked", { name, owner }) : t("noAi.lockedAdmins")}
+        {!planLine && agent
+          ? noAiLockedLine(t, agent, ownerNameIn(agent, dir.memberById, roles))
+          : t("noAi.lockedAdmins")}
       </Text>
     </EventPillText>
   );
@@ -137,7 +133,7 @@ export function NoAiCard({ message: m }: { message: Message }) {
         ? t("noAi.card.connected", { name })
         : answer === "still_missing"
           ? t("noAi.card.stillMissing", { name })
-          : t(noAiLineKey(card), agentGrammar(name));
+          : t(noAiLineKey(card), { ...agentGrammar(name), computer: card.computer });
   const answerNow = async () => {
     setAnswer("pending");
     try {
@@ -168,19 +164,39 @@ export function NoAiCard({ message: m }: { message: Message }) {
         }
       />
     );
-  // Still waiting for an AI: the waiting pill, Connect (or the plan's fix) tinted for who may press it.
+  // Still waiting for an AI: the waiting pill, Connect (or the plan's fix) tinted for who may press it. For who may
+  // change the agent's AI, its own brain screens at the step the card asked for (the web's "Who thinks"): a key on
+  // the key's page, a plan on its sign-in, its own account signed out on signing it in again; else Connect.
+  const toBrain = opensAgentBrain(agent, meId, dir.memberById);
+  const keys = can(org, "manage_credentials");
   const action = planLine ? (
-    fix ? (
+    fix === "retry" ? (
+      mayAnswer ? (
+        <EventPillAction
+          key="retry"
+          primary
+          label={t("common.retry")}
+          loading={answer === "pending"}
+          onPress={() => void answerNow()}
+        />
+      ) : null
+    ) : fix ? (
       <EventPillAction
         key="connect"
         primary
         label={t(fix === "connectMine" ? "rightHand.settings.connectMine" : "noAi.rightHand.useKey")}
         onPress={() =>
-          openConnectAi({
-            from: m.id,
-            agentId: card.agentId,
-            ...(fix === "connectMine" ? {} : { intent: "api_key" }),
-          })
+          toBrain
+            ? openAgentBrain(
+                card.agentId,
+                fix === "connectMine" ? BRAIN_LIST : brainStepOf({ intent: "api_key" }, { keys, hold: false }),
+                m.id,
+              )
+            : openConnectAi({
+                from: m.id,
+                agentId: card.agentId,
+                ...(fix === "connectMine" ? {} : { intent: "api_key" }),
+              })
         }
       />
     ) : null
@@ -190,18 +206,32 @@ export function NoAiCard({ message: m }: { message: Message }) {
       primary
       label={t(again ? "agentPage.work.brain.signInAgain" : "noAi.action")}
       onPress={() =>
-        openConnectAi({
-          from: m.id,
-          intent: card.intent,
-          provider: card.provider,
-          agentId: card.agentId,
-          ...(plan ? { plan } : {}),
-        })
+        toBrain
+          ? openAgentBrain(
+              card.agentId,
+              again && card.intent !== "api_key"
+                ? { at: "again", plan: again }
+                : brainStepOf({ intent: card.intent, provider: card.provider, plan }, { keys, hold: false }),
+              m.id,
+            )
+          : openConnectAi({
+              from: m.id,
+              intent: card.intent,
+              provider: card.provider,
+              agentId: card.agentId,
+              ...(plan ? { plan } : {}),
+            })
       }
     />
   ) : null;
   return (
-    <AskWaiting forMe={action !== null} mark="bolt" words={title} actions={action} below={action ? null : locked} />
+    <AskWaiting
+      forMe={action !== null}
+      mark="bolt"
+      words={title}
+      actions={action}
+      below={action || fix === "retry" ? null : locked}
+    />
   );
 }
 
@@ -227,8 +257,8 @@ function KeptCard({ message: m, card, hold }: { message: Message; card: NoAiCard
   const name = agent?.name ?? t("channel.unknownAgent");
   const ai = aiStateOf(status.data, card.agentId);
   const state = keptCardState({ hold, paid: false, ready: ai !== undefined && ai !== "no_ai" });
-  const mayAnswer =
-    card.forUserId === meId || (meId !== null && agent?.ownerUserId === meId) || can(org, "manage_agents");
+  // Who asked, its owner (or one who holds the role that answers for it, ADR 0085, addendum of 2026-11-21) or an admin.
+  const mayAnswer = card.forUserId === meId || ownsIn(dir.memberById, meId, agent) || managesAgent(agent);
   const replied = messages?.some(
     (x) => x.author.id === card.agentId && x.createdAt > m.createdAt && !noAiCardOf(x.meta),
   );

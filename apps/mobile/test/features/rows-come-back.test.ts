@@ -11,14 +11,19 @@ afterEach(forgetKeptSizes);
 describe("a row comes back as the person left it", () => {
   test("its fades play for what changes while it shows, never again on a scroll back", () => {
     const row = src("features/chat/MessageRow.tsx");
+    // Mounted again when "See more" opens its message, the same way: what it holds just shows.
     expect(row).toMatch(
-      /export const MessageRow = memo\(function MessageRow\(props: RowProps\) \{\s*return \(\s*<LayoutAnimationConfig skipEntering>\s*<RowBody \{\.\.\.props\} \/>/,
+      /export const MessageRow = memo\(function MessageRow\(props: RowProps\) \{[\s\S]*?const body = \(\s*<LayoutAnimationConfig key=\{opened \? "opened" : "row"\} skipEntering>\s*<RowBody \{\.\.\.props\} \/>/,
     );
+    // A thread's first rows fade in as its screen lands, and only then: decided once, as the row mounts.
+    const landing = src("features/chat/thread-open.tsx");
+    expect(landing).toContain("Date.now() - landing.at > LANDING_MS");
+    expect(landing).toMatch(/const \[entering\] = useState\(/);
   });
 
   test("a reply shows the work it showed the first time, however late it comes back", () => {
     const items = [{ kind: "say" as const, key: "s1", text: "Vou olhar" }];
-    rememberTurn("run-k1", { items, quotes: {}, at: 1000 });
+    rememberTurn("run-k1", { items, at: 1000 });
     expect(keptTurn("msg-k1", "run-k1", 2000)?.items).toEqual(items);
     // A minute later, the same reply still finds it; another reply of an old run doesn't.
     expect(keptTurn("msg-k1", "run-k1", 61_000)?.items).toEqual(items);
@@ -26,7 +31,6 @@ describe("a row comes back as the person left it", () => {
     // What it showed stays even if its run's work moved on.
     rememberTurn("run-k1", {
       items: [...items, { kind: "say" as const, key: "s2", text: "Pronto" }],
-      quotes: {},
       at: 70_000,
     });
     expect(keptTurn("msg-k1", "run-k1", 71_000)?.items).toEqual(items);
@@ -44,10 +48,12 @@ describe("a row comes back as the person left it", () => {
     const tools = src("features/chat/ToolCalls.tsx");
     expect(tools).toContain("const [open, setOpen] = useState(() => defaultOpen || keptOpen(keep));");
     expect(tools).toContain("const [open, setOpen] = useState(() => line.defaultOpen === true || keptOpen(keep));");
-    expect(tools).toContain("const [open, setOpen] = useState(() => keptOpen(keep));");
+    // A done reply's work opens from its row's quiet line: the row keeps that, its lines mount open.
+    expect(tools).toContain("const [open, setOpen] = useState(() => quiet || keptOpen(keep));");
     expect(tools.match(/keepOpen\(keep, !open\);/g)?.length).toBe(2);
     const row = src("features/chat/MessageRow.tsx");
-    expect(row.match(/keep=\{`tools:\$\{m\.id\}`\}/g)?.length).toBe(2);
+    expect(row).toMatch(/const \[workOpen, setWorkOpen\] = useState\(\(\) => keptOpen\(`tools:\$\{m\.id\}`\)\);/);
+    expect(row).toMatch(/keepOpen\(`tools:\$\{m\.id\}`, !workOpen\);/);
   });
 
   test("every part a person opens in a row comes back as they left it", () => {
@@ -63,10 +69,6 @@ describe("a row comes back as the person left it", () => {
       [
         "features/chat/MessageRow.tsx",
         [/useState\(\(\) => keptOpen\(`report:\$\{m\.id\}`\)\)/, /keepOpen\(`report:\$\{m\.id\}`, !reportOpen\);/],
-      ],
-      [
-        "features/chat/ChartCard.tsx",
-        [/useState\(\(\) => keptOpen\(`chart-table:\$\{key\}`\)\)/, /keepOpen\(`chart-table:\$\{key\}`, !table\);/],
       ],
       [
         "features/browser/TrailCard.tsx",

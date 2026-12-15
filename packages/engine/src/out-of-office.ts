@@ -1,13 +1,15 @@
 import type { PlanUsage } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
-import { NEXT_ACCOUNT_KINDS } from "@agenteschat/providers/plans";
+import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
+import { NEXT_ACCOUNT_KINDS, OWN_SIGN_IN } from "@agenteschat/providers/plans";
 import type { Agent } from "./agents";
+import { movableKindSql } from "./ai-accounts/chain";
+import { accountsServing } from "./ai-accounts/serves";
 import { brainOf } from "./brain-settings";
 import { planLimitOf } from "./brains/select";
 import { isComputerBrain } from "./brains/types";
 import { isRightHand } from "./right-hand";
 import { monthStartUtc, orgDefaultAgentBudget } from "./usage";
-import { nextMonthStart } from "./usage-pause";
+import { nextMonthStart, paysExtraUsage } from "./usage-pause";
 
 /**
  * An agent out of office (ADR 0084 §12): nothing left to think with until a reset, so a message to it waits. Its
@@ -23,7 +25,7 @@ export type OutOfOfficeAgent = Pick<
   Agent,
   "id" | "orgId" | "model" | "credentialId" | "brain" | "brainAccountId" | "machineId" | "monthlyBudgetNanoUsd"
 > &
-  Pick<Agent, "ownerUserId" | "brainAccountPinned" | "builtin">;
+  Pick<Agent, "ownerUserId" | "brainAccountPinned" | "builtin" | "brainAccountLentBy">;
 
 export interface OutOfOfficeOptions {
   now?: Date;
@@ -68,19 +70,44 @@ export async function outOfOffice(
     const account = a.brainAccountId ? accounts.get(a.brainAccountId) : undefined;
     const usable = account && account.machineId === a.machineId && account.kind === kind ? account : undefined;
     const usage = usable ? usable.usage : (machines.get(a.machineId)?.[kind] ?? null);
-    const limited = planLimitOf(a.machineId, kind, usable?.id, usage, ms);
+    const limited = planLimitOf(a.machineId, kind, usable?.id, usage, ms, paysExtraUsage(a));
     if (limited) out.set(a.id, { reason: "plan", until: limited.until !== null ? new Date(limited.until) : null });
-    if (limited && usable && movesOn(a, usable)) chained.push({ agent: a, own: usable, until: limited.until });
+    const own = usable ?? { id: OWN_SIGN_IN, machineId: a.machineId, kind, provider: null, usage };
+    if (limited && movesOn(a, own)) chained.push({ agent: a, own, until: limited.until });
   }
   if (chained.length === 0) return out;
   const next = await nextAccounts(db, orgId, chained);
+  const owners = [...new Set(chained.map((c) => c.agent.ownerUserId ?? null))];
+  const serving = new Map(
+    await Promise.all(
+      owners.map(
+        async (o) =>
+          [
+            o,
+            await accountsServing(
+              db,
+              orgId,
+              o,
+              next.map((r) => r.id),
+            ),
+          ] as const,
+      ),
+    ),
+  );
   for (const { agent: a, own, until } of chained) {
     let earliest = until;
     let room = false;
     for (const r of next) {
       if (r.machineId !== own.machineId || r.kind !== own.kind || r.id === own.id) continue;
-      if (r.createdBy !== a.ownerUserId && r.serves !== "everyone") continue;
-      const limit = planLimitOf(own.machineId, brainOf(a.brain), r.id, r.usage as PlanUsage | null, ms);
+      if (!serving.get(a.ownerUserId ?? null)?.has(r.id)) continue;
+      const limit = planLimitOf(
+        own.machineId,
+        brainOf(a.brain),
+        r.id,
+        r.usage as PlanUsage | null,
+        ms,
+        r.createdBy === a.ownerUserId,
+      );
       if (!limit) {
         room = true;
         break;
@@ -101,20 +128,18 @@ const movesOn = (a: OutOfOfficeAgent, own: AccountUsage) =>
   Boolean(a.ownerUserId) &&
   !isRightHand(a);
 
-/** The shared signed-in CLI accounts on the computers and kinds of `chained`, whose owner is still a member. */
+/** The shared signed-in CLI accounts on the computers and kinds of `chained` (whom each serves is `accountsServing`'s). */
 function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage }[]) {
-  const { machineAccounts, organizationMembers: members } = schema;
+  const { machineAccounts } = schema;
   return db
     .select({
       id: machineAccounts.id,
       machineId: machineAccounts.machineId,
       kind: machineAccounts.kind,
-      usage: machineAccounts.usage,
       createdBy: machineAccounts.createdBy,
-      serves: machineAccounts.serves,
+      usage: machineAccounts.usage,
     })
     .from(machineAccounts)
-    .innerJoin(members, and(eq(members.orgId, machineAccounts.orgId), eq(members.userId, machineAccounts.createdBy)))
     .where(
       and(
         eq(machineAccounts.orgId, orgId),
@@ -122,8 +147,7 @@ function nextAccounts(db: Database, orgId: string, chained: { own: AccountUsage 
         inArray(machineAccounts.kind, [...new Set(chained.map((c) => c.own.kind))]),
         eq(machineAccounts.status, "active"),
         eq(machineAccounts.shared, true),
-        isNull(machineAccounts.provider),
-        sql`${machineAccounts.authMethod} is distinct from 'api_key'`,
+        movableKindSql,
       ),
     );
 }
@@ -211,6 +235,7 @@ export async function outOfOfficeIds(
       ownerUserId: agents.ownerUserId,
       brainAccountPinned: agents.brainAccountPinned,
       builtin: agents.builtin,
+      brainAccountLentBy: agents.brainAccountLentBy,
     })
     .from(agents)
     .where(and(eq(agents.orgId, orgId), inArray(agents.id, agentIds)));

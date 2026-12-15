@@ -28,12 +28,39 @@ export interface LodiPrefs {
   digestOff: boolean;
   /** Reminders of what they and the right hand agreed on. */
   remindOff: boolean;
+  /** "Learns from your conversations": off, it learns nothing from them on its own (`rightHandLearnsFrom`). */
+  learnOff: boolean;
   /**
    * Suggestions this person put away for good, by key (`unanswered:<channelId>`); the newest `MUTED_MAX`. In a patch:
    * the keys to add.
    */
   muted: string[];
+  /**
+   * How much this person wants each kind of row on their cards (`TeamWeekRow` kinds), from `WEIGHT_MIN` to
+   * `WEIGHT_MAX`: a card left alone lowers the kinds it held, a row acted on raises its kind (`judgeTeamCards`).
+   * `WEIGHT_LESS` once they tapped "Less of this". Absent: 0.
+   */
+  weights: Record<string, number>;
+  /** How often the day's card comes by itself (`PACES`): it slows down as cards go unused, never below `ASKED`. */
+  pace: Pace;
+  /** Cards left alone in a row since the last one acted on. */
+  ignored: number;
+  /** "Keep it daily": the pace no longer slows by itself. */
+  keepDaily: boolean;
+  /** When the newest card already judged was posted (ISO). */
+  judged: string | null;
 }
+
+/**
+ * Daily, every two days, weekly, then only when something waits on them. What waits on the person posts at any
+ * pace.
+ */
+export const PACES = ["daily", "two_days", "weekly", "asked"] as const;
+export type Pace = (typeof PACES)[number];
+export const WEIGHT_MIN = -3;
+export const WEIGHT_MAX = 3;
+/** "Less of this": only a tap brings it below the floor adaptation stops at. */
+export const WEIGHT_LESS = -9;
 
 export const LODI_PREFS_DEFAULTS: LodiPrefs = {
   weekOff: false,
@@ -43,7 +70,13 @@ export const LODI_PREFS_DEFAULTS: LodiPrefs = {
   dayHour: 9,
   digestOff: false,
   remindOff: false,
+  learnOff: false,
   muted: [],
+  weights: {},
+  pace: "daily",
+  ignored: 0,
+  keepDaily: false,
+  judged: null,
 };
 
 const MUTED_MAX = 200;
@@ -83,8 +116,24 @@ export function lodiPrefsOf(raw: unknown): LodiPrefs {
     dayHour: whole(r.dayHour, 23) ?? (daily ? (hour ?? LEGACY_HOUR) : LODI_PREFS_DEFAULTS.dayHour),
     digestOff: flag(r.digestOff) ?? off,
     remindOff: flag(r.remindOff) ?? off,
+    learnOff: flag(r.learnOff) ?? false,
     muted: stringsOf(r.muted).slice(-MUTED_MAX),
+    weights: weightsOf(r.weights),
+    pace: PACES.includes(r.pace as Pace) ? (r.pace as Pace) : LODI_PREFS_DEFAULTS.pace,
+    ignored: whole(r.ignored, 1000) ?? 0,
+    keepDaily: flag(r.keepDaily) ?? false,
+    judged: typeof r.judged === "string" ? r.judged : null,
   };
+}
+
+function weightsOf(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== "object") return {};
+  return Object.fromEntries(
+    Object.entries(raw).filter(
+      ([, v]) =>
+        typeof v === "number" && (v === WEIGHT_LESS || (Number.isInteger(v) && v >= WEIGHT_MIN && v <= WEIGHT_MAX)),
+    ),
+  );
 }
 
 /**
@@ -103,6 +152,8 @@ export function patchLodiPrefs(now: LodiPrefs, patch: LodiPrefsPatch, admin: boo
   const next = { ...now, ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)) };
   // Put away for good: a save adds its keys, so one made from an older read of the list drops none.
   if (muted) next.muted = [...new Set([...now.muted, ...muted])];
+  // By kind: a save changes the kinds it names, so a tap on one card keeps what another just changed.
+  if (fields.weights) next.weights = { ...now.weights, ...fields.weights };
   // Its one switch stops everything the right hand does for them by itself. Its start brings back the one card that
   // build draws: the rest has no control there, so it never starts by a tap on that screen.
   if (off === true) next.weekOff = next.dayOff = next.digestOff = next.remindOff = true;
@@ -144,6 +195,7 @@ export const lodiPrefsSql = {
   remindOff: sql.raw(
     `(case when ${isFlag("remindOff")} then ${isTrue("remindOff")} else ${isTrue("off")} end)`,
   ) as SQL<boolean>,
+  learnOff: sql.raw(`(${isTrue("learnOff")})`) as SQL<boolean>,
   day: sql.raw(`coalesce(${wholeSql("day", 6)}, ${LODI_PREFS_DEFAULTS.day})`) as SQL<number>,
   weekHour: sql.raw(`coalesce(${wholeSql("weekHour", 23)},
     case when ${isTrue("daily")} then null else ${wholeSql("hour", 23)} end, ${LODI_PREFS_DEFAULTS.weekHour})`) as SQL<number>,
@@ -152,12 +204,35 @@ export const lodiPrefsSql = {
 };
 
 /**
- * For a statement that turns stored time zones into local time: `with ${knownZonesSql} …`, then `zoneSql(zone,
- * fallback)` is the zone when Postgres knows it and the fallback otherwise. A zone is checked against the server's
- * own list when it is saved, which may be newer than the database's: unguarded, one such row would fail the whole
- * statement, for every workspace.
+ * For a statement that turns stored time zones into local time: `with ${knownZonesSql(await knownZoneNames(db))} …`,
+ * then `zoneSql(zone, fallback)` is the zone when Postgres knows it and the fallback otherwise. A zone is checked
+ * against the server's own list when it is saved, which may be newer than the database's: unguarded, one such row
+ * would fail the whole statement, for every workspace.
  */
-export const knownZonesSql = sql`zones as materialized (select lower(name) as name from pg_timezone_names)`;
+export const knownZonesSql = (names: readonly string[]) =>
+  sql`zones as materialized (select jsonb_array_elements_text(${JSON.stringify(names)}::jsonb) as name)`;
+
+let zoneNames: Promise<string[]> | null = null;
+/** Tests: the next `knownZoneNames` reads the list again. */
+export const forgetKnownZones = () => {
+  zoneNames = null;
+};
+
+/**
+ * The time zones Postgres knows, lowercased (`knownZonesSql`), read once per process: `pg_timezone_names` reads the
+ * database server's zone files at every query, hundreds of ms, for a list that changes only with its software. A read
+ * that failed is tried again by the next caller.
+ */
+export function knownZoneNames(db: Executor): Promise<string[]> {
+  zoneNames ??= (async () =>
+    rowsOf<{ name: string }>(await db.execute(sql`select lower(name) as name from pg_timezone_names`)).map(
+      (r) => r.name,
+    ))().catch((error: unknown) => {
+    zoneNames = null;
+    throw error;
+  });
+  return zoneNames;
+}
 export const zoneSql = (zone: SQL, fallback: SQL) =>
   sql`(case when lower(${zone}) in (select name from zones) then ${zone} else ${fallback} end)`;
 
@@ -195,10 +270,11 @@ export async function readLodiPrefs(
 }
 
 /** What the apps read and save: the choice, an older build's view of it and the time zones. */
-export type LodiPrefsView = Omit<LodiPrefs, "muted"> & LegacyTeamWeek & { timezone: string; dayTimezone: string };
+export type LodiPrefsView = Omit<LodiPrefs, "muted" | "weights" | "ignored" | "judged" | "keepDaily" | "pace"> &
+  LegacyTeamWeek & { timezone: string; dayTimezone: string };
 
 const viewOf = ({ prefs, admin, timezone, dayTimezone }: LodiPrefsOfMember): LodiPrefsView => {
-  const { muted: _, ...shown } = prefs;
+  const { muted: _, weights: _w, ignored: _i, judged: _j, keepDaily: _k, pace: _p, ...shown } = prefs;
   return { ...shown, ...legacyTeamWeek(prefs, admin), timezone, dayTimezone };
 };
 
@@ -207,8 +283,7 @@ export const getLodiPrefs = async (db: Executor, orgId: string, userId: string) 
   viewOf(await readLodiPrefs(db, orgId, userId));
 
 /**
- * Saves what this person changed, for them only. The row keeps every key it had that is not written here, and gets an
- * older build's three beside the new ones, so a server of the version before reads the same choice. Two saves at
+ * Saves what this person changed, for them only. The row keeps every key it had that is not written here. Two saves at
  * once take turns on the row: the second builds on the first.
  */
 export async function setLodiPrefs(
@@ -220,10 +295,9 @@ export async function setLodiPrefs(
   return db.transaction(async (tx) => {
     const now = await readLodiPrefs(tx, orgId, userId, true);
     const prefs = patchLodiPrefs(now.prefs, patch, now.admin);
-    const stored = { ...prefs, ...legacyTeamWeek(prefs, now.admin) };
     await tx
       .update(schema.organizationMembers)
-      .set({ teamWeek: sql`${schema.organizationMembers.teamWeek} || ${JSON.stringify(stored)}::jsonb` })
+      .set({ teamWeek: sql`${schema.organizationMembers.teamWeek} || ${JSON.stringify(prefs)}::jsonb` })
       .where(and(eq(schema.organizationMembers.orgId, orgId), eq(schema.organizationMembers.userId, userId)));
     return viewOf({ ...now, prefs });
   });

@@ -1,6 +1,7 @@
 import { type HostLook, useAuthConfig } from "@agenteschat/client";
 import { DOCS_SITE } from "@agenteschat/i18n/docs";
 import { Logo } from "@agenteschat/ui";
+import { hasLightInk } from "@agenteschat/ui/org-logo";
 import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthHorizon } from "@/components/Sky";
@@ -13,19 +14,52 @@ import "./auth.css";
  * column, the logo on top, the language beside it (signed out: the next sign-in sends it) and the sky's horizon at
  * the bottom. `languages={false}` for a signed-in screen in that look, already in the person's language.
  */
-export function AuthShell({ children, languages = true }: { children: ReactNode; languages?: boolean }) {
-  const col = useRef<HTMLElement>(null);
-  const { t } = useTranslation();
+export function AuthShell({
+  children,
+  languages = true,
+  corner,
+}: {
+  children: ReactNode;
+  languages?: boolean;
+  /** A quiet control beside the language (which server, on the web's Cloud). */
+  corner?: ReactNode;
+}) {
   // A registered host (ADR 0194): its look in place of the product's, here only.
   const host = useAuthConfig().data?.host ?? null;
+  return (
+    <AuthFrame host={host} languages={languages} corner={corner}>
+      {children}
+    </AuthFrame>
+  );
+}
+
+/** `AuthShell`'s look for a known `host` (null: the product's own), asking the server nothing. */
+export function AuthFrame({
+  host = null,
+  languages = true,
+  corner,
+  children,
+}: {
+  host?: HostLook | null;
+  languages?: boolean;
+  corner?: ReactNode;
+  children: ReactNode;
+}) {
+  const col = useRef<HTMLElement>(null);
+  const logo = useRef<HTMLSpanElement>(null);
+  const lang = useRef<HTMLSpanElement>(null);
+  const { t } = useTranslation();
   return (
     <div className={host ? "auth auth--host" : "auth"}>
       {/* Signed out only: a `languages={false}` screen shows inside a workspace, whose shell paints its own accent. */}
       {host && languages && <HostAccent accent={host.accent} />}
-      <AuthHorizon clear={() => [col.current]} />
-      <span className="auth__logo">{host ? <HostLockup host={host} /> : <Logo size={24} />}</span>
+      <AuthHorizon clear={() => [col.current, logo.current, lang.current]} />
+      <span className="auth__logo" ref={logo}>
+        {host ? <HostLockup host={host} /> : <Logo size={24} />}
+      </span>
       {languages && (
-        <span className="auth__lang">
+        <span className="auth__lang" ref={lang}>
+          {corner}
           <LanguageSelect signedIn={false} align="end" />
         </span>
       )}
@@ -52,7 +86,12 @@ function HostAccent({ accent }: { accent: string | null }) {
 /** A registered host's logo, or its name alone in the heading face when it has none. */
 function HostLockup({ host }: { host: HostLook }) {
   return host.logoUrl ? (
-    <img className="auth__host-logo" src={host.logoUrl} alt={host.name} />
+    <img
+      className="auth__host-logo"
+      src={host.logoUrl}
+      alt={host.name}
+      data-ink={hasLightInk(host.logoUrl) ? "light" : undefined}
+    />
   ) : (
     <span className="auth__host-name">{host.name}</span>
   );

@@ -13,6 +13,7 @@ import {
   memoryJudging,
   RIGHT_HAND_CAPS,
   removeApprovalRule,
+  runApprovalNow,
   setMyCover,
   setRightHandApprovals,
   undoRightHandDecision,
@@ -78,6 +79,9 @@ export const Approval = z
     decidedForUserId: z.string().nullable().openapi({
       description: 'Decided by someone covering this person (ADR 0139): "Aprovado por Bruno, cobrindo Ana".',
     }),
+    decidedViaApp: z.string().nullable().openapi({
+      description: "Decided through an AI app on `/mcp`: its name, which the card shows after who decided.",
+    }),
     decidedAt: z.string().nullable(),
     supersededById: z.string().nullable().openapi({
       description: "Canceled because the agent asked for the same action again in a later turn: that newer request.",
@@ -85,6 +89,10 @@ export const Approval = z
     reason: z.string().nullable(),
     canDecide: z.boolean().openapi({ description: "You are the agent's owner or an admin, and it is pending." }),
     ownerUserId: z.string().nullable().openapi({ description: "The agent's owner (they and admins may decide)." }),
+    ownerRoleId: z
+      .uuid()
+      .nullable()
+      .openapi({ description: "Its owner role instead (whoever holds it decides, ADR 0085 addendum of 2026-11-21)." }),
     executedAt: z.string().nullable().openapi({ description: "When the approved action ran." }),
     result: z
       .object({
@@ -114,6 +122,21 @@ export const Approval = z
       .array(z.object({ text: z.string(), at: z.string() }))
       .optional()
       .openapi({ description: "One approval only: what the agent said at each turn before asking." }),
+    trigger: z
+      .object({
+        messageId: z.uuid(),
+        channelId: z.uuid(),
+        threadId: z.uuid().nullable(),
+        author: z.object({ type: z.enum(["person", "agent", "app"]), id: z.string().nullable() }),
+        text: z.string().openapi({ description: "The start of its text." }),
+        at: z.string(),
+      })
+      .nullable()
+      .optional()
+      .openapi({
+        description:
+          "One approval only: the message its run answers, for whoever reads that conversation. Null: none, or not yours to read.",
+      }),
     approveAlways: z
       .object({ tool: z.string(), actions: z.array(z.string()), routineId: z.string().optional() })
       .nullable()
@@ -130,6 +153,14 @@ export const Approval = z
     canCancel: z
       .boolean()
       .openapi({ description: "Approved ahead and not run yet, and you may withdraw it (`…/cancel`)." }),
+    afterIds: z.array(z.uuid()).openapi({
+      description:
+        "Other runs' requests the agent was told already waited in this conversation when it asked: once approved, it runs after they are settled (ADR 0182). A request waiting for a person over 30 minutes holds nothing.",
+    }),
+    canRunNow: z.boolean().openapi({
+      description:
+        "Approved, not done yet, may wait for `afterIds`, and you may decide it: `…/run-now` runs it at once.",
+    }),
     approvers: z
       .object({
         label: z.string().openapi({ description: "Who decides, in words.", example: "Diretoria" }),
@@ -363,6 +394,26 @@ export function approvalRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, approvalId } = c.req.valid("param");
       const view = await cancelAheadApproval({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, approvalId);
+      deps.wakeWorkers?.();
+      return c.json(view, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/approvals/{approvalId}/run-now",
+      tags,
+      security,
+      summary: '"Rodar este agora": an approved action waiting for other runs\' requests runs at once',
+      description:
+        "Who may decide it may (403 otherwise). It and its run's other approved actions no longer wait for `afterIds`; the run resumes and the audit records `approval.run_now`. 409 `approval.not_waiting` when it waits for nothing (not approved, already done, or nothing before it).",
+      request: { params: ApprovalParams },
+      responses: { 200: json(Approval), ...errors },
+    }),
+    async (c) => {
+      const { orgId, approvalId } = c.req.valid("param");
+      const view = await runApprovalNow({ db, pubsub: adapters.pubsub }, c.get("user").id, orgId, approvalId);
       deps.wakeWorkers?.();
       return c.json(view, 200);
     },

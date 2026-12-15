@@ -1,6 +1,7 @@
 import { type CatchUpClosed, keys, type Message, useApi, useUsageQueue } from "@agenteschat/client";
+import { managesAgent } from "@agenteschat/client/lib/audience";
 import { clockAt } from "@agenteschat/client/lib/format";
-import { can } from "@agenteschat/client/lib/permissions";
+import { planOfKind } from "@agenteschat/client/lib/no-ai";
 import {
   answerAnywayOpen,
   mayAnswerAnyway,
@@ -22,21 +23,24 @@ import { openAgentEdit } from "../agents/AgentEditScreen";
 import { AskDone, AskWaiting } from "../chat/asks";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
 import { useFailed } from "../routines/hooks";
+import { confirmAction } from "../settings/parts";
 import { useDirectory, useMeId, useNow } from "../shared/hooks";
 import { useSheetIfAny } from "../shared/SheetHost";
 import { openAgentAi } from "./AgentAiScreen";
+import { openConnectAi } from "./NoAiCard";
 
 /**
  * "Don't run it" on what waits for a plan's or budget's limit (the web's): cancels the run, so nothing runs when the
  * limit is back; the agent's status and its queue follow.
  */
 function useDontRun(runId: string | null) {
+  const { t } = useTranslation();
   const api = useApi();
   const qc = useQueryClient();
   const { orgId } = useOrg();
   const failed = useFailed();
   const [pending, setPending] = useState(false);
-  const go = async () => {
+  const cancel = async () => {
     if (!runId) return;
     setPending(true);
     try {
@@ -47,6 +51,17 @@ function useDontRun(runId: string | null) {
       setPending(false);
       void qc.invalidateQueries({ queryKey: keys.agentStatus(orgId) });
     }
+  };
+  // Asked first: the work it drops doesn't come back when the limit does.
+  const go = () => {
+    if (!runId) return;
+    confirmAction({
+      title: t("mobile.ai.dontRunTitle"),
+      text: t("mobile.ai.dontRunText"),
+      action: t("usageCard.dontRun"),
+      cancel: t("common.cancel"),
+      onConfirm: () => void cancel(),
+    });
   };
   return { pending, go };
 }
@@ -66,7 +81,7 @@ export function DontRunButton({ runId, may, count = 1 }: { runId: string | null;
       label={count > 1 ? t("usageCard.dontRunThese", { count }) : t("usageCard.dontRun")}
       loading={pending}
       disabled={!may}
-      onPress={() => void go()}
+      onPress={go}
     />
   );
 }
@@ -87,14 +102,14 @@ export function AnswerAnywayButton({
   const { t } = useTranslation();
   const api = useApi();
   const qc = useQueryClient();
-  const { orgId, org } = useOrg();
+  const { orgId } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
   const failed = useFailed();
   const [pending, setPending] = useState(false);
   if (!answerAnywayOpen(closed)) return null;
-  const owner = dir.agentById.get(agentId ?? "")?.ownerUserId;
-  const may = mayAnswerAnyway(closed, meId, owner, can(org, "manage_agents"));
+  const agent = dir.agentById.get(agentId ?? "");
+  const may = mayAnswerAnyway(closed, meId, agent?.ownerUserId, managesAgent(agent));
   return (
     <Button
       variant="text"
@@ -123,7 +138,7 @@ export function AnswerAnywayButton({
 export function UsageWaitCancel({ message: m }: { message: Message }) {
   const { t } = useTranslation();
   const sheet = useSheetIfAny();
-  const { org, orgId } = useOrg();
+  const { orgId } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
   const wait = m.author.type === "agent" ? usageWaitOf(m.meta) : null;
@@ -133,8 +148,10 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   const queue = useUsageQueue(orgId, m.author.id ?? "", live && planLimitNote(m.meta));
   const checked = live ? usageCheckedText(t, m.meta, queue.data?.checkedAt, now) : null;
   if (!wait || (!skipped && (wait.canceled || wait.ended))) return null;
-  const owner = dir.agentById.get(m.author.id ?? "")?.ownerUserId;
-  const admin = can(org, "manage_agents");
+  const author = dir.agentById.get(m.author.id ?? "");
+  const owner = author?.ownerUserId;
+  // Who manages the agent (the server's `canManage`), as on its page.
+  const admin = managesAgent(author);
   const mayStop = mayContinueUsage(wait, meId, owner, admin);
   // Who may press it, under the row, for anyone it is greyed for.
   const forbidden = skipped
@@ -145,6 +162,14 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
       ? "usageCard.dontRunForbidden"
       : null;
   const fix = !skipped && m.author.id ? usageWaitFix(m.meta, { admin, owner: owner === meId }) : null;
+  // At a plan's limit, one more account of its AI for it, on that plan's page when it is Claude's or ChatGPT's.
+  const brain = author?.brain;
+  const plan = !brain?.provider && (brain?.kind === "claude_code" || brain?.kind === "codex") ? brain.kind : null;
+  const openFix = () => {
+    const agentId = m.author.id ?? "";
+    if (fix === "addAccount") openConnectAi({ agentId, ...(plan ? { plan: planOfKind(plan) } : {}) });
+    else (fix === "raiseBudget" ? openAgentEdit : openAgentAi)(agentId);
+  };
   return (
     <View style={styles.acts}>
       {checked ? (
@@ -152,15 +177,9 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
           {checked}
         </Text>
       ) : null}
+      {/* The fix on a line of its own, the words-only actions together under it: three in one line wrapped one alone. */}
+      {fix ? <Button variant="secondary" size="sm" label={t(`usageCard.${fix}`)} onPress={openFix} /> : null}
       <View style={styles.textActs}>
-        {fix ? (
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t(`usageCard.${fix}`)}
-            onPress={() => (fix === "raiseBudget" ? openAgentEdit : openAgentAi)(m.author.id ?? "")}
-          />
-        ) : null}
         {skipped ? (
           <AnswerAnywayButton runId={wait.runId} agentId={m.author.id ?? null} closed={skipped} />
         ) : (
@@ -195,7 +214,7 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
 export function UsagePauseCard({ message: m }: { message: Message }) {
   const { t, i18n } = useTranslation();
   const api = useApi();
-  const { orgId, org } = useOrg();
+  const { orgId } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
   const failed = useFailed();
@@ -206,7 +225,7 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const { title, line } = usagePauseText(t, i18n.language, card, name);
-  const may = mayContinueUsage(card, meId, agent?.ownerUserId, can(org, "manage_agents"));
+  const may = mayContinueUsage(card, meId, agent?.ownerUserId, managesAgent(agent));
   const by = card.continuedByUserId;
   const time = card.continuedAt ? clockAt(i18n.language, card.continuedAt) : "";
   const go = async () => {
@@ -255,7 +274,7 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
                   label={t("usageCard.dontRun")}
                   loading={dontRun.pending}
                   disabled={busy}
-                  onPress={() => void dontRun.go()}
+                  onPress={dontRun.go}
                 />
               ) : null,
             ]

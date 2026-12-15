@@ -5,12 +5,12 @@ import { join } from "node:path";
 const src = (file: string) => readFileSync(join(import.meta.dir, "../../src", file), "utf8");
 /** The source with every run of white space as one space, for checks across a formatter's line breaks. */
 const flat = (file: string) => src(file).replace(/\s+/g, " ");
-const route = (file: string) => join(import.meta.dir, "../../app/(app)/(main)", file);
+const route = (file: string) => join(import.meta.dir, "../../app/(app)/(main,sheet)", file);
 
 describe("the workspace's settings: one header standard", () => {
   test("a list of places to go takes the pushed lists' large title, a form keeps the compact bar", () => {
     const parts = flat("features/settings/parts.tsx");
-    expect(parts).toContain("return props.largeTitle ? <LargeTitlePage {...props} /> : <CompactPage {...props} />;");
+    expect(parts).toContain("return page.largeTitle ? <LargeTitlePage {...page} /> : <CompactPage {...page} />;");
     expect(parts).toContain("<PushedLargeTitle title={title} grouped");
     for (const file of [
       "features/settings/WorkspaceScreen.tsx",
@@ -62,9 +62,6 @@ describe("the workspace's settings: one header standard", () => {
     expect(flat("features/me/DeleteAccountScreen.tsx")).toContain("<LoadFailed onRetry={() => void plan.refetch()} />");
     expect(flat("features/me/PreferencePages.tsx")).toContain("<LoadFailed onRetry={() => void prefs.refetch()} />");
     expect(flat("features/me/ApprovalsPage.tsx")).toContain("<LoadFailed onRetry={() => void covers.refetch()} />");
-    expect(flat("features/categories/CategoryScreens.tsx")).toContain(
-      "<LoadFailed onRetry={() => void categories.refetch()} />",
-    );
   });
 });
 
@@ -72,7 +69,7 @@ describe("choosing: pushed pickers and the app's short menu, never a list grown 
   test("an agent's level of access is picked from its levels, the one in use checked", () => {
     const access = flat("features/settings/AccessScreen.tsx");
     expect(access).toMatch(
-      /r\.levels\.map\(\(level\) => \(\{ label: t\(`access\.level\.\$\{level\}`\), checked: level === current,/,
+      /r\.levels\.map\(\(level\) => \(\{ label: t\(`access\.level\.\$\{levelWord\(r\.area, level\)\}`\), checked: level === current,/,
     );
     expect(access).toContain("menu disabled={busyAgents.has(a.id)} onPress={() => chooseLevel(a, r, name, level)}");
     expect(access).not.toContain("nextLevel");
@@ -98,13 +95,16 @@ describe("choosing: pushed pickers and the app's short menu, never a list grown 
     expect(existsSync(route("settings/skills/change.tsx"))).toBe(true);
   });
 
-  test("Idioma is a pushed list; the dead Sons and Aparência screens are gone", () => {
+  test("Idioma is a pushed list; Sons and the theme change in their row's menu on Aparência, with no screen of their own", () => {
     expect(flat("features/me/MeScreen.tsx")).toContain('chevron onPress={() => open("/me/language")}');
     expect(existsSync(route("me/sounds.tsx"))).toBe(false);
-    expect(existsSync(route("me/appearance.tsx"))).toBe(false);
     const pages = src("features/me/PreferencePages.tsx");
     expect(pages).not.toContain("export function SoundsPage(");
     expect(pages).not.toContain("export function AppearancePage(");
+    // Aparência is the page that groups them: the theme and the sounds are menus there.
+    const appearance = flat("features/me/AppearanceScreen.tsx");
+    expect(appearance).toContain("menu onPress={pickTheme}");
+    expect(appearance).toContain("menu onPress={pickSound}");
   });
 
   test("a row that opens a sheet of actions shows the three dots, one that changes its value the up-down mark", () => {
@@ -149,11 +149,7 @@ describe("the standard components, never look-alikes", () => {
     );
   });
 
-  test("deleting a category asks through the app's one confirmation; forms ask before leaving with changes", () => {
-    const categories = src("features/categories/CategoryScreens.tsx");
-    expect(categories).not.toContain("Alert.alert(");
-    expect(categories).toContain("confirmAction({");
-    expect(categories.match(/useUnsavedGuard\(/g)?.length).toBe(2);
+  test("forms ask before leaving with changes", () => {
     expect(src("features/settings/SkillsScreen.tsx")).toContain("const leave = useUnsavedGuard(dirty);");
   });
 

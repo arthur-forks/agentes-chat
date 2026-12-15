@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull, like, ne, or, schema, sql } from "@agenteschat/db";
-import { deletedHandle } from "./agents";
+import { deletedHandle, requireAgentManager } from "./agents";
 import { recordAudit } from "./audit";
+import { notifyBrowser, revokeAgentBrowsers } from "./browser/devices";
 import { invalidateOrg } from "./cache";
 import { stopOrgWork } from "./cancel";
 import { NotFoundError } from "./errors";
@@ -11,13 +12,14 @@ import { publishMachineAgentsChanged } from "./machines";
 import { concludeMission, type MissionDeps, OPEN_MISSION_STATUSES } from "./missions";
 import { resolveNotifications } from "./notifications";
 import { recordOperatorEvent } from "./operator-events";
-import { requirePermission } from "./organizations";
+import { removeAgentPlugins } from "./plugins/installs";
 import { refuseRightHand } from "./right-hand";
 import { deleteAgentRoutines, type RoutineDeps } from "./routines";
 import { removeAgentSecrets } from "./secrets";
 
 const {
   agentBudgetPeriods,
+  agentNotebookVersions,
   agentRepositories,
   agentScopes,
   agentSkills,
@@ -41,14 +43,23 @@ const {
 export type AgentDeletionDeps = MissionDeps & Pick<RoutineDeps, "pubsub" | "mail">;
 
 /**
- * Deletes an agent for good (ADR 0082): owners and admins, archived or not. It is archived first, so nothing new
- * starts while its missions close, its routines go and its work stops; then, in one transaction, what it had goes
- * and its row stays as a tombstone (name, role and look; its handle freed) for its messages, runs, usage and audit.
+ * Deletes an agent for good (ADR 0082): who manages it (`requireAgentManager`, ADR 0085 addendum of 2026-11-17),
+ * archived or not. It is archived first, so nothing new starts while its missions close, its routines go and its work
+ * stops; then, in one transaction, what it had goes and its row stays as a tombstone (name, role and look; its handle
+ * freed) for its messages, runs, usage and audit.
  */
 export async function deleteAgent(deps: AgentDeletionDeps, actorId: string, orgId: string, agentId: string) {
+  await requireAgentManager(deps.db, actorId, orgId, agentId);
+  await refuseRightHand(deps.db, orgId, agentId, "deleted");
+  await eraseAgent(deps, actorId, orgId, agentId);
+}
+
+/**
+ * `deleteAgent` without its checks, for a caller that made its own (a workspace's reset, which takes the right hand
+ * too: its tombstone stops being the right hand, so a new one can be made).
+ */
+export async function eraseAgent(deps: AgentDeletionDeps, actorId: string, orgId: string, agentId: string) {
   const { db } = deps;
-  await requirePermission(db, actorId, orgId, "manage_agents");
-  await refuseRightHand(db, orgId, agentId, "deleted");
   const [agent] = await db
     .update(agents)
     .set({ archivedAt: sql`coalesce(${agents.archivedAt}, now())` })
@@ -78,25 +89,36 @@ export async function deleteAgent(deps: AgentDeletionDeps, actorId: string, orgI
   );
   // Before the tombstone: the runner finds a secret's file by the agent's handle.
   await removeAgentSecrets({ db, machines: deps.hub ? { hub: deps.hub } : null }, actorId, orgId, agentId);
+  // Its plugins leave its computer and their keys the Vault (ADR 0280 §9), also run as the agent by its handle.
+  await removeAgentPlugins(
+    { db, pubsub: deps.pubsub, machines: deps.hub ?? undefined, publicUrl: deps.publicUrl ?? "" },
+    actorId,
+    orgId,
+    agentId,
+  );
 
   const now = new Date();
-  const { released, dms } = await db.transaction(async (tx) => {
+  const { released, dms, browsers } = await db.transaction(async (tx) => {
     const released = await releaseAgentLogin(tx, orgId, agentId);
     // Only its name, role and look stay: every other setting goes back to its default.
     const [gone] = await tx
       .update(agents)
       .set({
         deletedAt: now,
+        builtin: null,
         handle: deletedHandle(agentId),
         previousHandles: [],
         instructions: "",
         model: "",
         credentialId: null,
         ownerUserId: null,
+        ownerRoleId: null,
         monthlyBudgetNanoUsd: null,
         audienceMode: "everyone",
         audienceUserIds: [],
         audienceRoleIds: [],
+        editorUserIds: [],
+        editorRoleIds: [],
         machineId: null,
         missionCommandApproval: null,
         brain: "model",
@@ -132,6 +154,7 @@ export async function deleteAgent(deps: AgentDeletionDeps, actorId: string, orgI
       );
     for (const table of [
       contextItems,
+      agentNotebookVersions,
       outcomes,
       agentSkills,
       agentScopes,
@@ -145,6 +168,11 @@ export async function deleteAgent(deps: AgentDeletionDeps, actorId: string, orgI
     ]) {
       await tx.delete(table).where(and(eq(table.orgId, orgId), eq(table.agentId, agentId)));
     }
+    // Out of every channel, it is responsible for none.
+    await tx
+      .update(channels)
+      .set({ leadAgentId: null })
+      .where(and(eq(channels.orgId, orgId), eq(channels.leadAgentId, agentId)));
     await tx
       .update(approvals)
       .set({ status: "canceled", decidedAt: now })
@@ -173,9 +201,11 @@ export async function deleteAgent(deps: AgentDeletionDeps, actorId: string, orgI
       details: { name: agent.name, handle: agent.handle },
     });
     await recordOperatorEvent(tx, { type: "agent.deleted", orgId, userId: actorId, data: { agentId } });
-    return { released, dms };
+    const browsers = await revokeAgentBrowsers(tx, orgId, agentId);
+    return { released, dms, browsers };
   });
   invalidateOrg(orgId);
+  await Promise.all(browsers.map((browser) => notifyBrowser(deps, browser)));
   // What it waited on people for (approvals, questions, handoffs, secrets) leaves their inboxes, as a closed source
   // does.
   const waiting = await db

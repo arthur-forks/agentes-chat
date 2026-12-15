@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SOUNDS } from "@agenteschat/ui/sfx";
+import { chatScreenSource } from "./chat-screen-source";
 
 const src = (path: string) => readFileSync(join(import.meta.dir, "../../src", path), "utf8");
 const take = () => src("features/voice/useVoiceTake.ts");
@@ -11,19 +12,23 @@ describe("the audio session goes back to the app's sounds after a voice", () => 
   test("the app's sounds: mixed with the music and silent in silent mode; a voice takes it, then gives it back", () => {
     const mode = src("lib/audio-mode.ts");
     expect(mode).toMatch(/allowsRecording: false,\s*playsInSilentMode: false,\s*interruptionMode: "mixWithOthers",/);
-    expect(mode).toContain(
-      'return setAudioModeAsync({ allowsRecording: recording, playsInSilentMode: true, interruptionMode: "doNotMix" });',
+    expect(mode).toMatch(
+      /return setAudioModeAsync\(\{\s*allowsRecording: recording,\s*playsInSilentMode: true,\s*interruptionMode: "doNotMix",/,
     );
     // A stopped voice gives it back a moment later, unless the next one (a row, the take) takes it first.
     expect(mode).toContain("export const VOICE_RELEASE_MS = 600;");
     expect(mode).toMatch(/export function voiceAudio\(recording: boolean\): Promise<void> \{\s*cancelRelease\(\);/);
-    expect(src("lib/sounds.ts")).toContain("void appAudio();");
+    // The app's sounds take it once the app is in view (out of the launch's way), or before a sound that comes first.
+    const sounds = src("lib/sounds.ts");
+    expect(sounds).toContain("session ??= appAudio();");
+    expect(sounds).toContain("afterLaunch(() => void audioSession())");
+    expect(sounds).toMatch(/if \(!session\) \{\s*void audioSession\(\)\.then\(\(\) => playNow\(name\)\);/);
   });
 
   test("playback and the take use it: none leaves the session in silent-mode playback any more", () => {
     const playback = src("features/voice/playback.ts");
     expect(playback).toContain("await voiceAudio(false);");
-    expect(playback).toMatch(/now = null;\s*starting = null;[\s\S]{0,200}releaseVoiceAudio\(\);/);
+    expect(playback).toMatch(/now = null;\s*held = null;\s*starting = null;[\s\S]{0,200}releaseVoiceAudio\(\);/);
     const t = take();
     expect(t).not.toContain("setAudioModeAsync");
     expect(t).toMatch(/setPhase\("idle"\);\s*return appAudio\(\);/);
@@ -39,12 +44,40 @@ describe("a take starts with its haptic and keeps the first words", () => {
     expect(b).toMatch(/onFinalize: \(\) => \{\s*"worklet";\s*if \(!activated\.value\) scheduleOnRN\(take\.cool\);/);
     const t = take();
     expect(t).toContain("warming.current = voiceAudio(true)");
-    expect(t).toContain(".then(() => recorder.prepareToRecordAsync())");
-    expect(t).toContain("await record(warmed ? await warmed : false);");
-    // Known allowed, nothing is awaited before the haptic and the field.
+    // The native recorder itself is made there, on that first touch, never as the conversation opens.
+    expect(t).toContain(".then(prepare)");
+    expect(t).toContain("const recorder = recorderNow();");
+    expect(t).not.toContain("useAudioRecorder(");
+    // Known allowed, nothing is awaited before the haptic, the start sound and the field.
     expect(t).toMatch(
-      /if \(granted\.current !== true\) \{[\s\S]*?\}\s*\}\s*stopPlayback\(\);\s*haptics\.medium\(\);\s*setPhase\("hold"\);/,
+      /if \(granted\.current !== true\) \{[\s\S]*?\}\s*\}\s*stopPlayback\(\);\s*haptics\.medium\(\);\s*playSound\("record"\);\s*setPhase\("hold"\);/,
     );
+  });
+
+  test("the start sound rings before the recorder starts, so the take doesn't hold it", () => {
+    expect(SOUNDS).toContain("record");
+    const t = take();
+    expect(t).toMatch(
+      /const \[ready\] = await Promise\.all\(\[warmed \?\? false, wait\(START_SOUND_MS\)\]\);\s*await record\(ready\);/,
+    );
+    expect(src("features/voice/logic.ts")).toContain("export const START_SOUND_MS = 90;");
+    // On iOS a system sound: it keeps to the ringer switch while the voice's session plays in silent mode.
+    const sounds = src("lib/sounds.ts");
+    expect(sounds).toContain('const AS_SYSTEM: ReadonlySet<SoundName> = new Set(["record"]);');
+    expect(sounds).toMatch(
+      /if \(systemSounds && AS_SYSTEM\.has\(name\)\) \{\s*playSystemSound\(fileFor\(choice, name, true\)\.uri\);\s*return;/,
+    );
+  });
+
+  test("iOS lets the take's haptics through while it records (muted by default, and the audio library never asks)", () => {
+    expect(src("lib/audio-mode.ts")).toContain("if (recording) allowFeedbackWhileRecording();");
+    expect(take()).toMatch(/allowFeedbackWhileRecording\(\);\s*recorderNow\(\)\.record\(\);/);
+    const swift = readFileSync(
+      join(import.meta.dir, "../../modules/voice-session/ios/VoiceSessionModule.swift"),
+      "utf8",
+    );
+    expect(swift).toContain("setAllowHapticsAndSystemSoundsDuringRecording(true)");
+    expect(swift).toContain("AudioServicesPlaySystemSound(id)");
   });
 
   test("sending puts the field back at once, with a light haptic, and the take goes with the send sound", () => {
@@ -109,7 +142,7 @@ describe("each touch answers", () => {
     expect(entrances).toContain("}).duration(motion.base);");
     expect(entrances).toContain("export const FADE_OUT = FadeOut.duration(motion.fast);");
     // One rise for a row arriving and for the voice's line and bar.
-    expect(src("features/chat/ChatScreen.tsx")).toContain("const ENTER = RISE_IN;");
+    expect(chatScreenSource()).toContain("const ENTER = RISE_IN;");
     const composer = src("ui/Composer.tsx");
     expect(composer).toMatch(
       /entering=\{reducedMotion \? undefined : RISE_IN\}\s*exiting=\{reducedMotion \? undefined : FADE_OUT\}\s*style=\{\[styles\.bar,/,

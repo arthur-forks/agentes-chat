@@ -33,7 +33,9 @@ import {
 import Animated from "react-native-reanimated";
 import { StickerCanvas, StickerStageContext, useStickerLive } from "@/agent/StickerCanvas";
 import { createStickerStage } from "@/agent/sticker-stage";
+import { lastCookie } from "@/lib/auth";
 import { Button, EmptyState, Filters, PressScale, SearchField, Segmented, SHEET_X, Text, usePulse } from "@/ui";
+import { os } from "@/ui/Text";
 import { useReducedMotion } from "@/ui/theme";
 import { AgentFace } from "../shared/Face";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
@@ -98,7 +100,7 @@ export function MediaPickerSheet({
   const { height: windowHeight } = useWindowDimensions();
   const keyboard = useKeyboardRoom();
   return (
-    <View style={[styles.picker, { height: pickerHeight(windowHeight, keyboard) }]}>
+    <View style={[styles.picker, { height: pickerHeight(windowHeight, keyboard, os) }]}>
       {tabs.length > 1 ? (
         <View style={styles.tabs} accessibilityLabel={t("media.picker.tabs")}>
           <Segmented
@@ -288,7 +290,8 @@ const GifCell = memo(function GifCell({ place, onPick }: { place: GifPlace<Gif>;
   const reduced = useReducedMotion();
   const { item: gif, x, y, width, height } = place;
   const size = reduced ? "still" : "preview";
-  const source = useMemo(() => gifImageSource(orgId, gif.id, size), [orgId, gif.id, size]);
+  const cookie = lastCookie();
+  const source = useMemo(() => gifImageSource(orgId, gif.id, size, cookie), [orgId, gif.id, size, cookie]);
   return (
     <PressScale
       to={0.96}
@@ -300,6 +303,7 @@ const GifCell = memo(function GifCell({ place, onPick }: { place: GifPlace<Gif>;
       <Image
         source={source}
         recyclingKey={source.cacheKey}
+        cachePolicy="memory-disk"
         contentFit="cover"
         autoplay={!reduced}
         transition={120}
@@ -424,9 +428,6 @@ function StickerTab({
           ))}
         </ScrollView>
       </StickerStageContext.Provider>
-      <Text variant="caption" tone="faint" style={styles.centered}>
-        {t("media.stickers.foot")}
-      </Text>
     </>
   );
 }

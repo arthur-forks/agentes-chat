@@ -69,9 +69,9 @@ describe("on hold: a line on top of the work area", () => {
     const { set } = await open({ state: "hold", reason: "verificação de pagamento" });
     const banner = () => screen().getByRole("region", { name: STATUS });
     expect(banner().textContent).toContain("Este workspace está em espera: verificação de pagamento");
-    expect(banner().textContent).toContain(
-      "Dá para ler e escrever normalmente. Os agentes não respondem nem trabalham enquanto ele estiver em espera.",
-    );
+    // "Em espera" said once, by its line: under it that the agents are paused.
+    expect(banner().textContent).toContain("Os agentes estão pausados.");
+    expect(banner().textContent).not.toContain("ler e escrever");
     // Where to ask: nobody named on this server, so whoever runs it.
     expect(banner().textContent).toContain("Precisa de ajuda? Fale com quem cuida deste servidor.");
     // People still read and write: the chat is there under it.
@@ -80,6 +80,8 @@ describe("on hold: a line on top of the work area", () => {
     await set({ state: "hold", reason: null });
     expect(banner().textContent).toContain("Os agentes deste workspace estão pausados para uma revisão.");
     expect(banner().textContent).not.toContain("pagamento");
+    // Its line already says the agents are paused: nothing under it says it again.
+    expect(banner().textContent).not.toContain("Os agentes estão pausados");
 
     await set({ state: "active", reason: null });
     expect(screen().queryByRole("region", { name: STATUS })).toBeNull();
@@ -138,6 +140,17 @@ describe("on hold: a line on top of the work area", () => {
 describe("a billing hold (ADR 0079): its own words, and its fix for whoever runs the workspace", () => {
   const BILLING = "https://billing.example.com";
 
+  test("on the Cloud, the plan's line says why it costs: a computer connected here doesn't replace it, one's own server is free", async () => {
+    const state = seedState();
+    state.authConfig = { ...state.authConfig, cloud: true };
+    await open({ state: "hold", reason: "payment" }, false, null, { billingUrl: BILLING, state });
+    const banner = screen().getByRole("region", { name: STATUS });
+    const why = within(banner).getByRole("button", { name: "Por que pago?" });
+    expect(document.getElementById(why.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "O Cloud inclui o computador dos agentes sempre ligado e quem mantém o servidor. Um computador seu conectado a um workspace do Cloud não substitui o plano. Rodar o agentes.chat no seu próprio servidor ou computador é grátis.",
+    );
+  });
+
   test("owners and admins get the button of its code: it opens the billing service, signed in", async () => {
     const left: string[] = [];
     setNavigateAway((url) => left.push(url));
@@ -157,7 +170,7 @@ describe("a billing hold (ADR 0079): its own words, and its fix for whoever runs
     );
     await settle(4);
     expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "hold"]);
-    expect(left).toEqual(["https://billing.example.com/link?t=hold"]);
+    expect(left).toEqual(["https://billing.example.com/link?t=hold&theme=light"]);
 
     await set({ state: "hold", reason: "unpaid" });
     expect(banner().textContent).toContain(

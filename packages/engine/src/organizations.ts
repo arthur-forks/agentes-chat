@@ -17,6 +17,7 @@ import {
   rowsOf,
   schema,
   sql,
+  untimedTransaction,
 } from "@agenteschat/db";
 import { type AppLocale, appLocale, isAppLocale, LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { enqueueAccountContact } from "./account-contacts";
@@ -24,7 +25,7 @@ import { type AgentStyle, isAgentStyle, saveAgentStyle } from "./agent-style";
 import { dropAgentRules } from "./approval-rules";
 import { revokeMemberApps } from "./apps/revoke";
 import { recordAudit } from "./audit";
-import { caches } from "./cache";
+import { caches, cachesEnabled } from "./cache";
 import { memberCardVia } from "./card-via";
 import {
   assertOwnWallpaper,
@@ -59,6 +60,7 @@ import { addressDomain } from "./mail/text";
 import { recordOperatorEvent } from "./operator-events";
 import { enqueue } from "./outbox";
 import { memberKeysSql, memberRankSql, type Permission, resolvePermissions } from "./permissions";
+import { enqueueAnalyticsDelete, firstIn, productEvent } from "./product-events";
 import { ensureRightHand, followOwner } from "./right-hand";
 import { queueWelcome } from "./right-hand-welcome";
 import { addMemberRolesInTx, createDefaultRoles, givableRoleIds, rolesStillThere, stillGivableRoleIds } from "./roles";
@@ -126,6 +128,8 @@ export interface Membership {
   standing?: WorkspaceStanding;
   /** What opens when the app starts here (listMemberships). */
   start?: StartChoice;
+  /** The person pays for the workspace's plan, as the billing service said (listMemberships, ADR 0079). */
+  paysPlan?: boolean;
   /** Whether the person sees what agents did under each reply (listMemberships, `setShowActivity`). */
   showActivity?: boolean;
   /** How agents talk to the person here (listMemberships, `setAgentStyle`); null until they pick (ADR 0147). */
@@ -192,6 +196,7 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       agentStyle: organizationMembers.agentStyle,
       chatPrefs: organizationMembers.chatPrefs,
       mode: schema.organizationSettings.mode,
+      payer: organizations.payerUserId,
       ...ROLE_COLUMNS,
     })
     .from(organizationMembers)
@@ -200,8 +205,9 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
     .leftJoin(schema.organizationSettings, eq(schema.organizationSettings.orgId, organizations.id))
     .where(and(eq(organizationMembers.userId, userId), accountInUse))
     .orderBy(asc(organizations.createdAt));
-  return rows.map(({ startPage, startChannelId, chatPrefs, mode, ...row }) => ({
+  return rows.map(({ startPage, startChannelId, chatPrefs, mode, payer, ...row }) => ({
     ...withPermissions(row),
+    paysPlan: payer === userId,
     chatPrefs: chatPrefsOf(chatPrefs),
     mode: isWorkspaceMode(mode) ? mode : "team",
     start: { page: startPage, channelId: startPage === "channel" ? startChannelId : null },
@@ -218,25 +224,30 @@ export async function getMembership(
   orgId: string,
   options: { includeBlocked?: boolean } = {},
 ): Promise<Membership | null> {
-  const [row] = await db
-    .select({
-      orgId: organizations.id,
-      orgName: organizations.name,
-      role: organizationMembers.role,
-      standing: STANDING_COLUMNS,
-      ...ROLE_COLUMNS,
-    })
-    .from(organizationMembers)
-    .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
-    .innerJoin(users, eq(users.id, organizationMembers.userId))
-    .where(
-      and(
-        eq(organizationMembers.userId, userId),
-        eq(organizationMembers.orgId, orgId),
-        options.includeBlocked ? undefined : accountInUse,
-      ),
-    );
-  return row ? withPermissions(row) : null;
+  const load = async () => {
+    const [row] = await db
+      .select({
+        orgId: organizations.id,
+        orgName: organizations.name,
+        role: organizationMembers.role,
+        standing: STANDING_COLUMNS,
+        ...ROLE_COLUMNS,
+      })
+      .from(organizationMembers)
+      .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
+      .innerJoin(users, eq(users.id, organizationMembers.userId))
+      .where(
+        and(
+          eq(organizationMembers.userId, userId),
+          eq(organizationMembers.orgId, orgId),
+          options.includeBlocked ? undefined : accountInUse,
+        ),
+      );
+    return row ? withPermissions(row) : null;
+  };
+  // `includeBlocked` reads come before acting on the person, and a transaction's read may never commit: both fresh.
+  if (options.includeBlocked || "rollback" in db) return load();
+  return (await caches.membership.getOrLoad(`${orgId}:${userId}`, load, (m) => m !== null)) as Membership | null;
 }
 
 /**
@@ -305,7 +316,7 @@ export async function createOrganization(
 ) {
   if (input.mode !== undefined && !isWorkspaceMode(input.mode))
     throw new ValidationError(`mode must be one of ${WORKSPACE_MODES.join(", ")}`);
-  return db.transaction(async (tx) => {
+  const made = await db.transaction(async (tx) => {
     // One create at a time per person, checked after the lock: two at once would both start waiting for a plan. A
     // deletion of the account waits for this workspace, or this finds the account gone (a cached session cookie
     // outlives it).
@@ -361,7 +372,11 @@ export async function createOrganization(
     await ensureRightHand(tx, organization.id);
     const [general] = await tx
       .insert(channels)
-      .values({ orgId: organization.id, name: "general", createdByUserId: userId })
+      .values({
+        orgId: organization.id,
+        name: "general",
+        createdByUserId: userId,
+      })
       .returning();
     if (!general) throw new Error("channel insert returned nothing");
     await tx.insert(channelMembers).values({ orgId: organization.id, channelId: general.id, userId });
@@ -373,6 +388,15 @@ export async function createOrganization(
     });
     return { organization, general, existing: false };
   });
+  // Product analytics: a new workspace (not the onboarding's own one found again), by what it is for.
+  if (!made.existing)
+    await productEvent(db, {
+      orgId: made.organization.id,
+      userId,
+      event: "workspace_created",
+      props: { mode: input.mode ?? "team" },
+    });
+  return made;
 }
 
 /** The onboarding's steps, in order: a workspace's only moves forward through them. */
@@ -455,6 +479,7 @@ export async function updateOrganization(
     });
   }
   caches.orgs.delete(`${orgId}:`);
+  caches.membership.deletePrefix(`${orgId}:`);
   return row;
 }
 
@@ -637,6 +662,40 @@ export async function hasPassword(db: Database, userId: string): Promise<boolean
     )
     .limit(1);
   return row !== undefined;
+}
+
+/** The providers the account is linked to (Google, GitHub, Apple). */
+export async function linkedSignIns(db: Database, userId: string): Promise<SignInProvider[]> {
+  const rows = await db.select({ providerId: accounts.providerId }).from(accounts).where(eq(accounts.userId, userId));
+  return rows.map((r) => r.providerId).filter((id): id is SignInProvider => SIGN_IN_PROVIDERS.has(id));
+}
+
+/**
+ * Unlinks a provider, never the account's last way in (`sign_in.last`): a password, or another provider this server
+ * signs in with (`signsIn`). A GitHub account linked through the GitHub App doesn't sign in where GitHub sign-in is off,
+ * so it never counts as the way left.
+ */
+export async function unlinkSignIn(
+  db: Database,
+  userId: string,
+  provider: SignInProvider,
+  signsIn: (provider: SignInProvider) => boolean,
+) {
+  await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({ providerId: accounts.providerId, password: accounts.password })
+      .from(accounts)
+      .where(eq(accounts.userId, userId))
+      .for("update");
+    if (!rows.some((r) => r.providerId === provider)) throw new NotFoundError("Not linked", "sign_in.not_linked");
+    const left = rows.some((r) =>
+      r.providerId === "credential"
+        ? r.password !== null
+        : r.providerId !== provider && SIGN_IN_PROVIDERS.has(r.providerId) && signsIn(r.providerId as SignInProvider),
+    );
+    if (!left) throw new ConflictError("This is the only way this account signs in", "sign_in.last");
+    await tx.delete(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, provider)));
+  });
 }
 
 /**
@@ -932,7 +991,24 @@ export async function setMyWorkArea(db: Database, userId: string, area: string) 
 }
 
 /**
- * The person's name and photo as saved, their language and whether it follows each device's, and their area.
+ * Whether this server sends product analytics about the person (`ANALYTICS_API_URL`, ADR 0274): the person's choice, in
+ * the onboarding or under Settings › Your account. About the person, on every device, wherever they are.
+ */
+export async function setMyProductAnalytics(db: Database, userId: string, on: boolean) {
+  await db.update(users).set({ productAnalytics: on }).where(eq(users.id, userId));
+}
+
+/** Keeps whether the place the person opened the apps from asks first: what counts until they choose. */
+export async function setAnalyticsAsk(db: Database, userId: string, asks: boolean) {
+  await db
+    .update(users)
+    .set({ productAnalyticsAsk: asks })
+    .where(and(eq(users.id, userId), ne(users.productAnalyticsAsk, asks)));
+}
+
+/**
+ * The person's name and photo as saved, their language and whether it follows each device's, their area and what
+ * they chose about product analytics (null: nothing yet).
  */
 export async function myAccount(db: Database, userId: string) {
   const [row] = await db
@@ -942,8 +1018,11 @@ export async function myAccount(db: Database, userId: string) {
       locale: users.locale,
       localeAuto: users.localeAuto,
       workArea: users.workArea,
+      productAnalytics: users.productAnalytics,
+      productAnalyticsAsk: users.productAnalyticsAsk,
       deletionDueAt: users.deletionDueAt,
       deletionRequestedAt: users.deletionRequestedAt,
+      emailUndelivered: users.emailUndelivered,
     })
     .from(users)
     .where(eq(users.id, userId));
@@ -955,6 +1034,9 @@ export async function myAccount(db: Database, userId: string) {
     locale: row?.locale ?? null,
     localeAuto: row?.localeAuto ?? true,
     workArea: row?.workArea ?? null,
+    productAnalytics: row?.productAnalytics ?? null,
+    productAnalyticsAsk: row?.productAnalyticsAsk ?? true,
+    emailUndelivered: row?.emailUndelivered ?? null,
   };
 }
 
@@ -982,6 +1064,16 @@ export function requestLocale(acceptLanguage: string | null | undefined): UserLo
 export async function isEmailVerified(db: Database, userId: string): Promise<boolean | null> {
   const [row] = await db.select({ verified: users.emailVerified }).from(users).where(eq(users.id, userId));
   return row ? row.verified === true : null;
+}
+
+/**
+ * What an address never confirmed holds back (ADR 0006, addendum 2026-11-22), on a server that sends email: an account
+ * in no workspace yet makes none until its link is opened (`required`). One already in a workspace keeps working, with
+ * a reminder: some of those pay, and a mistyped address may never get the link. Null when there is nothing to ask.
+ */
+export function emailConfirmation(input: { emailDelivers: boolean; verified: boolean; workspaces: number }) {
+  if (!input.emailDelivers || input.verified) return null;
+  return input.workspaces === 0 ? ("required" as const) : ("reminder" as const);
 }
 
 async function ownerCount(db: Pick<Database, "select">, orgId: string) {
@@ -1014,12 +1106,15 @@ export const lockWorkspacesOf = (tx: Executor, userId: string) =>
  * and the counts again.
  */
 /** `agents`: the ones whose owner or brain changed with it, which open apps read again. */
-export const announceMembers = (pubsub: PubSub | undefined, orgId: string, agents: string[] = []) =>
-  publishOrgEvent(pubsub, {
+export const announceMembers = (pubsub: PubSub | undefined, orgId: string, agents: string[] = []) => {
+  // Every change to who is in a workspace, or to their roles, announces itself here once it committed.
+  caches.membership.deletePrefix(`${orgId}:`);
+  return publishOrgEvent(pubsub, {
     type: "org.broadcast",
     orgId,
     event: { type: "org.members", ...(agents.length ? { agents } : {}) },
   });
+};
 
 /** A person's name or photo changed (theirs in every workspace): each of their workspaces reads its people again. */
 export async function announceProfile(db: Database, pubsub: PubSub | undefined, userId: string) {
@@ -1127,12 +1222,14 @@ async function removableMember(db: Database, actorId: string, orgId: string, tar
 }
 
 /**
- * Who answers for the agents of someone leaving: whoever removes them when they may manage agents, else (or when they
- * leave themselves) the workspace's longest-standing other owner, one who can still sign in first (the last owner
- * can't leave, so one is there). Removing someone never hands their agents to a remover who couldn't take them.
+ * Who answers for the agents of someone leaving: whoever removes them when they reach every agent (an owner or an
+ * administrator: "Editar qualquer agente" alone doesn't reach someone's private agents, ADR 0085 addendum of
+ * 2026-11-17), else (or when they leave themselves) the workspace's longest-standing other owner, one who can still
+ * sign in first (the last owner can't leave, so one is there). Removing someone never hands their agents to a remover
+ * who couldn't take them.
  */
 async function heirOf(db: Executor, actorId: string, orgId: string, targetUserId: string) {
-  if (actorId !== targetUserId && can(await getMembership(db, actorId, orgId), "manage_agents")) return actorId;
+  if (actorId !== targetUserId && can(await getMembership(db, actorId, orgId), "administrator")) return actorId;
   const [owner] = await db
     .select({ userId: organizationMembers.userId })
     .from(organizationMembers)
@@ -1300,6 +1397,7 @@ async function takeOut(
   const { wakeAgentsBrainWaits } = await import("./usage-pause");
   const { cancelMailboxApprovals, publishApproval } = await import("./approvals");
   const { dropMailOfOwner } = await import("./tools/scopes");
+  const { dropPersonalConnections, forgetConnectionCaches } = await import("./connectors/connections");
   const { removeSeat } = await import("./right-hand-seats");
   const { dropMemberDashboards } = await import("./dashboards/service");
   const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks } = await db.transaction(
@@ -1318,6 +1416,7 @@ async function takeOut(
       await tx
         .delete(organizationMembers)
         .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, targetUserId)));
+      await enqueueAccountContact(tx, targetUserId);
       // Leaving the organization also leaves its channels.
       await tx
         .delete(channelMembers)
@@ -1351,11 +1450,19 @@ async function takeOut(
             sql`${targetUserId} = any(${schema.wikiFolderAudiences.audienceUserIds} || ${schema.wikiFolderAudiences.editorUserIds})`,
           ),
         );
-      // And the agents' "only some people" lists, for the same reason.
+      // And the agents' "only some people" and "Quem pode editar" lists, for the same reason.
       const unlisted = await tx
         .update(schema.agents)
-        .set({ audienceUserIds: sql`array_remove(${schema.agents.audienceUserIds}, ${targetUserId})` })
-        .where(and(eq(schema.agents.orgId, orgId), sql`${targetUserId} = any(${schema.agents.audienceUserIds})`))
+        .set({
+          audienceUserIds: sql`array_remove(${schema.agents.audienceUserIds}, ${targetUserId})`,
+          editorUserIds: sql`array_remove(${schema.agents.editorUserIds}, ${targetUserId})`,
+        })
+        .where(
+          and(
+            eq(schema.agents.orgId, orgId),
+            sql`${targetUserId} = any(${schema.agents.audienceUserIds} || ${schema.agents.editorUserIds})`,
+          ),
+        )
         .returning({ id: schema.agents.id });
       for (const a of unlisted) caches.agents.delete(`${orgId}:${a.id}`);
       if (unlisted.length > 0) caches.agents.delete(`${orgId}:team`);
@@ -1396,7 +1503,12 @@ async function takeOut(
       const handed = heir
         ? await tx
             .update(agents)
-            .set({ ownerUserId: heir, updatedAt: new Date() })
+            // The heir now always edits them: off their "Quem pode editar" (ADR 0085 addendum of 2026-11-17).
+            .set({
+              ownerUserId: heir,
+              editorUserIds: sql`array_remove(${schema.agents.editorUserIds}, ${heir}::text)`,
+              updatedAt: new Date(),
+            })
             .where(and(eq(agents.orgId, orgId), eq(agents.ownerUserId, targetUserId)))
             .returning()
         : [];
@@ -1418,6 +1530,8 @@ async function takeOut(
       }
       // No agent goes on reading or sending in their name: their mailboxes leave every agent, and what waits to run there doesn't.
       await dropMailOfOwner(tx, orgId, targetUserId, actorId);
+      // Their personal connections go with them (ADR 0099 addendum).
+      await dropPersonalConnections(tx, orgId, targetUserId, actorId);
       // Their place on the workspace's computer for the right hand goes too (ADR 0175): coming back starts a new one.
       await removeSeat(tx, orgId, targetUserId);
       const mailActions = await cancelMailboxApprovals(tx, orgId, targetUserId, actorId);
@@ -1435,6 +1549,8 @@ async function takeOut(
       return { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks };
     },
   );
+  forgetConnectionCaches(orgId);
+  caches.membership.delete(`${orgId}:${targetUserId}`);
   if (tasks.length > 0) {
     const { unassignGone } = await import("./issues");
     await unassignGone({ db, pubsub: options.pubsub }, orgId, { type: "person", id: targetUserId }, tasks).catch(
@@ -1452,7 +1568,12 @@ async function takeOut(
   if (heir && handed.length) {
     const { handOver } = await import("./agents");
     for (const agent of handed) {
-      await handOver({ db, pubsub: options.pubsub }, actorId, { ...agent, ownerUserId: targetUserId }, heir);
+      await handOver(
+        { db, pubsub: options.pubsub },
+        actorId,
+        { ...agent, ownerUserId: targetUserId },
+        { ownerUserId: heir, ownerRoleId: null },
+      );
     }
   }
   await announceReleasedAccounts({ db, pubsub: options.pubsub }, released);
@@ -1475,10 +1596,16 @@ async function takeOut(
   await announceMembers(options.pubsub, orgId, changed);
   const { releaseQuestionsOf } = await import("./questions");
   await releaseQuestionsOf({ db, pubsub: options.pubsub }, orgId, targetUserId);
+  // An agent a role of theirs answers for is asked of who holds it now, or of the admins with nobody left (ADR 0085,
+  // addendum of 2026-11-21): its approvals' inbox follows.
+  if (target.roleIds.length > 0) {
+    const { rerouteRoleApprovals } = await import("./notification-producers");
+    await rerouteRoleApprovals({ db, pubsub: options.pubsub }, orgId, target.roleIds).catch(() => {});
+  }
   // Their routines pause at once and their work stops; the agents' owners hear it (ADR 0053 §6.2).
   // Loaded here: the routine engine builds on this module.
-  const { pauseRoutinesOfCreator } = await import("./routine-firing");
-  await pauseRoutinesOfCreator({ db, pubsub: options.pubsub }, orgId, targetUserId).catch(() => 0);
+  const { pauseRoutinesOf } = await import("./routine-firing");
+  await pauseRoutinesOf({ db, pubsub: options.pubsub }, orgId, { creatorUserId: targetUserId }).catch(() => 0);
 }
 
 /** A deleted workspace's files leave platform storage (`purgeOrgFiles`). */
@@ -1510,7 +1637,7 @@ export async function queueOrgFilesPurge(tx: Executor, orgId: string) {
  * and removed, never inherited (ADR 0059 §1). The rest follows the foreign keys: sessions, sign-in methods,
  * memberships, channel memberships, notifications and phones are deleted; messages and records they authored stay
  * without an author. With `emails` they are told (`account_deleted`). Their photos leave platform storage
- * (`user.files.purge`). The caller checks that it's them.
+ * (`user.files.purge`), and product analytics' collector is told to delete them. The caller checks that it's them.
  */
 export async function deleteAccount(
   db: Database,
@@ -1527,9 +1654,11 @@ export async function deleteAccount(
     await import("./workspace-deletion");
   const { cancelMailboxApprovals, publishApproval } = await import("./approvals");
   const { dropMailOfOwner } = await import("./tools/scopes");
+  const { dropPersonalConnections, forgetConnectionCaches } = await import("./connectors/connections");
   const { removeSeat } = await import("./right-hand-seats");
   const { wakeAgentsBrainWaits } = await import("./usage-pause");
-  const done = await db.transaction(async (tx) => {
+  // Untimed: the user row's delete sets null or deletes every row that names them, their messages included.
+  const done = await untimedTransaction(db, async (tx) => {
     // First, as creating a workspace does: one made in another tab meanwhile is in the plan below and closes with them.
     await lockWorkspacesOf(tx, userId);
     if (options.whenDue) {
@@ -1564,6 +1693,8 @@ export async function deleteAccount(
       // They leave every task they were on, as someone removed from a workspace does (ADR 0188).
       await dropAssignee(tx, m.orgId, { type: "person", id: userId });
       await dropMailOfOwner(tx, m.orgId, userId, userId);
+      // Before the user row: the foreign key would delete their connections with no audit and no adapter forget.
+      await dropPersonalConnections(tx, m.orgId, userId, userId);
       await removeSeat(tx, m.orgId, userId);
       mailActions.push(...(await cancelMailboxApprovals(tx, m.orgId, userId, userId)));
     }
@@ -1618,6 +1749,7 @@ export async function deleteAccount(
       : [];
     if (options.emails) await queueAccountDeletedEmail(tx, userId, closed, options.emails);
     await enqueueAccountContact(tx, userId);
+    await enqueueAnalyticsDelete(tx, userId);
     await tx.delete(users).where(eq(users.id, userId));
     for (const org of plan.leaves) await followOwner(tx, org.id);
     // The owner's own TypeSafe account would go on getting, and paying for, every workspace's Jev calls; and their
@@ -1643,6 +1775,7 @@ export async function deleteAccount(
   });
   if (!done) return false;
   const { plan, closed, released, removed, mailActions, ownerless } = done;
+  for (const org of [...plan.leaves, ...plan.closes]) forgetConnectionCaches(org.id);
   for (const row of mailActions) await publishApproval({ db, pubsub: options.pubsub }, row, "approval.decided");
   await announceReleasedAccounts({ db, pubsub: options.pubsub }, released);
   for (const { computer, freed } of removed) {
@@ -1650,6 +1783,7 @@ export async function deleteAccount(
   }
   // Their open WebSocket connections lose every subscription now.
   for (const org of [...plan.closes, ...plan.leaves]) {
+    caches.membership.delete(`${org.id}:${userId}`);
     await publishOrgEvent(options.pubsub, { type: "membership.revoked", orgId: org.id, userId, quiet: true });
   }
   for (const org of plan.leaves) await publishMachineAgentsChanged(options.pubsub, org.id);
@@ -1781,6 +1915,8 @@ export async function sendInvitation(
     tokenHash: sha256(token),
     invitedByUserId: input.invitedBy,
     expiresAt: new Date(now.getTime() + INVITATION_TTL_DAYS * 86_400_000),
+    // Its email goes again: whether this one is delivered is the `email.send` job's to say.
+    undelivered: null,
   };
   const [invitation] = existing
     ? await db.update(organizationInvitations).set(fresh).where(eq(organizationInvitations.id, existing.id)).returning()
@@ -1814,6 +1950,15 @@ export async function sendInvitation(
       ...(input.fromRequest ? { fromRequest: true } : {}),
     },
   });
+  // Product analytics: a new invitation (not one sent again), by role and whether someone asked to join first.
+  if (!existing && !input.resent)
+    await productEvent(db, {
+      orgId: input.orgId,
+      userId: input.invitedBy,
+      event: "invitation_sent",
+      props: { via: input.fromRequest ? "request" : "email", role: invitation.role },
+      first: { event: "first_invitation_sent", is: firstIn.invitation(input.orgId) },
+    });
   /** `token` goes in the link and is never stored. */
   return { invitation, token };
 }
@@ -2022,7 +2167,6 @@ export async function inviteLink(
       .values({
         id,
         orgId,
-        role: "member",
         tokenHash: sha256(token),
         createdByUserId: actorId,
         expiresAt: new Date(now.getTime() + INVITE_LINK_TTL_DAYS * 86_400_000),
@@ -2030,6 +2174,13 @@ export async function inviteLink(
       .returning();
     if (!link) throw new Error("invite link insert returned nothing");
     await recordOperatorEvent(tx, { type: "invitation.created", orgId, userId: actorId, data: { link: true } });
+    await productEvent(tx, {
+      orgId,
+      userId: actorId,
+      event: "invitation_sent",
+      props: { via: "link" },
+      first: { event: "first_invitation_sent", is: firstIn.invitation(orgId) },
+    });
     return { link, token, made: true };
   });
 }
@@ -2184,7 +2335,7 @@ export async function previewInvitation(db: Database, token: string, now = new D
     return {
       orgName: link.orgName,
       email: "",
-      role: link.link.role,
+      role: "member" as const,
       kind: "link" as const,
       invitedBy: creator?.name ?? null,
       mode: await workspaceMode(db, link.link.orgId),
@@ -2428,6 +2579,51 @@ export async function holdsInvitation(
 }
 
 /**
+ * The email invitations that wait for this account, with the link that accepts each: neither accepted nor expired,
+ * into an open workspace with room that it isn't in. Only for a confirmed address: anyone can sign up with an address that isn't
+ * theirs. An invitation whose token isn't derived from its id (made before ADR 0090) has no link to give, so none.
+ */
+export async function waitingInvitations(
+  db: Executor,
+  secret: string,
+  user: { id: string; email: string },
+  now = new Date(),
+) {
+  const rows = await db
+    .select({
+      id: organizationInvitations.id,
+      orgId: organizations.id,
+      orgName: organizations.name,
+      tokenHash: organizationInvitations.tokenHash,
+    })
+    .from(organizationInvitations)
+    .innerJoin(organizations, eq(organizations.id, organizationInvitations.orgId))
+    .leftJoin(
+      organizationMembers,
+      and(eq(organizationMembers.orgId, organizationInvitations.orgId), eq(organizationMembers.userId, user.id)),
+    )
+    .where(
+      and(
+        eq(organizationInvitations.email, user.email.trim().toLowerCase()),
+        isNull(organizationInvitations.acceptedAt),
+        gt(organizationInvitations.expiresAt, now),
+        isNull(organizationMembers.userId),
+        openOrg,
+      ),
+    )
+    .orderBy(desc(organizationInvitations.createdAt));
+  const waiting = [];
+  for (const row of rows) {
+    const token = invitationToken(secret, row.id);
+    // A full workspace takes nobody: opening its invitation would only say so, over and over.
+    if (sha256(token) === row.tokenHash && !(await seatsFull(db, row.orgId))) {
+      waiting.push({ orgId: row.orgId, orgName: row.orgName, token });
+    }
+  }
+  return waiting;
+}
+
+/**
  * A request's page key once it signs in no one (ADR 0090): kept so the page that holds the key still finds its request
  * and reads `closed`. Marked, not only hashed again: no key's hash can equal it, so even someone who saw the live hash
  * can't hand it in as a key.
@@ -2468,6 +2664,17 @@ export async function joinOrganization(
   await addMemberRolesInTx(tx, orgId, userId, roleIds);
   // The right hand greets who is new here, once: its job's key is spent for good, so a rejoin gets none.
   if (!member) await queueWelcome(tx, orgId, userId);
+  if (!member) await enqueueAccountContact(tx, userId);
+  // Product analytics, under the person who joined: once per person and workspace (a rejoin isn't a new member).
+  if (!member)
+    await productEvent(tx, {
+      orgId,
+      userId,
+      event: "member_joined",
+      props: { role, outside: Boolean(outsideOf) },
+      once: `${orgId}:${userId}`,
+      first: { event: "first_member_joined", is: firstIn.member(orgId) },
+    });
   // Nothing a closed request kept stays (ADR 0090): the password it chose goes, and the page's key is spent, so that
   // page reads it closed and signs in no one.
   const closing = await tx
@@ -2507,7 +2714,18 @@ export async function joinOrganization(
 
 /** Marks a person as seen now in an organization (WebSocket connect/disconnect). */
 /** Not while the person is hidden: a "last seen" that keeps moving would give them away. */
+/** A person's "last seen" is written at most this often per workspace and process: every socket opens and closes it. */
+export const LAST_SEEN_EVERY_MS = 5 * 60_000;
+const lastSeenWritten = new Map<string, number>();
+
 export async function touchLastSeen(db: Database, orgId: string, userId: string, at = new Date()) {
+  if (cachesEnabled()) {
+    const key = `${orgId}:${userId}`;
+    if (at.getTime() - (lastSeenWritten.get(key) ?? Number.NEGATIVE_INFINITY) < LAST_SEEN_EVERY_MS) return;
+    // ponytail: forgets everyone at 50,000 people; each is written once more then.
+    if (lastSeenWritten.size >= 50_000) lastSeenWritten.clear();
+    lastSeenWritten.set(key, at.getTime());
+  }
   await db
     .update(organizationMembers)
     .set({ lastSeenAt: at })
@@ -2618,7 +2836,8 @@ export async function inviteMany(
 
 /**
  * Sends an invitation again with a fresh 7-day expiry. With `secret` its link stays the same (ADR 0090); without,
- * a new token replaces it and the old link stops working.
+ * a new token replaces it and the old link stops working. `unsuppress`: the last email went nowhere because the mail
+ * provider stopped mailing the address, so the one sent now asks it to mail the address again first.
  */
 export async function resendInvitation(
   db: Database,
@@ -2639,7 +2858,7 @@ export async function resendInvitation(
   // Its roles go again, expired or not: the ones still there, when the sender may give them (ADR 0085). So do its
   // channels and agents, as far as the sender may give them now (ADR 0184).
   const roleIds = await givableRoleIds(db, actor, orgId, await rolesStillThere(db, orgId, existing.roleIds));
-  return sendInvitation(db, {
+  const sent = await sendInvitation(db, {
     orgId,
     email: existing.email,
     role: existing.role,
@@ -2653,6 +2872,7 @@ export async function resendInvitation(
     invitationId,
     resent: true,
   });
+  return { ...sent, unsuppress: existing.undelivered === "suppressed" };
 }
 
 /**
@@ -2683,6 +2903,7 @@ export async function listInvitationsWithStatus(
       channelIds: i.channelIds,
       agentIds: i.agentIds,
       status: i.expiresAt > now ? ("pending" as const) : ("expired" as const),
+      undelivered: i.undelivered,
       expiresAt: i.expiresAt,
       createdAt: i.createdAt,
       invitedByUserId: i.invitedByUserId,

@@ -15,7 +15,7 @@ import type { Judge } from "../judge";
 import { callWhenBack, type MachineCaller, MachineRequestError } from "../machine-hub";
 import { MachineOfflineError, MachinePausedError } from "../machines";
 import { machineScope, screenKey } from "../right-hand-seats";
-import { getSandboxSettings, SANDBOX_SCOPE, SandboxUnavailableError } from "../sandbox";
+import { codeRunning, RUN_CODE_TOOL, SandboxUnavailableError } from "../sandbox";
 import {
   actsBeforeOpening,
   createLookMemory,
@@ -32,8 +32,9 @@ import {
   screenStepOf,
   type TargetCache,
 } from "../screen";
+import { sessionFolder, sessionPathOn, shownPath } from "../session-paths";
 import type { JsonSchema } from "../tools/json-schema";
-import { accessWithNeeds, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
+import { accessWithNeeds, grantedScopeKeys, isAllowed } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
 import { SHARE_HINT, SHARE_INPUT, shareSavedFile } from "../uploads";
@@ -67,7 +68,7 @@ export interface DesktopToolDeps {
 }
 
 /** Driving a desktop runs commands (a terminal window, "Open Terminal Here"): only for agents that may run code. */
-const RUN_CODE = { name: "run_code", scope: SANDBOX_SCOPE };
+const RUN_CODE = RUN_CODE_TOOL;
 /** The longest one action may take: starting an app waits for its window, long text is typed key by key. */
 const ACT_MS = 240_000;
 const MAX_WAIT_SECONDS = MAX_WAIT_MS / 1000;
@@ -112,7 +113,8 @@ const STEP_SCHEMA: JsonSchema = {
     },
     path: {
       type: "string",
-      description: "`open`: a file or folder in your folder (`reports/q3.ods`), opened in its app.",
+      description:
+        "`open`: a file or folder in your folder (in a code session, its folder), such as `reports/q3.ods`, opened in its app.",
       maxLength: DESKTOP_LIMITS.path,
     },
     url: { type: "string", description: "Not here: web pages open in your browser (browser_do).", maxLength: 2048 },
@@ -268,21 +270,14 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
     ctx: ToolContext,
     granted?: Set<string>,
   ): Promise<{ refused: string } | { approvals: boolean }> {
-    const keys = granted ?? (await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId));
-    if (!isAllowed(toolAccess(keys, RUN_CODE))) {
-      return {
-        refused:
-          "Using your desktop runs commands on your computer, and you may not run code. An admin or your owner can give you Run code; say so.",
-      };
-    }
-    const settings = await getSandboxSettings(ctx.db, ctx.orgId);
-    if (!settings.enabled) {
-      return {
-        refused:
-          "Using your desktop runs commands on your computer, and running code is turned off for this organization. Tell the people.",
-      };
-    }
-    return { approvals: settings.requireApproval };
+    const running = await codeRunning(ctx.db, ctx.orgId, ctx.agentId, granted);
+    if (running.refused === null) return { approvals: running.approvals };
+    return {
+      refused:
+        running.refused === "grant"
+          ? "Using your desktop runs commands on your computer, and you may not run code. An admin or your owner can give you Run code; say so."
+          : "Using your desktop runs commands on your computer, and running code is turned off for this organization. Tell the people.",
+    };
   }
 
   /** The agent's desktop for this call (its computer and agent bound), or why it can't be used. */
@@ -294,7 +289,7 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
   > {
     const gate = await gateOf(ctx);
     if ("refused" in gate) return { ok: false, text: gate.refused };
-    const status = await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId);
+    const status = await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId, ctx);
     if (!status.available) return { ok: false, text: desktopUseUnavailableText(status) };
     if (!hub) return { ok: false, text: "Connected computers are not available on this server." };
     const caller = hub;
@@ -348,9 +343,20 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
   }
 
   /** Runs steps on the agent's desktop (`runPlan`) and answers with the report and the screen at the end. */
-  async function plan(ctx: ToolContext, steps: ScreenStep[]): Promise<ToolOutput> {
+  async function plan(ctx: ToolContext, given: ScreenStep[]): Promise<ToolOutput> {
     const linked = await linkFor(ctx);
     if (!linked.ok) return { content: linked.text, isError: true };
+    // A file an `open` names is in a code session's folder when the desktop is on the session's computer
+    // (ADR 0215 §3); one written in full stays as given.
+    let steps: ScreenStep[];
+    try {
+      steps = given.map((s) => {
+        const rel = s.do === "open" && !s.app?.trim() && s.path?.trim() ? agentFolderPath(s.path) : null;
+        return rel ? { ...s, path: sessionPathOn(ctx, linked.machineId, rel) } : s;
+      });
+    } catch (error) {
+      return refusedOutput(error);
+    }
     const key = await seenKey(ctx);
     let paused: ToolOutput | null = null;
     // A take over that begins and ends within one step leaves no open handoff to see: it is checked too.
@@ -504,7 +510,9 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
             : "";
           if (found && found.answered !== "no") {
             const partly = found.answered === "partly" ? " (it may only partly answer it)" : "";
-            return { content: `Where the screen answers "${question}"${partly}${part}:\n${screenBlock(found.text)}` };
+            return {
+              content: `Where the screen answers "${question}"${partly}${part}:\n${screenBlock(found.text)}`,
+            };
           }
           if (found) {
             return {
@@ -533,19 +541,26 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
       },
       async (input, ctx) => {
         const given = typeof input.path === "string" ? input.path : "";
-        const chosen = given
-          ? agentFolderPath(given)
-          : `screenshots/${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`;
-        if (!chosen) return { content: "Give a path inside your own folder (relative, without `..`).", isError: true };
-        // The image is a JPEG, whatever the name asked for.
-        const path = /\.jpe?g$/i.test(chosen) ? chosen : `${chosen.replace(/\.[^./]*$/, "")}.jpg`;
+        const rel = given ? agentFolderPath(given) : "";
+        if (rel === null) {
+          return { content: "Give a path inside your own folder (relative, without `..`).", isError: true };
+        }
         const linked = await linkFor(ctx);
         if (!linked.ok) return { content: linked.text, isError: true };
+        // In a code session, on its computer, it goes in the session's folder: by default under its `.agentes/`, which
+        // git doesn't track (ADR 0215 §3).
+        const at = sessionFolder(ctx, { machineId: linked.machineId });
         try {
+          const chosen = rel
+            ? sessionPathOn(ctx, linked.machineId, rel)
+            : `${at ? `${at}/.agentes/` : ""}screenshots/${new Date().toISOString().replace(/[:.]/g, "-")}.jpg`;
+          // The image is a JPEG, whatever the name asked for.
+          const path = /\.jpe?g$/i.test(chosen) ? chosen : `${chosen.replace(/\.[^./]*$/, "")}.jpg`;
           const shot = await linked.link.capture();
           await linked.write(path, shot.data);
+          const where = at ? `${shownPath(path, at)} in this session's folder` : `${path} in your folder`;
           const saved = {
-            content: `Saved ${path} in your folder: the whole screen as a JPEG (${shot.width}×${shot.height}). ${
+            content: `Saved ${where}: the whole screen as a JPEG (${shot.width}×${shot.height}). ${
               // A computer brain (Claude Code, Codex) sees pictures with its own Read; read_file gives text only.
               ctx.bridge
                 ? "Open it with your own Read tool to look at it."
@@ -572,7 +587,7 @@ export function createDesktopToolSource(deps: DesktopToolDeps): ToolSource {
       if (!definitions.some((t) => isAllowed(accessWithNeeds(granted, t).state))) return definitions;
       const gate = await gateOf(ctx, granted);
       if ("refused" in gate) return [];
-      if (!(await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId)).available) return [];
+      if (!(await agentDesktopUseStatus(ctx.db, hub, ctx.orgId, ctx.agentId, ctx)).available) return [];
       // Where every command asks a person first, so does driving the desktop.
       return gate.approvals
         ? definitions.map((t) => (t.name === "desktop_do" ? { ...t, sensitive: true } : t))

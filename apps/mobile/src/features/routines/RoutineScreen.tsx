@@ -2,28 +2,30 @@ import {
   type Routine,
   type RoutineAhead,
   type RoutineRun,
+  useRoutineRunCalls,
   useRoutineRuns,
   useRoutines,
   useRuleDescribe,
 } from "@agenteschat/client";
 import { ownActionName, routineVaultKey, splitOwnActions } from "@agenteschat/client/lib/approval-words";
+import { managesAgent } from "@agenteschat/client/lib/audience";
+import { formatBytes } from "@agenteschat/client/lib/files";
 import { formatTokensShort, formatUsd, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
+import { isGitHubPrEvent } from "@agenteschat/client/lib/routine-github";
 import {
   busyOnComputer,
   eventWebhook,
   healthWords,
   isRunAtWork,
   isStoppable,
-  pausedFix,
   routineChannelOf,
   routineStateTime,
   routineStateWords,
   runMessageLink,
   runOutcome,
   runPixelStatus,
-  runPixels,
   runsPerDay,
   stopWordsKey,
   usageContinueBlock,
@@ -31,9 +33,11 @@ import {
   usageParts,
   whereItRuns,
 } from "@agenteschat/client/lib/routine-view";
-import type { ReactNode } from "react";
+import { runCallText } from "@agenteschat/client/lib/routine-webhooks";
+import { hookAccessKey } from "@agenteschat/client/lib/routines";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
@@ -46,6 +50,7 @@ import {
   Icon,
   type IconName,
   LineIcon,
+  RefreshControl,
   SCREEN_X,
   SkeletonList,
   Text,
@@ -58,7 +63,9 @@ import { MissingScreen } from "../dashboards/parts";
 import { chatHref, widgetHref } from "../links/logic";
 import { openSwitchComputer } from "../outages/OutageNotice";
 import { useMachineOutages } from "../outages/queries";
+import { CommandBlock, confirmAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
+import { LoadFailed } from "../shared/FirstUse";
 import {
   useColors,
   useDirectory,
@@ -68,11 +75,9 @@ import {
   useOrgId,
   usePullRefresh,
 } from "../shared/hooks";
-import { agentLook } from "../shared/logic";
 import { FocusLive, goBack, PushedHeader } from "../shared/parts";
 import { EventWebhookSetup } from "./EventWebhookSetup";
 import {
-  editRoutineHref,
   useNextText,
   useRoutineControls,
   useRoutineMenu,
@@ -83,6 +88,7 @@ import {
 } from "./hooks";
 import {
   FIX_ICON,
+  fixFor,
   hasFired,
   isDoneOnce,
   isPaused,
@@ -91,8 +97,9 @@ import {
   mailTrouble,
   routineTitle,
   targetIcon,
+  zoneOf,
 } from "./logic";
-import { RunStrip } from "./RunPixels";
+import { RoutineRunBars } from "./parts";
 import { nextLabel } from "./rule";
 import { WebhookCard } from "./WebhookCard";
 
@@ -104,12 +111,12 @@ const SUBHEAD_LINE = 20;
 
 /**
  * One routine (`/routines/<id>`), the web's details on a screen of its own: the agent, the title and its state;
- * Editar, Rodar agora or Parar, Pausar or Retomar (and the one-tap fix, "Trocar computador" while its run waits
- * for an offline computer on a self-host) for whoever may change it; then the week, what it does, when, where it
+ * Rodar agora or Parar (and the one-tap fix, "Trocar computador" while its run waits for an offline computer on a
+ * self-host) for whoever may change it; then the week, what it does, when, where it
  * delivers, where it runs (only where the workspace has more than one computer, by its name), what it may do on its
  * own, when it posts, and its runs, each opening the agent's message
- * (or the approval it waits for); a webhook routine's address card for who manages it. "…" in the bar: Editar,
- * Duplicar, Copiar URL do webhook, Apagar. The routine comes
+ * (or the approval it waits for); a webhook routine's address card for who manages it. Retomar while it is paused.
+ * "…" in the bar: Pausar, Editar, Duplicar, Copiar URL do webhook, Apagar. The routine comes
  * from the list (there is no single-routine endpoint).
  */
 export function RoutineScreen({ id }: { id: string }) {
@@ -136,7 +143,14 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
   const dir = useDirectory();
   const say = useSay();
   const controls = useRoutineControls(r);
-  const menu = useRoutineMenu(r, goBack);
+  // Pause leads the "…"; Resume stays on the screen, because it is a paused routine's way back.
+  const menu = useRoutineMenu(
+    r,
+    goBack,
+    r.canManage && r.active && !hasFired(r)
+      ? [{ icon: "pause", sf: "pause", label: t("routines.panel.pause"), onPress: () => controls.setActive(false) }]
+      : [],
+  );
   const runs = useRoutineRuns(orgId, r.id);
   const targetLabel = useTargetLabel();
   const whenText = useWhenText();
@@ -159,12 +173,13 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
     r.active && r.trigger.type === "schedule" && r.trigger.rule ? r.trigger.rule : null,
   );
   const nexts = described.data?.ok ? described.data.nextRuns.slice(0, 4) : r.nextRunAt ? [r.nextRunAt] : [];
-  const fix = r.canManage ? pausedFix(r) : null;
-  // "Trocar computador": the outage its run waits on, for whoever can move agents, where people connect their own
-  // computers (a Cloud workspace has one).
+  // Its one-tap fix, "Take over" only for who may make a routine for its agent (`fixFor`).
+  const fix = fixFor(r, dir.agentById.get(r.agentId));
+  // "Trocar computador": the outage its run waits on, for whoever manages its agent (the server's `canManage`), where
+  // people connect their own computers (a Cloud workspace has one).
   const selfHost = useEdition() === "selfhost";
   const outage =
-    selfHost && r.state === "waiting_computer" && r.waitingFor && can(org, "manage_agents")
+    selfHost && r.state === "waiting_computer" && r.waitingFor && managesAgent(dir.agentById.get(r.agentId))
       ? outages.outages.find((o) => o.machineId === r.waitingFor?.machineId)
       : undefined;
   const health = healthWords(r.health);
@@ -201,7 +216,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
       ? chatHref(whereChannel, r.target.type === "conversation" ? r.target.threadId : null)
       : null;
   const list = runs.data ?? r.recentRuns;
-  const next = done ? "" : nextText(r, at);
+  const next = done ? "" : nextText(r, at, nexts);
   // A run that starts while the person watches fades in; the runs under it slide into place.
   const reduced = useReducedMotion();
   const fade = reduced ? {} : { entering: FadeIn.duration(160), exiting: FadeOut.duration(120) };
@@ -229,15 +244,15 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
               <Text variant="title" accessibilityRole="header">
                 {title}
               </Text>
-              <Text variant="subhead" tone="muted" numberOfLines={1}>
+              {/* The agent and its state on one line ("Ada · Active"): a face beside three lines stood alone. */}
+              <Text variant="subhead" tone="muted" accessibilityLiveRegion="polite">
                 {agentName}
-              </Text>
-              <Text variant="footnote" style={{ color: stateColor }} accessibilityLiveRegion="polite">
-                {stateLine}
+                {stateLine ? <Text variant="subhead" style={{ color: stateColor }}>{` · ${stateLine}`}</Text> : null}
               </Text>
             </View>
           </View>
-          {r.canManage ? (
+          {r.canManage &&
+          ((fix && fix !== "resume") || outage || ((stoppable || !fired) && !reminder) || (!r.active && !fired)) ? (
             <>
               <View style={styles.gap} />
               <GroupedList>
@@ -268,7 +283,19 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                       icon="stop"
                       label={t(stopWordsKey(r))}
                       disabled={controls.action.isPending}
-                      onPress={controls.stop}
+                      // Asked first, as a task's stop: the run it ends can't be taken back.
+                      onPress={() =>
+                        confirmAction({
+                          title: t("mobile.taskManager.stopTitle", { title: r.name }),
+                          text:
+                            r.state === "usage_paused"
+                              ? t("usageCard.dontRunHint")
+                              : t("mobile.taskManager.stopBody", agentGrammar(agentName)),
+                          action: t(stopWordsKey(r)),
+                          cancel: t("common.cancel"),
+                          onConfirm: controls.stop,
+                        })
+                      }
                     />
                   ) : (
                     <GroupedRow
@@ -280,33 +307,15 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                     />
                   )
                 ) : null}
-                {fired ? null : (
+                {!r.active && !fired ? (
                   <GroupedRow
-                    key="active"
-                    icon={r.active ? "pause" : "play"}
-                    label={r.active ? t("routines.panel.pause") : t("routines.resume")}
+                    key="resume"
+                    icon="play"
+                    label={t("routines.resume")}
                     disabled={controls.action.isPending}
-                    onPress={() => controls.setActive(!r.active)}
+                    onPress={() => controls.setActive(true)}
                   />
-                )}
-                {/* A widget's routine is changed from its widget. */}
-                {widget ? (
-                  <GroupedRow
-                    key="widget"
-                    icon="chart"
-                    label={t("widgets.notice.openWidget")}
-                    chevron
-                    onPress={() => router.push(widgetHref(widget.widgetId, widget.dashboardId))}
-                  />
-                ) : (
-                  <GroupedRow
-                    key="edit"
-                    icon="pen"
-                    label={t("routines.edit")}
-                    chevron
-                    onPress={() => router.push(editRoutineHref(r.id))}
-                  />
-                )}
+                ) : null}
               </GroupedList>
             </>
           ) : null}
@@ -334,19 +343,16 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
 
           <Section title={t("routines.panel.week")}>
             <Block>
-              <Text variant="body">{health ? health.map(say).join(" · ") : t("routines.health.none")}</Text>
+              {/* No run this week: the last run's line below says it, no "none" line over it. */}
+              {health ? <Text variant="body">{health.map(say).join(" · ")}</Text> : null}
               {usageText ? (
                 <Text variant="footnote" tone="muted">
                   {`${t("routines.panel.usage")}: ${usageText}`}
                 </Text>
               ) : null}
               <View style={styles.strip}>
-                <RunStrip
-                  runs={runPixels(r.recentRuns)}
-                  color={agentLook(dir.agentById.get(r.agentId)).color}
-                  running={running}
-                  label={words.label(r)}
-                />
+                {/* With no run this week its runs were older ones: the line beside it says the last. */}
+                {health || running ? <RoutineRunBars routine={r} running={running} /> : null}
                 <Text variant="caption" tone="faint" style={styles.shrink}>
                   {words.caption(r, at)}
                 </Text>
@@ -390,7 +396,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                 </Text>
               ) : nexts.length > 0 && !done ? (
                 <Text variant="footnote" tone="ink2">
-                  {`${t("routines.form.next")}: ${nexts.map((iso) => nextLabel(i18n.language, iso)).join(" · ")}`}
+                  {`${t("routines.form.next")}: ${nextLabel(i18n.language, nexts[0] ?? "", zoneOf(r))}`}
                 </Text>
               ) : null}
               {next ? (
@@ -410,7 +416,10 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             </Block>
           </Section>
 
-          {r.trigger.type === "event" && eventWebhook(r.trigger.event) && !done ? (
+          {r.trigger.type === "event" &&
+          eventWebhook(r.trigger.event) &&
+          !done &&
+          (!isGitHubPrEvent(r.trigger.event) || r.state === "needs_webhook") ? (
             <EventWebhookSetup provider={eventWebhook(r.trigger.event) ?? "github"} />
           ) : null}
           {r.trigger.type === "webhook" ? (
@@ -419,7 +428,9 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             ) : (
               <>
                 <GroupedHeader>{t("routines.form.kind.webhook")}</GroupedHeader>
-                <GroupedFooter>{t("routines.webhook.hidden")}</GroupedFooter>
+                <GroupedFooter>
+                  {t("common.joinSentences", { a: t("routines.webhook.hidden"), b: t(hookAccessKey(r)) })}
+                </GroupedFooter>
               </>
             )
           ) : null}
@@ -428,7 +439,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
             <>
               <Section title={t("routines.panel.ahead")}>
                 {r.ahead.map((a) => (
-                  <AheadItem key={a.id} action={a} />
+                  <AheadItem key={a.id} action={a} zone={zoneOf(r)} />
                 ))}
               </Section>
               <GroupedFooter>{t("routines.ahead.hint")}</GroupedFooter>
@@ -437,7 +448,17 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
 
           {r.canSeeDetails ? (
             <>
-              <Section title={t("routines.panel.ownActions")}>
+              <Section
+                title={t("routines.panel.ownActions")}
+                hint={
+                  own.apps.length
+                    ? {
+                        name: t("common.about", { label: t("routines.panel.ownActions") }),
+                        text: t("routines.ownActions.hint"),
+                      }
+                    : undefined
+                }
+              >
                 {own.apps.map((name) => (
                   <GroupedRow
                     key={name}
@@ -457,14 +478,16 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
                   />
                 ))}
               </Section>
-              <GroupedFooter
-                hint={{
-                  name: t("common.about", { label: t("routines.panel.ownActions") }),
-                  text: t(own.apps.length ? "routines.ownActions.hint" : "routines.ownActions.none"),
-                }}
-              >
-                {t(own.apps.length ? "routines.ownActions.hintShort" : "routines.ownActions.noneShort")}
-              </GroupedFooter>
+              {own.apps.length ? null : (
+                <GroupedFooter
+                  hint={{
+                    name: t("common.about", { label: t("routines.panel.ownActions") }),
+                    text: t("routines.ownActions.none"),
+                  }}
+                >
+                  {t("routines.ownActions.noneShort")}
+                </GroupedFooter>
+              )}
             </>
           ) : null}
 
@@ -543,7 +566,7 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
               {nexts[0] && !done
                 ? t("common.joinSentences", {
                     a: t("routines.noRuns"),
-                    b: t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0]) }),
+                    b: t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0], zoneOf(r)) }),
                   })
                 : t("routines.noRuns")}
             </GroupedFooter>
@@ -555,10 +578,18 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
 }
 
 /** A section of the screen: its header over a grouped card (none when it holds nothing). */
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: { name: string; text: string } | undefined;
+  children: ReactNode;
+}) {
   return (
     <>
-      <GroupedHeader>{title}</GroupedHeader>
+      <GroupedHeader {...(hint ? { hint } : {})}>{title}</GroupedHeader>
       <GroupedList>{children}</GroupedList>
     </>
   );
@@ -573,7 +604,7 @@ function Block({ children }: { children: ReactNode }) {
  * An action prepared for one of its runs (`schedule_action`): what it does and when, opening its request; the "×"
  * withdraws it (it won't run) for whoever may.
  */
-function AheadItem({ action: a }: { action: RoutineAhead }) {
+function AheadItem({ action: a, zone }: { action: RoutineAhead; zone: string }) {
   const { t, i18n } = useTranslation();
   const cancel = useCancelAhead();
   const title = approvalTitleText(t, { ...a, email: null });
@@ -583,7 +614,7 @@ function AheadItem({ action: a }: { action: RoutineAhead }) {
       label={title}
       labelLines={2}
       sub={t(a.status === "approved" ? "routines.ahead.approved" : "routines.ahead.pending", {
-        when: nextLabel(i18n.language, a.runAt),
+        when: nextLabel(i18n.language, a.runAt, zone),
       })}
       onPress={() => router.push(`/approval/${a.id}`)}
       {...(a.canCancel && !cancel.pending
@@ -651,12 +682,18 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
         {words ? <FoldedBody body={words} muted /> : null}
         {link && !approval ? (
           // Nothing added above: that is where its words' "Mostrar mais" is.
-          <Pressable onPress={go} accessibilityRole="button" hitSlop={{ bottom: 13, left: 13, right: 13 }}>
+          <Pressable
+            onPress={go}
+            accessibilityRole="button"
+            hitSlop={{ bottom: 13, left: 13, right: 13 }}
+            style={({ pressed }) => (pressed ? styles.pressed : null)}
+          >
             <Text variant="footnote" tone="muted" style={styles.open}>
               {t("routines.openInChat")}
             </Text>
           </Pressable>
         ) : null}
+        {r.canManage && x.calls ? <RunCalls routine={r} run={x} count={x.calls} /> : null}
       </View>
       <Text variant="caption" tone="faint" style={styles.when}>
         {when}
@@ -665,8 +702,57 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
   );
 }
 
+/** A webhook run's calls as they were kept, the web's for the phone, for who manages the routine: read when opened. */
+function RunCalls({ routine: r, run: x, count }: { routine: Routine; run: RoutineRun; count: number }) {
+  const { t, i18n } = useTranslation();
+  const orgId = useOrgId();
+  const [open, setOpen] = useState(false);
+  const calls = useRoutineRunCalls(orgId, r.id, open ? x.id : null);
+  return (
+    <View>
+      <Pressable
+        onPress={() => setOpen(!open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        hitSlop={{ bottom: 13, left: 13, right: 13 }}
+        style={({ pressed }) => (pressed ? styles.pressed : null)}
+      >
+        <Text variant="footnote" tone="muted" style={styles.open}>
+          {t(open ? "routines.runCalls.hide" : "routines.runCalls.show", { n: count })}
+        </Text>
+      </Pressable>
+      {open ? (
+        calls.isError ? (
+          <LoadFailed onRetry={() => void calls.refetch()} />
+        ) : !calls.data ? (
+          <SkeletonList rows={1} />
+        ) : (
+          calls.data.map((c) => {
+            const text = runCallText(c);
+            return (
+              <View key={c.n} style={styles.call}>
+                <Text variant="footnote" tone="muted">
+                  {[
+                    `${c.method} ${whenAt(t, i18n.language, c.at)}`,
+                    formatBytes(i18n.language, c.bytes),
+                    ...(c.test ? [t("routines.webhook.callTest")] : []),
+                    ...(c.cut ? [t("routines.runCalls.cut")] : []),
+                    ...(c.binary ? [t("routines.runCalls.binary")] : []),
+                  ].join(" · ")}
+                </Text>
+                {text ? <CommandBlock command={text} copiedTitle={t("routines.runCalls.copied")} /> : null}
+              </View>
+            );
+          })
+        )
+      ) : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  call: { gap: 4, marginTop: 8 },
   in: { paddingHorizontal: SCREEN_X, paddingTop: 4 },
   bold: { fontWeight: "600" },
   grow: { flex: 1, minWidth: 0 },

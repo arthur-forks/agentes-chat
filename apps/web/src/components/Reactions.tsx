@@ -11,7 +11,7 @@ import {
   Reaction,
   Reactions,
 } from "@agenteschat/ui";
-import { useMemo } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useDirectory } from "@/hooks/useDirectory";
 import { AgentAvatar } from "./AgentAvatar";
@@ -36,22 +36,27 @@ export function reactionState(list: ReactionCount[] | undefined, reaction: strin
   return { mine: Boolean(r?.userIds.includes(userId)), count: r?.count ?? 0 };
 }
 
+/** The composer and all reaction pickers in its conversation use the same translations. */
+export const ConversationEmojiLabels = createContext<EmojiPickerLabels | null>(null);
+
 /** The picker's words, translated. */
 export function useEmojiLabels(): EmojiPickerLabels {
   const { t } = useTranslation();
+  const shared = useContext(ConversationEmojiLabels);
   return useMemo(
-    () => ({
-      dialog: t("emoji.dialog"),
-      search: t("emoji.search"),
-      noResults: t("emoji.noResults"),
-      recent: t("emoji.recent"),
-      results: t("emoji.results"),
-      categories: Object.fromEntries(EMOJI_CATEGORIES.map((c) => [c, t(`emoji.categories.${c}`)])) as Record<
-        EmojiCategoryId,
-        string
-      >,
-    }),
-    [t],
+    () =>
+      shared ?? {
+        dialog: t("emoji.dialog"),
+        search: t("emoji.search"),
+        noResults: t("emoji.noResults"),
+        recent: t("emoji.recent"),
+        results: t("emoji.results"),
+        categories: Object.fromEntries(EMOJI_CATEGORIES.map((c) => [c, t(`emoji.categories.${c}`)])) as Record<
+          EmojiCategoryId,
+          string
+        >,
+      },
+    [shared, t],
   );
 }
 
@@ -83,17 +88,20 @@ export function useMessageReactions(
     }
     mutation.mutate({ reaction, on: !mine });
   };
-  return { list, toggle, pending: mutation.isPending, userId: me.user.id };
+  const labels = useEmojiLabels();
+  return { list, toggle, pending: mutation.isPending, userId: me.user.id, labels };
 }
 
+/** The row's menu, toolbar and pills all act on the same snapshot and pending mutation. */
+export type MessageReactionState = ReturnType<typeof useMessageReactions>;
+
 /** "Reagir" on the hover bar: the picker; picking an emoji I already gave takes it back. */
-export function ReactButton({ onPick }: { onPick: (emoji: string) => void }) {
+export function ReactButton({ reactions }: { reactions: MessageReactionState }) {
   const { t } = useTranslation();
-  const labels = useEmojiLabels();
   return (
     <EmojiPickerPopover
-      labels={labels}
-      onPick={onPick}
+      labels={reactions.labels}
+      onPick={(emoji) => reactions.toggle(reactionOf(emoji))}
       align="end"
       trigger={<Button variant="ghost" size="sm" iconOnly icon="smile" aria-label={t("reactions.react")} />}
     />
@@ -104,21 +112,11 @@ export function ReactButton({ onPick }: { onPick: (emoji: string) => void }) {
  * Pills under a message (people's and agents'): emoji + count, pressed when
  * mine, who reacted in the tooltip and the accessible name; "+" adds another.
  */
-export function MessageReactions({
-  messageId,
-  initial,
-  feedback,
-}: {
-  messageId: string;
-  initial?: ReactionCount[];
-  /** An agent's reply: 👍/👎 replace each other (they teach the agent). */
-  feedback?: boolean;
-}) {
+export function MessageReactions({ reactions }: { reactions: MessageReactionState }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  const labels = useEmojiLabels();
-  const { list, toggle, userId } = useMessageReactions(messageId, initial, { feedback });
+  const { list, toggle, userId, labels } = reactions;
   const shown = list.filter((r) => r.count > 0);
   if (shown.length === 0) return null;
   const nameOf = (id: string) =>

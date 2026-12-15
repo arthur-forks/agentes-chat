@@ -34,7 +34,8 @@ const NOW = new Date("2026-11-14T12:00:00Z");
 const DAY = 86_400_000;
 const later = (days: number) => new Date(NOW.getTime() + days * DAY).toISOString();
 const src = (path: string) => readFileSync(join(import.meta.dir, "..", "..", "src", path), "utf8");
-const route = (path: string) => readFileSync(join(import.meta.dir, "..", "..", "app", "(app)", "(main)", path), "utf8");
+const route = (path: string) =>
+  readFileSync(join(import.meta.dir, "..", "..", "app", "(app)", "(main,sheet)", path), "utf8");
 
 const role = (over: Partial<OrgRole> & { id: string; name: string }) =>
   ({
@@ -66,7 +67,8 @@ const AGENTS = [
   agent({ id: "rex", name: "Rex", ...people() }),
   agent({ id: "nora", name: "Nora", ownerUserId: "u-me", ...people() }),
 ];
-const VIEWER = { userId: "u-me", managesAgents: false };
+// Whether they manage an agent is the agent's own `canManage` (ADR 0085 addendum of 2026-11-17): none here.
+const VIEWER = { userId: "u-me" };
 
 const draft = (over: Partial<InviteDraft> = {}): InviteDraft => ({ ...EMPTY_INVITE, ...over });
 
@@ -281,7 +283,7 @@ describe("Convites' rows (ADR 0184)", () => {
 });
 
 describe("the choices pushed over a form", () => {
-  test("Canais: the cargo's first, then the categories, #general ticked and fixed; a cargo's private one on offer", async () => {
+  test("Canais: the cargo's first, then the sectors, #general ticked and fixed; a cargo's private one on offer", async () => {
     const pt = await translator("pt-BR");
     const channels = [
       {
@@ -289,7 +291,7 @@ describe("the choices pushed over a form", () => {
         name: "general",
         visibility: "public" as const,
         isMember: true,
-        categoryId: null,
+        groupId: null,
         position: 0,
       },
       {
@@ -298,7 +300,7 @@ describe("the choices pushed over a form", () => {
         visibility: "private" as const,
         isMember: false,
         audienceRoleIds: ["suporte"],
-        categoryId: "k-time",
+        groupId: "k-time",
         position: 0,
       },
       {
@@ -306,15 +308,15 @@ describe("the choices pushed over a form", () => {
         name: "vendas",
         visibility: "public" as const,
         isMember: false,
-        categoryId: "k-time",
+        groupId: "k-time",
         position: 1,
       },
-      { id: "c-dir", name: "diretoria", visibility: "private" as const, isMember: true, categoryId: null, position: 1 },
-      { id: "c-folha", name: "folha", visibility: "private" as const, isMember: false, categoryId: null, position: 2 },
+      { id: "c-dir", name: "diretoria", visibility: "private" as const, isMember: true, groupId: null, position: 1 },
+      { id: "c-folha", name: "folha", visibility: "private" as const, isMember: false, groupId: null, position: 2 },
     ];
     const groups = channelPicks(pt, {
       channels,
-      categories: [{ id: "k-time", name: "Time" }],
+      sectors: [{ id: "k-time", name: "Time" }],
       roles: ROLES,
       draft: draft({ roleIds: ["suporte"] }),
     });
@@ -330,13 +332,13 @@ describe("the choices pushed over a form", () => {
       ["Time", [["vendas", false, false, ""]]],
     ]);
     // Without the cargo, its private channel isn't on offer (the viewer isn't in it).
-    const none = channelPicks(pt, { channels, categories: [], roles: ROLES, draft: draft() });
+    const none = channelPicks(pt, { channels, sectors: [], roles: ROLES, draft: draft() });
     expect(none.flatMap((g) => g.picks.map((p) => p.channel.name))).not.toContain("suporte");
     // A search keeps what it names, with its "#" or not, accents aside; a group left without any goes.
     const found = (query: string) =>
       channelPicks(pt, {
         channels,
-        categories: [{ id: "k-time", name: "Time" }],
+        sectors: [{ id: "k-time", name: "Time" }],
         roles: ROLES,
         draft: draft({ roleIds: ["suporte"] }),
         query,
@@ -375,6 +377,9 @@ describe("the choices pushed over a form", () => {
       ["Nora", "mailbox", "Lê o e-mail de Bruno", false, false, "agent"],
       ["Rex", "locked", "Restrito · só Bruno libera", false, true, ""],
     ]);
+    // Someone else's agent the viewer manages (its `canManage`) opens as their own does.
+    const managed = agentPicks(pt, { ...args, agents: [{ ...(AGENTS[4] as Agent), canManage: true }] });
+    expect(said(managed.others)).toEqual([["Rex", "opens", "Restrito · você libera", false, false, ""]]);
     // While its mailboxes are being asked, one the viewer would open waits.
     const asking = agentPicks(pt, {
       agents: [AGENTS[3] as Agent],
@@ -431,7 +436,7 @@ describe("the choices pushed over a form", () => {
     const picks = src("features/members/InvitePickers.tsx");
     expect(picks).toContain("const [held] = useState(draft.roleIds);");
     expect(picks).toContain("cargoPicks(t, roles, draft.roleIds, personal, held)");
-    expect(picks).toMatch(/sub=\{p\.sub\}\s*checked=\{p\.on\}\s*disabled=\{p\.disabled\}/);
+    expect(picks).toMatch(/sub=\{p\.sub\}\s*checked=\{p\.on\}\s*many\s*disabled=\{p\.disabled\}/);
   });
 
   test("the lines under Agentes: no talking, an Administrador, restricted agents that start answering", async () => {
@@ -463,7 +468,7 @@ describe("the choices pushed over a form", () => {
       expect(picks).toContain(`<NoMatch text={t("${key}", { q: query.trim() })} clear={() => setQuery("")} />`);
     expect(picks).toContain('<GroupedRow icon="x" label={t("filters.clearSearch")} onPress={clear} />');
     // Canais and Agentes filter where their groups are made; the right hand goes too when the search misses it.
-    expect(picks).toContain("channelPicks(t, { channels, categories, roles, draft, query })");
+    expect(picks).toContain("channelPicks(t, { channels, sectors, roles, draft, query })");
     expect(picks).toMatch(/mailboxOwners,\s*query,\s*\}\);/);
     expect(picks).toContain("const rightShown = right && agentMatches(right, query) ? right : undefined;");
   });
@@ -528,8 +533,13 @@ describe("Convidar pessoas on the phone", () => {
     expect(invite).toContain("const renewing = plain && !shown && (renew.isIdle || renew.isPending);");
     expect(invite).toContain('const ADDRESS_PENDING = "…\\n\\u00a0\\n\\u00a0";');
     // A long host wraps the address whole, never cut, here and on Editar link.
-    expect(invite).toContain("label={shown?.url ?? ADDRESS_PENDING} labelLines={0}");
-    expect(src("features/members/InviteEdit.tsx")).toContain('<GroupedRow icon="link" label={url} labelLines={0} />');
+    // Broken after its slashes, never at a hyphen.
+    expect(invite).toMatch(
+      /label=\{shown \? breaksAfterSlashes\(heldWhole\(shown\.url\)\) : ADDRESS_PENDING\}\s*labelLines=\{0\}/,
+    );
+    expect(src("features/members/InviteEdit.tsx")).toMatch(
+      /label=\{breaksAfterSlashes\(heldWhole\(url\)\)\}\s*labelLines=\{0\}/,
+    );
     // Never "Crie o link para copiar." while no Criar link row is there.
     expect(invite).toMatch(/: renewing\s*\? "\\u00a0"\s*: t\("invites\.linkEmpty"\)/);
     // Opening renews the workspace's link to 30 days: only the defaults renew it, an empty body returns it as it is.
@@ -594,7 +604,8 @@ describe("Configurações › Pessoas: Membros · Convites · Cargos", () => {
   test("a request's review starts on its link's choices, and a full link waits for a bigger maximum", () => {
     const sheet = src("features/members/JoinRequestsScreen.tsx");
     expect(sheet).toContain("const { given, leftOut } = approvalCargos(roles, r.link?.roleIds ?? []);");
-    expect(sheet).toContain("disabled={busy || waitsForRoom(r, full) || linkFull || !draft}");
+    expect(sheet).toContain("const waits = waitsForRoom(r, full);");
+    expect(sheet).toContain("disabled={busy || waits || linkFull || !draft}");
     expect(sheet).toContain('t("errors.join.linkFullApproval")');
     // A link's cargo the approver can't give stays out, and the card says which, as the web's row.
     expect(sheet).toContain(
@@ -637,7 +648,9 @@ describe("the arrival card (#general for a newcomer's first day)", () => {
   });
 
   test("the Agentes tab shows the pinned agents first, the invitation's included", () => {
-    expect(src("features/agents/AgentsScreen.tsx")).toContain("freeSections(free, groups, pins.pins.agents)");
+    const screen = src("features/agents/AgentsScreen.tsx");
+    expect(screen).toContain("freeSections(free, groups, pinned)");
+    expect(screen).toContain("pinned={pins.pins.agents}");
   });
 });
 

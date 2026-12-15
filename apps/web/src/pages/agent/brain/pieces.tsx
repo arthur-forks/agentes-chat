@@ -1,81 +1,20 @@
-import type { BrainSpeed, PlanUsage } from "@agenteschat/client";
+import type { BrainSpeed } from "@agenteschat/client";
 import { SPEEDS } from "@agenteschat/client/lib/brain-advanced";
-import { autoContextLine, type ContextLimit, contextSize } from "@agenteschat/client/lib/context-limits";
-import { planMeterText } from "@agenteschat/client/lib/plan-usage";
+import { autoContextLine, contextSize, isContextLimit } from "@agenteschat/client/lib/context-limits";
 import { AUTO } from "@agenteschat/client/lib/providers";
-import {
-  Icon,
-  InfoHint,
-  planLevel,
-  planLine,
-  planWindows,
-  prefersReducedMotion,
-  Radio,
-  RadioGroup,
-  Segmented,
-  Switch,
-} from "@agenteschat/ui";
-import {
-  type CSSProperties,
-  Fragment,
-  type ReactNode,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { cx, Icon, InfoHint, prefersReducedMotion, Radio, RadioGroup, Segmented, Switch } from "@agenteschat/ui";
+import { Fragment, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PlanModels } from "@/components/PlanModels";
-
-/*
- * The pieces of "Quem pensa" (ADR 0032 §5, addendum 2026-11-10), drawn like the rest of the dialogs under the sky: no
- * card inside the dialog, a line per setting (its name, then its value), state in words.
- */
 
 /**
- * The account's limits under its row, one line per window: its name, a bar, how much is used and when it renews
- * ("Semana ▬ 86% renova sáb 18:00"). Numbers out of date say how old they are. A plan whose models have limits of
- * their own (`models`) lists them under the windows: the quota per model, which the account's windows can't show.
- */
-export function PlanWindows({ usage, provider }: { usage: PlanUsage; provider?: string | null }) {
-  const { t, i18n } = useTranslation();
-  const text = planMeterText(t, i18n.language);
-  const now = Date.now();
-  const rows = planWindows(usage, now);
-  const line = planLine(usage, text, now);
-  const models = <PlanModels usage={usage} provider={provider ?? null} />;
-  if (rows.length === 0) return models;
-  return (
-    <>
-      <div className="bd-wins">
-        {rows.map((w, i) => {
-          const name = text.window(w);
-          const renews = w.resetsAt && Date.parse(w.resetsAt) > now ? text.resets(w.resetsAt) : null;
-          return (
-            <div key={`${w.kind}:${w.label ?? i}`} className="bd-win" data-level={planLevel(w.used)}>
-              <span className="bd-win__name">{name}</span>
-              <span className="bd-win__bar" aria-hidden="true">
-                <i style={{ "--used": `${Math.min(100, w.used)}%` } as CSSProperties} />
-              </span>
-              <span className="bd-win__n">{w.used}%</span>
-              <small className="bd-win__at">{renews}</small>
-            </div>
-          );
-        })}
-        {line?.stale && line.age && <small className="bd-wins__age">{line.age}</small>}
-      </div>
-      {models}
-    </>
-  );
-}
-
-/**
- * A setting on one line: its name, its value, and the way in (a chevron to its screen, or down for what opens under
- * it). Without `onOpen` it only says the value.
+ * A setting on one line, as a settings list draws it: its name at the start, its value at the end before the way in (a
+ * chevron to its screen, or down for what opens under it). Without `onOpen` it only says the value; without a value it
+ * is a way on (another AI, back to the workspace's), in the same row and on the same edges.
  */
 export function BrainLine({
   label,
+  mark,
+  inner = false,
   value,
   lead,
   onOpen,
@@ -83,9 +22,15 @@ export function BrainLine({
   opensDialog = false,
   open = false,
   controls,
+  disabled = false,
 }: {
   label: string;
-  value: ReactNode;
+  /** Before the name: what the line stands for (an AI's mark in "Add account"). */
+  mark?: ReactNode;
+  /** Under a line that folds open: its name starts past that line's mark. */
+  inner?: boolean;
+  /** Said at the line's end, before its chevron; none for a line that only leads somewhere. */
+  value?: ReactNode;
   lead?: ReactNode;
   onOpen?: () => void;
   /** It opens under itself (`Fold`), not a screen of its own. */
@@ -95,10 +40,21 @@ export function BrainLine({
   open?: boolean;
   /** The fold it opens. */
   controls?: string;
+  /** Out of reach while something it changes is being saved. */
+  disabled?: boolean;
 }) {
   const body = (
     <>
-      <span className="bd-line__k">{label}</span>
+      {mark ? (
+        <span className="bd-line__k bd-line__k--mark">
+          <span className="bd-line__mark" aria-hidden="true">
+            {mark}
+          </span>
+          <span>{label}</span>
+        </span>
+      ) : (
+        <span className="bd-line__k">{label}</span>
+      )}
       <span className="bd-line__v">
         {lead}
         <span className="bd-line__text">{value}</span>
@@ -109,7 +65,8 @@ export function BrainLine({
   return (
     <button
       type="button"
-      className="bd-line"
+      className={cx("bd-line", inner && "bd-line--inner")}
+      disabled={disabled}
       onClick={onOpen}
       {...(folds
         ? { "aria-expanded": open, "aria-controls": controls }
@@ -134,53 +91,13 @@ export function Fold({ id, open, children }: { id: string; open: boolean; childr
   );
 }
 
-/**
- * A switch on its line: the words first, their ⓘ right after them (outside the label, so pressing it never flips the
- * switch), the switch at the end on the first line.
- */
-export function SwitchLine({
-  label,
-  hint,
-  checked,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-  disabled?: boolean;
-}) {
-  const { t } = useTranslation();
-  const id = useId();
-  return (
-    <div className="bd-switch">
-      <span className="bd-switch__k ac-hintline">
-        <label htmlFor={id}>{label}</label>
-        {hint && (
-          <InfoHint name={t("common.about", { label })} id={`${id}-hint`}>
-            {hint}
-          </InfoHint>
-        )}
-      </span>
-      <Switch
-        id={id}
-        {...(hint ? { "aria-describedby": `${id}-hint` } : {})}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onChange}
-      />
-    </div>
-  );
-}
-
 /** Velocidade: Padrão or Rápida, and what Rápida costs. */
 export function SpeedField({ value, onChange }: { value: BrainSpeed; onChange: (value: BrainSpeed) => void }) {
   const { t } = useTranslation();
   return (
     <>
       <Segmented
-        className="agp-brainseg"
+        block
         label={t("agentPage.work.brain.speed")}
         value={value}
         onValueChange={onChange}
@@ -198,18 +115,18 @@ export function ContextField({
   kind,
   onChange,
 }: {
-  value: ContextLimit | null;
-  options: readonly ContextLimit[];
+  value: number | null;
+  options: readonly number[];
   /** The agent's program: "Automático" says where it summarises. */
   kind: string;
-  onChange: (value: ContextLimit | null) => void;
+  onChange: (value: number | null) => void;
 }) {
   const { t } = useTranslation();
   const shown = value !== null && options.includes(value) ? value : null;
   return (
     <>
       <Segmented
-        className="agp-brainseg"
+        block
         label={t("agentPage.work.brain.context")}
         value={shown === null ? AUTO : String(shown)}
         onValueChange={(v) => onChange(v === AUTO ? null : (options.find((n) => String(n) === v) ?? null))}
@@ -219,7 +136,11 @@ export function ContextField({
         ]}
       />
       <p className="bd-fold__hint">
-        {shown === null ? autoContextLine(t, kind) : t(`agentPage.work.brain.contextText.${shown}`)}
+        {shown === null
+          ? autoContextLine(t, kind)
+          : isContextLimit(shown)
+            ? t(`agentPage.work.brain.contextText.${shown}`)
+            : t("agentPage.work.brain.advanced.context", { size: contextSize(shown) })}
       </p>
     </>
   );

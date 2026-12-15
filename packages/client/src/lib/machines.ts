@@ -1,9 +1,11 @@
+import { DATA_OTHER, DATA_SERIES } from "@agenteschat/tokens/data";
 import type { TFunction } from "i18next";
 import type {
   AccountLoginFailure,
   AccountLoginStatus,
   CliInstall,
   DeviceLocation,
+  DiskParts,
   InstallableCli,
   Machine,
   MachineAccess,
@@ -14,6 +16,7 @@ import type {
   MachineTool,
   MachineToolName,
 } from "../api/types";
+import { maintenanceShort } from "./computer-maintenance";
 import { errorCode, errorText, sendWaits } from "./errors";
 import { formatBytes } from "./files";
 import { clockAt, firstName } from "./format";
@@ -49,6 +52,12 @@ export function locationText(loc: DeviceLocation | null | undefined): string | n
 export function shellQuote(value: string): string {
   return /^[\w@%+=:,./~-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
+
+/**
+ * Connects a computer installed from the Terminal to this server again: it prints a code to confirm in the browser, and
+ * a computer that left for another workspace comes back as the computer it was.
+ */
+export const pairCommand = (origin: string) => `agentes-runner pair --server ${origin.replace(/\/+$/, "")}`;
 
 /** The terminal installer (servers, Linux): no code; it prints one to confirm in the browser. */
 export const installCommand = (origin: string) =>
@@ -117,6 +126,87 @@ export const CLI_INSTALL_POLL_MS = 1500;
 /** `Machine.cliErrors`' word for Claude Code on Windows without Git for Windows (mirror of `CLI_GIT_MISSING`). */
 export const CLI_GIT_MISSING = "git_missing";
 
+/** `Machine.cliErrors`' word for a CLI only in root's own `~/.local/bin` in system mode (mirror of `CLI_HOME_ONLY`). */
+export const CLI_HOME_ONLY = "home_only";
+
+/**
+ * Each vendor's own installer, for the CLIs the apps don't install; each puts its command in `~/.local/bin`. `windows`:
+ * its PowerShell installer, started through `powershell` so the line runs in cmd too (xAI's puts `grok.exe` in
+ * `%USERPROFILE%\.grok\bin`).
+ */
+const CLI_INSTALLERS: Record<string, { script: string; bin: string; opt: string; flags: string; windows?: string }> = {
+  antigravity: {
+    script: "curl -fsSL https://antigravity.google/cli/install.sh | bash",
+    bin: "agy",
+    opt: "/opt/agy",
+    flags: " -s -- --skip-path",
+  },
+  grok: {
+    script: "curl -fsSL https://x.ai/cli/install.sh | bash",
+    bin: "grok",
+    opt: "/opt/grok",
+    flags: "",
+    windows: 'powershell -ExecutionPolicy Bypass -Command "irm https://x.ai/cli/install.ps1 | iex"',
+  },
+  cursor: { script: "curl https://cursor.com/install -fsS | bash", bin: "agent", opt: "/opt/cursor", flags: "" },
+  devin: { script: "curl -fsSL https://cli.devin.ai/install.sh | bash", bin: "devin", opt: "/opt/devin", flags: "" },
+};
+
+/**
+ * The terminal line that installs `kind`'s CLI on a computer someone connected, where the apps don't install it. In
+ * system mode every agent's user must run it, so it goes under `/opt` with a link in `/usr/local/bin`
+ * (SELF_HOSTING.md). Null: no such line (Windows but Grok Build, the workspace's own computer, Claude Code and Codex,
+ * OpenCode).
+ */
+export function cliInstallCommand(kind: string, m: Pick<Machine, "kind" | "os" | "mode">): string | null {
+  const it = CLI_INSTALLERS[kind];
+  if (!it || m.kind === "managed") return null;
+  if (m.os === "windows") return it.windows ?? null;
+  if (m.os !== "linux" && m.os !== "darwin") return null;
+  if (m.mode !== "system") return it.script;
+  return `sudo env HOME=${it.opt} sh -c '${it.script}${it.flags}' && sudo chmod -R a+rX ${it.opt} && sudo ln -sf ${it.opt}/.local/bin/${it.bin} /usr/local/bin/${it.bin}`;
+}
+
+/**
+ * What a card says where `kind`'s CLI is missing on `m` and the apps can't install it: the cause and the line to run
+ * there (`cliInstallCommand`). Too old for agentes.chat (`cli_outdated`): the same line, which installs the newest.
+ * Null where there is no such line, or the CLI is there and fails on its own.
+ */
+export function cliCommandWayOut(
+  t: TFunction,
+  kind: MachineAccountKind,
+  m: Pick<Machine, "kind" | "os" | "mode" | "cliErrors">,
+  reason: "not_installed" | "cant_start" | "cli_outdated",
+  computer: string,
+): { text: string; command: string } | null {
+  const command = cliInstallCommand(kind, m);
+  const homeOnly = m.cliErrors?.[kind] === CLI_HOME_ONLY;
+  if (!command || (reason === "cant_start" && !homeOnly)) return null;
+  const words = { program: t(`brain.card.${kind}`), computer };
+  if (reason === "cli_outdated") {
+    const outdated = t("brain.reasons.cli_outdated", words);
+    return { text: t("common.joinSentences", { a: outdated, b: t("connectAi.cli.runThis") }), command };
+  }
+  const text = homeOnly
+    ? t("connectAi.cli.homeOnly", words)
+    : m.mode === "system"
+      ? t("connectAi.cli.missingSystem", words)
+      : t("common.joinSentences", { a: t("connectAi.cli.missing", words), b: t("connectAi.cli.runThis") });
+  return { text, command };
+}
+
+/**
+ * What holds Codex's commands on a Windows computer, when that says something (`Machine.codexSandbox`): Codex's own
+ * sandbox where MXC is missing (writes held, the internet only partly blocked), or nothing at all. Null with MXC, on
+ * another system, or while unknown.
+ */
+export function codexSandboxNote(t: TFunction, m: Pick<Machine, "name" | "codexSandbox">): string | null {
+  if (m.codexSandbox === "unelevated") return t("brain.sandboxPartial");
+  if (m.codexSandbox === "none")
+    return t("brain.reasons.windows_sandbox", { computer: m.name, program: t("brain.card.codex") });
+  return null;
+}
+
 /** Where Git for Windows is downloaded, which Claude Code needs on Windows. */
 export const GIT_FOR_WINDOWS_URL = "https://git-scm.com/downloads/win";
 
@@ -141,15 +231,15 @@ export function cliInstallFailure(
  * installs it there (they paired it), `ask` sends whoever paired it the same button, `outdated` means its app must
  * update first. Null where nobody installs from here (the workspace's own computer installs its own, or nobody is
  * behind it), and `allow` only where an installer exists there: never Codex on Windows, nor a computer whose agents
- * are users of their own (its setup installs for them).
+ * are users of their own unless its runner installs its own copy for all of them (`cliFetchable`).
  */
 export function cliOneClick(
-  m: Pick<Machine, "kind" | "pairedBy" | "cliInstall" | "os" | "mode"> | null | undefined,
+  m: Pick<Machine, "kind" | "pairedBy" | "cliInstall" | "os" | "mode" | "cliFetchable"> | null | undefined,
   meId: string | null | undefined,
   cli: InstallableCli,
 ): ToolOneClick | null {
   if (!m || m.kind === "managed" || !m.pairedBy) return null;
-  if (m.mode === "system" || (cli === "codex" && m.os === "windows")) return null;
+  if (m.mode === "system" ? !m.cliFetchable?.includes(cli) : cli === "codex" && m.os === "windows") return null;
   if (m.pairedBy.id !== meId) return { kind: "ask", ownerId: m.pairedBy.id, ownerName: m.pairedBy.name };
   return m.cliInstall ? { kind: "allow" } : { kind: "outdated" };
 }
@@ -244,6 +334,7 @@ export const MACHINE_TOOLS: MachineToolName[] = [
   "opencode",
   "grok",
   "antigravity",
+  "devin",
   "commands",
 ];
 
@@ -269,6 +360,43 @@ export function sharedFolderFacts(t: TFunction, locale: string, disk: Machine["d
     disk?.sharedGb != null ? t("machines.shared.size", { size: gb(disk.sharedGb) }) : t("machines.shared.measuring"),
     ...(disk ? [t("machines.shared.free", { free: gb(disk.freeGb) })] : []),
   ].join(" · ");
+}
+
+/** The kinds a computer's disk splits into, in the bar's order; `other` is the rest of what is in use. */
+export const COMPUTER_PARTS = ["projects", "apps", "agents", "caches", "system", "other"] as const;
+export type ComputerPart = (typeof COMPUTER_PARTS)[number];
+
+/** A disk this full is filling up: the server's own line for telling admins (`DISK_WARN_USE` in notification-producers.ts). */
+export const COMPUTER_DISK_FULL = 0.85;
+/** The server's second line (`DISK_LAST_USE`): almost nothing left, so a bigger disk is worth saying. */
+export const COMPUTER_DISK_LAST = 0.95;
+
+export interface ComputerStorage {
+  sizeGb: number;
+  usedGb: number;
+  freeGb: number;
+  full: boolean;
+  /** What takes it, in the bar's order, each kind with its colors; none before the computer first measured it. */
+  parts: { key: ComputerPart; gb: number; light: string; dark: string }[];
+}
+
+/** A computer's disk as Armazenamento shows it; null when its runner doesn't say how big the disk is. */
+export function computerStorage(disk: Machine["disk"]): ComputerStorage | null {
+  if (!disk) return null;
+  const sizeGb = disk.sizeGb ?? (disk.use != null && disk.use < 1 ? disk.freeGb / (1 - disk.use) : null);
+  if (!sizeGb) return null;
+  const usedGb = Math.max(0, sizeGb - disk.freeGb);
+  const known = disk.parts ?? null;
+  const kinds = COMPUTER_PARTS.filter((k): k is keyof DiskParts => k !== "other");
+  const otherGb = known ? usedGb - kinds.reduce((n, k) => n + known[k], 0) : 0;
+  const parts = known
+    ? COMPUTER_PARTS.map((key, i) => ({
+        key,
+        gb: key === "other" ? Math.max(0, otherGb) : known[key],
+        ...(DATA_SERIES[i] ?? DATA_OTHER),
+      })).filter((p) => p.gb >= 0.05)
+    : [];
+  return { sizeGb, usedGb, freeGb: disk.freeGb, full: usedGb / sizeGb >= COMPUTER_DISK_FULL, parts };
 }
 
 /** Paused now: `until` absent or still ahead. */
@@ -331,6 +459,19 @@ export function platformOf(userAgent: string): Platform {
   return "linux";
 }
 
+/**
+ * A device's system from its user agent, as `osName` says it: `darwin`, `windows`, `linux`, or `iOS` and `Android`
+ * named as they are; null when it names none.
+ */
+export function systemOfUserAgent(userAgent: string): string | null {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return "iOS";
+  if (/Android/i.test(userAgent)) return "Android";
+  if (/Windows/i.test(userAgent)) return "windows";
+  if (/Macintosh|Mac OS X/i.test(userAgent)) return "darwin";
+  if (/Linux|X11|CrOS/i.test(userAgent)) return "linux";
+  return null;
+}
+
 /** A phone or a tablet, from its browser's user agent: the app is for computers. */
 export const isHandheld = (userAgent: string) => /Android|iPhone|iPad|iPod/i.test(userAgent);
 
@@ -391,10 +532,26 @@ export function computerKind(os: string | null | undefined): ComputerKind {
  */
 export const canReduceAccess = (m: Pick<Machine, "canManage" | "kind">) => m.canManage && m.kind !== "managed";
 
-/** Paused wins over online (a paused machine is still connected); otherwise online or offline. */
-export function computerState(m: Pick<Machine, "online" | "paused">, now = Date.now()): ComputerState {
+/**
+ * Paused wins over online (a paused machine is still connected); otherwise online or offline. Away for what we do to
+ * it, or reconnecting (`maintenance`), it is drawn dimmed, never dark: it comes back by itself.
+ */
+export function computerState(
+  m: Pick<Machine, "online" | "paused"> & { maintenance?: Machine["maintenance"] },
+  now = Date.now(),
+): ComputerState {
   if (isPaused(m, now)) return "paused";
+  if (!m.online && m.maintenance?.away) return "paused";
   return m.online ? "online" : "offline";
+}
+
+/** A computer's state in words ("online", "Reconnecting", "Restarting"): away for maintenance, never "paused". */
+export function computerStateText(
+  t: TFunction,
+  m: Pick<Machine, "online" | "paused"> & { maintenance?: Machine["maintenance"] },
+) {
+  if (!m.online && m.maintenance?.away && !isPaused(m)) return maintenanceShort(t, m.maintenance);
+  return (t as unknown as (key: string) => string)(`computers.agents.state.${computerState(m)}`);
 }
 
 /**
@@ -432,6 +589,19 @@ export function isSignInCode(text: string, signInUrl: string): boolean {
   const code = text.trim();
   return Boolean(state) && code.length > (state?.length ?? 0) + 1 && code.endsWith(`#${state}`) && !/\s/.test(code);
 }
+
+/**
+ * A paste that is only digits: the verification code Claude shows when its email link opens in another browser, meant
+ * for Claude's own sign-in page. Claude Code's login refuses it the same way (`^\d{4,10}$` once spaces and dashes go),
+ * so it is never sent.
+ */
+export const isEmailVerificationCode = (text: string) => /^\d{4,10}$/.test(text.replace(/[\s-]/g, ""));
+
+/**
+ * A Claude sign-in whose page opened this long ago with no code back is most likely stuck at the verification code of
+ * an email link opened in another browser.
+ */
+export const SIGN_IN_STALL_MS = 3 * 60_000;
 
 /**
  * A pasted address that carries no sign-in code (no `code` in its query): Google's page shows the code and takes it
@@ -514,6 +684,13 @@ export function freeDuplicate(status: AccountLoginStatus | undefined): MachineAc
 }
 
 /**
+ * Signing in again to an account (`again`) came back as another one (`signedInAs`): its email, which "Usar" keeps for
+ * the account's agents (`keepSignedInAccount`). Null otherwise.
+ */
+export const keptSignIn = (again: string | undefined, status: AccountLoginStatus | undefined): string | null =>
+  again && status?.state === "failed" && status.signedInAs ? status.signedInAs : null;
+
+/**
  * A Gemini sign-in for all agents the computer couldn't hand to each of them (`not_kept`: its copy didn't sign in, or
  * the CLI kept it where no copy can be made). Signing in again ends the same way, so the way out is a Gemini API key.
  */
@@ -529,9 +706,9 @@ export const otherThanHint = (hint: string | null | undefined, account: Pick<Mac
 
 /**
  * How long a sign-in's status reads may keep failing before it fails: a server restart and the runner's reconnect.
- * After a drop the runner dials again 1, 2, 4, 8, 16, then 32 s apart (`backoffDelay` in the runner, ±20 %). A restart
- * of up to about 30 s (deploy/deploy.sh) can miss the fifth dial, at 25 to 37 s, and wait for the sixth, at up to
- * 76 s; this covers it and the next read.
+ * After a drop the runner dials again at a random point within 1, 2, 4, 8, 16, then 32 s (`reconnectDelay` in
+ * `lib/backoff.ts`). A restart of up to about 30 s (deploy/deploy.sh) can miss the fifth dial, at up to 31 s, and wait
+ * for the sixth, at up to 63 s; this covers it and the next read.
  */
 export const LOGIN_RECONNECT_MS = 90_000;
 
@@ -567,4 +744,60 @@ export function loginRead(status: { isError: boolean; error: unknown; errorUpdat
   if (!status.isError) return null;
   if (!(status.error instanceof LoginReadError)) return "failed";
   return status.errorUpdatedAt - status.error.since < LOGIN_RECONNECT_MS ? "reconnecting" : "noAnswer";
+}
+
+const OS_CODES = new Set(["linux", "darwin", "windows", "other"]);
+
+/** "macOS", "Windows", or the server's own words when it sends a full name with a version ("Ubuntu 24.04"). */
+export const osName = (t: TFunction, os: string) =>
+  OS_CODES.has(os) ? (t as unknown as (key: string) => string)(`machines.os.${os}`) : os;
+
+/** ADR 0237: "Agents use the internet of Ana's laptop" while a person's computer lends its internet; else null. */
+export function egressViaText(t: TFunction, m: Pick<Machine, "kind" | "online" | "egressVia">): string | null {
+  const via = m.online ? m.egressVia : null;
+  return via ? t("machines.egress.via", { name: via.name }) : null;
+}
+
+/**
+ * The workspace's own computer's agents have no internet: the computer they use only the internet of is offline, or
+ * online but passing nothing on.
+ */
+export function egressOfflineText(t: TFunction, m: Pick<Machine, "kind" | "egressOffline">): string | null {
+  const lent = m.kind === "managed" ? m.egressOffline : null;
+  if (!lent) return null;
+  return t(lent.stalled ? "machines.egress.stalled" : "machines.egress.offline", { name: lent.name });
+}
+
+/**
+ * A computer whose agents wait for its own internet (`Machine.noInternet`): ours reconnecting the workspace's computer,
+ * or the computer's own connection down. Null: nothing waits on it.
+ */
+export function noInternetText(t: TFunction, m: Pick<Machine, "kind" | "noInternet">): string | null {
+  if (m.noInternet === "ours" && m.kind === "managed") return t("machines.egress.waiting");
+  return m.noInternet === "own" && m.kind !== "managed" ? t("machines.egress.own") : null;
+}
+
+/**
+ * Who may go back to the usual connection from the workspace's computer's page or an agent's line: the lent
+ * computer's owner and who configures the workspace (`updateComputerDevice`), never anyone else. `undo`: only its
+ * owner may turn "use only" on again.
+ */
+export function usualConnectionRight(
+  lender: { userId?: string | null } | null | undefined,
+  me: string | null | undefined,
+  configures: boolean,
+): { may: boolean; undo: boolean } {
+  const owner = Boolean(me && lender?.userId === me);
+  return { may: owner || configures, undo: owner };
+}
+
+/**
+ * `egressViaText` as the words around the lending computer's name, in the language's order, so a screen can give the
+ * name alone a tip: who connected it ("Connected by Ana"), or null when nobody is named.
+ */
+export function egressViaParts(t: TFunction, m: Pick<Machine, "kind" | "online" | "egressVia">) {
+  const via = m.online ? m.egressVia : null;
+  if (!via) return null;
+  const [before = "", after = ""] = t("machines.egress.via", { name: "\u0000" }).split("\u0000");
+  return { before, name: via.name, after, by: via.userName ? t("machines.pairedBy", { name: via.userName }) : null };
 }

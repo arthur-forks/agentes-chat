@@ -1,6 +1,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes, sign as signWithKey } from "node:crypto";
-import type { HumanAction, HumanCheck, PubSub, RateLimiter } from "@agenteschat/adapters";
+import {
+  type HumanAction,
+  type HumanCheck,
+  type PubSub,
+  type RateLimiter,
+  retryInSeconds,
+} from "@agenteschat/adapters";
+import { systemOfUserAgent } from "@agenteschat/client/lib/machines";
+import { browserFamily } from "@agenteschat/client/lib/problem-report";
 import { jwtClaims, nameIsPassword } from "@agenteschat/client/lib/text";
 import type { Config } from "@agenteschat/config";
 import { and, type Database, eq, ne, schema } from "@agenteschat/db";
@@ -11,9 +19,12 @@ import {
   askEmailChange,
   baseUrlFor,
   CODE_LIMITS,
+  CODE_RESEND_SECONDS,
   ConflictError,
+  caches,
   changeAsked,
   clearPassword,
+  codeRefusal,
   countUsers,
   deriveSecret,
   EARLY_ACCESS_HEADER,
@@ -24,6 +35,8 @@ import {
   ForbiddenError,
   feedbackDestination,
   finishEmailChange,
+  generateConnectCode,
+  hasPassword,
   holdsInvitation,
   hostLook,
   hostOrigin,
@@ -31,15 +44,20 @@ import {
   INVITATION_TOKEN_HEADER,
   isAgentesCloud,
   isFeedbackRelay,
+  isUniqueViolation,
+  normalizeUserCode,
   onUserCreated,
   pinnedOwner,
+  productEventsOn,
   queueEmail,
+  recordNewSignIn,
   recordSession,
   recordSignUp,
   requestLocale,
   revokeUserApps,
   type SignupPolicy,
   sendProofCode,
+  setAnalyticsAsk,
   sha256,
   signupAdmission,
   signupOpenToAll,
@@ -69,8 +87,11 @@ import { multiSession } from "better-auth/plugins/multi-session";
 import { z } from "zod";
 import { listOf } from "./app-links";
 import { desktopSignIn, FRESH_SIGN_IN_MS } from "./desktop-sign-in";
+import { requestIp, requestLimitIp } from "./http/client-ip";
+import { asksFirst } from "./http/consent-region";
 import { humanCheckRefusal } from "./http/human-check";
 import { humanPassesFor } from "./http/human-pass";
+import { atLoopbackBesidePublic } from "./http/native-hosts";
 import type { Logger } from "./logger";
 import { ownerSignIn } from "./owner-claim";
 import { phoneBrowserSignIn, phoneFlowStarted } from "./phone-browser-sign-in";
@@ -90,12 +111,23 @@ import { phoneBrowserSignIn, phoneFlowStarted } from "./phone-browser-sign-in";
  * The Mac app's window loads the site itself and signs in like the web; for
  * Google and Apple it borrows the browser (`desktop-sign-in.ts`, ADR 0036).
  */
+/**
+ * How long a sign-in lasts without use: `SESSION_IDLE_DAYS`, else 90 days on agentes.chat Cloud and never on a
+ * self-hosted server, whose owner may have no password and no email to sign in again with. "Never" is 400 days, the
+ * longest a cookie may last (RFC 6265bis; Better Auth refuses more): renewed daily while used, only a year without
+ * any use ends it.
+ */
+export function sessionIdleSeconds(config: Pick<Config, "SESSION_IDLE_DAYS" | "PUBLIC_URL">) {
+  const days = config.SESSION_IDLE_DAYS ?? (isAgentesCloud(config.PUBLIC_URL) ? 90 : 0);
+  return 60 * 60 * 24 * (days || 400);
+}
+
 export function createAuth(deps: {
   db: Database;
   config: Config;
   log: Logger;
   emailDelivers?: boolean;
-  /** Counts the reset and confirmation emails per address. */
+  /** Counts the reset and confirmation emails, and the password tries, per address. */
   rateLimiter: RateLimiter;
   /** The bot check of the email forms (ADR 0075); absent: none. */
   humanCheck?: HumanCheck | null;
@@ -104,9 +136,28 @@ export function createAuth(deps: {
 }) {
   const { db, config, log, rateLimiter } = deps;
   const emailEnabled = deps.emailDelivers === true;
+  /**
+   * The key of one address's count of `kind`, in lower case and hashed. Registered hosts run no bot check (ADR 0194), so their
+   * requests share a count of their own: unchecked traffic never spends what the main address's people share, and all
+   * hosts together get one count, not one each.
+   */
+  const addressKey = async (kind: string, address: string, headers: Headers | null | undefined) =>
+    `${kind}:${(await hostLook(db, headers?.get("host"))) ? "hosts" : "main"}:${sha256(address.toLowerCase())}`;
   // Better Auth answers the same whether an email went out, so a flood from many addresses only stops quietly.
-  const emailAllowed = async (kind: "reset-email" | "verify-email", email: string) =>
-    (await rateLimiter.consume(`${kind}:${sha256(email.toLowerCase())}`, EMAILS_PER_ADDRESS)).allowed;
+  const emailAllowed = async (kind: "reset-email" | "verify-email", email: string, request: Request | undefined) =>
+    (await rateLimiter.consume(await addressKey(kind, email, request?.headers), EMAILS_PER_ADDRESS)).allowed;
+  /**
+   * A password sign-in's two counts (ADR 0075, point 10): the address from this network, then the address from all.
+   * A count only one sender spends can't lock the person out from everywhere.
+   */
+  const signInTries = async (address: string, headers: Headers | undefined) => {
+    const key = await addressKey("sign-in-tries", address, headers);
+    const network = requestLimitIp(headers ?? new Headers(), config.TRUSTED_PROXIES);
+    return [
+      [`${key}:${network}`, SIGN_IN_TRIES_PER_NETWORK],
+      [key, SIGN_IN_TRIES],
+    ] as const;
+  };
 
   const policy = signupPolicy(config);
   // An invitation link never opens sign-up (ADR 0068): only an email invitation to that address, or an early-access
@@ -197,7 +248,8 @@ export function createAuth(deps: {
       // one before it stays signed in and the browser moves between them.
       multiSession({ maximumSessions: MAX_DEVICE_ACCOUNTS }),
       deviceAccounts,
-      phoneSignIn,
+      deviceSignIn({ db, config, log, rateLimiter, pubsub: deps.pubsub }),
+      ...(emailEnabled ? [emailCodeSignIn({ db, config, rateLimiter })] : []),
       phoneBrowserSignIn(),
       desktopSignIn(),
       ownerSignIn({ db, config, log, mint: (adapter, userId) => mintSignIn(adapter, `${FOR_USER}${userId}`) }),
@@ -213,12 +265,16 @@ export function createAuth(deps: {
     }),
     user: {
       additionalFields: { locale: { type: "string", required: false, input: false } },
-      // The same account under a new address (Sua conta › Perfil), only through `changeAccountEmail`: a link to the new
-      // one confirms it, and a server that sends no e-mail can't, so the address changes at once there.
-      changeEmail: { enabled: true, updateEmailWithoutVerification: !emailEnabled },
+      // The same account under a new address (Sua conta › Perfil), only through `changeAccountEmail`: a confirmed one
+      // waits for the link to the new address. One never confirmed changes at once, and on a server that sends email
+      // that link goes to the new one to confirm it (a mistyped address at sign-up, ADR 0006).
+      changeEmail: { enabled: true, updateEmailWithoutVerification: true },
     },
     session: {
       additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
+      // Renewed at most once a day while in use. A long limit is safe because nothing caches a session.
+      expiresIn: sessionIdleSeconds(config),
+      updateAge: 60 * 60 * 24,
       // No signed cookie cache: every request reads its session from the database (once, `sessionOf`), so a session
       // that ends (signing out, a new password, "This wasn't me", a block) stops working at once everywhere.
       cookieCache: { enabled: false },
@@ -244,7 +300,7 @@ export function createAuth(deps: {
               },
               request?: Request,
             ) => {
-              if (!(await emailAllowed("reset-email", user.email))) return;
+              if (!(await emailAllowed("reset-email", user.email, request))) return;
               // Straight to our page (not Better Auth's redirect): the same link opens the phone app when it is
               // installed (universal link / App Link, app-links.ts) and the website otherwise; both reset with it.
               // Always the main address, whatever host asked (ADR 0194): anyone may ask for any account's reset, and a
@@ -304,11 +360,11 @@ export function createAuth(deps: {
               const invitation = request?.headers.get(INVITATION_TOKEN_HEADER);
               const mail = { secret: config.AGENTES_SECRET, proof: request?.headers.get(INVITATION_MAIL_HEADER) };
               if (signingUp && invitation && (await holdsInvitation(db, user.email, invitation, mail))) return;
-              if (!(await emailAllowed("verify-email", user.email))) return;
+              if (!(await emailAllowed("verify-email", user.email, request))) return;
               const locale = emailLocale(user.locale ?? requestLocale(request?.headers.get("accept-language")));
               // A new address (`changeAccountEmail`): the account still has its old one until this link is opened.
               const [stored] = await db
-                .select({ email: schema.users.email })
+                .select({ email: schema.users.email, undelivered: schema.users.emailUndelivered })
                 .from(schema.users)
                 .where(eq(schema.users.id, user.id));
               const change = stored !== undefined && stored.email !== user.email.toLowerCase();
@@ -321,6 +377,10 @@ export function createAuth(deps: {
                 orgId: null,
                 key: `verify-email:${sha256(token)}`,
                 to: [user.email],
+                // A new link the signed-in person asked for after the provider stopped mailing their own address: it
+                // is asked to mail it again first (at most `EMAILS_PER_ADDRESS` an hour, as every link).
+                unsuppress:
+                  !change && stored?.undelivered === "suppressed" && authRequest.getStore()?.signedIn === true,
                 template: change
                   ? { kind: "email_change_link", locale, url: confirmationLanding(url, base) }
                   : { kind: "verify_email", locale, url: confirmationLanding(url, base) },
@@ -356,6 +416,8 @@ export function createAuth(deps: {
         "/sign-in/email": { window: 60, max: 10 },
         "/sign-up/email": { window: 15 * 60, max: 10 },
         "/request-password-reset": { window: 15 * 60, max: 3 },
+        "/sign-in/email-code/send": { window: 15 * 60, max: 5 },
+        "/sign-in/email-code": { window: 60, max: 10 },
         // The app opens one hand-over request per sign-in; keep it cheap for an unauthenticated caller.
         "/desktop/open": { window: 60, max: 10 },
         "/desktop/request": { window: 60, max: 30 },
@@ -377,7 +439,7 @@ export function createAuth(deps: {
       // A sign-in that failed (a provider's refusal, an expired state) lands on our sign-in page, which says why:
       // never Better Auth's own page (it shows outside production, where native installs set NODE_ENV too late),
       // nor production's silent `/?error=`.
-      errorURL: signInPageUrl(config.PUBLIC_URL),
+      errorURL: signInPageUrl(),
       onError: (error) => {
         if (!isAPIError(error) || error.statusCode >= 500) log.error("auth request failed", { error });
       },
@@ -387,8 +449,13 @@ export function createAuth(deps: {
       // The database hook below also guards social sign-in.
       before: createAuthMiddleware(async (ctx) => {
         // A provider's return comes to `PUBLIC_URL`, never to a registered host, so a social sign-in there could only
-        // end on the main address (ADR 0194): refused as on a server without that provider.
-        if (SOCIAL_STARTS.has(ctx.path) && (await hostLook(db, ctx.headers?.get("host")))) {
+        // end on the main address (ADR 0194): refused as on a server without that provider. The same at a native
+        // server's loopback address while people use another (ADR 0265 §5): the window there signs in with the
+        // owner's key or a password.
+        if (
+          SOCIAL_STARTS.has(ctx.path) &&
+          (atLoopbackBesidePublic(config, ctx.headers?.get("host")) || (await hostLook(db, ctx.headers?.get("host"))))
+        ) {
           throw new APIError("NOT_FOUND", { code: "PROVIDER_NOT_FOUND", message: "Provider not found" });
         }
         if (ctx.path === EXPO_PROXY_PATH) {
@@ -421,10 +488,10 @@ export function createAuth(deps: {
           }
         }
         const action = HUMAN_ACTIONS[ctx.path];
+        const address = (ctx.body as { email?: unknown } | undefined)?.email;
         // Before the sign-up policy: a bot gets the cheap refusal first.
         if (action && ctx.headers) {
           // The lookup of this address passed the check a moment ago: its pass stands for this step's (ADR 0075).
-          const address = (ctx.body as { email?: unknown } | undefined)?.email;
           const refused = await humanCheckRefusal(
             deps.humanCheck,
             db,
@@ -437,13 +504,71 @@ export function createAuth(deps: {
           );
           if (refused) throw new APIError("FORBIDDEN", refused);
         }
+        // After the bot check, so a refused bot spends none of an account's tries. Taken before the password is
+        // checked, so tries in flight can't all pass a count none of them wrote yet; the after hook gives back every
+        // try that wasn't a wrong password (or an address nobody has, refused alike), and `authHandler` those of a
+        // sign-in that never reached it.
+        if (ctx.path === "/sign-in/email" && typeof address === "string") {
+          const keys = await signInTries(address, ctx.headers);
+          const counts = await Promise.all(keys.map(([key, rule]) => rateLimiter.consume(key, rule)));
+          const giveBack = async () => {
+            await Promise.all(keys.map(([key]) => rateLimiter.release(key)));
+          };
+          const refused = counts.filter((count) => !count.allowed);
+          if (refused.length > 0) {
+            await giveBack();
+            // Both counts full: the wait until both open, not the first one's.
+            const retryIn = retryInSeconds(new Date(Math.max(...refused.map((count) => count.resetAt.getTime()))));
+            throw new APIError(
+              "TOO_MANY_REQUESTS",
+              {
+                code: TOO_MANY_PASSWORD_TRIES,
+                message: "Too many password tries for this account. Try again later.",
+                retryIn,
+              },
+              { "Retry-After": String(retryIn) },
+            );
+          }
+          const seen = authRequest.getStore();
+          if (seen) seen.giveBack = giveBack;
+        }
+        if (ctx.path === "/send-verification-email") {
+          // Anyone may ask Better Auth for a new link to an unconfirmed address: only a signed-in ask lifts a
+          // suppression (`sendVerificationEmail`).
+          const seen = authRequest.getStore();
+          if (seen) seen.signedIn = (await getSessionFromCtx(ctx)) !== null;
+          return;
+        }
         if (ctx.path !== "/sign-up/email") return;
+        // Better Auth's own limit is the main address's; here, where no bot check runs, fewer, since each can email.
+        if (ctx.headers && (await hostLook(db, ctx.headers.get("host")))) {
+          const network = requestLimitIp(ctx.headers, config.TRUSTED_PROXIES);
+          const signUps = await rateLimiter.consume(`sign-up:hosts:${network}`, SIGN_UPS_PER_NETWORK_ON_HOSTS);
+          if (!signUps.allowed) {
+            const retryIn = retryInSeconds(signUps.resetAt);
+            throw new APIError(
+              "TOO_MANY_REQUESTS",
+              { message: "Too many requests. Try again later.", retryIn },
+              { "Retry-After": String(retryIn) },
+            );
+          }
+        }
         const { email, name, password } = (ctx.body ?? {}) as { email?: unknown; name?: unknown; password?: unknown };
         if (typeof name === "string" && typeof password === "string" && nameIsPassword(name, password)) {
           throw new APIError("BAD_REQUEST", { code: NAME_IS_PASSWORD, message: NAME_IS_PASSWORD_MESSAGE });
         }
         if (typeof email !== "string") return;
         await assertSignupAllowed(email, await accessOf(ctx));
+      }),
+      // Runs only when the before hook let the sign-in through, so it took its tries.
+      after: createAuthMiddleware(async (ctx) => {
+        const address = (ctx.body as { email?: unknown } | undefined)?.email;
+        if (ctx.path !== "/sign-in/email" || typeof address !== "string") return;
+        const seen = authRequest.getStore();
+        if (seen) seen.giveBack = undefined;
+        const { returned } = ctx.context;
+        if (isAPIError(returned) && returned.body?.code === "INVALID_EMAIL_OR_PASSWORD") return;
+        for (const [key] of await signInTries(address, ctx.headers)) await rateLimiter.release(key);
       }),
     },
     databaseHooks: {
@@ -484,8 +609,9 @@ export function createAuth(deps: {
         },
         update: {
           // Their name (`/update-user`, from the web or the phone): open apps show the new one at once. A new address
-          // (its link opened): the one it left is told, with "This wasn't me".
+          // (its link opened): the one it left is told, with "This wasn't me". Kept sessions carry the person: all go.
           after: async (user) => {
+            caches.sessions.clear();
             await announceProfile(db, deps.pubsub, user.id).catch((error) =>
               log.error("profile change not announced", { userId: user.id, error }),
             );
@@ -502,10 +628,16 @@ export function createAuth(deps: {
       account: {
         create: {
           // A provider joined (a provider's return from a sign-in begun before the undo included) or a password added.
-          after: async (account) => {
+          after: async (account, context) => {
             if (await undoneMeanwhile(account.userId)) {
               await db.delete(schema.accounts).where(eq(schema.accounts.id, account.id));
               throw new APIError("UNAUTHORIZED", SIGN_IN_UNDONE);
+            }
+            // Before the sign-up's event, whose job goes by it, and may run before the app asks for `me`.
+            if (productEventsOn()) {
+              await setAnalyticsAsk(db, account.userId, asksFirst(context?.headers)).catch((error) =>
+                log.error("analytics region not kept", { userId: account.userId, error }),
+              );
             }
             await recordSignUp(db, account).catch((error) =>
               log.error("operator event failed", { type: "user.signed_up", error }),
@@ -532,6 +664,7 @@ export function createAuth(deps: {
           after: async (session) => {
             if (await undoneMeanwhile(session.userId)) {
               await db.delete(schema.sessions).where(eq(schema.sessions.id, session.id));
+              forgetSession(session.token);
               throw new APIError("UNAUTHORIZED", SIGN_IN_UNDONE);
             }
             await recordSession(db, session).catch((error) =>
@@ -539,6 +672,10 @@ export function createAuth(deps: {
             );
           },
         },
+        // Signed out, revoked, a new password, expiry renewed, another workspace made active: no process serves the
+        // kept copy again (`sessionOf`). An update of many at once tells no token: all of them go.
+        update: { after: async (session) => forgetSessionOf(session) },
+        delete: { after: async (session) => forgetSessionOf(session) },
       },
     },
   });
@@ -547,10 +684,16 @@ export function createAuth(deps: {
 export type Auth = ReturnType<typeof createAuth>;
 
 /**
- * This request to Better Auth (`authHandler`): when it began, and the address a provider gave its sign-in
- * (`noteProviderEmail`).
+ * This request to Better Auth (`authHandler`): when it began, the address a provider gave its sign-in
+ * (`noteProviderEmail`), and the password tries its sign-in took that no after hook has settled yet.
  */
-const authRequest = new AsyncLocalStorage<{ startedAt: number; email?: string }>();
+const authRequest = new AsyncLocalStorage<{
+  startedAt: number;
+  email?: string;
+  giveBack?: () => Promise<void>;
+  /** A `/send-verification-email` with a session. */
+  signedIn?: boolean;
+}>();
 
 /** Every provider's `mapProfileToUser`: notes the address, changes nothing. */
 function noteProviderEmail(profile: { email?: unknown }) {
@@ -581,9 +724,11 @@ async function signInStartedAt(): Promise<number | null> {
  */
 export function authHandler(auth: Auth, db: Database) {
   return (request: Request) => {
-    const seen: { startedAt: number; email?: string } = { startedAt: Date.now() };
+    const seen: { startedAt: number; email?: string; giveBack?: () => Promise<void> } = { startedAt: Date.now() };
     return authRequest.run(seen, async () => {
-      const res = await auth.handler(request);
+      // Better Auth skips the after hooks when its endpoint throws anything but an APIError (a failed query, say): a
+      // sign-in that ended so was never refused for its credentials, so its tries go back here.
+      const res = await auth.handler(request).finally(() => seen.giveBack?.());
       const location = res.headers.get("location");
       if (!seen.email || !location) return res;
       const back = new URL(location, "http://localhost");
@@ -603,10 +748,13 @@ export function authHandler(auth: Auth, db: Database) {
 
 export type SessionUser = { id: string; name: string; email: string; image?: string | null };
 
-/** The web app's sign-in page (`/login`), with `query` (`error`, `redirect`) when given. */
-export function signInPageUrl(publicUrl: string, query?: Record<string, string>) {
-  const page = `${publicUrl.replace(/\/$/, "")}/login`;
-  return query ? `${page}?${new URLSearchParams(query)}` : page;
+/**
+ * The web app's sign-in page (`/login`), with `query` (`error`, `redirect`) when given. A path, never an address: a
+ * browser sent there stays at the origin it asked (a native server's loopback origin and its `PUBLIC_URL` each keep
+ * their own sign-in, ADR 0265 §5).
+ */
+export function signInPageUrl(query?: Record<string, string>) {
+  return query ? `/login?${new URLSearchParams(query)}` : "/login";
 }
 
 /** Accounts a sign-in keeps beside it in one browser (ADR 0183): past these, the plugin adds no cookie by itself. */
@@ -773,17 +921,39 @@ export async function signOutDeviceAccount(
 const sessionReads = new WeakMap<Headers, ReturnType<Auth["api"]["getSession"]>>();
 
 /**
- * The session of the request whose `headers` these are, read from the database once for the whole request: its
- * middleware and route share the read. Only a request's own `headers`, never a set kept across requests.
+ * The session of the request whose `headers` these are, read once for the whole request: its middleware and route
+ * share the read. Only a request's own `headers`, never a set kept across requests. A signed session cookie read in
+ * the last few seconds isn't read again (`caches.sessions`), so a tab's polls cost no session and user rows each;
+ * a session that ends or changes is forgotten at once, everywhere (`forgetSession`, `createAuth`'s hooks).
  */
 export function sessionOf(auth: Auth, headers: Headers) {
   let read = sessionReads.get(headers);
   if (!read) {
-    read = auth.api.getSession({ headers });
+    read = keptSession(auth, headers);
     sessionReads.set(headers, read);
   }
   return read;
 }
+
+async function keptSession(auth: Auth, headers: Headers): ReturnType<Auth["api"]["getSession"]> {
+  const { authCookies } = await auth.$context;
+  // The cookie Better Auth verified, signature and all: a token with another signature is read (and refused) anew.
+  const signed = parseCookies(headers.get("cookie") ?? "").get(authCookies.sessionToken.name);
+  if (!signed) return auth.api.getSession({ headers });
+  return caches.sessions.getOrLoad(
+    signed,
+    () => auth.api.getSession({ headers }),
+    (found) => found !== null,
+  ) as ReturnType<Auth["api"]["getSession"]>;
+}
+
+/** Forgets a kept session (`sessionOf`) by its token, here and in every other process: it ended or changed. */
+export const forgetSession = (token: string) => caches.sessions.deletePrefix(`${token}.`);
+const forgetSessionOf = (row: unknown) => {
+  const token = (row as { token?: unknown } | null)?.token;
+  if (typeof token === "string") forgetSession(token);
+  else caches.sessions.clear();
+};
 
 /** Resolves the signed-in person from request headers (cookie), or null. Used by HTTP and WebSocket. */
 export async function sessionUser(auth: Auth, headers: Headers): Promise<SessionUser | null> {
@@ -813,10 +983,10 @@ const EMAIL_LINKS = [
  * just left (`email.held`). On a server that sends email, it takes the code emailed to the account's current address
  * (`code`, bound to `newEmail`) or a sign-in in the last 10 minutes: without either it emails that code and answers
  * `code`, or `reauth.sign_in` for an address the account never confirmed. Then Better Auth's link goes to the new
- * address, which changes once it is opened (`sent`), and the old one is told then (`finishEmailChange`) when the
- * account had confirmed it or typed its code. On a server that sends none, Better Auth changes it at once, as before
- * (`changed`): an unconfirmed address only (`email.no_mail` for a confirmed one), and `email.taken` when another account
- * has it.
+ * address, which changes once it is opened (`sent`), and the old one is told then (`finishEmailChange`). An address
+ * never confirmed changes at once instead (`changed`), and the confirmation link goes to the new one (ADR 0006,
+ * addendum 2026-11-22). On a server that sends none, Better Auth changes it at once, as before (`changed`): an
+ * unconfirmed address only (`email.no_mail` for a confirmed one). `email.taken` when another account has it.
  */
 export async function changeAccountEmail(
   auth: Auth,
@@ -856,14 +1026,18 @@ export async function changeAccountEmail(
         throw new ValidationError("That's already your email", "email.same");
       throw error;
     });
-  if (!deps.emailDelivers) {
-    // Better Auth changes only an unconfirmed address at once: a confirmed one waits for a link that can't go.
-    if (account.verified) throw noMail();
+  // Better Auth changes only an unconfirmed address at once, and answers the same when the address is another
+  // account's: only the account says whether it changed.
+  const changeNow = async () => {
     await change();
-    // Better Auth answers the same when the address is another account's: only the account says whether it changed.
     if ((await current())?.email !== newEmail)
       throw new ConflictError("Another account has this address", "email.taken");
-    return { status: "changed", email: newEmail };
+    return { status: "changed" as const, email: newEmail };
+  };
+  if (!deps.emailDelivers) {
+    // A confirmed one waits for a link that can't go.
+    if (account.verified) throw noMail();
+    return changeNow();
   }
   if (input.code) await spendProofCode({ db }, userId, "email", input.code, newEmail);
   else if (!(await signedInLately(auth, headers, userId))) {
@@ -888,9 +1062,9 @@ export async function changeAccountEmail(
       throw new TooManyError("Too many new addresses. Try again later.");
     }
   }
-  // A code typed just now proves the old mailbox (`spendProofCode` throws otherwise), a fresh sign-in doesn't: an
-  // address never confirmed gets no "This wasn't me", which would hand whoever holds it the account.
-  await askEmailChange(db, { userId, from, to: newEmail, proven: account.verified || Boolean(input.code) });
+  // Nothing was proven at the old address: the account moves at once, and the confirmation link goes to the new one.
+  if (!account.verified) return changeNow();
+  await askEmailChange(db, { userId, from, to: newEmail, proven: true });
   await change();
   return { status: "sent", email: newEmail };
 }
@@ -913,7 +1087,8 @@ export async function confirmsOnThisMac(
 
 /**
  * Proof that the person at this session is the account's own, before deleting the workspace `orgId`, or their account
- * when it is null (ADR 0088 §2): the code emailed to them (`spendDeletionCode`). On a server that sends no email, their
+ * when it is null, or with `reset` before resetting the workspace (ADR 0088 §2): the code emailed to them
+ * (`spendDeletionCode`). On a server that sends no email, their
  * password instead, with 5 tries per 15 minutes per account (429 after), or, for the owner `confirmsOnThisMac`, a
  * sign-in in the last 10 minutes when no password comes. Throws `reauth.code` without a code, `reauth.sign_in` for
  * that owner's older sign-in, and `reauth.password` without a password or with a wrong one.
@@ -925,10 +1100,11 @@ export async function deletionProof(
   userId: string,
   orgId: string | null,
   proof: { code?: string; password?: string },
+  reset = false,
 ) {
   if (deps.emailDelivers) {
     if (!proof.code) throw new ForbiddenError("Type the code we emailed you", "reauth.code");
-    return spendDeletionCode(deps, userId, orgId, proof.code);
+    return spendDeletionCode(deps, userId, orgId, proof.code, new Date(), reset);
   }
   if (!proof.password && (await confirmsOnThisMac(deps, userId))) {
     if (await signedInLately(auth, headers, userId)) return;
@@ -1011,7 +1187,21 @@ const HUMAN_ACTIONS: Record<string, HumanAction> = {
   "/sign-in/email": "sign-in",
   "/sign-up/email": "sign-up",
   "/request-password-reset": "password-reset",
+  "/sign-in/email-code/send": "sign-in",
 };
+
+/** Wrong passwords for one address from one network in 15 minutes (ADR 0075). */
+const SIGN_IN_TRIES_PER_NETWORK = { limit: 10, windowMs: 15 * 60_000 };
+/** Wrong passwords for one address from all networks in 15 minutes (ADR 0075). */
+const SIGN_IN_TRIES = { limit: 50, windowMs: 15 * 60_000 };
+/** Sign-ups from one network in 15 minutes on registered hosts (ADR 0075); Better Auth allows 10 everywhere. */
+const SIGN_UPS_PER_NETWORK_ON_HOSTS = { limit: 5, windowMs: 15 * 60_000 };
+
+/**
+ * `APIError` code of a password sign-in past `SIGN_IN_TRIES_PER_NETWORK` or `SIGN_IN_TRIES`, with `retryIn` in
+ * seconds, as `Retry-After` says (mirrored in packages/client errors.ts).
+ */
+export const TOO_MANY_PASSWORD_TRIES = "TOO_MANY_PASSWORD_TRIES";
 
 /** Reset and confirmation emails to one address in an hour. */
 const EMAILS_PER_ADDRESS = { limit: 3, windowMs: 3600_000 };
@@ -1082,6 +1272,31 @@ function confirmationLanding(verifyUrl: string, base: string): string {
   return url.toString();
 }
 
+/**
+ * An account for an address proven outside this module (the outside chat surface's emailed code, ADR 0187 §11), made by
+ * Better Auth so the sign-up policy and the sign-up's hooks run on it. It has no password: its person makes one from
+ * the sign-in page, or signs in with a provider that vouches for the address. The `surface` method marks how it began,
+ * so the password made later reads as a second way in, not as the sign-up. Null when the policy refuses the address or
+ * an account has it.
+ */
+export async function createProvenAccount(
+  auth: Auth,
+  input: { email: string; name: string; locale: string | null },
+): Promise<string | null> {
+  const { internalAdapter } = await auth.$context;
+  if (await internalAdapter.findUserByEmail(input.email)) return null;
+  const user = await internalAdapter
+    .createUser({ ...input, emailVerified: true }, { method: "email-otp" })
+    .catch((error: unknown) => {
+      // A sign-up with the same address may land between the read and this write.
+      if (isAPIError(error) || isUniqueViolation(error)) return null;
+      throw error;
+    });
+  if (!user) return null;
+  await internalAdapter.createAccount({ userId: user.id, providerId: "surface", accountId: user.id });
+  return user.id;
+}
+
 /** Who may sign up here (ADR 0006; the owner's link or key, ADR 0060 §6). */
 export function signupPolicy(config: Config): SignupPolicy {
   return {
@@ -1125,9 +1340,11 @@ export function authUiConfig(config: Config, onHost = false) {
   };
 }
 
-/** How long the sign-in in "Abrir no celular" (the web app's QR code) lasts. */
+/** How long the sign-in of "Open on another device" (the QR code, the link, the typed code) lasts. */
 const PHONE_SIGN_IN_TTL_MS = 3 * 60_000;
 const phoneSignInKey = (token: string) => `phone-sign-in:${sha256(token)}`;
+/** The typed code's row: its value is the key of the token it stands for, so either one spends both. */
+const signInCodeKey = (code: string) => `sign-in-code:${sha256(normalizeUserCode(code))}`;
 /** A minted sign-in for a user rather than for a session's user (the owner key's, `owner-claim.ts`). */
 const FOR_USER = "user:";
 
@@ -1143,10 +1360,28 @@ async function mintSignIn(
 }
 
 /**
- * A one-time sign-in for the phone, minted from a signed-in session: void once that session ends
- * (signing out on the web voids a QR code still on screen).
+ * A one-time sign-in for another device of the same person ("Open on another device"), minted from a signed-in
+ * session: void once that session ends (signing out on the web voids a code still on screen). The token goes in the
+ * phone's QR code or the link; `code` (`ABCD-EFGH`) is the same sign-in to type on the sign-in page
+ * (`POST /api/auth/sign-in/code`). Spending either spends the other.
  */
 export async function mintPhoneSignIn(auth: Auth, sessionToken: string) {
+  const { internalAdapter } = await auth.$context;
+  const { token, expiresIn } = await mintSignIn(internalAdapter, sessionToken);
+  const code = generateConnectCode();
+  await internalAdapter.createVerificationValue({
+    identifier: signInCodeKey(code),
+    value: phoneSignInKey(token),
+    expiresAt: new Date(Date.now() + PHONE_SIGN_IN_TTL_MS),
+  });
+  return { token, code, expiresIn };
+}
+
+/**
+ * A one-time sign-in of this session for the same person's browser on the same device, with no typed code: the
+ * desktop app and the phone hand a page that needs a browser session (GitHub's manifest flow) to the system browser.
+ */
+export async function mintBrowserSignIn(auth: Auth, sessionToken: string) {
   const { internalAdapter } = await auth.$context;
   return mintSignIn(internalAdapter, sessionToken);
 }
@@ -1175,45 +1410,213 @@ export async function replacePassword(auth: Auth, db: Database, userId: string, 
   const context = await auth.$context;
   await context.internalAdapter.updatePassword(userId, await context.password.hash(password));
   await db.delete(schema.sessions).where(and(eq(schema.sessions.userId, userId), ne(schema.sessions.token, keepToken)));
+  caches.sessions.clear();
   await revokeUserApps(db, userId);
 }
 
+/** Typed sign-in codes from one network in 15 minutes: a guess costs a try, so guessing never gets far. */
+const SIGN_IN_CODE_TRIES_PER_NETWORK = { limit: 10, windowMs: 15 * 60_000 };
+/** Tries of one code from all networks in 15 minutes: a code someone half-saw can't be finished by many senders. */
+const SIGN_IN_CODE_TRIES_PER_CODE = { limit: 5, windowMs: 15 * 60_000 };
+/** `APIError` code of a typed sign-in code past those counts (mirrored in packages/client errors.ts). */
+export const TOO_MANY_CODE_TRIES = "TOO_MANY_CODE_TRIES";
+/** `APIError` code of a sign-in code or token that expired, was used or never existed (packages/client errors.ts). */
+export const SIGN_IN_CODE_INVALID = "SIGN_IN_CODE_INVALID";
+const SIGN_IN_CODE_INVALID_MESSAGE = "This code expired or was already used";
+
 /**
- * `POST /api/auth/sign-in/one-time-token { token }`: the phone trades the token for a session of its own.
- * Better Auth's `oneTimeToken` plugin would hand it the browser's session instead, so signing out on one
- * device would sign out the other.
+ * Trading a one-time sign-in for a session of the device's own:
+ * - `POST /api/auth/sign-in/one-time-token { token }`: the phone's QR code, the link to another computer, the owner
+ *   key's and an approved request's.
+ * - `POST /api/auth/sign-in/code { code }`: the same sign-in typed (`ABCD-EFGH`), counted per network and per code.
+ * Better Auth's `oneTimeToken` plugin would hand the device the giver's session instead, so signing out on one
+ * device would sign out the other. One minted from a session is recorded (audit and the person's inbox): a sign-in
+ * they didn't make shows. Neither the token nor the code is ever logged: both come in the body.
  */
-const phoneSignIn = {
-  id: "phone-sign-in",
-  endpoints: {
-    signInOneTimeToken: createAuthEndpoint(
-      "/sign-in/one-time-token",
-      { method: "POST", body: z.object({ token: z.string().min(1).max(200) }), use: [formCsrfMiddleware] },
-      async (ctx) => {
-        const { internalAdapter } = ctx.context;
-        const minted = await internalAdapter.consumeVerificationValue(phoneSignInKey(ctx.body.token));
-        let user: Awaited<ReturnType<typeof internalAdapter.findUserById>> = null;
-        let signedIn: Date | undefined;
-        if (minted?.value.startsWith(FOR_USER))
-          user = await internalAdapter.findUserById(minted.value.slice(FOR_USER.length));
-        else if (minted) {
-          const from = await internalAdapter.findSession(minted.value);
-          if (from && from.session.expiresAt >= new Date()) {
-            user = from.user;
-            signedIn = from.session.createdAt;
+function deviceSignIn(deps: { db: Database; config: Config; log: Logger; rateLimiter: RateLimiter; pubsub?: PubSub }) {
+  const { db, config, log, rateLimiter } = deps;
+  type Ctx = Parameters<typeof setSessionCookie>[0];
+  const refuse = () =>
+    new APIError("UNAUTHORIZED", { code: SIGN_IN_CODE_INVALID, message: SIGN_IN_CODE_INVALID_MESSAGE });
+
+  const trade = async (ctx: Ctx, key: string, via: "link" | "code") => {
+    const { internalAdapter } = ctx.context;
+    const minted = await internalAdapter.consumeVerificationValue(key);
+    let user: Awaited<ReturnType<typeof internalAdapter.findUserById>> = null;
+    let from: Awaited<ReturnType<typeof internalAdapter.findSession>> = null;
+    if (minted?.value.startsWith(FOR_USER))
+      user = await internalAdapter.findUserById(minted.value.slice(FOR_USER.length));
+    else if (minted) {
+      from = await internalAdapter.findSession(minted.value);
+      if (from && from.session.expiresAt >= new Date()) user = from.user;
+      else from = null;
+    }
+    if (!user) throw refuse();
+    // Minted from a session, it signed in when that one did: it proves no fresher sign-in (`signedInLately`).
+    const session = from
+      ? await internalAdapter.createSession(user.id, undefined, { createdAt: from.session.createdAt }, true)
+      : await internalAdapter.createSession(user.id);
+    await setSessionCookie(ctx, { session, user });
+    if (from) {
+      const headers = ctx.headers ?? new Headers();
+      const agent = headers.get("user-agent") ?? "";
+      const mobile = headers.get("x-agentes-client") === "mobile";
+      const ip = requestIp(headers, config.TRUSTED_PROXIES);
+      await recordNewSignIn(
+        { db, pubsub: deps.pubsub },
+        {
+          userId: user.id,
+          sessionId: session.id,
+          orgId: (from.session as { activeOrganizationId?: string | null }).activeOrganizationId ?? null,
+          via,
+          browser: mobile ? "app" : (browserFamily(agent) ?? null),
+          os: systemOfUserAgent(agent),
+          ip: ip === "unknown" ? null : ip,
+        },
+      ).catch((error) => log.error("new sign-in not recorded", { userId: user.id, error }));
+    }
+    return ctx.json({ user: { id: user.id, name: user.name, email: user.email } });
+  };
+
+  return {
+    id: "phone-sign-in",
+    endpoints: {
+      signInOneTimeToken: createAuthEndpoint(
+        "/sign-in/one-time-token",
+        { method: "POST", body: z.object({ token: z.string().min(1).max(200) }), use: [formCsrfMiddleware] },
+        (ctx) => trade(ctx, phoneSignInKey(ctx.body.token), "link"),
+      ),
+      signInCode: createAuthEndpoint(
+        "/sign-in/code",
+        { method: "POST", body: z.object({ code: z.string().min(1).max(32) }), use: [formCsrfMiddleware] },
+        async (ctx) => {
+          const typed = normalizeUserCode(ctx.body.code);
+          const network = requestLimitIp(ctx.headers ?? new Headers(), config.TRUSTED_PROXIES);
+          const counts = await Promise.all([
+            rateLimiter.consume(`sign-in-code:net:${network}`, SIGN_IN_CODE_TRIES_PER_NETWORK),
+            rateLimiter.consume(`sign-in-code:code:${sha256(typed)}`, SIGN_IN_CODE_TRIES_PER_CODE),
+          ]);
+          const refused = counts.filter((count) => !count.allowed);
+          if (refused.length > 0) {
+            const retryIn = retryInSeconds(new Date(Math.max(...refused.map((count) => count.resetAt.getTime()))));
+            throw new APIError(
+              "TOO_MANY_REQUESTS",
+              { code: TOO_MANY_CODE_TRIES, message: "Too many tries of a sign-in code. Try again later.", retryIn },
+              { "Retry-After": String(retryIn) },
+            );
           }
-        }
-        if (!user) throw new APIError("UNAUTHORIZED", { message: "This code expired or was already used" });
-        // Minted from a session, it signed in when that one did: it proves no fresher sign-in (`signedInLately`).
-        const session = signedIn
-          ? await internalAdapter.createSession(user.id, undefined, { createdAt: signedIn }, true)
-          : await internalAdapter.createSession(user.id);
-        await setSessionCookie(ctx, { session, user });
-        return ctx.json({ user: { id: user.id, name: user.name, email: user.email } });
-      },
-    ),
-  },
-} satisfies BetterAuthPlugin;
+          const pointer = await ctx.context.internalAdapter.consumeVerificationValue(signInCodeKey(typed));
+          if (!pointer?.value.startsWith("phone-sign-in:")) throw refuse();
+          return trade(ctx, pointer.value, "code");
+        },
+      ),
+    },
+  } satisfies BetterAuthPlugin;
+}
+
+/** Sign-in codes one network may ask for, or type, in 15 minutes: each ask emails someone, each try is a guess. */
+const EMAIL_CODE_PER_NETWORK = { limit: 10, windowMs: 15 * 60_000 };
+
+/** An emailed code's refusal (`reauth.code_*`) as Better Auth answers, its code kept for the apps. */
+function emailCodeRefusal(error: unknown): unknown {
+  if (error instanceof TooManyError) {
+    const retryIn = typeof error.params?.retryIn === "number" ? error.params.retryIn : undefined;
+    return new APIError(
+      "TOO_MANY_REQUESTS",
+      { code: error.code, message: error.message, ...(retryIn ? { retryIn } : {}) },
+      retryIn ? { "Retry-After": String(retryIn) } : undefined,
+    );
+  }
+  if (error instanceof ValidationError)
+    return new APIError("BAD_REQUEST", { code: error.code, message: error.message });
+  if (error instanceof ConflictError) return new APIError("CONFLICT", { code: error.code, message: error.message });
+  return error;
+}
+
+/**
+ * Signing in with a code emailed to the account's own address, for an account with no password (one made from an
+ * outside chat, ADR 0187 §11, or by a provider). Only where the server sends email, with the rules of every emailed
+ * code (`sendProofCode`): it works for 10 minutes, one a minute, `CODE_LIMITS` an hour and a day, 5 wrong tries.
+ * - `POST /api/auth/sign-in/email-code/send { email }`: the code, behind the bot check (`HUMAN_ACTIONS`). An address
+ *   with no account, with a password, or blocked, gets the same answer and no email: a password's way back is its
+ *   reset link, which also takes away the password of whoever made an account with someone else's address (ADR 0006).
+ * - `POST /api/auth/sign-in/email-code { email, code }`: the session. The code reached the mailbox, so the address
+ *   counts as confirmed, as after a reset.
+ */
+function emailCodeSignIn(deps: { db: Database; config: Config; rateLimiter: RateLimiter }) {
+  const { db, config, rateLimiter } = deps;
+  type Ctx = Parameters<typeof setSessionCookie>[0];
+  const perNetwork = async (ctx: Ctx, kind: "send" | "try") => {
+    const network = requestLimitIp(ctx.headers ?? new Headers(), config.TRUSTED_PROXIES);
+    const count = await rateLimiter.consume(`email-code-${kind}:net:${network}`, EMAIL_CODE_PER_NETWORK);
+    if (count.allowed) return;
+    const retryIn = retryInSeconds(count.resetAt);
+    throw new APIError(
+      "TOO_MANY_REQUESTS",
+      { message: "Too many requests. Try again later.", retryIn },
+      { "Retry-After": String(retryIn) },
+    );
+  };
+  const passwordless = async (ctx: Ctx, email: string) => {
+    const found = await ctx.context.internalAdapter.findUserByEmail(email.trim().toLowerCase());
+    return found && !(await hasPassword(db, found.user.id)) ? found.user : null;
+  };
+  const body = z.object({ email: z.email().max(254) });
+  return {
+    id: "email-code-sign-in",
+    endpoints: {
+      sendEmailSignInCode: createAuthEndpoint(
+        "/sign-in/email-code/send",
+        { method: "POST", body, use: [formCsrfMiddleware] },
+        async (ctx) => {
+          await perNetwork(ctx, "send");
+          const user = await passwordless(ctx, ctx.body.email);
+          if (user) {
+            // Bound to the address it goes to: after a change of address, or This wasn't me, it signs nobody in.
+            await sendProofCode({ db, rateLimiter }, user.id, "sign-in", {
+              bound: user.email,
+              template: (code, account) => ({
+                kind: "sign_in_code",
+                locale: account.locale,
+                code,
+                email: account.email,
+                support: config.SUPPORT_EMAIL ?? null,
+                url: config.PUBLIC_URL.replace(/\/$/, ""),
+              }),
+            }).catch((error: unknown) => {
+              // A blocked account gets every other address's answer: signing in says it's blocked, after a right code.
+              if (!(error instanceof ForbiddenError)) throw emailCodeRefusal(error);
+            });
+          }
+          return ctx.json({ resendIn: CODE_RESEND_SECONDS });
+        },
+      ),
+      signInEmailCode: createAuthEndpoint(
+        "/sign-in/email-code",
+        {
+          method: "POST",
+          body: body.extend({ code: z.string().min(1).max(32) }),
+          use: [formCsrfMiddleware],
+        },
+        async (ctx) => {
+          await perNetwork(ctx, "try");
+          const user = await passwordless(ctx, ctx.body.email);
+          const typed = ctx.body.code.replace(/\D/g, "");
+          // No such account: refused as a wrong code, so the answer tells nothing the code doesn't.
+          if (!user) throw emailCodeRefusal(codeRefusal("reauth", "wrong"));
+          await spendProofCode({ db }, user.id, "sign-in", typed, user.email).catch((error: unknown) => {
+            throw emailCodeRefusal(error);
+          });
+          if (!user.emailVerified)
+            await db.update(schema.users).set({ emailVerified: true }).where(eq(schema.users.id, user.id));
+          const session = await ctx.context.internalAdapter.createSession(user.id);
+          await setSessionCookie(ctx, { session, user: { ...user, emailVerified: true } });
+          return ctx.json({ user: { id: user.id, name: user.name, email: user.email } });
+        },
+      ),
+    },
+  } satisfies BetterAuthPlugin;
+}
 
 /** The phone app's URL scheme (deep links back from social sign-in). */
 export const APP_SCHEME = "agenteschat://";

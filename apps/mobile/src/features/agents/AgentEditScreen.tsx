@@ -4,6 +4,8 @@ import {
   audienceModeKey,
   audienceOf,
   consultableLocked,
+  editsAgent,
+  managesAgent,
   modeOf,
   offersConsultable,
   reachShortKey,
@@ -12,7 +14,6 @@ import { engineOfBrain } from "@agenteschat/client/lib/brain";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { cleanHandle, handleAfterRename, handleProblemText, takenHandles } from "@agenteschat/client/lib/new-agent";
-import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -36,12 +37,13 @@ import { useWidenAsk } from "../chat/ReachLines";
 import { useFailed } from "../routines/hooks";
 import { usePersonalView } from "../settings/hooks";
 import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
-import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { useColors, useDirectory, useOrgId, useOwnsAgent } from "../shared/hooks";
 import { FocusLive, successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { BrakesSection } from "./BrakesSection";
 import { BudgetSection } from "./BudgetSection";
 import { openAgentDelete } from "./DeleteAgentScreen";
+import { EditorsSection } from "./EditorsSection";
 import { type AgentDraft, agentChanges, editableFields, fullLook } from "./edit";
 import { ErrorLine, HandleInput } from "./HandleInput";
 import { LookList } from "./LookPicker";
@@ -57,9 +59,10 @@ export const openAgentEdit = (id: string) => router.push({ pathname: "/agent-edi
 
 /**
  * "Editar agente", as the web's Configurações › Identidade and Instruções: name, its @ (Menções, which follows a
- * new name until typed), role, look and instructions for admins; the look only for
- * the agent's own person (the server's rules). One Salvar. The team's right hand (ADR 0137) is its name, @ and look
- * only: its instructions are the product's, and it is never archived or deleted. A settings page (the bar's Salvar,
+ * new name until typed), role, look and instructions for who manages it; role and instructions for who edits it (its
+ * owner and its "Quem pode editar", ADR 0085 addendum of 2026-11-17); the look for the agent's own person (the
+ * server's rules). One Salvar. The team's right hand (ADR 0137) is its name, @, look and instructions: it is never
+ * archived or deleted. A settings page (the bar's Salvar,
  * its spinner while it saves, the page locked under it), in the same groups, headers and fields as "Create agent".
  */
 export function AgentEditScreen({ id }: { id: string }) {
@@ -68,15 +71,17 @@ export function AgentEditScreen({ id }: { id: string }) {
   const toast = useToast();
   const failed = useFailed();
   const dir = useDirectory();
-  const meId = useMeId();
   const org = useOrg().org;
   const agent = dir.agentById.get(id);
   const update = useUpdateAgent(useOrgId(), id);
   const ask = useWidenAsk(agent);
-  const admin = can(org, "manage_agents");
+  // Who manages this agent (the server's `canManage`: "Editar qualquer agente" where it reaches).
+  const admin = managesAgent(agent);
   const rightHand = isRightHand(agent);
-  const owner = Boolean(meId && agent?.ownerUserId === meId);
-  const fields = editableFields({ admin, owner });
+  // Its owner, or one who holds the role that answers for it (ADR 0085, addendum of 2026-11-21).
+  const owns = useOwnsAgent();
+  const owner = owns(agent);
+  const fields = editableFields({ admin, editor: editsAgent(agent), owner });
   const onPlan = engineOfBrain(agent?.brain?.kind) !== "agent";
   const { personal, others } = usePersonalView();
   const saved = useMemo<AgentDraft | null>(
@@ -102,8 +107,8 @@ export function AgentEditScreen({ id }: { id: string }) {
   const nameMissing = Boolean(draft && fields.has("name") && !draft.name.trim());
   const tooLong = Boolean(draft && fields.has("instructions") && overLimit(draft.instructions, INSTRUCTIONS_LIMIT));
   const taken = useMemo(
-    () => takenHandles(dir.agents, [...dir.memberById.values()], id),
-    [dir.agents, dir.memberById, id],
+    () => takenHandles([...dir.agentById.values()], [...dir.memberById.values()], id),
+    [dir.agentById, dir.memberById, id],
   );
   const moved = Boolean(saved && draft && draft.handle !== saved.handle);
   const handleIssue = moved && draft ? handleProblemText(t, draft.handle, taken) : null;
@@ -119,6 +124,37 @@ export function AgentEditScreen({ id }: { id: string }) {
   }
 
   const set = <K extends keyof AgentDraft>(key: K, value: AgentDraft[K]) => setEdits((e) => ({ ...e, [key]: value }));
+  const instructions = (
+    <>
+      <GroupedHeader>{t("agent.instructions")}</GroupedHeader>
+      {/* The list draws the field's surface (radius 14, raised), as on "Create agent". */}
+      <GroupedList>
+        {fields.has("instructions") ? (
+          <TextArea
+            value={draft.instructions}
+            limit={INSTRUCTIONS_LIMIT}
+            onChangeText={(v) => set("instructions", v)}
+            placeholder={t("newAgent.instructionsPlaceholder")}
+            accessibilityLabel={t("agent.instructions")}
+            minHeight={180}
+            scrollEnabled={false}
+            style={styles.bare}
+          />
+        ) : agent.instructions.trim() ? (
+          // Read as the chat reads Markdown: an imported agent's "## Papel" and "**sempre**" never show as marks.
+          <View style={styles.field}>
+            <MessageText body={agent.instructions} />
+          </View>
+        ) : (
+          <Text variant="body" tone="ink2" selectable style={styles.field}>
+            {t("agentPage.none")}
+          </Text>
+        )}
+      </GroupedList>
+      {!fields.has("instructions") ? <GroupedFooter>{t("mobile.agentEdit.adminsOnly")}</GroupedFooter> : null}
+    </>
+  );
+
   const save = async () => {
     if (!changes || nameMissing || tooLong || handleIssue || update.isPending) return;
     if (changes.audience && !(await ask(changes.audience)([]))) return;
@@ -162,10 +198,8 @@ export function AgentEditScreen({ id }: { id: string }) {
       {/* The agent alive as it is edited; still while a screen opened from here is over it. */}
       <FocusLive>
         <View style={styles.hero}>
+          {/* Its handle is in its field below: said once. */}
           <AgentAvatar agent={{ ...draft.look, id }} size={96} name={draft.name} />
-          <Text variant="footnote" tone="muted">
-            @{draft.handle}
-          </Text>
         </View>
       </FocusLive>
 
@@ -276,8 +310,12 @@ export function AgentEditScreen({ id }: { id: string }) {
         </>
       ) : null}
 
+      {/* Who edits how it works, after who talks to it, as on the web (ADR 0085 addendum of 2026-11-17). */}
+      <EditorsSection agent={agent} />
+
       {rightHand ? (
         <>
+          {instructions}
           <Gap />
           <GroupedFooter>{t("rightHand.settings.lock", agentGrammar(agent.name))}</GroupedFooter>
         </>
@@ -291,33 +329,7 @@ export function AgentEditScreen({ id }: { id: string }) {
               <ReportsToSection agentId={id} />
             </>
           )}
-
-          <GroupedHeader>{t("agent.instructions")}</GroupedHeader>
-          {/* The list draws the field's surface (radius 14, raised), as on "Create agent". */}
-          <GroupedList>
-            {fields.has("instructions") ? (
-              <TextArea
-                value={draft.instructions}
-                limit={INSTRUCTIONS_LIMIT}
-                onChangeText={(v) => set("instructions", v)}
-                placeholder={t("newAgent.instructionsPlaceholder")}
-                accessibilityLabel={t("agent.instructions")}
-                minHeight={180}
-                scrollEnabled={false}
-                style={styles.bare}
-              />
-            ) : agent.instructions.trim() ? (
-              // Read as the chat reads Markdown: an imported agent's "## Papel" and "**sempre**" never show as marks.
-              <View style={styles.field}>
-                <MessageText body={agent.instructions} />
-              </View>
-            ) : (
-              <Text variant="body" tone="ink2" selectable style={styles.field}>
-                {t("agentPage.none")}
-              </Text>
-            )}
-          </GroupedList>
-          {!fields.has("name") ? <GroupedFooter>{t("mobile.agentEdit.adminsOnly")}</GroupedFooter> : null}
+          {instructions}
         </>
       )}
 

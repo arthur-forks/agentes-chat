@@ -1,4 +1,17 @@
+import { plainLine } from "@agenteschat/ui/markdown";
+import { cutText } from "./format";
+import { appAuthorOf } from "./integrations/author";
 import { type MessageMedia, mediaOf } from "./media";
+
+/** Length of a channel's last-message preview (plain text). */
+export const CHANNEL_PREVIEW_LENGTH = 140;
+
+/** Plain text for a card or a preview (`plainLine`), at most `max` chars. `@mentions` stay. */
+export function snippetOf(text: string | null | undefined, max: number): string {
+  if (!text) return "";
+  const plain = plainLine(text, max);
+  return plain.length > max ? `${cutText(plain, max - 1).trimEnd()}…` : plain;
+}
 
 /** `meta.voice` of a message (ADR 0100): all the apps need to draw and play it. */
 export interface MessageVoice {
@@ -69,9 +82,9 @@ export interface PreviewMeta {
   bodyCode?: string;
   bodyParams?: Record<string, unknown>;
   interrupted?: { text: string };
-  brainInterrupted?: { brain?: string; text: string; tools?: string[] };
+  brainInterrupted?: { brain?: string; code?: string; text: string; tools?: string[] };
   memoryUpdates?: { action: string; text: string }[];
-  noAi?: { reason: string; own?: string; why?: string };
+  noAi?: { reason: string; own?: string; computer?: string; why?: string };
   /** What a computer brain's wait is on, and a usage wait's state: the chat's words depend on them. */
   brainUnavailable?: Record<string, unknown>;
   usageWait?: Record<string, unknown>;
@@ -79,6 +92,8 @@ export interface PreviewMeta {
   media?: MessageMedia;
   /** A voice message with nothing typed beside it (ADR 0100): its length, never its words. */
   voice?: { durationMs: number };
+  /** An integration app's message (ADR 0251): the line names the app, which no directory lists. */
+  app?: { name: string };
 }
 
 /**
@@ -103,14 +118,17 @@ export function previewMeta(meta: Record<string, unknown> | null | undefined): P
   // With typed text the list shows that text, in apps that predate it too.
   const voice = voiceOf(meta);
   if (voice && !voice.text) out.voice = { durationMs: voice.durationMs };
+  const app = appAuthorOf(meta);
+  if (app) out.app = { name: app.name };
   if (meta.bodyParams && typeof meta.bodyParams === "object") {
     out.bodyParams = meta.bodyParams as Record<string, unknown>;
   }
-  const noAi = meta.noAi as { reason?: unknown; own?: unknown; why?: unknown } | undefined;
+  const noAi = meta.noAi as { reason?: unknown; own?: unknown; computer?: unknown; why?: unknown } | undefined;
   if (out.bodyCode === "no_ai" && typeof noAi?.reason === "string") {
     out.noAi = {
       reason: noAi.reason,
       ...(typeof noAi.own === "string" ? { own: noAi.own } : {}),
+      ...(typeof noAi.own === "string" && typeof noAi.computer === "string" ? { computer: noAi.computer } : {}),
       ...(typeof noAi.why === "string" ? { why: noAi.why } : {}),
     };
   }
@@ -124,12 +142,13 @@ export function previewMeta(meta: Record<string, unknown> | null | undefined): P
   const interrupted = meta.interrupted as { text?: unknown } | undefined;
   const iText = interrupted && typeof interrupted === "object" ? cut(interrupted.text) : null;
   if (iText !== null) out.interrupted = { text: iText };
-  const b = meta.brainInterrupted as { brain?: unknown; text?: unknown; tools?: unknown } | undefined;
+  const b = meta.brainInterrupted as { brain?: unknown; code?: unknown; text?: unknown; tools?: unknown } | undefined;
   const bText = b && typeof b === "object" ? cut(b.text) : null;
   if (b && bText !== null) {
     out.brainInterrupted = {
       text: bText,
       ...(typeof b.brain === "string" ? { brain: b.brain } : {}),
+      ...(typeof b.code === "string" ? { code: b.code } : {}),
       ...(Array.isArray(b.tools) ? { tools: b.tools.filter((x): x is string => typeof x === "string") } : {}),
     };
   }

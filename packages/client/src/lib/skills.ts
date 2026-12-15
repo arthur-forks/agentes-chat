@@ -11,6 +11,11 @@ import type {
 } from "../api/types";
 import { errorText } from "./errors";
 import { joinNames, relativeTime } from "./format";
+import { ownerSplit, ownerTabsShown } from "./owner-split";
+
+/** A save refused because the skill moved past the version it was begun on (`saveSkillText`). */
+export const skillChangedMeanwhile = (error: unknown) =>
+  error instanceof ApiError && error.code === "skill.changed_meanwhile";
 
 /**
  * What a GitHub link holds when `skills.import` answers with skills to pick from, else null. `via`: which of the
@@ -35,14 +40,32 @@ export const skippedSkillText = (t: TFunction, skipped: SkillSkipped) =>
 export const SKILL_FILES_SHOWN = 200;
 
 /** The picked skills' paths after checking (`on`) or unchecking these. */
-export function pickSkills(picked: ReadonlySet<string>, paths: string[], on: boolean): Set<string> {
+export function pickSkills(
+  picked: ReadonlySet<string>,
+  paths: string[],
+  on: boolean,
+  choices: readonly { path: string; name: string }[] = [],
+): Set<string> {
   const next = new Set(picked);
+  const nameOf = new Map(choices.map((c) => [c.path, c.name]));
+  // Two skills of one name can't both be installed: picking one lets go of the other, and "All" takes the first.
+  const twinsOf = (path: string) =>
+    [...next].filter((p) => p !== path && nameOf.get(p) !== undefined && nameOf.get(p) === nameOf.get(path));
   for (const path of paths) {
-    if (on) next.add(path);
-    else next.delete(path);
+    if (!on) {
+      next.delete(path);
+      continue;
+    }
+    const twins = twinsOf(path);
+    if (twins.length > 0 && paths.length > 1) continue;
+    for (const p of twins) next.delete(p);
+    next.add(path);
   }
   return next;
 }
+
+/** How many skills a link's choices can install at once: one of each name. */
+export const pickableCount = (choices: readonly { name: string }[]) => new Set(choices.map((c) => c.name)).size;
 
 /** A repository's link on GitHub, as the import reads it. */
 export const githubRepoLink = (fullName: string) => `https://github.com/${fullName}`;
@@ -153,6 +176,13 @@ export interface SkillText {
   description: string;
 }
 
+/** A skill's text and the version it is on (a draft, Lodi's proposal, the skill read again), and nothing else. */
+export const skillTextOn = (x: SkillText & { version: number }) => ({
+  description: x.description,
+  body: x.body,
+  version: x.version,
+});
+
 /**
  * One way to read a waiting update on the skill's page (`skills.diff.{id}`): what the agents changed since its link
  * last wrote it, what its link changed since, and the skill now against its link's version. Without what its link
@@ -261,18 +291,18 @@ export function skillRemovalText(t: TFunction, users: readonly { name: string }[
  * A list of skills split as the Vault splits its items (ADR 0144): the team's, the person's own personal ones, and
  * other people's (only who manages agents gets those, name and person only).
  */
-export function skillScopes<T extends Pick<Skill, "ownerUserId">>(skills: readonly T[], userId: string) {
-  const team: T[] = [];
-  const mine: T[] = [];
-  const others: T[] = [];
-  for (const s of skills) (s.ownerUserId ? (s.ownerUserId === userId ? mine : others) : team).push(s);
-  return { team, mine, others };
-}
+export const skillScopes = ownerSplit;
 
 /** The skills a person may turn on for an agent: the team's and their own personal ones. */
 export const skillsToGive = <T extends Pick<Skill, "ownerUserId">>(skills: readonly T[], userId: string) =>
   skills.filter((s) => !s.ownerUserId || s.ownerUserId === userId);
 
 /** Whether Skills shows "Equipe | Pessoal": a workspace of one person keeps one library, unless personal ones exist. */
-export const skillsSplit = (members: number, skills: readonly Pick<Skill, "ownerUserId">[]) =>
-  members > 1 || skills.some((s) => s.ownerUserId);
+export const skillsSplit = ownerTabsShown;
+
+/** A skill's text to read under its name: a first heading that only says the name again (`# PR review`) is left out. */
+export function skillBodyToRead(body: string, name: string) {
+  const first = /^\s*#{1,2}[ \t]+(.+?)[ \t]*#*[ \t]*(?:\r?\n|$)/.exec(body);
+  if (!first || first[1]?.trim().toLowerCase() !== name.trim().toLowerCase()) return body;
+  return body.slice(first[0].length).replace(/^\s*\n/, "");
+}

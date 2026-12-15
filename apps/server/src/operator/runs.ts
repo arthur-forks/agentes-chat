@@ -1,6 +1,8 @@
 import { PLAN_WINDOW_KINDS } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
 import {
+  AUTO_EFFORTS,
+  AUTO_SOURCES,
   BILLING_HOLDS,
   NO_AI_CARD_REASONS,
   OPERATOR_ERROR_CLASSES,
@@ -32,12 +34,19 @@ import {
   operatorUnanswered,
   operatorUnansweredCounts,
   RELEASE_REASONS,
+  RUN_CLAIM_STAGES_MAX,
+  RUN_CLAIM_TURNS_MAX,
+  RUN_CLAIMS_MAX,
+  RUN_WATERFALL_MAX,
+  STAGE_GROUPS,
   STOPPED_BY,
   SYSTEM_STOP_REASONS,
+  TOOL_GROUP_SOURCES,
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../http/errors";
 import { iso, json, OrgParams } from "../routes/app/context";
+import { ModelTier } from "../routes/app/schemas";
 import type { OperatorDeps } from "./app";
 import { Next, paging, word } from "./lookups";
 import { StandingState } from "./standing";
@@ -64,7 +73,7 @@ const Run = z
     threadRootId: z.uuid().openapi({ description: "The thread it answers in: its trigger's, or the trigger itself." }),
     triggerMessageId: z.uuid(),
     replyMessageId: z.uuid().nullable(),
-    trigger: z.enum(schema.agentRunTriggerEnum.enumValues).openapi({
+    trigger: z.enum(schema.RUN_TRIGGERS).openapi({
       description: "`mention`, `dm` (a direct conversation) or `router` (nobody was named and the router picked it).",
     }),
     hop: z.number().int().openapi({ description: "Agents' replies in a row up to its own: 1 answers a person." }),
@@ -261,7 +270,10 @@ const Trace = z
           seq: z.number().int(),
           kind: z.enum(schema.agentRunStepKindEnum.enumValues),
           at: Time,
-          tool: z.string().nullable().openapi({ description: "A tool call's and its result's." }),
+          tool: z.string().nullable().openapi({
+            description:
+              "A tool call's and its result's. An error's whose `reason` is `brain_stalled`: the CLI's own tool it hung in.",
+          }),
           builtIn: z
             .boolean()
             .nullable()
@@ -276,7 +288,7 @@ const Trace = z
             .string()
             .nullable()
             .openapi({
-              description: `An error's, or a tool result's own (\`tool.unknown\`, \`tool.invalid_input\`, \`tool.failed\`, \`tool.not_allowed\`…). On an error whose \`reason\` is \`no_ai\`: why the run had nothing to think with, one of ${NO_AI_CARD_REASONS.map((r) => `\`${r}\``).join(", ")}; null on a run from before the server kept it.`,
+              description: `An error's, or a tool result's own (\`tool.unknown\`, \`tool.invalid_input\`, \`tool.failed\`, \`tool.not_allowed\`…). On an error whose \`reason\` is \`no_ai\`: why the run had nothing to think with, one of ${NO_AI_CARD_REASONS.map((r) => `\`${r}\``).join(", ")}; null on a run from before the server kept it. On an error whose \`reason\` is \`brain_stalled\` (the computer stopped the CLI after it said nothing for too long): where it was, \`model\` (waiting for the model's answer), \`tool\` (in one of its own tools, \`tool\`) or \`compacting\`.`,
             }),
           errorClass: z
             .enum(OPERATOR_ERROR_CLASSES)
@@ -291,7 +303,7 @@ const Trace = z
             .string()
             .nullable()
             .openapi({
-              description: `An error's: \`transient\`, \`provider_outage\`, \`brain_unavailable\`, \`usage_wait\`, \`no_ai\`, \`canceled\`, \`gave_up\`, \`recovered\`, \`interrupted\`… A \`context\` step's that handed the run's unread messages on to another run (\`redispatchedMessageIds\`): why, one of ${RELEASE_REASONS.map((r) => `\`${r}\``).join(", ")}.`,
+              description: `An error's: \`transient\`, \`provider_outage\`, \`brain_unavailable\`, \`brain_stalled\`, \`usage_wait\`, \`no_ai\`, \`canceled\`, \`gave_up\`, \`recovered\`, \`interrupted\`… A \`context\` step's that handed the run's unread messages on to another run (\`redispatchedMessageIds\`): why, one of ${RELEASE_REASONS.map((r) => `\`${r}\``).join(", ")}. A \`context\` step with \`steerTriage\`: how the triage said the agent takes a message sent while it works (\`stop\`, \`interrupt\`, \`add\`, \`answer\`, \`queue\`, \`elsewhere\`). One with \`talkerDecision\`: what the fast reply decided about that message (\`reply\`, \`pass\`, \`error\`, or why it was skipped).`,
             }),
           toRunId: z.uuid().nullable().openapi({
             description:
@@ -320,12 +332,31 @@ const Trace = z
             .nullable()
             .openapi({ description: `A tool call's. ${INPUT_DIGEST}` }),
           durationMs: Count.nullable().openapi({
-            description: "A tool result's: since its call; null when the call is on an earlier page.",
+            description:
+              "A tool result's: since its call; null when the call is on an earlier page. A `brain_stalled` error's: how long nothing came from the CLI.",
           }),
           messageId: z.uuid().nullable().openapi({ description: "A `message` step's: the reply it posted." }),
           records: z.array(z.string()).openapi({
             description:
               "A `context` step's: the names of what it noted (`autoModel`, `brainFallback`, `passed`, `steeredMessageIds`…), never the notes.",
+          }),
+          autoModel: z
+            .object({
+              source: z.enum(AUTO_SOURCES).openapi({
+                description:
+                  "`judge`: the judge chose; `conversation`: kept from the agent's earlier run in the conversation; `timeout`, `error`, `none` (no judge), `kept` (resumed without one): medium tier, medium effort.",
+              }),
+              tier: ModelTier.nullable(),
+              effort: z
+                .enum(AUTO_EFFORTS)
+                .nullable()
+                .openapi({ description: "Null when the brain takes no effort setting." }),
+            })
+            .nullable()
+            .openapi({ description: "A `context` step with `autoModel`: the model tier and effort Automático chose." }),
+          toolGroupsSource: z.enum(TOOL_GROUP_SOURCES).nullable().openapi({
+            description:
+              "A `context` step with `toolGroups`: `judge`, or why the run loaded its tools without the judge's answer (`timeout`, `error`, `none`).",
           }),
         }),
       )
@@ -347,6 +378,154 @@ const Trace = z
         }),
       ),
     }),
+    claims: z
+      .array(
+        z.object({
+          endedAt: Time.nullable().openapi({ description: "When the claim ended; null: it was kept without it." }),
+          totalMs: Count.openapi({ description: "Its stages' time in all." }),
+          queries: Count.openapi({ description: "The SQL statements it issued." }),
+          stages: z
+            .array(
+              z.object({
+                stage: z.string().openapi({
+                  description:
+                    "`claim`, `context`, `model#1` (the turn it is of), `persist`, `events`, `end` (after the last of them)… `other`: a name not shaped like one the server writes.",
+                }),
+                ms: Count,
+                queries: Count,
+                parts: z
+                  .array(z.object({ stage: z.string(), ms: Count, queries: Count }))
+                  .optional()
+                  .openapi({
+                    description:
+                      "Steps inside the stage, back to back from its start (`context`: `tools_granted`, `ai_state`, `checks`, `build`, `judging`, `summary`); what they leave of `ms` came after the last.",
+                  }),
+              }),
+            )
+            .openapi({ description: `In the order they ran, at most ${RUN_CLAIM_STAGES_MAX}.` }),
+          stagesCut: z.boolean().openapi({ description: `It kept more than ${RUN_CLAIM_STAGES_MAX} stages.` }),
+          computerTurns: z
+            .array(
+              z.object({
+                warm: z.boolean().openapi({ description: "On a process already open." }),
+                cold: z.string().nullable().openapi({
+                  description:
+                    "Not warm: why it started a new process (`coldStarts.cause` of the run timings); null when warm or an older runner didn't say.",
+                }),
+                initMs: Count.nullable().openapi({ description: "A new process until it said it was ready." }),
+                sentMs: Count.nullable().openapi({
+                  description:
+                    "Turn start to when the runner handed it to its CLI: its own waits before (a turn the process ran by itself, a model switch).",
+                }),
+                firstEventMs: Count.nullable().openapi({ description: "Turn start to its first event." }),
+                firstRequestMs: Count.nullable().openapi({
+                  description: "Turn start to the CLI's first API request: before it, the CLI's own work.",
+                }),
+                toolsListMs: Count.nullable().openapi({
+                  description: "A new process: turn start to its first ask for agentes.chat's tools.",
+                }),
+                toolsListWaitMs: Count.nullable().openapi({
+                  description: "How long that ask waited for its answer: the CLI says it is ready only after it.",
+                }),
+                warmMismatchAt: Count.nullable().openapi({
+                  description:
+                    "A warm_mismatch turn: the character of its system text where the warm start's first differed.",
+                }),
+                firstTokenMs: Count.nullable().openapi({
+                  description: "Turn start to the model API's first streamed message (time to first token).",
+                }),
+                firstAssistantMs: Count.nullable().openapi({
+                  description: "Turn start to the answer's first whole block (a thinking block, text or a tool call).",
+                }),
+                retries: Count.nullable().openapi({ description: "API retries the CLI made in the turn." }),
+                retryDelayMs: Count.nullable().openapi({ description: "The waits those retries announced, summed." }),
+                thinkingBlocks: Count.nullable().openapi({ description: "Thinking blocks of the answer." }),
+                thinkingChars: Count.nullable().openapi({
+                  description: "Characters of their text: 0 with blocks means the API left the text out.",
+                }),
+              }),
+            )
+            .openapi({
+              description: `How each of its turns on a computer started, as the computer said, at most ${RUN_CLAIM_TURNS_MAX}.`,
+            }),
+          turns: z
+            .array(
+              z.object({
+                brain: z
+                  .string()
+                  .openapi({ description: "`model` (a provider's API), a coding CLI's kind, or `other`." }),
+                model: z.string().nullable().openapi({ description: "The model it asked for; null: its default." }),
+                atMs: Count.openapi({ description: "From the claim's start to the turn's." }),
+                ms: Count,
+                end: z.string().openapi({ description: "`done`, the code it failed with, or `thrown`." }),
+                preTurnMs: Count.nullable().openapi({ description: "The work before its model (the checkouts)." }),
+                firstEventMs: Count.nullable().openapi({
+                  description: "Turn start to its first event, on the server.",
+                }),
+                firstTextMs: Count.nullable().openapi({ description: "Turn start to its first text, on the server." }),
+                tools: z
+                  .object({ count: Count, ms: Count, maxMs: Count })
+                  .nullable()
+                  .openapi({ description: "The calls it ran itself; `ms`: those it said it started, summed." }),
+                runner: z
+                  .record(z.string(), z.union([z.boolean(), z.number(), z.string(), z.null()]))
+                  .nullable()
+                  .openapi({ description: "Its computer's measures, as in `computerTurns`." }),
+                evidence: z.array(z.string()).openapi({
+                  description:
+                    "A slow or failed turn: what the CLI's debug log said during it, timed from the turn's start, scrubbed.",
+                }),
+                system: z.record(z.string(), z.string()).openapi({
+                  description:
+                    "A computer brain's system text by its blocks, each a short hash: two turns whose hashes differ show which block changed.",
+                }),
+              }),
+            )
+            .openapi({ description: `Each brain turn as the server saw it, at most ${RUN_CLAIM_TURNS_MAX}.` }),
+          slow: z
+            .array(
+              z.object({
+                stage: z.enum(["context", "pre_turn", "init", "first_byte", "reply"]),
+                ms: Count,
+                budgetMs: Count,
+                cause: z.string().openapi({
+                  description:
+                    "What took the time: a context step, `checkouts`, a cold start's cause, `api_retry`, `wait`, a failure's code, or a reply's largest stage.",
+                }),
+                turn: Count.nullable(),
+              }),
+            )
+            .openapi({ description: "The budgets it broke (`SLOW_TURN_BUDGETS`)." }),
+          waterfall: z.array(z.object({ span: z.string(), startMs: Count, ms: Count })).openapi({
+            description: "Its stages and its turns' marks on one time line from its start; a mark is 0 ms.",
+          }),
+        }),
+      )
+      .openapi({
+        description: `Where the time went each time a worker took the run up (a claim), oldest first: the last ${RUN_CLAIMS_MAX} the run kept, none on a run that kept none. A wait between two claims is in neither.`,
+      }),
+    waterfall: z
+      .object({
+        segments: z.array(
+          z.object({
+            claim: Count.openapi({ description: "Its claim's place in `claims`." }),
+            stage: z.string().openapi({ description: "The stage's name without its turn (`model`, `context`…)." }),
+            turn: Count.nullable().openapi({ description: "The turn it is of (`model#2`: 2), null for none." }),
+            part: z.string().nullable().openapi({
+              description:
+                "A computer turn's step of its `model` stage (`pre_turn_sync`, `cli_init`, `cli_first_byte`, `tools`, `model_write`); null for the stage whole.",
+            }),
+            group: z.enum(STAGE_GROUPS).openapi({ description: "Its group in `/analytics/stage-breakdown`." }),
+            startMs: Count.openapi({ description: "From the first claim's start." }),
+            ms: Count,
+          }),
+        ),
+        cut: z.boolean().openapi({ description: `It had more than ${RUN_WATERFALL_MAX} segments.` }),
+      })
+      .openapi({
+        description:
+          "The claims as one timeline, in the order they ran: a computer turn's steps are its shares, drawn one after the other (tools run while the model's turn goes on).",
+      }),
     machine: z
       .object({
         id: z.uuid(),
@@ -718,7 +897,8 @@ export function registerOperatorRuns(api: OpenAPIHono, { db, config }: OperatorD
       method: "get",
       path: "/runs/{runId}/trace",
       tags,
-      summary: "One run from start to end: its steps, what it asked, its jobs, what it spent and its computer",
+      summary:
+        "One run from start to end: its steps, what it asked, its jobs, what it spent, where its time went and its computer",
       description:
         "Which tool each step called, whether it is the server's own, whether it failed and how, and how big its input and result were, never either of them. The steps page back from the end with `beforeSeq`.",
       request: { params: RunParams, query: TraceQuery },

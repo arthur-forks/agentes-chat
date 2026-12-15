@@ -1,7 +1,7 @@
-import { ApiError, useUndoSurfaceLink } from "@agenteschat/client";
+import { ApiError, useUndoGitHubLink, useUndoSurfaceLink } from "@agenteschat/client";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import { formatPhone } from "@agenteschat/i18n/format";
-import { Button, Icon, Locked } from "@agenteschat/ui";
+import { Button, Icon, InfoHint, Locked } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import type { FormEvent } from "react";
@@ -54,7 +54,15 @@ export function EmailUndoPage({ token }: { token?: string }) {
           />
           <div className="auth__bubble" key={title} aria-live="polite">
             <h1 className="auth__title">{title}</h1>
-            <p className="auth__lead">{lead}</p>
+            <p className="auth__lead">
+              {lead}
+              {!ended && (
+                <>
+                  {" "}
+                  <InfoHint name={t("emailUndo.moreAbout")}>{t("emailUndo.more")}</InfoHint>
+                </>
+              )}
+            </p>
           </div>
         </header>
         <div className="auth__step">
@@ -136,6 +144,70 @@ export function SurfaceUndoPage({ token }: { token?: string }) {
               )}
               <Button type="submit" variant="primary" size="lg" block kbd={["↵"]} loading={undo.isPending}>
                 {t("surface.undo.button")}
+              </Button>
+            </Locked>
+          )}
+        </div>
+      </form>
+    </AuthShell>
+  );
+}
+
+/**
+ * "This wasn't me" in the email that says a GitHub account was linked (ADR 0156): only its button unlinks (mail scanners
+ * open every link). It works signed out, so the login comes with the answer. Every session ends, this browser's too, so
+ * the way on is to sign in.
+ */
+export function GitHubUndoPage({ token }: { token?: string }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const undo = useUndoGitHubLink();
+  const done = undo.data;
+  const gone = !token || errorCode(undo.error) === "github_link.undo_gone";
+  const [title, lead]: [string, string] = done
+    ? done.unlinked
+      ? [t("githubApp.undo.done", { login: done.login }), t("githubApp.undo.doneLead")]
+      : [t("githubApp.undo.ended"), t("githubApp.undo.endedLead", { login: done.login })]
+    : gone
+      ? [t("githubApp.undo.gone"), t("githubApp.undo.goneLead")]
+      : [t("githubApp.undo.title"), t("githubApp.undo.lead")];
+  const ended = Boolean(done) || gone;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    // Signed out everywhere: nothing cached from a session may answer for the sign-in that follows.
+    if (!ended && !undo.isPending && token) undo.mutate(token, { onSuccess: () => qc.clear() });
+  };
+
+  return (
+    <AuthShell>
+      <form className="auth__form" onSubmit={submit} noValidate>
+        <header className="auth__ask">
+          <AgentAvatar
+            name="agentes.chat"
+            size="lg"
+            state={undo.isPending ? "writing" : undefined}
+            expression={done ? "happy" : undefined}
+          />
+          <div className="auth__bubble" key={title} aria-live="polite">
+            <h1 className="auth__title">{title}</h1>
+            <p className="auth__lead">{lead}</p>
+          </div>
+        </header>
+        <div className="auth__step">
+          {ended ? (
+            <Button asChild variant="primary" size="lg" block>
+              <Link to="/login">{t("auth.signIn")}</Link>
+            </Button>
+          ) : (
+            <Locked when={undo.isPending}>
+              {undo.isError && (
+                <p className="auth__error ac-iconline" role="alert">
+                  <Icon name="alert" size={14} />
+                  {errorText(t, undo.error)}
+                </p>
+              )}
+              <Button type="submit" variant="primary" size="lg" block kbd={["↵"]} loading={undo.isPending}>
+                {t("githubApp.undo.button")}
               </Button>
             </Locked>
           )}

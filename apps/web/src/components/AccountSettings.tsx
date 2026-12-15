@@ -1,10 +1,11 @@
 import {
-  type AgentStyle,
   ApiError,
   keys,
   useAiAccounts,
-  useSetAgentStyle,
+  useAnalyticsSwitch,
+  useMe,
   useSetShowActivity,
+  useSettings,
 } from "@agenteschat/client";
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
 import {
@@ -28,51 +29,47 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   Icon,
   Input,
   Locked,
   PlanMeter,
   ProviderLogo,
-  Segmented,
+  SettingRow,
+  SettingRows,
   Switch,
   useNow,
 } from "@agenteschat/ui";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import type { AuthResult } from "@/auth/client";
 import { useAuth } from "@/auth/context";
-import { AppIconDialog, AppIconPicture, useAppIcon, useAppIconName } from "@/components/AppIconPicker";
 import { ChangeAvatarDialog } from "@/components/AvatarBuilder";
-import { ChatLookSettings } from "@/components/ChatLookSettings";
-import { DeleteWorkspaceDialog } from "@/components/DeleteWorkspace";
-import { PrefRow } from "@/components/NoticePrefs";
+import { DeletionLine } from "@/components/DeleteWorkspace";
 import { OpenOnPhoneDialog } from "@/components/OpenOnPhone";
 import { useOrg } from "@/components/org-context";
 import { MyFace } from "@/components/ProfilePhoto";
+import { SignInMethods } from "@/components/SignInMethods";
+import { StartChoice } from "@/components/StartChoice";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useSignInAgain } from "@/hooks/useSignInAgain";
 import { localePatch, rememberLocale } from "@/i18n";
-import { picksAppIcon } from "@/lib/app-icon";
-import { type MenuLook, menuLook, onMenuLookChange, setMenuLook } from "@/lib/context-menu";
-import { inDesktopApp } from "@/lib/desktop";
 import { useOpenParam } from "@/lib/open-param";
 import { ownPlanLines, planMeterText } from "@/lib/plan-usage";
-import { onSoundChoiceChange, type SoundChoice, setSoundChoice, soundChoice } from "@/lib/sounds";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
-import { type ThemePreference, useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 import { LanguageSelect } from "./LanguageSelect";
 
 /**
- * Configurações › Sua conta: your profile in this workspace, your time zone, whether agents' work shows under their replies,
- * how agents talk to you (ADR 0147), opening the phone app and a password
- * for an account without one, your plans' limits (ADR 0063 §5), how conversations look to you, then what this device keeps for itself (theme,
- * the app icon (ADR 0179), language, sounds, the desktop app's menus), and last, deleting the account.
+ * Configurações › Sua conta: your profile in this workspace, your e-mail, time zone and language, whether agents' work
+ * shows under their replies, where the app opens, whether your browsers send usage data, opening the phone app and a
+ * password for an account without one, your plans' limits (ADR 0063 §5), and last, deleting the account. How the app
+ * and conversations look is Aparência's (`AppearanceSettings.tsx`, ADR 0159 addendum of 2026-12-13).
  */
 export function AccountSection() {
   const { t, i18n } = useTranslation();
@@ -82,241 +79,150 @@ export function AccountSection() {
   const api = useApi();
   const plans = ownPlanLines(t, useAiAccounts(org.id).data, dir.agents, me.user.id);
   const showActivity = useSetShowActivity(org.id);
-  const agentStyle = useSetAgentStyle(org.id);
+  // Product analytics, about the person on every device: only where the server sends it.
+  const usage = useAnalyticsSwitch();
   const toast = useToast();
   // Looking at your plans: their usage is looked up again (it comes back as `machine.updated`).
   useEffect(() => {
     void api.machines.refreshAccountUsage(org.id).catch(() => undefined);
   }, [api, org.id]);
-  const theme = useTheme();
-  const look = useSyncExternalStore(onMenuLookChange, menuLook, () => "ours" as const);
-  const sounds = useSyncExternalStore(onSoundChoiceChange, soundChoice, soundChoice);
   const [profile, setProfile] = useState<"name" | "timezone" | null>(null);
   const [phone, setPhone] = useState(false);
-  const icon = useAppIcon();
-  const iconName = useAppIconName(icon);
-  const [iconPicker, setIconPicker] = useState(false);
   // The e-mail, adding a password and deleting the account: their dialogs are the account button's, kept in the address
   // so a sign-in again comes back to them, as deleting the workspace is (`?delete=1`).
   const [, setAccount] = useOpenParam("account");
-  const owner = org.role === "owner";
-  const [deletingOrg, setDeletingOrg] = useOpenParam("delete");
   const mine = dir.memberById.get(me.user.id);
   const zone = mine?.timezone || browserTimezone() || "UTC";
   return (
     <>
       <Card aria-label={t("shell.profile")}>
-        <div className="settings-rows">
-          <PrefRow
+        <SettingRows>
+          <SettingRow
             id="account-profile"
-            lead={<MyFace className="settings-row__face" />}
-            label={t("shell.profile")}
-            status={t("shell.profileHint")}
+            lead={<MyFace className="account-face" />}
+            title={t("shell.profile")}
             onOpen={() => setProfile("name")}
           />
-          <PrefRow
+          <SettingRow
             id="account-email"
-            icon="mail"
-            label={t("shell.email.label")}
+            title={t("shell.email.label")}
             status={me.user.email}
             onOpen={() => setAccount("email")}
           />
-          <PrefRow
+          <SettingRow
             id="account-zone"
-            icon="clock"
-            label={t("shell.timezone")}
+            title={t("shell.timezone")}
             status={zoneDisplayName(zone, i18n.language) ?? timezoneName(zone, i18n.language)}
             onOpen={() => setProfile("timezone")}
           />
-          <PrefRow
-            id="account-activity"
-            icon="layers"
-            label={t("settings.account.activity")}
-            hint={t("settings.account.activityHelp")}
-            control={
-              <Switch
-                checked={org.showActivity === true}
-                onCheckedChange={(on) =>
-                  showActivity.mutate(on, { onError: () => toast.show(t("settings.account.activityFailed")) })
-                }
-                aria-label={t("settings.account.activity")}
-              />
-            }
-          />
-          {/* A server from before the choice sends no `agentStyle` and can't keep one. */}
-          {org.agentStyle !== undefined && (
-            <PrefRow
-              id="account-agent-style"
-              icon="message"
-              label={t("settings.account.agentStyle")}
-              hint={t("settings.account.agentStyleHelp")}
-              control={
-                <Segmented
-                  size="sm"
-                  label={t("settings.account.agentStyle")}
-                  value={org.agentStyle ?? "simple"}
-                  onValueChange={(v) =>
-                    agentStyle.mutate(v as AgentStyle, {
-                      onError: () => toast.show(t("settings.account.activityFailed")),
-                    })
-                  }
-                  options={[
-                    { value: "simple", label: t("settings.account.agentStyleSimple") },
-                    { value: "technical", label: t("settings.account.agentStyleTechnical") },
-                  ]}
-                />
+          <SettingRow id="account-language" title={t("shell.language")}>
+            <LanguageSelect
+              signedIn
+              align="end"
+              onPick={(choice) =>
+                void api.account.updateMe(localePatch(choice)).catch(() => rememberLocale(choice, true))
               }
             />
+          </SettingRow>
+          <SettingRow
+            id="account-activity"
+            title={t("settings.account.activity")}
+            hint={t("settings.account.activityHelp")}
+          >
+            <Switch
+              checked={org.showActivity === true}
+              onCheckedChange={(on) =>
+                showActivity.mutate(on, { onError: () => toast.show(t("settings.account.activityFailed")) })
+              }
+              aria-label={t("settings.account.activity")}
+            />
+          </SettingRow>
+          <SettingRow id="account-start" title={t("home.start.label")}>
+            <StartChoice />
+          </SettingRow>
+          {usage.shown && (
+            <SettingRow id="account-usage" title={t("settings.account.usage")} hint={t("settings.account.usageHelp")}>
+              <Switch
+                checked={usage.on}
+                disabled={usage.saving}
+                onCheckedChange={usage.set}
+                aria-label={t("settings.account.usage")}
+              />
+            </SettingRow>
           )}
-          <PrefRow
-            id="account-phone"
-            icon="phone"
-            label={t("shell.openOnPhone")}
-            status={t("shell.openOnPhoneHint")}
-            onOpen={() => setPhone(true)}
-          />
-          <PrefRow
+          <SettingRow id="account-phone" title={t("openOnPhone.title")} onOpen={() => setPhone(true)} />
+          <SettingRow
             id="account-password"
-            icon="key"
-            label={t(me.user.hasPassword === false ? "shell.addPassword" : "shell.newPassword")}
-            status={t(me.user.hasPassword === false ? "shell.addPasswordHint" : "shell.newPasswordRow")}
+            title={t(me.user.hasPassword === false ? "shell.addPassword" : "shell.newPassword")}
             onOpen={() => setAccount("password")}
           />
-        </div>
+        </SettingRows>
       </Card>
+      <SignInMethods />
       {plans.length > 0 && (
         <Card aria-labelledby="account-plans">
           <CardHeader id="account-plans" title={t("settings.account.plans")} />
-          <div className="settings-rows">
+          <SettingRows>
             {plans.map((p) => (
-              <PrefRow
+              <SettingRow
                 key={p.key}
                 id={`account-plan-${p.key}`}
                 lead={<ProviderLogo id={p.logo} size="sm" />}
-                label={p.name}
+                title={p.name}
                 status={<PlanMeter compact usage={p.usage} text={planMeterText(t, i18n.language)} />}
                 onOpen={() =>
-                  void navigate({ to: "/org/$orgId/settings/$section", params: { orgId: org.id, section: "usage" } })
+                  void navigate({
+                    to: "/org/$orgId/settings/$section",
+                    params: { orgId: org.id, section: "usage" },
+                    search: { tab: "accounts" },
+                  })
                 }
               />
             ))}
-          </div>
+          </SettingRows>
         </Card>
       )}
-      {/* A server from before the choice sends no `chatPrefs` and can't keep one. */}
-      {org.chatPrefs !== undefined && <ChatLookSettings />}
-      <Card aria-labelledby="account-device">
-        <CardHeader id="account-device" title={t("settings.account.device")} />
-        <div className="settings-rows">
-          <PrefRow
-            id="account-theme"
-            icon="bulb"
-            label={t("shell.theme")}
-            control={
-              <Segmented
-                size="sm"
-                label={t("shell.theme")}
-                value={theme.preference}
-                onValueChange={(v) => theme.setPreference(v as ThemePreference)}
-                options={[
-                  { value: "system", label: t("shell.themeSystem") },
-                  { value: "light", label: t("shell.themeLight") },
-                  { value: "dark", label: t("shell.themeDark") },
-                ]}
-              />
-            }
-          />
-          {picksAppIcon() && (
-            <PrefRow
-              id="account-app-icon"
-              lead={<AppIconPicture pick={icon} className="settings-row__app-icon" />}
-              label={t("appIcon.title")}
-              status={iconName}
-              onOpen={() => setIconPicker(true)}
-            />
-          )}
-          <PrefRow
-            id="account-language"
-            icon="globe"
-            label={t("shell.language")}
-            control={
-              <LanguageSelect
-                signedIn
-                align="end"
-                onPick={(choice) =>
-                  void api.account.updateMe(localePatch(choice)).catch(() => rememberLocale(choice, true))
-                }
-              />
-            }
-          />
-          <PrefRow
-            id="account-sounds"
-            icon="sound"
-            label={t("shell.sounds")}
-            control={
-              <Segmented
-                size="sm"
-                label={t("shell.sounds")}
-                value={sounds}
-                onValueChange={(v) => setSoundChoice(v as SoundChoice)}
-                options={[
-                  { value: "tactile", label: t("shell.soundTactile") },
-                  { value: "sky", label: t("shell.soundSky") },
-                  { value: "pixel", label: t("shell.soundPixel") },
-                  { value: "off", label: t("shell.soundOff") },
-                ]}
-              />
-            }
-          />
-          {inDesktopApp() && (
-            <PrefRow
-              id="account-look"
-              icon="pointer"
-              label={t("contextMenu.look")}
-              control={
-                <Segmented
-                  size="sm"
-                  label={t("contextMenu.look")}
-                  value={look}
-                  onValueChange={(v) => setMenuLook(v as MenuLook)}
-                  options={[
-                    { value: "ours", label: t("contextMenu.lookOurs") },
-                    { value: "system", label: t("contextMenu.lookSystem") },
-                  ]}
-                />
-              }
-            />
-          )}
-        </div>
-        <AppIconDialog open={iconPicker} onClose={() => setIconPicker(false)} />
-      </Card>
-      <Card aria-labelledby="account-delete" className="settings-danger">
-        <CardHeader
-          id="account-delete"
-          icon="trash"
-          title={t(owner ? "deleteAccount.card.title" : "deleteAccount.menu")}
-        />
-        <div className="danger-pair">
-          <div className="danger-pair__way">
-            <p className="small muted">{t("deleteAccount.card.text")}</p>
-            <Button size="sm" variant="danger" onClick={() => setAccount("delete")}>
-              {t("deleteAccount.menu")}
-            </Button>
-          </div>
-          {owner && (
-            <div className="danger-pair__way">
-              <p className="small muted">{t("deleteOrg.card.text", { name: org.name })}</p>
-              <Button size="sm" variant="danger" onClick={() => setDeletingOrg(1)}>
-                {t("deleteOrg.card.title")}
-              </Button>
-            </div>
-          )}
-        </div>
-        {owner && <DeleteWorkspaceDialog org={org} open={deletingOrg !== null} onClose={() => setDeletingOrg(null)} />}
+      <Card aria-label={t("deleteAccount.menu")} className="settings-danger">
+        <DangerRow title={t("deleteAccount.menu")} text={t("deleteAccount.card.text")}>
+          <ul className="deletion-lines">
+            <DeletionLine icon="person">{t("deleteAccount.intro")}</DeletionLine>
+            <DeletionLine icon="message">{t("deleteAccount.messages")}</DeletionLine>
+          </ul>
+          <Button size="sm" variant="danger" onClick={() => setAccount("delete")}>
+            {t("deleteAccount.menu")}
+          </Button>
+        </DangerRow>
       </Card>
       <ProfileDialog focus={profile} onClose={() => setProfile(null)} />
-      <OpenOnPhoneDialog open={phone} onClose={() => setPhone(false)} />
+      <OpenOnPhoneDialog
+        open={phone}
+        onClose={() => setPhone(false)}
+        onAddPassword={() => {
+          setPhone(false);
+          setAccount("password");
+        }}
+      />
     </>
+  );
+}
+
+/**
+ * Deleting the account, Sua conta's last card: closed, its title with the kit's chevron and its line under it; open,
+ * what it does and its button, from the row's edge.
+ */
+function DangerRow({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <Disclosure
+      className="danger-row"
+      summary={
+        <span className="danger-row__head">
+          <b>{title}</b>
+          <span className="danger-row__text">{text}</span>
+        </span>
+      }
+    >
+      {children}
+    </Disclosure>
   );
 }
 
@@ -330,12 +236,13 @@ class AuthRefused extends Error {
  * "E-mail": the same account under a new address (ADR 0088 §2, addendum 2026-11-13). The new address, then the code
  * emailed to the current one, or for someone who can't open that inbox a sign-in again, which comes back here with the
  * address typed (the dialog is kept in the address, `?account=email`). A current address never confirmed gets no code:
- * only the sign-in again. Then a link goes to the new address, which changes once it is opened. On a server that sends
- * no e-mail it changes at once.
+ * only the sign-in again. Then a link goes to the new address, which changes once it is opened. An address never
+ * confirmed, and any on a server that sends no e-mail, changes at once.
  */
 export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
-  const { me } = useOrg();
+  // Also on the sign-up's "check your inbox" screen, before any workspace.
+  const current = useMe().data?.user.email ?? "";
   const api = useApi();
   const qc = useQueryClient();
   const [value, setValue] = useState("");
@@ -344,7 +251,7 @@ export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => v
   const [sent, setSent] = useState<{ email: string; resendAt: number } | null>(null);
   const [done, setDone] = useState<{ status: "sent" | "changed"; email: string } | null>(null);
   const [reauth, setReauth] = useState(false);
-  const signInAgain = useSignInAgain(me.user.email);
+  const signInAgain = useSignInAgain(current);
   const codeOut = (email: string, resendIn: number) => setSent({ email, resendAt: Date.now() + resendIn * 1000 });
   const change = useMutation({
     mutationFn: (input: { newEmail: string; code?: string }) => api.account.changeEmail(input),
@@ -361,7 +268,7 @@ export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => v
     onError: (e) => {
       // A code went out a moment ago (a reload, another tab): that one is still good.
       const retryIn = e instanceof ApiError && e.code === "reauth.code_wait" ? Number(e.params?.retryIn) : 0;
-      if (retryIn > 0) codeOut(sent?.email ?? me.user.email, retryIn);
+      if (retryIn > 0) codeOut(sent?.email ?? current, retryIn);
       if (errorCode(e)?.startsWith("reauth.code")) setCode("");
       if (errorCode(e) === REAUTH_SIGN_IN) setReauth(true);
     },
@@ -400,7 +307,7 @@ export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => v
       onOpenChange={(o) => !o && onClose()}
       title={t("shell.email.title")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       {done ? (
         <>
@@ -435,7 +342,7 @@ export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => v
                 <Input
                   type="email"
                   autoComplete="email"
-                  placeholder={me.user.email}
+                  placeholder={current}
                   value={value}
                   onChange={(e) => {
                     setValue(e.target.value);
@@ -457,7 +364,7 @@ export function EmailDialog({ open, onClose }: { open: boolean; onClose: () => v
                   labelAside={
                     <button
                       type="button"
-                      className="ac-link ac-link--muted small"
+                      className="ac-link ac-link--muted"
                       disabled={left > 0 || change.isPending}
                       onClick={() => change.mutate({ newEmail })}
                     >
@@ -536,6 +443,7 @@ export function ProfileDialog({ focus, onClose }: { focus: "name" | "timezone" |
   const [handle, setHandle] = useState("");
   const [zone, setZone] = useState("");
   const [useOrgZone, setUseOrgZone] = useState(false);
+  const orgZone = useSettings(org.id).data?.timezone;
   const [error, setError] = useState<string | null>(null);
   const [ask, setAsk] = useState(false);
   useEffect(() => {
@@ -575,7 +483,7 @@ export function ProfileDialog({ focus, onClose }: { focus: "name" | "timezone" |
       onOpenChange={(o) => !o && onClose()}
       title={t("shell.profileTitle")}
       closeLabel={t("common.close")}
-      width={440}
+      size="sm"
     >
       <form
         style={{ display: "contents" }}
@@ -610,7 +518,7 @@ export function ProfileDialog({ focus, onClose }: { focus: "name" | "timezone" |
               hint={{ name: t("common.about", { label: t("shell.timezone") }), text: t("shell.timezoneHelp") }}
               error={!zoneOk ? t("shell.timezoneInvalid") : undefined}
             >
-              <ZoneSelect value={zone || "UTC"} disabled={useOrgZone} onChange={setZone} />
+              <ZoneSelect value={(useOrgZone && orgZone) || zone || "UTC"} disabled={useOrgZone} onChange={setZone} />
             </Field>
             <span className="row" style={{ gap: 8, alignItems: "center" }}>
               <Checkbox id="me-zone-org" checked={useOrgZone} onCheckedChange={setUseOrgZone} />

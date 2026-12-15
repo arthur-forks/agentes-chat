@@ -16,8 +16,10 @@ export interface SeatOf {
 
 /**
  * The place the right hand's work in a conversation is on, as the server chooses it (`runSeat` in
- * `packages/engine/src/right-hand-seats.ts`): the viewer's own only in their own DM with it, the shared one anywhere
- * else it answers. `ownDm`: the conversation is the viewer's DM with it. Undefined: the viewer's own.
+ * `packages/engine/src/right-hand-seats.ts`): the viewer's own in their own DM with it, the shared one anywhere else
+ * it answers. A run in the viewer's DM with it works in the viewer's own whatever woke it, unless someone outside fed
+ * it (a webhook-fed routine's report, an integration app's message): that one works in the shared seat, while its cards
+ * there still read the viewer's own. `ownDm`: the conversation is the viewer's DM with it. Undefined: the viewer's own.
  */
 export const conversationSeat = (rightHandId: string | undefined, ownDm: boolean): SeatOf | undefined =>
   rightHandId && !ownDm ? { agentId: rightHandId, seat: SHARED_SEAT } : undefined;

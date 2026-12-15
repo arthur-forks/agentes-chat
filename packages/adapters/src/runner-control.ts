@@ -15,11 +15,14 @@ import type {
   CliInstall,
   CliName,
   InstallableCli,
+  OsPermission,
+  PermissionNeed,
   RunnerAccess,
   RunnerAccountInfo,
   RunnerExecutorInfo,
   RunnerPause,
   RunnerPhone,
+  RunnerReportParts,
   RunnerTools,
   XcodeBlocked,
   XcodeFix,
@@ -62,6 +65,15 @@ export interface ControlBrowser {
   handoff?: { status: "pending" | "active"; controller?: string; request?: string; link?: string };
   /** The conversation the agent last used it for (`/org/…/c/…`), for "Ver". */
   link?: string;
+}
+
+/** An agent using one of the person's apps here (ADR 0258): what the menu bar says, with Stop. */
+export interface ControlAppUse {
+  agentId: string;
+  /** The app as `agent-desktop` names it (`Mail`, `Finder`). */
+  app: string;
+  /** When the agent last ran a command in it (ISO). */
+  actedAt: string;
 }
 
 export type ControlBrowserDoing =
@@ -109,8 +121,12 @@ export interface ControlStatus {
   access?: RunnerAccess;
   /** The agents' browsers that are open or have a person's turn (absent: older runner). */
   browsers?: ControlBrowser[];
+  /** `PERSON_APPS_PROTOCOL`: the agents using the person's apps lately (absent: older runner). */
+  apps?: ControlAppUse[];
   /** The phones this computer reaches now, as the server hears them (absent: older runner, or no phones looked for). */
   phones?: RunnerPhone[];
+  /** The OS permissions agents' work waits on here, for the app to ask the person (absent: older runner). */
+  permissions?: PermissionNeed[];
   /** The OS user agents' commands run as here (absent: older runner). */
   user?: string;
   /**
@@ -182,6 +198,10 @@ export interface ControlConfigPatch {
 /** Settings as `config.get` returns them. */
 export interface ControlConfig extends Required<ControlConfigPatch> {
   workspace: string;
+  /** The runner's own `maxConcurrentTasks` when the config has none, sized to the computer; absent: an older one (3). */
+  defaultMaxConcurrentTasks?: number;
+  /** Background tasks start on the computer's room (`TASK_ROOM_PROTOCOL`): `maxConcurrentTasks` decides nothing there. */
+  tasksOnRoom?: boolean;
   managedBy?: "desktop";
 }
 
@@ -245,6 +265,8 @@ export type ControlRequest =
   /** Forgets the pairing (the token is deleted; the server side is the site's "Desconectar"). */
   | { type: "unpair" }
   | { type: "diagnostics" }
+  /** `PROBLEM_REPORT_PROTOCOL`: what a problem report adds from this computer, scrubbed. Older runners: `bad_request`. */
+  | { type: "report" }
   /** The organization's logo, fetched by the runner with its token (the app never sees the token). */
   | { type: "org.logo" }
   /** Protocol 10. */
@@ -265,6 +287,10 @@ export type ControlRequest =
   | { type: "reconnect" }
   /** Closes an agent's browser on this computer (the tray's "Parar"); its profile stays. */
   | { type: "browser.stop"; agentId: string }
+  /** The menu bar's Stop on "<Agent> is using <App>": that agent's next commands in the person's apps are refused. */
+  | { type: "apps.stop"; agentId: string }
+  /** The person allowed the permission (or the app found it on): its wait ends here and on the server. */
+  | { type: "permission.clear"; permission: OsPermission }
   /**
    * ADR 0041: the computer brains' accounts on this computer. `accounts.list`
    * asks each CLI (cached). `account.begin` starts the CLI's sign-in here: it
@@ -291,6 +317,8 @@ export type ControlRequest =
   | { type: "cli.install"; action: "start" | "status" | "cancel"; tool: InstallableCli }
   /** Reads the plugged iPhone again now; answers once the status carries what it found. */
   | { type: "iphone.look" }
+  /** Repairs the test helper of the iPhone `serial` here (machine op `phone.repair`); the status shows its rebuild. */
+  | { type: "iphone.repair"; serial: string }
   /** Finish what's running briefly, then exit 0 (the app quits). */
   | { type: "shutdown" };
 
@@ -310,6 +338,7 @@ export interface ControlReplies {
   unpair: { unpaired: true };
   /** Redacted: versions, OS, recent log lines with secrets removed. Safe to paste in a support chat. */
   diagnostics: { text: string };
+  report: RunnerReportParts;
   /** A `data:image/png|jpeg|webp;base64,…` URL; null without a logo (the app draws the initial). */
   "org.logo": { logo: string | null };
   "access.get": RunnerAccess;
@@ -322,6 +351,8 @@ export interface ControlReplies {
   "access.answer": { access: RunnerAccess };
   reconnect: { reconnecting: boolean };
   "browser.stop": { stopped: boolean };
+  "apps.stop": { stopped: boolean };
+  "permission.clear": { cleared: boolean };
   "accounts.list": { accounts: RunnerAccountInfo[] };
   /** The URL the CLI opened (shown in case the browser didn't open) and, for Codex, the code to type there. */
   "account.begin": { loginId: string; url: string; userCode?: string };
@@ -334,6 +365,7 @@ export interface ControlReplies {
   "iphone.fixXcode": ControlIphoneSetup;
   "cli.install": { install: CliInstall | null };
   "iphone.look": { looking: boolean };
+  "iphone.repair": { repairing: boolean };
   shutdown: { stopping: true };
 }
 
@@ -360,7 +392,21 @@ export type ControlEvent =
   | { kind: "access.resolved"; requestId: string; decision: "granted" | "denied" | "expired" }
   | { kind: "access.changed"; access: RunnerAccess }
   /** The computer's owner turned `tool` on from the apps (`access.allow`): the app says so, with Undo. */
-  | { kind: "access.allowed"; tool: keyof RunnerTools; byName: string };
+  | { kind: "access.allowed"; tool: keyof RunnerTools; byName: string }
+  /**
+   * Someone asked from the apps for a folder here (`access.pick`): the app shows who, and the person here picks one in
+   * the system's folder picker, for `agentId` or every agent. With `requestId`: an agent's pending request, again.
+   */
+  | { kind: "access.pick"; pick: ControlFolderPick };
+
+/** `access.pick` as the app gets it. */
+export interface ControlFolderPick {
+  byName: string;
+  agentId?: string;
+  agentName?: string;
+  requestId?: string;
+  at: string;
+}
 
 /** Runner → app. */
 export type ControlOut =
