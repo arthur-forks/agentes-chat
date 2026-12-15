@@ -1,0 +1,47 @@
+mode | system
+
+## 1. One element
+its text | get text #title | {"text":"Made Up Accounting"} | 7.9 ms
+an attribute | get attr #next href | {"value":"/form?page=2"} | 5.8 ms
+an attribute that is not there | get attr #next data-none | {"value":null} | 5.5 ms
+an input's value | get value #kind | {"value":"a"} | 6.7 ms
+its markup | get html #rich | {"html":"<b>bold</b> text <script>window.hidden = 'in a script'</script><i onclick=\"alert(1)\">it</i>"} | 5.5 ms
+is it visible | is visible #late | refused: Element not found: #late. Verify the selector, role, or name is correct and the element exists in the DOM. | 5.6 ms
+is it checked | is checked #agree | {"checked":false} | 7.5 ms
+its box | get box #save | {"height":21,"width":46.390625,"x":668,"y":80.875} | 5.7 ms
+an element that is not there | get text #nope | refused: Element not found: #nope. Verify the selector, role, or name is correct and the element exists in the DOM. | 5.2 ms
+the page's address and title | get url | {"url":"http://site.test:8080/form"} | 6.6 ms
+the page's title | get title | {"title":"Form"} | 5.2 ms
+
+## 2. A list of matches
+how many match | get count li.row | {"count":20,"selector":"li.row"} | 5.7 ms
+text of a selector that matches twenty | get text li.row | {"text":"Invoice 1 10.00"} | 5.6 ms
+an attribute of a selector that matches twenty | get attr li.row data-id | {"value":"1"} | 5.2 ms
+the third by a CSS selector | get text li.row:nth-child(3) .total | {"text":"30.00"} | 5.5 ms
+the third by the CLI's own nth | find nth 2 li.row text | {"text":"Invoice 3 30.00"} | 5.9 ms
+filtered by an attribute | get count li.row[data-state="due"] | {"count":7,"selector":"li.row[data-state=\"due\"]"} | 5.3 ms
+the whole list's markup in one call | get html #list | {"html":"<li class=\"row\" data-id=\"1\" data-state=\"due\"><a href=\"/invoice/1\">Invoice 1</a> <span class=\"total\">10.00</span></li><li class=\"row\" data-id=\"2\" data-state=\"paid\"><a href=\"/invoice/2\">Invoice 2</a> <span class=\"total\">20.00</span></li><li class=\"row\" data-id=\"3\" data-state=\"paid\"><a href=\"/invoice/3\">Invoice 3</a> <span class=\"total\">30.00</span></li><li class=\"row\" data-id=\" | 5.9 ms
+twenty rows, text and an attribute each, one command at a time | 41 commands | 234 ms | 1:Invoice 1 10 ; 2:Invoice 2 20 ; 3:Invoice 3 30
+the same as one batch | 40 commands | 74 ms | 40 answered
+
+## 3. By role and exact name
+a button by role and exact name, its text | find role button text --name Save --exact | {"text":"Save"} | 14 ms
+a link by role and name, clicked | find role link click --name Invoice 3 --exact | {"clicked":"@e2"} | 18 ms
+where that went | get url | {"url":"http://site.test:8080/invoice/3"} | 8.7 ms
+
+## 4. What a Visit must not get, and what the runner does today
+JavaScript in the page | eval document.title + ' / ' + window.hidden | {"result":"Form / in a script"} | 6.8 ms
+the value of a password field after a plain fill | get value #secret | {"value":"typed-by-plain-fill"} | 7.2 ms
+markup with a script and a handler in it | get html #rich | {"html":"<b>bold</b> text <script>window.hidden = 'in a script'</script><i onclick=\"alert(1)\">it</i>"} | 5.5 ms
+the whole page as text | read  | {"content":"# Made Up Accounting\n\nMonthlyYearly\n\nSave\n\n- Invoice 1 10.00\n\n- Invoice 2 20.00\n\n- Invoice 3 30.00\n\n- Invoice 4 40.00\n\n- Invoice 5 50.00\n\n- Invoice 6 60.00\n\n- Invoice 7 70.00\n\n- Invoice 8 80.00\n\n- Invoice 9 90.00\n\n- Invoice 10 100.00\n\n- Invoice 11 110.00\n\n- Invoice 12 120.00\n\n- Invoice 13 130.00\n\n- Invoice 14 140.00\n\n- Invoice 15 150.00\n\n- Invoice 16 160.00\n\n- Invoice | 5.5 ms
+the accessibility snapshot | snapshot  | {"refs":{"e10":{"name":"Save","role":"button"},"e11":{"name":"","role":"generic"},"e12":{"name":"Invoice 1","role":"link"},"e13":{"name":"Invoice 2","role":"link"},"e14":{"name":"Invoice 3","role":"link"},"e15":{"name":"Invoice 4","role":"link"},"e16":{"name":"Invoice 5","role":"link"},"e17":{"name":"Invoice 6","role":"link"},"e18":{"name":"Invoice 7","role":"link"},"e19":{"name":"Invoice 8","role":"link"},"e20":{"na | 17 ms
+cookies | cookies  | FAILED: The browser doesn't take cookies | 3.4 ms
+a wait on a JavaScript expression | wait --fn 1 + 1 === 2 | {"result":true} | 4.9 ms
+
+## 5. The time of one read (30 of each)
+text | median 5.2 ms | slowest 6.0 ms
+attribute | median 5.6 ms | slowest 7.4 ms
+count | median 5.0 ms | slowest 10 ms
+markup | median 5.0 ms | slowest 6.2 ms
+
+done

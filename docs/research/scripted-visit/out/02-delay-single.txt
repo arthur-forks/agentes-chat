@@ -1,0 +1,37 @@
+mode | single
+
+## 1. Fifty commands sent one at a time, each a request of its own from the server
+pass 1 | the Visit 23165 ms | a command 463 ms | failed 0
+pass 2 | the Visit 22278 ms | a command 446 ms | failed 0
+pass 3 | the Visit 22662 ms | a command 453 ms | failed 0
+  open | 5 of them | median 23 ms | slowest 38 ms
+  fill | 10 of them | median 2034 ms | slowest 2486 ms
+  select | 5 of them | median 8.0 ms | slowest 28 ms
+  check | 5 of them | median 14 ms | slowest 23 ms
+  click | 5 of them | median 570 ms | slowest 604 ms
+  wait | 5 of them | median 326 ms | slowest 329 ms
+  read | 15 of them | median 5.5 ms | slowest 21 ms
+
+## 2. The same fifty as batches (a batch takes at most 40 commands)
+batches of 40 + 10 | the Visit 22885 ms | a command 458 ms | failed or not run 0
+batches of 10 + 10 + 10 + 10 + 10 | the Visit 22627 ms | a command 453 ms | failed or not run 0
+batches of 25 + 25 | the Visit 22219 ms | a command 444 ms | failed or not run 0
+a batch of 41 | A batch takes 1 to 40 commands
+
+## 3. A request that does nothing in the page: the path's own delay (100 of each)
+get url through the server | median 4.7 ms | 99th 9.0 ms
+a request the runner answers itself (list a folder): the socket's share | median 2.4 ms
+
+## 4. A profile's start: fresh against kept (single mode; in system mode the runner refuses a profile)
+a fresh profile's first open | 1055 ms | the runner's own count of it | {"launch":177}
+the kept profile's next open | 1052 ms | the runner's own count of it | {"launch":200}
+first open of a fresh profile, three times | 1055 ms, 789 ms, 888 ms
+first open of a kept profile, three times | 1052 ms, 1145 ms, 909 ms
+a profile's folder after one page | 3.5 MB | after the fifty-command script and a stop | 52.0 MB
+where it is | /home/visitor/runner-home/browser-profiles/<id>
+
+## 5. The agent's own browser, for comparison (its profile is kept in its folder)
+open after a stop (profile kept) | 864 ms | {"launch":262}
+again | 1011 ms
+
+done

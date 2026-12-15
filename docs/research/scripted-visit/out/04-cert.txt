@@ -1,0 +1,122 @@
+the policy folder as installed: no /etc/opt/chrome ; /etc/opt/chrome/policies/managed is not there
+
+# As an agent's own OS user (system mode's launch: setpriv to ag-aaaa1111)
+mode | system | the OS user | ag-aaaa1111 | its home | /home/ag-aaaa1111 | the store Chrome reads | /home/ag-aaaa1111/.pki/nssdb
+the store before anything | not there
+
+## 1. The test server's own certificate (a made-up authority): trial scaffolding, a real site has a public one
+before the authority is trusted | did not open after 956 ms: Navigation failed: net::ERR_CERT_AUTHORITY_INVALID
+certutil -N (an empty store, no password) | 0
+certutil -A, the authority trusted for servers | 0
+the same Chrome, still running | did not open after 45 ms: Navigation failed: net::ERR_CERT_AUTHORITY_INVALID
+after a restart of the browser | the server saw: no certificate
+
+## 2. The client certificate in the user's store, no policy
+pk12util -i client.pfx | imported | 22 ms
+certutil -L | ["trial-client                                                 u,u,u"]
+certutil -K (private keys) | ["< 0> rsa 9035919762936e54117cc38700cc23beef93cad9 trial-client"]
+the store's files | ["pkcs11.txt 600","cert9.db 600","key4.db 600"] | the folder | 755 | the home | 700
+the same Chrome, still running | the server saw: no certificate
+after a restart | did not open after 20013 ms: The browser didn't answer within 20 s: stuck on "open"
+
+## 3. With Chrome's policy AutoSelectCertificateForUrls for that one address
+the policy file | /etc/opt/chrome/policies/managed/trial-visit.json | {"AutoSelectCertificateForUrls":["{\"pattern\":\"https://site.test:8443\",\"filter\":{\"ISSUER\":{\"CN\":\"Trial Authority\"}}}"]}
+the same Chrome, still running, at once | did not open after 20016 ms: The browser didn't answer within 20 s: stuck on "open"
+the same Chrome, 12 s later | did not open after 20006 ms: The browser didn't answer within 20 s: stuck on "open"
+after a restart | the server saw: Trial Client | 1204 ms
+again, same browser | the server saw: Trial Client
+held to the address: the other server that asks for one | did not open after 20004 ms: The browser didn't answer within 20 s: stuck on "open"
+what that other server saw in its handshakes | []
+what the servers saw, last handshakes | rial Client","authorized":true},{"port":8443,"at":1797301491644,"subject":"Trial Client","authorized":true},{"port":8443,"at":1797301491658,"subject":"Trial Client","authorized":true},{"port":8443,"at":1797301491667,"subject":"Trial Client","authorized":true}]
+
+## 4. The same store through another Chrome of the same OS user (a person's own browser on a personal account)
+a second Chrome, its own profile, same user, the policy on | Trial Client
+
+## 5. Removal
+certutil -F (the key and the certificate) | 0 | 10 ms
+the same Chrome, still running, the policy file and the key gone | the server saw: Trial Client
+12 s later | the server saw: Trial Client
+after a restart | the server saw: no certificate
+certutil -L | []
+certutil -K | 0 | 
+
+## 6. What is left behind
+pkcs11.txt | 439 bytes | lines with the client's name still in the file: 0 | with the authority's: 0
+cert9.db | 28672 bytes | lines with the client's name still in the file: 0 | with the authority's: 4
+key4.db | 36864 bytes | lines with the client's name still in the file: 0 | with the authority's: 0
+the browser profile: files that mention the client's name | 0 | the site's name | segmentation_platform/ukm_db-wal segmentation_platform/ukm_db agentes-tabs.json Default/Preferences Default/History Default/Top Sites Default/History-journal
+certutil -D, the authority removed too | 0
+
+done
+
+# A second OS user on the same computer (ag-bbbb2222), while ag-aaaa1111's certificate is in ag-aaaa1111's store
+pk12util: PKCS12 IMPORT SUCCESSFUL
+home of ag-aaaa1111: ag-aaaa1111 700 ; its store: ag-aaaa1111 755 ; key4.db: ag-aaaa1111 600
+ag-bbbb2222 reads ag-aaaa1111's key file: cat: /home/ag-aaaa1111/.pki/nssdb/key4.db: Permission denied
+ag-bbbb2222 lists ag-aaaa1111's keys: certutil: function failed: SEC_ERROR_BAD_DATABASE: security library: bad database.
+ag-bbbb2222's Chrome at the address, the policy on for everyone: <p id="cert" data-authorized="false">no certificate
+ag-aaaa1111's own Chrome, for comparison: <p id="cert" data-authorized="true">Trial Client
+root lists ag-aaaa1111's keys: 1 key(s)
+with ag-aaaa1111's home at 755 (what useradd makes here by default: 700), ag-bbbb2222 reads the key file: cat: /home/ag-aaaa1111/.pki/nssdb/key4.db: Permission denied
+
+# As a plain user, not system mode (visitor)
+mode | single | the OS user | visitor | its home | /home/visitor | the store Chrome reads | /home/visitor/.pki/nssdb
+the store before anything | not there
+
+## 1. The test server's own certificate (a made-up authority): trial scaffolding, a real site has a public one
+before the authority is trusted | did not open after 1203 ms: Navigation failed: net::ERR_CERT_AUTHORITY_INVALID
+certutil -N (an empty store, no password) | 0
+certutil -A, the authority trusted for servers | 0
+the same Chrome, still running | did not open after 48 ms: Navigation failed: net::ERR_CERT_AUTHORITY_INVALID
+after a restart of the browser | the server saw: no certificate
+
+## 2. The client certificate in the user's store, no policy
+pk12util -i client.pfx | imported | 22 ms
+certutil -L | ["trial-client                                                 u,u,u"]
+certutil -K (private keys) | ["< 0> rsa 9035919762936e54117cc38700cc23beef93cad9 trial-client"]
+the store's files | ["pkcs11.txt 600","cert9.db 600","key4.db 600"] | the folder | 755 | the home | 700
+the same Chrome, still running | the server saw: no certificate
+after a restart | did not open after 20015 ms: The browser didn't answer within 20 s: stuck on "open"
+
+## 3. With Chrome's policy AutoSelectCertificateForUrls for that one address
+the policy file | /etc/opt/chrome/policies/managed/trial-visit.json | {"AutoSelectCertificateForUrls":["{\"pattern\":\"https://site.test:8443\",\"filter\":{\"ISSUER\":{\"CN\":\"Trial Authority\"}}}"]}
+the same Chrome, still running, at once | did not open after 20016 ms: The browser didn't answer within 20 s: stuck on "open"
+the same Chrome, 12 s later | did not open after 20015 ms: The browser didn't answer within 20 s: stuck on "open"
+after a restart | the server saw: Trial Client | 930 ms
+again, same browser | the server saw: Trial Client
+held to the address: the other server that asks for one | did not open after 20004 ms: The browser didn't answer within 20 s: stuck on "open"
+what that other server saw in its handshakes | []
+what the servers saw, last handshakes | rial Client","authorized":true},{"port":8443,"at":1797301633659,"subject":"Trial Client","authorized":true},{"port":8443,"at":1797301633676,"subject":"Trial Client","authorized":true},{"port":8443,"at":1797301633684,"subject":"Trial Client","authorized":true}]
+
+## 4. The same store through another Chrome of the same OS user (a person's own browser on a personal account)
+a second Chrome, its own profile, same user, the policy on | Trial Client
+
+## 5. Removal
+certutil -F (the key and the certificate) | 0 | 10 ms
+the same Chrome, still running, the policy file and the key gone | the server saw: Trial Client
+12 s later | the server saw: Trial Client
+after a restart | the server saw: no certificate
+certutil -L | []
+certutil -K | 0 | 
+
+## 6. What is left behind
+pkcs11.txt | 435 bytes | lines with the client's name still in the file: 0 | with the authority's: 0
+cert9.db | 28672 bytes | lines with the client's name still in the file: 0 | with the authority's: 4
+key4.db | 36864 bytes | lines with the client's name still in the file: 0 | with the authority's: 0
+the browser profile: files that mention the client's name | 0 | the site's name | segmentation_platform/ukm_db-wal segmentation_platform/ukm_db agentes-tabs.json Default/Preferences Default/History Default/Top Sites Default/History-journal
+certutil -D, the authority removed too | 0
+
+done
+
+# A store for one Visit: the same as visitor with HOME set to a folder made for the Visit
+mode | single | the OS user | visitor | its home | /home/visitor/visit-1 | the store Chrome reads | /home/visitor/visit-1/.pki/nssdb
+after a restart of the browser | the server saw: no certificate
+after a restart | did not open after 20013 ms: The browser didn't answer within 20 s: stuck on "open"
+## 3. With Chrome's policy AutoSelectCertificateForUrls for that one address
+after a restart | the server saw: Trial Client | 1003 ms
+after a restart | the server saw: no certificate
+## 6. What is left behind
+pkcs11.txt | 443 bytes | lines with the client's name still in the file: 0 | with the authority's: 0
+cert9.db | 28672 bytes | lines with the client's name still in the file: 0 | with the authority's: 4
+key4.db | 36864 bytes | lines with the client's name still in the file: 0 | with the authority's: 0
+the Visit's folder: 75M ; removed: yes ; visitor's own store untouched: 3 files

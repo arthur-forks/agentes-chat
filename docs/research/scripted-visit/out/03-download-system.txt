@@ -1,0 +1,26 @@
+mode | system
+where Chrome is told to save | <workspace>/dev-7ab20581/downloads
+
+## 1. The verbs
+download #f1 out.bin | The browser doesn't take download
+wait --download, with a click meanwhile | the click: ok | the wait: {"success":false,"error":"The browser didn't answer within 20 s: stuck on \"wait\""}
+the downloads folder after it | [".com.google.Chrome.AyRovp"]
+three seconds after the wait gave up | ["report-1mb.bin"] | as the computer lists it | {"entries":[{"path":"downloads/report-1mb.bin","isDir":false,"size":1048576}]}
+
+## 2. Click, then the file from the computer to the server (the route a file takes today: the computer PUTs it)
+1 MB | Chrome saved it 1351 ms after the click | inline read: 8.2 ms, 1048576 bytes | push: 34 ms, the upload is done | a plain streamed PUT of it: 7.4 ms {"bytes":1048576}
+  removed with a shell command (no file op removes) | exit 0 | 10 ms | still there: false
+20 MB | Chrome saved it 1324 ms after the click | inline read: refused (The file has 20971520 bytes (max 5242880)) | push: 206 ms, the upload is done | a plain streamed PUT of it: 18 ms {"bytes":20971520}
+  removed with a shell command (no file op removes) | exit 0 | 7.1 ms | still there: false
+100 MB | Chrome saved it 1658 ms after the click | inline read: refused (The file has 104857600 bytes (max 5242880)) | push: refused (The file has 104857600 bytes (max 52428800)) | a plain streamed PUT of it: 43 ms {"bytes":104857600}
+  removed with a shell command (no file op removes) | exit 0 | 9.4 ms | still there: false
+
+## 3. Over plain HTTP at a name that is not local: Chrome holds a clicked download back
+five links clicked (.bin, .pdf, .csv, .xml, .zip), what the folder holds | ["Unconfirmed 461937.crdownload","Unconfirmed 726268.crdownload","Unconfirmed 321536.crdownload","Unconfirmed 492137.crdownload","report.csv"]
+five seconds later | ["Unconfirmed 461937.crdownload","Unconfirmed 726268.crdownload","Unconfirmed 321536.crdownload","Unconfirmed 492137.crdownload","report.csv"]
+
+## 4. What is left on the computer
+the downloads folder | ["Unconfirmed 461937.crdownload","Unconfirmed 726268.crdownload","Unconfirmed 321536.crdownload","Unconfirmed 492137.crdownload","report.csv"]
+Chrome's own record of downloads in the profile (History) | 212992 bytes, mentions of the files' names: 0
+
+done

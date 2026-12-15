@@ -1,0 +1,12 @@
+mode | single | the browser | {"available":true,"version":"0.42.0","chrome":"Google Chrome 159.0.8154.58"}
+
+## 1. A setting in the profile's own Preferences file (written by the runner's user, no root)
+with the exception written while the browser is stopped | the server saw: Trial Client
+what Chrome kept of it in the file | {"https://site.test:8443,*":{"last_modified":"13400000000000000","setting":{"filters":[{"ISSUER":{"CN":"Trial Authority"}}]}}}
+
+## 2. The managed policy, folder by folder
+/etc/opt/chrome/policies/managed | the server saw: Trial Client
+/etc/opt/chrome_for_testing/policies/managed | did not open after 20005 ms: The browser didn't answer within 20 s: stuck on "open"
+/etc/chromium/policies/managed | did not open after 20004 ms: The browser didn't answer within 20 s: stuck on "open"
+
+done

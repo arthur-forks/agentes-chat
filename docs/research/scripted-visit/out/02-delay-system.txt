@@ -1,0 +1,32 @@
+mode | system
+
+## 1. Fifty commands sent one at a time, each a request of its own from the server
+pass 1 | the Visit 21976 ms | a command 440 ms | failed 0
+pass 2 | the Visit 23992 ms | a command 480 ms | failed 0
+pass 3 | the Visit 21341 ms | a command 427 ms | failed 0
+  open | 5 of them | median 27 ms | slowest 42 ms
+  fill | 10 of them | median 1937 ms | slowest 2268 ms
+  select | 5 of them | median 13 ms | slowest 29 ms
+  check | 5 of them | median 16 ms | slowest 24 ms
+  click | 5 of them | median 559 ms | slowest 574 ms
+  wait | 5 of them | median 315 ms | slowest 326 ms
+  read | 15 of them | median 6.7 ms | slowest 15 ms
+
+## 2. The same fifty as batches (a batch takes at most 40 commands)
+batches of 40 + 10 | the Visit 21741 ms | a command 435 ms | failed or not run 0
+batches of 10 + 10 + 10 + 10 + 10 | the Visit 22034 ms | a command 441 ms | failed or not run 0
+batches of 25 + 25 | the Visit 21807 ms | a command 436 ms | failed or not run 0
+a batch of 41 | A batch takes 1 to 40 commands
+
+## 3. A request that does nothing in the page: the path's own delay (100 of each)
+get url through the server | median 5.0 ms | 99th 7.5 ms
+a request the runner answers itself (list a folder): the socket's share | median 2.6 ms
+
+## 4. A profile's start: fresh against kept (single mode; in system mode the runner refuses a profile)
+a named profile in system mode: the runner refuses it before it reaches a worker | Browser profiles don't work yet on a computer where each agent runs as its own user (system mode).
+
+## 5. The agent's own browser, for comparison (its profile is kept in its folder)
+open after a stop (profile kept) | 1453 ms | {"launch":206}
+again | 788 ms
+
+done

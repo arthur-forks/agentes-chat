@@ -1,0 +1,18 @@
+mode | single
+
+## 1. Fill and click as the runner sends them (as a person: a pointer path, key by key)
+fill, 3 characters | fill #name abc | median 631 ms | ok
+fill, 20 characters | fill #name Made Up Accounting 1 | median 2172 ms | ok
+fill, 60 characters | fill #name Made Up Accounting of the North and the South, Branch 12 - AB | median 6043 ms | ok
+click | click #agree | median 234 ms | ok
+
+## 2. The same through verbs the runner passes straight on (no pointer path, no gaps)
+fill through find, 20 characters | find first #name fill Made Up Accounting 1 | median 8.0 ms | ok
+fill through find, 60 characters | find first #name fill Made Up Accounting of the North and the South, Branch 12 - AB | median 7.5 ms | ok
+click through find | find first #agree click | median 17 ms | ok
+check | check #agree | median 5.5 ms | ok
+select | select #kind b | median 5.8 ms | ok
+press a key | press Tab | median 5.8 ms | ok
+what the field holds after a fill through find | {"lifecycle":{"effectiveLaunch":{"browserLaunched":true,"engine":"chrome","launchHash":11814793209179455000},"launched":false,"relaunchedBrowser":false,"restartedBackground":false,"restoreStatus":"not_configured","reused":true,"saveStatus":"not_attempted"},"value":"Made Up Accounting of the North and the South, Branch 12 - AB"}
+
+done
