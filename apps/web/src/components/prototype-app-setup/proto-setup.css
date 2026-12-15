@@ -1,0 +1,564 @@
+/* PROTOTYPE, throwaway: never merged. Only what the kit and the two earlier prototypes' sheets do not already give. */
+
+/* ---------- Small shared things ---------- */
+.ps-rowname {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.ps-code {
+  margin: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-8);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.ps-code > li {
+  padding-left: var(--space-2);
+}
+.ps-code code {
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+}
+.ps-where,
+.ps-picked {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ps-where > .ac-icon,
+.ps-picked > .ac-icon {
+  flex: none;
+  margin-top: var(--space-half);
+}
+.ps-where > span,
+.ps-picked > span {
+  flex: 1;
+  min-width: 0;
+}
+.ps-picked {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.ps-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.ps-ctl > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.ps-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ps-group {
+  padding-top: var(--space-2);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-foot {
+  margin-right: auto;
+}
+.ps-unset {
+  color: var(--ink-muted);
+}
+
+/* ---------- Steps, and a choice among a few ---------- */
+.ps-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-steps > b {
+  color: var(--ink);
+}
+.ps-steps__bar {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.ps-steps__bar > i {
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.ps-steps__bar > i[data-on] {
+  background: var(--ink);
+}
+.ps-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ps-choice,
+.ps-agree,
+.ps-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  cursor: pointer;
+}
+.ps-choice {
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.ps-choice:has([aria-checked="true"], [data-state="checked"], :checked) {
+  border-color: var(--ink);
+}
+.ps-choice > span:last-child,
+.ps-agree > span:last-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  overflow-wrap: anywhere;
+}
+.ps-choice small {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-switch {
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+/* ---------- C of the connect dialog: a row per field ---------- */
+.ps-rows,
+.ps-privates,
+.ps-worded,
+.ps-build,
+.ps-decl > ul,
+.ps-pkgs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ps-rows {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.ps-rows > li + li {
+  border-top: 1px solid var(--line);
+}
+.ps-rows > li[data-on] {
+  background: var(--surface-sunken);
+}
+.ps-rows__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+.ps-rows__line > .ac-icon {
+  flex: none;
+}
+.ps-rows__name {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.ps-rows__name > small {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-rows__edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-3) var(--space-3) var(--space-8);
+}
+
+/* ---------- Signing in, sharing wider ---------- */
+.ps-asks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.ps-asks > ul,
+.ps-inout ul {
+  margin: 0;
+  padding-left: var(--space-4);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-privates > li,
+.ps-worded > li,
+.ps-build > li,
+.ps-decl li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  min-width: 0;
+}
+.ps-privates > li > .ac-icon,
+.ps-worded > li > .ac-icon,
+.ps-build > li > .ac-icon,
+.ps-decl li > .ac-icon {
+  flex: none;
+  margin-top: var(--space-half);
+}
+.ps-privates > li > span,
+.ps-worded > li > span,
+.ps-build > li > span:not(.small),
+.ps-decl li > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.ps-privates small,
+.ps-build small,
+.ps-decl small {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-build > li > .small {
+  flex: none;
+}
+.ps-decl li + li,
+.ps-build > li + li {
+  border-top: 1px solid var(--line);
+}
+.ps-decl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ps-decl b > .ac-chip {
+  margin-left: var(--space-1);
+  vertical-align: middle;
+}
+
+/* ---------- Places and their counts ---------- */
+.ps-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+.ps-count > span:first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ps-count__days {
+  flex: 0 0 168px;
+  height: 28px;
+}
+
+/* ---------- The app's own page ---------- */
+.ps-frame {
+  position: relative;
+  margin-top: var(--space-4);
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.ps-frame__tag {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-3);
+  right: var(--space-3);
+}
+
+/* ---------- Reading a Version ---------- */
+.ps-message {
+  margin: 0;
+  max-width: 76ch;
+  overflow-wrap: anywhere;
+}
+.ps-message:empty::before {
+  content: "No note with this version.";
+  color: var(--ink-muted);
+}
+.ps-bound {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+.ps-told {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.ps-told > p {
+  margin: 0;
+}
+.ps-pkgs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+}
+.ps-pkgs > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) 0;
+}
+.ps-pkgs code {
+  min-width: 0;
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.ps-filebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.ps-filebar > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.ps-tree__files {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ps-tree__file {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.ps-tree__more {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+}
+.ps-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--info);
+}
+.ps-dot[data-change="removed"] {
+  background: var(--warn);
+}
+.ps-dot[data-change="added"] {
+  background: var(--ok);
+}
+.ps-filehead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  min-width: 0;
+}
+.ps-filehead__path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ps-reader {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+  min-width: 0;
+}
+.ps-reader__nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.ps-reader__h {
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-reader__pane {
+  min-width: 0;
+}
+.ps-diffcard {
+  min-width: 0;
+}
+.ps-inout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.ps-inout > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* ---------- Importing a Package ---------- */
+.ps-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-8) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.ps-import {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  min-width: 0;
+}
+.ps-import__side,
+.ps-import__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* ---------- On an agent ---------- */
+.ps-giver {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  min-width: 0;
+}
+.ps-giver__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.ps-giver__head > .ac-appmark,
+.ps-giver__head > :last-child {
+  flex: none;
+}
+.ps-giver__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-half);
+  overflow-wrap: anywhere;
+}
+.ps-giver__name > small {
+  color: var(--ink-muted);
+  font-size: var(--text-sm);
+}
+.ps-giver__set {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+.ps-giver__meter {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.ps-giver__meter > :first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* ---------- The phone ---------- */
+.ps-phone__end {
+  flex: none;
+  align-self: center;
+  font-weight: 600;
+}
+.ps-phone__note {
+  display: block;
+  padding-bottom: var(--space-2);
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.ps-phone__code {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ps-phone__code[data-kind="del"] {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+}
+.ps-phone__code[data-kind="add"] {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+
+@media (max-width: 1199px) {
+  .ps-reader,
+  .ps-import {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .ps-inout,
+  .ps-giver__set {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ps-count__days {
+    flex-basis: 100%;
+  }
+  .ps-rows__edit {
+    padding-left: var(--space-3);
+  }
+  .ps-code {
+    padding-left: var(--space-6);
+  }
+}

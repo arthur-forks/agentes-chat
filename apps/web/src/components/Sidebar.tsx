@@ -188,6 +188,8 @@ import { sectionName, useSectionOrder } from "./SidebarOrder";
 // PROTOTYPE, throwaway: an app's activity up close (prototype-app-activity/ProtoActivity.tsx). Never merged.
 import { ProtoActivityRoot } from "./prototype-app-activity/ProtoActivity";
 import { ProtoManageRoot } from "./prototype-app-manage/ProtoManage";
+// PROTOTYPE, throwaway: accounts, versions and packages of an app (prototype-app-setup/ProtoSetup.tsx). Never merged.
+import { ProtoSetupRoot } from "./prototype-app-setup/ProtoSetup";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
 import { MenuHorizon, SidebarHorizon, WorkspaceSky } from "./Sky";
 import { SetStatusDialog, useSaveStatus } from "./StatusDialog";
@@ -964,6 +966,7 @@ export function Sidebar() {
       <SidebarSetupDialog open={customizing} onClose={() => setCustomizing(false)} />
       <ProtoManageRoot />
       <ProtoActivityRoot />
+      <ProtoSetupRoot />
 
       {/* Beta: the way to the feedback form, a row of its own at the bottom, where this server takes it. Not beside
           the person's name, which it would leave no room for; the rail has no room for a row's words. */}
