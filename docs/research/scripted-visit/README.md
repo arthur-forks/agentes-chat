@@ -102,7 +102,7 @@ protocol carries a certificate, and its browser flags for certificates are refus
   the socket and the runner are 2.4 ms. A read by selector takes 5 to 7 ms.
 - **A fifty-command script took 22 s**, 440 to 460 ms a command, in both cases. Almost all of it is two verbs: a
   `fill` takes 2.0 s and a `click` 0.57 s, because the runner sends an agent's clicks and typing as a person's (a
-  pointer path, then key by key: 0.6 s for 3 characters, 2.0 to 2.2 s for 20, 5.7 to 6.0 s for 60). The page's own 300 ms wait is
+  pointer path, then key by key: 0.6 to 0.8 s for 3 characters, 2.0 to 2.2 s for 20, 5.7 to 6.0 s for 60). The page's own 300 ms wait is
   the rest.
 - **Batches change nothing**: 21.7 to 22.9 s for the same fifty as 40 + 10, 25 + 25 or five of 10. A batch takes at
   most 40 commands.
