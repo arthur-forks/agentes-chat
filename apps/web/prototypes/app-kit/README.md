@@ -93,8 +93,32 @@ scrolls, because the table's box scrolls sideways.
   so the row never blinks out between the update being dropped and the new answer arriving.
 - A page carries its own styles in a `<style>` element (the inbox's bubbles), drawn from the tokens.
 
-## What is still a choice
+## What was chosen
 
-The pictures show both sides where there are two: how "back" travels (three ways, switchable), whether the not-lent
-part asks the host to open the review card or points at the strip, whether a button that changes things is held with
-the reason while the app is paused or left as usual and refused on press, and the seven states of the execution chip.
+The pictures show both sides where there were two. The person who owns the design looked at them and chose:
+
+- **The table** as drawn, with one addition: a column can ask for room (narrow, regular or wide).
+- **Navigation** as drawn: tabs across the top, a list beside the page that is the list alone then the page with a back
+  row at 760 and under, and the back row.
+- **Back is its own bridge message**, with a route to fall back on. The host steps back through the routes it kept, or
+  lands on the fallback when the page was opened straight on it. A `go` always moves forward.
+- **Not lent**: a call on something the person did not lend answers an error that names what was not lent. The part
+  that draws a watch shows "Not shown" by itself, with a Review button that asks the host to open the review card. The
+  host draws the card and the page learns only that it asked.
+- **Paused**: the host draws the banner. A button built on a call that changes things is drawn held, with a lock and
+  the reason on hover and focus. The host refuses the call either way.
+- **App hold, a workspace being deleted, suspended** as drawn: the page does not load and the host says "paused by the
+  service"; the same as paused under the workspace's own line across the window; the workspace's own screen.
+- **The execution chip** has six states: running, sleeping, waiting, halted, done, cancelled. No "failed": a failed
+  step shows as halted.
+- **Words**: "Someone" for a person outside the app's audience, "A wiki page" and "A task" beside "A channel" and "A
+  file", "Not shown" over what was not lent.
+- **Dialogs** centre in the frame and are a bottom sheet at 390. After the person clears the dim by hand the host does
+  not dim again until they press inside the page.
+- **Copying** is a bridge message the host carries out. A page gets no way to read the clipboard.
+- **Weight**: the budget stays at 500 KB of script. The product's portrait and sky engines stay out of the App kit's
+  build.
+- **An answer** may be at most 256 KB, and the table's "Show more" asks the page for the next rows.
+- **Three rules**: the kit mirrors itself for right-to-left languages from the first version; the host sends a page's
+  fresh answers before a write's reply; on the phone the host shrinks the frame by the keyboard's height and tells the
+  page its bottom inset.
