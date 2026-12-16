@@ -1,0 +1,5 @@
+opener: opens with headers => THREW WebSocketRefused
+opener: the server refuses => WebSocketRefused, status 0
+opener: nothing listens there => WebSocketRefused, status 0
+constructor, the server refuses: what its caller can learn => an error event, status not given
+which fixes acted => {"buffer-write":[],"generate-key-pair":false,"websocket-headers":{"headers":0,"protocolsOnly":0}}

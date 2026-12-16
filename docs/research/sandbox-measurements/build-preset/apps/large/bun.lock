@@ -1,0 +1,18 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "inbox",
+      "dependencies": {
+        "zapo-js": "1.12.2",
+        "zod": "^4.1.0",
+      },
+    },
+  },
+  "packages": {
+    "zapo-js": ["zapo-js@1.12.2", "", { "peerDependencies": { "pino": "^9.0.0", "pino-pretty": "^13.0.0", "ws": "^8.20.1" }, "optionalPeers": ["pino", "pino-pretty", "ws"], "hasInstallScript": true }, "sha512-htasajNbxzCcoZUp308ounK4EGQlS4bM0Cv6VogbdL91kGN+B4aNiepda6FCc7PyOessAv9Fc9zT3tlbbJg9qw=="],
+
+    "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
+  }
+}

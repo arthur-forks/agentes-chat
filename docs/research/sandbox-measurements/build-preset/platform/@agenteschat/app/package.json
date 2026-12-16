@@ -1,0 +1,1 @@
+{ "name": "@agenteschat/app", "version": "0.0.0", "type": "module", "exports": { ".": "./index.ts", "./shims": "./shims.ts", "./websocket": "./websocket.ts", "./fixes/*": "./fixes/*.ts", "./stand-ins/*": "./stand-ins/*.ts" } }

@@ -1,0 +1,1 @@
+{ "name": "inbox", "private": true, "dependencies": { "zod": "^4.1.0", "zapo-js": "1.12.2" } }

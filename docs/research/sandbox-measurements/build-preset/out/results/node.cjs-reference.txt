@@ -1,0 +1,5 @@
+gap 5, require() of a built-in in a CommonJS package => heard
+require: a class that extends a required built-in's class => heard
+require: what comes back => require("fs") === require("node:fs"): true; the runtime's own module: true; the same functions an import sees: true
+require: a built-in that does not exist => threw ERR_UNKNOWN_BUILTIN_MODULE
+require: a built-in the runtime only stubs => function

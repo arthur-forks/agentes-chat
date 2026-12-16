@@ -1,0 +1,5 @@
+opener: opens with headers => instanceof WebSocket true, protocol "chat", first message {"cookie":"route=7","made":null,"offered":["chat"]}
+opener: the server refuses => WebSocketRefused, status 403
+opener: nothing listens there => WebSocketRefused, status 0
+constructor, the server refuses: what its caller can learn => an error event, status 403
+which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":1,"protocolsOnly":0}}

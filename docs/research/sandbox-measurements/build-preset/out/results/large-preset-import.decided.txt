@@ -1,0 +1,15 @@
+node:buffer (import) → external node:buffer
+node:crypto (import) → external node:crypto
+node:events (import) → external node:events
+node:fs (import) → external node:fs
+node:fs/promises (import) → external node:fs/promises
+node:http (import) → external node:http
+node:https (import) → external node:https
+node:module (import) → external node:module
+node:net (import) → external node:net
+node:os (import) → external node:os
+node:path (import) → external node:path
+node:stream (import) → external node:stream
+node:stream/promises (import) → external node:stream/promises
+node:util (import) → external node:util
+node:zlib (import) → external node:zlib

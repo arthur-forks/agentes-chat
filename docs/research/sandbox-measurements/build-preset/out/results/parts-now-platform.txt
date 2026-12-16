@@ -1,0 +1,8 @@
+alias, import of node:os: function, platform linux, 0 CPUs
+alias, import of node:fs: function, existsSync('/') true
+alias, require('os') in a CommonJS package: "\n"
+alias, an npm package (node-fetch): function, 8234 characters of source
+alias, an npm package asked with require() (inherits): THREW Error Dynamic require of "inherits" is not supported
+inject, process: node 22.23.4, nextTick function, hrtime.bigint function, getBuiltinModule function
+inject, console: Console undefined, table function
+polyfill, performance: mark function, eventLoopUtilization function, PerformanceObserver function

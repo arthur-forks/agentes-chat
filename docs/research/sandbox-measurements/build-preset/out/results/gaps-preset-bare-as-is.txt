@@ -1,0 +1,6 @@
+gap 1, import.meta.url => undefined
+gap 2, promisify(generateKeyPair)('x25519') => THREW TypeError ERR_INVALID_ARG_TYPE
+gap 3, new WebSocket(url, { headers }) => THREW SyntaxError 12
+gap 4, buffer.utf8Write(text, 8) => THREW RangeError ERR_OUT_OF_RANGE
+gap 5, require() of a built-in in a CommonJS package => THREW TypeError
+which fixes acted => "no record"

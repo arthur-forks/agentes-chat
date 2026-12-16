@@ -1,0 +1,1 @@
+{ "name": "preset-build-workerd", "private": true, "dependencies": { "workerd": "1.20261209.1" } }

@@ -1,0 +1,8 @@
+alias, import of node:os: function, platform linux, 8 CPUs
+alias, import of node:fs: function, existsSync('/') false
+alias, require('os') in a CommonJS package: "\n"
+alias, an npm package (node-fetch): function, 38 characters of source
+alias, an npm package asked with require() (inherits): true
+inject, process: node 22.14.0, nextTick function, hrtime.bigint function, getBuiltinModule function
+inject, console: Console function, table function
+polyfill, performance: mark function, eventLoopUtilization function, PerformanceObserver function

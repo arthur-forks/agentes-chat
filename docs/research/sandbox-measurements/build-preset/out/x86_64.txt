@@ -1,0 +1,953 @@
+
+## Where this ran
+kernel, CPUs given, Bun                                    7.3.7, 4, 1.4.4
+workerd, the one measured before                           workerd 2026-12-09
+workerd, the newest release                                workerd 2026-12-14
+v8 16.0.141.12
+unenv, @cloudflare/unenv-preset                            2.0.0-rc.24, 2.16.2 (asks for workerd >1.20260305.0 <2.0.0-0)
+the huge app's packages                                    googleapis 160.0.0, googleapis-common 8.0.3, google-auth-library 10.5.0, gaxios 7.1.3, node-fetch 3.3.2, zod 4.6.7
+the large app's packages                                   zapo-js 1.12.2, zod 4.6.7
+compatibility date of the builds                           2026-11-01, no flag set unless a line says so
+
+## The preset's four parts, by compatibility date
+2024-09-23 + nodejs_compat                                 built-ins left to the runtime 36; built-ins sent to a file of the preset's 33 (_http_agent, _http_client, _http_common, _http_incoming, _http_outgoing, _http_server, _stream_wrap, child_process, cluster, console, dgram, domain, fs, fs/promises, http, http2, https, inspector, inspector/promises, os, perf_hooks, process, punycode, readline, readline/promises, repl, sqlite, trace_events, tty, v8, vm, wasi, worker_threads); npm packages aliased 11; globals injected 2 (process, console); polyfills 1
+2025-06-01 + nodejs_compat                                 built-ins left to the runtime 36; built-ins sent to a file of the preset's 33 (_http_agent, _http_client, _http_common, _http_incoming, _http_outgoing, _http_server, _stream_wrap, child_process, cluster, console, dgram, domain, fs, fs/promises, http, http2, https, inspector, inspector/promises, os, perf_hooks, process, punycode, readline, readline/promises, repl, sqlite, trace_events, tty, v8, vm, wasi, worker_threads); npm packages aliased 11; globals injected 2 (process, console); polyfills 1
+2025-09-15 + nodejs_compat                                 built-ins left to the runtime 48; built-ins sent to a file of the preset's 21 (_stream_wrap, child_process, cluster, console, dgram, domain, inspector, inspector/promises, perf_hooks, process, punycode, readline, readline/promises, repl, sqlite, trace_events, tty, v8, vm, wasi, worker_threads); npm packages aliased 11; globals injected 2 (process, console); polyfills 1
+2026-01-29 + nodejs_compat                                 built-ins left to the runtime 60; built-ins sent to a file of the preset's 9 (child_process, perf_hooks, process, readline, readline/promises, repl, tty, v8, worker_threads); npm packages aliased 12; globals injected 1 (process); polyfills 1
+2026-03-16 + nodejs_compat                                 built-ins left to the runtime 61; built-ins sent to a file of the preset's 8 (child_process, perf_hooks, readline, readline/promises, repl, tty, v8, worker_threads); npm packages aliased 12; globals injected 0; polyfills 1
+2026-03-17 + nodejs_compat                                 built-ins left to the runtime 69; built-ins sent to a file of the preset's 0; npm packages aliased 12; globals injected 0; polyfills 0
+2026-08-04                                                 built-ins left to the runtime 69; built-ins sent to a file of the preset's 0; npm packages aliased 12; globals injected 0; polyfills 0
+2026-11-01                                                 built-ins left to the runtime 69; built-ins sent to a file of the preset's 0; npm packages aliased 12; globals injected 0; polyfills 0
+  the npm packages it aliases at the build's date          whatwg-url/webidl2js-wrapper → unenv/npm/whatwg-url/webidl2js-wrapper; node-fetch-native/polyfill → unenv/mock/empty; cross-fetch/polyfill → unenv/mock/empty; node-fetch-native → unenv/npm/node-fetch; isomorphic-fetch → unenv/mock/empty; cross-fetch → unenv/npm/cross-fetch; node-fetch → unenv/npm/node-fetch; whatwg-url → unenv/npm/whatwg-url/index; fsevents → unenv/npm/fsevents; inherits → unenv/npm/inherits; debug → debug; sqlite → sqlite
+2026-11-01 + nodejs_compat                                 built-ins left to the runtime 69; built-ins sent to a file of the preset's 0; npm packages aliased 12; globals injected 0; polyfills 0
+
+## Each part through Bun.build: one read through each, in workerd 1.20261209.1
+
+an old date (2025-06-01 + nodejs_compat), the preset, require() Cloudflare's way
+  built                                                    34 kB; the preset gave {"aliases":148,"native":72,"toFiles":75,"notInstalled":1,"inject":["process","console"],"polyfill":1,"external":72,"preludeLines":5}
+  | alias, import of node:os: function, platform linux, 8 CPUs
+  | alias, import of node:fs: function, existsSync('/') false
+  | alias, require('os') in a CommonJS package: "\n"
+  | alias, an npm package (node-fetch): function, 38 characters of source
+  | alias, an npm package asked with require() (inherits): true
+  | inject, process: node 22.14.0, nextTick function, hrtime.bigint function, getBuiltinModule function
+  | inject, console: Console function, table function
+  | polyfill, performance: mark function, eventLoopUtilization function, PerformanceObserver function
+
+the same, require() of a native built-in by the platform's rule
+  built                                                    34 kB; the preset gave {"aliases":148,"native":72,"toFiles":75,"notInstalled":1,"inject":["process","console"],"polyfill":1,"external":72,"preludeLines":5}
+  | alias, import of node:os: function, platform linux, 8 CPUs
+  | alias, import of node:fs: function, existsSync('/') false
+  | alias, require('os') in a CommonJS package: "\n"
+  | alias, an npm package (node-fetch): function, 38 characters of source
+  | alias, an npm package asked with require() (inherits): true
+  | inject, process: node 22.14.0, nextTick function, hrtime.bigint function, getBuiltinModule function
+  | inject, console: Console function, table function
+  | polyfill, performance: mark function, eventLoopUtilization function, PerformanceObserver function
+
+the same date, the platform's rule alone
+  built                                                    230 kB
+  did not load: service app: Uncaught Error: No such module "node:fs".
+
+the build's date (2026-11-01), the preset, require() Cloudflare's way
+  built                                                    6 kB; the preset gave {"aliases":149,"native":137,"toFiles":10,"notInstalled":2,"inject":[],"polyfill":0,"external":138,"preludeLines":0}
+  | alias, import of node:os: function, platform linux, 0 CPUs
+  | alias, import of node:fs: function, existsSync('/') true
+  | alias, require('os') in a CommonJS package: "\n"
+  | alias, an npm package (node-fetch): function, 38 characters of source
+  | alias, an npm package asked with require() (inherits): true
+  | inject, process: node 22.23.4, nextTick function, hrtime.bigint function, getBuiltinModule function
+  | inject, console: Console undefined, table function
+  | polyfill, performance: mark function, eventLoopUtilization function, PerformanceObserver function
+
+the build's date (2026-11-01), the preset, require() by the platform's rule
+  built                                                    7 kB; the preset gave {"aliases":149,"native":137,"toFiles":10,"notInstalled":2,"inject":[],"polyfill":0,"external":138,"preludeLines":0}
+  | alias, import of node:os: function, platform linux, 0 CPUs
+  | alias, import of node:fs: function, existsSync('/') true
+  | alias, require('os') in a CommonJS package: "\n"
+  | alias, an npm package (node-fetch): function, 38 characters of source
+  | alias, an npm package asked with require() (inherits): true
+  | inject, process: node 22.23.4, nextTick function, hrtime.bigint function, getBuiltinModule function
+  | inject, console: Console undefined, table function
+  | polyfill, performance: mark function, eventLoopUtilization function, PerformanceObserver function
+
+the build's date (2026-11-01), the platform's rule alone
+  built                                                    230 kB
+  | alias, import of node:os: function, platform linux, 0 CPUs
+  | alias, import of node:fs: function, existsSync('/') true
+  | alias, require('os') in a CommonJS package: "\n"
+  | alias, an npm package (node-fetch): function, 8234 characters of source
+  | alias, an npm package asked with require() (inherits): THREW Error Dynamic require of "inherits" is not supported
+  | inject, process: node 22.23.4, nextTick function, hrtime.bigint function, getBuiltinModule function
+  | inject, console: Console undefined, table function
+  | polyfill, performance: mark function, eventLoopUtilization function, PerformanceObserver function
+
+## Which names are built-ins: an app that asks for the npm packages `ws` and `undici`
+its packages                                               ws 8.23.2, undici 7.30.5
+
+the platform's rule alone (Bun's list of built-ins)
+  bundle                                                   10 kB; ws → external node:ws; undici → external node:undici
+  loads and declares                                       NO: service app: Uncaught Error: No such module "node:ws".
+
+the preset, then the platform's rule and fixes (the preset's list)
+  bundle                                                   965 kB; ws → the package, resolved by Bun; undici → the package, resolved by Bun
+  loads and declares                                       yes: ws: function, undici: function
+
+## App "huge": the platform's rule alone, and starting from the preset
+
+the platform's rule alone
+  bundle                                                   28014663 bytes (26.7 MB), sha256 3669fe8b1758
+  the bundling stage, start to end                         291 ms (median of 7; 269 to 353), peak 445.5 MB
+  Bun.build alone                                          252 ms (median of 7; 222 to 315)
+  imports the stage decided itself                         39: left to the runtime 17, require() bridged 22, require() turned into an import 0, sent to a file of the preset's 0; left out none
+  loads and declares                                       yes: "Drive", 1 tools, 1 accounts, listeners []; 788 ms (median of 7; 706 to 981) from start to answer, peak 279.2 MB
+
+the preset, then the platform's rule and fixes
+  bundle                                                   27782396 bytes (26.5 MB), sha256 7cd6f46cf9d7
+  the bundling stage, start to end                         312 ms (median of 7; 287 to 364), peak 445.1 MB
+  Bun.build alone                                          253 ms (median of 7; 237 to 292)
+  imports the stage decided itself                         29: left to the runtime 9, require() bridged 19, require() turned into an import 0, sent to a file of the preset's 1; left out none
+  loads and declares                                       yes: "Drive", 1 tools, 1 accounts, listeners []; 787 ms (median of 7; 702 to 846) from start to answer, peak 278.7 MB
+
+the preset, require() Cloudflare's way, the platform's fixes
+  bundle                                                   27780110 bytes (26.5 MB), sha256 1f1f7a765c93
+  the bundling stage, start to end                         313 ms (median of 7; 266 to 323), peak 446.0 MB
+  Bun.build alone                                          250 ms (median of 7; 209 to 266)
+  imports the stage decided itself                         42: left to the runtime 22, require() bridged 0, require() turned into an import 19, sent to a file of the preset's 1; left out none
+  loads and declares                                       yes: "Drive", 1 tools, 1 accounts, listeners []; 750 ms (median of 7; 717 to 871) from start to answer, peak 278.7 MB
+
+the preset alone, no fix of the platform's
+  bundle                                                   27771672 bytes (26.5 MB), sha256 230d8d0abe96
+  the bundling stage, start to end                         322 ms (median of 7; 285 to 360), peak 445.3 MB
+  Bun.build alone                                          258 ms (median of 7; 231 to 300)
+  imports the stage decided itself                         39: left to the runtime 19, require() bridged 0, require() turned into an import 19, sent to a file of the preset's 1; left out none
+  loads and declares                                       yes: "Drive", 1 tools, 1 accounts, listeners []; 581 ms (median of 7; 532 to 698) from start to answer, peak 273.4 MB
+
+the platform's rule, no fix (what the fixes cost)
+  bundle                                                   28006219 bytes (26.7 MB), sha256 643e41a2f554
+  the bundling stage, start to end                         281 ms (median of 7; 271 to 312), peak 445.3 MB
+  Bun.build alone                                          240 ms (median of 7; 230 to 265)
+  imports the stage decided itself                         38: left to the runtime 16, require() bridged 22, require() turned into an import 0, sent to a file of the preset's 0; left out none
+  loads and declares                                       yes: "Drive", 1 tools, 1 accounts, listeners []; 576 ms (median of 7; 534 to 684) from start to answer, peak 275.9 MB
+
+what resolves differently, the platform's rule against the preset with the platform's rule and fixes
+  imports both rules decide, to different modules          none
+  imports only the preset decides (Bun resolves them otherwise) node-fetch (import) → alias unenv/dist/runtime/npm/node-fetch.mjs
+  built-in imports no longer in the bundle with the preset 11: node:fs (import), node:http (import), node:https (import), node:net (import), node:path (import), node:process (require), node:stream (import), node:stream/web (require), node:url (import), node:zlib (import), worker_threads (require)
+  files of packages in the bundle                          1061 and 1041; only with the platform's rule: 21 files of data-uri-to-buffer, fetch-blob, formdata-polyfill, node-domexception, node-fetch, web-streams-polyfill; only with the preset: unenv/dist/runtime/npm/node-fetch.mjs
+  the two bundles                                          differ: 28014663 and 27782396 bytes (-232267)
+
+## App "large": the platform's rule alone, and starting from the preset
+
+the platform's rule alone
+  bundle                                                   5961571 bytes (5.7 MB), sha256 46b14130b979
+  the bundling stage, start to end                         161 ms (median of 7; 132 to 207), peak 140.0 MB
+  Bun.build alone                                          134 ms (median of 7; 124 to 182)
+  imports the stage decided itself                         15: left to the runtime 15, require() bridged 0, require() turned into an import 0, sent to a file of the preset's 0; left out none
+  loads and declares                                       yes: "Inbox", 2 tools, 1 accounts, listeners [whatsapp]; 305 ms (median of 7; 286 to 323) from start to answer, peak 119.2 MB
+
+the preset, then the platform's rule and fixes
+  bundle                                                   5961571 bytes (5.7 MB), sha256 46b14130b979
+  the bundling stage, start to end                         181 ms (median of 7; 169 to 194), peak 148.0 MB
+  Bun.build alone                                          140 ms (median of 7; 135 to 150)
+  imports the stage decided itself                         15: left to the runtime 15, require() bridged 0, require() turned into an import 0, sent to a file of the preset's 0; left out none
+  loads and declares                                       yes: "Inbox", 2 tools, 1 accounts, listeners [whatsapp]; 309 ms (median of 7; 266 to 401) from start to answer, peak 119.0 MB
+
+the preset, require() Cloudflare's way, the platform's fixes
+  bundle                                                   5961571 bytes (5.7 MB), sha256 46b14130b979
+  the bundling stage, start to end                         183 ms (median of 7; 168 to 197), peak 149.3 MB
+  Bun.build alone                                          142 ms (median of 7; 132 to 160)
+  imports the stage decided itself                         15: left to the runtime 15, require() bridged 0, require() turned into an import 0, sent to a file of the preset's 0; left out none
+  loads and declares                                       yes: "Inbox", 2 tools, 1 accounts, listeners [whatsapp]; 310 ms (median of 7; 268 to 357) from start to answer, peak 119.5 MB
+
+the preset alone, no fix of the platform's
+  bundle                                                   5952912 bytes (5.7 MB), sha256 efecee61d78f
+  the bundling stage, start to end                         177 ms (median of 7; 173 to 203), peak 147.6 MB
+  Bun.build alone                                          142 ms (median of 7; 137 to 162)
+  imports the stage decided itself                         14: left to the runtime 14, require() bridged 0, require() turned into an import 0, sent to a file of the preset's 0; left out none
+  loads and declares                                       NO: service app: Uncaught TypeError: The argument 'path' The argument must be a file URL object, a file URL string, or an absolute path string.. Received 'undefined'
+
+the platform's rule, no fix (what the fixes cost)
+  bundle                                                   5952912 bytes (5.7 MB), sha256 efecee61d78f
+  the bundling stage, start to end                         145 ms (median of 7; 132 to 159), peak 139.8 MB
+  Bun.build alone                                          137 ms (median of 7; 124 to 151)
+  imports the stage decided itself                         14: left to the runtime 14, require() bridged 0, require() turned into an import 0, sent to a file of the preset's 0; left out none
+  loads and declares                                       NO: service app: Uncaught TypeError: The argument 'path' The argument must be a file URL object, a file URL string, or an absolute path string.. Received 'undefined'
+
+what resolves differently, the platform's rule against the preset with the platform's rule and fixes
+  imports both rules decide, to different modules          none
+  imports only the preset decides (Bun resolves them otherwise) none
+  built-in imports no longer in the bundle with the preset none
+  files of packages in the bundle                          328 and 328; only with the platform's rule: none; only with the preset: none
+  the two bundles                                          the same bytes
+
+## The five gaps, each with its fix removed, in workerd 1.20261209.1 at 2026-11-01
+
+nothing at all: no preset, no rule, no fix
+  | gap 1, import.meta.url => undefined
+  | gap 2, promisify(generateKeyPair)('x25519') => THREW TypeError ERR_INVALID_ARG_TYPE
+  | gap 3, new WebSocket(url, { headers }) => THREW SyntaxError 12
+  | gap 4, buffer.utf8Write(text, 8) => THREW RangeError ERR_OUT_OF_RANGE
+  | gap 5, require() of a built-in in a CommonJS package => THREW Error
+  | which fixes acted => "no record"
+
+the platform's rule and fixes, no preset
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+the same, the fixes as a module of their own beside the bundle
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+the preset alone, Cloudflare's plugin carried over line for line
+  | gap 1, import.meta.url => undefined
+  | gap 2, promisify(generateKeyPair)('x25519') => THREW TypeError ERR_INVALID_ARG_TYPE
+  | gap 3, new WebSocket(url, { headers }) => THREW SyntaxError 12
+  | gap 4, buffer.utf8Write(text, 8) => THREW RangeError ERR_OUT_OF_RANGE
+  | gap 5, require() of a built-in in a CommonJS package => THREW TypeError
+  | which fixes acted => "no record"
+
+the preset alone, its require() module given a name of its own (see the write-up)
+  | gap 1, import.meta.url => undefined
+  | gap 2, promisify(generateKeyPair)('x25519') => THREW TypeError ERR_INVALID_ARG_TYPE
+  | gap 3, new WebSocket(url, { headers }) => THREW SyntaxError 12
+  | gap 4, buffer.utf8Write(text, 8) => THREW RangeError ERR_OUT_OF_RANGE
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => "no record"
+
+the same, with a require() of a built-in the runtime lacks somewhere in the bundle
+  did not load: service app: Uncaught Error: No such module "node:made-up-module".
+
+the preset with every fix of the platform's
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+the preset, the fix for gap 1 (the module's address) removed
+  | gap 1, import.meta.url => undefined
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+the preset, the fix for gap 2 (key pairs) removed
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => THREW TypeError ERR_INVALID_ARG_TYPE
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+the preset, the fix for gap 3 (WebSocket headers) removed
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => THREW SyntaxError 12
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true}
+
+the preset, the fix for gap 4 (buffer writes) removed
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => THREW RangeError ERR_OUT_OF_RANGE
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+the preset, the rule for gap 5 removed: require() Cloudflare's way
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+the preset, the rule for gap 5 removed: require() left alone
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => THREW Error
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0}}
+
+## What the fixes cost when a bundle loads: start of workerd to the declaration
+
+the smallest app there is, workerd 1.20261209.1
+  no fix, no rule for the module's address                 1520 bytes; 27 ms (median of 11; 26 to 36)
+  the module's address alone                               1687 bytes; 27 ms (median of 11; 26 to 30)
+  the fix "buffer-write" alone                             2474 bytes; 30 ms (median of 11; 29 to 39)
+  the fix "generate-key-pair" alone                        2401 bytes; 35 ms (median of 11; 32 to 43)
+  the fix "websocket-headers" alone                        8230 bytes; 29 ms (median of 11; 27 to 30)
+  all of them                                              9927 bytes; 35 ms (median of 11; 33 to 44)
+  all of them, starting from the preset                    9927 bytes; 34 ms (median of 11; 33 to 41)
+  all of them, as a module of their own beside the bundle  1720 bytes; 34 ms (median of 11; 33 to 39)
+  in place of a fix: an error of the bundle's own, thrown and caught 1602 bytes; 28 ms (median of 11; 26 to 30)
+  in place of a fix: an error the engine makes, caught     1585 bytes; 27 ms (median of 11; 26 to 33)
+  in place of a fix: an error the runtime's node:buffer makes, caught (the buffer fix's probe alone) 1651 bytes; 30 ms (median of 11; 29 to 33)
+  in place of a fix: node:buffer imported, nothing thrown  1631 bytes; 30 ms (median of 11; 27 to 36)
+  in place of a fix: the buffer fix's replacement alone, nothing thrown 1918 bytes; 29 ms (median of 11; 28 to 34)
+
+the smallest app there is, workerd 1.20261214.1
+  no fix, no rule for the module's address                 1520 bytes; 30 ms (median of 11; 27 to 166)
+  the module's address alone                               1687 bytes; 29 ms (median of 11; 28 to 47)
+  the fix "buffer-write" alone                             2474 bytes; 34 ms (median of 11; 31 to 55)
+  the fix "generate-key-pair" alone                        2401 bytes; 43 ms (median of 11; 35 to 65)
+  the fix "websocket-headers" alone                        8230 bytes; 31 ms (median of 11; 28 to 41)
+  all of them                                              9927 bytes; 39 ms (median of 11; 34 to 50)
+  all of them, starting from the preset                    9927 bytes; 40 ms (median of 11; 34 to 51)
+  all of them, as a module of their own beside the bundle  1720 bytes; 37 ms (median of 11; 35 to 57)
+  in place of a fix: an error of the bundle's own, thrown and caught 1602 bytes; 29 ms (median of 11; 28 to 38)
+  in place of a fix: an error the engine makes, caught     1585 bytes; 30 ms (median of 11; 28 to 38)
+  in place of a fix: an error the runtime's node:buffer makes, caught (the buffer fix's probe alone) 1651 bytes; 32 ms (median of 11; 30 to 36)
+  in place of a fix: node:buffer imported, nothing thrown  1631 bytes; 31 ms (median of 11; 28 to 37)
+  in place of a fix: the buffer fix's replacement alone, nothing thrown 1918 bytes; 30 ms (median of 11; 29 to 34)
+
+the huge app, workerd 1.20261209.1
+  no fix, no rule for the module's address                 28006219 bytes; 593 ms (median of 11; 520 to 684)
+  the module's address alone                               28006385 bytes; 627 ms (median of 11; 520 to 698)
+  the fix "buffer-write" alone                             28006732 bytes; 796 ms (median of 11; 696 to 940)
+  the fix "generate-key-pair" alone                        28007108 bytes; 781 ms (median of 11; 687 to 981)
+  the fix "websocket-headers" alone                        28013054 bytes; 617 ms (median of 11; 531 to 669)
+  all of them                                              28014298 bytes; 835 ms (median of 11; 715 to 971)
+  all of them, starting from the preset                    27782374 bytes; 768 ms (median of 11; 701 to 917)
+  all of them, as a module of their own beside the bundle  28006149 bytes; 596 ms (median of 11; 536 to 661)
+  in place of a fix: an error of the bundle's own, thrown and caught 28006316 bytes; 723 ms (median of 11; 681 to 904)
+  in place of a fix: an error the engine makes, caught     28006406 bytes; 921 ms (median of 11; 821 to 1086)
+  in place of a fix: an error the runtime's node:buffer makes, caught (the buffer fix's probe alone) 28006376 bytes; 777 ms (median of 11; 695 to 947)
+  in place of a fix: node:buffer imported, nothing thrown  28005829 bytes; 594 ms (median of 11; 518 to 672)
+  in place of a fix: the buffer fix's replacement alone, nothing thrown 28006481 bytes; 591 ms (median of 11; 528 to 759)
+
+## The same calls with and without the fixes: builds, and the workerd runs (Node's are a later step)
+without any fix                                            18 kB
+with the fixes as first measured (one file, the constructor replaced for every caller) 21 kB
+with the fixes rewritten, each behind its probe            26 kB
+left for Node                                              7 runs
+
+## A second date and a second workerd: the bundles built for 2026-11-01, run elsewhere
+
+workerd 1.20261209.1, date 2026-11-01, no flag
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       0 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  huge, platform                                           loads and declares "Drive"
+  huge, preset                                             loads and declares "Drive"
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+
+workerd 1.20261209.1, date 2026-11-01, flag nodejs_compat
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       0 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  huge, platform                                           loads and declares "Drive"
+  huge, preset                                             loads and declares "Drive"
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+
+workerd 1.20261214.1, date 2026-11-01, no flag
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       2 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  | keys: callback, ('x25519', cb) => public+private   (first row: THREW TypeError ERR_INVALID_ARG_TYPE)
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-h   (first row: {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Writ)
+  huge, platform                                           loads and declares "Drive"
+  huge, preset                                             loads and declares "Drive"
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+
+workerd 1.20261214.1, date 2026-12-14, no flag
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       2 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  | keys: callback, ('x25519', cb) => public+private   (first row: THREW TypeError ERR_INVALID_ARG_TYPE)
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-h   (first row: {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Writ)
+  huge, platform                                           loads and declares "Drive"
+  huge, preset                                             loads and declares "Drive"
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+
+workerd 1.20261209.1, date 2026-12-14, no flag
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       0 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  huge, platform                                           loads and declares "Drive"
+  huge, preset                                             loads and declares "Drive"
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+
+workerd 1.20261209.1, date 2026-08-04, no flag
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       0 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  huge, platform                                           loads and declares "Drive"
+  huge, preset                                             loads and declares "Drive"
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+
+workerd 1.20261209.1, date 2026-08-03, no flag
+  the probe of calls                                       does not load: service app: Uncaught Error: No such module "node:buffer".
+  huge, platform                                           does not load: service app: Uncaught Error: No such module "node:http".
+  huge, preset                                             does not load: service app: Uncaught Error: No such module "node:buffer".
+  large, platform                                          does not load: service app: Uncaught Error: No such module "node:buffer".
+  large, preset                                            does not load: service app: Uncaught Error: No such module "node:buffer".
+
+workerd 1.20261209.1, date 2026-08-03, flag nodejs_compat
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       0 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  huge, platform                                           loads and declares "Drive"
+  huge, preset                                             loads and declares "Drive"
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+
+workerd 1.20261209.1, date 2026-03-16, flag nodejs_compat
+  the five gaps, fixes on                                  5 of 5 answer as Node does
+  the callers' calls                                       2 of 142 lines differ from the first row
+  which fixes acted                                        {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+  | ws: echo of bytes, binaryType left alone => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":null,"made":null,"offered":[]} > message binary as    (first row: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":null,"made":nul)
+  | require: a built-in the runtime only stubs => THREW Error ERR_UNKNOWN_BUILTIN_MODULE   (first row: function)
+  huge, platform                                           does not load: service app: Uncaught Error: No such built-in module: node:child_process
+  huge, preset                                             does not load: service app: Uncaught Error: No such built-in module: node:child_process
+  large, platform                                          loads and declares "Inbox"
+  large, preset                                            loads and declares "Inbox"
+  huge, built for this date with the preset                loads and declares "Drive" (26.5 MB; the preset sent 4 imports to files of its own)
+  large, built for this date with the preset               loads and declares "Inbox" (5.7 MB; the preset sent 1 imports to files of its own)
+
+workerd 1.20261209.1, date 2025-06-01, flag nodejs_compat
+  the probe of calls                                       does not load: service app: Uncaught Error: No such module "node:fs".
+  huge, platform                                           does not load: service app: Uncaught Error: No such module "node:http".
+  huge, preset                                             does not load: service app: Uncaught Error: No such built-in module: node:child_process
+  large, platform                                          does not load: service app: Uncaught Error: No such module "node:os".
+  large, preset                                            does not load: service app: Uncaught Error: No such module "node:os".
+  huge, built for this date with the preset                loads and declares "Drive" (26.6 MB; the preset sent 18 imports to files of its own)
+  large, built for this date with the preset               loads and declares "Inbox" (5.7 MB; the preset sent 7 imports to files of its own)
+
+workerd 1.20261214.1, date 2025-06-01, flag nodejs_compat
+  the probe of calls                                       does not load: service app: Uncaught Error: No such module "node:fs".
+  huge, platform                                           does not load: service app: Uncaught Error: No such module "node:http".
+  huge, preset                                             does not load: service app: Uncaught Error: No such built-in module: node:child_process
+  large, platform                                          does not load: service app: Uncaught Error: No such module "node:os".
+  large, preset                                            does not load: service app: Uncaught Error: No such module "node:os".
+
+workerd 1.20261209.1, date 2024-09-23, flag nodejs_compat
+  the probe of calls                                       does not load: service app: Uncaught Error: No such module "node:fs".
+  huge, platform                                           does not load: service app: Uncaught Error: No such module "node:http".
+  huge, preset                                             does not load: service app: Uncaught Error: No such built-in module: node:child_process
+  large, platform                                          does not load: service app: Uncaught Error: No such module "node:os".
+  large, preset                                            does not load: service app: Uncaught Error: No such module "node:os".
+  huge, built for this date with the preset                loads and declares "Drive" (26.6 MB; the preset sent 18 imports to files of its own)
+  large, built for this date with the preset               loads and declares "Inbox" (5.7 MB; the preset sent 7 imports to files of its own)
+
+dates a binary refuses
+  workerd 1.20261209.1, today here (2026-12-16)            accepted
+  workerd 1.20261209.1, tomorrow here (2026-12-17)         refused: Can't set compatibility date in the future: "2026-12-17". Today's date (UTC) is "2026-12-16".
+  workerd 1.20261209.1, its own date and 14 days (2026-12-23) refused: Can't set compatibility date in the future: "2026-12-23". Today's date (UTC) is "2026-12-16".
+  workerd 1.20261209.1, its own date and 15 days (2026-12-24) refused: This Worker requires compatibility date "2026-12-24", but the newest date supported by this server binary is "2026-12-23". | Can't set compatibility date in the future: "2026-12-24". Today's date (UTC) is "2026-12-16".
+  workerd 1.20261214.1, today here (2026-12-16)            accepted
+  workerd 1.20261214.1, tomorrow here (2026-12-17)         refused: Can't set compatibility date in the future: "2026-12-17". Today's date (UTC) is "2026-12-16".
+  workerd 1.20261214.1, its own date and 14 days (2026-12-28) refused: Can't set compatibility date in the future: "2026-12-28". Today's date (UTC) is "2026-12-16".
+  workerd 1.20261214.1, its own date and 15 days (2026-12-29) refused: This Worker requires compatibility date "2026-12-29", but the newest date supported by this server binary is "2026-12-28". | Can't set compatibility date in the future: "2026-12-29". Today's date (UTC) is "2026-12-16".
+
+## One real call: googleapis against the stand-in
+
+the platform's rule alone, workerd 1.20261209.1 (27197 kB; start to answer 1196 ms (median of 5; 1023 to 1330))
+  | list, first page: status 200, but the answer came back as a string, not read as JSON; headers the library saw: 0
+  | list, second page: status 200, , more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "{"error":{"code":404,"message":"File not found: missing.","errors":[{"reason":"notFound"}]}}"
+  | upload: status 200, id undefined, name undefined
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+the platform's rule alone, workerd 1.20261214.1 (27197 kB; start to answer 1011 ms (median of 5; 802 to 1456))
+  | list, first page: status 200, but the answer came back as a string, not read as JSON; headers the library saw: 0
+  | list, second page: status 200, , more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "{"error":{"code":404,"message":"File not found: missing.","errors":[{"reason":"notFound"}]}}"
+  | upload: status 200, id undefined, name undefined
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+  how its HTTP modules were decided                        http (require) → bridge node:http; http2 (require) → bridge node:http2; https (import) → external node:https; https (require) → bridge node:https; node:http (import) → external node:http; node:https (import) → external node:https
+
+the platform's rule with one alias of its own, node-fetch to the runtime's fetch, workerd 1.20261209.1 (26970 kB; start to answer 829 ms (median of 5; 785 to 905))
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+the platform's rule with one alias of its own, node-fetch to the runtime's fetch, workerd 1.20261214.1 (26970 kB; start to answer 884 ms (median of 5; 816 to 984))
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+  how its HTTP modules were decided                        http (require) → bridge node:http; http2 (require) → bridge node:http2; https (import) → external node:https; https (require) → bridge node:https; node-fetch (import) → alias @agenteschat/app/stand-ins/node-fetch.ts; node:http (import) → external node:http
+
+the preset, then the platform's rule and fixes, workerd 1.20261209.1 (26970 kB; start to answer 874 ms (median of 5; 854 to 913))
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+the preset, then the platform's rule and fixes, workerd 1.20261214.1 (26970 kB; start to answer 898 ms (median of 5; 846 to 1058))
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+  how its HTTP modules were decided                        http (require) → bridge http; http2 (require) → bridge http2; https (import) → external https; https (require) → bridge https; node-fetch (import) → alias unenv/dist/runtime/npm/node-fetch.mjs; node:http (import) → external node:http
+
+the preset alone, as Cloudflare's plugin applies it, workerd 1.20261209.1 (26959 kB; start to answer 650 ms (median of 5; 583 to 760))
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+the preset alone, as Cloudflare's plugin applies it, workerd 1.20261214.1 (26959 kB; start to answer 625 ms (median of 5; 575 to 649))
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+  how its HTTP modules were decided                        http (import) → external http; http (require) → import http; http2 (import) → external http2; http2 (require) → import http2; https (import) → external https; https (require) → import https; node-fetch (import) → alias unenv/dist/runtime/npm/node-fetch.mjs; node:http (import) → external node:http
+Node v24.22.3
+node.cjs-reference: 5 lines
+node.callers-none.calls: 142 lines
+node.callers-none.opener: 5 lines
+node.callers-old.calls: 142 lines
+node.callers-old.opener: 5 lines
+node.callers-new.calls: 142 lines
+node.callers-new.opener: 5 lines
+
+## The same calls with and without the fixes, in workerd and in Node v24.22.3
+calls compared                                             141; kept whole in results/, one file per runtime and build
+
+workerd 1.20261209.1
+  calls it answers differently from Node, no fix           82
+  the fixes as first measured                              17 of the 82 now answer as Node does, 65 still differ; calls that were right and no longer are: 5
+  | left as it was: url: import.meta.dirname and import.meta.filename | Node: string and string | workerd: undefined and undefined
+  | left as it was: keys: callback, ('x25519', cb) | Node: public+private | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | changed, and still not Node's answer: ws: Node's form, { headers }, echo of a text
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true
+  | changed, and still not Node's answer: ws: Node's form, { headers, protocols }
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "chat" > message {"cookie":"route=7","made":null,"offered":["a","chat"]} > close 1000, clean true
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":["a","chat"]} > close 1000, clean true
+  | changed, and still not Node's answer: ws: Node's form, { headers }, two listeners
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true, the second listener heard 2
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > nothing more after 3 s
+  | changed, and still not Node's answer: ws: Node's form, { headers }, bytes with binaryType = 'arraybuffer'
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message binary as ArrayBuffer > close 1000, clean true
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message binary as ArrayBuffer > close 1000, clean true
+  | changed, and still not Node's answer: ws: Node's form, { headers }, the server refuses
+  |     Node: instanceof WebSocket true, state 0 > error > close 1006, clean false
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > error > close 1006, clean false
+  | changed, and still not Node's answer: ws: Node's form, { headers }, send before it is open
+  |     Node: THREW InvalidStateError 11
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: THREW Error
+  | left as it was: write: utf8Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, "8") | Node: 56, 234ed637 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: utf8Write(text, 1.5) | Node: 62, 629f11e0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 60) | Node: 4, 746ccea4 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8, undefined) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: latin1Write(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 60) | Node: 4, 746ccea4 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8, undefined) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: asciiWrite(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 60) | Node: 4, 06970509 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8, 100) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8, undefined) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, "8") | Node: 56, eb0a8b0a | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: ucs2Write(text, 1.5) | Node: 62, 54d3f5b7 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 60) | Node: 4, d47e46af | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8, 100) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8, undefined) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, "8") | Node: 8, 424b879d | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: hexWrite(text, 1.5) | Node: 8, 9b7ea766 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 60) | Node: 4, 70d53b9e | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8, undefined) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64Write(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 60) | Node: 4, 70d53b9e | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8, undefined) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64urlWrite(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | changed, and still not Node's answer: write: the method's name and length
+  |     Node: , 3
+  |     workerd, no fix: utf8Write, 3
+  |     workerd, fixed: , 1
+  | changed, and still not Node's answer: require: a built-in that does not exist
+  |     Node: threw ERR_UNKNOWN_BUILTIN_MODULE
+  |     workerd, no fix: threw Dynamic require of "node:made-up-module" is not supported
+  |     workerd, fixed: returned undefined
+  | HARMED: ws: the constructor
+  |     before and in Node: function named WebSocket, OPEN 1, prototype.constructor === WebSocket true
+  |     after: function named WebSocketShim, OPEN 1, prototype.constructor === WebSocket false
+  | HARMED: ws: called without new
+  |     before and in Node: THREW TypeError
+  |     after: no throw
+  | HARMED: ws: a subclass
+  |     before and in Node: instanceof Mine true, instanceof WebSocket true, constructor is Mine true
+  |     after: instanceof Mine false, instanceof WebSocket true, constructor is Mine false
+  | HARMED: ws: a socket's constructor is the global
+  |     before and in Node: true
+  |     after: false
+  | HARMED: ws: Node's form, { headers }, an address that is not one
+  |     before and in Node: THREW SyntaxError 12
+  |     after: instanceof WebSocket false, state 0 > error > close 1006, clean false
+    what its probes found                                  "no record"
+  the fixes behind probes                                  49 of the 82 now answer as Node does, 33 still differ; calls that were right and no longer are: 0
+  | left as it was: keys: callback, ('x25519', cb) | Node: public+private | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: utf8Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, "8") | Node: 56, 234ed637 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: utf8Write(text, 1.5) | Node: 62, 629f11e0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: latin1Write(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: asciiWrite(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8, 100) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, "8") | Node: 56, eb0a8b0a | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: ucs2Write(text, 1.5) | Node: 62, 54d3f5b7 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8, 100) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, "8") | Node: 8, 424b879d | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: hexWrite(text, 1.5) | Node: 8, 9b7ea766 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64Write(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64urlWrite(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: the method's name and length | Node: , 3 | workerd: utf8Write, 3
+    what its probes found                                  {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+
+workerd 1.20261214.1
+  calls it answers differently from Node, no fix           80
+  the fixes as first measured                              16 of the 80 now answer as Node does, 64 still differ; calls that were right and no longer are: 5
+  | left as it was: url: import.meta.dirname and import.meta.filename | Node: string and string | workerd: undefined and undefined
+  | changed, and still not Node's answer: ws: Node's form, { headers }, echo of a text
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true
+  | changed, and still not Node's answer: ws: Node's form, { headers, protocols }
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "chat" > message {"cookie":"route=7","made":null,"offered":["a","chat"]} > close 1000, clean true
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":["a","chat"]} > close 1000, clean true
+  | changed, and still not Node's answer: ws: Node's form, { headers }, two listeners
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true, the second listener heard 2
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > nothing more after 3 s
+  | changed, and still not Node's answer: ws: Node's form, { headers }, bytes with binaryType = 'arraybuffer'
+  |     Node: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message binary as ArrayBuffer > close 1000, clean true
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message binary as ArrayBuffer > close 1000, clean true
+  | changed, and still not Node's answer: ws: Node's form, { headers }, the server refuses
+  |     Node: instanceof WebSocket true, state 0 > error > close 1006, clean false
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: instanceof WebSocket false, state 0 > error > close 1006, clean false
+  | changed, and still not Node's answer: ws: Node's form, { headers }, send before it is open
+  |     Node: THREW InvalidStateError 11
+  |     workerd, no fix: THREW SyntaxError 12
+  |     workerd, fixed: THREW Error
+  | left as it was: write: utf8Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, "8") | Node: 56, 234ed637 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: utf8Write(text, 1.5) | Node: 62, 629f11e0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 60) | Node: 4, 746ccea4 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8, undefined) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: latin1Write(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 60) | Node: 4, 746ccea4 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8, undefined) | Node: 56, 5898d82b | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: asciiWrite(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 60) | Node: 4, 06970509 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8, 100) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8, undefined) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, "8") | Node: 56, eb0a8b0a | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: ucs2Write(text, 1.5) | Node: 62, 54d3f5b7 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 60) | Node: 4, d47e46af | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8, 100) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8, undefined) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, "8") | Node: 8, 424b879d | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: hexWrite(text, 1.5) | Node: 8, 9b7ea766 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 60) | Node: 4, 70d53b9e | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8, undefined) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64Write(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 60) | Node: 4, 70d53b9e | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 64) | Node: 0, c8d7d0ef | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8, undefined) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64urlWrite(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | changed, and still not Node's answer: write: the method's name and length
+  |     Node: , 3
+  |     workerd, no fix: utf8Write, 3
+  |     workerd, fixed: , 1
+  | changed, and still not Node's answer: require: a built-in that does not exist
+  |     Node: threw ERR_UNKNOWN_BUILTIN_MODULE
+  |     workerd, no fix: threw Dynamic require of "node:made-up-module" is not supported
+  |     workerd, fixed: returned undefined
+  | HARMED: ws: the constructor
+  |     before and in Node: function named WebSocket, OPEN 1, prototype.constructor === WebSocket true
+  |     after: function named WebSocketShim, OPEN 1, prototype.constructor === WebSocket false
+  | HARMED: ws: called without new
+  |     before and in Node: THREW TypeError
+  |     after: no throw
+  | HARMED: ws: a subclass
+  |     before and in Node: instanceof Mine true, instanceof WebSocket true, constructor is Mine true
+  |     after: instanceof Mine false, instanceof WebSocket true, constructor is Mine false
+  | HARMED: ws: a socket's constructor is the global
+  |     before and in Node: true
+  |     after: false
+  | HARMED: ws: Node's form, { headers }, an address that is not one
+  |     before and in Node: THREW SyntaxError 12
+  |     after: instanceof WebSocket false, state 0 > error > close 1006, clean false
+    what its probes found                                  "no record"
+  the fixes behind probes                                  48 of the 80 now answer as Node does, 32 still differ; calls that were right and no longer are: 0
+  | left as it was: write: utf8Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: utf8Write(text, "8") | Node: 56, 234ed637 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: utf8Write(text, 1.5) | Node: 62, 629f11e0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: latin1Write(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: latin1Write(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, -1) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, 8, 100) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: asciiWrite(text, "8") | Node: 56, 5898d82b | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: asciiWrite(text, 1.5) | Node: 60, fed9a168 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, 8, 100) | Node: 56, eb0a8b0a | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: ucs2Write(text, "8") | Node: 56, eb0a8b0a | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: ucs2Write(text, 1.5) | Node: 62, 54d3f5b7 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, 8, 100) | Node: 8, 424b879d | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: hexWrite(text, "8") | Node: 8, 424b879d | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: hexWrite(text, 1.5) | Node: 8, 9b7ea766 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64Write(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64Write(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 65) | Node: THREW RangeError ERR_BUFFER_OUT_OF_BOUNDS | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, 8, 100) | Node: 12, 653f5dc0 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: base64urlWrite(text, "8") | Node: 12, 653f5dc0 | workerd: THREW TypeError ERR_INVALID_ARG_TYPE
+  | left as it was: write: base64urlWrite(text, 1.5) | Node: 12, 31973d75 | workerd: THREW RangeError ERR_OUT_OF_RANGE
+  | left as it was: write: the method's name and length | Node: , 3 | workerd: utf8Write, 3
+    what its probes found                                  {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":7,"protocolsOnly":3}}
+
+Node v24.22.3
+  the fixes as first measured: calls whose answer changed  12 of 137
+  | CHANGED: ws: the constructor
+  |     without: function named WebSocket, OPEN 1, prototype.constructor === WebSocket true
+  |     with: function named WebSocketShim, OPEN 1, prototype.constructor === WebSocket false
+  | CHANGED: ws: called without new
+  |     without: THREW TypeError
+  |     with: no throw
+  | CHANGED: ws: a subclass
+  |     without: instanceof Mine true, instanceof WebSocket true, constructor is Mine true
+  |     with: instanceof Mine false, instanceof WebSocket true, constructor is Mine false
+  | CHANGED: ws: a socket's constructor is the global
+  |     without: true
+  |     with: false
+  | CHANGED: ws: Node's form, { headers }, echo of a text
+  |     without: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true
+  |     with: instanceof WebSocket false, state 0 > error > close 1006, clean false
+  | CHANGED: ws: Node's form, { headers, protocols }
+  |     without: instanceof WebSocket true, state 0 > open, protocol "chat" > message {"cookie":"route=7","made":null,"offered":["a","chat"]} > close 1000, clean true
+  |     with: instanceof WebSocket false, state 0 > error > close 1006, clean false
+  | CHANGED: ws: Node's form, { headers }, two listeners
+  |     without: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message hello > close 1000, clean true, the second listener heard 2
+  |     with: instanceof WebSocket false, state 0 > error > close 1006, clean false, the second listener heard 0
+  | CHANGED: ws: Node's form, { headers }, bytes with binaryType = 'arraybuffer'
+  |     without: instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":null,"offered":[]} > message binary as ArrayBuffer > close 1000, clean true
+  |     with: instanceof WebSocket false, state 0 > error > close 1006, clean false
+  | CHANGED: ws: Node's form, { headers }, the server refuses
+  |     without: instanceof WebSocket true, state 0 > error > close 1006, clean false
+  |     with: instanceof WebSocket false, state 0 > error > close 1006, clean false
+  | CHANGED: ws: Node's form, { headers }, an address that is not one
+  |     without: THREW SyntaxError 12
+  |     with: instanceof WebSocket false, state 0 > error > close 1006, clean false
+  | CHANGED: ws: Node's form, { headers }, send before it is open
+  |     without: THREW InvalidStateError 11
+  |     with: THREW Error
+  | CHANGED: ws: Node's form, { headers }, onmessage set twice
+  |     without: first 0, second 1
+  |     with: first 0, second 0
+    what its probes found                                  "no record"
+  the fixes behind probes: calls whose answer changed      0 of 137
+    what its probes found                                  {"buffer-write":[],"generate-key-pair":false,"websocket-headers":{"headers":0,"protocolsOnly":0}}
+
+## The opener, and the constructor written on it
+
+workerd 1.20261209.1
+  | opener: opens with headers => instanceof WebSocket true, protocol "chat", first message {"cookie":"route=7","made":null,"offered":["chat"]}
+  | opener: the server refuses => WebSocketRefused, status 403
+  | opener: nothing listens there => WebSocketRefused, status 0
+  | constructor, the server refuses: what its caller can learn => an error event, status 403
+
+workerd 1.20261214.1
+  | opener: opens with headers => instanceof WebSocket true, protocol "chat", first message {"cookie":"route=7","made":null,"offered":["chat"]}
+  | opener: the server refuses => WebSocketRefused, status 403
+  | opener: nothing listens there => WebSocketRefused, status 0
+  | constructor, the server refuses: what its caller can learn => an error event, status 403
+
+Node, where `fetch` opens no WebSocket
+  | opener: opens with headers => THREW WebSocketRefused
+  | opener: the server refuses => WebSocketRefused, status 0
+  | opener: nothing listens there => WebSocketRefused, status 0
+  | constructor, the server refuses: what its caller can learn => an error event, status not given
