@@ -1,0 +1,86 @@
+
+## Where this ran
+Bun                                                            1.4.4 (x64); its own TLS library: BoringSSL 41bf9b59c2ebf277a7aa427e1ecad5cc80dd4d4f
+the image's openssl program                                    OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026); /usr/bin/openssl
+its providers, asked for with -provider legacy -provider default default 3.5.7 legacy 3.5.7
+the legacy provider's file                                     /usr/lib/x86_64-linux-gnu/ossl-modules/legacy.so 141224 bytes; from the package openssl-provider-legacy
+packages                                                       libssl3t64 3.5.7-1~deb13u3; openssl 3.5.7-1~deb13u3; openssl-provider-legacy 3.5.7-1~deb13u3;
+directories this process can write to                          /tmp /work /dev/mqueue /dev/shm
+this process runs as                                           uid=1000(bun) gid=1000(bun) groups=1000(bun)
+
+## Signing with the key that came over the pipe, in this process; each signature checked by the openssl program
+RSA 2048, the key out of legacy.pfx:
+  PKCS#1 v1.5 with SHA1                                        256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.55 ms each
+  PKCS#1 v1.5 with SHA256                                      256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.54 ms each
+  PKCS#1 v1.5 with SHA384                                      256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.53 ms each
+  PKCS#1 v1.5 with SHA512                                      256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.52 ms each
+  RSA-PSS with SHA256, salt as long as the digest              256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.60 ms each
+  RSA-PSS with SHA384, salt as long as the digest              256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.57 ms each
+  RSA-PSS with SHA512, salt as long as the digest              256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.53 ms each
+  RSA-PSS with SHA-1 (not in the chosen list)                  256 bytes; openssl: Verified OK; one byte added: Verification failure; 0.56 ms each
+Elliptic-curve keys, out of ec256.pfx and ec384.pfx:
+  ECDSA prime256v1 with SHA256, DER signature                  71 bytes; openssl: Verified OK; one byte added: Verification failure; 0.02 ms each
+  ECDSA prime256v1 with SHA384, DER signature                  71 bytes; openssl: Verified OK; one byte added: Verification failure; 0.02 ms each
+  ECDSA prime256v1 with SHA512, DER signature                  71 bytes; openssl: Verified OK; one byte added: Verification failure; 0.02 ms each
+  ECDSA prime256v1 with SHA1, DER signature                    71 bytes; openssl: Verified OK; one byte added: Verification failure; 0.02 ms each
+  ECDSA prime256v1 with SHA256, raw signature (r then s)       64 bytes; openssl: Verified OK; one byte added: Verification failure; 0.02 ms each
+  ECDSA secp384r1 with SHA384, DER signature                   103 bytes; openssl: Verified OK; one byte added: Verification failure; 0.55 ms each
+  ECDSA secp384r1 with SHA256, DER signature                   102 bytes; openssl: Verified OK; one byte added: Verification failure; 0.49 ms each
+  ECDSA secp384r1 with SHA384, raw signature (r then s)        96 bytes; openssl: Verified OK; one byte added: Verification failure; 0.50 ms each
+A scheme asked of the wrong kind of key:
+  RSA-PSS asked of the elliptic-curve key                      SIGNED all the same: 72 bytes; checked by openssl as a plain ECDSA signature with sha256: Verified OK
+  a raw ECDSA signature asked of the RSA key                   SIGNED all the same: 256 bytes; checked by openssl as a plain PKCS#1 v1.5 signature with sha256: Verified OK
+  a digest that does not exist (sha3-999)                      refused: TypeError ERR_CRYPTO_INVALID_DIGEST: Invalid digest: sha3-999
+  MD5 with the RSA key                                         SIGNED all the same: 256 bytes; checked by openssl as a plain PKCS#1 v1.5 signature with md5: Verified OK
+  key kinds, for the caller to check first                     rsa / ec prime256v1 / ec secp384r1
+The same keys held as WebCrypto keys marked not extractable:
+  RSASSA-PKCS1-v1_5 with SHA-1                                 256 bytes; openssl: Verified OK; 0.67 ms each; export: "key is not extractable"
+  RSASSA-PKCS1-v1_5 with SHA-256                               256 bytes; openssl: Verified OK; 0.68 ms each; export: "key is not extractable"
+  RSASSA-PKCS1-v1_5 with SHA-384                               256 bytes; openssl: Verified OK; 0.68 ms each; export: "key is not extractable"
+  RSASSA-PKCS1-v1_5 with SHA-512                               256 bytes; openssl: Verified OK; 0.62 ms each; export: "key is not extractable"
+  RSA-PSS with SHA-256                                         256 bytes; openssl: Verified OK; 0.65 ms each; export: "key is not extractable"
+  RSA-PSS with SHA-384                                         256 bytes; openssl: Verified OK; 0.65 ms each; export: "key is not extractable"
+  RSA-PSS with SHA-512                                         256 bytes; openssl: Verified OK; 0.62 ms each; export: "key is not extractable"
+  ECDSA P-256 with SHA-256 (WebCrypto signs raw only)          64 bytes; openssl: Verified OK; 0.09 ms each; export: "key is not extractable"
+  ECDSA P-384 with SHA-384                                     96 bytes; openssl: Verified OK; 0.66 ms each; export: "key is not extractable"
+one RSA-SHA1 signature over 5 MB                               8 ms
+hashes Bun's node:crypto lists                                 sha1, sha256, sha384, sha512
+
+## One signed XML in the NF-e form, written to /work for a second tool to check
+nfe-signed.xml (RSA-SHA1, SHA-1 digest, certificate embedded)  2935 bytes, built and signed in 0.86 ms
+nfe-tampered.xml                                               the same with the total changed after signing (the control)
+nfe-sha256.xml                                                 the same form with RSA-SHA256 and a SHA-256 digest
+<?xml version="1.0" encoding="UTF-8"?><NFe xmlns="http://www.portalfiscal.inf.br/nfe"><infNFe Id="NFe35261200000000000000550010000000011000000019" versao="4.00"><ide><cUF>35</cUF><natOp>Venda de mercadoria &amp; serviço — operação fictícia</natOp><mod>55</mod><serie>1</serie><nNF>1</nNF></ide><emit><CNPJ>00000000000000</CNPJ><xNome>Example Contabilidade Ltda</xNome></emit><total><vNF>10.00</vNF></total></infNFe><Sign … <Signature xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"></CanonicalizationMethod><SignatureMethod Algorithm="http://www.w3.org/2000/09/xmldsig#rsa-sha1"></SignatureMethod><Reference URI="#NFe35261200000000000000550010000000011000000019" …
+
+## The kept key and certificates packed into a new .pfx, over pipes, with a one-time password
+rsa, modern (openssl's default)                                3770 bytes; median 10.2 ms, fastest 9.3, slowest 10.7 (5 runs)
+      MAC: sha256; Encrypted data: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256; Keybag: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+rsa, legacy (-legacy)                                          3604 bytes; median 11.4 ms, fastest 10.3, slowest 15.3 (5 runs)
+      MAC: sha1; Encrypted data: pbeWithSHA1And40BitRC2-CBC; Keybag: pbeWithSHA1And3-KeyTripleDES-CBC
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+rsa, tripledes (-keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1) 3604 bytes; median 9.9 ms, fastest 9.7, slowest 10.5 (5 runs)
+      MAC: sha1; Encrypted data: pbeWithSHA1And3-KeyTripleDES-CBC; Keybag: pbeWithSHA1And3-KeyTripleDES-CBC
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+rsa, aes-sha1mac (-macalg sha1)                                3754 bytes; median 10.3 ms, fastest 10.1, slowest 11.0 (5 runs)
+      MAC: sha1; Encrypted data: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256; Keybag: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+rsa, pbmac1 (-pbmac1_pbkdf2)                                   3830 bytes; median 10.8 ms, fastest 10.3, slowest 11.3 (5 runs)
+      MAC: PBMAC1 using PBKDF2; Encrypted data: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256; Keybag: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+ec, modern (openssl's default)                                 2423 bytes; median 8.6 ms, fastest 8.4, slowest 10.1 (5 runs)
+      MAC: sha256; Encrypted data: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256; Keybag: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+ec, legacy (-legacy)                                           2273 bytes; median 8.2 ms, fastest 7.9, slowest 8.5 (5 runs)
+      MAC: sha1; Encrypted data: pbeWithSHA1And40BitRC2-CBC; Keybag: pbeWithSHA1And3-KeyTripleDES-CBC
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+ec, tripledes (-keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1) 2273 bytes; median 8.8 ms, fastest 8.3, slowest 9.6 (5 runs)
+      MAC: sha1; Encrypted data: pbeWithSHA1And3-KeyTripleDES-CBC; Keybag: pbeWithSHA1And3-KeyTripleDES-CBC
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+ec, aes-sha1mac (-macalg sha1)                                 2407 bytes; median 8.6 ms, fastest 8.2, slowest 9.1 (5 runs)
+      MAC: sha1; Encrypted data: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256; Keybag: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+ec, pbmac1 (-pbmac1_pbkdf2)                                    2483 bytes; median 9.4 ms, fastest 9.0, slowest 9.6 (5 runs)
+      MAC: PBMAC1 using PBKDF2; Encrypted data: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256; Keybag: PBES2, PBKDF2, AES-256-CBC, PRF hmacWithSHA256
+      opened again with the one-time password: yes, same key true, same certificate true, 1 more; with another password: the password is wrong
+written for the browser's store to try                         10 files in /work (the only files this part writes, and only for that)

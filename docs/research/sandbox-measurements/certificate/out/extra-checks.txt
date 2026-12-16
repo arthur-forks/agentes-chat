@@ -1,0 +1,13 @@
+## The product's published image (ghcr.io/agentes-chat/agentes:latest, created 2026-11-12)
+Bun 1.4.4; OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026); legacy provider loads: 1; openssl 3.5.7-1~deb13u3; openssl-provider-legacy 3.5.7-1~deb13u3; 
+other programs that could make a TLS call: node (/usr/local/bin/bun) 
+certificate authorities the openssl program trusts by default: 148 files in /etc/ssl/certs
+a password of 1022 characters, handed over descriptor 3: opened
+a password of 1023 characters, handed over descriptor 3: opened
+a password of 1024 characters, handed over descriptor 3: not opened: Mac verify error: invalid password?
+a password of 1100 characters, handed over descriptor 3: not opened: Mac verify error: invalid password?
+
+## An image built on this machine from the main branch on 2026-12-15 (the first line only)
+Bun 1.4.4; OpenSSL 3.5.7 9 Jun 2026 (Library: OpenSSL 3.5.7 9 Jun 2026); legacy provider loads: 1; openssl 3.5.7-1~deb13u3; openssl-provider-legacy 3.5.7-1~deb13u3; 
+other programs that could make a TLS call: node (/usr/local/bin/bun) 
+certificate authorities the openssl program trusts by default: 148 files in /etc/ssl/certs

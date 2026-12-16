@@ -1,0 +1,29 @@
+## The stand-in's log: 342 renegotiations requested (AH02221), 0 requests reached the redirect's target (8444)
+[Wed Dec 16 00:24:19.140474 2026] [ssl:info] [pid 1:tid 1] AH01876: mod_ssl/2.4.72 compiled against Server: Apache/2.4.72, Library: OpenSSL/3.5.10
+[Wed Dec 16 00:24:19.148460 2026] [ssl:info] [pid 1:tid 1] AH01876: mod_ssl/2.4.72 compiled against Server: Apache/2.4.72, Library: OpenSSL/3.5.10
+[Wed Dec 16 00:24:19.149317 2026] [mpm_event:notice] [pid 1:tid 1] AH00489: Apache/2.4.72 (Unix) OpenSSL/3.5.10 configured -- resuming normal operations
+requests, counted by port, version, request line, status and whether a client certificate was seen:
+    406 port=443 TLSv1.2 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+     19 port=443 TLSv1.2 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CURVA LTDA
+      8 port=443 TLSv1.2 "GET /asks HTTP/1.1" 403 no certificate
+      4 port=443 TLSv1.2 "GET /favicon.ico HTTP/1.1" 404 certificate of EXAMPLE CONTABILIDADE LTDA
+      4 port=443 TLSv1.2 "GET /favicon.ico HTTP/1.1" 404 certificate of EXAMPLE CURVA LTDA
+      6 port=443 TLSv1.2 "GET /moved HTTP/1.1" 307 no certificate
+      5 port=443 TLSv1.2 "GET /open HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      2 port=443 TLSv1.2 "GET /open HTTP/1.1" 200 certificate of EXAMPLE CURVA LTDA
+     64 port=443 TLSv1.2 "GET /open HTTP/1.1" 200 no certificate
+      8 port=443 TLSv1.2 "POST /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      1 port=443 TLSv1.2 "POST /asks HTTP/1.1" 413 no certificate
+      3 port=7443 TLSv1.2 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      3 port=7444 TLSv1.2 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      3 port=7445 TLSv1.2 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      4 port=7445 TLSv1.2 "GET /asks HTTP/1.1" 403 no certificate
+      6 port=7446 TLSv1.2 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      4 port=8443 TLSv1.2 "GET /favicon.ico HTTP/1.1" 404 certificate of EXAMPLE CONTABILIDADE LTDA
+      4 port=8443 TLSv1.2 "GET /favicon.ico HTTP/1.1" 404 certificate of EXAMPLE CURVA LTDA
+     73 port=8443 TLSv1.2 "GET /open HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      2 port=8443 TLSv1.2 "GET /open HTTP/1.1" 200 certificate of EXAMPLE CURVA LTDA
+      2 port=8443 TLSv1.2 "POST /open HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      3 port=9443 TLSv1.2 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      3 port=9443 TLSv1.3 "GET /asks HTTP/1.1" 200 certificate of EXAMPLE CONTABILIDADE LTDA
+      5 port=9443 TLSv1.3 "GET /asks HTTP/1.1" 403 no certificate

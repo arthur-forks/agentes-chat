@@ -1,0 +1,2 @@
+image: ghcr.io/agentes-chat/agentes:latest sha256:2377d89a0d39b8729deb00d078424be2f0471f3812709928d3b1bc391bc56090 created 2026-11-12T00:06:14.081356938Z amd64
+host: Linux 7.3.7 x86_64, 12 cores, shared with other work; 2026-12-16T00:24:02Z

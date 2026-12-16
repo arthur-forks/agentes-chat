@@ -1,0 +1,7 @@
+## The signed XML checked by xmlsec1 1.2.41 (openssl)
+nfe-signed.xml (RSA-SHA1), the made-up root trusted:       OK;SignedInfo References (ok/all): 1/1;Manifests References (ok/all): 0/0;
+nfe-tampered.xml (the total changed after signing):        func=xmlSecOpenSSLEvpDigestVerify:file=digests.c:line=355:obj=sha1:subj=unknown:error=12:invalid data:data and digest do not match;FAIL;SignedInfo References (ok/all): 0/1;Manifests References (ok/all): 0/0;
+nfe-sha256.xml (RSA-SHA256):                               OK;SignedInfo References (ok/all): 1/1;Manifests References (ok/all): 0/0;
+nfe-signed.xml with no root trusted:                       func=xmlSecOpenSSLX509StoreVerify:file=x509vfy.c:line=389:obj=x509-store:subj=unknown:error=71:certificate verification failed:X509_verify_cert: subject=/C=BR/O=Example Contabilidade Ltda/OU=Certifica;func=xmlSecOpenSSLX509StoreVerify:file=x509vfy.c:line=432:obj=x509-store:subj=unknown:error=71:certificate verification failed:subject=/C=BR/O=Example Contabilidade Ltda/OU=Certificado PJ A1/CN=EXAMPL;SignedInfo References (ok/all): 0/0;Manifests References (ok/all): 0/0;
+what xmlsec1 digested for the signed element (its canonical form):
+<infNFe xmlns="http://www.portalfiscal.inf.br/nfe" Id="NFe35261200000000000000550010000000011000000019" versao="4.00"><ide><cUF>35</cUF><natOp>Venda de mercadoria &amp; serviço — operação fictícia</natOp><mod>55</mod><serie>1</serie><nNF>1</nNF></ide><emit><CNPJ>00000000000000</CNPJ><xNome>Example Contabilidade Ltda</xNome></emit><total><vNF>10.00</vNF></total></infNFe>

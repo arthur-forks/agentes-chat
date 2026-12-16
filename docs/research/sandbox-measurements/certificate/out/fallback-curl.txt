@@ -1,0 +1,18 @@
+## curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10
+renegotiation (443 /asks), GET                                 status 200, 0.014997 s, redirects followed 0; tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR method=GET body-bytes=0 body-sh
+renegotiation (443 /asks), POST of 20,000 bytes                status 200, 0.014433 s, redirects followed 0; tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR method=POST body-bytes=20000 bo
+first handshake (8443)                                         status 200, 0.010901 s, redirects followed 0; tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR method=GET body-bytes=0 body-sh
+TLS 1.3 allowed (9443 /asks)                                   status 200, 0.016444 s, redirects followed 0; tls=TLSv1.3 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR method=GET body-bytes=0 body-sh
+TLS 1.3 allowed (9443 /asks), held to TLS 1.2 (--tls-max 1.2)  status 200, 0.013377 s, redirects followed 0; tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR method=GET body-bytes=0 body-sh
+only SHA-1 signatures listed (7445)                            curl: (56) OpenSSL SSL_read: OpenSSL/3.5.10: error:0A000410:SSL routines::ssl/tls alert handshake failure, errno 0
+status 000, 0.012303 s, redirects followed 0; 
+no extended master secret, RSA key exchange with CBC (7446)    status 200, 0.014905 s, redirects followed 0; tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR method=GET body-bytes=0 body-sh
+/moved: a redirect                                             status 307, 0.007629 s, redirects followed 0; <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd"><html><head><title>307 Temporary Redirect</title></head><
+an authority this side does not trust                          curl: (60) SSL certificate problem: self-signed certificate in certificate chain
+More details here: https://curl.se/docs/sslcerts.html
+
+curl failed to verify the legitimacy of the server and therefore could not
+establish a secure connection to it. To learn more about this situation and
+how to fix it, please visit the webpage mentioned above.
+status 000, 0.005747 s, redirects followed 0; 
+30 calls in a row, renegotiation: each process, start to end   median 22.9 ms, fastest 17.9, slowest 30.1

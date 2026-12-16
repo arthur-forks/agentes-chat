@@ -1,0 +1,11 @@
+## Node.js v24.22.3, OpenSSL 3.5.9
+renegotiation (443 /asks), GET                                 status 200; the stand-in saw: tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR m
+first handshake (8443)                                         status 200; the stand-in saw: tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR m
+TLS 1.3 allowed (9443 /asks)                                   status 403
+TLS 1.3 allowed (9443 /asks), held to TLS 1.2 (maxVersion)     status 200; the stand-in saw: tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR m
+only SHA-1 signatures listed (7445)                            FAILED: ERR_SSL_SSL/TLS_ALERT_HANDSHAKE_FAILURE 400D8E4A1F7A0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert handshake failure:../deps/openssl/openssl/ssl/record/rec_layer_s3.c:918:SSL alert num
+no extended master secret, RSA key exchange with CBC (7446)    status 200; the stand-in saw: tls=TLSv1.2 client=CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR m
+/moved: a redirect                                             status 307; Location: https://elsewhere.measure.example:8444/open (not followed)
+30 calls in a row inside one long-lived process, renegotiation median 13.1 ms, fastest 10.6, slowest 17.8 (a new connection each)
+30 calls, a Node process each (start to end)                   median 76.1 ms, fastest 66.4, slowest 116.3
+the node program: 121 MB

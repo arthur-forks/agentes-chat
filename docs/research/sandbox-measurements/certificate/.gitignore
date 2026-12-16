@@ -1,0 +1,7 @@
+# Made at run time by make-certs.sh and never committed: made-up keys, certificates and .pfx files, and downloaded packages.
+certs/
+pkg/
+*.pem
+*.key
+*.pfx
+*.p12

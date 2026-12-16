@@ -1,0 +1,54 @@
+## NSS 2:3.110-1+deb13u5
+packed-ec-aes-sha1mac.pfx    import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-legacy.pfx         import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-modern.pfx         import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-pbmac1.pfx         import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-tripledes.pfx      import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-aes-sha1mac.pfx   import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-legacy.pfx        import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-modern.pfx        import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-pbmac1.pfx        import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-tripledes.pfx     import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+## NSS 2:3.98-1ubuntu0.3, Google Chrome for Testing 153.0.8010.12 
+packed-ec-aes-sha1mac.pfx    import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-legacy.pfx         import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-modern.pfx         import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-pbmac1.pfx         import: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entered is incorrect. pk12util: PKCS12 decode validate bags failed: SEC_ERROR_INVALID_ARGS: security library: invalid arguments. | private keys in the store: 0 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-ec-tripledes.pfx      import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-aes-sha1mac.pfx   import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-legacy.pfx        import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-modern.pfx        import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-pbmac1.pfx        import: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entered is incorrect. pk12util: PKCS12 decode validate bags failed: SEC_ERROR_INVALID_ARGS: security library: invalid arguments. | private keys in the store: 0 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+packed-rsa-tripledes.pfx     import: pk12util: PKCS12 IMPORT SUCCESSFUL | private keys in the store: 1 | with a wrong password: pk12util: PKCS12 decode not verified: SEC_ERROR_BAD_PASSWORD: The security password entere
+
+## What the stand-in logged for Chromium's calls (port, TLS version, request, status, the client certificate it saw)
+port=8443 TLSv1.2 "GET /open?file=packed-ec-aes-sha1mac.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-aes-sha1mac.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-aes-sha1mac.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=8443 TLSv1.2 "GET /open?file=packed-ec-legacy.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-legacy.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-legacy.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=8443 TLSv1.2 "GET /open?file=packed-ec-modern.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-modern.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-modern.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-pbmac1.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-pbmac1.pfx HTTP/1.1" 403 client="-"
+port=8443 TLSv1.2 "GET /open?file=packed-ec-tripledes.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-tripledes.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-ec-tripledes.pfx HTTP/1.1" 200 client="CN=EXAMPLE CURVA LTDA:00000000000000,O=Example Curva Ltda,C=BR"
+port=8443 TLSv1.2 "GET /open?file=packed-rsa-aes-sha1mac.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-aes-sha1mac.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-aes-sha1mac.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=8443 TLSv1.2 "GET /open?file=packed-rsa-legacy.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-legacy.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-legacy.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=8443 TLSv1.2 "GET /open?file=packed-rsa-modern.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-modern.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-modern.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-pbmac1.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-pbmac1.pfx HTTP/1.1" 403 client="-"
+port=8443 TLSv1.2 "GET /open?file=packed-rsa-tripledes.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-tripledes.pfx HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=packed-rsa-tripledes.pfx HTTP/1.1" 200 client="CN=EXAMPLE CONTABILIDADE LTDA:00000000000000,OU=Certificado PJ A1,O=Example Contabilidade Ltda,C=BR"
+port=443 TLSv1.2 "GET /asks?file=nothing-imported HTTP/1.1" 403 client="-"
+port=443 TLSv1.2 "GET /asks?file=nothing-imported HTTP/1.1" 403 client="-"
