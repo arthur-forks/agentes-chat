@@ -1,0 +1,1 @@
+{ "name": "outbound-relay-deps", "private": true, "dependencies": { "workerd": "1.20261209.1" } }

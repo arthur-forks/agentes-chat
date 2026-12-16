@@ -1,0 +1,316 @@
+wf57-up: services ready
+wf57-srv: relay ready, Bun 1.4.4
+wf57-box: app t (bytes) up in 35 ms, pid 13: cage: Landlock ABI 11, scopes on, Unix socket paths on, network on
+wf57-box: app m (messages) up in 31 ms, pid 17: cage: Landlock ABI 11, scopes on, Unix socket paths on, network on
+wf57-box: app u (bytes) up in 31 ms, pid 20: cage: Landlock ABI 11, scopes on, Unix socket paths on, network on
+wf57-box: supervisor ready
+
+## Where this ran
+the relay                                                                  Bun 1.4.4; caps: one message 8.0 MiB, stop reading the service at 2.0 MiB waiting for the app, start again at 0.5 MiB, too slow at 16.0 MiB waiting for the service
+the App sandbox                                                            app t (supervisor passing bytes): workerd pid 13, up in 35 ms; app m (supervisor passing messages): workerd pid 17, up in 31 ms; app u (supervisor passing bytes, relay variant): workerd pid 20, up in 31 ms
+memory before anything                                                     relay 89 MB, supervisor 31 MB, each workerd 57 MB, 57 MB, 58 MB
+
+## The path: app code in a confined workerd -> supervisor -> relay -> Bun's WebSocket at the checked address
+2,000 echoes one after another, supervisor passing bytes, new WebSocket    0.14 ms each (the whole call 282 ms)
+2,000 echoes one after another, supervisor passing bytes, fetch            0.12 ms each (the whole call 247 ms)
+2,000 echoes one after another, supervisor passing messages, new WebSocket 0.12 ms each (the whole call 233 ms)
+2,000 echoes one after another, supervisor passing bytes, relay variant, new WebSocket 0.13 ms each (the whole call 253 ms)
+
+## The earlier traffic, 225 s: 40 s of messages (text each second, 64 kB every ten, one of 8 MiB), 150 s of silence, 30 s of messages
+supervisor passing bytes, new WebSocket                                    78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; after the first stretch 45/45; after the silence: still open; echo time median 1 ms, slowest 314 ms (workerd's clock moves in whole ms)
+supervisor passing bytes, fetch                                            78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; after the first stretch 45/45; after the silence: still open; echo time median 1 ms, slowest 171 ms (workerd's clock moves in whole ms)
+supervisor passing messages, new WebSocket                                 78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; after the first stretch 45/45; after the silence: still open; echo time median 1 ms, slowest 209 ms (workerd's clock moves in whole ms)
+the relay's memory                                                         88 MB before, relay 161 MB with 3 sockets open and silent in the middle, at most 206 MB, 84 MB after; CPU 1753 ms for the three sockets
+the supervisor's memory                                                    40 MB before, at most 99 MB, 40 MB after
+what the relay counted                                                     78 out 8.9 MB, 78 in 8.9 MB, pauses 1, most waiting for the app 7.9 MiB, for the service 7.6 MiB; 78 out 8.9 MB, 78 in 8.9 MB, pauses 1, most waiting for the app 7.9 MiB, for the service 7.7 MiB; 78 out 8.9 MB, 78 in 8.9 MB, pauses 1, most waiting for the app 7.9 MiB, for the service 7.0 MiB
+how they closed (code's own close(1000, "done"))                           the relay read 1000 "done" and sent the service close(1000, "done"); the relay read 1000 "done" and sent the service close(1000, "done"); the relay read 1000 "done" and sent the service close(1000, "done")
+
+## The cap toward the app: a fast service and a slow app
+control: 100 messages of 1 MiB, the app reads at once, bytes form          the app got 100 of 100 in order (0 out of order) in 0.2 s
+  the relay                                                                stopped reading the service 0 times, 0 ms in all; most waiting for the app 0.9 MiB; after a pause at most 0.0 MiB more arrived (0 messages in all pauses); dropped 0; memory 84 MB -> at most 103 MB
+  the supervisor and the app                                               supervisor memory 40 MB -> at most 66 MB; the app's process at most 148 MB
+  the service saw                                                          no close; its own socket held at most 1.9 MiB unsent, it waited 130 ms in all with its socket full (longest 116 ms); all handed over after 0.2 s; dropped 0
+100 messages of 1 MiB, the app burns CPU on each (1e+7 turns), bytes form  the app got 100 of 100 in order (0 out of order) in 13.4 s
+  the relay                                                                stopped reading the service 32 times, 11786 ms in all; most waiting for the app 2.3 MiB; after a pause at most 0.0 MiB more arrived (0 messages in all pauses); dropped 0; memory 84 MB -> at most 100 MB
+  the supervisor and the app                                               supervisor memory 41 MB -> at most 54 MB; the app's process at most 148 MB
+  the service saw                                                          no close; its own socket held at most 1.9 MiB unsent, it waited 10370 ms in all with its socket full (longest 4819 ms); all handed over after 9.7 s; dropped 0
+the same, supervisor passing messages                                      the app got 100 of 100 in order (0 out of order) in 14.9 s
+  the relay                                                                stopped reading the service 29 times, 11986 ms in all; most waiting for the app 2.9 MiB; after a pause at most 0.0 MiB more arrived (0 messages in all pauses); dropped 0; memory 84 MB -> at most 102 MB
+  the supervisor and the app                                               supervisor memory 42 MB -> at most 55 MB; the app's process at most 145 MB
+  the service saw                                                          no close; its own socket held at most 1.9 MiB unsent, it waited 11240 ms in all with its socket full (longest 4791 ms); all handed over after 11.4 s; dropped 0
+1,600 messages of 64 KiB, the app burns CPU on each                        the app got 1600 of 1600 in order (0 out of order) in 27.1 s
+  the relay                                                                stopped reading the service 36 times, 25590 ms in all; most waiting for the app 2.5 MiB; after a pause at most 0.4 MiB more arrived (122 messages in all pauses); dropped 0; memory 85 MB -> at most 101 MB
+  the supervisor and the app                                               supervisor memory 41 MB -> at most 50 MB; the app's process at most 150 MB
+  the service saw                                                          no close; its own socket held at most 1.0 MiB unsent, it waited 24150 ms in all with its socket full (longest 5188 ms); all handed over after 24.4 s; dropped 0
+12 messages of 8 MiB, the app burns CPU on each (relay as written: Bun's 16 MiB limit on a socket's queue) the app got 12 of 12 in order (0 out of order) in 13.5 s
+  the relay                                                                stopped reading the service 11 times, 9780 ms in all; most waiting for the app 7.9 MiB; after a pause at most 0.0 MiB more arrived (0 messages in all pauses); dropped 0; memory 84 MB -> at most 131 MB
+  the supervisor and the app                                               supervisor memory 40 MB -> at most 58 MB; the app's process at most 172 MB
+  the service saw                                                          no close; its own socket held at most 4.4 MiB unsent, it waited 8690 ms in all with its socket full (longest 5196 ms); all handed over after 7.8 s; dropped 0
+the same, relay variant (no limit on a socket's queue)                     the app got 12 of 12 in order (0 out of order) in 3.1 s
+  the relay                                                                stopped reading the service 12 times, 2420 ms in all; most waiting for the app 8.5 MiB; after a pause at most 0.0 MiB more arrived (0 messages in all pauses); dropped 0; memory 85 MB -> at most 133 MB
+  the supervisor and the app                                               supervisor memory 40 MB -> at most 55 MB; the app's process at most 151 MB
+  the service saw                                                          no close; its own socket held at most 8.0 MiB unsent, it waited 2290 ms in all with its socket full (longest 1793 ms); all handed over after 2.1 s; dropped 0
+100 messages of 1 MiB, the app's process paused (SIGSTOP) for 5 s from 0.15 s on the app got 100 of 100 in order (0 out of order) in 5.2 s
+  the relay                                                                stopped reading the service 2 times, 4998 ms in all; most waiting for the app 2.9 MiB; after a pause at most 0.0 MiB more arrived (0 messages in all pauses); dropped 0; memory 85 MB -> at most 107 MB
+  the supervisor and the app                                               supervisor memory 41 MB -> at most 61 MB; the app's process at most 161 MB
+  the service saw                                                          no close; its own socket held at most 1.9 MiB unsent, it waited 5100 ms in all with its socket full (longest 5030 ms); all handed over after 5.2 s; dropped 0
+
+## The cap toward the service: a fast app and a slow service
+as written (close at 16 MiB): 100 MiB at once, bytes form                  the app sent 100 MiB in 0.2 s; it read: close 1013 "too_slow", clean after 94 ms; a send after the close: send() threw TypeError: Can't call WebSocket send() after close().
+  what code can read while it waits (bufferedAmount, MiB)                  number; at most 100; 58ms:100.0
+  the relay                                                                most waiting for the service 16.0 MiB; stopped reading the app 0 times, 0 ms in all; took 17.0 MiB from the app; memory 84 MB -> at most 139 MB; it read from the app's side 1013 "too_slow"; sent the service close(1001), read back 1006 "", not clean 1000 ms after its own close
+  the supervisor and the app                                               supervisor memory 43 MB -> at most 56 MB; the app's process 133 MB -> at most 202 MB
+  the service saw                                                          8.6 MiB and 8 whole messages in 0.2 s; a close frame: none; its socket ended
+the same, supervisor passing messages                                      the app sent 100 MiB in 0.2 s; it read: close 1013 "too_slow", clean after 121 ms, error "Uncaught Error: Network connection lost."; a send after the close: send() threw TypeError: Can't call WebSocket send() after close().
+  what code can read while it waits (bufferedAmount, MiB)                  number; at most 100; 75ms:100.0
+  the relay                                                                most waiting for the service 16.6 MiB; stopped reading the app 0 times, 0 ms in all; took 17.0 MiB from the app; memory 84 MB -> at most 139 MB; it read from the app's side 1013 "too_slow"; sent the service close(1001), read back 1006 "", not clean 1000 ms after its own close
+  the supervisor and the app                                               supervisor memory 43 MB -> at most 52 MB; the app's process 101 MB -> at most 189 MB
+  the service saw                                                          9.6 MiB and 9 whole messages in 0.2 s; a close frame: none; its socket ended
+held instead (the relay stops reading; the supervisor passes it on): 100 MiB at once, bytes form the app sent 100 MiB in 45.6 s; it read: no close
+  what code can read while it waits (bufferedAmount, MiB)                  number; at most 100; 63ms:100.0 569ms:90.0 1074ms:90.0 1579ms:87.0 2083ms:86.0 2590ms:86.0 3095ms:84.0 3601ms:81.0 4106ms:81.0 4612ms:80.0 5117ms:78.0 5622ms:78.0 6129ms:76.0 6635ms:73.0
+  the relay                                                                most waiting for the service 2.3 MiB; stopped reading the app 49 times, 36542 ms in all; took 100.0 MiB from the app; memory 84 MB -> at most 101 MB; it read from the app's side 1000 ""; sent the service close(1000), read back 1000 "", clean
+  the supervisor and the app                                               supervisor memory 43 MB -> at most 50 MB; the app's process 123 MB -> at most 205 MB
+  the service saw                                                          100.0 MiB and 100 whole messages in 45.6 s; a close frame: 1000 ""; its socket ended
+the same, supervisor passing messages                                      the app sent 100 MiB in 45.6 s; it read: no close
+  what code can read while it waits (bufferedAmount, MiB)                  number; at most 100; 68ms:100.0 573ms:83.0 1080ms:80.0 1586ms:80.0 2091ms:77.0 2598ms:73.0 3104ms:73.0 3611ms:70.0 4117ms:67.0 4621ms:64.0 5127ms:61.0 5633ms:58.0 6139ms:58.0 6645ms:55.0
+  the relay                                                                most waiting for the service 2.8 MiB; stopped reading the app 32 times, 18864 ms in all; took 100.0 MiB from the app; memory 84 MB -> at most 101 MB; it read from the app's side 1000 ""; sent the service close(1000), read back 1000 "", clean
+  the supervisor and the app                                               supervisor memory 42 MB -> at most 56 MB; the app's process 104 MB -> at most 193 MB
+  the service saw                                                          100.0 MiB and 100 whole messages in 45.6 s; a close frame: 1000 ""; its socket ended
+held, and the app sends only while bufferedAmount is under 1 MiB           the app sent 100 MiB in 19.3 s; it read: no close
+  what code can read while it waits (bufferedAmount, MiB)                  number; at most 2; 3ms:2.0 521ms:2.0 1038ms:2.0 1555ms:2.0 2074ms:2.0 2588ms:2.0 3093ms:2.0 3602ms:2.0 4111ms:2.0 4618ms:2.0 5127ms:2.0 5632ms:2.0 6140ms:2.0 6647ms:2.0
+  the relay                                                                most waiting for the service 2.9 MiB; stopped reading the app 33 times, 21041 ms in all; took 72.0 MiB from the app; memory 83 MB -> at most 102 MB; it read from the app's side nothing: still open; sent the service nothing, read back nothing: still open
+  the supervisor and the app                                               supervisor memory 41 MB -> at most 50 MB; the app's process 123 MB -> at most 123 MB
+  the service saw                                                          68.9 MiB and 68 whole messages in 19.3 s; a close frame: none; its socket still open
+held, an app that never stops (10 MiB more every 100 ms), the supervisor's memory watch at 400 MiB the call failed: TypeError: ECONNREFUSED: Was there a typo in the url or port?
+  the relay                                                                most waiting for the service 2.8 MiB; stopped reading the app 7 times, 4470 ms in all; took 18.0 MiB from the app; memory 140 MB -> at most 141 MB; it read from the app's side 1006 ""; sent the service close(1001), read back nothing: still open
+  the supervisor and the app                                               supervisor memory 41 MB -> at most 51 MB; the app's process 123 MB -> at most 422 MB; KILLED by the memory watch at 403 MiB, 2.5 s in
+  the service saw                                                          14.8 MiB and 14 whole messages in 2.5 s; a close frame: none; its socket still open
+the supervisor alone stops reading the app from 0.25 s to 3.25 s (relay as written); 12 MiB sent at once at 0.5 s the app sent 12 MiB in 8.6 s; it read: no close
+  what code can read while it waits (bufferedAmount, MiB)                  number; at most 12; 512ms:12.0 1017ms:12.0 1523ms:12.0 2028ms:12.0 2534ms:12.0 3040ms:12.0 3547ms:0.0 4053ms:0.0 4560ms:0.0 5065ms:0.0 5570ms:0.0 6076ms:0.0 6583ms:0.0 7089ms:0.0
+  the relay                                                                most waiting for the service 1.3 MiB; stopped reading the app 0 times, 0 ms in all; took 12.0 MiB from the app; memory 88 MB -> at most 98 MB; it read from the app's side 1000 ""; sent the service close(1000), read back 1000 "", clean
+  the supervisor and the app                                               supervisor memory 43 MB -> at most 50 MB; the app's process 58 MB -> at most 78 MB
+  the service saw                                                          12.0 MiB and 12 whole messages in 8.6 s; a close frame: 1000 ""; its socket ended
+
+## One message over 8 MiB, each way
+-- supervisor passing bytes
+out: exactly 8 MiB of bytes                                                the app got it back (binary 8388608); the relay: read 1000 "" from the app's side, sent the service close(1000); the service read 1000 ""; relay memory 84 MB -> at most 135 MB
+out: 8 MiB and one byte                                                    the app read close 1009 "Received too big message", clean; the relay: read 1006 "Received too big message" from the app's side, sent the service close(1001); the service read 1001 ""; relay memory 84 MB -> at most 84 MB
+out: 8 MiB and one byte of text                                            the app read close 1009 "Received too big message", clean; the relay: read 1006 "Received too big message" from the app's side, sent the service close(1001); the service read 1001 ""; relay memory 84 MB -> at most 85 MB
+in: exactly 8 MiB                                                          the app got it back (binary 8388608); the relay: read 1000 "" from the app's side, sent the service close(1000); the service read 1000 ""; relay memory 85 MB -> at most 110 MB
+in: 8 MiB and one byte                                                     the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the service, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 117 MB
+-- supervisor passing bytes, relay variant
+out: exactly 8 MiB of bytes                                                the app got it back (binary 8388608); the relay: read 1000 "" from the app's side, sent the service close(1000); the service read 1000 ""; relay memory 84 MB -> at most 134 MB
+out: 8 MiB and one byte                                                    the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the app (the relay's own check), sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 102 MB
+out: 8 MiB and one byte of text                                            the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the app (the relay's own check), sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 102 MB
+in: exactly 8 MiB                                                          the app got it back (binary 8388608); the relay: read 1000 "" from the app's side, sent the service close(1000); the service read 1000 ""; relay memory 85 MB -> at most 109 MB
+in: 8 MiB and one byte                                                     the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the service, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 117 MB
+-- supervisor passing messages
+out: exactly 8 MiB of bytes                                                the app got it back (binary 8388608); the relay: read 1000 "" from the app's side, sent the service close(1000); the service read 1000 ""; relay memory 85 MB -> at most 134 MB
+out: 8 MiB and one byte                                                    the app read close 1009 "Received too big message", clean, error "Uncaught Error: Network connection lost."; the relay: read 1006 "Received too big message" from the app's side, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 85 MB
+out: 8 MiB and one byte of text                                            the app read close 1009 "Received too big message", clean, error "Uncaught Error: Network connection lost."; the relay: read 1006 "Received too big message" from the app's side, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 85 MB
+in: exactly 8 MiB                                                          the app got it back (binary 8388608); the relay: read 1000 "" from the app's side, sent the service close(1000); the service read 1000 ""; relay memory 85 MB -> at most 109 MB
+in: 8 MiB and one byte                                                     the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the service, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 117 MB
+-- how much the relay takes in before it can refuse
+out: 40 MiB, relay as written                                              the app read close 1009 "Received too big message", clean; the relay: read 1006 "Received too big message" from the app's side, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 85 MB
+out: 40 MiB, relay variant (its own check, Bun taking up to 64 MiB)        the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the app (the relay's own check), sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 194 MB
+in: 64 MiB from the service                                                the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the service, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 226 MB
+in: 100 MiB from the service                                               the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the service, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 294 MB
+in: 128 MiB from the service                                               the app read close 1009 "message_too_big", clean, error "Uncaught Error: Network connection lost."; the relay: closed for message_too_big, from the service, sent the service close(1001); the service read 1001 ""; relay memory 85 MB -> at most 386 MB
+in: 128 MiB and one byte from the service                                  the app read close 1006 "WebSocket disconnected without sending Close frame.", not clean; the relay: heard 1006 "", not clean from Bun's client and passed it on as a cut, sent the service nothing; the service read 1009 ""; relay memory 85 MB -> at most 85 MB
+in: 256 MiB from the service                                               the app read close 1006 "WebSocket disconnected without sending Close frame.", not clean; the relay: heard 1006 "", not clean from Bun's client and passed it on as a cut, sent the service nothing; the service read 1009 ""; relay memory 85 MB -> at most 85 MB
+
+## Closing by the call: the call ends, or the Listener copy's generation is retired
+a call ends during traffic (an echo every 20 ms), ticket in a header (fetch) at the order 0.0 MiB waited for the app and 0.0 MiB for the service; the app read 1001 "call_ended", clean 0 ms after it; the relay saw the app's side closed after 0 ms and the service's after 0 ms (1001 "", clean); the service saw it after 0 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"call_ended\"}"}
+the same, ticket in the address (new WebSocket)                            at the order 0.0 MiB waited for the app and 0.0 MiB for the service; the app read 1001 "call_ended", clean 0 ms after it; the relay saw the app's side closed after 0 ms and the service's after 0 ms (1001 "", clean); the service saw it after 0 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"call_ended\"}"}
+a generation is retired during traffic                                     at the order 0.0 MiB waited for the app and 0.0 MiB for the service; the app read 1001 "generation_retired", clean 1 ms after it; the relay saw the app's side closed after 0 ms and the service's after 0 ms (1001 "", clean); the service saw it after 1 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"generation_retired\"}"}
+the same, supervisor passing messages                                      at the order 0.0 MiB waited for the app and 0.0 MiB for the service; the app read 1001 "generation_retired", clean 1 ms after it; the relay saw the app's side closed after 0 ms and the service's after 0 ms (1001 "", clean); the service saw it after 1 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"unknown_to_the_supervisor\",\"detail\":\"Expected 101 status code: 401\"}"}
+a call ends while its 8 MiB message is on its way to a slow service (1 s of grace) at the order 0.0 MiB waited for the app and 5.3 MiB for the service; the app read 1001 "call_ended", clean 0 ms after it; the relay saw the app's side closed after 0 ms and the service's after 1000 ms (1006 "", not clean); the service saw it after 1780 ms (no close frame, socket ended; it had read 5.5 MiB)
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"call_ended\"}"}
+the same with no grace: the service's side is cut at once                  at the order 0.0 MiB waited for the app and 5.9 MiB for the service; the app read 1001 "call_ended", clean 1 ms after it; the relay saw the app's side closed after 0 ms and the service's after 1 ms (1006 "", not clean); the service saw it after 744 ms (no close frame, socket ended; it had read 2.2 MiB)
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"call_ended\"}"}
+the same, supervisor passing messages (1 s of grace)                       at the order 0.0 MiB waited for the app and 1.6 MiB for the service; the app read 1001 "call_ended", clean 1 ms after it; the relay saw the app's side closed after 0 ms and the service's after 1000 ms (1006 "", not clean); the service saw it after 1505 ms (close frame 1001 "", socket ended; it had read 8.0 MiB)
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"unknown_to_the_supervisor\",\"detail\":\"Expected 101 status code: 401\"}"}
+a call ends while an 8 MiB message waits for an app that holds the thread  at the order 1.4 MiB waited for the app and 0.0 MiB for the service; the app read 1006 "WebSocket disconnected without sending Close frame.", not clean 1577 ms after it; the relay saw the app's side closed after 0 ms and the service's after 0 ms (1001 "", clean); the service saw it after 1 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"call_ended\"}"}
+a call ends while messages of 1 MiB wait in the relay for an app that holds the thread at the order 0.9 MiB waited for the app and 0.0 MiB for the service; the app read 1006 "WebSocket disconnected without sending Close frame.", not clean 1569 ms after it (after 5 whole messages of 1.0 MiB, of the 6 the relay had taken from the service); the relay saw the app's side closed after 0 ms and the service's after 5 ms (1001 "", clean); the service saw it after 1 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"call_ended\"}"}
+the same with no grace                                                     at the order 2.2 MiB waited for the app and 0.0 MiB for the service; the app read 1006 "WebSocket disconnected without sending Close frame.", not clean 1576 ms after it (after 3 whole messages of 1.0 MiB, of the 5 the relay had taken from the service); the relay saw the app's side closed after 0 ms and the service's after 1 ms (1006 "", not clean); the service saw it after 1 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"call_ended\"}"}
+the same, supervisor passing messages                                      at the order 2.2 MiB waited for the app and 0.0 MiB for the service; the app read 1006 "WebSocket disconnected without sending Close frame.", not clean 8989 ms after it (after 8 whole messages of 1.0 MiB, of the 10 the relay had taken from the service); the relay saw the app's side closed after 0 ms and the service's after 4 ms (1001 "", clean); the service saw it after 0 ms (1001 "")
+  the same call's next dial                                                {"status":401,"body":"{\"error\":\"unknown_to_the_supervisor\",\"detail\":\"Expected 101 status code: 401\"}"}
+6 times, the app holding its thread about 2.5 s; Bun's close() at once     the app read the listed code 2 times and 1006 4 times; every message the relay had taken reached it 2 times (got/taken: 5/6 4/6 4/6 5/6 6/6 6/6); waiting at the order: 1.0 1.1 1.2 1.0 2.9 0.7 MiB
+6 times, the app holding its thread about 2.5 s; the relay first waits, up to 10 s, until nothing is queued for the app the app read the listed code 6 times and 1006 0 times; every message the relay had taken reached it 6 times (got/taken: 6/6 6/6 6/6 6/6 5/5 6/6); waiting at the order: 0.5 1.1 1.0 3.0 2.0 2.9 MiB
+6 times, the app holding its thread about 2.5 s; the same wait, 1 s at most (the app holds the thread for longer) the app read the listed code 5 times and 1006 1 times; every message the relay had taken reached it 5 times (got/taken: 3/5 6/6 6/6 5/5 6/6 8/8); waiting at the order: 2.1 0.5 0.7 2.2 0.8 3.0 MiB
+6 times, the app holding its thread about 6 s; Bun's close() at once       the app read the listed code 0 times and 1006 6 times; every message the relay had taken reached it 0 times (got/taken: 5/6 3/6 5/6 2/5 3/6 3/6); waiting at the order: 1.0 3.0 1.1 2.2 3.0 2.7 MiB
+6 times, the app holding its thread about 6 s; the relay first waits, up to 10 s, until nothing is queued for the app the app read the listed code 6 times and 1006 0 times; every message the relay had taken reached it 6 times (got/taken: 6/6 6/6 6/6 5/5 5/5 8/8); waiting at the order: 0.6 3.0 2.9 2.1 2.1 3.0 MiB
+6 times, the app holding its thread about 6 s; the same wait, 1 s at most (the app holds the thread for longer) the app read the listed code 1 times and 1006 5 times; every message the relay had taken reached it 1 times (got/taken: 3/6 4/6 5/6 3/5 3/5 6/6); waiting at the order: 3.0 1.8 0.7 2.1 2.1 3.0 MiB
+
+## What code reads at the server's own closings
+4403 host_removed, supervisor passing bytes, new WebSocket                 code read 4403 "host_removed", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+4403 account_removed, supervisor passing bytes, new WebSocket              code read 4403 "account_removed", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1012 restarting, supervisor passing bytes, new WebSocket                   code read 1012 "restarting", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1009 message_too_big (ordered by hand here), supervisor passing bytes, new WebSocket code read 1009 "message_too_big", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1013 too_slow (ordered by hand here), supervisor passing bytes, new WebSocket code read 1013 "too_slow", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+both sides cut with no close frame, as a server that died leaves them, supervisor passing bytes, new WebSocket code read 1006 "WebSocket disconnected without sending Close frame.", not clean (events: close); the service read 1006 ""
+4403 host_removed, supervisor passing bytes, fetch                         code read 4403 "host_removed", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+4403 account_removed, supervisor passing bytes, fetch                      code read 4403 "account_removed", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1012 restarting, supervisor passing bytes, fetch                           code read 1012 "restarting", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1009 message_too_big (ordered by hand here), supervisor passing bytes, fetch code read 1009 "message_too_big", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1013 too_slow (ordered by hand here), supervisor passing bytes, fetch      code read 1013 "too_slow", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+both sides cut with no close frame, as a server that died leaves them, supervisor passing bytes, fetch code read 1006 "WebSocket disconnected without sending Close frame.", not clean (events: close); the service read 1006 ""
+4403 host_removed, supervisor passing messages, new WebSocket              code read 4403 "host_removed", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+4403 account_removed, supervisor passing messages, new WebSocket           code read 4403 "account_removed", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1012 restarting, supervisor passing messages, new WebSocket                code read 1012 "restarting", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1009 message_too_big (ordered by hand here), supervisor passing messages, new WebSocket code read 1009 "message_too_big", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+1013 too_slow (ordered by hand here), supervisor passing messages, new WebSocket code read 1013 "too_slow", clean, error event "Uncaught Error: Network connection lost." (events: close then error); the service read 1001 ""
+both sides cut with no close frame, as a server that died leaves them, supervisor passing messages, new WebSocket code read 1006 "WebSocket disconnected without sending Close frame.", not clean (events: close); the service read 1006 ""
+
+## The service's own code and reason, passed through
+the service closes with each code and a reason, supervisor passing bytes: code read 1000 same; 1001 same; 1002 same; 1003 same; 1007 same; 1008 same; 1009 same; 1010 same; 1011 same; 1012 same; 1013 same; 1014 same; 3000 same; 4100 same; 4999 same
+  the events code gets at a close the service started                      close then error (error event "Uncaught Error: Network connection lost.")
+  the service closes with no code                                          code read 1005 "", clean; the relay read 1005 "", clean and sent the app close(1005)
+  a reason of 123 bytes                                                    code read 4100 with 123 characters, the same
+  a reason with accents                                                    code read 4100 "não é possível ✓", clean
+  the service cuts with no close frame                                     code read 1006 "WebSocket disconnected without sending Close frame.", not clean; the relay read 1006 "", not clean and passed it as a cut
+  the same, opened with fetch                                              code read 1006 "WebSocket disconnected without sending Close frame.", not clean
+the service closes with each code and a reason, supervisor passing messages: code read 1000 same; 1001 same; 1002 same; 1003 same; 1007 same; 1008 same; 1009 same; 1010 same; 1011 same; 1012 same; 1013 same; 1014 same; 3000 same; 4100 same; 4999 same
+  the events code gets at a close the service started                      close then error (error event "Uncaught Error: Network connection lost.")
+  the service closes with no code                                          code read 1000 "", clean; the relay read 1005 "", clean and sent the app close(1005)
+  a reason of 123 bytes                                                    code read 4100 with 123 characters, the same
+  a reason with accents                                                    code read 4100 "não é possível ✓", clean
+  the service cuts with no close frame                                     code read 1006 "WebSocket disconnected without sending Close frame.", not clean; the relay read 1006 "", not clean and passed it as a cut
+  the same, opened with fetch                                              code read 1006 "WebSocket disconnected without sending Close frame.", not clean
+
+## Code's own close(), reaching the service
+code closes with each code and a reason, supervisor passing bytes: the service read 1000 same; 1001 same; 1002 same; 1003 same; 1007 same; 1008 same; 1009 same; 1010 same; 1011 same; 1012 same; 1013 same; 1014 same; 3000 same; 4222 same; 4999 same
+  close() with no argument                                                 code read back 1005 "", clean (events: close); the relay read 1005 "", close(); the service read 1005 ""
+  close(1000) with no reason                                               code read back 1000 "", clean (events: close); the relay read 1000 "", close(1000); the service read 1000 ""
+  close(1005), a code no close frame may carry                             workerd threw InvalidAccessError: Invalid WebSocket close code: 1005.
+  close(999)                                                               workerd threw InvalidAccessError: Invalid WebSocket close code: 999.
+  close(5000)                                                              workerd threw InvalidAccessError: Invalid WebSocket close code: 5000.
+  close(4222) with a reason of 123 bytes                                   code read back 4222 "(the same 123 characters)", clean (events: close); the relay read 4222 "(123 characters)", close(4222, "123 characters"); the service read 4222 "123 characters"
+  close(4222) with a reason of 124 bytes                                   workerd threw SyntaxError: WebSocket close reason must not be longer than 123 bytes when UTF-8 encoded.
+code closes with each code and a reason, supervisor passing messages: the service read 1000 same; 1001 same; 1002 same; 1003 same; 1007 same; 1008 same; 1009 same; 1010 same; 1011 same; 1012 same; 1013 same; 1014 same; 3000 same; 4222 same; 4999 same
+  close() with no argument                                                 code read back 1005 "", clean (events: close); the relay read 1005 "", close(); the service read 1005 ""
+  close(1000) with no reason                                               code read back 1000 "", clean (events: close); the relay read 1000 "", close(1000); the service read 1000 ""
+  close(1005), a code no close frame may carry                             workerd threw InvalidAccessError: Invalid WebSocket close code: 1005.
+  close(999)                                                               workerd threw InvalidAccessError: Invalid WebSocket close code: 999.
+  close(5000)                                                              workerd threw InvalidAccessError: Invalid WebSocket close code: 5000.
+  close(4222) with a reason of 123 bytes                                   code read back 4222 "(the same 123 characters)", clean (events: close); the relay read 4222 "(123 characters)", close(4222, "123 characters"); the service read 4222 "123 characters"
+  close(4222) with a reason of 124 bytes                                   workerd threw SyntaxError: WebSocket close reason must not be longer than 123 bytes when UTF-8 encoded.
+
+## The app's process killed with a socket open
+supervisor passing bytes                                                   the relay read 1006 "" 5 ms after the kill and close(1001); the service read 1001 "" 5 ms after the kill
+  a new process                                                            up in 540 ms
+supervisor passing messages                                                the relay read 1006 "" 5 ms after the kill and close(1001); the service read 1001 "" 6 ms after the kill
+  a new process                                                            up in 31 ms
+
+## A refused opening, as code sees it
+a host that is not approved: supervisor passing bytes, new WebSocket       error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead."; close event 1006 "Failed to establish websocket connection"
+a host that is not approved: supervisor passing bytes, fetch               status 403, body {"error":"host_not_approved"} (application/json;charset=utf-8)
+a host that is not approved: supervisor passing messages, fetch            status 403, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 403"} (application/json)
+an approved host the guard refuses (a local name): supervisor passing bytes, new WebSocket error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead."; close event 1006 "Failed to establish websocket connection"
+an approved host the guard refuses (a local name): supervisor passing bytes, fetch status 403, body {"error":"host_not_approved","detail":"blocked"} (application/json;charset=utf-8)
+an approved host the guard refuses (a local name): supervisor passing messages, fetch status 403, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 403"} (application/json)
+the account needs reconnecting: supervisor passing bytes, new WebSocket    error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 409 instead."; close event 1006 "Failed to establish websocket connection"
+the account needs reconnecting: supervisor passing bytes, fetch            status 409, body {"error":"account_needs_reconnect"} (application/json;charset=utf-8)
+the account needs reconnecting: supervisor passing messages, fetch         status 409, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 409"} (application/json)
+too many sockets open: supervisor passing bytes, new WebSocket             error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 429 instead."; close event 1006 "Failed to establish websocket connection"
+too many sockets open: supervisor passing bytes, fetch                     status 429, body {"error":"too_many_sockets","open":0} (application/json;charset=utf-8)
+too many sockets open: supervisor passing messages, fetch                  status 429, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 429"} (application/json)
+the app is paused: supervisor passing bytes, new WebSocket                 error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 423 instead."; close event 1006 "Failed to establish websocket connection"
+the app is paused: supervisor passing bytes, fetch                         status 423, body {"error":"app_paused"} (application/json;charset=utf-8)
+the app is paused: supervisor passing messages, fetch                      status 423, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 423"} (application/json)
+the service answers the handshake with a redirect: supervisor passing bytes, new WebSocket error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 502 instead."; close event 1006 "Failed to establish websocket connection"
+the service answers the handshake with a redirect: supervisor passing bytes, fetch status 502, body {"error":"service_redirected","status":307,"location":null,"detail":"Bun's client says the status and not where it pointed"} (application/json;charset=utf-8)
+the service answers the handshake with a redirect: supervisor passing messages, fetch status 502, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 502"} (application/json)
+  the service the redirect pointed to was reached                          no
+the service answers the handshake with 401: supervisor passing bytes, new WebSocket error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 502 instead."; close event 1006 "Failed to establish websocket connection"
+the service answers the handshake with 401: supervisor passing bytes, fetch status 502, body {"error":"service_failed","status":401,"detail":"Expected 101 status code: 401"} (application/json;charset=utf-8)
+the service answers the handshake with 401: supervisor passing messages, fetch status 502, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 502"} (application/json)
+ws:// instead of wss://: supervisor passing bytes, new WebSocket           error event "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead."; close event 1006 "Failed to establish websocket connection"
+ws:// instead of wss://: supervisor passing bytes, fetch                   status 403, body {"error":"host_not_approved","detail":"not over TLS"} (application/json;charset=utf-8)
+ws:// instead of wss://: supervisor passing messages, fetch                status 403, body {"error":"unknown_to_the_supervisor","detail":"Expected 101 status code: 403"} (application/json)
+control: an approved host                                                  opened, status 101
+
+## The handshake: the app's headers and sub-protocols out, the chosen sub-protocol back
+-- supervisor passing bytes
+fetch with headers and two sub-protocols (v1.chat, v2.chat)                code read protocol "" (header "v2.chat"), extensions ""; then a message echoed
+  the service read                                                         authorization: Bearer the-real-token | cookie: a=b | host: chat.relay.example:5222 | origin: https://app.example | sec-websocket-protocol: v1.chat, v2.chat | user-agent: an-app/1.0 | x-app-header: one
+  between them                                                             the app offered the relay extensions "" and protocols "v1.chat, v2.chat"; with the service the relay settled extensions "" and protocol "v2.chat"
+new WebSocket(address, [v1.chat, v2.chat])                                 code read protocol "v2.chat", extensions "null"; then a message echoed
+  the service read                                                         host: chat.relay.example:5222 | sec-websocket-protocol: v1.chat, v2.chat
+  between them                                                             the app offered the relay extensions "permessage-deflate" and protocols "v1.chat, v2.chat"; with the service the relay settled extensions "" and protocol "v2.chat"
+new WebSocket with no sub-protocol                                         code read protocol "null", extensions "null"; then a message echoed
+  the service read                                                         host: chat.relay.example:5222
+  between them                                                             the app offered the relay extensions "permessage-deflate" and protocols ""; with the service the relay settled extensions "" and protocol ""
+two offered, a service on Bun.serve that names none in its answer          code read protocol "" (header "v1.chat"), extensions ""; then a message echoed
+  the service read                                                         host: chat.relay.example:5222 | sec-websocket-protocol: v1.chat, v2.chat
+  between them                                                             the app offered the relay extensions "" and protocols "v1.chat, v2.chat"; with the service the relay settled extensions "" and protocol "v1.chat"
+two offered, a service written by hand that answers with no sub-protocol (fetch) FAILED: {"via":"fetch","failed":true,"status":502,"body":"{\"error\":\"service_failed\",\"detail\":\"Missing client protocol\"}","events":null,"thrown":"Error: the opening was refused"}
+the same with new WebSocket                                                FAILED: {"via":"new WebSocket","failed":true,"status":null,"body":null,"events":[{"event":"error","message":"Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 502 instead.","error":"TypeError: Failed to es
+the service picks one that was not offered                                 FAILED: {"via":"fetch","failed":true,"status":502,"body":"{\"error\":\"service_failed\",\"detail\":\"Mismatch client protocol\"}","events":null,"thrown":"Error: the opening was refused"}
+-- supervisor passing messages
+fetch with headers and two sub-protocols (v1.chat, v2.chat)                code read protocol "" (header "v2.chat"), extensions ""; then a message echoed
+  the service read                                                         authorization: Bearer the-real-token | cookie: a=b | host: chat.relay.example:5222 | origin: https://app.example | sec-websocket-protocol: v1.chat, v2.chat | user-agent: an-app/1.0 | x-app-header: one
+  between them                                                             the app offered the relay extensions "" and protocols "v1.chat, v2.chat"; with the service the relay settled extensions "" and protocol "v2.chat"
+new WebSocket(address, [v1.chat, v2.chat])                                 code read protocol "v2.chat", extensions "null"; then a message echoed
+  the service read                                                         host: chat.relay.example:5222 | sec-websocket-protocol: v1.chat, v2.chat
+  between them                                                             the app offered the relay extensions "" and protocols "v1.chat, v2.chat"; with the service the relay settled extensions "" and protocol "v2.chat"
+new WebSocket with no sub-protocol                                         code read protocol "null", extensions "null"; then a message echoed
+  the service read                                                         host: chat.relay.example:5222
+  between them                                                             the app offered the relay extensions "" and protocols ""; with the service the relay settled extensions "" and protocol ""
+two offered, a service on Bun.serve that names none in its answer          code read protocol "" (header "v1.chat"), extensions ""; then a message echoed
+  the service read                                                         host: chat.relay.example:5222 | sec-websocket-protocol: v1.chat, v2.chat
+  between them                                                             the app offered the relay extensions "" and protocols "v1.chat, v2.chat"; with the service the relay settled extensions "" and protocol "v1.chat"
+two offered, a service written by hand that answers with no sub-protocol (fetch) FAILED: {"via":"fetch","failed":true,"status":502,"body":"{\"error\":\"unknown_to_the_supervisor\",\"detail\":\"Expected 101 status code: 502\"}","events":null,"thrown":"Error: the opening was refused"}
+the same with new WebSocket                                                FAILED: {"via":"new WebSocket","failed":true,"status":null,"body":null,"events":[{"event":"error","message":"Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 502 instead.","error":"TypeError: Failed to es
+the service picks one that was not offered                                 FAILED: {"via":"fetch","failed":true,"status":502,"body":"{\"error\":\"unknown_to_the_supervisor\",\"detail\":\"Expected 101 status code: 502\"}","events":null,"thrown":"Error: the opening was refused"}
+
+## Compression: what Bun's client offers the service, and leaving it off
+Bun's default, a service without compression                               code read protocol "" (header null), extensions ""; then a message echoed
+  the service read                                                         host: chat.relay.example:5222 | sec-websocket-extensions: permessage-deflate; client_max_window_bits
+  between them                                                             the app offered the relay extensions "" and protocols ""; with the service the relay settled extensions "" and protocol ""
+perMessageDeflate: false, the same service                                 code read protocol "" (header null), extensions ""; then a message echoed
+  the service read                                                         host: chat.relay.example:5222
+  between them                                                             the app offered the relay extensions "" and protocols ""; with the service the relay settled extensions "" and protocol ""
+Bun's default, a service that compresses                                   code read protocol "" (header null), extensions ""; then a message echoed
+  the service read                                                         host: chat.relay.example:5227 | sec-websocket-extensions: permessage-deflate; client_max_window_bits
+  between them                                                             the app offered the relay extensions "" and protocols ""; with the service the relay settled extensions "permessage-deflate; server_no_context_takeover; client_no_context_takeover" and protocol ""
+perMessageDeflate: false, a service that compresses                        code read protocol "" (header null), extensions ""; then a message echoed
+  the service read                                                         host: chat.relay.example:5227
+  between them                                                             the app offered the relay extensions "" and protocols ""; with the service the relay settled extensions "" and protocol ""
+22 s of the traffic through the compressing service, compression on        26 of 26 came back whole (8.5 MB), 0 unexpected, 0 missing
+22 s of the traffic through the compressing service, compression off       26 of 26 came back whole (8.5 MB), 0 unexpected, 0 missing
+
+## A client certificate on the handshake of a WebSocket service that requires one (key and certificate as PEM)
+the referee: openssl s_client with no certificate                          Acceptable client certificate CA names | Verify return code: 0 (ok) | 801714AB41760000:error:0A00045C:SSL routines:ssl3_read_bytes:tlsv13 alert certificate required:../ssl/record/rec_layer_s3.c:918:SSL alert number 116
+the account's certificate and its issuing authority's                      opened; a message echoed; the service: read the subject {"C":"BR","O":"Example Contabilidade Ltda","CN":"EXAMPLE CONTABILIDADE LTDA:00000000000000"}, issued by Measurement Issuing CA
+no certificate (the control)                                               refused: status 502, body {"error":"service_failed","detail":"TLS handshake failed: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED"}; the service: refused the TLS handshake (ERR_SSL_PEER_DID_NOT_RETURN_A_CERTIFICATE)
+a certificate from an authority the service does not know                  refused: status 502, body {"error":"service_failed","detail":"Connection ended"}; the service: refused the TLS handshake (UNABLE_TO_VERIFY_LEAF_SIGNATURE)
+the same with new WebSocket                                                opened; a message echoed
+22 s of the traffic over it (with the 8 MiB message)                       26 of 26 came back whole (8.5 MB), 0 unexpected, 0 missing
+a host of no certificate account: the handshake carries none               opened (the service on 5222 asks for none)
+
+## Many silent sockets, all opened by one call and held
+open files a Bun process may hold in the image (each relayed socket is two) soft 524288, hard 524288; a plain shell in the same container starts at soft 1024
+the relay with no socket at all                                            memory 81 MB; CPU over 10 s 91 ms (its own memory reading every 10 ms is in that)
+100 sockets, supervisor passing bytes                                      100 opened in 160 ms, 100 alive after 30 s, 0 closed early, 100 still carried a message
+  the relay                                                                100 open; memory 81 MB -> 82 MB while silent (8 KiB each), 81 MB after they closed; CPU over 10 s of silence 52 ms
+  the others                                                               supervisor 45 MB -> 44 MB (-12 KiB each); the app's process 53 MB -> 61 MB (73 KiB each); the service's process 48 MB -> 49 MB
+500 sockets, supervisor passing bytes                                      500 opened in 585 ms, 500 alive after 30 s, 0 closed early, 500 still carried a message
+  the relay                                                                500 open; memory 81 MB -> 89 MB while silent (15 KiB each), 85 MB after they closed; CPU over 10 s of silence 53 ms
+  the others                                                               supervisor 43 MB -> 49 MB (12 KiB each); the app's process 54 MB -> 84 MB (60 KiB each); the service's process 49 MB -> 51 MB
+100 sockets, supervisor passing messages                                   100 opened in 149 ms, 100 alive after 30 s, 0 closed early, 100 still carried a message
+  the relay                                                                100 open; memory 82 MB -> 82 MB while silent (5 KiB each), 82 MB after they closed; CPU over 10 s of silence 53 ms
+  the others                                                               supervisor 43 MB -> 44 MB (9 KiB each); the app's process 53 MB -> 60 MB (71 KiB each); the service's process 49 MB -> 48 MB
+500 sockets, supervisor passing messages                                   500 opened in 553 ms, 500 alive after 30 s, 0 closed early, 500 still carried a message
+  the relay                                                                500 open; memory 81 MB -> 89 MB while silent (16 KiB each), 84 MB after they closed; CPU over 10 s of silence 49 ms
+  the others                                                               supervisor 43 MB -> 48 MB (8 KiB each); the app's process 54 MB -> 84 MB (59 KiB each); the service's process 48 MB -> 51 MB
+
+done
+exit 0

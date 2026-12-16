@@ -1,0 +1,32 @@
+wf57-up: services ready
+wf57-srv: relay ready, Bun 1.4.4
+wf57-box: app t (bytes) up in 56 ms, pid 13: cage: Landlock ABI 11, scopes on, Unix socket paths on, network on
+wf57-box: app m (messages) up in 53 ms, pid 17: cage: Landlock ABI 11, scopes on, Unix socket paths on, network on
+wf57-box: app u (bytes) up in 54 ms, pid 20: cage: Landlock ABI 11, scopes on, Unix socket paths on, network on
+wf57-box: supervisor ready
+
+## Where this ran
+the relay                                                                  Bun 1.4.4; caps: one message 8.0 MiB, stop reading the service at 2.0 MiB waiting for the app, start again at 0.5 MiB, too slow at 16.0 MiB waiting for the service
+the App sandbox                                                            app t (supervisor passing bytes): workerd pid 13, up in 56 ms; app m (supervisor passing messages): workerd pid 17, up in 53 ms; app u (supervisor passing bytes, relay variant): workerd pid 20, up in 54 ms
+memory before anything                                                     relay 82 MB, supervisor 29 MB, each workerd 55 MB, 56 MB, 55 MB
+
+## A burst toward a fast service: what the 16 MiB rule does to an app that sends several large messages in a row
+2 messages of 8 MiB at once, as written, supervisor passing bytes          the app sent 16 MiB; it read: no close; the relay took 16.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 0 times (0 ms); memory 82 MB -> at most 119 MB
+3 messages of 8 MiB at once, as written, supervisor passing bytes          the app sent 24 MiB; it read: no close; the relay took 24.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 0 times (0 ms); memory 85 MB -> at most 119 MB
+12 messages of 8 MiB at once, as written, supervisor passing bytes         the app sent 96 MiB; it read: no close; the relay took 96.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 0 times (0 ms); memory 85 MB -> at most 153 MB
+100 messages of 1 MiB at once, as written, supervisor passing bytes        the app sent 100 MiB; it read: no close; the relay took 100.0 MiB of it, most waiting for the service 1.0 MiB, stopped reading the app 0 times (0 ms); memory 85 MB -> at most 104 MB
+2 messages of 8 MiB at once, held instead, supervisor passing bytes        the app sent 16 MiB; it read: no close; the relay took 16.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 1 times (10 ms); memory 85 MB -> at most 118 MB
+3 messages of 8 MiB at once, held instead, supervisor passing bytes        the app sent 24 MiB; it read: no close; the relay took 24.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 1 times (10 ms); memory 85 MB -> at most 127 MB
+12 messages of 8 MiB at once, held instead, supervisor passing bytes       the app sent 96 MiB; it read: no close; the relay took 96.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 1 times (10 ms); memory 84 MB -> at most 135 MB
+100 messages of 1 MiB at once, held instead, supervisor passing bytes      the app sent 100 MiB; it read: no close; the relay took 100.0 MiB of it, most waiting for the service 0.9 MiB, stopped reading the app 0 times (0 ms); memory 84 MB -> at most 102 MB
+2 messages of 8 MiB at once, as written, supervisor passing messages       the app sent 16 MiB; it read: no close; the relay took 16.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 0 times (0 ms); memory 84 MB -> at most 118 MB
+3 messages of 8 MiB at once, as written, supervisor passing messages       the app sent 24 MiB; it read: no close; the relay took 24.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 0 times (0 ms); memory 84 MB -> at most 127 MB
+12 messages of 8 MiB at once, as written, supervisor passing messages      the app sent 96 MiB; it read: no close; the relay took 96.0 MiB of it, most waiting for the service 8.3 MiB, stopped reading the app 0 times (0 ms); memory 84 MB -> at most 135 MB
+100 messages of 1 MiB at once, as written, supervisor passing messages     the app sent 100 MiB; it read: no close; the relay took 100.0 MiB of it, most waiting for the service 1.4 MiB, stopped reading the app 0 times (0 ms); memory 84 MB -> at most 101 MB
+2 messages of 8 MiB at once, held instead, supervisor passing messages     the app sent 16 MiB; it read: no close; the relay took 16.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 1 times (22 ms); memory 83 MB -> at most 116 MB
+3 messages of 8 MiB at once, held instead, supervisor passing messages     the app sent 24 MiB; it read: no close; the relay took 24.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 1 times (10 ms); memory 83 MB -> at most 125 MB
+12 messages of 8 MiB at once, held instead, supervisor passing messages    the app sent 96 MiB; it read: no close; the relay took 96.0 MiB of it, most waiting for the service 7.9 MiB, stopped reading the app 1 times (10 ms); memory 83 MB -> at most 133 MB
+100 messages of 1 MiB at once, held instead, supervisor passing messages   the app sent 100 MiB; it read: no close; the relay took 100.0 MiB of it, most waiting for the service 0.9 MiB, stopped reading the app 0 times (0 ms); memory 82 MB -> at most 98 MB
+
+done
+exit 0
