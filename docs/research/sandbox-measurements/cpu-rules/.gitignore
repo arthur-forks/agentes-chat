@@ -1,0 +1,3 @@
+bin/
+deps/node_modules/
+deps/bun.lock

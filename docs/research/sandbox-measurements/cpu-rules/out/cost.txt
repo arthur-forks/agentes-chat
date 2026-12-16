@@ -1,0 +1,35 @@
+# 2026-12-16T02:28:07Z uptime: 23:28:07  up 4 days  9:28,  0 users,  load average: 5,05, 6,74, 7,36
+# busy % by logical CPU: 0=24 1=6 2=31 3=12 4=10 5=23 6=11 7=23 8=8 9=38 10=20 11=15
+# chosen: 1,4,6,11
+# docker run --cpus 4 --cpuset-cpus 1,4,6,11 --memory 5g : t4-cost.ts 
+CPUs / memory limit / open files allowed                       1,4,6,11 / 5120 MB / 524288
+20 idle app processes                                          the container holds 192 MB, 9.3 MB a process
+  CPU, the main thread's two clocks and memory (3 files kept open) a pass takes 0.09 ms (p99 0.16) and 0.12 ms of CPU; at a pace of 10 / 50 / 100 ms that is 1.2 / 0.2 / 0.1 % of one CPU
+  CPU and memory (2 files kept open)                           a pass takes 0.08 ms (p99 0.13) and 0.09 ms of CPU; at a pace of 10 / 50 / 100 ms that is 0.9 / 0.2 / 0.1 % of one CPU
+  memory alone (1 file kept open)                              a pass takes 0.02 ms (p99 0.04) and 0.02 ms of CPU; at a pace of 10 / 50 / 100 ms that is 0.2 / 0.0 / 0.0 % of one CPU
+  the same 3 files, opened and closed at every reading         a pass takes 0.21 ms (p99 0.41) and 0.25 ms of CPU; at a pace of 10 / 50 / 100 ms that is 2.5 / 0.5 / 0.2 % of one CPU
+  the supervisor running at its pace of 50 ms, all idle        0.9 % of one CPU; a pass takes 0.23 ms (p99 0.92, worst 1.1); readings came late by a median -0.39 ms, p99 0.3, worst 0.3
+  the supervisor running at its pace of 50 ms, 20 of the processes looping 2.0 % of one CPU; a pass takes 0.28 ms (p99 3.11, worst 3.2); readings came late by a median -0.42 ms, p99 0.9, worst 2.5
+before starting 100: each process has cost                     11.9 MB of the container's memory, so 100 would take 1198 MB (the budget here is 4300 MB)
+100 idle app processes                                         the container holds 986 MB, 9.8 MB a process
+  CPU, the main thread's two clocks and memory (3 files kept open) a pass takes 0.53 ms (p99 1.05) and 0.58 ms of CPU; at a pace of 10 / 50 / 100 ms that is 5.8 / 1.2 / 0.6 % of one CPU
+  CPU and memory (2 files kept open)                           a pass takes 0.43 ms (p99 0.71) and 0.45 ms of CPU; at a pace of 10 / 50 / 100 ms that is 4.5 / 0.9 / 0.4 % of one CPU
+  memory alone (1 file kept open)                              a pass takes 0.11 ms (p99 0.17) and 0.12 ms of CPU; at a pace of 10 / 50 / 100 ms that is 1.2 / 0.2 / 0.1 % of one CPU
+  the same 3 files, opened and closed at every reading         a pass takes 1.07 ms (p99 1.47) and 1.11 ms of CPU; at a pace of 10 / 50 / 100 ms that is 11.1 / 2.2 / 1.1 % of one CPU
+  the supervisor running at its pace of 50 ms, all idle        2.6 % of one CPU; a pass takes 0.87 ms (p99 1.38, worst 1.4); readings came late by a median -0.46 ms, p99 0.3, worst 0.4
+  the supervisor running at its pace of 50 ms, 20 of the processes looping 3.1 % of one CPU; a pass takes 0.86 ms (p99 1.43, worst 3.1); readings came late by a median -0.37 ms, p99 0.2, worst 0.3
+before starting 300: each process has cost                     9.8 MB of the container's memory, so 300 would take 2951 MB (the budget here is 4300 MB)
+300 idle app processes                                         the container holds 2828 MB, 9.4 MB a process
+  CPU, the main thread's two clocks and memory (3 files kept open) a pass takes 1.84 ms (p99 2.87) and 1.92 ms of CPU; at a pace of 10 / 50 / 100 ms that is 19.2 / 3.8 / 1.9 % of one CPU
+  CPU and memory (2 files kept open)                           a pass takes 1.42 ms (p99 1.90) and 1.44 ms of CPU; at a pace of 10 / 50 / 100 ms that is 14.4 / 2.9 / 1.4 % of one CPU
+  memory alone (1 file kept open)                              a pass takes 0.34 ms (p99 0.43) and 0.35 ms of CPU; at a pace of 10 / 50 / 100 ms that is 3.5 / 0.7 / 0.4 % of one CPU
+  the same 3 files, opened and closed at every reading         a pass takes 3.49 ms (p99 5.27) and 3.47 ms of CPU; at a pace of 10 / 50 / 100 ms that is 34.7 / 6.9 / 3.5 % of one CPU
+  the supervisor running at its pace of 50 ms, all idle        6.5 % of one CPU; a pass takes 2.41 ms (p99 7.96, worst 10.6); readings came late by a median -0.46 ms, p99 0.2, worst 0.2
+  the supervisor running at its pace of 50 ms, 20 of the processes looping 7.2 % of one CPU; a pass takes 2.50 ms (p99 6.60, worst 7.3); readings came late by a median -0.40 ms, p99 0.5, worst 1.8
+one reading of the container's own files                       cpu.stat 4.5 µs, cpu.pressure 4.3 µs, memory.current 3.1 µs
+one reading of one process                                     stat 2.4 µs, schedstat 0.7 µs, statm 1.0 µs, status (opened each time) 6.0 µs, smaps_rollup (opened each time) 397.5 µs
+300 stand-ins (sleep, one thread each): CPU, clocks and memory a pass takes 1.78 ms (p99 2.87) and 1.86 ms of CPU; at a pace of 10 / 50 / 100 ms that is 18.6 / 3.7 / 1.9 % of one CPU
+1000 stand-ins (sleep, one thread each): CPU, clocks and memory a pass takes 6.54 ms (p99 10.23) and 6.64 ms of CPU; at a pace of 10 / 50 / 100 ms that is 66.4 / 13.3 / 6.6 % of one CPU
+3000 stand-ins (sleep, one thread each): CPU, clocks and memory a pass takes 19.58 ms (p99 29.85) and 20.13 ms of CPU; at a pace of 10 / 50 / 100 ms that is 201.3 / 40.3 / 20.1 % of one CPU
+[exit 0]
+# after: uptime: 23:29:18  up 4 days  9:30,  0 users,  load average: 3,69, 5,96, 7,04

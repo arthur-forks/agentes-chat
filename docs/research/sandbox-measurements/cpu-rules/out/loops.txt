@@ -1,0 +1,18 @@
+# 2026-12-16T01:55:10Z uptime: 22:55:10  up 4 days  8:55,  0 users,  load average: 4,25, 4,67, 5,22
+# busy % by logical CPU: 0=11 1=12 2=16 3=10 4=9 5=12 6=20 7=6 8=12 9=8 10=9 11=10
+# chosen: 9,10,7,11
+# docker run --cpus 4 --cpuset-cpus 9,10,7,11 --memory 5g : t1-loops.ts 
+endless loop, alone, hold limit 1000 ms: ended after, ms       median 1039 (min 1009, max 1053, n=10); share of a thread it showed 0.99 to 1.00
+endless loop, alone, hold limit 2000 ms: ended after, ms       median 2019 (min 2011, max 2050, n=10); share of a thread it showed 0.99 to 1.00
+endless loop, alone, hold limit 5000 ms: ended after, ms       median 5039 (min 5009, max 5045, n=6); share of a thread it showed 1.00 to 1.00
+endless loop beside 8 busy neighbours, limit 1000 ms, share of "wall" ended in 0 of 5 runs within 7 s; CPU share it showed 0.43 to 0.45, on a CPU or waiting for one 1.00 to 1.00
+endless loop beside 8 busy neighbours, limit 1000 ms, share of "runnable" ended in 5 of 5 runs, after ms: median 1022 (min 1008, max 1054, n=5); CPU share it showed 0.41 to 0.49, on a CPU or waiting for one 1.00 to 1.00
+8 endless loops under both rules, limit 1000 ms, share of "wall" ended 0 of 40 within 6 s; CPU share each showed in its first second 0.36 to 0.52
+8 endless loops under both rules, limit 1000 ms, share of "allowed" ended 40 of 40, after ms: median 1509 (min 1452, max 1752, n=40); CPU share each showed in its first second 0.42 to 0.55
+8 endless loops under both rules, limit 1000 ms, share of "runnable" ended 40 of 40, after ms: median 1056 (min 1052, max 1058, n=40); CPU share each showed in its first second 0.38 to 0.52
+endless loop in an app with 16 callers of 10 ms, limit 1000 ms: ended after, ms median 1151 (min 1109, max 1190, n=5)
+  (the call that started it was answered)                      200 answered
+a loop begun after its call was answered, no call in flight    ended in 0 of 5 runs within 4 s, while using 0.99 to 1.00 of a thread
+  once the next call arrives: ended after, ms                  median 1051 (min 1050, max 1054, n=5)
+[exit 0]
+# after: uptime: 23:00:12  up 4 days  9:00,  0 users,  load average: 7,20, 6,30, 5,71

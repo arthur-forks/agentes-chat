@@ -1,0 +1,28 @@
+# 2026-12-16T01:25:08Z uptime: 22:25:08  up 4 days  8:25,  0 users,  load average: 4,21, 4,24, 4,34
+# busy % by logical CPU: 0=23 1=16 2=14 3=13 4=25 5=16 6=26 7=12 8=19 9=16 10=14 11=22
+# chosen: 7,3,2,5
+# docker run --cpus 4 --cpuset-cpus 7,3,2,5 --memory 5g : t0-facts.ts 
+kernel / CPUs this process may run on / cpu.max                7.3.7 / 4 (2-3,5,7) / 400000 100000
+user and capabilities                                          1000 / CapEff:	0000000000000000
+threads of one app process, CPU ms each during a 1,000 ms loop main 990.5, tcmalloc-bg 0.0, V8 DefaultWorke 0.8
+1 process looping                                              on a CPU 1.00 to 1.00 of the time, waiting for one 0.00 to 0.00, sum 1.00 to 1.00; whole-process CPU 0.99 to 0.99
+4 looping at once                                              on a CPU 0.99 to 1.00 of the time, waiting for one 0.00 to 0.01, sum 1.00 to 1.00; whole-process CPU 0.99 to 1.00
+8 looping at once                                              on a CPU 0.45 to 0.54 of the time, waiting for one 0.46 to 0.55, sum 1.00 to 1.00; whole-process CPU 0.45 to 0.54
+20 looping at once                                             on a CPU 0.19 to 0.21 of the time, waiting for one 0.79 to 0.81, sum 0.99 to 1.00; whole-process CPU 0.19 to 0.20
+1 looping, stopped by SIGSTOP for 1 s of 2                     on a CPU 0.50 to 0.50 of the time, waiting for one 0.00 to 0.00, sum 0.50 to 0.50; whole-process CPU 0.50 to 0.50
+cpu.stat of the container after these                          usage_usec 42855050 user_usec 42303630 system_usec 551419 nice_usec 0 core_sched.force_idle_usec 0 nr_periods 167 nr_throttled 12 throttled_usec 5927 nr_bursts 0 burst_usec 0
+SIGSTOP on a computing process: until it reads stopped, ms     median 0.04, p99 0.11, max 0.30
+  CPU it used after the signal was sent, ms                    median 0.12, max 1.00
+SIGCONT: until it is on a CPU again, ms                        median 0.79, max 6.56
+make a cgroup of one's own                                     refused: EROFS
+freeze the container's cgroup (cgroup.freeze)                  refused: EACCES
+set a quota (cpu.max)                                          refused: EACCES
+how /sys/fs/cgroup is mounted                                  cgroup2 ro,nosuid,nodev,noexec,relatime,
+renice an app to 19                                            226 (process ID) old priority 0, new priority 19
+  and back to 0                                                renice: failed to set priority for 226 (process ID): Permission denied
+the limit on raising priority (RLIMIT_NICE)                    0 0
+move an app to the idle class (SCHED_IDLE)                     pid 235's current scheduling policy: SCHED_IDLE | pid 235's current scheduling priority: 0
+  and back to the normal class                                 pid 235's current scheduling policy: SCHED_IDLE | pid 235's current scheduling priority: 0 | chrt: failed to set pid 235's policy: Operation not permitted
+pressure file of the container (cpu.pressure)                  some avg10=27.69 avg60=8.08 avg300=1.82 total=5597651 | full avg10=0.00 avg60=0.00 avg300=0.00 total=29096
+[exit 0]
+# after: uptime: 22:25:29  up 4 days  8:26,  0 users,  load average: 5,63, 4,55, 4,44

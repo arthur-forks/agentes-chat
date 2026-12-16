@@ -1,0 +1,12 @@
+# 2026-12-16T02:20:25Z uptime: 23:20:25  up 4 days  9:21,  0 users,  load average: 8,09, 8,90, 7,65
+# busy % by logical CPU: 0=5 1=4 2=4 3=3 4=3 5=4 6=6 7=4 8=7 9=6 10=7 11=5
+# chosen: 7,5,3,4
+# docker run --cpus 4 --cpuset-cpus 7,5,3,4 --memory 5g : t3-neighbours.ts nice
+CPUs this container may use / cpu.max                          3-5,7 / 400000 100000
+rounds of the app's arithmetic in 1 ms                         937026 (seven tries: 927336 to 948533)
+8 loopers made nice 19, rule off                               quiet apps, ms: p50 1.16 (0.23 to 1.24), p99 3.6 (2.9 to 4.0), worst 6.2; p99 in the first second 3.4 (3.0 to 4.0); calls a run 2774 | each looper keeps 0.47 (0.41 to 0.55) of a thread, all together 3.80 (3.63 to 3.80) CPUs | container: 3.98 (3.98 to 3.98) CPUs used, throttled 25 periods and 14 ms in 5 runs, some task waited for a CPU 80 (80 to 83) % of the time
+20 loopers made nice 19, rule off                              quiet apps, ms: p50 0.65 (0.22 to 0.99), p99 3.7 (3.3 to 4.6), worst 8.6; p99 in the first second 3.9 (3.0 to 4.7); calls a run 3240 | each looper keeps 0.19 (0.13 to 0.29) of a thread, all together 3.75 (3.71 to 3.77) CPUs | container: 3.98 (3.98 to 3.99) CPUs used, throttled 38 periods and 22 ms in 5 runs, some task waited for a CPU 93 (92 to 93) % of the time
+8 loopers in the idle class, rule off                          quiet apps, ms: p50 2.49 (2.42 to 2.54), p99 4.4 (4.0 to 4.8), worst 8.0; p99 in the first second 4.9 (4.2 to 6.0); calls a run 1459 | each looper keeps 0.48 (0.44 to 0.52) of a thread, all together 3.85 (3.83 to 3.85) CPUs | container: 3.98 (3.96 to 3.98) CPUs used, throttled 17 periods and 9 ms in 5 runs, some task waited for a CPU 94 (92 to 96) % of the time
+20 loopers in the idle class, rule off                         quiet apps, ms: p50 2.65 (2.61 to 2.71), p99 5.9 (5.8 to 6.8), worst 62.0; p99 in the first second 6.3 (6.0 to 7.1); calls a run 1368 | each looper keeps 0.19 (0.15 to 0.26) of a thread, all together 3.84 (3.83 to 3.86) CPUs | container: 3.98 (3.96 to 3.98) CPUs used, throttled 24 periods and 66 ms in 5 runs, some task waited for a CPU 99 (99 to 99) % of the time
+[exit 0]
+# after: uptime: 23:22:23  up 4 days  9:23,  0 users,  load average: 13,69, 10,62, 8,42
