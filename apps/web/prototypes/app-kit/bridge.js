@@ -76,6 +76,21 @@
       }
     }
     if (m.data !== undefined && watches[m.data]) watches[m.data](m);
+    // Marking an element: the host says which elements to follow and whether a press picks one. The page answers with
+    // places and a few words, never with what it holds.
+    if (m.mark && typeof m.mark === "object") {
+      if (Array.isArray(m.mark.track)) tracked = m.mark.track.slice(0, 200);
+      if ("mode" in m.mark) {
+        picking = m.mark.mode === "pick";
+        root.style.cursor = picking ? "crosshair" : "";
+        if (!picking) post({ type: "rects", hover: null });
+      }
+      if (typeof m.mark.reveal === "string") {
+        const el = find(m.mark.reveal);
+        if (el) el.scrollIntoView({ block: "center" });
+      }
+      soon();
+    }
     // PROTOTYPE only, for taking pictures: press something in the page from outside. Not part of any bridge.
     if (typeof m.poke === "string") {
       const typed = /^type:(.+?)::(.*)$/.exec(m.poke);
@@ -99,12 +114,73 @@
       }
     }
   };
+  // ---- Marks: where the elements the host follows are now, and the one the person pressed while picking ----
+  let tracked = [];
+  let picking = false;
+  let due = false;
+  const find = (sel) => {
+    try {
+      return document.querySelector(sel);
+    } catch (_) {
+      return null;
+    }
+  };
+  const boxOf = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+  };
+  // A path of tags and their order from the page's root: enough to find the element again while the page stands.
+  const pathOf = (el) => {
+    const parts = [];
+    for (let e = el; e && e.id !== "ak-root" && e !== document.body && parts.length < 24; e = e.parentElement) {
+      const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e.tagName) : [e];
+      parts.unshift(`${e.tagName.toLowerCase()}:nth-of-type(${same.indexOf(e) + 1})`);
+    }
+    return `#ak-root > ${parts.join(" > ")}`;
+  };
+  const report = () => {
+    due = false;
+    post({
+      type: "rects",
+      view: { w: innerWidth, h: innerHeight },
+      rects: tracked.map((t) => {
+        const el = find(t.sel);
+        const box = el && boxOf(el);
+        return box && box.w > 0 ? { id: t.id, ...box } : { id: t.id, gone: true };
+      }),
+    });
+  };
+  const soon = () => {
+    if (due || !tracked.length) return;
+    due = true;
+    requestAnimationFrame(report);
+  };
+  addEventListener("scroll", soon, true);
+  addEventListener("resize", soon);
+  addEventListener("DOMContentLoaded", () => new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }));
+  addEventListener(
+    "pointermove",
+    (e) => {
+      if (picking && e.target instanceof Element) post({ type: "rects", hover: boxOf(e.target) });
+    },
+    true,
+  );
+  addEventListener(
+    "click",
+    (e) => {
+      if (!picking || !(e.target instanceof Element)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      post({ type: "marked", sel: pathOf(e.target), text: String(e.target.textContent || "").trim().slice(0, 120), ...boxOf(e.target) });
+    },
+    true,
+  );
   // The phone's web view has no parent to hear from: it calls this.
   window.__agentesHost = host;
   addEventListener("message", (e) => {
     if (e.source === parent && e.source !== window) host(e.data);
   });
-  addEventListener("error", (e) => post({ type: "error", message: String((e && e.message) || "").slice(0, 200) }));
+  addEventListener("error", (e) => post({ type: "error", kind: "uncaught", message: String((e && e.message) || "").slice(0, 200), stack: String((e && e.error && e.error.stack) || "").slice(0, 2000) }));
   const app = (window.app = {
     caller: B.caller || null,
     route: B.route || "/",

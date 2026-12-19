@@ -122,3 +122,15 @@ The pictures show both sides where there were two. The person who owns the desig
 - **Three rules**: the kit mirrors itself for right-to-left languages from the first version; the host sends a page's
   fresh answers before a write's reply; on the phone the host shrinks the frame by the keyboard's height and tells the
   page its bottom inset.
+
+## Used by the testing prototype
+
+A later prototype, `apps/web/src/components/prototype-app-testing`, draws the host around this frame with the
+product's kit. For it this folder gained three things, none of which `host.html` uses:
+
+- `pages/pairing.tsx`, an app's own page that pairs an account by a code, and `pages/crash.tsx`, a page that throws
+  before it draws.
+- Marks in `bridge.js`: the host sends `mark` (elements to follow, or a turn at picking one) and the page answers
+  `rects` (where they are now) and `marked` (the element the person pressed).
+- `build.ts` also writes `frame.gen.json` beside that prototype: the frame's sandbox, bridge, core, styles and three
+  pages, so a story can build the same sealed frame.

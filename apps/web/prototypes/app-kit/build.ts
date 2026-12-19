@@ -57,7 +57,7 @@ async function bundle(entry: string, plugins: BunPlugin[] = []) {
 const core = await bundle(`${dir}/kit.tsx`);
 const tableSeen = new Set<string>();
 const table = await bundle(`${dir}/table.tsx`, [onPlatform(tableSeen)]);
-const PAGES = ["inbox", "parts", "records", "stuck"] as const;
+const PAGES = ["inbox", "parts", "records", "stuck", "pairing", "crash"] as const;
 const pages: Record<string, { js: string; table: boolean }> = {};
 await Bun.$`mkdir -p ${dir}/.entries`.quiet();
 for (const name of PAGES) {
@@ -179,6 +179,11 @@ const build = {
 const template = await read(`${dir}/host.html`);
 const html = template.replace("/*__HOST_STYLES__*/", () => build.hostStyles).replace("__BUILD__", () => JSON.stringify(build).replace(/</g, "\\u003c"));
 await Bun.write(`${dir}/index.html`, html);
+// What the testing prototype's story needs to write the same sealed frame inside the product's real shell: the frame's
+// attribute and prefix, the bridge, the core, the styles and three pages. Read by
+// `src/components/prototype-app-testing/Frame.tsx`.
+const forStory = { sandbox: build.sandbox, prefix: build.prefix, bridgeJs, coreJs: core.js, styles: build.styles, pages: { inbox: pages.inbox?.js ?? "", pairing: pages.pairing?.js ?? "", crash: pages.crash?.js ?? "" } };
+await Bun.write(`${dir}/../../src/components/prototype-app-testing/frame.gen.json`, `${JSON.stringify(forStory, null, 2)}\n`);
 console.log(`index.html ${bytes(html).toLocaleString()} bytes`);
 for (const [k, v] of Object.entries(sizes)) {
   const b = (v as { budget?: number }).budget;

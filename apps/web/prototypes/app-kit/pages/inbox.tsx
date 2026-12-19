@@ -14,6 +14,7 @@ const CSS = `
 .wa-head h2{margin:0;font-size:var(--text-md);line-height:24px}
 .wa-head small{display:block;color:var(--ink-muted);font-size:var(--text-sm)}
 .wa-facts{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);padding:var(--space-2) var(--space-4);border-block-end:1px solid var(--line);font-size:var(--text-sm);color:var(--ink-muted)}
+.wa-latest{padding:var(--space-2) var(--space-4);border-block-end:1px solid var(--line);font-size:var(--text-sm);color:var(--ink-muted)}
 .wa-thread{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4)}
 .wa-msg{align-self:flex-start;max-width:min(78%,560px);padding:var(--space-2) var(--space-3);border-radius:var(--radius-lg);background:var(--surface-sunken);white-space:pre-wrap}
 .wa-msg[data-us]{align-self:flex-end;background:var(--ink);color:var(--bg)}
@@ -91,6 +92,8 @@ function Conversation({ id }: { id: string }) {
   const assign = useCall<{ id: string; owner: string }>("assign");
   const markRead = useCall<{ id: string }>("markRead");
   const c = conv.data;
+  // A read of the workspace in the person's name: the kit draws "Not shown" by itself when they lent no view.
+  const posts = useWatch<{ id: string; text: string }[]>(c?.channel ? "channelPosts" : null);
   const count = c?.messages.length ?? 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per conversation
   useEffect(() => {
@@ -141,6 +144,13 @@ function Conversation({ id }: { id: string }) {
                 </>
               )}
             </div>
+            {c.channel && (
+              <div className="wa-latest">
+                <Watch watch={posts} rows={1}>
+                  {(rows) => <span>Latest there: {rows[0]?.text}</span>}
+                </Watch>
+              </div>
+            )}
             <div className="wa-thread" ref={thread}>
               {c.messages.map((m) => (
                 <div key={m.id} className="wa-msg" data-us={m.from === "us" ? "" : undefined} data-sending={m.sending ? "" : undefined} dir="auto">
