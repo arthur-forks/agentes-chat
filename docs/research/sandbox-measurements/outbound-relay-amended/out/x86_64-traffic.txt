@@ -1,0 +1,16 @@
+
+## Where this ran
+the relay                                                                      Bun 1.4.4; one message 8.0 MiB; reading stops at 2.0 MiB waiting and starts again at 0.5 MiB, each way; too slow after 60 s stopped; a closing waits 10 s for the app's queue; grace 1000 ms
+the App sandbox                                                                app g (relay port 7700): workerd pid 13, up in 1550 ms; app w (relay port 7702): workerd pid 17, up in 91 ms; app o (relay port 7704): workerd pid 20, up in 81 ms; app p (relay port 7704): workerd pid 23, up in 57 ms
+memory before anything                                                         relay 90 MB, supervisor 41 MB, each workerd 114 MB, 111 MB, 112 MB, 53 MB
+load                                                                           22.32 22.28 20.08 20/2208 340
+
+## 1d. The earlier traffic, 225 s: 40 s of messages (text each second, 64 kB every ten, one of 8 MiB), 150 s of silence, 30 s of messages
+the relay's own socket, opened with fetch                                      78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; after the first stretch 45/45; after the silence: still open; echo time median 1 ms, slowest 275 ms
+Bun's "ws" module with maxPayload, opened with fetch                           78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; after the first stretch 45/45; after the silence: still open; echo time median 1 ms, slowest 226 ms
+Bun's global WebSocket, opened with fetch                                      78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; after the first stretch 45/45; after the silence: still open; echo time median 1 ms, slowest 235 ms
+the relay's own socket, opened with new WebSocket                              78 of 78 messages came back whole (8.9 MB), 0 unexpected, 0 missing; after the first stretch 45/45; after the silence: still open; echo time median 1 ms, slowest 229 ms
+the relay's memory                                                             90 MB before, relay 157 MB with 4 sockets open and silent in the middle, at most 228 MB, 91 MB after; CPU 535 ms for the 4 sockets
+what the relay counted                                                         own: 78 out, 78 in, stopped reading the service 1 times and the app 1 times, most waiting for the app 7.9 MiB, for the service 7.6 MiB, closed by the app's code; ws: 78 out, 78 in, stopped reading the service 1 times and the app 1 times, most waiting for the app 7.9 MiB, for the service 7.8 MiB, closed by the app's code; global: 78 out, 78 in, stopped reading the service 1 times and the app 1 times, most waiting for the app 7.9 MiB, for the service 7.7 MiB, closed by the app's code; own: 78 out, 78 in, stopped reading the service 1 times and the app 1 times, most waiting for the app 7.9 MiB, for the service 7.8 MiB, closed by the app's code
+
+done

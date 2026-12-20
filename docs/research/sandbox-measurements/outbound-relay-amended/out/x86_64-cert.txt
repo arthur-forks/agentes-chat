@@ -1,0 +1,31 @@
+
+## Where this ran
+the relay                                                                      Bun 1.4.4; one message 8.0 MiB; reading stops at 2.0 MiB waiting and starts again at 0.5 MiB, each way; too slow after 60 s stopped; a closing waits 10 s for the app's queue; grace 1000 ms
+the App sandbox                                                                app g (relay port 7700): workerd pid 13, up in 1550 ms; app w (relay port 7702): workerd pid 17, up in 91 ms; app o (relay port 7704): workerd pid 20, up in 81 ms; app p (relay port 7704): workerd pid 23, up in 57 ms
+memory before anything                                                         relay 89 MB, supervisor 41 MB, each workerd 88 MB, 85 MB, 85 MB, 53 MB
+load                                                                           24.13 22.38 19.52 25/2050 40
+
+## 1c. A client certificate, the checked address and the name in TLS
+-- the relay's own socket
+the account's certificate and its issuing authority's                          opened; a message echoed; the service: read the subject {"C":"BR","O":"Example Contabilidade Ltda","CN":"EXAMPLE CONTABILIDADE LTDA:00000000000000"}, issued by Measurement Issuing CA, the name in TLS "cert.relay.example"
+no certificate (the control)                                                   refused: status 502, body {"error":"handshake_failed","reason":"no_answer","detail":"EPROTO"}; the service: refused the TLS handshake (ERR_SSL_PEER_DID_NOT_RETURN_A_CERTIFICATE)
+a certificate from an authority the service does not know                      refused: status 502, body {"error":"handshake_failed","reason":"no_answer","detail":"the connection ended before the answer"}; the service: refused the TLS handshake (UNABLE_TO_VERIFY_LEAF_SIGNATURE)
+what the service's end of TLS saw (a service written by hand)                  the name in TLS "chat.relay.example", Host "chat.relay.example:5226", extensions offered: none; the relay dialled chat.relay.example:5226 at the guard's address
+an approved host whose name is not on the service's certificate                status 502, body {"error":"handshake_failed","reason":"tls","detail":"ERR_TLS_CERT_ALTNAME_INVALID"}
+22 s of the traffic over the certificate service (with the 8 MiB message)      26 of 26 came back whole (8.5 MB), 0 unexpected, 0 missing
+-- Bun's "ws" module with maxPayload
+the account's certificate and its issuing authority's                          opened; a message echoed; the service: read the subject {"C":"BR","O":"Example Contabilidade Ltda","CN":"EXAMPLE CONTABILIDADE LTDA:00000000000000"}, issued by Measurement Issuing CA, the name in TLS "cert.relay.example"
+no certificate (the control)                                                   refused: status 502, body {"error":"handshake_failed","reason":"tls","detail":"error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED"}; the service: refused the TLS handshake (ERR_SSL_PEER_DID_NOT_RETURN_A_CERTIFICATE)
+a certificate from an authority the service does not know                      refused: status 502, body {"error":"handshake_failed","reason":"no_answer","detail":"socket hang up"}; the service: refused the TLS handshake (UNABLE_TO_VERIFY_LEAF_SIGNATURE)
+what the service's end of TLS saw (a service written by hand)                  the name in TLS "chat.relay.example", Host "chat.relay.example:5226", extensions offered: none; the relay dialled chat.relay.example:5226 at the guard's address
+an approved host whose name is not on the service's certificate                status 502, body {"error":"handshake_failed","reason":"tls","detail":"Hostname/IP does not match certificate's altnames"}
+22 s of the traffic over the certificate service (with the 8 MiB message)      26 of 26 came back whole (8.5 MB), 0 unexpected, 0 missing
+-- Bun's global WebSocket
+the account's certificate and its issuing authority's                          opened; a message echoed; the service: read the subject {"C":"BR","O":"Example Contabilidade Ltda","CN":"EXAMPLE CONTABILIDADE LTDA:00000000000000"}, issued by Measurement Issuing CA, the name in TLS "cert.relay.example"
+no certificate (the control)                                                   refused: status 502, body {"error":"handshake_failed","reason":"tls","detail":"TLS handshake failed: error:1000045c:SSL routines:OPENSSL_internal:TLSV1_ALERT_CERTIFICATE_REQUIRED"}; the service: refused the TLS handshake (ERR_SSL_PEER_DID_NOT_RETURN_A_CERTIFICATE)
+a certificate from an authority the service does not know                      refused: status 502, body {"error":"handshake_failed","reason":"no_answer","detail":"Connection ended"}; the service: refused the TLS handshake (UNABLE_TO_VERIFY_LEAF_SIGNATURE)
+what the service's end of TLS saw (a service written by hand)                  the name in TLS "chat.relay.example", Host "chat.relay.example:5226", extensions offered: none; the relay dialled chat.relay.example:5226 at the guard's address
+an approved host whose name is not on the service's certificate                status 502, body {"error":"handshake_failed","reason":"tls","detail":"TLS handshake failed: Hostname/IP does not match certificate's altnames"}
+22 s of the traffic over the certificate service (with the 8 MiB message)      26 of 26 came back whole (8.5 MB), 0 unexpected, 0 missing
+
+done

@@ -1,0 +1,8 @@
+Linux 7.3.7 x86_64
+Docker 29.9.3
+12
+Mem:           31914       13932        4116         328       14655       17981
+ 01:23:04  up 8 days 11:23,  0 users,  load average: 21,39, 22,10, 20,06
+image agentes:fork-local, Bun 1.4.4 inside it; the newest Bun tried: 1.5.0+9749a871a
+workerd "workerd": "1.20261209.1"
+the machine was shared: other measurements ran on it at the same time (the load average above is theirs and this one's)

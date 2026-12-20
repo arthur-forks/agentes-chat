@@ -1,0 +1,6 @@
+# made at run time, never committed: made-up certificates and keys, the launcher's binary, downloaded packages and Bun
+certs/
+bin/
+bun-newest/
+deps/node_modules/
+deps/bun.lock

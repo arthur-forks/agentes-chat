@@ -1,0 +1,20 @@
+{"bun":"1.4.4","way":"own","then":"closeframe","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1000 \"bye\", clean","afterMs":3815}
+{"bun":"1.4.4","way":"own","then":"end","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1006 \"\", not clean","afterMs":3836}
+{"bun":"1.4.4","way":"own","then":"closecut","stoppedMs":3000,"eachMs":20,"gotMessages":22,"ofMessages":40,"gotMiB":5.5,"end":"1006 \"\", not clean","afterMs":3456}
+{"bun":"1.4.4","way":"own","then":"closecut&cut=reset","stoppedMs":3000,"eachMs":20,"gotMessages":5,"ofMessages":40,"gotMiB":1.25,"end":"1006 \"\", not clean","afterMs":3091}
+{"bun":"1.4.4","way":"own","then":"reset","stoppedMs":3000,"eachMs":20,"gotMessages":4,"ofMessages":40,"gotMiB":1,"end":"1006 \"\", not clean","afterMs":3070}
+{"bun":"1.4.4","way":"ws","then":"closeframe","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1000 \"bye\", clean","afterMs":505}
+{"bun":"1.4.4","way":"ws","then":"end","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1006 \"\", not clean","afterMs":794}
+{"bun":"1.4.4","way":"ws","then":"closecut","stoppedMs":3000,"eachMs":20,"gotMessages":19,"ofMessages":40,"gotMiB":4.75,"end":"1006 \"\", not clean","afterMs":3100}
+{"bun":"1.4.4","way":"ws","then":"closecut&cut=reset","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1000 \"bye\", clean","afterMs":506}
+{"bun":"1.4.4","way":"ws","then":"reset","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1006 \"\", not clean","afterMs":504}
+{"bun":"1.5.0","way":"own","then":"closeframe","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1000 \"bye\", clean","afterMs":3839}
+{"bun":"1.5.0","way":"own","then":"end","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1006 \"\", not clean","afterMs":3797}
+{"bun":"1.5.0","way":"own","then":"closecut","stoppedMs":3000,"eachMs":20,"gotMessages":19,"ofMessages":40,"gotMiB":4.75,"end":"1006 \"\", not clean","afterMs":3378}
+{"bun":"1.5.0","way":"own","then":"closecut&cut=reset","stoppedMs":3000,"eachMs":20,"gotMessages":2,"ofMessages":40,"gotMiB":0.5,"end":"1006 \"\", not clean","afterMs":3032}
+{"bun":"1.5.0","way":"own","then":"reset","stoppedMs":3000,"eachMs":20,"gotMessages":4,"ofMessages":40,"gotMiB":1,"end":"1006 \"\", not clean","afterMs":3070}
+{"bun":"1.5.0","way":"ws","then":"closeframe","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1000 \"bye\", clean","afterMs":3228}
+{"bun":"1.5.0","way":"ws","then":"end","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1006 \"\", not clean","afterMs":3158}
+{"bun":"1.5.0","way":"ws","then":"closecut","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1000 \"bye\", clean","afterMs":787}
+{"bun":"1.5.0","way":"ws","then":"closecut&cut=reset","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1000 \"bye\", clean","afterMs":501}
+{"bun":"1.5.0","way":"ws","then":"reset","stoppedMs":3000,"eachMs":20,"gotMessages":40,"ofMessages":40,"gotMiB":10,"end":"1006 \"\", not clean","afterMs":504}

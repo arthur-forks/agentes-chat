@@ -1,0 +1,28 @@
+
+## Where this ran
+the relay                                                                      Bun 1.4.4; one message 8.0 MiB; reading stops at 2.0 MiB waiting and starts again at 0.5 MiB, each way; too slow after 60 s stopped; a closing waits 10 s for the app's queue; grace 1000 ms
+the App sandbox                                                                app g (relay port 7700): workerd pid 13, up in 29 ms; app w (relay port 7702): workerd pid 585, up in 27 ms; app o (relay port 7704): workerd pid 531, up in 52 ms; app p (relay port 7704): workerd pid 23, up in 26 ms
+memory before anything                                                         relay 93 MB, supervisor 52 MB, each workerd 74 MB, 99 MB, 100 MB, 20 MB
+load                                                                           2.48 4.67 4.67 10/1927 424
+
+## 2. The stopped read's time limit: how long reading the app stays stopped for services that are slow but honest
+-- the limit as written, 60 s: an 8 MiB message behind smaller ones, where it lands in the queue varying
+the relay's own socket: 24 messages of 64 KiB and then one of 8 MiB, 200 KiB a second not closed; all 25 of 25 arrived in 47.1 s; reading the app stopped 1 times, 8.4 s in all, the longest 8.4 s; most waiting for the service 7.3 MiB; on its way and in no process, at most 7.4 MiB
+the relay's own socket: 40 messages of 64 KiB and then one of 8 MiB, 200 KiB a second not closed; all 41 of 41 arrived in 51.7 s; reading the app stopped 1 times, 15.8 s in all, the longest 15.8 s; most waiting for the service 8.3 MiB; on its way and in no process, at most 7.5 MiB
+the relay's own socket: 24 messages of 64 KiB and then one of 8 MiB, 160 KiB a second not closed; all 25 of 25 arrived in 59.2 s; reading the app stopped 1 times, 8.0 s in all, the longest 8.0 s; most waiting for the service 9.3 MiB; on its way and in no process, at most 8.0 MiB
+the relay's own socket: 56 messages of 64 KiB and then one of 8 MiB, 200 KiB a second not closed; all 57 of 57 arrived in 58.7 s; reading the app stopped 2 times, 20.1 s in all, the longest 19.9 s; most waiting for the service 7.9 MiB; on its way and in no process, at most 8.0 MiB
+the relay's own socket: 72 messages of 64 KiB and then one of 8 MiB, 200 KiB a second not closed; all 73 of 73 arrived in 62.2 s; reading the app stopped 2 times, 26.1 s in all, the longest 26.1 s; most waiting for the service 9.4 MiB; on its way and in no process, at most 7.2 MiB
+the relay's own socket: 40 messages of 64 KiB and then one of 8 MiB, 160 KiB a second not closed; all 41 of 41 arrived in 64.7 s; reading the app stopped 1 times, 19.7 s in all, the longest 19.7 s; most waiting for the service 9.8 MiB; on its way and in no process, at most 7.3 MiB
+the relay's own socket: 56 messages of 64 KiB and then one of 8 MiB, 160 KiB a second not closed; all 57 of 57 arrived in 70.8 s; reading the app stopped 2 times, 23.0 s in all, the longest 22.9 s; most waiting for the service 6.3 MiB; on its way and in no process, at most 7.2 MiB
+the relay's own socket: 72 messages of 64 KiB and then one of 8 MiB, 160 KiB a second not closed; all 73 of 73 arrived in 77.2 s; reading the app stopped 2 times, 26.2 s in all, the longest 26.1 s; most waiting for the service 7.3 MiB; on its way and in no process, at most 7.9 MiB
+  the batch                                                                    79 s, all rows at once on sockets of their own; relay memory at most 261 MB
+-- another rule: 60 s in which the service took less than 512 KiB of what waits
+the relay's own socket: 40 messages of 1 MiB, the service reads 2 MiB a second and stops for 75 s after 4 MiB CLOSED as too slow 61.5 s in: the app read 1013 "too_slow", clean; the service had 4 of 40 whole messages and read no close frame (its socket error ECONNRESET); reading the app stopped 3 times, 61.4 s in all, the longest 60.7 s; most waiting for the service 2.6 MiB; on its way and in no process, at most 6.7 MiB
+the relay's own socket: 1 message of 8 MiB, 4 KiB a second                     CLOSED as too slow 84.1 s in: the app read 1013 "too_slow", clean; the service had 0 of 1 whole messages and read no close frame (its socket error ECONNRESET); reading the app stopped 1 times, 84.0 s in all, the longest 84.0 s; most waiting for the service 7.9 MiB; on its way and in no process, at most 2.4 MiB
+the relay's own socket: 1 message of 8 MiB, 64 KiB a second                    not closed; all 1 of 1 arrived in 125.9 s; reading the app stopped 1 times, 78.6 s in all, the longest 78.6 s; most waiting for the service 7.9 MiB; on its way and in no process, at most 2.5 MiB
+the relay's own socket: 2 messages of 8 MiB, 100 KiB a second                  not closed; all 2 of 2 arrived in 159.4 s; reading the app stopped 2 times, 108.4 s in all, the longest 81.9 s; most waiting for the service 7.9 MiB; on its way and in no process, at most 5.4 MiB
+Bun's "ws" module with maxPayload: 2 messages of 8 MiB, 100 KiB a second       not closed; all 2 of 2 arrived in 161.4 s; reading the app stopped 2 times, 107.2 s in all, the longest 69.2 s; most waiting for the service 7.9 MiB; on its way and in no process, at most 4.6 MiB
+the relay's own socket: 1 message of 8 MiB, 16 KiB a second                    not closed in the 172 s it was watched, still going: the service had 2.8 MiB; reading the app stopped 1 times, 170.4 s in all, the longest 170.4 s; most waiting for the service 7.9 MiB; on its way and in no process, at most 2.3 MiB
+  the batch                                                                    172 s, all rows at once on sockets of their own; relay memory at most 216 MB
+
+done

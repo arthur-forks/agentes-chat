@@ -1,0 +1,52 @@
+
+## Where this ran
+the relay                                                                      Bun 1.4.4; one message 8.0 MiB; reading stops at 2.0 MiB waiting and starts again at 0.5 MiB, each way; too slow after 60 s stopped; a closing waits 10 s for the app's queue; grace 1000 ms
+the App sandbox                                                                app g (relay port 7700): workerd pid 13, up in 29 ms; app w (relay port 7702): workerd pid 585, up in 27 ms; app o (relay port 7704): workerd pid 531, up in 52 ms; app p (relay port 7704): workerd pid 23, up in 26 ms
+memory before anything                                                         relay 89 MB, supervisor 51 MB, each workerd 74 MB, 98 MB, 99 MB, 20 MB
+load                                                                           3.57 5.07 4.80 4/1944 383
+
+## 1b. What the frame code covers, through the whole path
+-- the relay's own socket
+a text in three fragments with a ping in the middle, then echoes of a text, 70,000 bytes and an empty message the app got ["text:fragments","text:olá ✓","binary:70000","binary:0"]; its close(1000, "done") read back 1000 "done", clean; the service got 1 pong and close frame 1000 "done"
+the service sends a frame with a reserved bit set                              the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (a reserved bit is set, and no extension was agreed); the service read close frame 1002
+the service sends a masked frame                                               the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (a masked frame from the service); the service read close frame 1002
+the service sends a ping of 126 bytes                                          the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (a bad control frame (opcode 9, 126 bytes)); the service read close frame 1002
+the service sends a close frame of one byte                                    the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (a close frame of one byte); the service read close frame 1002
+the service sends a text that is not UTF-8                                     the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (a text message that is not UTF-8); the service read close frame 1007
+the service sends a continuation of nothing                                    the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (a continuation of nothing); the service read close frame 1002
+the service answers the handshake with a compression extension nobody offered  status 502, body {"error":"handshake_failed","reason":"protocol","detail":"an extension was answered and none was offered"}
+the service answers with the wrong Sec-WebSocket-Accept                        status 502, body {"error":"handshake_failed","reason":"protocol","detail":"the wrong Sec-WebSocket-Accept"}
+the service answers the handshake with a redirect                              status 502, body {"error":"redirected","status":307,"whereTheServiceKnows":"the way read where it pointed (not passed on)"}
+the service answers 401                                                        status 502, body {"error":"handshake_failed","reason":"status","status":401,"detail":"status 401"}
+two sub-protocols offered                                                      the service chose "v2.chat"; a message echoed
+a sub-protocol offered and none answered                                       status 502, body {"error":"handshake_failed","reason":"protocol","detail":"no sub-protocol was answered"}
+-- Bun's "ws" module with maxPayload
+a text in three fragments with a ping in the middle, then echoes of a text, 70,000 bytes and an empty message the app got ["text:fragments","text:olá ✓","binary:70000","binary:0"]; its close(1000, "done") read back 1000 "done", clean; the service got 1 pong and close frame 1000 "done"
+the service sends a frame with a reserved bit set                              the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (WS_ERR_UNEXPECTED_RSV_1: Invalid WebSocket frame: RSV1 must be clear); the service read close frame 1002
+the service sends a masked frame                                               the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (WS_ERR_UNEXPECTED_MASK: Invalid WebSocket frame: MASK must be clear); the service read close frame 1002
+the service sends a ping of 126 bytes                                          the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (WS_ERR_INVALID_CONTROL_PAYLOAD_LENGTH: Invalid WebSocket frame: invalid payload length 126); the service read close frame 1002
+the service sends a close frame of one byte                                    the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (WS_ERR_INVALID_CONTROL_PAYLOAD_LENGTH: Invalid WebSocket frame: invalid payload length 1); the service read close frame 1002
+the service sends a text that is not UTF-8                                     the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (WS_ERR_INVALID_UTF8: Invalid WebSocket frame: invalid UTF-8 sequence); the service read close frame 1007
+the service sends a continuation of nothing                                    the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: refused it (WS_ERR_INVALID_OPCODE: Invalid WebSocket frame: invalid opcode 0); the service read close frame 1002
+the service answers the handshake with a compression extension nobody offered  status 502, body {"error":"handshake_failed","reason":"protocol","detail":"Server sent a Sec-WebSocket-Extensions header but no extension was requested"}
+the service answers with the wrong Sec-WebSocket-Accept                        status 502, body {"error":"handshake_failed","reason":"protocol","detail":"Invalid Sec-WebSocket-Accept header"}
+the service answers the handshake with a redirect                              status 502, body {"error":"redirected","status":307,"whereTheServiceKnows":"the way read where it pointed (not passed on)"}
+the service answers 401                                                        status 502, body {"error":"handshake_failed","reason":"status","status":401,"detail":"status 401"}
+two sub-protocols offered                                                      the service chose "v2.chat"; a message echoed
+a sub-protocol offered and none answered                                       status 502, body {"error":"handshake_failed","reason":"protocol","detail":"Server sent no subprotocol"}
+-- Bun's global WebSocket
+a text in three fragments with a ping in the middle, then echoes of a text, 70,000 bytes and an empty message the app got ["text:fragments","text:olá ✓","binary:70000","binary:0"]; its close(1000, "done") read back 1000 "done", clean; the service got 1 pong and close frame 1000 "done"
+the service sends a frame with a reserved bit set                              the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: heard 1006 from the service's side; the service read close frame 1002
+the service sends a masked frame                                               the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: heard 1006 from the service's side; the service read close frame 1002
+the service sends a ping of 126 bytes                                          the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: heard 1006 from the service's side; the service read close frame 1002
+the service sends a close frame of one byte                                    the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: heard 1006 from the service's side; the service read close frame 1002
+the service sends a text that is not UTF-8                                     the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: heard 1006 from the service's side; the service read close frame 1007
+the service sends a continuation of nothing                                    the app read {"1006 'WebSocket disconnected without sending Close frame.', not clean":1}; the relay: heard 1006 from the service's side; the service read close frame 1002
+the service answers the handshake with a compression extension nobody offered  status 502, body {"error":"handshake_failed","reason":"protocol","detail":"Unsupported websocket extension"}
+the service answers with the wrong Sec-WebSocket-Accept                        status 502, body {"error":"handshake_failed","reason":"protocol","detail":"Mismatch websocket accept header"}
+the service answers the handshake with a redirect                              status 502, body {"error":"redirected","status":307,"whereTheServiceKnows":"the way did not say where it pointed"}
+the service answers 401                                                        status 502, body {"error":"handshake_failed","reason":"status","status":401,"detail":"Expected 101 status code: 401"}
+two sub-protocols offered                                                      the service chose "v2.chat"; a message echoed
+a sub-protocol offered and none answered                                       status 502, body {"error":"handshake_failed","reason":"protocol","detail":"Missing client protocol"}
+
+done

@@ -1,0 +1,27 @@
+
+## Where this ran
+the relay                                                                      Bun 1.4.4; one message 8.0 MiB; reading stops at 2.0 MiB waiting and starts again at 0.5 MiB, each way; too slow after 60 s stopped; a closing waits 10 s for the app's queue; grace 1000 ms
+the App sandbox                                                                app g (relay port 7700): workerd pid 13, up in 29 ms; app w (relay port 7702): workerd pid 585, up in 27 ms; app o (relay port 7704): workerd pid 531, up in 52 ms; app p (relay port 7704): workerd pid 23, up in 26 ms
+memory before anything                                                         relay 90 MB, supervisor 54 MB, each workerd 20 MB, 84 MB, 94 MB, 25 MB
+load                                                                           3.80 3.91 4.85 3/1938 2889
+
+## 4b. A restart for real: SIGTERM to the relay, which is gone when its shutdown time is over
+-- the relay's own socket
+   (the busy loop in this app's process now makes 42 million turns a second)
+3 times: shutdown time 15 s (longer than the wait), the app holding its thread about 6 s read 1012 3 times; every message the relay had taken reached the app 3 times (got/taken: 6/6 6/6 6/6); the queue took 5.2 5.3 4.1 s to empty, 0.0 0.0 0.0 MiB left when the close was sent; the app read its close 5.2 5.3 4.1 s after the signal; the relay was gone 5.2 5.3 4.1 s after it with 0 0 0 sockets still open
+   (the busy loop in this app's process now makes 45 million turns a second)
+3 times: shutdown time 5 s, the wait cut to end before it, the app holding about 2.5 s read 1012 3 times; every message the relay had taken reached the app 3 times (got/taken: 6/6 6/6 6/6); the queue took 1.7 1.8 1.6 s to empty, 0.0 0.0 0.0 MiB left when the close was sent; the app read its close 1.8 1.8 1.6 s after the signal; the relay was gone 1.7 1.8 1.6 s after it with 0 0 0 sockets still open
+3 times: shutdown time 5 s, the wait cut to end before it, the app holding about 6 s read 1012 0 times (and 1006 the other times); every message the relay had taken reached the app 0 times (got/taken: 4/6 3/6 5/6); the queue took 4.5 4.5 4.5 s to empty, 1.1 2.9 0.7 MiB left when the close was sent; the app read its close 5.3 4.9 5.1 s after the signal; the relay was gone 4.5 4.5 4.5 s after it with 0 0 0 sockets still open
+3 times: shutdown time 5 s, the wait left at 10 s, the app holding about 6 s   read 1012 2 times (and 1006 the other times); every message the relay had taken reached the app 2 times (got/taken: 6/6 6/6 5/6); the queue took 4.7 4.8 ? s to empty, 0.0 0.0 0.0 MiB left when the close was sent; the app read its close 4.7 4.8 5.0 s after the signal; the relay was gone 4.7 4.8 5.0 s after it with 0 0 1 sockets still open
+3 times: shutdown time 2 s, the wait cut to end before it, the app holding about 2.5 s read 1012 0 times (and 1006 the other times); every message the relay had taken reached the app 0 times (got/taken: 3/5 5/6 4/7); the queue took 1.5 1.5 1.5 s to empty, 2.1 0.5 2.3 MiB left when the close was sent; the app read its close 1.6 1.6 1.7 s after the signal; the relay was gone 1.5 1.5 1.5 s after it with 0 0 0 sockets still open
+after the restarts, a new socket through the new relay                         5 echoes back
+-- Bun's "ws" module with maxPayload
+   (the busy loop in this app's process now makes 36 million turns a second)
+2 times: shutdown time 15 s (longer than the wait), the app holding its thread about 6 s read 1012 2 times; every message the relay had taken reached the app 2 times (got/taken: 6/6 6/6); the queue took 4.6 4.9 s to empty, 0.0 0.0 MiB left when the close was sent; the app read its close 4.6 4.9 s after the signal; the relay was gone 4.6 4.9 s after it with 0 0 sockets still open
+2 times: shutdown time 5 s, the wait cut to end before it, the app holding about 2.5 s read 1012 2 times; every message the relay had taken reached the app 2 times (got/taken: 6/6 6/6); the queue took 1.7 1.7 s to empty, 0.0 0.0 MiB left when the close was sent; the app read its close 1.7 1.7 s after the signal; the relay was gone 1.7 1.7 s after it with 0 0 sockets still open
+2 times: shutdown time 5 s, the wait cut to end before it, the app holding about 6 s read 1012 0 times (and 1006 the other times); every message the relay had taken reached the app 0 times (got/taken: 4/6 4/6); the queue took 4.5 4.5 s to empty, 2.7 1.1 MiB left when the close was sent; the app read its close 5.4 5.2 s after the signal; the relay was gone 4.5 4.5 s after it with 0 0 sockets still open
+2 times: shutdown time 5 s, the wait left at 10 s, the app holding about 6 s   read 1012 2 times; every message the relay had taken reached the app 2 times (got/taken: 5/5 6/6); the queue took 4.7 4.9 s to empty, 0.0 0.0 MiB left when the close was sent; the app read its close 4.7 4.9 s after the signal; the relay was gone 4.7 4.9 s after it with 0 0 sockets still open
+2 times: shutdown time 2 s, the wait cut to end before it, the app holding about 2.5 s read 1012 0 times (and 1006 the other times); every message the relay had taken reached the app 0 times (got/taken: 5/6 3/6); the queue took 1.5 1.5 s to empty, 1.0 3.0 MiB left when the close was sent; the app read its close 1.6 1.7 s after the signal; the relay was gone 1.5 1.5 s after it with 0 0 sockets still open
+after the restarts, a new socket through the new relay                         5 echoes back
+
+done
