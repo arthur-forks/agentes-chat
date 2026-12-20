@@ -1,0 +1,50 @@
+
+## 1. The stall as the runner's commands see it
+a page inside the rule first | answered in 167 ms: {"targetId":"28005B4632880C7814BCE4FB825F639C","title":"who","url":"https://portal.test:8443/who?tag=in"}
+open https://other.test:9443/who (a 90 s limit on the command) | failed after 30009 ms | "Failed to read: Resource temporarily unavailable (os error 11) (the command reached the daemon but no response came back; it may or may not have run, so it was not retried)"
+what the site saw of it | requests: 0 | handshakes finished on that listener: 0
+events on Chrome's socket during it | {"Page.frameStartedNavigating":1,"Page.frameStartedLoading":1,"Network.requestWillBeSent":1}
+  those that name the address | ["Page.frameStartedNavigating","Network.requestWillBeSent"]
+  one that says a certificate was asked for | none
+
+## 2. The browser after it, with nothing done to it
+get url | failed in 20002 ms: "no answer (exit null)"
+get title | failed in 20002 ms: "no answer (exit null)"
+get text #cert | failed in 20003 ms: "no answer (exit null)"
+snapshot | failed in 20003 ms: "no answer (exit null)"
+screenshot | failed in 20002 ms: "no answer (exit null)"
+the page's own address by Chrome's socket | Page.getFrameTree did not answer in 5000 ms
+its history | ["about:blank","https://portal.test:8443/who?tag=in"]
+open a page inside the rule | failed in 20001 ms: "no answer (exit null)"
+  and read it | answered in 10041 ms: {"origin":"https://portal.test:8443/who?tag=after","text":"Client A"}
+the end | 25 ms (the browser 20 ms)
+
+## 3. A limit of our own on the navigation (10 s), then each way out
+nothing: the next command | {"the navigation":"no answer in 10001 ms","the address it was on (from the socket's events)":"https://other.test:9443/who?tag=limit","the way out":"none","took":"0.0 ms","get url":"failed in 20003 ms: \"no answer (exit null)\"","the next page":"answered in 13018 ms: {\"targetId\":\"6C720F347C7C8686C14C9D401AE8713B\",\"title\":\"who\",\"url\":\"https://portal.test:8443/who?tag=next\"}","read":"answered in 3.5 ms: {\"origin\":\"https://portal.test:8443/who?tag=next\",\"text\":\"Client A\"}","the end":"35 ms (the browser 28 ms)"}
+Page.stopLoading | {"the navigation":"no answer in 10001 ms","the address it was on (from the socket's events)":"https://other.test:9443/who?tag=limit","the way out":"stopLoading \"5.4 ms\"","took":"6.0 ms","get url":"answered in 8.1 ms: {\"url\":\"https://portal.test:8443/who?tag=in\"}","the next page":"answered in 18 ms: {\"targetId\":\"FC2B2BF3A15720B7BD72B61D218B5114\",\"title\":\"who\",\"url\":\"https://portal.test:8443/who?tag=next\"}","read":"answered in 4.3 ms: {\"origin\":\"https://portal.test:8443/who?tag=next\",\"text\":\"Client A\"}","the end":"25 ms (the browser 19 ms)"}
+open about:blank | {"the navigation":"no answer in 10001 ms","the address it was on (from the socket's events)":"https://other.test:9443/who?tag=limit","the way out":"open about:blank answered in 33 ms: {\"targetId\":\"60468E075C6F92FC6515C50030F8E931\",\"title\":\"\",\"url\":\"about:blank\"}","took":"34 ms","get url":"answered in 1.7 ms: {\"url\":\"about:blank\"}","the next page":"answered in 16 ms: {\"targetId\":\"60468E075C6F92FC6515C50030F8E931\",\"title\":\"who\",\"url\":\"https://portal.test:8443/who?tag=next\"}","read":"answered in 2.6 ms: {\"origin\":\"https://portal.test:8443/who?tag=next\",\"text\":\"Client A\"}","the end":"23 ms (the browser 16 ms)"}
+the tab closed and a new one opened | {"the navigation":"no answer in 10001 ms","the address it was on (from the socket's events)":"https://other.test:9443/who?tag=limit","the way out":"new tab 8.6 ms, old one closed 7.9 ms","took":"17 ms","get url":"answered in 11 ms: {\"url\":\"about:blank\"}","the next page":"answered in 18 ms: {\"targetId\":\"1E7D73522B95620FE3750AB6CF07ACD3\",\"title\":\"who\",\"url\":\"https://portal.test:8443/who?tag=next\"}","read":"answered in 2.9 ms: {\"origin\":\"https://portal.test:8443/who?tag=next\",\"text\":\"Client A\"}","the end":"26 ms (the browser 20 ms)"}
+
+## 4. Asked for inside a page that is inside the rule
+a picture from the other address | failed in 25182 ms: "Timed out after 25000ms waiting for load state 'load'"
+  the page meanwhile | answered in 5.9 ms: {"origin":"https://portal.test:8443/embed?src=https%3A%2F%2Fother.test%3A9443%2Fpixel.png&frame=about:blank","text":"embeds"}
+a frame from the other address | failed in 25011 ms: "Timed out after 25000ms waiting for load state 'load'"
+  the page meanwhile | answered in 10 ms: {"origin":"https://portal.test:8443/embed?src=/pixel.png&frame=https%3A%2F%2Fother.test%3A9443%2Fwho","text":"embeds"}
+a redirect from inside the rule to the other address | failed in 30328 ms: "Failed to read: Resource temporarily unavailable (os error 11) (the command reached the daemon but no response came back; it may or may not have run, so it was not retried)"
+  get url after it | failed in 20002 ms: "no answer (exit null)"
+the end | 10061 ms (the browser 10051 ms)
+
+## 5. Through the runner as written: the server's request, the worker's browser
+a certificate in the user's own store | pk12util: PKCS12 IMPORT SUCCESSFUL
+open a page that asks for none | answered in 483 ms: {"targetId":"FA0C141E1A57E2DD0C999D814DB354A5","title":"who","url":"https://files.test/who"}
+open https://other.test:9443/who with the command's limit at 20 s | failed in 20008 ms: {"error":"The browser didn't answer within 20 s: stuck on \"open\"","code":"browser_stuck"}
+  the next command (get url) | failed in 20006 ms: {"error":"The browser didn't answer within 20 s: stuck on \"get\"","code":"browser_stuck"}
+  a page that asks for none | answered in 26047 ms: {"targetId":"FA0C141E1A57E2DD0C999D814DB354A5","title":"who","url":"https://files.test/who"}
+  read it | answered in 19 ms: {"origin":"https://files.test/who","text":"no certificate"}
+open https://other.test:9443/who with the command's limit at 60 s | failed in 30247 ms: {"error":"Failed to read: Resource temporarily unavailable (os error 11) (the command reached the daemon but no response came back; it may or may not have run, so it was not retried)","code":"outcome_unknown"}
+  the next command (get url) | failed in 20011 ms: {"error":"The browser didn't answer within 20 s: stuck on \"get\"","code":"browser_stuck"}
+  a page that asks for none | answered in 15795 ms: {"targetId":"FA0C141E1A57E2DD0C999D814DB354A5","title":"who","url":"https://files.test/who"}
+  read it | answered in 13 ms: {"origin":"https://files.test/who","text":"no certificate"}
+the browser stopped | {"stopped":true} | 79 ms
+
+done

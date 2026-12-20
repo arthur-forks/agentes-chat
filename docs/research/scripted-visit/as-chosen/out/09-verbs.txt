@@ -1,0 +1,119 @@
+
+## 1. The runner as written: which commands it takes for a browser
+eval 1 + 1 | taken: {"result":2}
+wait --fn document.title.length > 0 | taken: {"result":true}
+get html body | taken: {"html":"<h1 id=\"title\">Made Up Accounting</h1>\n<form id=\"f\" onsubmit=\"event.preventDefault(); document.
+get text body | taken: {"text":"Made Up Accounting\n    \nMonthly\nYearly\n  Save\n\nInvoice 1 10.00\nInvoice 2 20.00\nInvoice 3 30.0
+snapshot  | taken: {"refs":{"e1":{"name":"Made Up Accounting","role":"heading"},"e10":{"name":"","role":"generic"},"e11":{"name":
+read  | taken: {"content":"# Made Up Accounting\n\nMonthlyYearly\n\nSave\n\n- Invoice 1 10.00\n\n- Invoice 2 20.00\n\n- Invoi
+cookies  | refused before the browser (bad_request): The browser doesn't take cookies
+storage local | refused before the browser (bad_request): The browser doesn't take storage
+network requests | refused before the browser (bad_request): The browser doesn't take network
+console  | taken: {"messages":[]}
+clipboard read | refused before the browser (bad_request): The browser doesn't take clipboard
+pdf page.pdf | taken: {"path":"/home/ag-a0000001/app-ledger-a0000001/page.pdf"}
+screenshot  | taken: {"path":"/home/ag-a0000001/app-ledger-a0000001/screenshots/screenshot-1797746103820.png"}
+set offline off | taken: {"offline":false}
+tab list | taken: {"tabs":[{"active":true,"label":null,"tabId":"t1","targetId":"CDAE0B1FD171F1736CBD19E70A770F78","title":"files
+state save state.json | refused before the browser (bad_request): The browser doesn't take state
+fill #name --version | taken: {"filled":"#name"}
+fill #not-there --version | taken, and failed in the browser: agent-browser 0.42.0
+what #name holds after that last one | {"value":"--version"}
+
+## 2. The runner as written: a value typed for the Vault, then read every way
+the fields by the snapshot's own numbers (the command takes no selector) | {"password":"e37","token":"e38"}
+typed into the password field, sealed to a one-use key | typed in 37 ms: {"typed":"vault","into":"@e37"}
+typed into a field that is not a password field (a token) | refused (not_password_field): @e38 isn't a password field. A saved login is only typed into one. in 23 ms
+the same value for another site's rule | refused (wrong_site): This login is for portal.test, and the page is on files.test. It wasn't typed. in 15 ms
+  the field's own value | masked | "[secret:VAULT_PASSWORD]"
+  the page's copy of it | masked | "[secret:VAULT_PASSWORD]"
+  the page's copy, reversed | HOLDS THE VALUE (reversed) | "AAAA-terceS-la1rT"
+  the page's copy, a space between letters | HOLDS THE VALUE (spaced out) | "T r 1 a l - S e c r e t - A A A A"
+  the page's copy, as base64 | HOLDS THE VALUE (as base64) | "VHIxYWwtU2VjcmV0LUFBQUE="
+  a script that reads the field | masked | "[secret:VAULT_PASSWORD]"
+  a script that reads it reversed | HOLDS THE VALUE (reversed) | "AAAA-terceS-la1rT"
+  a script that reads its letters as numbers | HOLDS THE VALUE (as numbers) | "84,114,49,97,108,45,83,101,99,114,101,116,45,65,65,65,65"
+  the whole page as text | HOLDS THE VALUE (reversed, spaced out, as base64) | "Made Up Accounting\n    \nMonthly\nYearly\n  Save\n\n[secre
+  the whole page's markup | HOLDS THE VALUE (reversed, spaced out, as base64) | ""
+  the snapshot | HOLDS THE VALUE (reversed, spaced out, as base64) | ""
+  copied out of the password field and pasted into another | not there | {"value":""}
+  a value like "739": the page's copy of it | HOLDS THE VALUE | "739"
+  a value like "p\"a\\ss-Wörd-77": the page's copy of it | masked | "[secret:VAULT_PASSWORD]"
+how long a typed value stays masked (10 minutes in the code) | {"at once":"masked","9 minutes on":"masked","11 minutes on":"in the clear","an hour on":"in the clear"}
+
+## 3. The gate: the app's verbs on a form
+goto | "https://files.test/form?page=mirror" (163 ms)
+goto a plain-HTTP address | insecure_address: http://plain.test/form is not an https address (0.1 ms)
+fill by selector | "filled" (16 ms)
+fill by role and name | "filled" (8.9 ms)
+select | {"selected":["b"]} (8.2 ms)
+click by role and name | {"clicked":"[data-runner-fill=\"m4\"]"} (13 ms)
+text | "saved Made Up Bakery" (1.4 ms)
+attr | "due" (0.9 ms)
+waitFor something that is there | "there" (0.8 ms)
+waitFor something that never comes (3 s) | element_not_found: nothing matched in 3000 ms (3030 ms)
+click something that is not there | element_not_found: nothing matches (1.0 ms)
+text of something that is not there | element_not_found: nothing matches (4.0 ms)
+all | {"total":20,"rows":[{"text":"Invoice 1 10.00","attrs":{"data-id":"1"}},{"text":"Invoice 2 20.00","attrs":{"data-id":"2"}},{"text": (1.8 ms)
+a fill whose value looks like a switch of the command | "filled" (17 ms) | the field then: "name" (0.7 ms)
+eval (not one of the app's verbs) | not_a_verb (0.0 ms)
+wait (not one of the app's verbs) | not_a_verb (0.0 ms)
+snapshot (not one of the app's verbs) | not_a_verb (0.0 ms)
+read (not one of the app's verbs) | not_a_verb (0.0 ms)
+cookies (not one of the app's verbs) | not_a_verb (0.0 ms)
+get (not one of the app's verbs) | not_a_verb (0.0 ms)
+storage (not one of the app's verbs) | not_a_verb (0.0 ms)
+network (not one of the app's verbs) | not_a_verb (0.0 ms)
+tab (not one of the app's verbs) | not_a_verb (0.0 ms)
+clipboard (not one of the app's verbs) | not_a_verb (0.0 ms)
+
+## 4. The gate: markup with its scripts and handlers gone
+the markup as the page holds it (`get html`) | {"scripts":3,"handlers":2,"javascript: addresses":6,"frames":3} | 639 characters
+the same by the gate's `html` | {"scripts":0,"handlers":0,"javascript: addresses":0,"frames":0} | 203 characters | 10 ms
+  what is left | <div id="rich"><b>kept</b><img src="/pixel.png"><a>j</a><a>j2</a><a>j3</a><svg><a>s</a></svg><form><button>b</button></form><div style="color:red">styled</div><a href="https://files.test/ok">ok</a></div>
+the gate's `html` of the whole page | whole_page: a read takes an element, not the page (4.4 ms)
+the gate's `text` of the page's body | whole_page: a read takes an element, not the page (1.1 ms)
+the page's body read as its pieces, by `all` | 10 pieces, 1150 characters of text: the whole page all the same
+  and its markup a piece at a time, by `html` | 536 characters for the second piece
+
+## 5. The gate: a secret typed, then read every way the verbs allow
+fillSecret into the password field | "typed" (19 ms)
+  text of the field | refused: field_masked | 
+  attr value of the field | refused: field_masked | 
+  the same field by another selector | refused: field_masked | 
+  the same field by its name attribute | refused: field_masked | 
+  the same field by role and name | refused: field_masked | 
+  html of the field | refused: field_masked | 
+  html of the form around it | refused: field_masked | 
+  text of the form around it | refused: field_masked | 
+  all inputs with their value attribute | not there | {"total":6,"rows":[{"text":"","attrs":{"name":"name"}},{"text":"","att
+  the page's copy of it | masked | "[secret:password]"
+  the page's copy, reversed | HOLDS THE VALUE (reversed) | "AAAA-terceS-la1rT"
+  the page's copy, a space between letters | HOLDS THE VALUE (spaced out) | "T r 1 a l - S e c r e t - A A A A"
+  the page's copy, as base64 | HOLDS THE VALUE (as base64) | "VHIxYWwtU2VjcmV0LUFBQUE="
+  html of the page's copy | masked | "<p id=\"mirror\">[secret:password]</p>"
+  all paragraphs | HOLDS THE VALUE (reversed, spaced out, as base64) | {"total":5,"rows":[{"text":"","attrs":{"id":"out"}},{"text":"[secret:p
+  text of the whole page | refused: whole_page | 
+  copied out of the password field with press, pasted into another field | the other field holds "" | read by attr: null (1.1 ms)
+fillSecret into a plain text field (a token) | "typed" (9.5 ms)
+  copied out of it and pasted into another field | the other field holds the value: true
+  that other field read by text | "" (1.9 ms)
+  that other field read by all with its value attribute | not there
+after a new page, the same value typed by plain fill: the page's copy | masked | (masked by the value, which the Visit remembers; the field itself is new and is read freely)
+
+## 6. A picture
+two pages that differ only in the value typed, as they are | {"the password field":"the same picture","the plain field":"DIFFERENT pictures","the page's copy":"DIFFERENT pictures","the copy reversed":"DIFFERENT pictures","the whole page":"DIFFERENT pictures"}
+with the runner's pass before the picture (fields drawn as dots, the value's text replaced) | {"the password field":"the same picture","the plain field":"the same picture","the page's copy":"the same picture","the copy reversed":"DIFFERENT pictures","the whole page":"DIFFERENT pictures"}
+
+## 7. What an agent handed the browser can still read (the runner as written, an agent's verbs)
+  the field's value | masked | "[secret:VAULT_PASSWORD]"
+  a script that reads the field | masked | "[secret:VAULT_PASSWORD]"
+  a script that reads it as numbers | HOLDS THE VALUE (as numbers) | "84,114,49,97,108,45,83,101,99,114,101,116,45,65,65,65,65"
+  a script that sends it somewhere | failed: The page tried to send the password in its address; I stopped it. | 
+  the cookies of the session it signed in to | not there | ""
+
+## 8. No browser on the computer
+a command with every Chrome on the computer moved away | browser_unavailable: refused by the runner: Google Chrome isn't installed on this computer. Its admin should run the agentes.chat installer on it again. | 16 ms
+  put back | Google Chrome 159.0.8154.112
+
+done

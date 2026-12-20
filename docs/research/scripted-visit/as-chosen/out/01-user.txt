@@ -1,0 +1,46 @@
+
+## 1. Making the user: the first request for an id nobody on this computer has seen
+ag-a0000001 | uid 20000 | first request 1145 ms | the next 5.0 ms | in the first: useradd wrote the user at 14 ms, the worker's first line at 1132 ms, its hello at 1140 ms | ok
+ag-a0000002 | uid 20001 | first request 1173 ms | the next 5.4 ms | in the first: useradd wrote the user at 10 ms, the worker's first line at 1161 ms, its hello at 1168 ms | ok
+ag-a0000003 | uid 20002 | first request 1149 ms | the next 5.3 ms | in the first: useradd wrote the user at 11 ms, the worker's first line at 1134 ms, its hello at 1143 ms | ok
+ag-a0000004 | uid 20003 | first request 1150 ms | the next 5.1 ms | in the first: useradd wrote the user at 11 ms, the worker's first line at 1138 ms, its hello at 1145 ms | ok
+ag-a0000005 | uid 20004 | first request 1140 ms | the next 6.3 ms | in the first: useradd wrote the user at 11 ms, the worker's first line at 1127 ms, its hello at 1135 ms | ok
+what root made for it | {"passwd":"ag-a0000001:x:20000:20000:Ledger app 1:/home/ag-a0000001:/bin/bash","home":"/home/ag-a0000001 ag-a0000001 700","groups":"uid=20000(ag-a0000001) gid=20000(ag-a0000001) groups=20000(ag-a0000001),996(agentes-shared)","subuid":"ag-a0000001:1310720000:65536","cronDeny":"1","slice":"active","bindPolicy":"SocketBindAllow=tcp10000-10001 SocketBindDeny=tcp10000-29999","workerHome":"/var/lib/agentes-runner-agents/ag-a0000001 ag-a0000001 700","tmp":"/run/agentes-runner-tmp/20000/tmp tmpfs"}
+its idle worker | 1 | process(es) | 35.3 MB
+the list root keeps (agents.json) | [{"id":"a0000001-0000-4000-8000-000000000001","user":"ag-a0000001","uid":20000},{"id":"a0000002-0000-4000-8000-000000000002","user":"ag-a0000002","uid":20001},{"id":"a0000003-0000-4000-8000-000000000003","user":"ag-a0000003","uid":20002},{"id":"a0000004-0000-4000-8000-000000000004","user":"ag-a0000004","uid":20003},{"id":"a0000005-0000-4000-8000-000000000005","user":"ag-a0000005","uid":20004}]
+
+## 2. Its profiles as folders in its home: each opens
+acct-north | Chrome up in 421 ms on port 10000 | first page 201 ms | Made Up Accounting | closed in 24 ms | on disk 2.4M
+acct-south | Chrome up in 208 ms on port 10000 | first page 144 ms | Made Up Accounting | closed in 19 ms | on disk 2.5M
+acct-east | Chrome up in 199 ms on port 10000 | first page 141 ms | Made Up Accounting | closed in 22 ms | on disk 2.5M
+the folders | /home/ag-a0000001/profiles ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-east ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-east.ab ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-east.downloads ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-north ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-north.ab ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-north.downloads ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-south ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-south.ab ag-a0000001 700 ; /home/ag-a0000001/profiles/acct-south.downloads ag-a0000001 700
+
+## 3. Closed to every other OS user
+ag-a0000002 lists ag-a0000001's home | exit 2: ls: cannot open directory '/home/ag-a0000001': Permission denied
+ag-a0000002 lists a profile | exit 2: ls: cannot access '/home/ag-a0000001/profiles/acct-north': Permission denied
+ag-a0000002 reads the cookies file | exit 1: cat: /home/ag-a0000001/profiles/acct-north/Default/Cookies: Permission denied
+ag-a0000002 reads the profile through the running Chrome's /proc | exit 0: ls: cannot access '/proc/1875/root//home/ag-a0000001/profiles': Permission denied
+ls: cannot access '/proc/1875/cwd': Permission denied
+ag-a0000002 reads that Chrome's environment | exit 1: cat: /proc/1875/environ: Permission denied
+ag-a0000002 sees that Chrome's command line (ps) | exit 0: /opt/google/chrome/chrome --no-first-run --no-default-browser-check --disable-bl
+ag-a0000002 asks its DevTools port 10000 | exit 7: 000 in 0.000097s
+ag-a0000001 itself asks its DevTools port | exit 0: 200 in 0.000267s
+root lists the profile | Default Dictionaries GPUPersistentCache Last Version
+
+## 4. Two of its profiles at once
+a second Chrome on the user's fixed port, the runner's way | it answers on port 10000, pid 2413
+  what answers there | the page https://files.test/form | the second Chrome's own process is alive | Chromes of ag-a0000001 running: 18 renderer-or-helper lines, 8
+on ag-a0000002's port 10002 | refused: Chrome didn't open its debugging port in time
+on a port Chrome picks (0) | up in 162 ms on port 43957
+each its own page | North | South
+ag-a0000002 asks the picked port 43957 | exit 7: 000 in 0.000097s
+memory, shared pages counted once | the first 10 processes 239.0 MB | the second 10 processes 241.6 MB | all of ag-a0000001 573.1 MB
+
+## 5. Removing the user (the runner never does: by hand, as root)
+stop its slice (its worker and everything it runs) | exit 0 | 50 ms
+userdel --remove | exit 0 userdel: ag-a0000001 mail spool (/var/mail/ag-a0000001) not found | 28 ms | its home held 13M
+what is left | {"home":false,"passwd":"gone","agentsJson":"still listed with uid 20000","subuid":"0","cronDeny":"1","workerHome":"there, owned by uid 20000","tmp":"there","sliceUnit":"inactive","sharedGroup":"agentes-shared:x:996:ag-a0000002,ag-a0000003,ag-a0000004,ag-a0000005"}
+the next request for the same id, the runner still running | The agent's worker couldn't start on this computer: Agent 20000's isolation doesn't hold in agents-20000.slice: setpriv: failed to parse reuid: 'ag-a0000001' | 1059 ms
+after the runner starts again | answers | 3135 ms with the restart | uid 20000 (the same: a listed uid is never given to another) | ag-a0000001:x:20000:20000:Ledger app 1:/home/ag-a0000001:/bin/bash | its old worker folder is its own again: ag-a0000001
+
+done

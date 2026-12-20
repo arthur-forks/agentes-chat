@@ -1,0 +1,68 @@
+
+## 1. The runner as written
+open http://plain.test/who | opened in 692 ms | the page: "no certificate" | requests the plain listener saw: 1
+the same with the agent's list of sites set to files.test only | refused: refused by the runner: plain.test is outside the sites this agent may use | not_allowed
+and with plain.test on that list | opened: the list is of names, not of https
+
+## 2. Nothing done: Chrome as the runner starts it
+  the address itself | REACHED 1: GET /who?tag=direct (the command answered; the page is then at http://plain.test/who?tag=direct)
+  a redirect from a safe page | REACHED 1: GET /who?tag=redirect (the command answered; the page is then at http://plain.test/who?tag=redirect)
+  a redirect to an address with no HTTPS at all | REACHED 1: GET /who?tag=only-plain (the command answered; the page is then at http://plain.test:8088/who?tag=only-plain)
+  a page's own refresh | REACHED 1: GET /who?tag=meta (the command answered; the page is then at http://plain.test/who?tag=meta)
+  a script that moves the page | REACHED 1: GET /who?tag=js (the command answered; the page is then at http://plain.test/who?tag=js)
+  a link clicked | REACHED 1: GET /who?tag=link (the command answered; the page is then at http://plain.test/who?tag=link)
+  a form sent (its fields with it) | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a new window | REACHED 1: GET /who?tag=window (the command answered; the page is then at http://plain.test/who?tag=window)
+  a picture and a frame in a safe page | nothing reached plain HTTP (the command answered; the page is then at https://files.test/embed?src=http%3A%2F%2Fplain.)
+  a safe page opened, 15 times | median 32 ms
+
+## 3. The runner's own check of the address it is given, nothing else
+  the address itself | nothing reached plain HTTP (refused by the runner's check: insecure_address; the page is then at https://files.test/who?tag=before)
+  a redirect from a safe page | REACHED 1: GET /who?tag=redirect (the command answered; the page is then at http://plain.test/who?tag=redirect)
+  a redirect to an address with no HTTPS at all | REACHED 1: GET /who?tag=only-plain (the command answered; the page is then at http://plain.test:8088/who?tag=only-plain)
+  a page's own refresh | REACHED 1: GET /who?tag=meta (the command answered; the page is then at http://plain.test/who?tag=meta)
+  a script that moves the page | REACHED 1: GET /who?tag=js (the command answered; the page is then at http://plain.test/who?tag=js)
+  a link clicked | REACHED 1: GET /who?tag=link (the command answered; the page is then at http://plain.test/who?tag=link)
+  a form sent (its fields with it) | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a new window | REACHED 1: GET /who?tag=window (the command answered; the page is then at http://plain.test/who?tag=window)
+  a picture and a frame in a safe page | nothing reached plain HTTP (the command answered; the page is then at https://files.test/embed?src=http%3A%2F%2Fplain.)
+  a safe page opened, 15 times | median 38 ms
+
+## 4. That check, and every plain-HTTP request stopped inside Chrome before it is sent (its DevTools socket)
+  the address itself | nothing reached plain HTTP (refused by the runner's check: insecure_address; the page is then at https://files.test/who?tag=before)
+  a redirect from a safe page | nothing reached plain HTTP (the command failed: Navigation failed: net::ERR_BLOCKED_BY_CLIENT; the page is then at chrome-error://chromewebdata/)
+  a redirect to an address with no HTTPS at all | nothing reached plain HTTP (the command failed: Navigation failed: net::ERR_BLOCKED_BY_CLIENT; the page is then at chrome-error://chromewebdata/)
+  a page's own refresh | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a script that moves the page | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a link clicked | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a form sent (its fields with it) | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a new window | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a picture and a frame in a safe page | nothing reached plain HTTP (the command answered; the page is then at https://files.test/embed?src=http%3A%2F%2Fplain.)
+  addresses the guard stopped | ["http://plain.test/who?tag=redirect","http://plain.test:8088/who?tag=only-plain","http://plain.test/who?tag=meta","http://plain.test/who?tag=js","http://plain.test/who?tag=link","http://plain.test/who?tag=window"]
+  a safe page opened, 15 times | median 42 ms
+
+## 5. That check, and Chrome's own HTTPS-only setting in the profile
+  the address itself | nothing reached plain HTTP (refused by the runner's check: insecure_address; the page is then at https://files.test/who?tag=before)
+  a redirect from a safe page | nothing reached plain HTTP (the command answered; the page is then at https://plain.test/who?tag=redirect)
+  a redirect to an address with no HTTPS at all | nothing reached plain HTTP (the command failed: Navigation failed: net::ERR_BLOCKED_BY_CLIENT; the page is then at chrome-error://chromewebdata/)
+  a page's own refresh | nothing reached plain HTTP (the command answered; the page is then at https://plain.test/who?tag=meta)
+  a script that moves the page | nothing reached plain HTTP (the command answered; the page is then at https://plain.test/who?tag=js)
+  a link clicked | nothing reached plain HTTP (the command answered; the page is then at https://plain.test/who?tag=link)
+  a form sent (its fields with it) | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a new window | nothing reached plain HTTP (the command answered; the page is then at https://plain.test/who?tag=window)
+  a picture and a frame in a safe page | nothing reached plain HTTP (the command answered; the page is then at https://files.test/embed?src=http%3A%2F%2Fplain.)
+  a safe page opened, 15 times | median 24 ms
+
+## 6. That check, and plain HTTP sent to a proxy that isn't there (a switch on Chrome's command line)
+  the address itself | nothing reached plain HTTP (refused by the runner's check: insecure_address; the page is then at https://files.test/who?tag=before)
+  a redirect from a safe page | nothing reached plain HTTP (the command failed: Navigation failed: net::ERR_PROXY_CONNECTION_FAILED; the page is then at chrome-error://chromewebdata/)
+  a redirect to an address with no HTTPS at all | nothing reached plain HTTP (the command failed: Navigation failed: net::ERR_PROXY_CONNECTION_FAILED; the page is then at chrome-error://chromewebdata/)
+  a page's own refresh | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a script that moves the page | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a link clicked | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a form sent (its fields with it) | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a new window | nothing reached plain HTTP (the command answered; the page is then at chrome-error://chromewebdata/)
+  a picture and a frame in a safe page | nothing reached plain HTTP (the command answered; the page is then at https://files.test/embed?src=http%3A%2F%2Fplain.)
+  a safe page opened, 15 times | median 32 ms
+
+done

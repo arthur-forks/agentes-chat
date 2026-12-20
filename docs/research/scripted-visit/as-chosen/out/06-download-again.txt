@@ -1,0 +1,48 @@
+
+## 1. Chrome's download events, five ways, a page that asks for no certificate
+events asked for, the rest as the runner starts Chrome today | ok
+  a link | {"name":"by-link.bin","from":"https://files.test/file?mb=1&name=by-link.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/by-link.bin","on disk":1048576,"progress events":6,"took":"83 ms","guid":"1183b989-528f-40bb-b49b-39f2f698b0bf"}
+  the same link again | {"name":"by-link.bin","from":"https://files.test/file?mb=1&name=by-link.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/by-link (1).bin","on disk":1048576,"progress events":6,"took":"76 ms","guid":"629385ec-2df6-4634-a2fe-4d1618b8d772"}
+a folder for the Visit, files named by the download's id | ok
+  a link | {"name":"by-link.bin","from":"https://files.test/file?mb=1&name=by-link.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/79bd3b6b-79d3-4687-885f-8c4070544819","on disk":1048576,"progress events":6,"took":"52 ms","guid":"79bd3b6b-79d3-4687-885f-8c4070544819"}
+  a form's post | {"name":"by-post.bin","from":"https://files.test/file?mb=1&name=by-post.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/b3273084-315d-4c33-9a71-9775ba956120","on disk":1048576,"progress events":6,"took":"108 ms","guid":"b3273084-315d-4c33-9a71-9775ba956120"}
+  a script (a file made in the page) | {"name":"by-script.bin","from":"blob:https://files.test/7f775685-7942-4bfd-97f8-c1c9c2c298b4","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/5f647da0-7f27-4a84-82dc-65ed98d6e8c4","on disk":1048576,"progress events":6,"took":"54 ms","guid":"5f647da0-7f27-4a84-82dc-65ed98d6e8c4"}
+  a new tab | {"name":"by-new-tab.bin","from":"https://files.test/file?mb=1&name=by-new-tab.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/8b853c30-1038-4011-9bc9-12f7b5a726bf","on disk":1048576,"progress events":6,"took":"100 ms","guid":"8b853c30-1038-4011-9bc9-12f7b5a726bf"}
+  a PDF shown in the page | {"event":"none in 6 s","tabs":["https://files.test/statement.pdf"]} | the page now: https://files.test/statement.pdf
+    the same PDF, by a link the runner's own script makes and clicks | {"name":"statement.pdf","from":"https://files.test/statement.pdf","end":"completed","size":591,"received":591,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/bcd89609-1a17-44dd-b2a2-ed50d9bce53f","on disk":591,"progress events":6,"took":"26 ms","guid":"bcd89609-1a17-44dd-b2a2-ed50d9bce53f"}
+  a PDF in a new tab | {"event":"none in 6 s","tabs":["https://files.test/files","https://files.test/statement.pdf"]}
+what the folder holds | 1048576 5f647da0-7f27-4a84-82dc-65ed98d6e8c4;1048576 79bd3b6b-79d3-4687-885f-8c4070544819;1048576 8b853c30-1038-4011-9bc9-12f7b5a726bf;1048576 b3273084-315d-4c33-9a71-9775ba956120;591 bcd89609-1a17-44dd-b2a2-ed50d9bce53f;1048576 by-link;1048576 by-link.bin;
+with the profile set to save PDFs instead of showing them: the PDF link | {"name":"statement.pdf","from":"https://files.test/statement.pdf","end":"completed","size":591,"received":591,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/369dce6b-ffbf-40e1-8b41-34335691e985","on disk":591,"progress events":6,"took":"52 ms","guid":"369dce6b-ffbf-40e1-8b41-34335691e985"}
+
+## 2. The same behind a certificate
+the page | opened
+  a link | {"name":"by-link.bin","from":"https://portal.test:8443/file?mb=1&name=by-link.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/ec7c1eac-31f5-46fb-8c82-3b8bfcd1df5a","on disk":1048576,"progress events":6,"took":"107 ms","guid":"ec7c1eac-31f5-46fb-8c82-3b8bfcd1df5a"}
+  a form's post | {"name":"by-post.bin","from":"https://portal.test:8443/file?mb=1&name=by-post.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/4b8be56c-3127-4544-9166-517d7b377290","on disk":1048576,"progress events":6,"took":"77 ms","guid":"4b8be56c-3127-4544-9166-517d7b377290"}
+  a script (a file made in the page) | {"name":"by-script.bin","from":"blob:https://portal.test:8443/8d904cb6-0058-4e18-9d48-0290f3","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/aac827eb-9d4f-46ff-bd17-2ec8f5f542cb","on disk":1048576,"progress events":6,"took":"86 ms","guid":"aac827eb-9d4f-46ff-bd17-2ec8f5f542cb"}
+  a new tab | {"name":"by-new-tab.bin","from":"https://portal.test:8443/file?mb=1&name=by-new-tab.bin","end":"completed","size":1048576,"received":1048576,"file":"/home/ag-a0000001/app-ledger-a0000001/visit-downloads/d7d47389-39aa-4745-8192-d6d0871ae114","on disk":1048576,"progress events":6,"took":"170 ms","guid":"d7d47389-39aa-4745-8192-d6d0871ae114"}
+who the site saw on the file's own requests | 4 requests | ["Client A"]
+
+## 3. 1 MB, 50 MB and 100 MB: the download, the file sent on, its removal
+the processes measured | {"the app user's worker":382,"root's runner":188,"the server (this process, with its database in memory)":86}
+1 MB: the download | {"name":"report-1mb.bin","size":1048576,"end":"completed","took":"55 ms","on disk":1048576}
+1 MB: the route as written (push) | the server's answer: Upload not found | 76 ms | memory at its highest, over what each held before: the worker +8.7 MB, root's runner +11.1 MB, the server +3.7 MB
+1 MB: as a stream | 86 ms (the send itself 68 ms) | bytes 1048576 | the sender's memory at its highest 26.4 MB (the whole process) | the receiver's at its highest 47.7 MB, 47.7 MB when done | the same bytes arrived: true
+1 MB: removed | 62 ms | (with the launcher's own start; the removal itself is under a millisecond) | still there: false
+50 MB: the download | {"name":"report-50mb.bin","size":52428800,"end":"completed","took":"523 ms","on disk":52428800}
+50 MB: the route as written (push) | the server's answer: Upload not found | 715 ms | memory at its highest, over what each held before: the worker +240.5 MB, root's runner +220.7 MB, the server +101.0 MB
+50 MB: as a stream | 653 ms (the send itself 430 ms) | bytes 52428800 | the sender's memory at its highest 46.2 MB (the whole process) | the receiver's at its highest 64.0 MB, 57.7 MB when done | the same bytes arrived: true
+50 MB: removed | 91 ms | (with the launcher's own start; the removal itself is under a millisecond) | still there: false
+100 MB: the download | {"name":"report-100mb.bin","size":104857600,"end":"completed","took":"1564 ms","on disk":104857600}
+100 MB: the route as written (push) | the server's answer: The file is too large (max 50 MB) | 1718 ms | memory at its highest, over what each held before: the worker +320.8 MB, root's runner +328.1 MB, the server +-0.1 MB
+100 MB: as a stream | 1645 ms (the send itself 987 ms) | bytes 104857600 | the sender's memory at its highest 50.5 MB (the whole process) | the receiver's at its highest 62.2 MB, 59.4 MB when done | the same bytes arrived: true
+100 MB: removed | 185 ms | (with the launcher's own start; the removal itself is under a millisecond) | still there: false
+what the profile still says of the files | Default/shared_proto_db/000006.log Default/Cache/Cache_Data/20b40898411fe5b3_0 Default/Cache/Cache_Data/c548f4cd6e882e55_0 Default/Cache/Cache_Data/694ac41233826fb5_0 | (Chrome's own list of downloads: names, addresses and paths)
+  its cache of pages after the three downloads | 162547355 bytes | the whole profile 166266227 bytes
+
+## 4. The other way: a file from the app's files into a page's upload field
+1 MB | to the computer as a stream 40 ms (memory at its highest 28.7 MB, the whole process) | into the field 21 ms | the page sent it in 28 ms | from the field to the site's answer 97 ms | the same bytes arrived: true (1048576)
+50 MB | to the computer as a stream 389 ms (memory at its highest 48.3 MB, the whole process) | into the field 14 ms | the page sent it in 471 ms | from the field to the site's answer 526 ms | the same bytes arrived: true (52428800)
+100 MB | to the computer as a stream 549 ms (memory at its highest 57.7 MB, the whole process) | into the field 14 ms | the page sent it in 1359 ms | from the field to the site's answer 1409 ms | the same bytes arrived: true (104857600)
+a file outside the folder the Visit was given | taken: the command reads any file its OS user can read
+
+done

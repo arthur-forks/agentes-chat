@@ -1,0 +1,38 @@
+
+## 1. The packed file: its size against what a sealed box takes
+client-a.pfx | 3492 bytes | as text in a box 4656 characters | a box takes 16384 (so a packed file up to 12288 bytes)
+client-big.pfx | 7800 bytes | as text in a box 10400 characters | a box takes 16384 (so a packed file up to 12288 bytes)
+
+## 2. One Visit: a folder in the app user's own /tmp, the store in it, HOME set on that Chrome alone
+the sealed file into the store | {"keyMs":6.502254000000903,"sealMs":2.138091999999233,"boxChars":6368,"ok":true,"took":29.47955499999999,"makeStoreMs":6.186137000000002,"openMs":1.7608270000000061,"importMs":17.10798799999999,"made":0,"imported":0,"said":"pk12util: PKCS12 IMPORT SUCCESSFUL","pfxBytes":3492,"keyOpensAgain":false,"filesystem":"tmpfs","files":"-rw------- 28672 cert9.db;-rw------- 36864 key4.db;-rw------- 434 pkcs11.txt;"}
+Chrome | up in 273 ms | its HOME | /tmp/visit-1 | the rest of the process keeps | /home/ag-a0000001
+at the address of the rule | the server saw: Client A (261 ms)
+from making the folder to the page that says who | 579 ms
+where the folder is | tmpfs | (the app user's /tmp, as root sees it) | -rw------- ag-a0000001 28672 cert9.db;-rw------- ag-a0000001 36864 key4.db;-rw------- ag-a0000001 434 pkcs11.txt;
+the app user's own store (~/.pki/nssdb) | ls: cannot access '/home/ag-a0000001/.pki/nssdb': No such file or directory | (after the next line's Chrome it exists, with no key in it)
+another Chrome of the same OS user, its HOME the user's own, same rule | the server saw: no certificate (151 ms)
+ag-b0000002 reads the key file | cat: /tmp/visit-1/.pki/nssdb/key4.db: No such file or directory ; cat: /run/agentes-runner-tmp/20000/tmp/visit-1/.pki/nssdb/key4.db: Permission denied
+the certificate's name on other users' process lists while it was stored | no: the file and its password went through pipes (pk12util -i /dev/stdin -w <pipe>)
+
+## 3. Removing the folder
+Chrome closed, the folder removed | 25 ms | (Chrome 23 ms, the folder 0.3 ms)
+files that still hold "Client A" | {"home":"nothing","tmp":"nothing","workerHome":"nothing","runnerHome":"nothing"}
+files that hold a piece of the certificate itself (48 bytes of it) | none
+what the profile keeps of the Visit | segmentation_platform/ukm_db-wal Default/Preferences | (the address, in its history and settings)
+
+## 4. The file written into the folder first, its password on the command line (as the earlier trial did)
+the sealed file into the store | {"keyMs":5.6723780000011175,"sealMs":0.7589959999986604,"boxChars":6368,"ok":true,"took":24.051583,"makeStoreMs":5.397999999999996,"openMs":1.3049040000000076,"importMs":14.598775000000003,"made":0,"imported":0,"said":"pk12util: PKCS12 IMPORT SUCCESSFUL","pfxBytes":3492,"keyOpensAgain":false,"filesystem":"tmpfs","files":"-rw------- 28672 cert9.db;-rw------- 36864 key4.db;-rw------- 437 pkcs11.txt;"}
+
+## 5. The folder in the user's home instead (a disk), for the timing
+the sealed file into the store | {"keyMs":5.619670000000042,"sealMs":0.5899709999994229,"boxChars":6368,"ok":true,"took":80.12946000000001,"makeStoreMs":20.689411,"openMs":1.2803049999999985,"importMs":55.43274100000001,"made":0,"imported":0,"said":"pk12util: PKCS12 IMPORT SUCCESSFUL","pfxBytes":3492,"keyOpensAgain":false,"filesystem":"overlayfs","files":"-rw------- 28672 cert9.db;-rw------- 36864 key4.db;-rw------- 450 pkcs11.txt;"}
+
+## 6. Two Visits of the same app at the same moment, two certificates, the same address
+round 1 | the server saw: Client A (165 ms) | | | the server saw: Client B (166 ms)
+12 rounds, both started and opened together | requests the site saw: 34 | with the wrong or no certificate: 0 | handshakes: 69 (34 as Client A, 35 as Client B, 0 with none)
+both ready, from nothing to both pages | median 446 ms | slowest 461 ms | each Chrome with its page: 226.6 MB and 270.7 MB
+what went wrong | nothing
+left in the app user's /tmp after all rounds | 26 folders Chrome made for itself (com.google.Chrome.*), one a start | 499 bytes in all | files in them: 0
+with TMPDIR set to the folder too | the server saw: Client A (155 ms) | inside the folder: .cache .config .pki com.google.Chrome.iGg3G6
+  Chrome's folders in /tmp before and after that Visit | 26 | 26
+
+done

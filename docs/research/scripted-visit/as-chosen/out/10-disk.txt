@@ -1,0 +1,31 @@
+
+## 1. One profile after 1, 10 and 100 Visits to the same site
+after 1 Visit | 2.7 MB | 149 files | at the start of that one: signed out | ./Default 2.6 MB; ./Default/GPUCache 0.5 MB; ./Default/DawnWebGPUCache 0.5 MB; ./Default/DawnGraphiteCache 0.5 MB; ./segmentation_platform 0.1 MB; ./Default/WebStorage 0.1 MB;
+after 10 Visits | 3.7 MB | 184 files | at the start of that one: signed in as n1 | ./Default 3.3 MB; ./Default/Cache 0.7 MB; ./Default/GPUCache 0.5 MB; ./Default/DawnWebGPUCache 0.5 MB; ./Default/DawnGraphiteCache 0.5 MB; ./segmentation_platform 0.4 MB;
+after 100 Visits | 9.2 MB | 207 files | at the start of that one: signed in as n1 | ./Default 5.2 MB; ./segmentation_platform 4.0 MB; ./Default/Cache 2.6 MB; ./Default/GPUCache 0.5 MB; ./Default/DawnWebGPUCache 0.5 MB; ./Default/DawnGraphiteCache 0.5 MB;
+a Visit, from its browser's start to its end | median 822 ms | the 100 took 85391 ms
+beside the profile, the folder the command keeps for the Visit | 0.0 MB | the downloads folder 0.0 MB
+
+## 2. The same with the profile's caches kept small or off
+a page cache capped at 10 MB (--disk-cache-size) | after 30 Visits 5.0 MB | ./Default 4.0 MB; ./Default/Cache 1.4 MB; ./segmentation_platform 1.1 MB; ./Default/GPUCache 0.5 MB;
+as the runner starts Chrome, for comparison (30 Visits) | after 30 Visits 5.1 MB | ./Default 4.1 MB; ./Default/Cache 1.5 MB; ./segmentation_platform 1.1 MB; ./Default/GPUCache 0.5 MB;
+
+## 3. A page that is heavy: what one Visit to it leaves
+a 5,000-row page and a 50 MB file the page read | 52.7 MB | ./Default 52.6 MB; ./Default/Cache 50.0 MB; ./Default/GPUCache 0.5 MB; ./Default/DawnWebGPUCache 0.5 MB;
+
+## 4. Several profiles of one app: the one used longest ago removed, then signed in afresh
+the five profiles | one 2.9 MB, two 3.1 MB, three 2.9 MB, four 2.9 MB, five 2.8 MB | all of them 14.6 MB | counting their bytes took 6.5 ms
+the order they were last used in, oldest first | one, three, five, two, four
+  the same order read off the disk: the folder itself | one, three, five, two, four | right
+  the same order read off the disk: Default/Preferences | one, three, five, two, four | right
+  the same order read off the disk: Default/History | one, two, three, four, five | WRONG
+  the same order read off the disk: Local State | one, three, five, two, four | right
+  the same order read off the disk: Default/Network/Cookies | one, two, three, four, five | WRONG
+"one" removed (the cap is four) | 47 ms | still there: false
+the next Visit on that profile | starts signed out, signs in again | 634 ms | the profile then 2.8 MB
+and the one after | starts signed in as one | 539 ms
+a profile that was kept | starts signed in as two | 520 ms
+a profile removed while its browser is open | rm: done | the browser's next page: signed in as three | the folder afterwards: 0.0 KB (Chrome wrote it again)
+  and after that browser ended | 25.7 KB left behind
+
+done

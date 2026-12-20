@@ -1,0 +1,34 @@
+
+## 1. One address, one profile (the store holds Client A)
+the rule's address | https://portal.test:8443 | Client A (157 ms)
+another address on the same profile (it asks too) | https://other.test:9443 | never loaded (6 s); the server: no handshake finished
+the same host on another port | https://portal.test:9443 | never loaded (6 s); the server: no handshake finished
+a name under it | https://a.portal.test:8443 | never loaded (6 s); the server: no handshake finished
+what Chrome kept of the rule in the file after running | {"https://portal.test:8443,*":{"last_modified":"13400000000000000","setting":{"filters":[{}]}}}
+the same address on another profile, same certificate in its store, no rule | https://portal.test:8443 | never loaded (6 s); the server: no handshake finished
+the rule with an empty store | https://portal.test:8443 | no certificate (168 ms)
+the rule with an empty list of filters ([] and not [{}]) | https://portal.test:8443 | never loaded (6 s); the server: no handshake finished
+
+## 2. A pattern for names under one (https://[*.]portal.test:8443)
+https://portal.test:8443 | Client A (174 ms)
+https://a.portal.test:8443 | Client A (56 ms)
+https://b.a.portal.test:8443 | Client A (52 ms)
+https://second.test:8443 | never loaded (6 s); the server: no handshake finished
+https://other.test:9443 | never loaded (6 s); the server: no handshake finished
+a pattern with no port (https://portal.test) | https://portal.test:8443: Client A (695 ms) | https://portal.test:9443: Client A (46 ms)
+the pattern * (every address) | https://portal.test:8443: Client A (182 ms) | https://other.test:9443: Client A (72 ms)
+
+## 3. Two hosts, two certificates in one store
+each host its own, chosen by who issued it | https://portal.test:8443: Client A (178 ms) | https://other.test:9443: Client C (67 ms)
+two from the same authority, chosen by subject | https://portal.test:8443: Client B (164 ms) | https://other.test:9443: Client A (62 ms)
+two that both match a filter that names nothing | Client B (191 ms) ; Client B (29 ms) ; Client B (36 ms)
+a filter no certificate in the store matches | never loaded (6 s); the server: no handshake finished
+
+## 4. Each Chrome the runner may drive
+Google Chrome stable (what system mode installs and upgrades every 6 hours) | Google Chrome 159.0.8154.112 | the rule's address: Client A (186 ms) | another address: never loaded (6 s); the server: no handshake finished | kept in the file: yes
+Google Chrome beta (the next version) | Google Chrome 161.0.8219.4 beta | the rule's address: Client A (277 ms) | another address: never loaded (6 s); the server: no handshake finished | kept in the file: yes
+Google Chrome dev (the one after) | Google Chrome 162.0.8222.0 dev | the rule's address: Client A (427 ms) | another address: never loaded (6 s); the server: no handshake finished | kept in the file: yes
+Chrome for Testing, the runner's pin outside system mode | Google Chrome for Testing 158.0.8127.107 | the rule's address: Client A (193 ms) | another address: never loaded (6 s); the server: no handshake finished | kept in the file: yes
+Debian's Chromium (what Linux on ARM drives; here its x86-64 build) | Chromium 156.0.8078.149 built on Debian GNU/Linux 13 (trixie) | the rule's address: Client A (337 ms) | another address: never loaded (6 s); the server: no handshake finished | kept in the file: yes
+
+done

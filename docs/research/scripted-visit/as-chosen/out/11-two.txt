@@ -1,0 +1,41 @@
+the three OS users and their DevTools ports | ["the first app: ag-a0000001","the second app: ag-b0000002","the agent: ag-c0000003"] | [10000,10002,10004]
+before any browser | the computer 941.5 MB in use | each user's worker: 42.9 MB, 43.0 MB, 38.6 MB
+
+## 1. All three at the same moment
+the first app's Visit | the site saw: Client A | 1557 ms | its Chrome on port 10000
+the second app's Visit | the site saw: Client B | 1421 ms | its Chrome on port 10002
+the agent's browser (the runner as written, no certificate of its own) | the site saw: no certificate | 1465 ms
+all three up | 1558 ms
+
+## 2. Each signs in, downloads a file and keeps working while the others do
+ten rounds, all three reloading the certificate page together | the site saw, by whose request: the first app ["Client A"], the second ["Client B"], the agent ["no certificate"] | nothing crossed
+who each is signed in as on the same site | {"the first app":"signed in as first-app","the second app":"signed in as second-app","the agent":"signed in as agent"}
+the pages each browser lists | {"the first app":["https://files.test/account"],"the second app":["https://files.test/account"],"the agent":["https://files.test/account"]}
+
+## 3. What each can reach of the others'
+the first app's user asks the second app's Chrome for its pages (DevTools) | 000 exit:7
+the first app's user asks the agent's Chrome | 000 exit:7
+the agent's user asks the first app's Chrome | 000 exit:7
+each asks its own | 200, 200
+the first app's user reads the second app's profile | ls: cannot access '/home/ag-b0000002/profiles/client-b': Permission denied
+  its downloaded file | ls: cannot access '/home/ag-b0000002/visit-downloads-b': Permission denied
+  its certificate's key, by the path the second app sees (/tmp/visit-b) | cat: /tmp/visit-b/.pki/nssdb/key4.db: No such file or directory
+  the same, by where root sees it | cat: /run/agentes-runner-tmp/20001/tmp/visit-b/.pki/nssdb/key4.db: Permission denied
+  the second app's Chrome through /proc (its files, its memory, its environment) | ls: cannot access '/proc/1044/root/tmp': Permission denied ; cat: /proc/1044/environ: Permission denied ; head: cannot open '/proc/1044/mem' for readi
+  what it does see: the other's command line in the process list | 14 | (lines that name the other's profile folder)
+the agent's user reads the first app's profile and key | ls: cannot access '/home/ag-a0000001/profiles/client-a': Permission denied ; cat: /run/agentes-runner-tmp/20000/tmp/visit-a/.pki/nssdb/key4.db: Permis
+the downloads each has | the first app: 1 file, the second: 1 file
+
+## 4. What each costs in memory, all three open
+the first app's Chrome, its page open | 251.8 MB in 14 processes | the command's own process for the session: 5.4 MB
+the second app's Chrome | 253.0 MB in 14 processes | the command's own process: 6.0 MB
+the agent's Chrome (the runner as written) | 245.3 MB in 14 processes | the command's own process: 5.5 MB
+everything of each OS user (its worker included; the trial's own helper too for the apps, about 40 MB that a real Visit would not have) | 321.7 MB, 326.7 MB, 295.6 MB
+the computer | 1577.6 MB in use now, 636.1 MB more than before any browser | root's runner 69.1 MB
+the key folders (in memory, not on disk) | 90398 and 90398 bytes
+
+## 5. One ends, the others go on
+the first app's Visit ended | 220 ms | the second app's still says Client B | the agent's still says signed in as agent | the computer 1361.3 MB in use
+all three ended | the computer 955.0 MB in use | Chrome processes left: 0
+
+done

@@ -1,0 +1,42 @@
+
+## 1. From nothing to the first page, ten Visits one after another
+the folder, the one-use key, the sealed file opened and put in the store | median 32 ms | fastest 31 ms | slowest 37 ms | 
+the rule written, Chrome started on the profile, its DevTools socket open | median 194 ms | fastest 188 ms | slowest 209 ms | 
+the address opened: the handshake with the certificate, the page loaded | median 158 ms | fastest 153 ms | slowest 195 ms | 
+one read of the page | median 3.0 ms | fastest 2.8 ms | slowest 3.4 ms | 
+all of it, from the folder to the read | median 396 ms | fastest 375 ms | slowest 418 ms | first of the ten 410 ms
+the end: the browser closed, the folder removed | median 17 ms | fastest 15 ms | slowest 20 ms | 
+Visits that did not say Client A | 0
+the same without a certificate (a new Chrome, a page that asks for none) | median 335 ms
+a page and a read in a browser kept from the Step before | median 19 ms | its Chrome meanwhile: 332.4 MB in 10 processes
+
+## 2. The end
+before | Chrome processes of ag-a0000001: 12 | the folder: .cache .config .pki com.google.Chrome.2M8ggH | 90400 bytes
+the browser closed and the folder removed | 20 ms | (Chrome 19 ms, the folder 0.3 ms)
+after | Chrome processes of ag-a0000001: 0 | in its /tmp: .ICE-unix .X11-unix com.google.Chrome.5ThU0S com.google.Chrome.GIRBeX com.google.Chrome.VlHk3X com.google.Chrome.fLsFiW com.google.Chrome.jPEa4z | key files anywhere it can write: /home/ag-a0000001/.pki/nssdb/key4.db
+what stays in the profile | 2886553 bytes | (cookies, history, the rule: it is the profile the person keeps)
+  the rule in its settings file after the end | {"https://portal.test:8443,*":{"last_modified":"13400000000000000","setting":{"filters":[{}]}}}
+
+## 3. An end that goes wrong: the process that started the browser is killed
+its starter killed | Chrome processes of ag-a0000001 still up: 12 | the folder with the key: .cache .config .pki com.google.Chrome.7ZdWcl
+root stops the user's slice | 109 ms | Chrome processes: 0 | the folder: .cache .config .pki com.google.Chrome.7ZdWcl
+root removes the folder | 5.5 ms | (nothing of the runner's removes it by itself: its /tmp lasts until the computer restarts)
+a folder with a key left in its /tmp, after the runner restarts | .ICE-unix .X11-unix com.google.Chrome.5ThU0S com.google.Chrome.GIRBeX com.google.Chrome.VlHk3X com.google.Chrome.fLsFiW com.google.Chrome.jPEa4z visit-left
+
+## 4. The runner's own browser manager at its idle limit
+its idle limit | 15 minutes (the same for every browser; the sweep runs once a minute) | worker home /var/lib/agentes-runner-agents/ag-a0000001
+a page opened through it | yes (348 ms)
+just after | {"ok":true,"took":0.08497999999997319,"session":true,"chrome":4566,"alive":true,"watched":null,"idleFor":0}
+14 minutes later, the sweep | {"ok":true,"took":1522.714743,"session":true,"chrome":4566,"alive":true,"watched":null,"idleFor":842}
+16 minutes after the last command, nobody watching, the sweep | {"ok":true,"took":1553.4658830000003,"session":false,"chrome":null,"alive":false,"watched":null,"idleFor":null}
+the next command after that | a new Chrome, the page opened (371 ms)
+a person starts watching | {"ok":true,"took":2.981967000000168,"mode":"watch"}
+16 minutes with no input from anyone, the person still watching, the sweep | {"ok":true,"took":1528.2179689999998,"session":true,"chrome":4787,"alive":true,"watched":"watch","idleFor":1}
+8 hours more, still watching, the sweep | {"ok":true,"took":1524.0838880000001,"session":true,"chrome":4787,"alive":true,"watched":"watch","idleFor":28803}
+frames the manager sent meanwhile | {"browser.frame":1}
+closed by its limit all the same (`stop`), while watched | {"stopped":true} in 45 ms | {"ok":true,"took":0.01333599999998114,"session":false,"chrome":null,"alive":false,"watched":null,"idleFor":null} | {"browser.frame":1,"browser.stream.ended":1}
+what the watcher's next request is told | The agent's browser isn't open | browser_closed
+seconds idle | {"opened":true,"after 10 minutes":600,"after a command":0,"10 minutes on, after a person starts watching":0,"10 minutes on, after a person's own command":0}
+the manager's log | []
+
+done

@@ -1,0 +1,24 @@
+names looked up as the app's OS user | yes
+the computer's way out (its route to an outside address; nothing is sent to it) | 192.0.2.1 via 172.23.0.1 dev eth1 src 172.23.0.2 uid 0
+
+## 1. A new profile left alone on a page with no site
+as the runner starts Chrome today | the profile after 150 s on a page with no site: 74.6 MB | of it optimization_guide_model_store: 45.6 MB | past 1 MB after 15 s | Safe Browsing: 18.6 MB | 
+with the model download off (--disable-features=OptimizationGuideModelDownloading) | the profile after 150 s on a page with no site: 74.6 MB | of it optimization_guide_model_store: 45.6 MB | past 1 MB after 15 s | Safe Browsing: 18.6 MB | 
+with Chrome's background requests off (--disable-background-networking) | the profile after 150 s on a page with no site: 53.2 MB | of it optimization_guide_model_store: 45.6 MB | past 1 MB after 15 s | Safe Browsing: 0.0 MB | 
+
+## 2. What the downloaded folder holds
+its files, largest first | ./43/E6DC4029A1E4B4C1/A9114E6480C862B8/model.tflite 35.1 MB; ./24/E6DC4029A1E4B4C1/09ECDE0CB0D4AAE9/model.tflite 4.4 MB; ./25/E6DC4029A1E4B4C1/3F53AA9094C4E77C/visual_model_desktop.tflite 3.3 MB; ./13/E6DC4029A1E4B4C1/D09BB2D6E6D0E34D/model.tflite 1.2 MB; ./43/E6DC4029A1E4B4C1/A9114E6480C862B8/sentencepiece.model 0.8 MB; ./2/E6DC4029A1E4B4C1/1EF32453CF223913/model.tflite 0.4 MB; ./58/E6DC4029A1E4B4C1/BC060B3EA928A6BF/model.tflite 0.2 MB; ./25/E6DC4029A1E4B4C1/3F53AA9094C4E77C/model.tflite 0.2 MB; ./45/E6DC4029A1E4B4C1/5BFEB74EF3B9AD2D/model.tflite 0.1 MB; ./9/E6DC4029A1E4B4C1/F181DD11AA94B6A8/model.tflite 0.0 MB; ./24/E6DC4029A1E4B4C1/09ECDE0CB0D4AAE9/enus_denylist_encoded_241007.txt 0.0 MB; ./26/E6DC4029A1E4B4C1/78FB452CE3187BCB/model.tflite 0.0 MB; ./45/E6DC4029A1E4B4C1/5BFEB74EF3B9AD2D/model-info.pb 0.0 MB; ./58/E6DC4029A1E4B4C1/BC060B3EA928A6BF/model-info.pb 0.0 MB;
+how many models | 9 | (one folder a model, named by the number Chrome gives its purpose)
+the files of each | 13 (1219258 bytes): model.tflite model-info.pb  | 2 (392060 bytes): model.tflite model-info.pb  | 24 (4611336 bytes): model.tflite vocab_en-us.txt enus_denylist_encoded_241007.txt model-info.pb  | 25 (3633492 bytes): visual_model_desktop.tflite model.tflite model-info.pb  | 26 (7528 bytes): model.tflite model-info.pb  | 43 (37572708 bytes): model.tflite sentencepiece.model model-info.pb  | 45 (138840 bytes): model.tflite model-info.pb  | 58 (202102 bytes): model.tflite model-info.pb  | 9 (31684 bytes): model.tflite model-info.pb  |
+the whole profile, largest first | ./optimization_guide_model_store 45.6 MB; ./optimization_guide_model_store/43 35.8 MB; ./Safe 18.6 MB; ./Default 5.8 MB; ./optimization_guide_model_store/24 4.4 MB; ./optimization_guide_model_store/25 3.5 MB; ./Default/Storage 1.7 MB; ./optimization_guide_model_store/13 1.2 MB; ./Default/Extensions 0.9 MB;
+
+## 3. Other switches
+with the model predictions off (--disable-features=OptimizationTargetPrediction) | the profile after 150 s on a page with no site: 74.6 MB | of it optimization_guide_model_store: 45.6 MB | past 1 MB after 15 s | Safe Browsing: 18.6 MB | 
+with the hints off (--disable-features=OptimizationHints) | the profile after 150 s on a page with no site: 10.2 MB | of it optimization_guide_model_store: 0.0 MB | never past 1 MB | Safe Browsing: 0.0 MB | 
+with all three features off, and Chrome's background requests off | the profile after 150 s on a page with no site: 7.6 MB | of it optimization_guide_model_store: 0.0 MB | never past 1 MB | Safe Browsing: 0.0 MB | 
+
+## 4. With the download off: the runner's own switches still there, a profile started again
+the one switch Chrome was started with | --disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone,OptimizationGuideModelDownloading,OptimizationTargetPrediction,OptimizationHints
+the profile 30 s into its second start | 7.6 MB | optimization_guide_model_store: 0.0 MB
+
+done

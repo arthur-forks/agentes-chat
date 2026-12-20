@@ -1,0 +1,49 @@
+
+## 20 rows
+the page | opened in 248 ms
+a world of the runner's own in the page | made in 4.6 ms (once a page: a navigation ends it)
+every row: its text and two named attributes | 20 of 20 | median 0.7 ms in Chrome (the request and its answer on the socket) | the answer 1.4 KB (1479 characters) | {"text":"Invoice 1 10.00","attrs":{"data-id":"1","data-state":"due"}}
+every row's link: its text and where it leads | 20 of 20 | median 0.6 ms | 1075 characters
+the same, the text as the page shows it (innerText, which makes Chrome lay the page out) | median 0.6 ms
+capped at 50,000 characters (what one browser answer takes today) | 20 of 20 rows | cut: false | median 0.6 ms | 1479 characters
+capped at 1,000 rows | 20 of 20 rows | cut: false | median 0.6 ms | 1479 characters
+by `eval`, in the page's own world (one process started a command) | median 3.2 ms | the answer 2169 characters, of them the list 1447: nothing of the command's cuts it
+by role (every link), through Chrome's accessibility tree | median 7.8 ms | 20 nodes, the answer 12.6 KB, the first named "Invoice 1"
+  one link by role and name ("Invoice 20") | 15 ms, 1 node
+one verb a row (a count, then a text and an attribute each) | 20 of 20 rows | 191 ms | 4.7 ms a command
+
+## 500 rows
+the page | opened in 72 ms
+a world of the runner's own in the page | made in 2.7 ms (once a page: a navigation ends it)
+every row: its text and two named attributes | 500 of 500 | median 7.7 ms in Chrome (the request and its answer on the socket) | the answer 37.2 KB (38043 characters) | {"text":"Invoice 1 10.00","attrs":{"data-id":"1","data-state":"due"}}
+every row's link: its text and where it leads | 500 of 500 | median 4.9 ms | 27318 characters
+the same, the text as the page shows it (innerText, which makes Chrome lay the page out) | median 8.0 ms
+capped at 50,000 characters (what one browser answer takes today) | 500 of 500 rows | cut: false | median 6.9 ms | 38043 characters
+capped at 1,000 rows | 500 of 500 rows | cut: false | median 6.6 ms | 38043 characters
+by `eval`, in the page's own world (one process started a command) | median 5.9 ms | the answer 45454 characters, of them the list 38010: nothing of the command's cuts it
+by role (every link), through Chrome's accessibility tree | median 96 ms | 500 nodes, the answer 319.5 KB, the first named "Invoice 1"
+  one link by role and name ("Invoice 500") | 57 ms, 1 node
+one verb a row (a count, then a text and an attribute each) | 500 of 500 rows | 4487 ms | 4.5 ms a command
+
+## 5000 rows
+the page | opened in 474 ms
+a world of the runner's own in the page | made in 0.5 ms (once a page: a navigation ends it)
+every row: its text and two named attributes | 5000 of 5000 | median 70 ms in Chrome (the request and its answer on the socket) | the answer 385.8 KB (395047 characters) | {"text":"Invoice 1 10.00","attrs":{"data-id":"1","data-state":"due"}}
+every row's link: its text and where it leads | 5000 of 5000 | median 55 ms | 282821 characters
+the same, the text as the page shows it (innerText, which makes Chrome lay the page out) | median 85 ms
+capped at 50,000 characters (what one browser answer takes today) | 655 of 5000 rows | cut: true | median 11 ms | 49926 characters
+capped at 1,000 rows | 1000 of 5000 rows | cut: true | median 16 ms | 76379 characters
+by `eval`, in the page's own world (one process started a command) | median 29 ms | the answer 465459 characters, of them the list 395013: nothing of the command's cuts it
+by role (every link), through Chrome's accessibility tree | median 497 ms | 5000 nodes, the answer 3230.5 KB, the first named "Invoice 1"
+  one link by role and name ("Invoice 5000") | 260 ms, 1 node
+one verb a row | not run at 5,000 (10,001 commands; at the pace measured at 500 rows it is that many times one command)
+
+## A page that changes the tools a script uses
+the page replaces querySelectorAll, getAttribute and JSON.stringify | done
+the runner's script in its own world | 20 of 20 rows | {"text":"Invoice 1 10.00","attrs":{"data-id":"1"}}
+the same script in the page's own world | {"total":0,"rows":[],"cut":false}
+`eval` (the page's own world) | 0
+a selector that is not one | an exception: SyntaxError: Failed to execute 'querySelectorAll' on 'Document': 'li..row' is not a valid selector.
+a selector nothing matches | {"total":0,"rows":[],"cut":false}
+
+done
