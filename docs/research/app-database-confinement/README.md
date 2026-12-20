@@ -11,6 +11,8 @@ Engines: PostgreSQL 18.6 in the image the product's compose file pins, in throwa
 (PostgreSQL 18.3). The parser is `libpg-query` 17.7.4, one major version behind the server. The two engines agree
 unless a line says otherwise. Every name, row and password is made up.
 
+The remedies chosen after this measurement are tried in [`remedies/`](remedies/README.md).
+
 ## Run it
 
 `bun install`, then `./run.sh` (Docker and Bun; about 7 minutes). It starts three containers on 127.0.0.1, runs every

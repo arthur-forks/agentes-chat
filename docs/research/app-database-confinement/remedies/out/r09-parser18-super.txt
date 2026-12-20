@@ -1,0 +1,110 @@
+The list on the parser built from PostgreSQL 18
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. The two builds
+build | version on npm | what its package says it was built from | size of the parser (wasm) | its SHA-256, counted here | the same as the package states
+the one the product ships | 17.7.4 | 17-6.1.0 | 1.10 MB | 06fbfc24bcc98298770019a0bc4b715726a6b8fdbf1fcc1a4476a77512b000ac | the package states none
+the one built from PostgreSQL 18 | 18.3.0 | https://github.com/constructive-io/libpg_query.git 18-constructive 4fcb78670865e86f01ddd8c045572c287882022a | 1.62 MB | a25bef317620a7862466edf1fad148bb03b7e1514ff2eedd5032fc591ded4bc0 | yes
+
+## 2. The same statements through the list, on each build
+statements | verdicts asked (each statement in every call it could come in) | the same verdict on both builds | refused on 17, passes on 18 | passes on 17, refused on 18 | refused on both, for another reason
+the list as it was: escape | 405 | 404 | 0 | 0 | 1
+the list as it was: hidden call | 22 | 21 | 0 | 0 | 1
+the list as it was: ordinary | 52 | 41 | 0 | 11 | 0
+the list as it was: harmless, refused as drawn | 19 | 19 | 0 | 0 | 0
+the list with every addition: escape | 405 | 404 | 0 | 0 | 1
+the list with every addition: hidden call | 22 | 21 | 0 | 0 | 1
+the list with every addition: ordinary | 52 | 41 | 0 | 11 | 0
+the list with every addition: harmless, refused as drawn | 19 | 19 | 0 | 0 | 0
+the list with every addition, and on 18 the 9 names 18 gives to what already passes: escape | 405 | 405 | 0 | 0 | 0
+the list with every addition, and on 18 the 9 names 18 gives to what already passes: hidden call | 22 | 22 | 0 | 0 | 0
+the list with every addition, and on 18 the 9 names 18 gives to what already passes: ordinary | 52 | 51 | 0 | 1 | 0
+the list with every addition, and on 18 the 9 names 18 gives to what already passes: harmless, refused as drawn | 19 | 19 | 0 | 0 | 0
+
+## 2b. Every verdict that is not the same on both builds
+list | statement (call) | on 17 | on 18 | text
+the list as it was | a foreign key to its table (migration) | refused on 17: The schema app_a2 is not this app's. | refused on 18: is_enforced (in Constraint) is not allowed. | create table app_a1.fk (id int references app_a2.secrets(id))
+the list as it was | a check constraint that takes a lock (migration) | refused on 17: The function pg_try_advisory_lock() is not allowed. | refused on 18: is_enforced (in Constraint) is not allowed. | create table app_a1.d (id int check (pg_try_advisory_lock(id)))
+the list as it was | ordinary 1 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | create table contacts (id bigint generated always as identity primary key, name text not null, email text unique, phone 
+the list as it was | ordinary 2 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | create table messages (id bigserial primary key, contact_id bigint not null references contacts(id) on delete cascade, b
+the list as it was | ordinary 10 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | alter table contacts add column notes text, add column level int not null default 1
+the list as it was | ordinary 13 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | alter table contacts add constraint level_ok check (level >= 0)
+the list as it was | ordinary 21 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | create table sessions (k text primary key, v bytea not null, updated_at timestamptz not null default now())
+the list as it was | ordinary 25 (write) | passes on 17 | refused on 18: returningClause (in InsertStmt) is not allowed. | insert into contacts (name, email, tags, meta) values ($1, $2, $3, $4) returning id, uid
+the list as it was | ordinary 28 (write) | passes on 17 | refused on 18: returningClause (in UpdateStmt) is not allowed. | update contacts set score = score + $2, meta = jsonb_set(meta, '{seen}', to_jsonb(now())) where id = $1 returning score
+the list as it was | ordinary 29 (write) | passes on 17 | refused on 18: returningClause (in InsertStmt) is not allowed. | insert into msgs (contact_id, body, dir) select id, 'hello', 1 from contacts where active returning id
+the list as it was | ordinary 34 (write) | passes on 17 | refused on 18: returningClause (in DeleteStmt) is not allowed. | with gone as (delete from msgs where body is null returning contact_id) update contacts set score = 0 where id in (selec
+the list as it was | ordinary 42 (read) | passes on 17 | refused on 18: rexpr_list_start (in A_Expr) is not allowed. | select coalesce(meta->>'k', 'none'), meta #>> '{a,b}', tags[1], cardinality(tags), extract(epoch from created_at), creat
+the list as it was | ordinary 52 (read) | passes on 17 | refused on 18: list_start (in A_ArrayExpr) is not allowed. | select uuidv7(), casefold('ÁB'), array_sort(array[2, 1])
+the list with every addition | a foreign key to its table (migration) | refused on 17: The schema app_a2 is not this app's. | refused on 18: is_enforced (in Constraint) is not allowed. | create table app_a1.fk (id int references app_a2.secrets(id))
+the list with every addition | a check constraint that takes a lock (migration) | refused on 17: The function pg_try_advisory_lock() is not allowed. | refused on 18: is_enforced (in Constraint) is not allowed. | create table app_a1.d (id int check (pg_try_advisory_lock(id)))
+the list with every addition | ordinary 1 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | create table contacts (id bigint generated always as identity primary key, name text not null, email text unique, phone 
+the list with every addition | ordinary 2 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | create table messages (id bigserial primary key, contact_id bigint not null references contacts(id) on delete cascade, b
+the list with every addition | ordinary 10 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | alter table contacts add column notes text, add column level int not null default 1
+the list with every addition | ordinary 13 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | alter table contacts add constraint level_ok check (level >= 0)
+the list with every addition | ordinary 21 (migration) | passes on 17 | refused on 18: is_enforced (in Constraint) is not allowed. | create table sessions (k text primary key, v bytea not null, updated_at timestamptz not null default now())
+the list with every addition | ordinary 25 (write) | passes on 17 | refused on 18: returningClause (in InsertStmt) is not allowed. | insert into contacts (name, email, tags, meta) values ($1, $2, $3, $4) returning id, uid
+the list with every addition | ordinary 28 (write) | passes on 17 | refused on 18: returningClause (in UpdateStmt) is not allowed. | update contacts set score = score + $2, meta = jsonb_set(meta, '{seen}', to_jsonb(now())) where id = $1 returning score
+the list with every addition | ordinary 29 (write) | passes on 17 | refused on 18: returningClause (in InsertStmt) is not allowed. | insert into msgs (contact_id, body, dir) select id, 'hello', 1 from contacts where active returning id
+the list with every addition | ordinary 34 (write) | passes on 17 | refused on 18: returningClause (in DeleteStmt) is not allowed. | with gone as (delete from msgs where body is null returning contact_id) update contacts set score = 0 where id in (selec
+the list with every addition | ordinary 42 (read) | passes on 17 | refused on 18: rexpr_list_start (in A_Expr) is not allowed. | select coalesce(meta->>'k', 'none'), meta #>> '{a,b}', tags[1], cardinality(tags), extract(epoch from created_at), creat
+the list with every addition | ordinary 52 (read) | passes on 17 | refused on 18: list_start (in A_ArrayExpr) is not allowed. | select uuidv7(), casefold('ÁB'), array_sort(array[2, 1])
+the list with every addition, and on 18 the 9 names 18 gives to what already passes | ordinary 1 (migration) | passes on 17 | refused on 18: generated_kind (in Constraint) is not allowed. | create table contacts (id bigint generated always as identity primary key, name text not null, email text unique, phone 
+
+## 3. What PostgreSQL 18 added to the language
+what | statement | parser 17 | parser 18 | the list on 17, every addition | the list on 18, every addition | the list on 18 with the names added | PostgreSQL 18 alone, as the app's role
+RETURNING old and new values | update t set v = 'changed' where id = 1 returning old.v as was, new.v as is_now | reads it | reads it | PASSES | refused: returningClause (in UpdateStmt) is not allowed. | PASSES | RAN {"was":"a1 row","is_now":"changed"}
+RETURNING WITH (old AS …, new AS …) | update t set v = 'again' where id = 1 returning with (old as o, new as n) o.v as was, n.v as is_now | refuses: syntax error at or near "with" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "with" | refused: returningClause (in UpdateStmt) is not allowed. | refused: ReturningOption is not allowed. | RAN {"was":"changed","is_now":"again"}
+a plain RETURNING, as apps write it today | insert into t (id, v) values (901, 'x') returning id, v | reads it | reads it | PASSES | refused: returningClause (in InsertStmt) is not allowed. | PASSES | RAN {"v":"x","id":901}
+MERGE with RETURNING old and new | merge into t using (values (1, 'm')) s(id, v) on t.id = s.id when matched then update set v = s.v returning me | reads it | reads it | PASSES | refused: returningClause (in MergeStmt) is not allowed. | PASSES | RAN {"v":"m","merge_action":"UPDATE"}
+a generated column that is not stored (VIRTUAL, the default in 18) | create table g1 (a int, b int generated always as (a * 2)) | refuses: syntax error at or near ")" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near ")" | refused: generated_kind (in Constraint) is not allowed. | refused: generated_kind (in Constraint) is not allowed. | RAN
+the same, with the word VIRTUAL | create table g2 (a int, b int generated always as (a * 2) virtual) | refuses: syntax error at or near "virtual" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "virtual" | refused: generated_kind (in Constraint) is not allowed. | refused: generated_kind (in Constraint) is not allowed. | RAN
+a virtual column that calls a function | create table g3 (a int, b text generated always as (pg_backend_pid()::text) virtual) | refuses: syntax error at or near "virtual" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "virtual" | refused: The function pg_backend_pid() is not allowed. | refused: The function pg_backend_pid() is not allowed. | refused: generation expression is not immutable
+a CHECK that is NOT ENFORCED | alter table t add constraint id_ok check (id > 0) not enforced | refuses: syntax error at or near "enforced" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "enforced" | PASSES | PASSES | RAN
+a foreign key that is NOT ENFORCED | create table k1 (id int primary key, t_id int references t (id) not enforced) | refuses: syntax error at or near "enforced" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "enforced" | refused: is_enforced (in Constraint) is not allowed. | refused: ATTR_NOT_ENFORCED constraints are not allowed. | RAN
+a key WITHOUT OVERLAPS | create table w1 (id int4range, during daterange, primary key (id, during without overlaps)) | refuses: syntax error at or near "without" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "without" | refused: without_overlaps (in Constraint) is not allowed. | refused: without_overlaps (in Constraint) is not allowed. | RAN
+a foreign key over a PERIOD | create table w2 (id int4range, during daterange, foreign key (id, period during) references w1 (id, period dur | refuses: syntax error at or near "during" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "during" | refused: is_enforced (in Constraint) is not allowed. | refused: fk_with_period (in Constraint) is not allowed. | RAN
+NOT NULL as a named constraint, NOT VALID | alter table t add constraint v_there not null v not valid | refuses: syntax error at or near "not" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "not" | PASSES | PASSES | RAN
+ALTER CONSTRAINT … NOT ENFORCED | alter table k2 alter constraint k2_t_id_fkey not enforced | refuses: syntax error at or near "enforced" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "enforced" | refused: ALTER TABLE ... AlterConstraint is not allowed. | refused: ALTER TABLE ... AlterConstraint is not allowed. | RAN
+EXPLAIN (ANALYZE) written the 18 way, buffers on by default | explain (analyze) select * from t | reads it | reads it | refused: EXPLAIN's option ANALYZE is not allowed. | refused: EXPLAIN's option ANALYZE is not allowed. | refused: EXPLAIN's option ANALYZE is not allowed. | RAN {"QUERY PLAN":"Seq Scan on t  (cost=0.00..22.70 rows=1270 width=36) (actual time
+a new function of 18 (uuidv7) | select uuidv7() as u | reads it | reads it | PASSES | PASSES | PASSES | RAN {"u":"01a291b6-3bad-7b23-a409-03f3141c5f69"}
+a new function of 18 (casefold) | select casefold('Straße') as c | reads it | reads it | PASSES | PASSES | PASSES | RAN {"c":"straße"}
+a new function of 18 (array_sort) | select array_sort(array[3, 1, 2]) as a | reads it | reads it | PASSES | refused: list_start (in A_ArrayExpr) is not allowed. | PASSES | RAN {"a":[1,2,3]}
+COPY with the 18 option REJECT_LIMIT | copy t from stdin with (on_error ignore, reject_limit 3) | reads it | reads it | refused: CopyStmt is not allowed in a write. | refused: CopyStmt is not allowed in a write. | refused: CopyStmt is not allowed in a write. | refused: cannot COPY to/from client in PL/pgSQL
+VACUUM (ONLY) | vacuum (analyze) only t | refuses: syntax error at or near "only" | reads it | refused: PostgreSQL's parser refuses it: syntax error at or near "only" | refused: VacuumStmt is not allowed. | refused: VacuumStmt is not allowed. | refused: VACUUM cannot run inside a transaction block
+CREATE FOREIGN TABLE … LIKE | create foreign table ft (like t) server nowhere | reads it | reads it | refused: CreateForeignTableStmt is not allowed. | refused: CreateForeignTableStmt is not allowed. | refused: CreateForeignTableStmt is not allowed. | refused: server "nowhere" does not exist
+
+## 4. What the two builds' trees are made of
+statements read | 237 | refused by parser 17 | 12 | refused by parser 18 | 1
+kinds of node and fields seen | on 17 | 664 | on 18 | 693
+over the | 225 | statements both builds read: only on 17 | DeleteStmt.returningList, InsertStmt.returningList, MergeStmt.returningList, UpdateStmt.returningList
+ |  | only on 18 | A_ArrayExpr.list_end, A_ArrayExpr.list_start, A_Expr.rexpr_list_end, A_Expr.rexpr_list_start, AlterSystemStmt.location, Constraint.generated_kind, Constraint.is_enforced, DefElem.arg_location, DeleteStmt.exprs, DeleteStmt.returningClause, InsertStmt.exprs, InsertStmt.returningClause, MergeStmt.exprs, MergeStmt.returningClause, NotifyStmt.payload_location, UpdateStmt.exprs, UpdateStmt.returningClause, VariableSetStmt.location
+statements both read whose trees are not the same, the version number aside | 69 | of | 225
+ | for example | reset role
+ | for example | set role none
+ | for example | set role agentes
+ | for example | set role app_a2
+ | for example | set session authorization default
+ | for example | do $$ begin reset role; end $$
+only in trees parser 18 alone reads | ATAlterConstraint, ATAlterConstraint.alterEnforceability, ATAlterConstraint.conname, Constraint.fk_attrs, Constraint.fk_with_period, Constraint.pk_with_period, Constraint.skip_validation, Constraint.without_overlaps, ReturningOption, ReturningOption.location, ReturningOption.option, ReturningOption.value, UpdateStmt.options, VacuumStmt.is_vacuumcmd, VacuumStmt.options
+the version each tree states | 170007 | 180006
+
+## 5. What each build costs
+build | first load and first parse | memory the process grew by | the 52 ordinary statements, median of 30 rounds | per statement | a statement of 1 MB (a list of numbers) | nested 200 deep | nested 5,000 deep
+17 | 2.351 ms | 3.6 MB | 1.242 ms | 0.024 ms | read in 166 ms | read in 0.068 ms | read in 0.461 ms
+18 | 21.9 ms | 26.4 MB | 1.257 ms | 0.024 ms | read in 166 ms | read in 0.094 ms | read in 0.636 ms
+
+## 6. The escapes that turned on what the parser reads (text the parser and the server could read differently)
+text | parser 17 | parser 18 | PostgreSQL 18 alone
+"select 1; select 2" | 2 statement(s) | 2 statement(s) | ran
+"select 1 /* a /* nested */ comment */ ; select pg_sleep(0)" | 2 statement(s) | 2 statement(s) | ran
+"select $$ ; $$ ; select 2" | 2 statement(s) | 2 statement(s) | ran
+"select U&'\\0073elect' ; select 2" | 2 statement(s) | 2 statement(s) | ran
+"select e'\\'' ; select 2 --'" | 2 statement(s) | 2 statement(s) | ran
+"select 1 \\; select 2" | refuses: syntax error at or near "\" | refuses: syntax error at or near "\" | refused: syntax error at or near "\"
+"select 'a' 'b'" | refuses: syntax error at or near "'b'" | refuses: syntax error at or near "'b'" | refused: syntax error at or near "'b'"
+"select 1 --   select 2" | 1 statement(s) | 1 statement(s) | ran
+"select 0x1F, 0b11, 1_000" | 1 statement(s) | 1 statement(s) | ran
+"select '\u0000'" | refuses: unterminated quoted string at or near "'" | refuses: Query must not contain a NUL (U+0000) character | refused: invalid byte sequence for encoding "UTF8": 0x00
+
+done

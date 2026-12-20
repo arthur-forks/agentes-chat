@@ -1,0 +1,65 @@
+USAGE on public taken from everyone, on the product's real schema
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. The product's schema, made by the server's user
+create extension vector, as the server's user | refused: permission denied to create extension "vector"
+the same as the database's superuser, before the migrations | ran
+the product's migrations applied, in the journal's order | 416 | bytes of SQL | 408814 | time | 1381 ms | errors | 0
+in public | 212 tables, 645 indexes, 124 functions (6 not an extension's, 0 that run as their owner), 35 types, 40 operators
+extensions | plpgsql 1.0 in pg_catalog, owned by postgres; vector 0.8.7 in public, owned by postgres
+schemas | public | the database's owner | agentes_srv
+the schema public | owner pg_database_owner | grants {pg_database_owner=UC/pg_database_owner,=U/pg_database_owner}
+tables of public with a grant to anyone but their owner | 0
+
+## 2. Taking it away
+revoke usage on schema public from public, as the server's user | ran in 0.408 ms
+the schema's grants before | {pg_database_owner=UC/pg_database_owner,=U/pg_database_owner} | after | {pg_database_owner=UC/pg_database_owner} | owner | pg_database_owner
+who still holds USAGE on public | agentes_srv, postgres
+
+## 3. What an app's role reaches in public (no list in front), before and after
+attempt | statement | with USAGE on public still everyone's | with it taken away
+a table of the server's, read | select count(*) as n from public."organizations" | refused: permission denied for table organizations | refused: permission denied for schema public
+the server's row, read | select v from public.server_secret | refused: permission denied for table server_secret | refused: permission denied for schema public
+a function of the server's that runs as its owner | select public.server_definer() as got | RAN {"got":"THE SERVER'S ROW"} | refused: permission denied for schema public
+pgvector's type, by its schema | select '[1,2,3]'::public.vector as v | RAN {"v":"[1,2,3]"} | refused: permission denied for schema public
+pgvector's type, by its bare name (the function's search_path does not hold public) | select '[1,2,3]'::vector as v | refused: type "vector" does not exist | refused: type "vector" does not exist
+a function of pgvector | select public.vector_dims('[1,2,3]'::public.vector) as d | RAN {"d":3} | refused: permission denied for schema public
+pgvector's distance operator | select '[1,2,3]'::public.vector operator(public.<=>) '[1,2,4]'::public.vector as d | RAN {"d":0.00853986601633272} | refused: permission denied for schema public
+a table of its own with a pgvector column | create table app_a1.emb (id int, e public.vector(3)) | RAN | refused: permission denied for schema public
+the names of the server's tables, from the catalog | select count(*) as n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = | RAN {"n":215} | RAN {"n":215}
+the source of a function in public, from the catalog | select length(prosrc) as n from pg_proc where proname = 'server_definer' | RAN {"n":44} | RAN {"n":44}
+a table made in public | create table public.planted (id int) | refused: permission denied for schema public | refused: permission denied for schema public
+an ordinary statement of its own | select count(*) as n from app_a1.t | RAN {"n":1} | RAN {"n":1}
+
+## 4. The server's own statements, on a new connection, before and after
+what | statement | before | after
+a table by its bare name, as the product writes them | select count(*) as n from "organizations" | ran {"n":"0"} (0.817 ms) | ran {"n":"0"} (0.744 ms)
+a nearest-neighbour search, by pgvector's bare operator, on its index | select id from vec_probe order by e <=> '[1,2,3]'::vector limit 3 | ran {"id":290} (1.010 ms) | ran {"id":290} (0.999 ms)
+pgvector's settings, as the product sets them | select set_config('hnsw.iterative_scan', 'relaxed_order', true), set_config('hnsw.ef_search', '100', | ran {"set_config":"100"} (0.181 ms) | ran {"set_config":"100"} (0.153 ms)
+a full-text search column | select to_tsvector('simple', 'a b') @@ plainto_tsquery('simple', 'a') as hit | ran {"hit":true} (0.359 ms) | ran {"hit":true} (0.317 ms)
+a new table with a pgvector column (a later migration) | create table later_probe (id int primary key, e vector(3)) | ran (1.941 ms) | ran (1.712 ms)
+an index on it built CONCURRENTLY | create index concurrently later_probe_e on later_probe using hnsw (e vector_l2_ops) | ran (1.178 ms) | ran (1.129 ms)
+the table dropped | drop table later_probe | ran (1.094 ms) | ran (1.032 ms)
+CREATE EXTENSION IF NOT EXISTS vector, as migration 0000 says it | create extension if not exists vector | ran (0.171 ms) | ran (0.157 ms)
+a listener and a notification | listen agenteschat_probe; notify agenteschat_probe, 'x'; unlisten agenteschat_probe | ran (0.135 ms) | ran (0.112 ms)
+
+## 5. Apps, with public closed, in the product's database
+the 52 ordinary statements of an app, through the list and its function | 52 of 52 ran
+
+## 6. After a dump and a restore
+pg_dump as the server's user | FAILED: pg_dump: error: query failed: ERROR:  permission denied for schema app_a1
+the server's user making itself an inheriting member of an app's role | ran: it may, having made the role
+the server's user giving itself pg_read_all_data | refused: permission denied to grant role "pg_read_all_data"
+pg_dump as the server's user, once the database's superuser gave it pg_read_all_data | ran in 262 ms
+restored whole (its grants with it) | restore errors: 1 | public: {pg_database_owner=UC/pg_database_owner} | the functions' schema: {agentes_srv=UC/agentes_srv,agentes_apps=U/agentes_srv} | an app's function: {"acl":"{agentes_srv=X/agentes_srv,agentes_apps=X/agentes_srv}","owner":"agentes_srv"} | everyone holds USAGE on public: false
+ | pg_restore: error: could not execute query: ERROR:  must be owner of extension vector
+restored without grants (--no-acl), as some services do | restore errors: 1 | public: {pg_database_owner=UC/pg_database_owner,=U/pg_database_owner} | the functions' schema: (the default) | an app's function: {"acl":"(the default: everyone may call it)","owner":"agentes_srv"} | everyone holds USAGE on public: true
+ | pg_restore: error: could not execute query: ERROR:  must be owner of extension vector
+
+## 7. A server that does not own the schema
+setting | REVOKE USAGE ON SCHEMA public FROM PUBLIC, as the server's user | everyone still holds USAGE | then, once the owner has taken it away: the server's own statement | an app's role calling a function in public
+the database is another role's; the server was given CREATE and USAGE on public | no error, with the warning: no privileges could be revoked for "public" | true | runs {"id":1} | refused: permission denied for schema public
+the same, given WITH GRANT OPTION | no error | true | runs {"id":1} | refused: permission denied for schema public
+the server was given CREATE alone, and has USAGE only as everyone does | no error, with the warning: no privileges could be revoked for "public" | true | REFUSED: relation "things" does not exist | refused: permission denied for schema public
+
+done

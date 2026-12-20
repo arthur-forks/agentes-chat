@@ -1,0 +1,10 @@
+{
+  "name": "app-database-remedies-measurements",
+  "private": true,
+  "description": "Throwaway measuring code. Nothing here is product code.",
+  "dependencies": {
+    "libpg-query": "17.7.4",
+    "libpg-query-18": "npm:libpg-query@18.3.0",
+    "postgres": "3.4.9"
+  }
+}

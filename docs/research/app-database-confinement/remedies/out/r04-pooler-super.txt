@@ -1,0 +1,26 @@
+A pooler in front of the apps' login role (PgBouncer 1.26.2)
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. The settings the server sends when it connects
+the pooler's configuration | the apps' pool connecting with the product's settings | what a call then runs under
+no pooler | connects | application_name=agentes:apps, jit=off, statement_timeout=30s, lock_timeout=5s, idle_in_transaction_session_timeout=1min
+as installed | REFUSED: unsupported startup parameter: jit | 
+told to let them pass (ignore_startup_parameters) | connects | application_name=agentes:apps, jit=on, statement_timeout=0, lock_timeout=0, idle_in_transaction_session_timeout=0 | a client that sent none, afterwards: application_name=postgres.js, jit=on, statement_timeout=0, lock_timeout=0, idle_in_transaction_session_timeout=0
+told to keep them (track_extra_parameters) | connects | application_name=agentes:apps, jit=off, statement_timeout=30s, lock_timeout=5s, idle_in_transaction_session_timeout=1min | a client that sent none, afterwards: application_name=postgres.js, jit=on, statement_timeout=0, lock_timeout=0, idle_in_transaction_session_timeout=0
+
+## 2. The reset after a call, through a pooler that hands a connection over after every transaction
+the pooler's configuration | the caller that left something, then its own next look after the reset it sent | another caller that started before that reset arrived | a caller after everything
+transaction pooling, as installed | left work_mem 123MB (its call ran on 1817); after its reset: work_mem 4MB on server connection 1818 | work_mem 123MB on server connection 1817 | work_mem 123MB on server connection 1817; work_mem 123MB on server connection 1817
+transaction pooling with server_reset_query_always = 1 | left work_mem 123MB (its call ran on 1819); after its reset: work_mem 4MB on server connection 1820 | work_mem 4MB on server connection 1819 | work_mem 4MB on server connection 1819; work_mem 4MB on server connection 1819
+session pooling (a server connection per client for as long as it is connected) | left work_mem 123MB (its call ran on 1821); after its reset: work_mem 4MB on server connection 1821 | work_mem 4MB on server connection 1822 | work_mem 4MB on server connection 1823; work_mem 4MB on server connection 1822
+
+## 3. The role's password and the pooler
+the stored form of the role's password, read by the server's user | read (SCRAM-SHA-256$…)
+the pooler given the stored form instead of the password | the apps' pool gets in as agentes_apps
+after the server changed the role's password and the pooler was not told | a client already connected: still served (the pooler's server connection was open) | three clients at once with the old password, when the pooler had one server connection open and may hold two: served, one after the other on the open one; the pooler's own logins to the server that failed meanwhile: 3 | a client with the new password: refused: SASL authentication failed
+
+## 4. The two pools behind one pooler, and what it adds to a call
+server connections the pooler holds, by role | [{"usename":"agentes","n":2},{"usename":"agentes_apps","n":1}]
+one call (BEGIN, its limits, the function, COMMIT), median of 1,500 | no pooler 0.481 ms (99th 0.640) | through the pooler 0.625 ms (99th 0.990) | through the pooler with its own reset after every transaction 0.684 ms (99th 1.099)
+
+done

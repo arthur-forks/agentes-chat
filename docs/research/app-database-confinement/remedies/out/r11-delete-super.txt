@@ -1,0 +1,46 @@
+Deleting a large app
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. What is built
+the live database | 500 tables, 4929 MB | relations with a file of their own: 1000 | built by the run before
+its largest table | 1962 MB | files of its heap | 4
+Test database huge_t1 | 500 tables, 16 MB
+Test database huge_t2 | 500 tables, 16 MB
+Test database huge_t3 | 500 tables, 16 MB
+Step receipts | 3030934 rows, 635 MB | of this app: 1000000 | 
+on disk | the database's folder 5643 MB | the write-ahead log 1024 MB
+the server's settings | locks one transaction can count on: 64 × 100 = 6400 | max_wal_size 1GB | checkpoint_timeout 5min
+
+## 2. Everything in one transaction (functions, the four schemas, the roles, the receipts, the list's rows), then rolled back
+result | REFUSED after 1586 ms: out of shared memory | locks its session held at most: 14238 (of them exclusive on a table or index: 14232) | locks held on the whole server at most: 12726
+other apps' calls meanwhile (median / 99th / slowest) | 0.389 / 2.199 / 6.045 ms over 675 | with nothing going on | 0.403 / 1.507 / 4.893 ms over 656
+other apps' receipts written meanwhile (median / slowest) | 2.566 / 11.7 ms over 379, 1 FAILED: out of shared memory | with nothing going on | 2.612 / 8.123 ms over 365
+still there afterwards | 500 tables of the live database
+
+## 3. Step by step, each its own transaction
+step | time | locks its session held at most (exclusive ones) | other apps' calls meanwhile (median / 99th / slowest) | other apps' receipts meanwhile (median / slowest) | the database's folder afterwards | the write-ahead log it wrote
+before |  |  | 0.403 / 1.507 / 4.893 ms over 656 | 2.612 / 8.123 ms over 365 | 5643 MB | 
+Test database huge_t1: its functions and its schema | 232 ms | 5011 (5006) | 0.400 / 1.629 / 2.111 ms over 161 | 0.991 / 6.843 ms over 112 | 5627 MB | 3.2 MB
+Test database huge_t2: its functions and its schema | 320 ms | 5012 (5006) | 0.465 / 1.595 / 1.621 ms over 194 | 1.669 / 7.770 ms over 127 | 5612 MB | 5.8 MB
+Test database huge_t3: its functions and its schema | 425 ms | 5012 (5006) | 0.362 / 1.475 / 1.708 ms over 243 | 1.840 / 9.026 ms over 149 | 5596 MB | 6.9 MB
+the idle connection that read the largest table | files of the database it holds open: 0
+the live database: its functions and its schema (500 tables, 5 GB) | 615 ms | 5013 (5006) | 0.425 / 1.822 / 2.192 ms over 302 | 1.648 / 77.4 ms over 144 | 667 MB | 3.5 MB
+the idle connection now | files of the database it holds open: 0 | of them already deleted: 0
+after that connection's next statement | it holds open: 0, deleted: 0 | the database's folder | 667 MB
+the roles | 21.3 ms | 10 (4) | 0.307 / 1.376 / 1.376 ms over 87 | 1.560 / 4.696 ms over 57 | 667 MB | 0.9 MB
+the list's rows | 3.557 ms | 0 (0) | 0.282 / 1.113 / 1.113 ms over 80 | 1.140 / 4.393 ms over 56 | 667 MB | 0.5 MB
+the Step receipts of the app and its tests (1,030,000 rows), one statement | 1970 ms | 4 (0) | 0.327 / 0.612 / 3.034 ms over 889 | 2.251 / 39.9 ms over 202 | 667 MB | 194 MB
+a million receipts again, deleted 20,000 at a time | 2844 ms | 6 (0) | 0.326 / 1.815 / 252 ms over 1090 | 1.948 / 185 ms over 523 | 732 MB | 148 MB
+
+## 4. When the disk came back
+moment | the database's folder | given back since the start
+before anything | 5643 MB | 
+at the commit that dropped the live schema | 667 MB | 4976 MB
+after the idle connection ran its next statement | 667 MB | 4976 MB
+after that connection closed | 667 MB | 4976 MB
+after the next checkpoint | 667 MB | 4976 MB
+the receipts' table | before the delete 635 MB (3032322 rows) | after it 635 MB (2002524 rows) | after VACUUM (1348 ms) 635 MB | after a million more rows went in: 714 MB (the room was used again)
+the write-ahead log | at the start 1024 MB | now 1024 MB
+left of the app | {"schemas":0,"roles":0,"functions":0,"rows_of_the_list":0,"receipts":0}
+
+done

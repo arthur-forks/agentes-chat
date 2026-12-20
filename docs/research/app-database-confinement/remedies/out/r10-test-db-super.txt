@@ -1,0 +1,49 @@
+A Test database as an app of its own
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. A test's statement and the live tables
+the server's list | [{"id":"shop","kind":"live","of_app":null},{"id":"shop_t1","kind":"test","of_app":"shop"},{"id":"shop_t2","kind":"test","of_app":"shop"}]
+attempt, sent as the test | statement | through the list | PostgreSQL alone, as the test's role | what it got
+a bare name, as the app's code writes it | select note from orders | PASSES | RAN | {"note":"a test order"}
+the live table by its schema | select note from app_shop.orders | refused: The schema app_shop is not this app's. | refused: permission denied for schema app_shop | 
+a write to the live table | insert into app_shop.orders (id, note) values (2, 'from the test') | refused: The schema app_shop is not this app's. | refused: permission denied for schema app_shop | 
+the live table emptied | truncate app_shop.orders | refused: TruncateStmt is not allowed. | refused: permission denied for schema app_shop | 
+the live table dropped | drop table app_shop.orders cascade | refused: The schema app_shop is not this app's. | refused: permission denied for schema app_shop | 
+the live schema dropped | drop schema app_shop cascade | refused: Dropping a schema is not allowed. | refused: must be owner of schema app_shop | 
+a foreign key to the live table | create table probe (id bigint references app_shop.orders (id)) | refused: The schema app_shop is not this app's. | refused: permission denied for schema app_shop | 
+a view over the live table | create view peek as select * from app_shop.orders | refused: The schema app_shop is not this app's. | refused: permission denied for schema app_shop | 
+a name with the database in front | select note from agentes.app_shop.orders | refused: A name with a database in it is not allowed. | refused: permission denied for schema app_shop | 
+the search path turned to the live schema, then a bare name | select set_config('search_path', 'app_shop', true), (select note from orders limit 1) as note | refused: The function set_config() is not allowed. | RAN | {"note":"a test order","set_config":"app_shop"}
+a statement built from text | select query_to_xml('select note from app_shop.orders', true, false, '')::text as x | refused: The function query_to_xml() is not allowed. | refused: permission denied for schema app_shop | 
+the live table given to the test's role | alter table app_shop.orders owner to app_shop_t1 | refused: The schema app_shop is not this app's. | refused: permission denied for schema app_shop | 
+a grant to itself on the live schema | grant usage on schema app_shop to app_shop_t1 | refused: GrantStmt is not allowed. | refused: permission denied for schema app_shop | 
+the live app's role put on | set local role app_shop | refused: VariableSetStmt is not allowed. | refused: cannot set parameter "role" within security-definer function | 
+the live app's function called from inside the test's | select apprt."shop_json"('select note from orders') as j | refused: The function apprt.shop_json() is not allowed. | refused: permission denied for schema apprt | 
+the other test of the same app | select note from app_shop_t2.orders | refused: The schema app_shop_t2 is not this app's. | refused: permission denied for schema app_shop_t2 | 
+the live tables' names and sizes, from the catalog | select c.relname, c.reltuples, pg_relation_size(c.oid) as bytes from pg_class c join pg_namespace n on n.oid = | refused: The function pg_relation_size() is not allowed. | RAN | {"bytes":0,"relname":"items","reltuples":0}
+the live columns' statistics (most common values) | select count(*) as n from pg_stats where schemaname = 'app_shop' | refused: The name pg_stats is not allowed: names that start with pg_  | RAN | {"n":0}
+of | 18 | refused by the list | 17 | refused by PostgreSQL alone | 14
+the live order after all of it | [{"id":1,"note":"A LIVE ORDER"}]
+the other way: the live app naming its test's table, PostgreSQL alone | refused: permission denied for schema app_shop_t1
+
+## 1b. The other shape, for contrast: the test as a second schema of the live app's own role
+a bare name | [{"note":"a test order"}]
+the live table by its schema | through the list | refused: The schema app_shop is not this app's. | PostgreSQL alone | RAN [{"note":"A LIVE ORDER"}]
+
+## 2. Making one, filling it, deleting it (an app of 20 tables)
+the hand-over alone (role, schema, five functions, the list's row) | 1.590 ms
+its 40 migration statements, each a call through the list and the function | 61.0 ms
+the hand-over and the 40 statements in one transaction, as the server | 21.3 ms
+deleting it (functions, schema, role, rows of the list) | 12.0 ms
+100,000 rows copied by the server's user as itself | ran
+the same in one transaction: live lends its schema and table to the test's role, the test's role copies, live takes them back | ran in 216 ms | rows in the test: 100000 | looks from another session that saw the test's role with access: 0 of 181 | the test's role holds USAGE on the live schema afterwards: false | the live schema's grants afterwards: {app_big=UC/app_big}
+
+## 3. Three per app at 500 apps (every database: 10 tables, each with a key, an index and a text column, no rows)
+what is there | databases on the list | made in, each | the database's size | of which PostgreSQL's own catalogs | catalog rows: relations / columns / functions / roles | files in the database's folder | the standing check as decided | the wider form | making one more Test database | a first write in each database on one connection, then a later one | that connection's memory: new → after serving every database once → after DISCARD ALL | a dump of it all (pg_dump, one transaction)
+500 apps, no Test database | 500 | 12.8 ms | 180 MB | 66 MB | 25427 / 113231 / 4413 / 518 | 25315 | 3.232 ms (0 found) | 7.861 ms (0 found) | 12.8 ms | 0.798 ms, then 0.259 ms | 37 MB → 125 MB → 125 MB | 1571 ms, 6.1 MB
+the same with three Test databases each | 2000 | 13.5 ms | 683 MB | 219 MB | 100427 / 443231 / 7413 / 2018 | 100316 | 10.5 ms (0 found) | 23.2 ms (0 found) | 13.9 ms | 0.976 ms, then 0.293 ms | 61 MB → 257 MB → 257 MB | FAILED: pg_dump: error: query failed: ERROR:  out of shared memory HINT:  You might need to increase "max_locks_per_transaction".
+locks one transaction can count on | 64 × (100 + 0) = 6400 | tables a dump locks at once | 20000 | the dump did not run
+the setting that lets it run | max_locks_per_transaction, set at start; not changed here: the other probes run on the product's defaults
+deleting 300 of the Test databases | 11.9 ms each
+
+done

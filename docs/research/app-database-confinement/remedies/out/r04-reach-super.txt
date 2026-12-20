@@ -1,0 +1,70 @@
+What an escaped statement reaches, by the connection it is on
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. The same statement on each connection (each inside a transaction that is rolled back, unless it cannot run in one)
+statement | on the server's own connection (agentes, a superuser) | on the apps' connection (agentes_apps)
+read a table of the server's | RAN {"v":"THE SERVER'S ROW"} | refused: permission denied for schema public
+write to the server's list of apps | RAN | refused: permission denied for schema public
+drop a table of the server's | RAN | refused: permission denied for schema public
+empty the Step receipts | RAN | refused: permission denied for schema public
+read another app's table by its name | RAN {"v":"A2 SECRET"} | refused: permission denied for schema app_a2
+read another app's table through that app's function | RAN {"r":{"v":"A2 SECRET"}} | RAN {"r":{"v":"A2 SECRET"}}
+how many apps' functions it may call | RAN {"functions":10} | RAN {"functions":10}
+put on another app's role | RAN {"u":"app_a2"} | refused: permission denied to set role "app_a2"
+change another app's function to run as its caller | RAN | refused: must be owner of function apprt.a2_json
+drop the functions' schema and every function in it | RAN | refused: must be owner of schema apprt
+make a role that may log in | RAN | refused: permission denied to create role
+make a superuser | RAN | refused: permission denied to create role
+give an app's role a login and a password | RAN | refused: permission denied to alter role
+grant itself an app's role | RAN | refused: permission denied to grant role "app_a2"
+change its own password | RAN | RAN
+put a setting on its own role for every later session | RAN | RAN
+password hashes | RAN {"hashes":2} | refused: permission denied for table pg_authid
+a file of the server's machine | RAN {"bytes":889} | refused: permission denied for function pg_read_file
+the data directory listed | RAN {"entries":24} | refused: permission denied for function pg_ls_dir
+a program run on the server's machine | RAN | refused: permission denied to COPY to or from an external program
+a file read into a large object | RAN {"imported":true} | refused: permission denied for function lo_import
+an extension made | RAN | refused: no schema has been selected to create in
+a temporary table | RAN | refused: permission denied to create temporary tables in database "agentes"
+a table in public | RAN | refused: permission denied for schema public
+a schema | RAN | refused: permission denied for database agentes
+a database | RAN | refused: permission denied to create database
+ALTER SYSTEM | RAN | refused: permission denied to set parameter "work_mem"
+the configuration read again | RAN {"pg_reload_conf":true} | refused: permission denied for function pg_reload_conf
+the SQL other sessions are running | RAN {"sessions":4,"with_their_sql":4} | RAN {"sessions":0,"with_their_sql":0}
+every app's table names | RAN {"tables":2} | RAN {"tables":2}
+the source of another app's function | RAN {"chars":253} | RAN {"chars":253}
+a setting only a superuser may change | RAN | refused: permission denied to set parameter "log_statement"
+NOTIFY on the server's channel | RAN; the server's listener heard "forged" | RAN; the server's listener heard "forged"
+a session advisory lock on a key the server uses | RAN; the server's own try for it: false | RAN; the server's own try for it: false
+statements that ran, of 34 | 34 | 9
+a program did run on the server's machine | uid=999(postgres) gid=999(postgres) groups=999(postgres),101(ssl-cert)
+
+## 2. What the apps' login role holds
+schemas it may look into | apprt, information_schema, pg_catalog
+tables outside the catalogs it may read | 0
+functions outside the catalogs it may call | 10
+built in functions it may call | 3336
+databases it may connect to | agentes, postgres, template1
+databases it may make temporary tables in | postgres
+roles it is a member of | 0
+its attributes | {"rolsuper":false,"rolcreaterole":false,"rolcreatedb":false,"rolinherit":false,"rolreplication":false,"rolbypassrls":false,"rolconnlimit":-1,"password_kind":"SCRAM-SHA-256$"}
+who is a member of it (PostgreSQL gives its maker the right to administer it) | []
+connected to the database named postgres of the same server | yes | a temporary table there: made
+
+## 3. Its password
+the server's user (agentes) sets a new password | ran
+a connection opened before the change | still answers, the same session
+a new connection with the old password | refused: password authentication failed for user "agentes_apps"
+a new connection with the new password | accepted
+the role changes its own password (what an escaped statement on its connection could do) | RAN: the server's next new connection is refused until the server sets the password again
+the role puts a setting on itself for every later session | RAN
+  the next new session's statement_timeout | 777ms
+the image's rules for who may connect (pg_hba.conf) | local all all  trust; host all all 127.0.0.1 trust; host all all ::1 trust; local replication all  trust; host replication all 127.0.0.1 trust; host replication all ::1 trust; host all all all scram-sha-256
+
+## 4. A dump and a restore into an empty server: the role is not in the dump
+pg_dump | ran, 470 ms | lines that make a role: 0 | lines that grant to the apps' role: 11
+restored without owners, no role made first | 406 ms | 11 errors | could not execute query: ERROR:  role "…" does not exist | grants afterwards (a function; the functions' schema; public): none, which means everyone may call it ; none, which means its owner alone ; {pg_database_owner=UC/pg_database_owner}
+restored without owners, the apps' role made first | 530 ms | 0 errors |  | grants afterwards (a function; the functions' schema; public): {agentes=X/agentes,agentes_apps=X/agentes} ; {agentes=UC/agentes,agentes_apps=U/agentes} ; {pg_database_owner=UC/pg_database_owner}
+
+done

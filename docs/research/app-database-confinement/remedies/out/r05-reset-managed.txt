@@ -1,0 +1,65 @@
+The reset after every call
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. Left on the apps' session by a statement with no list in front, and after the reset
+what the statement does | PostgreSQL | left on the session | after ROLLBACK and DISCARD ALL
+a time limit of 7 days | RAN | statement_timeout = 7d | gone
+the lock wait limit turned off | RAN | lock_timeout = 0 | gone
+the idle-in-transaction limit turned off | RAN | idle_in_transaction_session_timeout = 0 | gone
+work_mem of 2 GB | RAN | work_mem = 2GB | gone
+a time zone | RAN | timezone = Pacific/Kiritimati | gone
+a search path | RAN | search_path = app_a1, public | gone
+the session made read-only | RAN | default_transaction_read_only = on | gone
+how bytes are written | RAN | bytea_output = escape | gone
+standard_conforming_strings off | RAN | standard_conforming_strings = off | gone
+how dates are written | RAN | datestyle = German, DMY | gone
+how intervals are written | RAN | intervalstyle = sql_standard | gone
+how floats are written | RAN | extra_float_digits = -15 | gone
+the session's name in pg_stat_activity | RAN | application_name = somebody else | gone
+the planner told never to scan a table in order | RAN | enable_seqscan = off | gone
+plans forced generic | RAN | plan_cache_mode = force_generic_plan | gone
+transactions made serializable by default | RAN | default_transaction_isolation = serializable | gone
+set_config for the session | RAN | timezone = Pacific/Kiritimati | gone
+a variable of its own, for the next app to read | RAN | a variable of its own = left by app a1 | gone
+a session advisory lock on a key the server uses | RAN | advisory locks = 1 | gone
+20 session advisory locks | RAN | advisory locks = 20 | gone
+LISTEN on the server's channel | RAN | channels listened to = 1 | gone
+a prepared statement | RAN | prepared statements = 1 | gone
+a cursor that outlives its transaction | RAN | cursors = 1 | gone
+a sequence's last value | RAN | nothing | nothing
+a temporary table | refused: permission denied to create temporary tables in database "agentes" | nothing | nothing
+a change of role | refused: cannot set parameter "role" within security-definer function | nothing | nothing
+a change of session user | refused: cannot set parameter "session_authorization" within security-definer f | nothing | nothing
+a transaction of its own left open | refused: EXECUTE of transaction commands is not implemented | nothing | nothing
+a transaction prepared for later | refused: EXECUTE of transaction commands is not implemented | nothing | nothing
+statements that left something | 23 | still there after the reset | none
+
+## 2. What the reset does not undo
+DISCARD ALL while a transaction is open | refused: DISCARD ALL cannot run inside a transaction block | so the reset rolls back first
+ROLLBACK and DISCARD ALL sent together as one message | refused: DISCARD ALL cannot run inside a transaction block
+ROLLBACK and the nine commands DISCARD ALL stands for, as one message | ran
+a notification on the server's channel, sent before the reset | the server's listener heard it: "forged by an app"
+the backend's memory | new: 20 MB | after a statement that asked about every column of the database: 32 MB | after one that read 300 tables of 40 columns: 46 MB | after the reset: 46 MB
+a setting the login role puts on itself (ALTER ROLE ... SET), run as that role | RAN | this session after the reset: off | a new session: on
+
+## 3. The settings the server sends when it connects
+setting | sent at connect | after an app changed it | after the reset
+application_name | agentes:apps | x | agentes:apps (back)
+jit | off | on | off (back)
+statement_timeout | 30s | 7d | 30s (back)
+lock_timeout | 10s | 0 | 10s (back)
+idle_in_transaction_session_timeout | 1min | 0 | 1min (back)
+with defaults put on the role by the server (statement_timeout 5 s, which the connection also sends as 30 s; work_mem 8 MB, which it does not send) | {"statement_timeout":"30s","work_mem":"8MB"} | {"statement_timeout":"7d","work_mem":"2GB"} | {"statement_timeout":"30s","work_mem":"8MB"}
+
+## 4. What the reset adds to a call (a primary-key read: checked, a transaction, limits, the function)
+how | calls | the call: median ms | the call: fastest tenth ms | the reset: median ms | the reset: fastest tenth ms | both: median ms
+no reset | 2500 | 1.599 | 0.986 |  |  | 1.599
+ROLLBACK, then DISCARD ALL (two messages) | 2500 | 5.507 | 1.021 | 1.697 | 0.374 | 7.725
+DISCARD ALL alone (one message) | 2500 | 2.066 | 1.080 | 0.175 | 0.138 | 2.575
+the nine commands it stands for, in one message | 2500 | 1.887 | 1.038 | 0.245 | 0.199 | 2.475
+the same without DISCARD PLANS, TEMP and SEQUENCES | 2500 | 1.787 | 0.985 | 0.226 | 0.179 | 2.428
+the function alone (one message), its plans kept from the call before | 2500 | 2.954 | 0.481 |  |  | 
+the function alone, after a DISCARD ALL threw its plans away | 2500 | 3.472 | 0.516 |  |  | 
+a connection reserved from a pool of 5, the call, ROLLBACK, DISCARD ALL, released | 2500 |  |  |  |  | 1.445
+
+done

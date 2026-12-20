@@ -1,0 +1,38 @@
+The standing check
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. A healthy database of 20 apps
+the check as decided | 0 findings
+the wider form | 0 findings
+
+## 2. Drifts, each planted by the database's superuser on one app, then both forms asked
+drift | the check as decided | the wider form
+a function owned by the server's user | FOUND: s1 run: owner is agentes | FOUND: s1 run: owner is agentes
+a function owned by another app's role | FOUND: s1 run: owner is app_s2 | FOUND: s1 run: owner is app_s2
+a function made to run as its caller | FOUND: s1 run: runs as its caller | FOUND: s1 run: runs as its caller
+a pinned setting removed | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp"} | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp"}
+a pinned search path changed | FOUND: s1 run: pinned settings are {"search_path=app_s1, public",standard_conforming_strings=on} | FOUND: s1 run: pinned settings are {"search_path=app_s1, public",standard_conforming_strings=on}
+a setting added to a function | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp",standard_conforming_strings=on,work_mem=1GB} | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp",standard_conforming_strings=on,work_mem=1GB}
+a function opened to everyone | FOUND: s1 run: grants are {app_s1=X/app_s1,agentes_apps=X/app_s1,=X/app_s1} | FOUND: s1 run: grants are {app_s1=X/app_s1,agentes_apps=X/app_s1,=X/app_s1}
+a function dropped | FOUND: s1 run: the function is missing | FOUND: s1 run: the function is missing
+the functions' schema opened to an app's role | FOUND:  the functions' schema: grants are {agentes=UC/agentes,agentes_apps=U/agentes,app_s1=U/agentes} | FOUND:  the functions' schema: grants are {agentes=UC/agentes,agentes_apps=U/agentes,app_s1=U/agentes}
+the functions' schema opened to everyone | FOUND:  the functions' schema: grants are {agentes=UC/agentes,agentes_apps=U/agentes,=U/agentes} | FOUND:  the functions' schema: grants are {agentes=UC/agentes,agentes_apps=U/agentes,=U/agentes}
+USAGE on public given back to everyone | FOUND:  schema public: everyone holds USAGE | FOUND:  schema public: everyone holds USAGE
+a function's source replaced, the check taken out | not found | FOUND: s1 run: the source is not the server's
+a function of no app in the functions' schema | not found | FOUND:  extra: a function of no app in the functions' schema
+an app's role given a login | not found | FOUND: s1 the app's role: may log in
+an app's role made to inherit, and a member of another's | not found | FOUND: s1 the app's role: inherits;  a membership: app_s1 is a member of app_s2
+an app's schema opened to everyone | not found | FOUND: s1 the app's schema: grants are {app_s1=UC/app_s1,=U/app_s1}
+an app's schema owned by the server's user | not found | FOUND: s1 the app's schema: owner is agentes
+a setting on the apps' login role | not found | FOUND:  the apps' login role: has settings {search_path=app_s1}
+the apps' login role a member of an app's role | not found | FOUND:  a membership: agentes_apps is a member of app_s1
+temporary tables given back to everyone | not found | FOUND:  the database: everyone may make temporary tables
+
+## 3. Its time, by the number of apps (two functions each; median of 9 runs)
+apps | the check as decided | the wider form | the check as decided with one drift to find | making one more app at that size | the server becoming an app's role (SET LOCAL ROLE) | one call of an app | rows the catalogs hold: functions, schemas, roles
+50 | 2.579 ms (0 found) | 5.699 ms (0 found) | 2.635 ms (1 found) | 2.026 ms | 0.196 ms | 0.435 ms | 3513, 55, 68
+500 | 6.575 ms (0 found) | 21.6 ms (0 found) | 6.654 ms (1 found) | 4.205 ms | 0.571 ms | 0.349 ms | 4413, 505, 518
+5000 | 44.3 ms (0 found) | 94.4 ms (0 found) | 44.5 ms (1 found) | 3.644 ms | 0.182 ms | 0.340 ms | 13413, 5005, 5018
+the plan's own time for the check as decided at 5,000 apps | Planning Time: 0.446 ms; Execution Time: 46.183 ms
+
+done

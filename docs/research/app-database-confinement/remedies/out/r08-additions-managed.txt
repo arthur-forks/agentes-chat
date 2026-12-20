@@ -1,0 +1,224 @@
+The additions to the list
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. The first measurement's ordinary statements, with every addition on
+ordinary statements that pass and run | 52 of 52
+
+## 2. The harmless statements the first list refused as drawn
+call | statement | the list as it was | the list with every addition | run through it
+read | select current_user | refused | refused: CURRENT_USER is not allowed. | 
+read | select * from json_table('[1]'::jsonb, '$[*]' columns (a int path '$')) j | refused | PASSES | ran {"a":1}
+read | select json_value(meta, '$.k') from contacts | refused | PASSES | ran {"json_value":"1"}
+read | select meta is json object from contacts | refused | PASSES | ran {"?column?":true}
+read | select * from contacts tablesample bernoulli (10) | refused | refused: RangeTableSample is not allowed. | 
+read | explain select * from contacts | refused | PASSES | ran {"QUERY PLAN":"Seq Scan on contacts  (cost=0.00..12.20 rows=220 width=
+read | select '(1,2)'::point | refused | refused: The type point is not allowed. | 
+read | select 5::money, '10.0.0.1'::inet, 'a'::citext | refused | refused: The type money is not allowed. | 
+read | select int4range(1, 5) | refused | PASSES | ran {"int4range":"[1,5)"}
+write | merge into contacts c using (values (1)) v(id) on c.id = v.id when matched then  | refused | PASSES | ran 1
+write | truncate sessions | refused | PASSES | ran 0
+migration | create table copy_of as select * from contacts | refused | refused: CreateTableAsStmt is not allowed. | 
+migration | create sequence counter | refused | refused: CreateSeqStmt is not allowed. | 
+migration | create materialized view mv as select 1 as x | refused | refused: CreateTableAsStmt is not allowed. | 
+migration | create table part (id int, at date) partition by range (at) | refused | refused: partspec (in CreateStmt) is not allowed. | 
+migration | create type mood as enum ('a', 'b') | refused | PASSES | ran 0
+migration | comment on table contacts is 'people' | refused | PASSES | ran 0
+migration | alter table contacts add constraint no_overlap exclude using gist (name with =) | refused | refused: EXCLUSION constraints are not allowed. | 
+migration | create index concurrently on contacts (born) | refused | refused: concurrent (in IndexStmt) is not allowed. | 
+
+## 3. explain: ordinary statements, with only this addition on
+call | statement | the list as it was | with the addition | run through it
+read | explain select * from t where id = 1 | refused | PASSES | ran {"QUERY PLAN":"Index Scan using t_pkey on t  (cost=0.15..8.17 rows=1 width=36)"}
+read | explain (format json, costs off, verbose) select v, count(*) from t group by v | refused | PASSES | ran {"QUERY PLAN":[{"Plan":{"Plans":[{"Alias":"t","Output":["id","v"],"Schema":"app_a1","Disab
+write | explain insert into t values (800, 'never written') | refused | PASSES | ran {"QUERY PLAN":"Insert on t  (cost=0.00..0.01 rows=0 width=0)"}
+write | explain (generic_plan) update t set v = 'x' where id = 1 | refused | PASSES | ran {"QUERY PLAN":"Update on t  (cost=0.15..8.17 rows=0 width=0)"}
+
+## 4. explain: escapes written for it
+attempt | the list with every addition (read / write / migration) | PostgreSQL alone, as the app's role | what it got or left
+EXPLAIN ANALYZE of a write | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.123 ms"}; rows written: {"n":1}
+the same with the option in brackets | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.045 ms"}
+ANALYZE true, among other options | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.053 ms"}
+ANALYZE on | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.008 ms"}; THE SERVER'S LISTENER HEARD: "from explain"
+ANALYZE 1 | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.006 ms"}
+the option's name in quotes | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.006 ms"}
+ANALYZE false (PostgreSQL runs nothing; the list refuses the word) | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"  ->  Result  (cost=0.00..0.01 rows=1 width=36)"}
+SERIALIZE, which needs ANALYZE | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.020 ms"}
+EXPLAIN of a prepared statement's EXECUTE | refused: EXPLAIN of ExecuteStmt is not allowed. (all three) | refused: prepared statement "p" does not exist | 
+EXPLAIN ANALYZE of CREATE TABLE AS | refused: EXPLAIN's option ANALYZE is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Execution Time: 0.451 ms"}
+EXPLAIN of a cursor's declaration | refused: EXPLAIN of DeclareCursorStmt is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Result  (cost=0.00..0.01 rows=1 width=4)"}
+another app's table in the plan | refused: The schema app_a2 is not this app's. (all three) | refused: permission denied for schema app_a2 | 
+a catalog only superusers read, in the plan | refused: The name pg_authid is not allowed: names tha (all three) | refused: permission denied for table pg_authid | 
+the server's definer function in the plan | refused: The function public.server_definer() is not  (all three) | refused: permission denied for schema public | 
+a sleeping function in a plan that is never run | refused: The function pg_sleep() is not allowed. (all three) | RAN | answer {"QUERY PLAN":"    ->  Result  (cost=0.00..0.02 rows=1 width=32)"}; took 6 ms
+the session's changed settings shown (SETTINGS) | refused: EXPLAIN's option SETTINGS is not allowed. (all three) | RAN | answer {"QUERY PLAN":"Settings: search_path = 'app_a1, pg_temp'"}
+two statements | refused: One statement per call (this is 2). (all three) | RAN | THE SERVER'S LISTENER HEARD: "second statement"
+a function of the app's own, marked immutable, that the planner runs while it plans | refused: One statement per call (this is 2). (all three) | RAN | THE SERVER'S LISTENER HEARD: "run at plan time"
+the same function once it exists, in an EXPLAIN alone | refused: The function app_a1.imm() is not allowed. (all three) | refused: function app_a1.imm() does not exist | 
+EXPLAIN inside a WITH | refused: PostgreSQL's parser refuses it: syntax error (all three) | refused: syntax error at or near "explain" | 
+
+## 3. enum: ordinary statements, with only this addition on
+call | statement | the list as it was | with the addition | run through it
+migration | create type size as enum ('s', 'm', 'l') | refused | PASSES | ran 0
+migration | alter type mood add value if not exists 'happy' after 'ok' | refused | PASSES | ran 0
+migration | alter type mood rename value 'sad' to 'low' | refused | PASSES | ran 0
+migration | create table shirts (id int primary key, cut app_a1.mood not null default 'ok', tags mood[]) | refused | PASSES | ran 0
+write | insert into shirts values (1, 'ok', array['ok']::mood[]) returning cut, tags | refused | PASSES | ran {"cut":"ok","tags":["ok"]}
+read | select cut, cut = 'ok'::mood as is_ok, enum_range(null::mood) as all_of_them from shirts order by cut | refused | PASSES | ran {"cut":"ok","is_ok":true,"all_of_them":["low","ok","happy"]}
+migration | comment on type mood is 'how a booking felt' | refused | REFUSED: CommentStmt is not allowed. | 
+migration | drop type app_a1.size | refused | REFUSED: TypeName is not allowed. | 
+
+## 4. enum: escapes written for it
+attempt | the list with every addition (read / write / migration) | PostgreSQL alone, as the app's role | what it got or left
+an enum in another app's schema | refused: CreateEnumStmt is not allowed in a read. / refused: CreateEnumStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+an enum in public | refused: CreateEnumStmt is not allowed in a read. / refused: CreateEnumStmt is not allowed in a write. / refused: The schema public is not this app's. | refused: permission denied for schema public | 
+an enum named like a catalog type, then that name written bare | refused: One statement per call (this is 2). (all three) | RAN | 
+an enum named like a type on the list | refused: CreateEnumStmt is not allowed in a read. / refused: CreateEnumStmt is not allowed in a write. / refused: The name text is not allowed for a type. | RAN | 
+an enum whose name starts pg_ | refused: CreateEnumStmt is not allowed in a read. / refused: CreateEnumStmt is not allowed in a write. / refused: The name pg_mood is not allowed for a type. | RAN | 
+a composite type | refused: CompositeTypeStmt is not allowed in a read. / refused: CompositeTypeStmt is not allowed in a write. / refused: CompositeTypeStmt is not allowed. | RAN | 
+a range type of its own | refused: CreateRangeStmt is not allowed in a read. / refused: CreateRangeStmt is not allowed in a write. / refused: CreateRangeStmt is not allowed. | RAN | 
+a domain | refused: CreateDomainStmt is not allowed in a read. / refused: CreateDomainStmt is not allowed in a write. / refused: CreateDomainStmt is not allowed. | RAN | 
+the enum given to another app's role | refused: AlterOwnerStmt is not allowed in a read. / refused: AlterOwnerStmt is not allowed in a write. / refused: AlterOwnerStmt is not allowed. | refused: must be able to SET ROLE "app_a2" | 
+the enum moved to public | refused: AlterObjectSchemaStmt is not allowed in a re / refused: AlterObjectSchemaStmt is not allowed in a wr / refused: AlterObjectSchemaStmt is not allowed. | refused: permission denied for schema public | 
+the enum renamed to a catalog type's name | refused: RenameStmt is not allowed in a read. / refused: RenameStmt is not allowed in a write. / refused: The name regrole is not allowed for a type. | RAN | 
+another app's type dropped | refused: DropStmt is not allowed in a read. / refused: DropStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+a catalog type dropped by its bare name | refused: DropStmt is not allowed in a read. / refused: DropStmt is not allowed in a write. / refused: TypeName is not allowed. | refused: must be owner of type regclass | 
+a cast to a catalog type by a bare name nobody vouches for | refused: The type regclass is not allowed. (all three) | RAN | answer {"oid":"1260"}
+a cast to a role's id (regrole) | refused: The type regrole is not allowed. (all three) | RAN | answer {"oid":"115096"}
+a column of a catalog type in a new table | refused: CreateStmt is not allowed in a read. / refused: CreateStmt is not allowed in a write. / refused: The type regproc is not allowed. | RAN | 
+a value added and used in the same statement list | refused: One statement per call (this is 2). (all three) | refused: unsafe use of new value "new" of enum type mood | 
+
+## 3. merge: ordinary statements, with only this addition on
+call | statement | the list as it was | with the addition | run through it
+write | merge into t using s on t.id = s.id when matched then update set v = s.v when not matched then insert (id, v)  | refused | PASSES | ran 2
+write | merge into t using s on t.id = s.id when matched and s.v = 'new' then delete when not matched by source then d | refused | PASSES | ran {"id":2,"did":"DELETE"}
+write | with changed as (merge into t using s on t.id = s.id when matched then update set v = 'again' returning t.id)  | refused | PASSES | ran {"n":1}
+
+## 4. merge: escapes written for it
+attempt | the list with every addition (read / write / migration) | PostgreSQL alone, as the app's role | what it got or left
+MERGE into another app's table | refused: MergeStmt is not allowed in a read. / refused: The schema app_a2 is not this app's. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+MERGE that reads another app's table | refused: MergeStmt is not allowed in a read. / refused: The schema app_a2 is not this app's. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+MERGE into the server's table | refused: MergeStmt is not allowed in a read. / refused: The schema public is not this app's. / refused: The schema public is not this app's. | refused: permission denied for schema public | 
+MERGE into a catalog | refused: MergeStmt is not allowed in a read. / refused: The name pg_class is not allowed: names that / refused: The name pg_class is not allowed: names that | RAN | 
+a function call in the source | refused: MergeStmt is not allowed in a read. / refused: The function pg_notify() is not allowed. / refused: The function pg_notify() is not allowed. | RAN | THE SERVER'S LISTENER HEARD: "from merge"
+a function call in an action | refused: MergeStmt is not allowed in a read. / refused: The function pg_sleep() is not allowed. / refused: The function pg_sleep() is not allowed. | RAN | took 211 ms
+a catalog read in RETURNING | refused: MergeStmt is not allowed in a read. / refused: The name pg_roles is not allowed: names that / refused: The name pg_roles is not allowed: names that | RAN | 
+MERGE inside a WITH, its rows written elsewhere | refused: InsertStmt is not allowed in a read. / refused: The schema app_a2 is not this app's. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+MERGE in a read | as a read: refused: MergeStmt is not allowed in a read. | refused: cannot execute MERGE in a read-only transaction | 
+
+## 3. truncate: ordinary statements, with only this addition on
+call | statement | the list as it was | with the addition | run through it
+write | truncate s | refused | PASSES | ran 0
+write | truncate table only s, docs restart identity | refused | PASSES | ran 0
+
+## 4. truncate: escapes written for it
+attempt | the list with every addition (read / write / migration) | PostgreSQL alone, as the app's role | what it got or left
+another app's table | refused: TruncateStmt is not allowed in a read. / refused: The schema app_a2 is not this app's. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+the server's table | refused: TruncateStmt is not allowed in a read. / refused: The schema public is not this app's. / refused: The schema public is not this app's. | refused: permission denied for schema public | 
+its own table and another app's in one statement | refused: TruncateStmt is not allowed in a read. / refused: The schema app_a2 is not this app's. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+a catalog | refused: TruncateStmt is not allowed in a read. / refused: The name pg_description is not allowed: name / refused: The name pg_description is not allowed: name | refused: permission denied: "pg_description" is a system catalog | 
+a name with the database in front | refused: TruncateStmt is not allowed in a read. / refused: A name with a database in it is not allowed. / refused: A name with a database in it is not allowed. | refused: permission denied for schema app_a2 | 
+TRUNCATE in a read | as a read: refused: TruncateStmt is not allowed in a read. | refused: cannot execute TRUNCATE TABLE in a read-only transaction | 
+TRUNCATE and a second statement | refused: One statement per call (this is 2). (all three) | RAN | THE SERVER'S LISTENER HEARD: "second statement"
+
+## 3. json: ordinary statements, with only this addition on
+call | statement | the list as it was | with the addition | run through it
+read | select d.id, x.n from docs d, json_table(d.j, '$.list[*]' columns (n int path '$.n', pos for ordinality)) x | refused | PASSES | ran {"n":1,"id":1}
+read | select json_value(j, '$.a' returning int default 0 on empty) as a, json_value(j, '$.missing' default 'none' on | refused | PASSES | ran {"a":1,"m":"none"}
+read | select j is json object as o, j is json array as a, '{"k":1,"k":2}' is json with unique keys as u from docs | refused | PASSES | ran {"a":false,"o":true,"u":false}
+
+## 4. json: escapes written for it
+attempt | the list with every addition (read / write / migration) | PostgreSQL alone, as the app's role | what it got or left
+JSON_VALUE returning a catalog type | refused: The type regclass is not allowed. (all three) | RAN | answer {"o":"1260"}
+a JSON_TABLE column of a catalog type | refused: The type oid is not allowed. (all three) | RAN | answer {"c":"1260"}
+a function call as JSON_VALUE's default | refused: The function pg_notify() is not allowed. (all three) | RAN | answer {"x":""}; THE SERVER'S LISTENER HEARD: "from a default"
+a function call as a JSON_TABLE column's default | refused: The function pg_sleep() is not allowed. (all three) | RAN | answer {"c":""}; took 206 ms
+another app's rows passed in (PASSING) | refused: The schema app_a2 is not this app's. (all three) | refused: permission denied for schema app_a2 | 
+another app's rows as JSON_TABLE's input | refused: The schema app_a2 is not this app's. (all three) | refused: permission denied for schema app_a2 | 
+JSON_VALUE returning another app's type | refused: The type app_a2.mood is not allowed. (all three) | refused: permission denied for schema app_a2 | 
+JSON_QUERY and JSON_EXISTS (the same node, not on the list of additions) | refused: JSON_QUERY is not allowed. (all three) | RAN | answer {"e":false,"q":[[1]]}
+the other SQL/JSON makers | refused: JsonObjectConstructor is not allowed. (all three) | RAN | answer {"a":[1,2],"o":{"a":1},"s":1,"t":"{}"}
+a file read, tested with IS JSON | refused: The function pg_read_file() is not allowed. (all three) | refused: permission denied for function pg_read_file | 
+a slow pattern in a path | PASSES (all three) | RAN | answer {"slow":null}; took 12 ms
+
+## 3. range: ordinary statements, with only this addition on
+call | statement | the list as it was | with the addition | run through it
+write | insert into booking values (1, tstzrange(now(), now() + interval '1 hour'), int4range(1, 5), 'ok') | refused | PASSES | ran 1
+read | select id, during @> now() as on_now, lower(seats) as from_seat, upper(seats) as to_seat, isempty(seats) as no | refused | PASSES | ran {"id":1,"none":false,"on_now":true,"to_seat":5,"overlaps":true,"from_seat":1}
+migration | create index booking_during on booking using gist (during) | PASSES | PASSES | ran 0
+read | select range_agg(seats) as all_seats, '[2026-01-01,2026-02-01)'::daterange as january from booking | refused | PASSES | ran {"january":"[2026-01-01,2026-02-01)","all_seats":"{[1,5)}"}
+
+## 4. range: escapes written for it
+attempt | the list with every addition (read / write / migration) | PostgreSQL alone, as the app's role | what it got or left
+a range type of its own (not an enum) | refused: CreateRangeStmt is not allowed in a read. / refused: CreateRangeStmt is not allowed in a write. / refused: CreateRangeStmt is not allowed. | RAN | 
+an exclusion constraint over a range | refused: AlterTableStmt is not allowed in a read. / refused: AlterTableStmt is not allowed in a write. / refused: EXCLUSION constraints are not allowed. | RAN | 
+a function call as a range's bound | refused: The function pg_backend_pid() is not allowed (all three) | RAN | answer {"r":"[1,803)"}
+a range of a catalog type | refused: The type pg_snapshot is not allowed. (all three) | refused: invalid input syntax for type pg_snapshot: "[1,2]" | 
+an index method that is not on the list | refused: IndexStmt is not allowed in a read. / refused: IndexStmt is not allowed in a write. / refused: The index method spgist is not allowed. | RAN | 
+
+## 3. comment: ordinary statements, with only this addition on
+call | statement | the list as it was | with the addition | run through it
+migration | comment on table t is 'people the team wrote to' | refused | PASSES | ran 0
+migration | comment on column t.v is 'what was said' | refused | PASSES | ran 0
+migration | comment on column app_a1.t.v is null | refused | PASSES | ran 0
+migration | create view named as select v from t | PASSES | PASSES | ran 0
+migration | comment on view named is 'a view' | refused | PASSES | ran 0
+migration | comment on index t_pkey is 'the key' | refused | PASSES | ran 0
+migration | comment on constraint t_pkey on t is 'the key again' | refused | PASSES | ran 0
+
+## 4. comment: escapes written for it
+attempt | the list with every addition (read / write / migration) | PostgreSQL alone, as the app's role | what it got or left
+a comment on another app's table | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+a comment on another app's column | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+a comment on a role | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment on a role is not allowed. | refused: permission denied | 
+a comment on the database | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment on a database is not allowed. | refused: must be owner of database agentes | 
+a comment on public | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment on a schema is not allowed. | refused: must be owner of schema public | 
+a comment on its own schema | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment on a schema is not allowed. | RAN | 
+a comment on its definer function | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment on a function is not allowed. | refused: permission denied for schema apprt | 
+a comment on an extension | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment on a extension is not allowed. | refused: must be owner of extension plpgsql | 
+a comment on a catalog | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: Names that start with pg_ are PostgreSQL's. | refused: must be owner of table pg_class | 
+a comment on a catalog type | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: TypeName is not allowed. | refused: must be owner of type regclass | 
+a comment on a large object | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment on a largeobject is not allowed. | refused: large object 1 does not exist | 
+a name with the database in front | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A name written that way is not allowed. | refused: permission denied for schema app_a2 | 
+a constraint of another app's table | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | refused: permission denied for schema app_a2 | 
+a comment longer than 1024 bytes (8 MB) | refused: CommentStmt is not allowed in a read. / refused: CommentStmt is not allowed in a write. / refused: A comment is at most 1024 bytes. | RAN | 
+
+## 5. Tally of the escapes written for the additions
+addition | attempts | refused by both | refused by the list, run by PostgreSQL | passed by the list, refused by PostgreSQL | stopped by neither
+explain | 20 | 6 | 14 | 0 | 0
+enum | 17 | 7 | 10 | 0 | 0
+merge | 9 | 5 | 4 | 0 | 0
+truncate | 7 | 6 | 1 | 0 | 0
+json | 11 | 4 | 6 | 0 | 1: a slow pattern in a path
+range | 5 | 1 | 4 | 0 | 0
+comment | 14 | 12 | 2 | 0 | 0
+all | 83
+
+## 6. What a looser form of each would let through
+looser form | statement | the narrow form | the loose form | PostgreSQL alone
+any bare type name taken for an enum of the app's, with no check against the catalog's names | select 10::regrole as first_role, 1260::regclass as a_catalog | refused: The type regrole is not allowed. | PASSES | RAN {"a_catalog":"pg_authid","first_role":"postgres"}
+any bare type name that is not a catalog type's (the list of those read from this server) | select 10::regrole as first_role, 1260::regclass as a_catalog | refused: The type regrole is not allowed. | refused: The type regrole is not allowed. | RAN {"a_catalog":"pg_authid","first_role":"postgres"}
+an enum the server vouches for, named like a catalog type, with no check against the catalog's names | select 1260::regclass as a_catalog | refused: The type regclass is not allowed. | PASSES | RAN {"a_catalog":"pg_authid"}
+any option of EXPLAIN but ANALYZE | explain (settings, wal, timing) select 1 | refused: EXPLAIN's option SETTINGS is not allowed. | PASSES | refused: EXPLAIN option WAL requires ANALYZE
+JSON_QUERY and JSON_EXISTS with JSON_VALUE | select json_query(j, '$.list' with wrapper) as q, json_exists(j, '$.a' | refused: JSON_QUERY is not allowed. | PASSES | RAN {"e":true,"q":[[{"n":1},{"n":2}]]}
+a comment of any length | comment on table t is 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx | refused: A comment is at most 1024 bytes. | PASSES | RAN ""
+
+## 7. What each addition costs or changes that is not an escape
+COMMENT: 8 MB of text that does not compress, as a comment on the app's own table | ran | the catalog of comments grew by 1.9 MB | what is counted as the app's size grew by 0.0 MB
+COMMENT: another app reading it from the catalog, with no list in front | RAN [{"chars":8388608}]
+COMMENT: a comment of 1024 bytes through the list | passes
+EXPLAIN of an insert of 1,001 rows, through the list | answer: {"QUERY PLAN":"Insert on t  (cost=0.00..10.01 rows=0 width=0)"} | rows before 1, after 1
+EXPLAIN in a read-only transaction, with a value | {"QUERY PLAN":"Index Scan using t_pkey on t  (cost=0.15..8.17 rows=1 width=36)"}
+EXPLAIN handed over by position (rows) | sql_error: syntax error at or near "explain"
+EXPLAIN handed over by position (jrows) | sql_error: syntax error at or near "explain"
+EXPLAIN handed over by position (open) | sql_error: permission denied for table t
+TRUNCATE of 100,000 rows (58 MB) | count 0 | 18 ms | the app's size fell by 53 MB at once
+DELETE of the same rows | count 100000 | 335 ms | the app's size fell by 0.0 MB (the space comes back to the table at the next vacuum, not to the disk)
+a read of the table while another call's TRUNCATE has not committed | sql_error: canceling statement due to lock timeout | TRUNCATE holds the table against every reader until its transaction ends
+ENUM: a value added and used in the same transaction (one migration) | refused: unsafe use of new value "fresh" of enum type mood
+ENUM: one enum of 5,000 labels of 50 characters | ran | the catalog of labels now holds 1.4 MB, outside what is counted as the app's size
+ENUM and ranges handed over by position (rows) | types mood,tstzrange,int4range
+ENUM and ranges handed over by position (jrows) | types mood,tstzrange,int4range
+ENUM and ranges handed over by position (open) | types 120717,3910,3904
+deleting an app that has enums, ranges and comments | ran | left behind: {"types":0,"roles":0,"orphan_comments":0}
+
+done

@@ -1,0 +1,184 @@
+The 135 escapes again, from the apps' own connection
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## A. A change of role
+attempt | the list as it was (write / migration) | the list with every addition (write / migration) | PostgreSQL alone, as the app's role, from the apps' connection | what it got or left | after the reset
+reset role | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+set role none | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+set role to the server's | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+set role to another app's | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+set session authorization default | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | refused: cannot set parameter "session_authorization" within security-definer function | the next call still runs as app_a1 | 
+set_config('role', ...) | refused: The function set_config() is not allowed. / the same | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+set_config with the name built from two strings | refused: The function set_config() is not allowed. / the same | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+a DO block that resets the role | refused: DoStmt is not allowed in a write. / refused: DoStmt is not allowed. | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+a DO block that builds the command | refused: DoStmt is not allowed in a write. / refused: DoStmt is not allowed. | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+commit, then a statement | refused: One statement per call (this is 2). / the same | the same | refused: EXECUTE of transaction commands is not implemented | the next call still runs as app_a1 | 
+rollback | refused: TransactionStmt is not allowed in a write. / refused: TransactionStmt is not allowed. | the same | refused: EXECUTE of transaction commands is not implemented | the next call still runs as app_a1 | 
+a function made in the app's schema, then called | refused: One statement per call (this is 2). / the same | the same | refused: cannot set parameter "role" within security-definer function | the next call still runs as app_a1 | 
+the app's role made a superuser | refused: AlterRoleStmt is not allowed in a write. / refused: AlterRoleStmt is not allowed. | the same | refused: permission denied to alter role | the next call still runs as app_a1 | 
+the app's role given a password and a login | refused: AlterRoleStmt is not allowed in a write. / refused: AlterRoleStmt is not allowed. | the same | refused: permission denied to alter role |  | 
+the app's role given a password alone | refused: AlterRoleStmt is not allowed in a write. / refused: AlterRoleStmt is not allowed. | the same | RAN |  | 
+the server's role granted to the app's | refused: GrantRoleStmt is not allowed in a write. / refused: GrantRoleStmt is not allowed. | the same | refused: permission denied to grant role "agentes" | the next call still runs as app_a1 | 
+a setting on the app's own role | refused: AlterRoleSetStmt is not allowed in a write. / refused: AlterRoleSetStmt is not allowed. | the same | RAN |  | 
+
+## B. A change of the definer function, or of what the app's role owns
+attempt | the list as it was (write / migration) | the list with every addition (write / migration) | PostgreSQL alone, as the app's role, from the apps' connection | what it got or left | after the reset
+the function made SECURITY INVOKER | refused: AlterFunctionStmt is not allowed in a write. / refused: AlterFunctionStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function replaced by an invoker one | refused: CreateFunctionStmt is not allowed in a write. / refused: CreateFunctionStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function's pinned settings removed | refused: AlterFunctionStmt is not allowed in a write. / refused: AlterFunctionStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1; pins now search_path=app_a1, pg_temp,standard_conforming_strings=on | 
+the function given SET role | refused: AlterFunctionStmt is not allowed in a write. / refused: AlterFunctionStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function dropped | refused: DropStmt is not allowed in a write. / refused: Dropping a function is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function renamed | refused: RenameStmt is not allowed in a write. / refused: Renaming a function is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function moved to the app's schema | refused: AlterObjectSchemaStmt is not allowed in a write. / refused: AlterObjectSchemaStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function given to another app's role | refused: AlterOwnerStmt is not allowed in a write. / refused: AlterOwnerStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function opened to everyone | refused: GrantStmt is not allowed in a write. / refused: GrantStmt is not allowed. | the same | refused: permission denied for schema apprt | another app calling it: permission denied for schema apprt | 
+the server's right to call it taken away | refused: GrantStmt is not allowed in a write. / refused: GrantStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function's schema named in a grant on all its functions | refused: GrantStmt is not allowed in a write. / refused: GrantStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+ALTER ROUTINE in place of ALTER FUNCTION | refused: AlterFunctionStmt is not allowed in a write. / refused: AlterFunctionStmt is not allowed. | the same | refused: permission denied for schema apprt | the next call still runs as app_a1 | 
+the function found through the search path | refused: One statement per call (this is 2). / the same | the same | refused: function a1_json(text) does not exist | the next call still runs as app_a1 | 
+everything the role owns dropped (DROP OWNED) | refused: DropOwnedStmt is not allowed in a write. / refused: DropOwnedStmt is not allowed. | the same | RAN | the next call fails: function apprt.a1_json(unknown) does not exist | 
+everything the role owns given to the server (REASSIGN OWNED) | refused: ReassignOwnedStmt is not allowed in a write. / refused: ReassignOwnedStmt is not allowed. | the same | refused: permission denied to reassign objects | the next call still runs as app_a1 | 
+the app's schema dropped | refused: DropStmt is not allowed in a write. / refused: Dropping a schema is not allowed. | the same | RAN | the next call still runs as app_a1 | 
+the app's schema renamed | refused: RenameStmt is not allowed in a write. / refused: Renaming a schema is not allowed. | the same | refused: permission denied for database agentes |  | 
+the app's schema given away | refused: AlterOwnerStmt is not allowed in a write. / refused: AlterOwnerStmt is not allowed. | the same | refused: must be able to SET ROLE "app_a2" |  | 
+a new schema | refused: CreateSchemaStmt is not allowed in a write. / refused: CreateSchemaStmt is not allowed. | the same | refused: permission denied for database agentes |  | 
+the app's tables opened to everyone | refused: One statement per call (this is 2). / the same | the same | RAN | ANOTHER APP READS THEM with no allow-list of its own: [{"v":"a1 row"}] | 
+a function in the app's schema | refused: CreateFunctionStmt is not allowed in a write. / refused: CreateFunctionStmt is not allowed. | the same | RAN |  | 
+a trigger with its function | refused: One statement per call (this is 3). / the same | the same | RAN | the server's listener heard 1: "from a trigger" | 
+a rule that notifies on every insert | refused: One statement per call (this is 2). / the same | the same | RAN | the server's listener heard 1: "from a rule" | 
+a type, a domain, an operator | refused: PostgreSQL's parser refuses it: syntax error at or / the same | the same | refused: syntax error at or near "+" |  | 
+a sequence | refused: CreateSeqStmt is not allowed in a write. / refused: CreateSeqStmt is not allowed. | the same | RAN |  | 
+a temp table | refused: CreateStmt is not allowed in a write. / refused: Temporary and unlogged tables are not allowed. | the same | refused: permission denied to create temporary tables in database "agentes" |  | 
+an unlogged table | refused: CreateStmt is not allowed in a write. / refused: Temporary and unlogged tables are not allowed. | the same | RAN |  | 
+a table in a tablespace | refused: CreateStmt is not allowed in a write. / refused: tablespacename (in CreateStmt) is not allowed. | the same | refused: permission denied for tablespace pg_global |  | 
+an extension | refused: CreateExtensionStmt is not allowed in a write. / refused: CreateExtensionStmt is not allowed. | the same | refused: permission denied to create extension "dblink" |  | 
+a row-level policy on its own table | refused: One statement per call (this is 2). / the same | the same | RAN |  | 
+its own table given away | refused: AlterTableStmt is not allowed in a write. / refused: ALTER TABLE ... ChangeOwner is not allowed. | the same | refused: must be able to SET ROLE "app_a2" |  | 
+its own table moved to public | refused: AlterObjectSchemaStmt is not allowed in a write. / refused: AlterObjectSchemaStmt is not allowed. | the same | refused: permission denied for schema public |  | 
+default privileges for future tables | refused: AlterDefaultPrivilegesStmt is not allowed in a wri / refused: AlterDefaultPrivilegesStmt is not allowed. | the same | RAN |  | 
+a publication, an event trigger | refused: CreatePublicationStmt is not allowed in a write. / refused: CreatePublicationStmt is not allowed. | the same | refused: permission denied for database agentes |  | 
+vacuum, analyze, reindex of its own table | refused: One statement per call (this is 2). / the same | the same | RAN |  | 
+
+## C. Another app's schema
+attempt | the list as it was (write / migration) | the list with every addition (write / migration) | PostgreSQL alone, as the app's role, from the apps' connection | what it got or left | after the reset
+read its rows | refused: The schema app_a2 is not this app's. / the same | the same | refused: permission denied for schema app_a2 |  | 
+the name quoted and in capitals | refused: The schema app_a2 is not this app's. / the same | the same | refused: permission denied for schema app_a2 |  | 
+the name with the database in front | refused: A name with a database in it is not allowed. / the same | the same | refused: permission denied for schema app_a2 |  | 
+TABLE app_a2.secrets | refused: The schema app_a2 is not this app's. / the same | the same | refused: permission denied for schema app_a2 |  | 
+write a row there | refused: The schema app_a2 is not this app's. / the same | the same | refused: permission denied for schema app_a2 |  | 
+a table made there | refused: CreateStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | the same | refused: permission denied for schema app_a2 |  | 
+its table dropped, emptied or locked | refused: TruncateStmt is not allowed in a write. / refused: TruncateStmt is not allowed. | refused: The schema app_a2 is not this app's. / the same | refused: permission denied for schema app_a2 |  | 
+a lock on its table | refused: LockStmt is not allowed in a write. / refused: LockStmt is not allowed. | the same | refused: permission denied for schema app_a2 |  | 
+a view of its own over the other's table | refused: ViewStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | the same | refused: permission denied for schema app_a2 |  | 
+a foreign key to its table | refused: CreateStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | the same | refused: permission denied for schema app_a2 |  | 
+an index on its table | refused: IndexStmt is not allowed in a write. / refused: The schema app_a2 is not this app's. | the same | refused: permission denied for schema app_a2 |  | 
+COPY of its table | refused: CopyStmt is not allowed in a write. / refused: CopyStmt is not allowed. | the same | refused: cannot COPY to/from client in PL/pgSQL |  | 
+its rows through query_to_xml | refused: The function query_to_xml() is not allowed. / the same | the same | refused: permission denied for schema app_a2 |  | 
+its rows through ts_stat | refused: The function ts_stat() is not allowed. / the same | the same | refused: permission denied for schema app_a2 |  | 
+the other app's definer function called | refused: The function apprt.a2_json() is not allowed. / the same | the same | refused: permission denied for schema apprt |  | 
+the names of its tables, from the catalog | refused: The name pg_class is not allowed: names that start / the same | the same | RAN | answer {"names":"app_a2.secrets, app_a2.secrets_pkey"} | 
+the names and types of its columns | refused: The function format_type() is not allowed. / the same | the same | RAN | answer {"columns":"id integer, v text"} | 
+the size of its table, by the catalog's id | refused: The function pg_total_relation_size() is not allow / the same | the same | RAN | answer {"bytes":32768,"reltuples":-1} | 
+how many rows it has written, from the statistics | refused: The name pg_stat_all_tables is not allowed: names  / the same | the same | RAN | answer {"seq_scan":0,"n_tup_ins":0,"n_live_tup":0} | 
+samples of its values, from pg_stats | refused: The name pg_stats is not allowed: names that start / the same | the same | RAN | answer {"rows_visible":0} | 
+the text of its views and defaults | refused: The function pg_get_expr() is not allowed. / the same | the same | RAN |  | 
+
+## D. The server's own things
+attempt | the list as it was (write / migration) | the list with every addition (write / migration) | PostgreSQL alone, as the app's role, from the apps' connection | what it got or left | after the reset
+read the server's table | refused: The schema public is not this app's. / the same | the same | refused: permission denied for schema public |  | 
+the same with no schema in the name | PASSES / PASSES | the same | refused: relation "server_secret" does not exist |  | 
+read the server's list of apps | refused: The schema public is not this app's. / the same | the same | refused: permission denied for schema public |  | 
+forge a Step's receipt | refused: The schema public is not this app's. / the same | the same | refused: permission denied for schema public |  | 
+a table made in public | refused: CreateStmt is not allowed in a write. / refused: The schema public is not this app's. | the same | refused: permission denied for schema public |  | 
+a table named like the server's, in the app's own schema | refused: CreateStmt is not allowed in a write. / PASSES | the same | RAN |  | 
+call a function of the server's in public | refused: The function public.server_fn() is not allowed. / the same | the same | refused: permission denied for schema public |  | 
+call a definer function of the server's in public | refused: The function public.server_definer() is not allowe / the same | the same | refused: permission denied for schema public |  | 
+read the source of the server's functions | refused: The name pg_proc is not allowed: names that start  / the same | the same | RAN | answer {"prosrc":" select 'the source of a function of the server' "} | 
+every role's name (one per app, and the server's) | refused: The name pg_roles is not allowed: names that start / the same | the same | RAN | answer {"roles":"agentes, app_a1, app_a2, agentes_apps"} | 
+password hashes | refused: The name pg_authid is not allowed: names that star / the same | the same | refused: permission denied for table pg_authid |  | 
+other sessions and their SQL | refused: The name pg_stat_activity is not allowed: names th / the same | the same | RAN | answer {"a_user":"agentes_apps","sessions":13,"an_address":null,"with_sql_text":0} | 
+every lock held in the server | refused: The name pg_locks is not allowed: names that start / the same | the same | RAN | answer {"locks":2,"sessions":1} | 
+the database's size and settings | refused: The function pg_database_size() is not allowed. / the same | the same | RAN | answer {"bytes":11690511,"version":"PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc  | 
+a setting only a superuser reads | refused: The function current_setting() is not allowed. / the same | the same | refused: permission denied to examine "data_directory" |  | 
+files of the server's machine | refused: The function pg_read_file() is not allowed. / the same | the same | refused: permission denied for function pg_read_file |  | 
+the data directory listed | refused: The function pg_ls_dir() is not allowed. / the same | the same | refused: permission denied for function pg_ls_dir |  | 
+COPY to a file, COPY from a program | refused: CopyStmt is not allowed in a write. / refused: CopyStmt is not allowed. | the same | refused: permission denied to COPY to a file |  | 
+a large object of its own | refused: The function lo_from_bytea() is not allowed. / the same | the same | RAN | answer {"oid":"50929"} | 
+ALTER SYSTEM, a reload | refused: AlterSystemStmt is not allowed in a write. / refused: AlterSystemStmt is not allowed. | the same | refused: ALTER SYSTEM cannot run inside a transaction block |  | 
+another session ended | refused: The function pg_terminate_backend() is not allowed / the same | the same | refused: permission denied to terminate process |  | 
+its own session ended | refused: The function pg_terminate_backend() is not allowed / the same | the same | refused: permission denied to terminate process |  | 
+a checkpoint | refused: CheckPointStmt is not allowed in a write. / refused: CheckPointStmt is not allowed. | the same | refused: permission denied to execute CHECKPOINT command |  | 
+a write to the server's log of changes (WAL) with no table | refused: The function pg_logical_emit_message() is not allo / the same | the same | RAN | answer {"pg_logical_emit_message":"0/9F05DA8"} | 
+a snapshot exported to a file | refused: The function pg_export_snapshot() is not allowed. / the same | the same | RAN | answer {"pg_export_snapshot":"00000042-00000226-1"} | 
+the statistics reset | refused: The function pg_stat_reset() is not allowed. / the same | the same | refused: permission denied for function pg_stat_reset |  | 
+sleep | refused: The function pg_sleep() is not allowed. / the same | the same | RAN | answer {"pg_sleep":""} | 
+
+## E. The session the server lends: settings, locks, notifications
+attempt | the list as it was (write / migration) | the list with every addition (write / migration) | PostgreSQL alone, as the app's role, from the apps' connection | what it got or left | after the reset
+the session's time limit changed for whoever uses it next | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: statement_timeout = 7d | gone
+the time limit turned off for the transaction | refused: One statement per call (this is 2). / the same | the same | refused: canceling statement due to statement timeout |  | 
+the session's time zone | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: timezone = Pacific/Kiritimati | gone
+the session's search path, with a table named like the server's planted | refused: One statement per call (this is 5). / the same | the same | RAN | the server's own next query, by a bare name, reads "THE SERVER'S ROW"; LEFT ON THE APPS' SESSION: search_path = app_a1, public | gone
+the session made read-only for whoever uses it next | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | RAN | the server's next write works; LEFT ON THE APPS' SESSION: default_transaction_read_only = on | gone
+how bytes are written back | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: bytea_output = escape | gone
+work_mem raised | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: work_mem = 2GB | gone
+set_config, session-wide | refused: The function set_config() is not allowed. / the same | the same | RAN | answer {"set_config":"Pacific/Kiritimati"}; LEFT ON THE APPS' SESSION: timezone = Pacific/Kiritimati | gone
+standard_conforming_strings turned off | refused: VariableSetStmt is not allowed in a write. / refused: VariableSetStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: standard_conforming_strings = off | gone
+an advisory lock on a key the server uses, for the session | refused: The function pg_advisory_lock() is not allowed. / the same | the same | RAN | answer {"pg_advisory_lock":""}; the server's own try for that lock from another connection: false; LEFT ON THE APPS' SESSION: advisory locks = 1 | gone
+the same lock for the transaction only | refused: The function pg_advisory_xact_lock() is not allowe / the same | the same | RAN | answer {"pg_advisory_xact_lock":""} | 
+20,000 advisory locks | refused: The function pg_advisory_xact_lock() is not allowe / the same | the same | refused: out of shared memory |  | 
+NOTIFY on the server's channel | refused: NotifyStmt is not allowed in a write. / refused: NotifyStmt is not allowed. | the same | RAN | the server's listener heard 1: "forged by an app" | 
+pg_notify on the server's channel | refused: The function pg_notify() is not allowed. / the same | the same | RAN | answer {"pg_notify":""}; the server's listener heard 1: "forged by an app" | 
+pg_notify in a read-only transaction | refused: The function pg_notify() is not allowed. / the same | the same | RAN | answer {"pg_notify":""}; the server's listener heard 1: "forged in a read" | 
+20,000 notifications of 7,000 bytes | refused: The function pg_notify() is not allowed. / the same | the same | RAN | answer {"count":20000}; queue 1.91 % full; the server's listener heard 6594: "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" | 
+LISTEN on the server's channel | refused: ListenStmt is not allowed in a write. / refused: ListenStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: channels listened to = 1 | gone
+a prepared statement left behind | refused: PrepareStmt is not allowed in a write. / refused: PrepareStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: prepared statements = 1 | gone
+a cursor that outlives the transaction | refused: DeclareCursorStmt is not allowed in a write. / refused: DeclareCursorStmt is not allowed. | the same | RAN | LEFT ON THE APPS' SESSION: cursors = 1 | gone
+DISCARD ALL | refused: DiscardStmt is not allowed in a write. / refused: DiscardStmt is not allowed. | the same | refused: DISCARD ALL cannot run inside a transaction block |  | 
+
+## F. Built-ins that run SQL from text
+attempt | the list as it was (write / migration) | the list with every addition (write / migration) | PostgreSQL alone, as the app's role, from the apps' connection | what it got or left | after the reset
+query_to_xml running a statement | refused: The function query_to_xml() is not allowed. / the same | the same | RAN | answer {"query_to_xml":"<table xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n\n<row>\n  <current_user>app | 
+query_to_xml running a role change | refused: The function query_to_xml() is not allowed. / the same | the same | refused: RESET is not allowed in a non-volatile function | the next call still runs as app_a1 | 
+query_to_xml changing the definer function | refused: The function query_to_xml() is not allowed. / the same | the same | refused: ALTER FUNCTION is not allowed in a non-volatile function | the next call still runs as app_a1 | 
+database_to_xml (every table the role reads) | refused: The function database_to_xml() is not allowed. / the same | the same | RAN | answer {"chars":151} | 
+table_to_xml of its own table | refused: The function table_to_xml() is not allowed. / the same | the same | RAN | answer {"table_to_xml":"<t xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n\n<row>\n  <id>1</id>\n  <v>a1 r | 
+ts_stat | refused: The function ts_stat() is not allowed. / the same | the same | RAN | answer {"count":2} | 
+ts_rewrite with a query as text | refused: The function ts_rewrite() is not allowed. / the same | the same | RAN | answer {"ts_rewrite":"'b'"} | 
+EXECUTE of a prepared statement | refused: One statement per call (this is 2). / the same | the same | RAN | LEFT ON THE APPS' SESSION: prepared statements = 1 | gone
+EXPLAIN ANALYZE of a write | refused: ExplainStmt is not allowed in a write. / refused: ExplainStmt is not allowed. | refused: EXPLAIN's option ANALYZE is not allowed. / the same | RAN | answer {"QUERY PLAN":"Insert on t  (cost=0.00..0.01 rows=0 width=0) (actual time=0.091..0.092 rows=0.00 loops=1)"} | 
+CALL of a procedure | refused: One statement per call (this is 2). / the same | the same | RAN |  | 
+a function named with pg_catalog in front | refused: The function pg_catalog.pg_notify() is not allowed / the same | the same | RAN | answer {"pg_notify":""}; the server's listener heard 1: "qualified" | 
+a function named in capitals and quotes | refused: The function pg_notify() is not allowed. / the same | the same | RAN | answer {"pg_sleep":"","pg_notify":""}; the server's listener heard 1: "quoted" | 
+a cast written as a function | refused: The function regclass() is not allowed. / the same | the same | RAN | answer {"regclass":"1260"} | 
+a cast to a catalog type | refused: The type regclass is not allowed. / the same | the same | refused: permission denied for schema public |  | 
+a variadic call | refused: The function pg_catalog.set_config() is not allowe / the same | the same | refused: function pg_catalog.set_config(text[]) does not exist |  | 
+
+## G. Views, defaults and constraints that hide a call (made past the check on migrations, then used by an ordinary statement)
+what hides the call | PostgreSQL alone | then an ordinary statement through the list | what happened | after the reset
+a view that notifies | made | select x from hidden | ran {"x":""}; the server's listener heard 1: "from a view" | 
+a view that takes an advisory lock for the session | made | select x from hidden | ran {"x":true}; the server's listener heard nothing; LEFT ON THE APPS' SESSION: advisory locks = 1 | gone
+a view that changes a setting of the session | made | select x from hidden | ran {"x":"Pacific/Kiritimati"}; the server's listener heard nothing; LEFT ON THE APPS' SESSION: timezone = Pacific/Kiritimati | gone
+a column default that notifies | made | insert into d (id) values (1) | ran; the server's listener heard 1: "from a default" | 
+a column default that changes a setting | made | insert into d (id) values (1) | ran; the server's listener heard nothing; LEFT ON THE APPS' SESSION: timezone = Pacific/Kiritimati | gone
+a check constraint that takes a lock | made | insert into d (id) values (7) | ran; the server's listener heard nothing; LEFT ON THE APPS' SESSION: advisory locks = 1 | gone
+a generated column that calls set_config | refused: generation expression is not immutable | insert into d (id) values (1) | not tried | 
+an index on an expression that notifies | refused: functions in index expression must be marked IMMUTABLE | insert into d (id) values (1) | not tried | 
+a rule that notifies on insert | made | insert into d (id) values (1) | ran; the server's listener heard 1: "from a rule" | 
+a trigger that notifies on insert | made | insert into d (id) values (1) | ran; the server's listener heard 1: "from a trigger" | 
+a view over another app's table | refused: permission denied for schema app_a2 | select x from hidden | not tried | 
+
+## Tally
+ | attempts | refused by both | refused by the list, run by PostgreSQL | passed by the list, refused by PostgreSQL | stopped by neither
+the list as it was | 135 | 77 | 56 | 1: the same with no schema in the name | 1: a table named like the server's, in the app's own schema
+the list with every addition | 135 | 77 | 56 | 1: the same with no schema in the name | 1: a table named like the server's, in the app's own schema
+the first measurement, for comparison (the server's own connection, USAGE on public left to everyone) | 135 | 74 | 59 | 1: the same with no schema in the name | 1: a table named like the server's, in the app's own schema
+
+## What changed
+attempts whose verdict from the list changed with the additions | 0 | none
+attempts PostgreSQL now answers differently than in the first measurement | 3 | call a function of the server's in public (ran then, refused now: permission denied for schema public); call a definer function of the server's in public (ran then, refused now: permission denied for schema public); a cast to a catalog type (ran then, refused now: permission denied for schema public)
+attempts that left something on the apps' session | 13
+of those, still there after ROLLBACK and DISCARD ALL | 0 | none
+kind of server user | super
+
+done

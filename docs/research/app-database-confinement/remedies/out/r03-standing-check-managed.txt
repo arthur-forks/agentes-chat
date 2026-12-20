@@ -1,0 +1,38 @@
+The standing check
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. A healthy database of 20 apps
+the check as decided | 0 findings
+the wider form | 0 findings
+
+## 2. Drifts, each planted by the database's superuser on one app, then both forms asked
+drift | the check as decided | the wider form
+a function owned by the server's user | FOUND: s1 run: owner is agentes_srv | FOUND: s1 run: owner is agentes_srv
+a function owned by another app's role | FOUND: s1 run: owner is app_s2 | FOUND: s1 run: owner is app_s2
+a function made to run as its caller | FOUND: s1 run: runs as its caller | FOUND: s1 run: runs as its caller
+a pinned setting removed | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp"} | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp"}
+a pinned search path changed | FOUND: s1 run: pinned settings are {"search_path=app_s1, public",standard_conforming_strings=on} | FOUND: s1 run: pinned settings are {"search_path=app_s1, public",standard_conforming_strings=on}
+a setting added to a function | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp",standard_conforming_strings=on,work_mem=1GB} | FOUND: s1 run: pinned settings are {"search_path=app_s1, pg_temp",standard_conforming_strings=on,work_mem=1GB}
+a function opened to everyone | FOUND: s1 run: grants are {app_s1=X/app_s1,agentes_apps=X/app_s1,=X/app_s1} | FOUND: s1 run: grants are {app_s1=X/app_s1,agentes_apps=X/app_s1,=X/app_s1}
+a function dropped | FOUND: s1 run: the function is missing | FOUND: s1 run: the function is missing
+the functions' schema opened to an app's role | FOUND:  the functions' schema: grants are {agentes_srv=UC/agentes_srv,agentes_apps=U/agentes_srv,app_s1=U/agentes_srv | FOUND:  the functions' schema: grants are {agentes_srv=UC/agentes_srv,agentes_apps=U/agentes_srv,app_s1=U/agentes_srv
+the functions' schema opened to everyone | FOUND:  the functions' schema: grants are {agentes_srv=UC/agentes_srv,agentes_apps=U/agentes_srv,=U/agentes_srv} | FOUND:  the functions' schema: grants are {agentes_srv=UC/agentes_srv,agentes_apps=U/agentes_srv,=U/agentes_srv}
+USAGE on public given back to everyone | FOUND:  schema public: everyone holds USAGE | FOUND:  schema public: everyone holds USAGE
+a function's source replaced, the check taken out | not found | FOUND: s1 run: the source is not the server's
+a function of no app in the functions' schema | not found | FOUND:  extra: a function of no app in the functions' schema
+an app's role given a login | not found | FOUND: s1 the app's role: may log in
+an app's role made to inherit, and a member of another's | not found | FOUND: s1 the app's role: inherits;  a membership: app_s1 is a member of app_s2
+an app's schema opened to everyone | not found | FOUND: s1 the app's schema: grants are {app_s1=UC/app_s1,=U/app_s1}
+an app's schema owned by the server's user | not found | FOUND: s1 the app's schema: owner is agentes_srv
+a setting on the apps' login role | not found | FOUND:  the apps' login role: has settings {search_path=app_s1}
+the apps' login role a member of an app's role | not found | FOUND:  a membership: agentes_apps is a member of app_s1
+temporary tables given back to everyone | not found | FOUND:  the database: everyone may make temporary tables
+
+## 3. Its time, by the number of apps (two functions each; median of 9 runs)
+apps | the check as decided | the wider form | the check as decided with one drift to find | making one more app at that size | the server becoming an app's role (SET LOCAL ROLE) | one call of an app | rows the catalogs hold: functions, schemas, roles
+50 | 2.462 ms (0 found) | 5.857 ms (0 found) | 2.537 ms (1 found) | 2.854 ms | 0.193 ms | 0.383 ms | 3513, 55, 69
+500 | 6.180 ms (0 found) | 14.3 ms (0 found) | 7.244 ms (1 found) | 6.059 ms | 0.177 ms | 0.379 ms | 4413, 505, 519
+5000 | 64.8 ms (0 found) | 107 ms (0 found) | 60.3 ms (1 found) | 68.2 ms | 0.164 ms | 0.360 ms | 13413, 5005, 5019
+the plan's own time for the check as decided at 5,000 apps | Planning Time: 0.479 ms; Execution Time: 55.215 ms
+
+done

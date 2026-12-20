@@ -1,0 +1,13 @@
+A dropped table whose files an idle connection holds open
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. What happened
+moment | the database's folder | the idle connection
+before: one table | 1220 MB (the table 1212 MB, in 2 files) | 2 of the table's files open, 0 of them deleted
+at the commit of the drop | 7.7 MB | 2 of the table's files open, 1 of them deleted
+1.5 s later, the connection still idle | 7.7 MB | 2 of the table's files open, 1 of them deleted
+after the idle connection's next statement | 7.7 MB | 0 of the table's files open, 0 of them deleted
+after a checkpoint | 7.7 MB | 0 of the table's files open, 0 of them deleted
+after the connection closed | 7.7 MB | closed
+
+done

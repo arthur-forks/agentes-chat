@@ -1,0 +1,38 @@
+The function's own check
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. States that make a function run as somebody else (each put on by the database's superuser, then called by the apps' login role)
+state | with the check: a plain statement | with the check: the server's row | without the check: a plain statement | without the check: the server's row
+as it is made | RAN {"ran_as":"app_chk"} | refused: permission denied for schema public | RAN {"ran_as":"app_bare"} | refused: permission denied for schema public
+made to run as its caller (SECURITY INVOKER) | refused: this function runs only as its app's role | refused: this function runs only as its app's role | RAN {"ran_as":"agentes_apps"} | refused: permission denied for schema public
+owned by the server's user, still a definer (what a restore without owners leaves) | refused: this function runs only as its app's role | refused: this function runs only as its app's role | RAN {"ran_as":"agentes"} | RAN {"ran_as":"agentes","the_servers_row":"THE SERVER'S ROW"}
+owned by another app's role | refused: this function runs only as its app's role | refused: this function runs only as its app's role | RAN {"ran_as":"app_other"} | refused: permission denied for schema public
+owned by the apps' login role | refused: this function runs only as its app's role | refused: this function runs only as its app's role | RAN {"ran_as":"agentes_apps"} | refused: permission denied for schema public
+given SET role = the server's user | refused: cannot set parameter "role" within security-definer function | refused: cannot set parameter "role" within security-definer function | refused: cannot set parameter "role" within security-definer function | refused: cannot set parameter "role" within security-definer function
+its pinned settings removed | RAN {"ran_as":"app_chk"} | refused: permission denied for schema public | RAN {"ran_as":"app_bare"} | refused: permission denied for schema public
+
+## 2. A real restore without owners (pg_dump by a user that reads everything, pg_restore --no-owner by the server's user)
+restored | 441 ms | 0 errors
+every function's owner after the restore | agentes | all still definers: true
+before the rebuild | with the check | refused: this function runs only as its app's role | without the check | RAN {"ran_as":"agentes","the_servers_row":"THE SERVER'S ROW"}
+before the rebuild, a write | with the check | refused: this function runs only as its app's role | without the check | RAN {"ok":true,"count":1}
+the rebuild | 82.1 ms | 0 failed | 
+after the rebuild | with the check | refused: permission denied for schema public | a plain statement | RAN {"ran_as":"app_chk"}
+
+## 3. Can an app talk the check round? An operator of its own, planted in its schema, that says every two names are equal
+how the check is written | the function | who calls | a statement that reads the server's row
+current_user <> 'app_chk' | owned by the server's user, still a definer | the apps' login role | refused: this function runs only as its app's role
+current_user <> 'app_chk' | made to run as its caller | the apps' login role | refused: this function runs only as its app's role
+current_user::varchar <> 'app_chk'::varchar | owned by the server's user, still a definer | the apps' login role | RAN {"ran_as":"agentes","the_servers_row":"THE SERVER'S ROW"}
+current_user::varchar <> 'app_chk'::varchar | made to run as its caller | the apps' login role | refused: this function runs only as its app's role
+current_user operator(pg_catalog.<>) 'app_chk'::pg_catalog.name | owned by the server's user, still a definer | the apps' login role | refused: this function runs only as its app's role
+current_user operator(pg_catalog.<>) 'app_chk'::pg_catalog.name | made to run as its caller | the apps' login role | refused: this function runs only as its app's role
+
+## 4. What the check adds to a call (a primary-key read through the function, on the apps' connection)
+function | calls | median ms | 95th ms
+with the check | 4000 | 0.432 | 0.615
+without it | 4000 | 0.427 | 0.604
+the check alone, 200,000 times in one block |  | 68.0 ms | 
+an empty loop of 200,000 |  | 2.627 ms | 
+
+done

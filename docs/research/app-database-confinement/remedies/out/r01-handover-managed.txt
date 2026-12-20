@@ -1,0 +1,44 @@
+The hand-over in one transaction
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. Making an app: one transaction, one message, against one statement at a time
+how | statements | median ms | slowest ms
+one transaction, sent as one message | 28 | 6.526 | 14.1
+one statement at a time | 28 | 74.9 | 156
+
+## 2. Seen from a second session while an app's functions are made again 60 times (a pause of 20 ms inside each, to widen the moment)
+how the functions are made again | time | another session's look at the grants | its question about the app's role | the app's own try to change its function | what the tries were told
+one transaction | 2317 ms | 1266 looks at the schema's grants, 0 saw another role there | has_schema_privilege said yes 0 of 1266 times | 667 tries to change the function, 0 ran | 667× permission denied for schema apprt
+one statement at a time (the first design) | 6150 ms | 3247 looks at the schema's grants, 3144 saw another role there | has_schema_privilege said yes 3148 of 3247 times | 1452 tries to change the function, 327 ran | 34× permission denied for schema apprt; 44× function apprt.w1_run(unknown) does not exist; 1003× permission denied for function w1_run; 44× this function runs only as its app's role
+afterwards the function is a definer again | true
+
+## 3. New apps made while a second session looks (the role does not exist before the commit)
+how | time | another session's look at the grants | its question about the app's role | the app's own try | what the tries were told
+60 apps, one transaction each, a pause of 20 ms inside | 1819 ms | 1015 looks at the schema's grants, 0 saw another role there | has_schema_privilege said yes 0 of 1015 times | 555 tries to change the function, 0 ran | 555× permission denied for schema apprt
+
+## 4. Two hand-overs at the same moment: both change the grants of the one schema
+how | apps asked for | made | failed | the failures | time
+8 sessions, 25 apps each, no lock | 200 | 100 | 100 | 100× tuple concurrently updated | 1123 ms
+8 sessions, 25 apps each, an advisory lock taken first in each transaction | 200 | 200 | 0 | none | 2011 ms
+afterwards: roles other than the two that hold anything on the functions' schema | 0
+the catalog of schemas after all of it | 147456 bytes | 161 dead row versions (every grant and its taking back rewrites the schema's row)
+
+## 5. What the role needs on the functions' schema for the hand-over (looked at one privilege at a time)
+what the role holds when the function is handed to it | the hand-over | a grant to the apps' role made by the server before it | then, with that left in place, the role's own try to replace its function
+nothing | refused: permission denied for schema apprt |  | 
+create | ran | kept: {app_pcreate=X/app_pcreate,agentes_apps=X/app_pcreate} | RAN: the function is no longer a definer
+usage | refused: permission denied for schema apprt |  | 
+create, usage | ran | kept: {app_pcreateusage=X/app_pcreateusage,agentes_apps=X/app_pcreateusage} | RAN: the function is no longer a definer
+
+## 6. The rebuild after a restore without owners, under calls from other apps
+pg_dump by a user that reads everything | 395 ms | ran
+pg_restore --no-owner as the server's user, into an empty database of the same server | 1605 ms | 0 errors | 
+functions after the restore | 100 | owned by the server's user: 100
+calls made before the rebuild began (200 ms) | ran: 0 | refused by the function's own check: 23
+the rebuild, one transaction per app | 985 ms | 958 statements | 0 failed | 
+calls from the apps' role while it ran, to every app in turn | ran as the app's role: 43 | refused by the function's own check (not rebuilt yet): 40 | other refusals: none | a call's time: median 4.999 ms, 99th 13.6 ms
+tries to change a function during it that ran | 0 | looks at the schema's grants: 719, saw another role there: 0
+afterwards a call | {"ok":true,"rows":[{"u":"app_r7","v":"r7 row"}]}
+the rebuild run again on the healthy database | 309 ms | 0 failed
+
+done
