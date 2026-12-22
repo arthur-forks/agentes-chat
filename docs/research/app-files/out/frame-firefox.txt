@@ -1,0 +1,44 @@
+# 2026-12-22T07:49:01Z Linux 7.0.0-1020-azure x86_64 
+frame server up
+browser                                                            firefox 162.0.1
+
+## What the sealed frame refuses
+asked from inside                                                  {"origin":"null","clipboard":"object","read":"NotAllowedError","mic":"NotAllowedError","fetch":"TypeError","recorder":"function"}
+
+## A picture handed into the frame
+the host's own blob: address, handed as text                       does not show, 1 ms
+the picture's own address on the server                            does not show
+96 wide, webp                                                      96x72, 1270 bytes, 1719 as data:; made in 42 ms
+    from the host's message to the picture decoded, in ms          a Blob 1.0 (0.0 to 2.0); its bytes 0.0 (0.0 to 2.0); a data: address 0.0 (0.0 to 1.0)
+96 wide, jpeg                                                      96x72, 2141 bytes, 2879 as data:; made in 40 ms
+    from the host's message to the picture decoded, in ms          a Blob 1.0 (0.0 to 1.0); its bytes 0.0 (0.0 to 2.0); a data: address 0.0 (0.0 to 1.0)
+96 wide, png                                                       96x72, 11908 bytes, 15902 as data:; made in 41 ms
+    from the host's message to the picture decoded, in ms          a Blob 0.0 (0.0 to 1.0); its bytes 1.0 (0.0 to 1.0); a data: address 0.0 (0.0 to 1.0)
+480 wide, webp                                                     480x360, 11682 bytes, 15599 as data:; made in 56 ms
+    from the host's message to the picture decoded, in ms          a Blob 2.0 (2.0 to 3.0); its bytes 2.0 (1.0 to 3.0); a data: address 0.0 (0.0 to 2.0)
+480 wide, jpeg                                                     480x360, 18622 bytes, 24855 as data:; made in 50 ms
+    from the host's message to the picture decoded, in ms          a Blob 1.0 (1.0 to 2.0); its bytes 1.0 (0.0 to 2.0); a data: address 1.0 (0.0 to 1.0)
+480 wide, png                                                      480x360, 277242 bytes, 369678 as data:; made in 82 ms
+    from the host's message to the picture decoded, in ms          a Blob 4.0 (3.0 to 5.0); its bytes 4.0 (3.0 to 5.0); a data: address 2.0 (1.0 to 6.0)
+960 wide, webp                                                     960x720, 33242 bytes, 44347 as data:; made in 101 ms
+    from the host's message to the picture decoded, in ms          a Blob 7.0 (6.0 to 8.0); its bytes 7.0 (5.0 to 8.0); a data: address 1.0 (0.0 to 7.0)
+960 wide, jpeg                                                     960x720, 56783 bytes, 75735 as data:; made in 61 ms
+    from the host's message to the picture decoded, in ms          a Blob 4.0 (3.0 to 5.0); its bytes 4.0 (3.0 to 5.0); a data: address 1.0 (0.0 to 3.0)
+960 wide, png                                                      960x720, 1186440 bytes, 1581942 as data:; made in 195 ms
+    from the host's message to the picture decoded, in ms          a Blob 12.0 (11.0 to 13.0); its bytes 12.0 (11.0 to 12.0); a data: address 9.0 (8.0 to 23.0)
+30 at once at 96                                                   shows, 8 ms
+
+## Open and Download, asked by a click in the frame, done by the host
+Open                                                               {"open":true,"width":960}
+the host is told of the click (user activation)                    true
+Download, 50 MiB, 5 times                                          233 (189 to 244) ms, named report.bin, every byte right
+Download, 256 MiB, 5 times                                         1037 (1004 to 1055) ms, named report.bin, every byte right
+a download the page starts by itself in the frame                  nothing came down
+file:///home/runner/work/agentes-chat/agentes-chat/docs/research/app-files/frame/run.mjs:25
+{ const got = page.waitForEvent("download", { timeout: 3000 }).then((d) => "downloaded " + d.suggestedFilename(), () => "nothing came down"); await inside("#self").click(); say("a download the page starts by itself in the frame", await got); await inside("#pop").click(); say("a window the page opens by itself", (await until(() => seen.asks.find((x) => x.ask === "pop"))).opened ? "opened" : "refused"); }
+                                                                                                                                                                                                                                                                                                                                                                                     ^
+
+TypeError: Cannot read properties of null (reading 'opened')
+    at file:///home/runner/work/agentes-chat/agentes-chat/docs/research/app-files/frame/run.mjs:25:374
+
+Node.js v22.23.5

@@ -1,0 +1,10 @@
+# 2026-12-22T07:47:56Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# bash -c bun visit/run.ts
+browser                                                            Chrome/158.0.8127.88
+
+## Refused from its size: 400 MiB, the limit 256 MiB, 5 times each
+the site tells the length                                          refused, 10 (8 to 105) ms after the click
+    Chrome had received; the site had sent; left on the disk       0.0 (0.0 to 0.0) MiB; 3.0 (2.0 to 5.0) MiB; nothing
+the site does not                                                  refused, 2254 (426 to 2355) ms after the click
+    Chrome had received; the site had sent; left on the disk       400.0 (400.0 to 400.0) MiB; 400.0 (400.0 to 400.0) MiB; [[419430400],[419430400],[419430400],[419430400],[419430400,15830893]]
+CHECK FAILED: the site does not

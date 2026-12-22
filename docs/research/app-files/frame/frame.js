@@ -11,7 +11,7 @@ addEventListener("message", async (e) => { const m = e.data; let r;
   tell({ re: m.id, r }); });
 for (const id of ["open", "download", "pick", "start"]) document.getElementById(id).onclick = () => tell({ ask: id });
 document.getElementById("self").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["made in the frame"])); a.download = "self.txt"; document.body.append(a); a.click(); tell({ ask: "self" }); };
-document.getElementById("pop").onclick = () => { const w = open("about:blank"); tell({ ask: "pop", opened: !!w }); };
+document.getElementById("pop").onclick = () => { let w, threw; try { w = open("about:blank"); } catch (e) { threw = e.name; } tell({ ask: "pop", opened: !!w, threw }); };
 const give = (how, d) => { const files = [...d.files], types = [...d.types]; tell({ ask: "file", how, types, at: Date.now(), files: files.map((f) => ({ name: f.name, type: f.type, size: f.size })), blobs: files }); };
 addEventListener("paste", (e) => { e.preventDefault(); give("paste", e.clipboardData); }); addEventListener("dragover", (e) => e.preventDefault()); addEventListener("drop", (e) => { e.preventDefault(); give("drop", e.dataTransfer); });
 // a drop made by a script, with a real File in it: no driver drags a file in from the desktop
