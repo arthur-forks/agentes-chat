@@ -1,0 +1,506 @@
+# 0403. Source, Versions and App packages: built by the server, declared once, moved as a file
+
+- Status: Proposed
+- Date: 2026-12-21
+- Builds on: ADR 0401 (Workspace apps, Reach and the three tiers), ADR 0402 (the App sandbox, where the build runs),
+  ADR 0020 (skills: files kept per version in the blob store, the server's zip reader and writer), ADR 0055 (the
+  export file a server already writes), ADR 0002 and ADR 0180 (the licenses), ADR 0079 (stored bytes), ADR 0005 (an
+  optional service behind an env var), ADR 0301 (a team's package, which this is not), ADR 0060 (native mode)
+- Code: none is written yet. Where the decision already names a place: two new MIT packages, `@agenteschat/app` (the
+  Authoring package, with the Building guide's Markdown under its `skills/`) and `@agenteschat/app-kit` (types only);
+  source files in the blob store as `skill_files` keeps a skill's (`packages/engine/src/skills.ts`); the App package
+  read and written with `packages/engine/src/zip.ts`; the registry's address in `packages/config/src/schema.ts`; the
+  compiler and the type declarations as dependencies of the image (`Dockerfile`); `CLAUDE.md`, `CONTRIBUTING.md` and
+  `scripts/check-licenses.ts` for the two MIT packages.
+
+## Context
+
+A Workspace app is TypeScript an agent wrote (ADR 0401). Before any of it runs, four things have to be fixed: what
+the source looks like and what it is written against, how the server learns what a piece of source has and needs,
+how a change becomes something that runs and can be taken back, and how an app's source leaves one workspace for
+another.
+
+What the server has today:
+
+- Skills keep their files per version in the blob store, and a new version shares the files it did not change (ADR
+  0020). The server reads and writes zip archives itself (`packages/engine/src/zip.ts`).
+- The server builds no code while it runs and downloads no npm package. The one kind of agent-written code it runs
+  is a routine's script, in QuickJS inside the server (ADR 0317, proposed).
+- It keeps no Git repository. The image carries Git only for the wiki's sync, which works on a temporary bare
+  repository for each operation (ADR 0319).
+- A team can be installed from one `.agentes` file, which ADR 0301 (proposed) calls a package with a `manifest.json`.
+- `packages/setup` is the one MIT package. Everything else is AGPL-3.0-only (ADR 0002, ADR 0180).
+
+The shape of an app's source follows Executor, an open-source app host under MIT. Its source was read at one commit
+and none of it was run. Its present format is a `defineApp` call with plain Promise-based builders: tools as `query`
+and `mutation` in a `router`, a workflow made of `step.do`, schedules, webhooks, numbered `.sql` migrations and a
+React page. That authoring shape depends on nothing of the host under it. The host does: everything that runs there
+is workerd on Cloudflare's services, source is a Git repository per app, a build does not type-check, and what an
+app declares is evaluated afresh on each use.
+
+## Decision
+
+### 1. What an app's source is
+
+- **One root `index.ts`** whose default export is `defineApp({...})`, built from plain Promise-based builders after
+  Executor's present format. The product's own words are used where `GLOSSARY.md` has one (`durable`, not
+  `workflow`). Source compatibility with Executor is not a goal.
+- **The source tree:** `index.ts`, an optional `page.tsx`, an optional `package.json` with its lockfile, App
+  migrations as `migrations/0001_name.sql` (numbered from 1 with no gaps, ADR 0404), App skills as
+  `skills/<name>/SKILL.md` with files beside it (ADR 0409), and the app's own modules.
+- **The definition's keys:**
+
+  | Key | Holds | Its shape is in |
+  | --- | --- | --- |
+  | `name`, `description`, `mark` | what people and agents read of the app; `mark` is its color | §12, ADR 0409 |
+  | `needs` | the things of the workspace the source asks for | below, ADR 0409, ADR 0411 |
+  | `accounts`, `hosts` | App accounts, and the outside hosts called with and without a credential | ADR 0408 |
+  | `tools` | a `router` of `query` and `mutation` | §2, ADR 0409 |
+  | `durable` | Durable functions | ADR 0405 |
+  | `schedules`, `webhooks` | what starts code unattended | ADR 0406 |
+  | `listeners` | Listeners | ADR 0407 |
+  | `on` | the handlers the platform calls: `message`, `takenBack` | ADR 0406, ADR 0409 |
+
+- **Source never holds a workspace's ids.** It names what it needs as a Need. Under `needs` that is `need.agent`,
+  `need.channel`, `need.person`, `need.browser`, `need.folder`, `need.wiki` or `need.directory`, each with a `label`
+  the approval shows. A person binds each of these to a real one when approving Reach. Code reaches the bound thing
+  as `ctx.needs.<name>` and never sees its id. A Need with nothing bound throws `not_bound`.
+- **An App account is a Need with a key of its own.** Source names it under `accounts` with `account(...)`, not
+  under `needs`, and code reaches it as `ctx.accounts.<name>`. Its Reach is approved as any other piece is.
+  Connecting it to real credentials is a separate act after that approval, by whoever holds them (ADR 0408).
+- **An Assignment** has its brief, the schema of its answer and its cap written inline in the Step that makes it,
+  addressed to a Need (ADR 0409).
+- **The page** is at most one entry, `page.tsx`, exporting one React component. It declares no routes: the host
+  hands it the rest of the address and it draws its own navigation. A notification or a post links to a path inside
+  the app. An app with no `page.tsx` has no sidebar entry (ADR 0410).
+- **What an app imports is MIT.** The Authoring package, `@agenteschat/app`, is new code under MIT. The page is
+  compiled against `@agenteschat/app-kit`, a types-only MIT package that describes the App kit. The kit itself stays
+  AGPL-3.0-only and the platform supplies it when a page loads. So an app's source and its App package contain and
+  import only MIT code.
+- Code is written against the Workers runtime's web-standard APIs with Node compatibility, with no Bun APIs and no
+  native addons (ADR 0402).
+
+### 2. What the code is written against
+
+The names below are the contract. The types of `@agenteschat/app` are written from them, an agent reads those types
+through its building tools (ADR 0412), and the Building guide does not restate them (ADR 0409).
+
+- **What is imported** is only builders, `z` and the error classes: `defineApp`, `router`, `query`, `mutation`,
+  `durable`, `schedule`, `webhook`, `listener`, `account` with `secrets`, `secret`, `plain`, `certificate`, `oauth2`
+  and `held`, the signatures `hmac`, `standardWebhooks`, `none` and `generated`, `need`, `publicWeb`, `z`,
+  `AppError` and `PlatformError`. Everything the platform does for code hangs off `ctx`. `fetch` and `console` stay
+  the runtime's globals.
+- **A tool** is `query(options, handler)` for a read or `mutation(options, handler)` for a change, inside
+  `tools: router({...})`, nested at will. Code and a page name it `orders.list`. An agent sees
+  `<handle>_orders_list`.
+- **A tool's options** are `description`, `input`, `output`, `approval`, `title` (its name for people) and
+  `agents: false` (a tool for the app's own page, never among those agents can be offered). There are no MCP hints.
+- **Approval** is `"ask"`, `"never"`, or `(ctx, input) => "approved" | "ask" | "denied"`. The function runs for
+  every caller: `"denied"` refuses everyone, and `"ask"` matters only when an agent calls. Left out, a tool never
+  asks by itself, and the Tool Gateway's own ask for an outside action still applies (ADR 0409).
+- **Context first, everywhere:** a tool is `(ctx, input)`, a schedule `(ctx, firing)`, an App webhook
+  `(ctx, call)`, a Listener `(ctx, run)`, a Step `(ctx)`. A Durable function's body is `(step, input)` and gets no
+  `ctx`, because it reaches nothing outside a Step.
+- **Schemas are Zod 4**, exported by the Authoring package as `z`: one copy, the package's own.
+- **`ctx` knows what the app declared.** `ctx.accounts.meta` exists in the types only if the app declares that
+  account, and the same holds for Needs, Listeners, Durable functions and the app's own tools, with no annotation
+  written by the author.
+- **Who is behind a call** is `ctx.caller = { via, agent?: { id, name }, person?: { id, name, level? } }`. `via` is
+  one of `"page"`, `"agent"`, `"schedule"`, `"webhook"`, `"execution"`, `"listener"` and `"event"`. `level` is
+  present only on a page. `ctx.signal` fires when the call must stop.
+- **The caller's language** is given to code, as the viewer's is given to a page (ADR 0410). Its name on `ctx` is
+  not chosen yet.
+- **An app's own tools** are called as `ctx.tools.<path>(input)`. One runs in the same call, as the same caller, so
+  its `"denied"` and its input schema still apply. Another app's tools stay out of reach.
+- **What comes back:** a schedule's handler, an App webhook's `handle` and the two `on` handlers return nothing.
+  `respond` returns `{ status, headers?, body }`. A Durable function's return value is the execution's result,
+  small JSON.
+- **Durations** are a number of milliseconds or words such as `"30 seconds"`.
+- **The rest of `ctx`** belongs to the ADR of its area:
+
+  | On `ctx` | Area | In |
+  | --- | --- | --- |
+  | `sql` | the App database | ADR 0404 |
+  | `durable`, `execution` | Durable executions | ADR 0405 |
+  | `webhooks` | an App webhook's address | ADR 0406 |
+  | `listeners` | Listeners | ADR 0407 |
+  | `accounts`, `openSocket` | App accounts and outbound sockets | ADR 0408 |
+  | `needs`, `workspace`, `notifications` | what the app reads, posts and tells; Assignments | ADR 0409 |
+  | `needs.<browser>` | Visits | ADR 0411 |
+  | `files` | App files | ADR 0415 |
+
+- The types and the Building guide tell an author two things the runtime does at its edge. A connection opened in
+  a tool, a Step or a handler is closed when that call is over, so only a Listener keeps one. A process may be
+  stopped for a moment or ended, and code sees none of it except a call that is retried (ADR 0402).
+
+The frame, in one file:
+
+```ts
+import { defineApp, router, query, mutation, durable, need, z, AppError } from "@agenteschat/app";
+
+export default defineApp({
+  name: "Fiscal desk",
+  description: "Collects each client's statements and files them.",
+  mark: { color: "teal" },
+
+  needs: {
+    results: need.channel({ label: "Where results go", post: true, read: "from_now" }),
+  },
+
+  tools: router({
+    statements: router({
+      list: query(
+        { description: "A client's statements.",
+          input: z.object({ clientId: z.string() }), output: z.array(Statement) },
+        async (ctx, input) =>
+          (await ctx.sql.exec("select * from statements where client_id = $1", input.clientId)).rows,
+      ),
+      collect: mutation(
+        { description: "Fetch a client's statement now.", input: z.object({ clientId: z.string() }) },
+        async (ctx, input) => {
+          if (ctx.caller.person?.level !== "edit")
+            throw new AppError("not_an_editor", "Only editors start a collection.");
+          return ctx.durable.collect.start(input, { key: `collect:${input.clientId}` });
+        },
+      ),
+    }),
+  }),
+
+  durable: {
+    collect: durable({ input: z.object({ clientId: z.string() }) }, async (step, input) => {
+      await step.do("tell", async (ctx) => {
+        await ctx.needs.results.post({ text: "Statement filed.", link: `/clients/${input.clientId}` });
+      });
+    }),
+  },
+});
+```
+
+### 3. The errors code meets
+
+- **`PlatformError`** is thrown by a call on `ctx` and by the global `fetch`. It carries a `code` from one closed
+  list, plus `what`, `reason` and `retryable`. Code may catch any of them. Catching does not undo the refusal.
+- **`AppError`** is thrown by the app: `throw new AppError("window_closed", "The 24-hour window closed")`. A page
+  reads it as `app_error` with `appCode`. An agent reads the code and the message.
+- Anything else thrown is `failed`, and its message goes to the app's log only.
+- In a Step an `AppError` is final at once: it is never retried, and it reaches the body as `step_failed`. Any
+  other throw is retried by the Step's policy. Only a failure the body does not catch leaves the execution Halted
+  (ADR 0405).
+- The closed list is the one a page reads (ADR 0410). A tool that lets a code escape hands it to the page under the
+  same code. The codes that code can meet beyond a page's own are:
+
+  | Area | Codes | In |
+  | --- | --- | --- |
+  | Reach | `not_bound`, `host_not_approved`, `needs_reconnect`, `read_only` | ADR 0408, ADR 0409 |
+  | Data | `sql_refused` with `what`, `sql_error`, `ambiguous_columns`, `store_full` | ADR 0404 |
+  | Durable | `step_failed`, which the body can catch | ADR 0405 |
+  | Listeners | `not_running`, `stopping` | ADR 0407 |
+  | Sockets | `too_many_sockets`, `redirected`, `handshake_failed` | ADR 0408 |
+  | Certificate | `scheme_refused` | ADR 0408 |
+  | A Visit's page | `navigation_stalled`, `insecure_address`, `element_not_found`, `field_masked` | ADR 0411 |
+  | A Visit's browser | `visit_expired`, `no_browser` | ADR 0411 |
+  | Limits | `rate_limited` with the seconds to wait, `limit_reached` with which limit | ADR 0413 |
+
+### 4. The Declaration
+
+- **The build runs the bundle once**, with no network and no accounts, and records what it declares with the
+  Version. That record is the Declaration.
+- **Nothing is evaluated afresh later.** No tool is discovered at call time and there is no async factory.
+  Executor's `dynamicRouter` is left out of the first version.
+- **It records** what the definition holds: the app's name, description and mark, its one language (`language`, which
+  every app must name, ADR 0416), each tool with its kind and its input as JSON Schema, its Needs, its accounts and
+  hosts, its Durable functions, schedules, App webhooks and Listeners, the Needs its message handler listens on, and the
+  names and descriptions of its App skills. The ADR that owns each key says what is recorded for it.
+- **A sign-in in the Declaration** names its authorization and token addresses and its scopes, and may name the
+  service's discovery address. It never names a client (ADR 0408).
+- **A new Version's tier** comes from comparing its Declaration with the app's approved Reach (ADR 0401). Running
+  code is never asked what it needs.
+- The run that reads the Declaration has a time limit of 5 s, a Guard and a starting value (ADR 0413). An app that
+  calls `fetch` while it loads is refused by the runtime itself and is still read.
+
+### 5. A Version
+
+- **Immutable, and numbered 1, 2, 3 per app.** The list of Versions is the app's history.
+- **It holds:**
+  - the source files, the lockfile and the fetched npm packages
+  - the built server bundle, the page's script, the module of the Authoring package's runtime part that the bundle
+    imports first (ADR 0402), and a source map
+  - its Declaration
+  - the protocol number it speaks, which copy of the Authoring package it was built with, the App kit major its
+    page was built for, the workerd compatibility date and the Node compatibility flag, named explicitly (ADR 0402)
+  - who made it (a person, or an agent and for whom), its message, the Version it was made from and when
+- **Source is files kept per Version in the blob store**, as skills are, with unchanged files shared between
+  Versions. There is no Git on the server.
+- **There is no working copy on the server.** A change is a set of file edits submitted against a base Version. If
+  it builds, it becomes a new Version. If it fails, nothing is kept and the errors go back. If the base is no longer
+  the newest Version, the change is refused. An agent on a computer edits a folder there and submits it. An agent
+  without one reads and edits files through tools (ADR 0412).
+- **Any number of built Versions can exist without being live.** A Test run names the Version it uses (ADR 0412).
+- A Version whose source holds secret-like text is refused, with the line named.
+
+### 6. Making a Version live, and going back
+
+- **An app has one live Version.** Which tier a new one falls in, and that any Version can be held back, is ADR
+  0401's.
+- The owner's click names the Version that goes live, which is not necessarily the newest. A request to
+  `manage_apps` names one Version, and a newer build does not replace it in that request. Automatic go-live, where
+  the owner switched it on, applies to the newest Version that needs no wider Reach.
+- **Going live is a dialog.** It says what changes in words, what the person approves by it, the changes to the
+  shape of the data that going back will not undo, how many Durable executions are in flight with the choice to
+  leave or move them, the schedules that start, the App webhook addresses that go live and the Listeners that
+  restart. The source is one link away. It opens from a "Version N is ready" strip on the app's page and from the
+  Versions tab. People who hold the edit level see the strip without "Make it live", and it leads them to the
+  Version's page (§13).
+- **A go-live is refused if the live Version changed since the person looked**, and says to look again.
+- **Going back is making an older Version live again**, under the same tier rule. It reverses no data and nothing
+  done outside. Approved Reach the live Version no longer uses stays until a person removes it, and the app's manage
+  page points it out.
+- What a go-live does to the App database, to executions in flight, to Listeners and to the old Version's process
+  belongs to ADR 0404, ADR 0405, ADR 0407 and ADR 0402.
+- Nothing is built and no Version goes live while the workspace is on hold (ADR 0414).
+
+### 7. The build
+
+- **The server always does the build.** A local build is promised to nobody.
+- **It runs in the App sandbox**, each stage as a short-lived confined process of its own, never in the server and
+  never in a process that runs apps (ADR 0402). A build runs the app's code, since a macro in the source runs inside
+  the bundler, which is why it is confined as an app is.
+- **Four stages:**
+  1. **Install**, when the app brings npm packages (§8).
+  2. **Bundle.** Bun's bundler makes the server bundle for workerd and the page's one script. The page is compiled
+     against React and the App kit as the host puts them on the page, so its script carries only its own code. The
+     script runs in a scope of its own and the platform writes the document around it (ADR 0410).
+  3. **Run once**, to read the Declaration (§4).
+  4. **Type check**, with the TypeScript version the repository uses, on one thread, with settings the supervisor
+     writes. The packages' own types are not checked.
+- **Only the install has a network**, and only one port to the server. The other three stages have none.
+- **Every build type-checks**, and a type error refuses the Version with the compiler's own line handed back. The
+  check stays in every build: it was the most expensive stage in every app measured, and at 1.8 s for the two
+  heaviest it is not too high.
+- **The bundle is fitted to the runtime by the build**, not by the app: a module address, a rule that turns a
+  `require()` of a Node built-in into a module that asks the runtime for it, a list of built-in names, the
+  platform's own aliases, and the runtime part of the Authoring package beside the bundle. ADR 0402 holds these and
+  who answers for gaps in Node compatibility.
+- **The date** a new build is made for is a constant of the server release, not the day of the build, so two
+  servers on one release build alike (ADR 0402).
+- **A build is refused**, naming what, for: a type error, a bundle that fails to load, a page that imports
+  `react-dom`, secret-like text, a dependency or a native addon that §8 refuses, a path that is not portable (a case
+  collision, a name Windows refuses), and a limit of §14.
+- **A failed build keeps nothing** and hands back the errors as the compiler, the installer or the runtime wrote
+  them. A build that succeeds answers with a short report (ADR 0412), which also names each package an alias
+  replaced and each use of a deprecated name.
+- **A source map is kept with the Version** and never served to a page, so later errors name source lines.
+- **A stage's memory limit** is the supervisor reading its memory and ending it, as for a running app. A limit on
+  the process's data segment does not work for a build: the bundler aborts under a limit several times its real use.
+- The compiler and React's and Node's type declarations become real dependencies of the image for the App
+  sandbox's role. The image is built with production dependencies only, and today they are development ones.
+
+### 8. npm packages
+
+- **An app may bring packages from the npm registry.** Adding one needs no approval, and the approval screen lists
+  them. An npm package runs in the same App sandbox with the same Reach as the app's own code.
+- **The server fetches them.** The install stage runs `bun install` as a confined process whose one port leads to a
+  mirror in the server, and the mirror is the only thing that talks to the registry.
+- **A lockfile with integrity hashes is kept in source**: `bun.lock`, text, one sha512 hash per package. The server
+  takes its own address out of each entry, so the lockfile names no server and brings back the same packages on
+  another one.
+- **Lifecycle scripts never run.** The installer is told not to run them, and the confinement refuses to run any
+  program but Bun.
+- **The server itself refuses**, before the install, a dependency that is not a registry package (a tarball
+  address, a GitHub repository, a git address, `file:` or `link:`) and a lockfile that names another server. After
+  it, the server refuses a native addon, found in the installed tree by its `.node` files and `binding.gyp`. The
+  installer does none of this by itself.
+- **The registry's address is an env var**, so a self-hoster can point it at a mirror or turn packages off.
+- The fetched packages are kept with the Version.
+
+### 9. What is kept, and who reads source
+
+- **Source and lockfile are kept for every Version** until the app is deleted (ADR 0414).
+- **Built output and fetched packages** are kept for the live Version, for any Version a Durable execution is still
+  on, and for the 5 newest, a Guard and a starting value (ADR 0413). For the rest they are dropped, and making one
+  live again builds it again.
+- All of it counts against the workspace's stored bytes (ADR 0079).
+- **Who reads source:** the owner, the people who hold the app's edit level, anyone who holds `manage_apps`, and
+  the agent building for the owner or for an edit-level person. People who only use the app do not.
+
+### 10. The promise across server upgrades
+
+- **The words** are "the Authoring package" and "the protocol number".
+- **A server bundle carries its own copy of the Authoring package** and speaks a numbered protocol to the server.
+  The server keeps older numbers working. This number is the Authoring package's own, apart from the number of the
+  protocol connected computers speak.
+- **Source never pins the Authoring package.** A build uses the server's copy and the Version records which.
+- **Inside a major the Authoring package only grows**, held by the same check as the App kit (ADR 0410). A retired
+  name is marked deprecated with what replaces it, and the build reports each use. The server keeps the major before
+  buildable for 12 months, so a fix does not force a move.
+- **A protocol number keeps working at least 12 months after its successor.** Before it is dropped its apps are
+  flagged and built again from the same source as a ready Version, which is offered to the owner and never goes live
+  by itself, a Draft's included. Their owners are told again at 3 months and at 1 month.
+- **After that** an app still on it is Paused with the reason "needs an update" (ADR 0401).
+- **A page never carries the App kit**, so the kit does not break a built page within a major. A page records the
+  major it was built for and the platform serves that one (ADR 0410).
+- The 12 months and the two reminders are starting values.
+
+### 11. The App package
+
+- **What it is.** A `.zip` of one Version's source tree as it is, plus one file with the format number, the app's
+  name and mark, an origin id and version number, and its Declaration.
+- **What it does not hold:** built output, fetched packages, data, App files, accounts or secrets, Reach, people or
+  workspace ids. It carries no Sign-in client. The lockfile's hashes bring back the same packages. App skills travel
+  as source with no special handling.
+- **It is not ADR 0301's package.** That one is a team: agents, skills, wiki pages, a board, tasks and routines
+  described by a `manifest.json`. The server checks it and creates what a person keeps of it, and a script inside it
+  stays data. An App package is one app's code. The server builds it, and what the file says about itself is shown
+  and never trusted.
+- **Who exports:** the owner and anyone who holds `manage_apps`. Export is a dialog from the Versions tab and from
+  a Version's page. It asks which Version (the live one preselected from the tab, that Version from its page), says
+  what the App package holds and what stays here, and says that an App package is not signed.
+- **Who imports:** a member who holds `build_apps`, or an agent with `apps:build` on a person's ask.
+- **How it arrives:** as a Draft owned by that person, with empty Reach and no Need bound.
+- **The import is the ordinary build** with every ordinary check, at the importing server's date, so the age of an
+  App package does not matter. The App package's own Declaration is shown and never trusted. Before approving
+  anything the person sees what the built Version declares and its npm packages, and can read its source, App
+  skills included. The approval says whether the workspace already has a Sign-in client for each service the app
+  signs in at (ADR 0408).
+- **Importing is a dialog in three steps:** the file, the build with what it declares, and where it goes.
+  - The second step shows the build's stages and then every piece the built Version declares, grouped, with the
+    ones that reach anywhere marked. It says the list inside the App package is not the one shown.
+  - The third step says what arrives: a Draft only the importer uses, with nothing approved and nothing bound.
+- **A newer App package of an app already here.** When its origin id matches an app the importer owns, they are
+  offered "a new version of that app", which goes through the tiers and keeps the app's data, or "a separate copy".
+  Anyone else gets a separate copy.
+- **A server that cannot build it** refuses in the dialog and keeps nothing. A server with npm packages turned off
+  refuses an App package that needs them.
+- **App packages are not signed** and no publisher is verified. Whoever imports one reads it and approves
+  everything again.
+- A workspace's own export carries each app as its App package, made from the live Version's source. While a
+  workspace is on hold, export stays open and importing waits (ADR 0414).
+
+### 12. Name and handle
+
+- **The name, mark and description are in the definition.** They travel in an App package and change by Version.
+- **The handle** prefixes tool names (`<handle>_<tool>`) and sits in the address. It belongs to the workspace's copy
+  of the app: unique in the workspace, proposed from the name, changeable only while the app is a Draft, and chosen
+  again by the importer on a clash.
+
+### 13. Reading a Version
+
+- **A Version is one page read from the top:**
+  1. what changed against the live one, in words, with the one thing that needs approval first and the changed
+     files under it
+  2. what it needs: each Need with what it is bound to, and "Choose" on one that is not
+  3. what agents are told: its line, its tools and its App skills
+  4. its npm packages
+  5. its source by folder
+- A file opens as a page of its own with a way back, read "Against version N" or "As it is". Lines wrap.
+- A folder of hundreds of files shows its first files and a count, and a file is found by name. "Changed only"
+  narrows the source.
+- **On the phone** a Version is its parts as rows that push, and a file is found by name. Importing and exporting
+  an App package are left out there.
+
+### 14. The limits on source and builds
+
+Each is a Guard and a starting value. ADR 0413 holds them with every other limit and says what happens at one. A
+limit met while building fails the build and names the limit.
+
+| Limit | Starting value | What was measured |
+| --- | --- | --- |
+| A Version's files, source bytes, bytes in one file | 4,096, 16 MiB, 2,000,000 | nothing: Executor's own caps |
+| npm packages per app, and unpacked | 100, 512 MB | the largest app tried brought 89, unpacking to 199 MB |
+| The server bundle | 48 MiB | the largest built was 27 MB |
+| The page's script, besides the App kit | 2 MiB | the pages built were 1 to 12 kB |
+| A build's time, and a stage's memory | 120 s, 1.5 GiB | the heaviest took 3.4 s and 818 MB |
+| Builds at once | 1 per workspace, 2 per instance | nothing: several builds at once never ran |
+| Builds | 60 an hour per app, 300 per workspace | nothing |
+| Versions that keep built output besides the live one | the 5 newest | nothing |
+
+### 15. Native mode
+
+In the first version there are no Workspace apps in native mode (ADR 0401). The build runs in the App sandbox,
+which is absent there, so no Version is built and no App package is imported.
+
+## Consequences
+
+- An agent gets the compiler's answer in seconds. A build is fast enough to run on every submit, so a wrong name or
+  a wrong field is refused before anything is kept.
+- What a Version has and needs is known before it runs and does not change afterwards, so its tier is worked out
+  when it is built. The cost is that an app cannot grow tools from its data: every tool is in the source.
+- A Version is never changed, so going back brings back exactly the code that ran. It reverses nothing that code
+  did, and the old code then runs against the newer shape of the data. Agents are taught to change that shape in two
+  Versions (ADR 0404).
+- The server gains its first build at run time and its first download from the npm registry. A self-hoster who
+  turns npm packages off cannot import an App package that needs them.
+- An npm package an app brings can do whatever the app can, no more. Nobody reviews it: the approval lists it, and
+  the App sandbox and the app's Reach are what hold it.
+- The image grows by the compiler and two sets of type declarations.
+- The server carries each older protocol number for at least 12 months after its successor.
+- The repository gains two MIT packages. `CLAUDE.md` and `CONTRIBUTING.md` name one today. They and the license
+  check change when the two are added.
+- Source for every Version stays until the app is deleted, and counts against the workspace's stored bytes.
+- "Package" now names two things in the product, which `GLOSSARY.md` holds apart: a team's package (ADR 0301) and
+  an App package, always written with both words.
+
+What was measured: the build ran in the product's image (Bun 1.4.4, TypeScript 7.0.2, x86_64, 4 CPUs), each stage
+as a confined process, with stubs in place of the Authoring package and the App kit. From a lockfile it took 0.24 s for
+an app with one small package, 2.2 s with an unofficial WhatsApp library and 3.4 s with `googleapis` (89 packages, a
+27 MB bundle). A first install adds 0.2 to 3 s, most of it the registry. The type check peaks highest, at 92 MB,
+348 MB and 818 MB for those three, and on one thread it took the same time or less than on four and far less CPU.
+Not checking the packages' own types does not make them free: 3.0 million lines of declarations were still read
+for `googleapis`. The lockfile is 324 bytes for one package and 18 kB for 89, and with the server's address taken
+out an install from it gave the same files. The run that reads the Declaration answered with the app's name, its
+tools with their kind and input, its accounts with their hosts, its Listeners and its schedules. A tarball with one
+bit changed was refused by the installer. From inside the install, the mirror's port was reached and nothing else.
+Reading a Version and importing an App package were each drawn on the kit in three variants, at 1280 and 390 wide,
+with a Version of four hundred files and an App package that declares twenty pieces. Not yet measured: the build on
+arm64, and whether the arm64 image carries the compiler; several builds at once; a page that bundles npm packages
+of its own; the installer's cache kept between builds or shared between apps; whether one `defineApp({...})` object
+can type `ctx` from what it declares, and what Zod 4 weighs in a bundle; the page's types written from the app's
+own tools; the runtime part as one module beside the bundle. The 12 months of a protocol number, the 5 Versions
+that keep built output and the build's rates are chosen values that nothing has tried.
+
+## Alternatives turned down
+
+- **Running Executor's apps as they are, or its newer format.** Everything that runs them is workerd on
+  Cloudflare's own services. Its newer format, an Effect program with HTTP routes of its own, hands code the real
+  token where the present one hands a sealed handle. Only the authoring shape of the present format is followed.
+- **A Git repository per app**, as Executor keeps. The server keeps no repository, and skills already keep files
+  per version in the blob store. The list of Versions is the history.
+- **The type check as a step apart from the build.** It was to move out only if it cost too much. It costs 1.8 s
+  for the heaviest apps tried.
+- **A build with no network at all.** Resolving a dependency tree needs the registry's metadata. The install stage
+  gets one port to the server's mirror, and the other stages get none.
+- **Leaving the refusals to the installer.** A tarball address, a git address and a lockfile naming another server
+  failed in the measurement only because nothing but the mirror could be reached, and native addons installed
+  without complaint.
+- **esbuild as the bundler.** Its native binary bundled a small app in 112 to 135 ms. Bun's own bundler did it in
+  67 ms, in process, with nothing to install.
+- **The Authoring package under AGPL-3.0.** An app's source and its App package would then import code under it.
+- **Trusting the Declaration inside an App package.** Anyone can write that file. The import builds the source and
+  shows what the build found.
+- **Reading a Version as a tree beside the opened file.** At 390 wide the opened file lands under the whole tree.
+
+## Not in the first version
+
+- Tools an app discovers at call time (Executor's `dynamicRouter`, an async factory).
+- Tests written in an app's source that every build runs. The build loads the bundle once, and the real paths are
+  tried in a Test run (ADR 0412).
+- Running an app's code anywhere but the App sandbox, a local build included.
+- Moving an app's data between workspaces. An App package holds none.
+- Signed App packages and verified publishers (ADR 0401).
+- A team's package (ADR 0301) that brings an App package with it.
+- Publishing the two MIT packages to the npm registry. An agent reads their types through its building tools.
+- Importing and exporting an App package on the phone.
+
+## Not decided here
+
+- Whether `defineApp` takes one object, two arguments as Executor's does, or a builder returned by a first call. It
+  waits on the measurement of typing `ctx` from what an app declares.
+- The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen.
+- The name of the App package's one added file and of its fields, how the origin id is made, and what origin a
+  separate copy keeps.
+- Which patterns count as secret-like text in source. The server has one such list for imports and memory
+  (`looksLikeSecret`).
+- How a file shared between Versions counts against stored bytes. A skill's shared file is counted once per version
+  today.
+- Whether a page may bring npm packages of its own. It was not measured.
+- What check holds the two MIT packages to import nothing under AGPL-3.0.
