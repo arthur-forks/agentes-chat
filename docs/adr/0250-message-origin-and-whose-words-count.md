@@ -137,3 +137,21 @@ itself, with the person's permissions (routines, instructions, approvals and the
   script that relays others' text (a support bot) must connect with `write`. The server cannot tell such a script from
   the person's own assistant, over OAuth or a personal token (a token is also how an AI app without OAuth connects),
   so `manage` is never preselected (consent caps it at `write`, new tokens start at `write`).
+
+## Addendum (2026-12-21): a Workspace app's words are never a person's
+
+Proposed with ADR 0409, and not built. A Workspace app (ADR 0401) is an actor of its own. It posts in channels, gives
+agents work and answers their tool calls. None of what it writes is a person's own words.
+
+1. **A post has an origin of its own** in `messages.origin`, apart from `integration`. `ownTyped` never accepts it,
+   with or without a mark. An agent that reads such a post treats it as outside text, and takes no lasting rule,
+   memory, instruction change, routine, approval or permission from it.
+2. **A post wakes no one.** A mention in it is plain text, so no run roots in an app's post.
+3. **Work an app gives an agent** (an Assignment) carries a person's authority, marked `relayed`, when a person was
+   behind the app's code. With nobody behind it the run is unattended. It is never upgraded. The brief and
+   everything else the app says to the agent is outside text.
+4. **What an app's tool returns** to an agent is wrapped as outside text, always.
+5. **An App skill** (ADR 0020, addendum of 2026-12-21) is the one text of an app that is not wrapped as outside
+   text. It still grants nothing and is never learned from as a person's words are.
+6. **A Lent view only reads.** An app never posts, creates or changes anything in a person's name, so no message an
+   app causes has a person as its author.

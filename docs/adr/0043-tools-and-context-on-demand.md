@@ -171,3 +171,16 @@ Holding evidence longer increases the input sent. In a synthetic run with 55K fi
 Under pressure, the reversible cut can advance one step at a time between anchors, keeping the four most recent steps whole. When the run still needs space, a shortened result can now point to saved text. The transcript keeps up to 256 calls and 4 MiB of JSON outside the model's messages, favoring recent calls. The archive holds the arguments and result text already available to the agent. Images, opaque provider blocks and calls to `expand` itself are excluded.
 
 The summary (ADR 0051) lists saved call ids in a short index. Reading archived text requires `expand` and `context:read` on the same organization, agent and run. A continuation carries its own transcript forward. Results outside the bounds can expire, so a reference is a hint to try the saved text. A run without the tool can still use saved originals to prepare a summary.
+
+## Addendum (2026-12-21): a Workspace app in "What you can do"
+
+Proposed with ADR 0409, and not built. A Workspace app's tools (ADR 0401) are listed, found and called exactly as a
+connector's are: the app's name in front of each description, `find_tools` and `use_tool`, and a find-and-use pair of
+the app's own past the size at which a connector gets one. Two things differ.
+
+1. **An app's line carries its description.** §3 lists a connector by its label. An app is listed by its name and its
+   description, 300 characters at most as a start (ADR 0413), because an app's name says too little. Nothing else
+   from an app is always in the prompt.
+2. **Its App skills follow its tools.** They are listed with the agent's skills only when the app's tools are loaded
+   for the run. Otherwise the app's line says how many App skills it has, and a `find_tools` answer that returns one
+   of its tools lists them (ADR 0020, addendum of 2026-12-21).

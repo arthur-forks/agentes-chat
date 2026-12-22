@@ -547,3 +547,25 @@ A tool's error is written for the agent, in English: what it may do next ("Nobod
 2. **Once per run and tool.** A `context` step (`heldPastedError`) marks the hold. The next call goes through, so an agent that must quote an error's exact words (a failing command's output an engineer acts on) still can. The hold is separate from the untried hold (ADR 0109) and does not use the run's extra turn.
 3. **Said up front too.** Both tools' descriptions say it: something you couldn't do goes in your own words with the one step that fixes it, never a tool's error as-is.
 4. **Unchanged.** Server-written lines already carry a `bodyCode` the apps word in the reader's language; tool errors stay English and agent-facing.
+
+## Addendum (2026-12-21): a run a Workspace app's Assignment starts
+
+Proposed with ADR 0409, and not built. A Workspace app (ADR 0401) gives an agent work as an Assignment: a brief,
+answered once. It is one more thing that starts a run with no person typing.
+
+1. **Who is behind it (§1).** A person's authority, marked `relayed`, when a person was behind the app's code that
+   made the Assignment. Otherwise the run is unattended, started by an app. It is never upgraded. The reason `app` is
+   an Integration app's message today (ADR 0251), whose run follows another rule, so the two are told apart. The
+   word for a Workspace app's is not decided.
+2. **What it may do (§2).** The routine's rule, not the rule of a run an Integration app's message starts (ADR
+   0252). The agent works within its own permissions at the level a person chose for that app and agent, "Only look
+   and tell" or "May act". With "May act", a write to a connected app and any sensitive action still ask a person.
+   The rule holds whether or not a person is behind it.
+3. **It speaks nowhere.** It posts nowhere, messages no one and asks no other agent. Its only output is its answer.
+   A card it raises goes to the person behind it if there is one, otherwise to the app's owner, in their inbox.
+4. **Its room.** A background run in a hidden room of its own, one per app and agent, as a routine has its room.
+5. **Its limits.** The hold on work nobody asked for after 10 runs in a stretch (ADR 0089) does not apply. What
+   bounds it is the share of the agent's monthly budget its manager set for the app, and how many of one app's
+   Assignments one agent works on at once.
+6. **Its principal** (addendum of 2026-12-10) is the Assignment itself. Nothing else joins the run, another Assignment
+   of the same app included.

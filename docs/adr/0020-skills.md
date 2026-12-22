@@ -138,3 +138,30 @@ question was open. A receipt links to the result in web and phone chat.
 
 - Skills can't do anything a prompt can't: no new permission path, and no code runs until the sandbox phase decides how scripts may execute.
 - Anthropic's native skills (through their API) are left for later.
+
+## Addendum (2026-12-21): a skill that belongs to the server, and skills that belong to a Workspace app's Version
+
+Proposed with ADR 0409, and not built. Every skill above belongs to a workspace: it is the team's or one person's, and
+people and agents change it. Workspace apps (ADR 0401) add two kinds of skill that belong to neither.
+
+1. **The Building guide** is a skill that comes with the server, the first that is not a workspace's. It teaches an
+   agent to build a Workspace app. Its text is Markdown under `skills/` in the Authoring package (`@agenteschat/app`),
+   read by the server from there, the same on every server and changed only by a server upgrade. Only an agent with
+   the scope `apps:build` is told of it. The Skills page lists it as coming with agentes.chat, nobody edits or
+   removes it, and its name is reserved. Its body is held to about 100 lines by a test and points to topic files read
+   as needed.
+2. **An App skill** is a `SKILL.md` folder in a Workspace app's source, in the format above. It belongs to the app's
+   Version: its name and description are fixed in the Version's Declaration, and it changes only when a new Version
+   goes live. An agent has it while it has at least one of the app's tools, listed under the app's name as
+   `<handle>/<name>`, and only when the app's tools are loaded for the run.
+3. **What stays.** Both load on demand with `load_skill` and `read_skill_file`, under the same size for one read of a
+   file. No new tool is added.
+4. **What does not reach them.** Neither is in the workspace's library. `update_skill`, the switch per agent,
+   promotion, sharing, decay, updates from a link and the choice between a person's and the team's do not apply.
+   `run_skill_script` refuses an App skill: it is text and pictures only.
+5. **Whose words.** An App skill reaches an agent as the app's own text about its own tools, labelled with the app's
+   name, and not wrapped as outside text. It grants nothing, is never learned from, and loses to the agent's
+   instructions and the workspace's skills where they disagree.
+
+The sizes of an App skill (how many an app carries, its name, description and body) are starting values held with the
+other limits for apps (ADR 0413).

@@ -81,3 +81,18 @@ itself reached every agent.
 - **A separate "Editors" list beside "Who sees".** Two lists to keep in step, and the wiki already taught people one.
 - **A request kind of its own for edit access.** The file's conversation and a mention already reach its maker, with
   the context of the file; a new inbox item would say less.
+
+## Addendum (2026-12-21): a Workspace app in a file's access list
+
+Proposed with ADR 0409, and not built. A Workspace app (ADR 0401) reads the Drive only within its approved Reach: a
+folder, or the files shared with everyone.
+
+1. **One more kind of row.** Once an app has any Drive Reach, a person who may share a file can share it with the app
+   in Compartilhar. The app is a row beside people, roles and agents, marked "App" with its owner.
+2. **View only.** "Can view" is the only level the dialog offers an app. An app never edits a workspace file, a
+   person's or an agent's: one that wants to change a file makes a new one.
+3. **What the app makes.** A file an app creates in the Drive is shown as made by the app and is shared with the
+   app's audience by default. The app may share it more narrowly, and it edits and deletes only what it made.
+4. **Copies.** As with any place an app reads, what it already copied into its own data may remain after the row is
+   removed (ADR 0409).
+5. Sharing a file with an app is on the web at first. The phone's sheet does not offer it.
