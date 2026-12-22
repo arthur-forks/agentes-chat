@@ -1,0 +1,2 @@
+a-replace.ts work=keeps app=wa listener=1 keep=200 secs=240 settle=1
+a-replace.ts work=keeps app=g12-ascii keep=200 secs=240 settle=1

@@ -24,4 +24,4 @@ export function told(s: Sup, as: AppOf[], t: Tally) {
 }
 export const most = (a: number[]) => (a.length ? Math.max(...a) : null);
 export const count = (a: string[]) => { const c: Record<string, number> = {}; for (const x of a) c[x] = (c[x] ?? 0) + 1; return c; };
-export const whole = (s: Sup) => ({ limit: LIMIT, top: s.top, room: LIMIT - s.top, stops: s.stops, lateMax: Math.max(...s.late), late99: pct(s.late, 99), tickMax: Math.max(...s.tickMs), goneMost: most(s.ends.map((e) => e.goneMs)) });
+export const whole = (s: Sup) => ({ limit: LIMIT, top: s.top, room: LIMIT - s.top, stops: s.stops, settled: s.settled, lateMax: Math.max(...s.late), late99: pct(s.late, 99), tickMax: Math.max(...s.tickMs), goneMost: most(s.ends.map((e) => e.goneMs)) });

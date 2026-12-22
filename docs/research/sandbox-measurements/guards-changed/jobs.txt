@@ -54,3 +54,22 @@ small-day-cap512-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=cap512 roun
 small-day-cap512-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=cap512 round=2
 small-day-cap512-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=cap512 round=3
 arm64 | ubuntu-24.04-arm | cases 6000 300 | arm 5
+# the second round, named changes: what the last line needs beside a build, and apps that keep much
+2-last | ubuntu-24.04 | builds 1024 | 2-last 10
+2-settle-1 | ubuntu-24.04 | cases 6000 300 | 2-settle-1 5
+2-settle-2 | ubuntu-24.04 | cases 6000 300 | 2-settle-2 5
+2-mix-1 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 lastfix=1 lastwait=1 floor=1 settle=1 round=1
+2-day-1 | ubuntu-24.04 | builds 2048 1700 | all-day 1 lastfix=1 lastwait=1 floor=1 settle=1 round=1
+2-solo-written-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 round=1
+2-solo-named-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 settle=1 round=1
+2-solo-cap512-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 set=cap512 lastfix=1 lastwait=1 floor=1 settle=1 round=1
+2-mix-2 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 lastfix=1 lastwait=1 floor=1 settle=1 round=2
+2-day-2 | ubuntu-24.04 | builds 2048 1700 | all-day 1 lastfix=1 lastwait=1 floor=1 settle=1 round=2
+2-solo-written-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 round=2
+2-solo-named-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 settle=1 round=2
+2-solo-cap512-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 set=cap512 lastfix=1 lastwait=1 floor=1 settle=1 round=2
+2-mix-3 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 lastfix=1 lastwait=1 floor=1 settle=1 round=3
+2-day-3 | ubuntu-24.04 | builds 2048 1700 | all-day 1 lastfix=1 lastwait=1 floor=1 settle=1 round=3
+2-solo-written-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 round=3
+2-solo-named-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 settle=1 round=3
+2-solo-cap512-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 set=cap512 lastfix=1 lastwait=1 floor=1 settle=1 round=3

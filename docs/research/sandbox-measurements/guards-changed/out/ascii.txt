@@ -1,0 +1,51 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+ ascii.ts, 6000 MB, 2026-12-22T19:13:00Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 111
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE tight-ascii 11.07 MiB, letters outside ASCII: no 
+BUNDLE g12-ascii 12.00 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"ascii","name":"string, BMP","as":"{\"v\":\"São Paulo – 你好\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"string, emoji","as":"{\"v\":\"👍🏽 ok\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"string, emoji by length and code point","as":"{\"v\":[2,128077]}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"string, U+2028","as":"{\"v\":\"a b\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"string, a backslash before the letter","as":"{\"v\":\"aéb\"}","plain":"DIFFERS: {\"v\":\"a\\\\u00e9b\"}","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"string, two backslashes before it","as":"{\"v\":\"a\\\\éb\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"template","as":"{\"v\":\"olá 2 ção 👍\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"template, a backslash before the letter","as":"{\"v\":\"aéb\"}","plain":"DIFFERS: {\"v\":\"a\\\\u00e9b\"}","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"tagged template, cooked","as":"{\"v\":\"ção\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"String.raw","as":"{\"v\":\"ção\"}","plain":"DIFFERS: {\"v\":\"\\\\u00e7\\\\u00e3o\"}","heed":"DIFFERS: {\"v\":\"\\\\u00e7\\\\u00e3o\"}","built":"DIFFERS: {\"v\":\"\\\\u00e7\\\\u00e3o\"}","load":"1.93"}
+RAW {"what":"ascii","name":"a tag that reads .raw","as":"{\"v\":1}","plain":"DIFFERS: {\"v\":6}","heed":"DIFFERS: {\"v\":6}","built":"DIFFERS: {\"v\":6}","load":"1.93"}
+RAW {"what":"ascii","name":"regex","as":"{\"v\":[\"acão\",true]}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, a class","as":"{\"v\":\"a--b\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, a range","as":"{\"v\":1}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex with i","as":"{\"v\":true}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, emoji without u","as":"{\"v\":true}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, emoji class without u","as":"{\"v\":\"--\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, emoji with u","as":"{\"v\":\"a-b\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, emoji class with u","as":"{\"v\":\"--\"}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, emoji range with u","as":"{\"v\":true}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, emoji with v","as":"{\"v\":true}","plain":"same","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, a backslash before the letter","as":"{\"v\":true}","plain":"DIFFERS: {\"v\":false}","heed":"same","built":"same","load":"1.93"}
+RAW {"what":"ascii","name":"regex, .source","as":"{\"v\":\"é\"}","plain":"DIFFERS: {\"v\":\"\\\\u00e9\"}","heed":"DIFFERS: {\"v\":\"\\\\u00e9\"}","built":"DIFFERS: {\"v\":\"\\\\u00e9\"}","load":"1.93"}
+RAW {"what":"ascii","name":"regex, a group's name","as":"{\"v\":\"x\"}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"regex, a group's name with u","as":"{\"v\":\"x\"}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"identifier","as":"{\"v\":3}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"identifier, a property","as":"{\"v\":3}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"identifier outside the BMP","as":"{\"v\":3}","plain":"DIFFERS: no start: SyntaxError: Invalid or unexpected token","heed":"DIFFERS: no start: SyntaxError: Invalid or unexpected token","built":"DIFFERS: no start: SyntaxError: Invalid or unexpected token","load":"1.85"}
+RAW {"what":"ascii","name":"class and private names","as":"{\"v\":\"4Ação\"}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"object keys, order","as":"{\"v\":[\"é\",\"a\",\"ç\"]}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"a function's own text","as":"{\"v\":\"function é() { return 1; }\"}","plain":"DIFFERS: {\"v\":\"function \\\\u00e9() { return 1; }\"}","heed":"DIFFERS: {\"v\":\"function \\\\u00e9() { return 1; }\"}","built":"DIFFERS: {\"v\":\"function \\\\u00e9() {\\n  return 1;\\n}\"}","load":"1.85"}
+RAW {"what":"ascii","name":"a comment","as":"{\"v\":1}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"a space that is not ASCII between tokens","as":"{\"v\":3}","plain":"DIFFERS: no start: SyntaxError: Invalid or unexpected token","heed":"DIFFERS: no start: SyntaxError: Invalid or unexpected token","built":"same","load":"1.85"}
+RAW {"what":"ascii","name":"JSON inside a string","as":"{\"v\":{\"é\":\"ç\"}}","plain":"same","heed":"same","built":"same","load":"1.85"}
+RAW {"what":"ascii-bundle","bundle":"wa","places":16,"afterABackslash":0,"rawTags":0,"sameAsPlain":true,"sameAsHeed":true,"bytes":5798395,"bytesAscii":5798447,"where":["ring.fromCharCode(a) : \"�\"; ","ring.fromCharCode(s) : \"�\"; "," || c > 1114111 ? o += \"�\" : (c ","s cannot tunnel raw TCP – ${TCP_","pported proxy transport – ${TCP_","d by the raw TCP tunnel – ${TCP_","s cannot tunnel raw TCP – ${TCP_","nt exposes no proxy url – ${TCP_","red credentials (meJid) – run th","for bot jid \"${botJid}\" – pass a"," \"9\", \"-\", \".\", \"�\", \"�"," \"-\", \".\", \"�\", \"�\", \"�"," \".\", \"�\", \"�\", \"�\", \"�"," \"�\", \"�\", \"�\", \"�\" ]); v","AILING_PUNCT = `.,;:!?'\"»›>`; va"," from the public source – \" + \"p"],"load":"1.85"}
+RAW {"what":"ascii-bundle","bundle":"g12","places":6,"afterABackslash":0,"rawTags":0,"sameAsPlain":true,"sameAsHeed":true,"bytes":12579239,"bytesAscii":12579261,"where":["ob. MIT License. Jimmy Wärting <","ll. MIT License. Jimmy Wärting <","on. MIT License. Jimmy Wärting <","ractionGroupSeparator: \" \", ","4111) { return \"�\"; "," } return \"�\"; "],"load":"1.85"}
+RAW {"what":"ascii-all","cases":34,"differs":20,"load":"1.85"}
+DONE

@@ -1,0 +1,8 @@
+b-build.ts wa=1 probe=1 lastfix=1 lastwait=1
+b-build.ts wa=1 lastfix=1 lastwait=1
+b-build.ts wa=1 probe=1 lastfix=1 lastwait=1 set=cap512
+b-build.ts wa=1 grow=fast when=heavy lastfix=1 lastwait=1 floor=1
+b-build.ts wa=1 grow=slow when=start lastfix=1 lastwait=1 floor=1
+b-build.ts wa=1 grow=slow when=heavy lastfix=1 lastwait=1 floor=1
+b-build.ts grow=slow when=start lastfix=1 lastwait=1 floor=1
+b-build.ts idle=1 probe=1 builds=2 lastfix=1 lastwait=1 floor=1

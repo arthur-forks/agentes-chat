@@ -12,13 +12,16 @@
 //   builds    as before: 900 MB each against the limit, two at most, the rest in line until their patience ends
 //   calls     rule 5, ../guards-together/gate.ts, one gate an app: both its processes stand behind it. 25 MiB
 // Named changes: set=cap512 (512, 400, 600, 330). lastfix=1: while builds run the last line only acts when the apps hold more
-// than the builds' reserve leaves them. Off: replace=0.
+// than the builds' reserve leaves them. lastwait=1: it also waits for the memory of a build's process that has just ended.
+// floor=1: a build's stage may hold the 900 MB of its reserve even when less was free as it started (stages.ts). settle=1: a
+// process that passes the replacement's mark within 10 s of its start is not replaced for an hour: that is what the app keeps, and
+// a fresh process would keep it too. Off: replace=0.
 import { start, call, mem, count, LIMIT, now, sleep, type App } from "./lib";
 import { Gate, RULE5 } from "./gate";
 export const NEW = 15, ROOM = 900, SETS = { changed: { cap: 384, at: 300, back: 500, last: 250 }, cap512: { cap: 512, at: 400, back: 600, last: 330 } };
-export type Rules = { set: string; cap: number; at: number; back: number; last: number; wait: number; lastfix: boolean };
-export const rules = (a: Record<string, string>): Rules => { const set = (a.set ?? "changed") as keyof typeof SETS, r = { set, ...SETS[set], wait: +(a.wait ?? 15_000), lastfix: a.lastfix === "1" }; for (const k of ["cap", "at", "back", "last"] as const) if (a[k]) r[k] = +a[k]; if (a.replace === "0") r.at = 1e9; return r; };
-export type Proc = { app: App; a: AppOf; last: number; flying: Map<number, { path: string; listener: boolean }>; mb: number; own: number; peak: number; ended: "" | "cap" | "stopped" | "last" | "replaced"; at: number; during: string[]; born: number; old: boolean; gone: boolean };
+export type Rules = { set: string; cap: number; at: number; back: number; last: number; wait: number; lastfix: boolean; lastwait: boolean; floor: boolean; settle: boolean };
+export const rules = (a: Record<string, string>): Rules => { const set = (a.set ?? "changed") as keyof typeof SETS, r = { set, ...SETS[set], wait: +(a.wait ?? 15_000), lastfix: a.lastfix === "1", lastwait: a.lastwait === "1", floor: a.floor === "1", settle: a.settle === "1" }; for (const k of ["cap", "at", "back", "last"] as const) if (a[k]) r[k] = +a[k]; if (a.replace === "0") r.at = 1e9; return r; };
+export type Proc = { app: App; a: AppOf; last: number; flying: Map<number, { path: string; listener: boolean }>; mb: number; own: number; peak: number; ended: "" | "cap" | "stopped" | "last" | "replaced"; at: number; during: string[]; born: number; old: boolean; gone: boolean; passed: number; failed: number };
 // one app: its gate, its process of now, and what the server knows of its Listener
 export type AppOf = { name: string; ws: string; kind: string; gate: Gate; cur: Proc | null; waking: Promise<Proc | "rate_limited"> | null; replacedAt: number; swapped: number; replacing: boolean; listening: Proc | null; cut: AbortController | null; heard: { open: number; most: number; closedAt: number; away: number[] } };
 export type End = { at: number; app: string; by: string; mb: number; own: number; aged: number; building: number; flying: number; during: string[]; free: number; old: boolean; goneMs: number };
@@ -26,7 +29,7 @@ export type Swap = { app: string; at: number; from: number; ready: number; drain
 export const refused = (r: string) => r.startsWith("429 ");
 export class Sup {
   apps = new Map<string, AppOf>(); procs: Proc[] = []; ends: End[] = []; swaps: Swap[] = []; starts: { app: string; at: number; waited: number; ok: boolean; up: number }[] = []; late: number[] = []; tickMs: number[] = []; top = 0;
-  noRoom: Record<string, number> = {}; stops = 0; building = 0; buildPids = new Set<number>(); private queue: (() => void)[] = []; private startingMb = 0; private on = true; private loop: Promise<void>; private n = 0; ceiling: number; t0 = now();
+  noRoom: Record<string, number> = {}; stops = 0; settled = 0; stageEnded = -1e9; building = 0; buildPids = new Set<number>(); private queue: (() => void)[] = []; private startingMb = 0; private on = true; private loop: Promise<void>; private n = 0; ceiling: number; t0 = now();
   constructor(public o: Rules) { this.ceiling = Math.min(LIMIT * 0.75, LIMIT - o.back); this.loop = this.run(); }
   of(name: string, ws: string, kind = "bare"): AppOf { let a = this.apps.get(name); if (!a) this.apps.set(name, (a = { name, ws, kind, gate: new Gate({ ...RULE5, bytes: 25 * 2 ** 20 }), cur: null, waking: null, replacedAt: -1e9, swapped: 0, replacing: false, listening: null, cut: null, heard: { open: 0, most: 0, closedAt: 0, away: [] } })); return a; }
   live = () => this.procs.filter((p) => !p.ended && !p.app.dead());
@@ -37,11 +40,11 @@ export class Sup {
     let due = now();
     while (this.on) {
       await sleep(Math.max(0, due - now())); this.late.push(now() - due); const t = now();
-      for (const p of this.live()) { [p.mb, p.own] = mem(p.app.pid); p.peak = Math.max(p.peak, p.mb); p.during = [...p.flying.values()].filter((c) => !c.listener).map((c) => c.path); if (p.mb > this.o.cap) this.end(p, "cap"); }
+      for (const p of this.live()) { [p.mb, p.own] = mem(p.app.pid); p.peak = Math.max(p.peak, p.mb); if (p.mb > this.o.at) p.passed ||= t; p.during = [...p.flying.values()].filter((c) => !c.listener).map((c) => c.path); if (p.mb > this.o.cap) this.end(p, "cap"); }
       const over = this.over(); if (over > 0) for (const p of this.victims(over).go) this.end(p, "stopped");
-      const free = LIMIT - count.held(), leaving = this.procs.some((p) => p.ended && !p.gone);
+      const free = LIMIT - count.held(), leaving = this.procs.some((p) => p.ended && !p.gone) || (this.o.lastwait && (now() - this.stageEnded < 100 || [...this.buildPids].some((pid) => !mem(pid)[0])));
       if (free < this.o.last && !leaving && !this.idle().length && !(this.o.lastfix && this.building && over <= 0)) { const p = this.live().sort((a, b) => b.own - a.own)[0]; if (p) this.end(p, "last"); }
-      for (const p of this.live()) if (p.mb > this.o.at && p.a.cur === p && !p.a.replacing && now() - p.a.replacedAt > 60_000) { if (this.room(p.a.ws)) void this.replace(p); else this.noRoom[p.a.name] = (this.noRoom[p.a.name] ?? 0) + 1; }
+      for (const p of this.live()) if (p.mb > this.o.at && p.a.cur === p && !p.a.replacing && now() - p.a.replacedAt > 60_000) { if (this.o.settle && p.passed - p.born < 10_000) { p.a.replacedAt = now() + 3540_000; this.settled++; } else if (this.room(p.a.ws)) void this.replace(p); else this.noRoom[p.a.name] = (this.noRoom[p.a.name] ?? 0) + 1; }
       this.builds(); this.tickMs.push(now() - t); due = Math.max(due + 50, now());
     }
   }
@@ -49,7 +52,7 @@ export class Sup {
   // writes down a process's end, whoever ended it, once it is gone
   private async note(p: Proc, t: number, free: number) {
     const inFlight = [...p.flying.values()].filter((c) => !c.listener), aged = (now() - p.born) / 1000; await p.app.gone; const goneMs = now() - t; p.gone = true; await sleep(30);
-    this.ends.push({ at: (t - this.t0) / 1000, app: p.a.name, by: this.why(p), mb: p.at || p.mb, own: p.own, aged, building: this.building, flying: inFlight.length, during: inFlight.map((c) => c.path.slice(0, 40)), free, old: p.old, goneMs });
+    this.ends.push({ at: (t - this.t0) / 1000, app: p.a.name, by: this.why(p), mb: p.at || p.mb, own: p.own, aged, building: this.building, flying: inFlight.length + (p.ended ? 0 : p.failed), during: inFlight.map((c) => c.path.slice(0, 40)), free, old: p.old, goneMs });
     p.app.close(); const i = this.procs.indexOf(p); if (i >= 0) this.procs.splice(i, 1);
   }
   // which idle processes would have to go for `over` MB, and whether that is enough
@@ -79,7 +82,7 @@ export class Sup {
     this.startingMb += NEW; const h = a.heard;
     try {
       const app = await start(`${a.name}-${++this.n}`, { app: a.kind, gate: a.gate, born, listener: (open) => { if (open) { h.open++; h.most = Math.max(h.most, h.open); if (h.open === 1 && h.closedAt) { h.away.push(now() - h.closedAt); h.closedAt = 0; } } else if (!--h.open) h.closedAt = now(); } });
-      const [mb, own] = mem(app.pid), p: Proc = { app, a, last: now(), flying: new Map(), mb, own, peak: mb, ended: "", at: 0, during: [], born: now(), old: false, gone: false }; this.procs.push(p);
+      const [mb, own] = mem(app.pid), p: Proc = { app, a, last: now(), flying: new Map(), mb, own, peak: mb, ended: "", at: 0, during: [], born: now(), old: false, gone: false, passed: 0, failed: 0 }; this.procs.push(p);
       void app.gone.then(() => { if (!p.ended) void this.note(p, now(), LIMIT - count.held()); }); return p;
     } finally { this.startingMb -= NEW; }
   }
@@ -106,7 +109,7 @@ export class Sup {
   }
   private async call(p: Proc, path: string, o: { t?: number; body?: Uint8Array; listener?: boolean }): Promise<string> {
     const id = p.a.gate.enter(o.body?.byteLength ?? 0, o.listener); if (id === null) return "429 limit_reached before the call ran"; const k = ++this.n, cut = o.listener ? (p.a.cut = new AbortController()) : null; if (o.listener) p.a.listening = p;
-    p.flying.set(k, { path, listener: !!o.listener }); p.last = now(); try { const r = await call(p.app, path, { t: o.t, body: o.body, id, cut: cut?.signal }); return /limit_reached/.test(r) ? "429 limit_reached at a statement" : r; } finally { p.a.gate.leave(id); p.flying.delete(k); p.last = now(); if (o.listener) p.a.listening = null; }
+    p.flying.set(k, { path, listener: !!o.listener }); p.last = now(); try { const r = await call(p.app, path, { t: o.t, body: o.body, id, cut: cut?.signal }); if (r.startsWith("FAILED") && !/Abort|Timeout/.test(r)) p.failed++; return /limit_reached/.test(r) ? "429 limit_reached at a statement" : r; } finally { p.a.gate.leave(id); p.flying.delete(k); p.last = now(); if (o.listener) p.a.listening = null; }
   }
   private async blame(p: Proc, r: string) { if (!/^FAILED/.test(r)) return "the app: " + r.slice(0, 80); await Promise.race([p.app.gone, sleep(500)]); await sleep(30); return this.why(p) === "alive" ? "alive: " + r.slice(0, 80) : this.why(p); }
   // keeps an app's one Listener: starts it, and again when it ended, never before the last one has

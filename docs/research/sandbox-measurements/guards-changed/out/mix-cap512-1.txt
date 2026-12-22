@@ -1,0 +1,68 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+mix-cap512-1, 2026-12-22T19:12:46Z
+WARMUP {"what":"build","round":0,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"wa":0,"busy":0,"idle":0,"grow":"","when":"","builds":1,"app":"huge","patience":25000,"probe":false,"running":0,"heldBefore":8.11,"ok":1,"gaveUp":0,"buildEnded":"ok","waitFirst":48.85,"waitLast":48.85,"took":2587.76,"all":2638.16,"buildMost":781.86,"kernel":0,"grower":"","growerMb":null,"innocent":0,"innocentBy":{},"lost":0,"lostServer":0,"awayMost":null,"before":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"startWaits":0,"startWaitMost":null,"startRefused":0,"said":"","limit":3000,"top":785.04,"room":2214.96,"stops":0,"lateMax":1.16,"late99":0.68,"tickMax":0.89,"goneMost":null,"load":"2.18"}
+DONE
+WARMUP {"what":"build","round":0,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"wa":0,"busy":0,"idle":0,"grow":"","when":"","builds":1,"app":"small","patience":25000,"probe":false,"running":0,"heldBefore":8.28,"ok":1,"gaveUp":0,"buildEnded":"ok","waitFirst":48.68,"waitLast":48.68,"took":255.17,"all":305.23,"buildMost":61.88,"kernel":0,"grower":"","growerMb":null,"innocent":0,"innocentBy":{},"lost":0,"lostServer":0,"awayMost":null,"before":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"startWaits":0,"startWaitMost":null,"startRefused":0,"said":"","limit":3000,"top":56.35,"room":2943.65,"stops":0,"lateMax":1.15,"late99":1.15,"tickMax":0.37,"goneMost":null,"load":"2.18"}
+DONE
+CASE round=1 2048 c-all.ts load=mix minutes=25 set=cap512 round=1
+BUILD {"at":64,"ok":true,"ended":"ok","waited":75,"ms":4226,"app":"huge","two":false,"said":""}
+BUILD {"at":121,"ok":true,"ended":"ok","waited":75,"ms":409,"app":"small","two":false,"said":""}
+BUILD {"at":185,"ok":true,"ended":"ok","waited":75,"ms":4804,"app":"huge","two":true,"said":""}
+BUILD {"at":190,"ok":true,"ended":"ok","waited":4924,"ms":4744,"app":"huge","two":true,"said":""}
+BUILD {"at":245,"ok":true,"ended":"ok","waited":75,"ms":4756,"app":"huge","two":false,"said":""}
+BUILD {"at":301,"ok":true,"ended":"ok","waited":74,"ms":424,"app":"small","two":false,"said":""}
+BUILD {"at":365,"ok":true,"ended":"ok","waited":75,"ms":5019,"app":"huge","two":true,"said":""}
+BUILD {"at":370,"ok":true,"ended":"ok","waited":5123,"ms":5044,"app":"huge","two":true,"said":""}
+BUILD {"at":425,"ok":true,"ended":"ok","waited":75,"ms":4977,"app":"huge","two":false,"said":""}
+BUILD {"at":481,"ok":true,"ended":"ok","waited":73,"ms":400,"app":"small","two":false,"said":""}
+BUILD {"at":544,"ok":true,"ended":"ok","waited":74,"ms":4341,"app":"huge","two":true,"said":""}
+BUILD {"at":549,"ok":true,"ended":"ok","waited":4423,"ms":4467,"app":"huge","two":true,"said":""}
+BUILD {"at":605,"ok":true,"ended":"ok","waited":73,"ms":4495,"app":"huge","two":false,"said":""}
+BUILD {"at":661,"ok":true,"ended":"ok","waited":73,"ms":480,"app":"small","two":false,"said":""}
+BUILD {"at":725,"ok":true,"ended":"ok","waited":73,"ms":4406,"app":"huge","two":true,"said":""}
+BUILD {"at":729,"ok":true,"ended":"ok","waited":4522,"ms":4312,"app":"huge","two":true,"said":""}
+BUILD {"at":784,"ok":true,"ended":"ok","waited":73,"ms":4221,"app":"huge","two":false,"said":""}
+BUILD {"at":841,"ok":true,"ended":"ok","waited":123,"ms":375,"app":"small","two":false,"said":""}
+BUILD {"at":904,"ok":true,"ended":"ok","waited":72,"ms":4331,"app":"huge","two":true,"said":""}
+BUILD {"at":909,"ok":true,"ended":"ok","waited":4424,"ms":4750,"app":"huge","two":true,"said":""}
+BUILD {"at":965,"ok":true,"ended":"ok","waited":72,"ms":4596,"app":"huge","two":false,"said":""}
+BUILD {"at":1020,"ok":true,"ended":"ok","waited":73,"ms":392,"app":"small","two":false,"said":""}
+BUILD {"at":1084,"ok":true,"ended":"ok","waited":71,"ms":4380,"app":"huge","two":true,"said":""}
+BUILD {"at":1089,"ok":true,"ended":"ok","waited":4471,"ms":4379,"app":"huge","two":true,"said":""}
+BUILD {"at":1144,"ok":true,"ended":"ok","waited":71,"ms":4184,"app":"huge","two":false,"said":""}
+BUILD {"at":1201,"ok":true,"ended":"ok","waited":71,"ms":425,"app":"small","two":false,"said":""}
+BUILD {"at":1264,"ok":true,"ended":"ok","waited":71,"ms":4149,"app":"huge","two":true,"said":""}
+BUILD {"at":1269,"ok":true,"ended":"ok","waited":4270,"ms":4212,"app":"huge","two":true,"said":""}
+BUILD {"at":1324,"ok":true,"ended":"ok","waited":70,"ms":4188,"app":"huge","two":false,"said":""}
+BUILD {"at":1380,"ok":true,"ended":"ok","waited":70,"ms":304,"app":"small","two":false,"said":""}
+BUILD {"at":1444,"ok":true,"ended":"ok","waited":70,"ms":3832,"app":"huge","two":true,"said":""}
+BUILD {"at":1448,"ok":true,"ended":"ok","waited":3920,"ms":4051,"app":"huge","two":true,"said":""}
+END {"at":150.45046118399998,"app":"grower0","by":"watch","mb":581.5625,"own":519.203125,"aged":0.36824455600001965,"building":0,"flying":1,"during":["fill?shape=typed"],"free":545.63671875,"old":false,"goneMs":46.8115140000009}
+END {"at":302.555336868,"app":"grower1","by":"V8","mb":0,"own":0,"aged":1.9632984390000348,"building":0,"flying":1,"during":["fill?shape=objects"],"free":835.55078125,"old":false,"goneMs":0.12824400002136827}
+END {"at":454.88104465,"app":"grower2","by":"V8","mb":252.6484375,"own":189.58203125,"aged":2.209085557000013,"building":0,"flying":0,"during":[],"free":833.1015625,"old":false,"goneMs":0.13629499997477978}
+END {"at":607.1433923480001,"app":"grower3","by":"V8","mb":255.81640625,"own":185.74609375,"aged":2.1639479280000087,"building":0,"flying":0,"during":[],"free":961.7578125,"old":false,"goneMs":0.0656889999518171}
+END {"at":757.58893246,"app":"grower4","by":"V8","mb":244.80078125,"own":174.4921875,"aged":0.36063238299998923,"building":0,"flying":0,"during":[],"free":786.52734375,"old":false,"goneMs":0.07833799999207258}
+END {"at":908.249714215,"app":"grower5","by":"watch","mb":520.15625,"own":457.4921875,"aged":0.5456313349999254,"building":1,"flying":1,"during":["fill?shape=typed"],"free":374.484375,"old":false,"goneMs":47.14011599996593}
+END {"at":1059.93444618,"app":"grower6","by":"V8","mb":278.3203125,"own":207.98828125,"aged":1.5336132500001696,"building":0,"flying":1,"during":["fill?shape=objects"],"free":812.35546875,"old":false,"goneMs":0.09746699989773333}
+END {"at":1212.0042982979999,"app":"grower7","by":"V8","mb":0,"own":0,"aged":1.9871499939998611,"building":0,"flying":0,"during":[],"free":853.67578125,"old":false,"goneMs":0.05809800000861287}
+END {"at":1363.769555338,"app":"grower8","by":"V8","mb":254.75390625,"own":185.0546875,"aged":1.6638613799999002,"building":0,"flying":0,"during":[],"free":790.38671875,"old":false,"goneMs":0.06819300004281104}
+SWAP {"app":"wa-busy","at":390.45202162000004,"from":402.66015625,"ready":303.6756249999744,"drained":569.8969179999549,"both":543.3515625,"newMb":150.6796875,"held":1347.71484375,"flying":5,"told":12.29241799999727,"cut":false,"end":"replaced"}
+SWAP {"app":"wa-busy","at":768.0516819850001,"from":405.1640625,"ready":268.54701800004113,"drained":576.548936999985,"both":534.94140625,"newMb":148.7734375,"held":1380.63671875,"flying":5,"told":5.1229320000857115,"cut":false,"end":"replaced"}
+SWAP {"app":"wa-busy","at":1144.150931644,"from":405.91015625,"ready":273.4468090001028,"drained":572.5261200000532,"both":536.8203125,"newMb":148.91015625,"held":981.29296875,"flying":5,"told":5.045783000066876,"cut":false,"end":"replaced"}
+SWAP {"app":"wa-busy","at":1482.7012914289999,"from":405.7109375,"ready":221.74906199984252,"drained":556.3954839999788,"both":553.453125,"newMb":149.3671875,"held":1449.84375,"flying":5,"told":5.279900999972597,"cut":false,"end":"replaced"}
+WAITED {"app":"sleeper14","at":728.082980783,"waited":100.59239500004333,"ok":true,"up":94.51412900001742}
+WAITED {"app":"sleeper9","at":908.142201848,"waited":162.65708999999333,"ok":true,"up":73.47171699989121}
+WAITED {"app":"sleeper21","at":1080.741829722,"waited":407.9608390000649,"ok":true,"up":94.34596700011753}
+WAITED {"app":"sleeper13","at":1440.4552195509998,"waited":261.1173930000514,"ok":true,"up":124.50286099989899}
+RAW {"what":"all-app","limit":2048,"round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":false,"minutes":25,"app":"wa-calm","calls":1459,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":27.11,"p99":38.16,"most":338.11,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":1,"cuts":0,"load":"1.61"}
+RAW {"what":"all-app","limit":2048,"round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":false,"minutes":25,"app":"wa-busy","calls":67778,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":14.29,"p99":490.47,"most":807.16,"swapCalls":100,"swapP99":457.32,"swapMost":457.32,"said":[],"lostServer":0,"ended":0,"by":{"replaced":4},"endMb":null,"swaps":4,"swapEnds":{"replaced":4},"ready":303.68,"drained":576.55,"both":553.45,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":4,"awayMost":3.37,"awaySum":6.04,"copies":1,"cuts":0,"load":"1.61"}
+RAW {"what":"all-app","limit":2048,"round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":false,"minutes":25,"app":"large","calls":100935,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":12.77,"p99":223.94,"most":482.54,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{"stopped":3},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":4,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"load":"1.61"}
+RAW {"what":"all-app","limit":2048,"round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":false,"minutes":25,"app":"bare","calls":96628,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":12.96,"p99":228.51,"most":398.05,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{"stopped":1},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":2,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"load":"1.61"}
+RAW {"what":"all-app","limit":2048,"round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":false,"minutes":25,"app":"sleeper","calls":9971,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":27.43,"p99":135,"most":533.08,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{"stopped":1063},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1095,"waited":4,"waitedMost":407.96,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"load":"1.61"}
+RAW {"what":"all-app","limit":2048,"round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":false,"minutes":25,"app":"grower","calls":9,"lost":9,"lostTo":{"watch":2,"V8":7},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null,"most":null,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":4,"ended":9,"by":{"watch":2,"V8":7},"endMb":581.56,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":5,"starts":9,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"load":"1.61"}
+RAW {"what":"all","limit":2048,"round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":false,"minutes":25,"kernel":0,"held50":1235.42,"held99":1629,"lostCallers":9,"lostServer":4,"endedBy":{"watch":2,"V8":7},"lastTook":{},"large":{"asked":8,"ok":8,"waitP50":72.89,"waitMost":75.36,"took":4494.83},"small":{"asked":8,"ok":8,"waitP50":73.24,"waitMost":122.53,"took":409.44},"two":{"asked":16,"ok":16,"waitP50":3920.13,"waitMost":5123.31,"took":4380.33},"buildsEnded":"","top":1947.93,"room":100.07,"stops":1067,"lateMax":25.5,"late99":1.3,"tickMax":26.11,"goneMost":72.7,"load":"1.61"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+FINISHED mix-cap512-1, 1 cases, 0 with no result

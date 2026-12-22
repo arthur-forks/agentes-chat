@@ -1,8 +1,8 @@
-// ../guards-together/stages.ts with one thing changed: a build's folder is taken away without holding up the supervisor, whose
+// ../guards-together/stages.ts with two things changed: a stage says when it ended, and a build's folder is taken away without holding up the supervisor, whose
 // 50 ms reading and every call beside it stood still for 0.5 to 0.7 s before.
 // One build's four stages (install, bundle, read the Declaration, type check), each a confined process, after
 // ../guards/g3-builds.ts. A stage is ended past `cap` MB of RSS: 1.5 GiB, or what the container has free as the stage starts
-// if that is less. Change, off unless named: live=<MB>, what is free is read again every 50 ms, less this much.
+// if that is less (floor=1: or 900 MB, if that is more). Change, off unless named: live=<MB>, what is free is read again every 50 ms, less this much.
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { rss, now, sleep, count, LIMIT, W, LIBS } from "./lib";
@@ -16,11 +16,11 @@ export function prepare() {
 }
 type Stage = { ms: number; peak: number; by: string; said: string };
 async function stage(s: Sup, live: number, argv: string[], cwd: string, env: Record<string, string>, until?: () => Promise<boolean>): Promise<Stage> {
-  const t = now(), cap0 = Math.min(STAGE_CAP, LIMIT - count.held()), p = Bun.spawn(argv, { cwd, env: { PATH: "/usr/bin:/bin", ...env }, stdout: "pipe", stderr: "pipe", stdin: "ignore" }); let peak = 0, watched = 0, finished = false; s.buildPids.add(p.pid);
+  const t = now(), cap0 = Math.min(STAGE_CAP, Math.max(s.o.floor ? 900 : 0, LIMIT - count.held())), p = Bun.spawn(argv, { cwd, env: { PATH: "/usr/bin:/bin", ...env }, stdout: "pipe", stderr: "pipe", stdin: "ignore" }); let peak = 0, watched = 0, finished = false; s.buildPids.add(p.pid);
   const see = setInterval(() => { peak = Math.max(peak, rss(p.pid)); }, 10), w = setInterval(() => { const r = rss(p.pid), cap = live ? Math.min(STAGE_CAP, r + LIMIT - count.held() - live) : cap0; if (r > cap && !watched) { watched = r; p.kill("SIGKILL"); } }, 50);
   const texts = Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
   if (until) { while (p.exitCode === null && !p.signalCode && !(finished = await until())) await sleep(3); if (finished) p.kill("SIGKILL"); }
-  await p.exited; s.buildPids.delete(p.pid); const ms = now() - t; clearInterval(see); clearInterval(w); const said = (await texts).join("\n").trim().slice(-300);
+  await p.exited; s.buildPids.delete(p.pid); s.stageEnded = now(); const ms = now() - t; clearInterval(see); clearInterval(w); const said = (await texts).join("\n").trim().slice(-300);
   return { ms, peak, by: watched ? "watch" : finished || p.exitCode === 0 ? "ok" : p.signalCode === "SIGKILL" ? "kernel" : "failed " + (p.signalCode ?? p.exitCode), said };
 }
 // app: huge (googleapis, 199 MB of packages, a 27 MB bundle) or small (one small library). bomb: the bundle stage runs a macro that fills memory

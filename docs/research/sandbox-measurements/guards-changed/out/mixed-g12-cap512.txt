@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+mixed-g12-cap512, 2026-12-22T19:12:56Z
+CASE round=1 6000 a-replace.ts work=mixed app=g12-ascii secs=600 set=cap512
+RAW {"what":"replace","round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"app":"g12-ascii","work":"mixed","secs":600,"keep":0,"listener":false,"deaf":false,"rss50":281.26,"rssMost":333.32,"kernel":0,"heldMost":275.65,"calls":40189,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":13.08,"p99":218.2,"most":285.62,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"limit":6000,"top":275.65,"room":5724.35,"stops":0,"lateMax":13.79,"late99":0.33,"tickMax":1.01,"goneMost":null,"load":"0.97"}
+HOST {"peak": 276, "oom_kill": 0}
+EXIT 0
+CASE round=2 6000 a-replace.ts work=mixed app=g12-ascii secs=600 set=cap512
+RAW {"what":"replace","round":2,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"app":"g12-ascii","work":"mixed","secs":600,"keep":0,"listener":false,"deaf":false,"rss50":281.68,"rssMost":347.02,"kernel":0,"heldMost":293.53,"calls":40296,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":13.05,"p99":217.72,"most":293.33,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"limit":6000,"top":293.53,"room":5706.47,"stops":0,"lateMax":13.63,"late99":0.32,"tickMax":1.13,"goneMost":null,"load":"0.77"}
+HOST {"peak": 294, "oom_kill": 0}
+EXIT 0
+CASE round=3 6000 a-replace.ts work=mixed app=g12-ascii secs=600 set=cap512
+RAW {"what":"replace","round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"app":"g12-ascii","work":"mixed","secs":600,"keep":0,"listener":false,"deaf":false,"rss50":282,"rssMost":339.53,"kernel":0,"heldMost":281.55,"calls":40445,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":13.03,"p99":217.19,"most":293.41,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"limit":6000,"top":281.55,"room":5718.45,"stops":0,"lateMax":14.63,"late99":0.31,"tickMax":0.99,"goneMost":null,"load":"0.58"}
+HOST {"peak": 282, "oom_kill": 0}
+EXIT 0
+CASE round=4 6000 a-replace.ts work=mixed app=g12-ascii secs=600 set=cap512
+RAW {"what":"replace","round":4,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"app":"g12-ascii","work":"mixed","secs":600,"keep":0,"listener":false,"deaf":false,"rss50":284.15,"rssMost":356.88,"kernel":0,"heldMost":299.19,"calls":40483,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":12.96,"p99":218.51,"most":257.71,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"limit":6000,"top":299.19,"room":5700.81,"stops":0,"lateMax":13.21,"late99":0.28,"tickMax":1.57,"goneMost":null,"load":"0.80"}
+HOST {"peak": 299, "oom_kill": 0}
+EXIT 0
+CASE round=5 6000 a-replace.ts work=mixed app=g12-ascii secs=600 set=cap512
+RAW {"what":"replace","round":5,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"app":"g12-ascii","work":"mixed","secs":600,"keep":0,"listener":false,"deaf":false,"rss50":283.61,"rssMost":348.41,"kernel":0,"heldMost":295.98,"calls":40508,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":13.03,"p99":213.57,"most":286.69,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"limit":6000,"top":295.98,"room":5704.02,"stops":0,"lateMax":14.69,"late99":0.33,"tickMax":0.97,"goneMost":null,"load":"0.74"}
+HOST {"peak": 297, "oom_kill": 0}
+EXIT 0
+FINISHED mixed-g12-cap512, 5 cases, 0 with no result

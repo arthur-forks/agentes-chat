@@ -1,6 +1,6 @@
 // bun sum.ts <raw file ...>   Each case's rounds as median [least..most], words counted (after ../guards-together/sum.ts).
-const BY: Record<string, string> = { replace: "app,work,keep,listener,deaf,set,at,secs,limit", full: "limit,mix,grow,set,lastfix", build: "limit,wa,busy,idle,grow,when,builds,app,probe,set,lastfix", fit: "limit,mix,set", calls: "app,kind,callers,secs", all: "limit,day,set,at,lastfix,minutes", "all-app": "limit,day,app,set,at,lastfix,minutes", ascii: "name", "ascii-bundle": "bundle", "ascii-all": "" };
-const SKIP = new Set(["load", "wait", "cap", "back", "last", "at"]);
+const BY: Record<string, string> = { replace: "app,work,keep,listener,deaf,set,at,settle,secs,limit", full: "limit,mix,grow,set,lastfix", build: "limit,wa,busy,idle,grow,when,builds,app,probe,set,lastfix,lastwait,floor", fit: "limit,mix,set", calls: "app,kind,callers,secs", all: "limit,day,solo,set,at,lastfix,lastwait,floor,settle,minutes", "all-app": "limit,day,solo,app,set,at,lastfix,lastwait,floor,settle,minutes", ascii: "name", "ascii-bundle": "bundle", "ascii-all": "" };
+const SKIP = new Set(["load", "lastfix", "lastwait", "floor", "settle", "solo", "wait", "cap", "back", "last", "at"]);
 const r = (n: number) => (Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10);
 const tell = (v: any[]) => {
   if (v.every((x) => typeof x === "number" || x === null)) { const s = v.filter((x) => x !== null).sort((a, b) => a - b), none = v.length - s.length, t = s[0] === s.at(-1) ? `${r(s[0])}` : `${r(s[s.length >> 1])} [${r(s[0])}..${r(s.at(-1)!)}]`; return t + (none ? ` (none in ${none})` : ""); }

@@ -1,0 +1,123 @@
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+small-day-cap512-3, 2026-12-22T19:12:34Z
+WARMUP {"what":"build","round":0,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"wa":0,"busy":0,"idle":0,"grow":"","when":"","builds":1,"app":"huge","patience":25000,"probe":false,"running":0,"heldBefore":8.28,"ok":1,"gaveUp":0,"buildEnded":"ok","waitFirst":48.85,"waitLast":48.85,"took":2493.15,"all":2543.35,"buildMost":772.8,"kernel":0,"grower":"","growerMb":null,"innocent":0,"innocentBy":{},"lost":0,"lostServer":0,"awayMost":null,"before":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"startWaits":0,"startWaitMost":null,"startRefused":0,"said":"","limit":3000,"top":773.74,"room":2226.26,"stops":0,"lateMax":2.2,"late99":2.2,"tickMax":0.32,"goneMost":null,"load":"1.70"}
+DONE
+WARMUP {"what":"build","round":0,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"wa":0,"busy":0,"idle":0,"grow":"","when":"","builds":1,"app":"small","patience":25000,"probe":false,"running":0,"heldBefore":8.05,"ok":1,"gaveUp":0,"buildEnded":"ok","waitFirst":49.42,"waitLast":49.42,"took":222.14,"all":272.83,"buildMost":61.33,"kernel":0,"grower":"","growerMb":null,"innocent":0,"innocentBy":{},"lost":0,"lostServer":0,"awayMost":null,"before":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"inBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepLine":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"sleepBuild":{"calls":0,"lost":0,"noStart":0,"over1":0,"over3":0,"p50":null,"p99":null},"startWaits":0,"startWaitMost":null,"startRefused":0,"said":"","limit":3000,"top":70.13,"room":2929.87,"stops":0,"lateMax":1.16,"late99":1.16,"tickMax":0.36,"goneMost":null,"load":"1.70"}
+DONE
+CASE round=1 1024 c-all.ts load=day minutes=25 set=cap512 round=3
+BUILD {"at":540,"ok":false,"ended":"gave up","waited":300000,"ms":0,"app":"huge","two":false}
+BUILD {"at":840,"ok":false,"ended":"gave up","waited":300000,"ms":0,"app":"small","two":false}
+BUILD {"at":1140,"ok":false,"ended":"gave up","waited":300000,"ms":0,"app":"huge","two":true}
+BUILD {"at":1140,"ok":false,"ended":"gave up","waited":300000,"ms":0,"app":"huge","two":true}
+BUILD {"at":1500,"ok":false,"ended":"gave up","waited":300000,"ms":0,"app":"huge","two":false}
+SLOW {"app":"page","slow":[{"at":1289,"ms":4358,"path":"hello?id=1"},{"at":1292,"ms":1666,"path":"hello?id=1"},{"at":1292,"ms":1249,"path":"hello?id=1"},{"at":1290,"ms":3977,"path":"drive?id=1"},{"at":1291,"ms":2603,"path":"drive?id=1"},{"at":1291,"ms":2151,"path":"drive?id=1"},{"at":1291,"ms":3128,"path":"read?kb=77&ms=20"},{"at":1290,"ms":3615,"path":"read?kb=77&ms=20"},{"at":1289,"ms":4670,"path":"read?kb=77&ms=20"},{"at":1291,"ms":2856,"path":"read?kb=256&ms=20"}]}
+SLOW {"app":"sleeper","slow":[{"at":1289,"ms":4593,"path":"read?kb=77&ms=20"}]}
+SLOW {"app":"ten Steps at once","slow":[{"at":500,"ms":1197,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1209,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1230,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1252,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1258,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1263,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1279,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1279,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1279,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":500,"ms":1285,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1203,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1203,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1215,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1238,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1238,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1238,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1238,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1250,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1250,"path":"turn?n=10&kb=1024&spin=3000000"},{"at":1001,"ms":1256,"path":"turn?n=10&kb=1024&spin=3000000"}]}
+WAITED {"app":"sleeper6","at":412.30871029499997,"waited":201.25697699998273,"ok":true,"up":47.94457200000761}
+WAITED {"app":"sleeper8","at":432.31832944399997,"waited":150.3652829999919,"ok":true,"up":47.332310000027064}
+WAITED {"app":"sleeper12","at":472.351220062,"waited":100.4902230000007,"ok":true,"up":48.711292000021785}
+WAITED {"app":"sleeper10","at":484.361295819,"waited":100.41306099999929,"ok":true,"up":47.2152960000094}
+WAITED {"app":"sleeper2","at":500.36981814,"waited":100.3266050000093,"ok":true,"up":54.13167999999132}
+WAITED {"app":"page","at":500.715766127,"waited":701.8310180000262,"ok":true,"up":201.831548999995}
+WAITED {"app":"sleeper5","at":542.404037687,"waited":100.6394989999244,"ok":true,"up":47.115532999974675}
+WAITED {"app":"steps","at":577.162641476,"waited":100.47545200004242,"ok":true,"up":47.95709599996917}
+WAITED {"app":"steps","at":581.415038238,"waited":150.68530399992596,"ok":true,"up":47.94158999994397}
+WAITED {"app":"sleeper15","at":594.446077223,"waited":100.42540399997961,"ok":true,"up":48.61551699996926}
+WAITED {"app":"sleeper15","at":658.486780259,"waited":200.7687079999596,"ok":true,"up":47.09089500003029}
+WAITED {"app":"steps","at":660.735548174,"waited":100.36997899995185,"ok":true,"up":48.53210599999875}
+WAITED {"app":"sleeper0","at":672.493426065,"waited":150.48132699995767,"ok":true,"up":46.83238000003621}
+WAITED {"app":"sleeper10","at":676.4951203090001,"waited":150.57727000000887,"ok":true,"up":46.71191199996974}
+WAITED {"app":"sleeper9","at":678.4952994,"waited":150.50615699996706,"ok":true,"up":47.768800999969244}
+WAITED {"app":"steps","at":679.620968042,"waited":100.33368000003975,"ok":true,"up":45.862919999985024}
+WAITED {"app":"sleeper11","at":682.49693562,"waited":150.8219210000243,"ok":true,"up":48.730374000035226}
+WAITED {"app":"steps","at":685.998113484,"waited":200.81416499998886,"ok":true,"up":47.99085199995898}
+WAITED {"app":"sleeper13","at":686.4990150030001,"waited":150.67210099997465,"ok":true,"up":47.73603499995079}
+WAITED {"app":"sleeper2","at":692.5022578359999,"waited":100.40245100005995,"ok":true,"up":48.249792000046}
+WAITED {"app":"steps","at":692.425338572,"waited":200.62146999989636,"ok":true,"up":45.53596500004642}
+WAITED {"app":"steps","at":694.69923005,"waited":100.46260700002313,"ok":true,"up":47.521907999995165}
+WAITED {"app":"sleeper12","at":696.502609511,"waited":200.93259099998977,"ok":true,"up":48.6848319999408}
+WAITED {"app":"sleeper3","at":698.5028687810001,"waited":101.58249499998055,"ok":true,"up":47.991888000047766}
+WAITED {"app":"steps","at":701.026741087,"waited":200.70433199999388,"ok":true,"up":48.95369900006335}
+WAITED {"app":"steps","at":896.3678513589999,"waited":200.48886400007177,"ok":true,"up":47.1434860000154}
+WAITED {"app":"page","at":1002.441952742,"waited":150.60429399996065,"ok":true,"up":208.84457700001076}
+WAITED {"app":"steps","at":1126.312234425,"waited":100.36886299983598,"ok":true,"up":46.157379999989644}
+WAITED {"app":"sleeper4","at":1128.797319509,"waited":100.34858900005929,"ok":true,"up":45.75282699987292}
+WAITED {"app":"steps","at":1130.559496221,"waited":150.52529500005767,"ok":true,"up":46.172179999994114}
+WAITED {"app":"sleeper14","at":1132.7984756820001,"waited":201.0736779998988,"ok":true,"up":47.39161300007254}
+WAITED {"app":"steps","at":1136.9338273740002,"waited":100.34536499995738,"ok":true,"up":46.36767999990843}
+WAITED {"app":"sleeper1","at":1142.803944453,"waited":150.4825969999656,"ok":true,"up":45.56712199980393}
+WAITED {"app":"sleeper3","at":1146.8052750030001,"waited":150.57400999986567,"ok":true,"up":46.546334999846295}
+WAITED {"app":"steps","at":1149.5304596930002,"waited":200.72164299990982,"ok":true,"up":46.457609000150114}
+WAITED {"app":"steps","at":1151.8054452430001,"waited":100.4068490001373,"ok":true,"up":47.73770499997772}
+WAITED {"app":"steps","at":1153.980939583,"waited":252.06506900000386,"ok":true,"up":47.94763300009072}
+WAITED {"app":"steps","at":1158.3835613950002,"waited":200.58332400000654,"ok":true,"up":47.80640999996103}
+WAITED {"app":"sleeper9","at":1158.80762837,"waited":150.6116649999749,"ok":true,"up":48.09676799993031}
+WAITED {"app":"steps","at":1160.6595253130001,"waited":100.50398699985817,"ok":true,"up":48.33135599992238}
+WAITED {"app":"steps","at":1166.9921577970001,"waited":100.48388199997135,"ok":true,"up":56.627637000055984}
+WAITED {"app":"sleeper15","at":1170.814608678,"waited":150.75688700005412,"ok":true,"up":48.83486799988896}
+WAITED {"app":"steps","at":1171.2524580140002,"waited":100.4811379997991,"ok":true,"up":48.56326399999671}
+WAITED {"app":"sleeper2","at":1172.8148092190002,"waited":100.44954199995846,"ok":true,"up":47.88371399999596}
+WAITED {"app":"steps","at":1173.429416378,"waited":100.32055100006983,"ok":true,"up":46.36705300002359}
+WAITED {"app":"sleeper12","at":1176.815114302,"waited":200.82910199998878,"ok":true,"up":50.64528300007805}
+WAITED {"app":"sleeper6","at":1180.815583307,"waited":150.7129619999323,"ok":true,"up":51.83058700012043}
+WAITED {"app":"steps","at":1181.789403723,"waited":150.52723499992862,"ok":true,"up":46.74697099998593}
+WAITED {"app":"sleeper5","at":1182.815822213,"waited":200.71688700001687,"ok":true,"up":47.49622399988584}
+WAITED {"app":"steps","at":1186.1389890730002,"waited":150.45072599989362,"ok":true,"up":46.209521000040695}
+WAITED {"app":"steps","at":1190.4884986910001,"waited":150.35382500011474,"ok":true,"up":45.05305099999532}
+WAITED {"app":"steps","at":1194.836038635,"waited":250.89611299987882,"ok":true,"up":47.987228999845684}
+WAITED {"app":"steps","at":1201.3673454860002,"waited":200.38089699996635,"ok":true,"up":50.145156000042334}
+WAITED {"app":"steps","at":1203.645834916,"waited":100.25967800011858,"ok":true,"up":46.03107300004922}
+WAITED {"app":"sleeper2","at":1204.823003705,"waited":100.44327000016347,"ok":true,"up":46.12980500003323}
+WAITED {"app":"sleeper3","at":1210.8253007740002,"waited":150.41058399993926,"ok":true,"up":48.92681799991988}
+WAITED {"app":"steps","at":1212.0486873730001,"waited":200.68292299984023,"ok":true,"up":48.0259579999838}
+WAITED {"app":"sleeper6","at":1212.8254368520002,"waited":100.28551499987952,"ok":true,"up":47.12693800008856}
+WAITED {"app":"sleeper0","at":1216.826238883,"waited":104.81430399999954,"ok":true,"up":47.882894000038505}
+WAITED {"app":"steps","at":1218.5250259230002,"waited":200.63811800000258,"ok":true,"up":46.850380999967456}
+WAITED {"app":"sleeper9","at":1222.8278402770002,"waited":150.9080280000344,"ok":true,"up":46.2416010000743}
+WAITED {"app":"steps","at":1225.006834216,"waited":200.99010100006126,"ok":true,"up":51.72773199994117}
+WAITED {"app":"sleeper11","at":1226.829344827,"waited":100.43153199995868,"ok":true,"up":48.38670300017111}
+WAITED {"app":"steps","at":1227.2923599480002,"waited":150.6578959999606,"ok":true,"up":48.60619700001553}
+WAITED {"app":"steps","at":1229.5194741460002,"waited":200.45083300000988,"ok":true,"up":47.0864030001685}
+WAITED {"app":"steps","at":1231.7950539780002,"waited":150.65930199995637,"ok":true,"up":48.47858599992469}
+WAITED {"app":"steps","at":1238.176292293,"waited":100.42940400005318,"ok":true,"up":55.323450999800116}
+WAITED {"app":"steps","at":1240.3625849109999,"waited":200.97782400017604,"ok":true,"up":47.455106999957934}
+WAITED {"app":"steps","at":1244.7159251960002,"waited":150.65048899990506,"ok":true,"up":55.52332299994305}
+WAITED {"app":"steps","at":1251.099823906,"waited":200.71809100010432,"ok":true,"up":47.109074000036344}
+WAITED {"app":"sleeper10","at":1252.840395316,"waited":150.4770510001108,"ok":true,"up":48.03426799993031}
+WAITED {"app":"steps","at":1257.5779845920001,"waited":200.6471170000732,"ok":true,"up":46.77435399987735}
+WAITED {"app":"sleeper11","at":1258.8434687470003,"waited":150.63368599978276,"ok":true,"up":47.3181330000516}
+WAITED {"app":"sleeper14","at":1260.843644354,"waited":100.36461600009352,"ok":true,"up":46.97152499994263}
+WAITED {"app":"steps","at":1270.249058023,"waited":200.6777609998826,"ok":true,"up":47.08495899988338}
+WAITED {"app":"sleeper3","at":1274.849547928,"waited":100.48606100003235,"ok":true,"up":50.07066199998371}
+WAITED {"app":"sleeper6","at":1276.849708598,"waited":200.68530200002715,"ok":true,"up":47.322630000067875}
+WAITED {"app":"steps","at":1280.881279755,"waited":200.70853900001384,"ok":true,"up":46.88529299991205}
+WAITED {"app":"steps","at":1283.156424186,"waited":100.40806300006807,"ok":true,"up":47.56839599995874}
+WAITED {"app":"steps","at":1285.3318208740002,"waited":150.4096439999994,"ok":true,"up":45.73398100002669}
+WAITED {"app":"sleeper9","at":1286.8534213,"waited":150.6416760000866,"ok":true,"up":48.06328099989332}
+WAITED {"app":"steps","at":1289.630849987,"waited":604.1321120001376,"ok":true,"up":48.31621100008488}
+WAITED {"app":"sleeper4","at":1288.85369895,"waited":4514.527587000048,"ok":true,"up":50.84831199981272}
+WAITED {"app":"sleeper14","at":1292.8546745920003,"waited":551.7582399998792,"ok":true,"up":49.185459999833256}
+WAITED {"app":"page","at":1288.990454122,"waited":4417.254516999936,"ok":true,"up":209.5697419999633}
+WAITED {"app":"steps","at":1294.3883282730003,"waited":101.64263199991547,"ok":true,"up":48.41374500002712}
+WAITED {"app":"sleeper8","at":1296.85617166,"waited":200.70108800008893,"ok":true,"up":48.63965200004168}
+WAITED {"app":"steps","at":1302.8419882840003,"waited":100.39900799980387,"ok":true,"up":46.812065000180155}
+WAITED {"app":"steps","at":1305.0171648960002,"waited":250.4657409999054,"ok":true,"up":57.68402999988757}
+WAITED {"app":"sleeper3","at":1306.859218443,"waited":100.42834700015374,"ok":true,"up":50.72348299995065}
+WAITED {"app":"steps","at":1309.4296911600002,"waited":200.63851499999873,"ok":true,"up":47.35382300009951}
+WAITED {"app":"sleeper8","at":1360.8999785780002,"waited":200.79500299994834,"ok":true,"up":48.988988999975845}
+WAITED {"app":"steps","at":1473.367921173,"waited":200.578125,"ok":true,"up":47.644232999999076}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"wa-calm","calls":1460,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":27.35,"p99":31.21,"most":339.28,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":1,"cuts":0,"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"inbox","calls":4738,"lost":0,"lostTo":{},"limited":3,"noStart":0,"over1":0,"over3":0,"p50":24.02,"p99":40.91,"most":287.1,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1,"waited":0,"waitedMost":null,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":1,"cuts":0,"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"page","calls":4784,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":10,"over3":5,"p50":27.6,"p99":253.02,"most":4669.99,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{"stopped":1049},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":1050,"waited":3,"waitedMost":4417.25,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"steps","calls":729,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":27.8,"p99":276.56,"most":680.33,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{"stopped":267},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":268,"waited":47,"waitedMost":604.13,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"sleeper","calls":750,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":1,"over3":1,"p50":75.91,"p99":275.73,"most":4593.23,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"lostServer":0,"ended":0,"by":{"stopped":734},"endMb":null,"swaps":0,"swapEnds":{},"ready":null,"drained":null,"both":null,"noRoom":0,"starts":736,"waited":43,"waitedMost":4514.53,"startRefused":0,"awayTimes":0,"awayMost":null,"awaySum":0,"copies":0,"cuts":0,"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"pictures fetched","calls":29,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":253.38,"p99":386.76,"most":386.76,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"pictures sent in","calls":28,"lost":0,"lostTo":{},"limited":2,"noStart":0,"over1":0,"over3":0,"p50":261.02,"p99":333.18,"most":333.18,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"a Step of 50 pages","calls":16,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":0,"over3":0,"p50":404.85,"p99":465.13,"most":465.13,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"load":"0.28"}
+RAW {"what":"all-app","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"app":"ten Steps at once","calls":20,"lost":0,"lostTo":{},"limited":0,"noStart":0,"over1":20,"over3":0,"p50":1249.92,"p99":1284.85,"most":1284.85,"swapCalls":0,"swapP99":null,"swapMost":null,"said":[],"load":"0.28"}
+RAW {"what":"all","limit":1024,"round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"day":true,"minutes":25,"kernel":0,"held50":410.21,"held99":446.59,"lostCallers":0,"lostServer":0,"endedBy":{},"lastTook":{},"large":{"asked":2,"ok":0,"waitP50":300000.19,"waitMost":300000.19,"took":0},"small":{"asked":1,"ok":0,"waitP50":300000.14,"waitMost":300000.14,"took":0},"two":{"asked":2,"ok":0,"waitP50":300000.13,"waitMost":300000.13,"took":0},"buildsEnded":"gave up,gave up,gave up,gave up,gave up","top":539.29,"room":484.71,"stops":2050,"lateMax":116.13,"late99":0.17,"tickMax":2.44,"goneMost":14.44,"load":"0.28"}
+HOST {"peak": 551, "oom_kill": 0}
+EXIT 0
+FINISHED small-day-cap512-3, 1 cases, 0 with no result

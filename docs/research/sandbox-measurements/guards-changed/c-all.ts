@@ -11,7 +11,7 @@
 //          `page`, the large app, 2 to 5 calls a second, 20 at once about once a minute
 //   two    `steps`, a bare app with a call every 2 s, every 90 s a Step that pages through 50 answers of 1 MiB and keeps none, and
 //          at a third and two thirds of the time ten Steps at once, each ten answers of 1 MiB with some computing
-//   three  a calm WhatsApp app, a call a second      a sleeping app of 16 is called every 2 s      builds at 4, 9, 14 (two), 20 minutes
+//   three  a calm WhatsApp app, a call a second (solo=1: without it, so that a build finds room in 1 GB)      a sleeping app of 16 is called every 2 s      builds at 4, 9, 14 (two), 20 minutes
 import { args, raw, count, kernelKills, LIMIT, now, sleep, pct, med } from "./lib";
 import { Sup, rules, type AppOf } from "./sup";
 import { Tally, honest, told, seen, whole, count as words } from "./loads";
@@ -21,7 +21,7 @@ let seed = +(args.round ?? 1) * 7919; const rnd = () => ((seed = (Math.imul(seed
 const T: Record<string, Tally> = {}, F: Record<string, AppOf[]> = {}, t = (n: string) => (T[n] ??= new Tally()), app = (family: string, name: string, ws: string, kind: string) => { const a = s.of(name, ws, kind), f = (F[family] ??= []); if (!f.includes(a)) f.push(a); t(family); return a; };
 type B = { ok: boolean; ended: string; waited: number; ms: number; app: string; two: boolean }; const builds: B[] = []; let n = 0; const every: Promise<void>[] = [];
 const one = async (what: "huge" | "small", two = false) => { const b = await s.build(() => build(s, "b" + n++, what), day ? 300_000 : 120_000), x = { ok: !!b.r?.ok, ended: b.r?.ended ?? "gave up", waited: b.waited, ms: b.r?.ms ?? 0, app: what, two }; builds.push(x); console.log("BUILD " + JSON.stringify({ at: Math.round((now() - T0) / 1000), ...x, waited: Math.round(x.waited), ms: Math.round(x.ms), said: b.r?.said })); };
-const calm = app("wa-calm", "wa-calm", "three", "wa"); void s.listen(calm, "client=1", on); const jobs: Promise<unknown>[] = [(async () => { while (on()) { await t("wa-calm").use(s, calm, "read?kb=77&ms=20"); await sleep(1000); } })()];
+const jobs: Promise<unknown>[] = []; if (args.solo !== "1") { const calm = app("wa-calm", "wa-calm", "three", "wa"); void s.listen(calm, "client=1", on); jobs.push((async () => { while (on()) { await t("wa-calm").use(s, calm, "read?kb=77&ms=20"); await sleep(1000); } })()); }
 const sleepers = async (many: number, gap: number) => { const w = ["one", "two", "three", "four"]; for (let i = 0; on(); i = (i * 5 + 7) % many) { void t("sleeper").use(s, app("sleeper", "sleeper" + i, w[i % 4], "bare"), "read?kb=77&ms=20"); await sleep(gap); } };
 if (!day) {
   const busy = app("wa-busy", "wa-busy", "one", "wa"), big = app("large", "large", "two", large), bare = app("bare", "bare", "two", "bare"); void s.listen(busy, "client=0", on);
@@ -41,7 +41,7 @@ if (!day) {
 }
 const trail: number[] = [], see = setInterval(() => trail.push(count.held()), 1000); await Promise.all(jobs); await Promise.race([Promise.all(every), sleep(30_000)]); await sleep(1500); clearInterval(see);
 for (const e of s.ends) if (!["stopped", "replaced"].includes(e.by)) console.log("END " + JSON.stringify(e)); for (const w of s.swaps) console.log("SWAP " + JSON.stringify({ ...w, t0: undefined, t1: undefined })); for (const [k, x] of Object.entries(T)) if (x.slow.length) console.log("SLOW " + JSON.stringify({ app: k, slow: x.slow.slice(0, 40) })); for (const x of s.starts) if (x.waited > 60) console.log("WAITED " + JSON.stringify(x));
-const tag = { limit: LIMIT, round: +(args.round ?? 1), ...o, day, minutes }, kind = (f: (b: B) => boolean) => { const b = builds.filter(f); return { asked: b.length, ok: b.filter((x) => x.ok).length, waitP50: med(b.map((x) => x.waited)), waitMost: b.length ? Math.max(...b.map((x) => x.waited)) : 0, took: med(b.map((x) => x.ms)) }; };
+const tag = { limit: LIMIT, round: +(args.round ?? 1), ...o, day, solo: args.solo === "1", minutes }, kind = (f: (b: B) => boolean) => { const b = builds.filter(f); return { asked: b.length, ok: b.filter((x) => x.ok).length, waitP50: med(b.map((x) => x.waited)), waitMost: b.length ? Math.max(...b.map((x) => x.waited)) : 0, took: med(b.map((x) => x.ms)) }; };
 for (const [k, x] of Object.entries(T)) raw({ what: "all-app", ...tag, app: k, ...(F[k] ? told(s, F[k], x) : seen(x)) });
 const bad = s.ends.filter((e) => !["stopped", "replaced"].includes(e.by));
 raw({ what: "all", ...tag, kernel: kernelKills() - kills0, held50: med(trail), held99: pct(trail, 99), lostCallers: Object.values(T).reduce((x, y) => x + y.lost, 0), lostServer: bad.reduce((x, e) => x + e.flying, 0), endedBy: words(bad.map((e) => e.by)), lastTook: words(s.ends.filter((e) => e.by === "last").map((e) => e.app)), large: kind((b) => b.app === "huge" && !b.two), small: kind((b) => b.app === "small"), two: kind((b) => b.two), buildsEnded: builds.map((b) => b.ended).filter((x) => x !== "ok").join(), ...whole(s) });

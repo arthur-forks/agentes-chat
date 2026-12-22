@@ -1,0 +1,125 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+fit-1024, 2026-12-22T19:50:22Z
+CASE round=1 1024 d-fit.ts mix=bare set=changed 
+RAW {"what":"fit","round":1,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"bare","before":7.64,"ceiling":524,"wa":0,"bare":35,"held":521.71,"heldLater":509.03,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":524.23,"room":499.77,"stops":2,"lateMax":8.98,"late99":1.77,"tickMax":1.45,"goneMost":2.96,"load":"1.91"}
+HOST {"peak": 524, "oom_kill": 0}
+EXIT 0
+CASE round=1 1024 d-fit.ts mix=wa set=changed 
+RAW {"what":"fit","round":1,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"wa","before":7.39,"ceiling":524,"wa":8,"bare":0,"held":556.49,"heldLater":558.65,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":559.81,"room":464.19,"stops":0,"lateMax":14.29,"late99":0.64,"tickMax":0.96,"goneMost":null,"load":"1.69"}
+HOST {"peak": 563, "oom_kill": 0}
+EXIT 0
+CASE round=1 1024 d-fit.ts mix=mixed set=changed 
+RAW {"what":"fit","round":1,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"mixed","before":6.6,"ceiling":524,"wa":5,"bare":11,"held":513.69,"heldLater":514.57,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":515.14,"room":508.86,"stops":1,"lateMax":11.7,"late99":1.04,"tickMax":0.99,"goneMost":2.84,"load":"1.67"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=1 1024 d-fit.ts mix=bare set=cap512 
+RAW {"what":"fit","round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"bare","before":7.44,"ceiling":424,"wa":0,"bare":28,"held":419.43,"heldLater":419.68,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":421.21,"room":602.79,"stops":1,"lateMax":7.89,"late99":1.26,"tickMax":0.97,"goneMost":2.7,"load":"1.62"}
+HOST {"peak": 424, "oom_kill": 0}
+EXIT 0
+CASE round=1 1024 d-fit.ts mix=wa set=cap512 
+RAW {"what":"fit","round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"wa","before":7.43,"ceiling":424,"wa":6,"bare":0,"held":421.26,"heldLater":421.45,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":425.05,"room":598.95,"stops":0,"lateMax":10.25,"late99":0.77,"tickMax":0.85,"goneMost":null,"load":"1.37"}
+HOST {"peak": 426, "oom_kill": 0}
+EXIT 0
+CASE round=1 1024 d-fit.ts mix=mixed set=cap512 
+RAW {"what":"fit","round":1,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"mixed","before":6.3,"ceiling":424,"wa":4,"bare":9,"held":414.71,"heldLater":416.44,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":416.73,"room":607.27,"stops":1,"lateMax":10.29,"late99":0.84,"tickMax":0.96,"goneMost":2.7,"load":"1.16"}
+HOST {"peak": 419, "oom_kill": 0}
+EXIT 0
+CASE round=2 1024 d-fit.ts mix=bare set=changed 
+RAW {"what":"fit","round":2,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"bare","before":6.98,"ceiling":524,"wa":0,"bare":35,"held":522.64,"heldLater":510.17,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":524.23,"room":499.77,"stops":2,"lateMax":9.88,"late99":1.79,"tickMax":1.86,"goneMost":2.76,"load":"1.06"}
+HOST {"peak": 524, "oom_kill": 0}
+EXIT 0
+CASE round=2 1024 d-fit.ts mix=wa set=changed 
+RAW {"what":"fit","round":2,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"wa","before":6.21,"ceiling":524,"wa":8,"bare":0,"held":558.32,"heldLater":558.6,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":563.18,"room":460.82,"stops":0,"lateMax":9.83,"late99":1.13,"tickMax":0.7,"goneMost":null,"load":"1.05"}
+HOST {"peak": 563, "oom_kill": 0}
+EXIT 0
+CASE round=2 1024 d-fit.ts mix=mixed set=changed 
+RAW {"what":"fit","round":2,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"mixed","before":6.66,"ceiling":524,"wa":5,"bare":11,"held":513.33,"heldLater":515.23,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":515.89,"room":508.11,"stops":1,"lateMax":11.25,"late99":1.79,"tickMax":1.11,"goneMost":2.94,"load":"1.04"}
+HOST {"peak": 516, "oom_kill": 0}
+EXIT 0
+CASE round=2 1024 d-fit.ts mix=bare set=cap512 
+RAW {"what":"fit","round":2,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"bare","before":6.17,"ceiling":424,"wa":0,"bare":28,"held":419.43,"heldLater":419.84,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":421.78,"room":602.22,"stops":1,"lateMax":8.61,"late99":2.07,"tickMax":1.78,"goneMost":3.24,"load":"0.96"}
+HOST {"peak": 425, "oom_kill": 0}
+EXIT 0
+CASE round=2 1024 d-fit.ts mix=wa set=cap512 
+RAW {"what":"fit","round":2,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"wa","before":5.94,"ceiling":424,"wa":6,"bare":0,"held":421.86,"heldLater":423.58,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":423.82,"room":600.18,"stops":0,"lateMax":10.34,"late99":0.56,"tickMax":1.01,"goneMost":null,"load":"0.88"}
+HOST {"peak": 425, "oom_kill": 0}
+EXIT 0
+CASE round=2 1024 d-fit.ts mix=mixed set=cap512 
+RAW {"what":"fit","round":2,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"mixed","before":7.25,"ceiling":424,"wa":4,"bare":9,"held":417.14,"heldLater":416.88,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":417.95,"room":606.05,"stops":1,"lateMax":10.77,"late99":0.65,"tickMax":0.54,"goneMost":2.58,"load":"0.74"}
+HOST {"peak": 420, "oom_kill": 0}
+EXIT 0
+CASE round=3 1024 d-fit.ts mix=bare set=changed 
+RAW {"what":"fit","round":3,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"bare","before":6.34,"ceiling":524,"wa":0,"bare":35,"held":522.83,"heldLater":509.51,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":524.16,"room":499.84,"stops":2,"lateMax":7.32,"late99":0.43,"tickMax":1.77,"goneMost":2.92,"load":"0.70"}
+HOST {"peak": 524, "oom_kill": 0}
+EXIT 0
+CASE round=3 1024 d-fit.ts mix=wa set=changed 
+RAW {"what":"fit","round":3,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"wa","before":6.41,"ceiling":524,"wa":8,"bare":0,"held":556.08,"heldLater":558.13,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":560.22,"room":463.78,"stops":0,"lateMax":9.1,"late99":0.71,"tickMax":1.4,"goneMost":null,"load":"0.59"}
+HOST {"peak": 562, "oom_kill": 0}
+EXIT 0
+CASE round=3 1024 d-fit.ts mix=mixed set=changed 
+RAW {"what":"fit","round":3,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"mixed","before":6.76,"ceiling":524,"wa":5,"bare":11,"held":513.48,"heldLater":515.39,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":515.39,"room":508.61,"stops":1,"lateMax":12.88,"late99":3.6,"tickMax":1.14,"goneMost":2.73,"load":"0.50"}
+HOST {"peak": 516, "oom_kill": 0}
+EXIT 0
+CASE round=3 1024 d-fit.ts mix=bare set=cap512 
+RAW {"what":"fit","round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"bare","before":6.23,"ceiling":424,"wa":0,"bare":28,"held":419.19,"heldLater":419.51,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":421.72,"room":602.28,"stops":1,"lateMax":8.37,"late99":1.08,"tickMax":2.17,"goneMost":2.97,"load":"0.46"}
+HOST {"peak": 423, "oom_kill": 0}
+EXIT 0
+CASE round=3 1024 d-fit.ts mix=wa set=cap512 
+RAW {"what":"fit","round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"wa","before":7.01,"ceiling":424,"wa":6,"bare":0,"held":418.95,"heldLater":420.88,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":421.95,"room":602.05,"stops":0,"lateMax":10.91,"late99":2.74,"tickMax":0.54,"goneMost":null,"load":"0.39"}
+HOST {"peak": 423, "oom_kill": 0}
+EXIT 0
+CASE round=3 1024 d-fit.ts mix=mixed set=cap512 
+RAW {"what":"fit","round":3,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"mixed","before":5.96,"ceiling":424,"wa":4,"bare":9,"held":416.56,"heldLater":418.19,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":419.23,"room":604.77,"stops":1,"lateMax":10.4,"late99":2.88,"tickMax":0.56,"goneMost":2.68,"load":"0.36"}
+HOST {"peak": 421, "oom_kill": 0}
+EXIT 0
+CASE round=4 1024 d-fit.ts mix=bare set=changed 
+RAW {"what":"fit","round":4,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"bare","before":6.77,"ceiling":524,"wa":0,"bare":35,"held":521.88,"heldLater":509.48,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":524.19,"room":499.81,"stops":2,"lateMax":7.57,"late99":1.37,"tickMax":2.07,"goneMost":3.17,"load":"0.30"}
+HOST {"peak": 524, "oom_kill": 0}
+EXIT 0
+CASE round=4 1024 d-fit.ts mix=wa set=changed 
+RAW {"what":"fit","round":4,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"wa","before":6.07,"ceiling":524,"wa":8,"bare":0,"held":556.6,"heldLater":559.47,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":563.09,"room":460.91,"stops":0,"lateMax":10.79,"late99":3.65,"tickMax":1.16,"goneMost":null,"load":"0.26"}
+HOST {"peak": 564, "oom_kill": 0}
+EXIT 0
+CASE round=4 1024 d-fit.ts mix=mixed set=changed 
+RAW {"what":"fit","round":4,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"mixed","before":7.16,"ceiling":524,"wa":5,"bare":11,"held":514.33,"heldLater":513.7,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":514.52,"room":509.48,"stops":1,"lateMax":9.39,"late99":2.81,"tickMax":0.58,"goneMost":3.1,"load":"0.37"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=4 1024 d-fit.ts mix=bare set=cap512 
+RAW {"what":"fit","round":4,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"bare","before":6.29,"ceiling":424,"wa":0,"bare":28,"held":421,"heldLater":406.2,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":425.22,"room":598.78,"stops":2,"lateMax":9.04,"late99":1.19,"tickMax":0.97,"goneMost":2.41,"load":"0.50"}
+HOST {"peak": 425, "oom_kill": 0}
+EXIT 0
+CASE round=4 1024 d-fit.ts mix=wa set=cap512 
+RAW {"what":"fit","round":4,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"wa","before":6,"ceiling":424,"wa":6,"bare":0,"held":419.1,"heldLater":421.03,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":421.17,"room":602.83,"stops":0,"lateMax":9.89,"late99":1.56,"tickMax":0.41,"goneMost":null,"load":"0.50"}
+HOST {"peak": 423, "oom_kill": 0}
+EXIT 0
+CASE round=4 1024 d-fit.ts mix=mixed set=cap512 
+RAW {"what":"fit","round":4,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"mixed","before":5.86,"ceiling":424,"wa":4,"bare":9,"held":416.69,"heldLater":416.34,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":417.95,"room":606.05,"stops":1,"lateMax":10.48,"late99":0.85,"tickMax":0.99,"goneMost":3.19,"load":"0.54"}
+HOST {"peak": 419, "oom_kill": 0}
+EXIT 0
+CASE round=5 1024 d-fit.ts mix=bare set=changed 
+RAW {"what":"fit","round":5,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"bare","before":6.61,"ceiling":524,"wa":0,"bare":35,"held":521.97,"heldLater":509.08,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":524.02,"room":499.98,"stops":2,"lateMax":7.43,"late99":0.82,"tickMax":1.14,"goneMost":2.52,"load":"0.46"}
+HOST {"peak": 524, "oom_kill": 0}
+EXIT 0
+CASE round=5 1024 d-fit.ts mix=wa set=changed 
+RAW {"what":"fit","round":5,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"wa","before":7.13,"ceiling":524,"wa":8,"bare":0,"held":557.09,"heldLater":559.07,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":563.16,"room":460.84,"stops":0,"lateMax":10.05,"late99":0.98,"tickMax":0.73,"goneMost":null,"load":"0.39"}
+HOST {"peak": 563, "oom_kill": 0}
+EXIT 0
+CASE round=5 1024 d-fit.ts mix=mixed set=changed 
+RAW {"what":"fit","round":5,"set":"changed","cap":384,"at":300,"back":500,"last":250,"wait":15000,"lastfix":false,"mix":"mixed","before":5.9,"ceiling":524,"wa":5,"bare":11,"held":513.5,"heldLater":514.93,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":515.45,"room":508.55,"stops":1,"lateMax":9.74,"late99":1.86,"tickMax":0.94,"goneMost":2.68,"load":"0.40"}
+HOST {"peak": 516, "oom_kill": 0}
+EXIT 0
+CASE round=5 1024 d-fit.ts mix=bare set=cap512 
+RAW {"what":"fit","round":5,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"bare","before":6.02,"ceiling":424,"wa":0,"bare":28,"held":419.34,"heldLater":420,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":421.86,"room":602.14,"stops":1,"lateMax":6.62,"late99":0.37,"tickMax":0.95,"goneMost":2.92,"load":"0.45"}
+HOST {"peak": 425, "oom_kill": 0}
+EXIT 0
+CASE round=5 1024 d-fit.ts mix=wa set=cap512 
+RAW {"what":"fit","round":5,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"wa","before":6.28,"ceiling":424,"wa":6,"bare":0,"held":419.15,"heldLater":420.98,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":421.99,"room":602.01,"stops":0,"lateMax":8.92,"late99":0.73,"tickMax":0.38,"goneMost":null,"load":"0.45"}
+HOST {"peak": 423, "oom_kill": 0}
+EXIT 0
+CASE round=5 1024 d-fit.ts mix=mixed set=cap512 
+RAW {"what":"fit","round":5,"set":"cap512","cap":512,"at":400,"back":600,"last":330,"wait":15000,"lastfix":false,"mix":"mixed","before":6.27,"ceiling":424,"wa":4,"bare":9,"held":414.96,"heldLater":414.55,"kernel":0,"lost":0,"lasted":0,"watch":0,"limit":1024,"top":416.61,"room":607.39,"stops":1,"lateMax":10.88,"late99":0.42,"tickMax":0.52,"goneMost":2.65,"load":"0.38"}
+HOST {"peak": 419, "oom_kill": 0}
+EXIT 0
+FINISHED fit-1024, 30 cases, 0 with no result
