@@ -1,0 +1,57 @@
+# 2026-12-22T07:41:06Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V74 80-Core Processor, 15 GB, 82G ext4 free
+# bash -c bun 4-copy.ts
+
+## folder on ext4, 100 MiB, 7 runs
+copy                                                               26 (25 to 26) ms, 3859 MiB/s
+    server                                                         peak 97 (97 to 97) MB; grew by 0 (0 to 0) MB; at rest 97
+    added to the disk; through the server's network                100.0 MiB; 0.0 MiB
+copy that shares blocks where the file system can                  26 (25 to 28) ms, 3885 MiB/s
+    server                                                         peak 97 (88 to 97) MB; grew by 0 (0 to 0) MB; at rest 97
+    added to the disk; through the server's network                100.0 MiB; 0.0 MiB
+can this file system share blocks?                                 no: Error: ENOTSUP: operation not supported on socket, copyfile '/data/files/c/from.
+a second name for the same file (hard link)                        1 (1 to 1) ms, 177975 MiB/s
+    server                                                         peak 88 (88 to 88) MB; grew by 0 (0 to 0) MB; at rest 88
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+
+## bucket (MinIO), 100 MiB, 7 runs
+the bucket copies (CopyObject)                                     729 (721 to 753) ms, 137 MiB/s
+    server                                                         peak 106 (87 to 106) MB; grew by 0 (0 to 0) MB; at rest 106
+    bucket                                                         peak 138 (135 to 140) MB; grew by 0 (0 to 0) MB; at rest 137
+    added to the disk; through the server's network                100.0 MiB; 0.0 MiB
+the server carries the bytes                                       949 (926 to 1004) ms, 105 MiB/s
+    server                                                         peak 142 (134 to 155) MB; grew by 40 (32 to 54) MB; at rest 103
+    bucket                                                         peak 155 (144 to 166) MB; grew by 2 (2 to 2) MB; at rest 154
+    added to the disk; through the server's network                100.1 MiB; 200.3 MiB
+from the bucket to a folder, by the server                         529 (483 to 590) ms, 189 MiB/s
+    server                                                         peak 135 (119 to 143) MB; grew by 29 (24 to 33) MB; at rest 105
+    bucket                                                         peak 167 (166 to 168) MB; grew by 0 (0 to 0) MB; at rest 167
+    added to the disk; through the server's network                0.0 MiB; 100.1 MiB
+
+## folder on ext4, 256 MiB, 7 runs
+copy                                                               64 (64 to 66) ms, 3985 MiB/s
+    server                                                         peak 91 (90 to 91) MB; grew by 0 (0 to 0) MB; at rest 91
+    added to the disk; through the server's network                256.0 MiB; 0.0 MiB
+copy that shares blocks where the file system can                  65 (64 to 68) ms, 3967 MiB/s
+    server                                                         peak 90 (90 to 90) MB; grew by 0 (0 to 0) MB; at rest 90
+    added to the disk; through the server's network                256.0 MiB; 0.0 MiB
+can this file system share blocks?                                 no: Error: ENOTSUP: operation not supported on socket, copyfile '/data/files/c/from.
+a second name for the same file (hard link)                        1 (0 to 1) ms, 508442 MiB/s
+    server                                                         peak 89 (89 to 90) MB; grew by 0 (0 to 0) MB; at rest 89
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+
+## bucket (MinIO), 256 MiB, 7 runs
+the bucket copies (CopyObject)                                     1790 (1482 to 1809) ms, 143 MiB/s
+    server                                                         peak 88 (88 to 116) MB; grew by 0 (0 to 0) MB; at rest 88
+    bucket                                                         peak 182 (178 to 186) MB; grew by 1 (1 to 2) MB; at rest 182
+    added to the disk; through the server's network                256.0 MiB; 0.0 MiB
+the server carries the bytes                                       2465 (2393 to 2609) ms, 104 MiB/s
+    server                                                         peak 139 (134 to 152) MB; grew by 37 (25 to 43) MB; at rest 106
+    bucket                                                         peak 213 (195 to 216) MB; grew by 1 (0 to 5) MB; at rest 213
+    added to the disk; through the server's network                256.3 MiB; 512.6 MiB
+from the bucket to a folder, by the server                         1593 (1492 to 1734) ms, 161 MiB/s
+    server                                                         peak 128 (111 to 146) MB; grew by 25 (20 to 45) MB; at rest 102
+    bucket                                                         peak 216 (216 to 216) MB; grew by 0 (0 to 0) MB; at rest 216
+    added to the disk; through the server's network                0.0 MiB; 256.3 MiB
+
+every check held
+[exit 0]

@@ -1,0 +1,70 @@
+# 2026-12-22T07:41:05Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 7763 64-Core Processor, 15 GB, 82G ext4 free
+# bash -c bun 5-pg.ts
+PostgreSQL                                                         18.6 (Debian 18.6-1.pgdg12+2)
+
+## the product's store as it is: 8 MiB, 7 runs
+a file adds to the table; to the write-ahead log                   11.1 MiB; 11.4 MiB
+write                                                              166 (164 to 179) ms
+    server                                                         peak 256 (216 to 309) MB; grew by 106 (101 to 117) MB; at rest 153
+    pg                                                             peak 23 (22 to 23) MB; grew by 0 (0 to 0) MB; at rest 23
+read                                                               44 (29 to 48) ms
+    server                                                         peak 207 (146 to 244) MB; grew by 36 (5 to 48) MB; at rest 170
+    pg                                                             peak 22 (22 to 22) MB; grew by 0 (0 to 0) MB; at rest 22
+    the server's longest pause                                     51 ms
+
+## the product's store as it is: 32 MiB, 7 runs
+a file adds to the table; to the write-ahead log                   44.3 MiB; 45.7 MiB
+write                                                              729 (598 to 1173) ms
+    server                                                         peak 763 (572 to 820) MB; grew by 427 (117 to 482) MB; at rest 338
+    pg                                                             peak 22 (22 to 22) MB; grew by 0 (0 to 0) MB; at rest 22
+read                                                               194 (121 to 198) ms
+    server                                                         peak 376 (283 to 720) MB; grew by 99 (0 to 177) MB; at rest 283
+    pg                                                             peak 22 (22 to 22) MB; grew by 0 (0 to 0) MB; at rest 22
+    the server's longest pause                                     208 ms
+
+## the product's store as it is: 64 MiB, 7 runs
+a file adds to the table; to the write-ahead log                   88.6 MiB; 91.4 MiB
+write                                                              1581 (1466 to 2551) ms
+    server                                                         peak 1182 (1052 to 1535) MB; grew by 811 (780 to 959) MB; at rest 408
+    pg                                                             peak 22 (22 to 22) MB; grew by 0 (0 to 0) MB; at rest 22
+read                                                               281 (248 to 388) ms
+    server                                                         peak 478 (410 to 1138) MB; grew by 89 (0 to 384) MB; at rest 392
+    pg                                                             peak 22 (22 to 22) MB; grew by 0 (0 to 0) MB; at rest 22
+    the server's longest pause                                     476 ms
+
+## eight at once, 8 MiB each, 7 runs
+write                                                              1092 (883 to 2851) ms
+    server                                                         peak 661 (569 to 792) MB; grew by 381 (229 to 497) MB; at rest 295
+    pg                                                             peak 20 (20 to 22) MB; grew by 0 (0 to 0) MB; at rest 20
+read                                                               170 (159 to 217) ms
+    server                                                         peak 421 (387 to 513) MB; grew by 138 (63 to 265) MB; at rest 325
+    pg                                                             peak 20 (20 to 20) MB; grew by 0 (0 to 0) MB; at rest 20
+
+## a file of 256 MiB in one row
+write                                                              9115 ms
+read                                                               1936 ms, 268435456 bytes
+
+## changed: the same bytes in rows of 1 MiB, in one transaction, 8 MiB, 7 runs
+a file adds to the table; to the write-ahead log                   8.4 MiB; 8.6 MiB
+write                                                              70 (48 to 84) ms
+    server                                                         peak 171 (167 to 176) MB; grew by 3 (1 to 3) MB; at rest 169
+    pg                                                             peak 13 (13 to 13) MB; grew by 0 (0 to 0) MB; at rest 13
+read                                                               10 (6 to 17) ms
+    server                                                         peak 181 (175 to 189) MB; grew by 8 (0 to 10) MB; at rest 181
+    pg                                                             peak 13 (13 to 13) MB; grew by 0 (0 to 0) MB; at rest 13
+
+## changed: the same bytes in rows of 1 MiB, in one transaction, 256 MiB, 7 runs
+a file adds to the table; to the write-ahead log                   266.0 MiB; 274.1 MiB
+write                                                              2896 (2562 to 3197) ms
+    server                                                         peak 175 (174 to 177) MB; grew by 1 (1 to 1) MB; at rest 174
+    pg                                                             peak 13 (13 to 13) MB; grew by 0 (0 to 0) MB; at rest 13
+read                                                               300 (286 to 430) ms
+    server                                                         peak 258 (227 to 306) MB; grew by 39 (12 to 90) MB; at rest 220
+    pg                                                             peak 13 (13 to 13) MB; grew by 0 (0 to 0) MB; at rest 13
+
+## the server killed while it writes, 5 times each
+one row, 64 MiB                                                    nothing there | nothing there | nothing there | nothing there | nothing there
+rows of 1 MiB, 256 MiB                                             nothing there | nothing there | nothing there | nothing there | nothing there
+
+every check held
+[exit 0]

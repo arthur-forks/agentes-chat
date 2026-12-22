@@ -1,0 +1,153 @@
+# 2026-12-22T07:39:55Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# bash -c bun 6-limits.ts
+
+## folder, copy, 5 runs
+256 MiB exactly, length told                                       1549 (1496 to 1582) ms
+    app                                                            peak 152 (151 to 152) MB; grew by 1 (0 to 71) MB; at rest 151
+    supervisor                                                     peak 49 (46 to 54) MB; grew by 21 (18 to 35) MB; at rest 29
+    server                                                         peak 112 (101 to 120) MB; grew by 33 (20 to 39) MB; at rest 79
+    the code hears                                                 5: 200
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      replaced; nothing
+one byte over, length told                                         5 (5 to 5) ms
+    app                                                            peak 155 (147 to 155) MB; grew by 0 (0 to 3) MB; at rest 155
+    supervisor                                                     peak 30 (29 to 30) MB; grew by 1 (0 to 2) MB; at rest 30
+    server                                                         peak 86 (79 to 96) MB; grew by 0 (0 to 0) MB; at rest 86
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+one byte over, length not told                                     327 (315 to 334) ms
+    app                                                            peak 157 (157 to 157) MB; grew by 0 (0 to 10) MB; at rest 157
+    supervisor                                                     peak 55 (49 to 64) MB; grew by 18 (10 to 20) MB; at rest 40
+    server                                                         peak 164 (159 to 172) MB; grew by 52 (41 to 71) MB; at rest 117
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length told                                               4 (3 to 4) ms
+    app                                                            peak 157 (157 to 157) MB; grew by 0 (0 to 0) MB; at rest 157
+    supervisor                                                     peak 34 (33 to 38) MB; grew by 1 (0 to 1) MB; at rest 34
+    server                                                         peak 98 (87 to 111) MB; grew by 0 (0 to 0) MB; at rest 98
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length not told                                           323 (312 to 333) ms
+    app                                                            peak 157 (157 to 157) MB; grew by 0 (0 to 0) MB; at rest 157
+    supervisor                                                     peak 56 (49 to 63) MB; grew by 10 (8 to 27) MB; at rest 43
+    server                                                         peak 160 (151 to 164) MB; grew by 58 (47 to 67) MB; at rest 103
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.3 to 257.2 MiB
+    the file that was there; left lying about                      kept; nothing
+
+## folder, http, 5 runs
+256 MiB exactly, length told                                       1499 (1388 to 1620) ms
+    app                                                            peak 153 (151 to 153) MB; grew by 1 (0 to 71) MB; at rest 151
+    supervisor                                                     peak 44 (43 to 51) MB; grew by 11 (8 to 12) MB; at rest 32
+    server                                                         peak 130 (103 to 149) MB; grew by 21 (17 to 36) MB; at rest 113
+    the code hears                                                 5: 200
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      replaced; nothing
+one byte over, length told                                         3 (3 to 3) ms
+    app                                                            peak 156 (153 to 156) MB; grew by 0 (0 to 3) MB; at rest 156
+    supervisor                                                     peak 33 (32 to 33) MB; grew by 0 (0 to 1) MB; at rest 33
+    server                                                         peak 92 (91 to 107) MB; grew by 0 (0 to 0) MB; at rest 92
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+one byte over, length not told                                     337 (329 to 379) ms
+    app                                                            peak 158 (158 to 158) MB; grew by 0 (0 to 2) MB; at rest 158
+    supervisor                                                     peak 45 (43 to 46) MB; grew by 6 (4 to 11) MB; at rest 39
+    server                                                         peak 166 (149 to 173) MB; grew by 51 (43 to 69) MB; at rest 110
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length told                                               3 (3 to 4) ms
+    app                                                            peak 158 (158 to 158) MB; grew by 0 (0 to 0) MB; at rest 158
+    supervisor                                                     peak 34 (33 to 40) MB; grew by 0 (0 to 0) MB; at rest 34
+    server                                                         peak 97 (97 to 113) MB; grew by 0 (0 to 0) MB; at rest 97
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length not told                                           357 (333 to 377) ms
+    app                                                            peak 157 (157 to 158) MB; grew by 0 (0 to 0) MB; at rest 157
+    supervisor                                                     peak 44 (42 to 45) MB; grew by 7 (6 to 10) MB; at rest 37
+    server                                                         peak 161 (151 to 181) MB; grew by 57 (44 to 68) MB; at rest 113
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.0 to 257.3 MiB
+    the file that was there; left lying about                      kept; nothing
+
+## bucket, copy, 5 runs
+256 MiB exactly, length told                                       2182 (1736 to 2252) ms
+    app                                                            peak 152 (150 to 154) MB; grew by 1 (0 to 71) MB; at rest 151
+    supervisor                                                     peak 45 (45 to 46) MB; grew by 9 (7 to 12) MB; at rest 36
+    server                                                         peak 137 (121 to 144) MB; grew by 34 (27 to 48) MB; at rest 96
+    the code hears                                                 5: 200
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      replaced; nothing
+one byte over, length told                                         4 (4 to 5) ms
+    app                                                            peak 155 (152 to 155) MB; grew by 0 (0 to 3) MB; at rest 155
+    supervisor                                                     peak 35 (34 to 36) MB; grew by 1 (0 to 1) MB; at rest 35
+    server                                                         peak 98 (85 to 122) MB; grew by 0 (0 to 0) MB; at rest 98
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+one byte over, length not told                                     2179 (2175 to 2207) ms
+    app                                                            peak 155 (155 to 155) MB; grew by 0 (0 to 0) MB; at rest 155
+    supervisor                                                     peak 50 (49 to 51) MB; grew by 12 (9 to 13) MB; at rest 39
+    server                                                         peak 127 (124 to 130) MB; grew by 29 (19 to 34) MB; at rest 97
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length told                                               4 (4 to 4) ms
+    app                                                            peak 155 (155 to 155) MB; grew by 0 (0 to 0) MB; at rest 155
+    supervisor                                                     peak 41 (41 to 47) MB; grew by 0 (0 to 1) MB; at rest 41
+    server                                                         peak 101 (83 to 109) MB; grew by 0 (0 to 0) MB; at rest 101
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length not told                                           2210 (2193 to 2297) ms
+    app                                                            peak 155 (155 to 155) MB; grew by 0 (0 to 0) MB; at rest 155
+    supervisor                                                     peak 55 (52 to 56) MB; grew by 7 (5 to 12) MB; at rest 49
+    server                                                         peak 131 (124 to 134) MB; grew by 31 (19 to 40) MB; at rest 102
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      kept; nothing
+
+## bucket, http, 5 runs
+256 MiB exactly, length told                                       2196 (2149 to 2247) ms
+    app                                                            peak 152 (151 to 154) MB; grew by 1 (0 to 71) MB; at rest 151
+    supervisor                                                     peak 51 (50 to 54) MB; grew by 6 (2 to 7) MB; at rest 46
+    server                                                         peak 133 (123 to 147) MB; grew by 31 (19 to 46) MB; at rest 104
+    the code hears                                                 5: 200
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      replaced; nothing
+one byte over, length told                                         3 (3 to 4) ms
+    app                                                            peak 157 (154 to 157) MB; grew by 0 (0 to 3) MB; at rest 157
+    supervisor                                                     peak 41 (41 to 42) MB; grew by 0 (0 to 1) MB; at rest 41
+    server                                                         peak 83 (83 to 115) MB; grew by 0 (0 to 0) MB; at rest 83
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+one byte over, length not told                                     2155 (2135 to 2198) ms
+    app                                                            peak 157 (157 to 157) MB; grew by 0 (0 to 0) MB; at rest 156
+    supervisor                                                     peak 48 (47 to 49) MB; grew by 5 (5 to 7) MB; at rest 42
+    server                                                         peak 126 (123 to 141) MB; grew by 36 (32 to 46) MB; at rest 93
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.0 to 256.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length told                                               3 (3 to 3) ms
+    app                                                            peak 157 (156 to 157) MB; grew by 0 (0 to 0) MB; at rest 157
+    supervisor                                                     peak 44 (44 to 44) MB; grew by 0 (0 to 0) MB; at rest 44
+    server                                                         peak 89 (89 to 119) MB; grew by 0 (0 to 0) MB; at rest 89
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          0.0 to 0.0 MiB
+    the file that was there; left lying about                      kept; nothing
+400 MiB, length not told                                           2124 (2114 to 2227) ms
+    app                                                            peak 157 (157 to 157) MB; grew by 0 (0 to 0) MB; at rest 157
+    supervisor                                                     peak 49 (49 to 49) MB; grew by 5 (4 to 8) MB; at rest 44
+    server                                                         peak 136 (133 to 146) MB; grew by 38 (34 to 45) MB; at rest 99
+    the code hears                                                 5: 413 {"code":"message_too_large"}
+    bytes the server read                                          256.0 to 256.1 MiB
+    the file that was there; left lying about                      kept; nothing
+
+every check held
+[exit 0]

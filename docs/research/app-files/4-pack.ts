@@ -4,8 +4,8 @@ import { box, done, health, MB, must, op, row, say, sh, sleep, start, title, REP
 await health("server", 8080); await op("setup"); const store = process.env.STORE ?? "folder", few = Math.min(5, REPS), F = +(process.env.FILE ?? 30_000_000), N = +(process.env.N ?? 30), root = sh("docker", "volume", "inspect", "-f", "{{.Mountpoint}}", box("files")) + "/files";
 await op("set", { store }); const total: any[] = []; for (let i = 0; i < 30; i++) total.push(await op("seed", { path: `src/${i}`, bytes: F, seed: i + 1 })); say("30 files", `${F} bytes each, ${((30 * F) / MB).toFixed(0)} MiB in all`);
 const open = async (path: string, n: number, unzip = true) => {
-  if (store === "bucket") { await op("across", { a: "bucket", b: "folder", from: path, to: path, limit: 2 ** 40 }); }
-  const py = sh("docker", "run", "--rm", "--name", box("own"), "--network", "none", "-v", box("files") + ":/data:ro", process.env.PYTHON!, "python3", "-c", `
+  if (store === "bucket") { const c = await op("across", { a: "bucket", b: "folder", from: path, to: path, limit: 2 ** 40 }); must(!c.failed, "brought out to be read: " + c.failed); }
+  const py = sh("docker", "run", "-q", "--rm", "--name", box("own"), "--network", "none", "-v", box("files") + ":/data:ro", process.env.PYTHON!, "python3", "-c", `
 import zipfile
 try:
     z=zipfile.ZipFile("/data/files/${path}"); n=len(z.namelist()); bad=z.testzip(); print(n, "entries,", "every checksum right" if bad is None else "bad: "+bad)

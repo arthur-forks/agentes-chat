@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: research-app-files-${{ github.ref }}
+  group: research-app-files-${{ github.sha }}
   cancel-in-progress: false
 defaults:
   run:

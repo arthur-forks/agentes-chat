@@ -9,7 +9,7 @@ import { dirname, join } from "node:path";
 import { crc32 } from "node:zlib";
 import type { s3 } from "./s3";
 export const LIMIT = 256 * 2 ** 20, PART = 8 * 2 ** 20;
-export class TooLarge extends Error {}
+export class TooLarge extends Error { constructor() { super("over the limit"); } }
 export type Facts = { size: number; sha256: string; crc: number };
 export type Opts = { limit?: number; fsync?: boolean; pace?: number; atOnce?: number; part?: number; facts?: boolean };
 type Source = AsyncIterable<Uint8Array>;
