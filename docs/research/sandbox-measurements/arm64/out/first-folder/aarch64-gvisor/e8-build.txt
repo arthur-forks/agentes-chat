@@ -1,0 +1,19 @@
+small app, nothing applied                                 20.7 ms wall, peak RSS 156 MB, code=0 signal=null, build ok in 7 ms: index.js 0 kB
+small app, confined                                        16.8 ms wall, peak RSS 176 MB, code=0 signal=null, build ok in 6 ms: index.js 0 kB
+real library (zapo-js), nothing applied                    135.2 ms wall, peak RSS 380 MB, code=0 signal=null, build ok in 124 ms: worker.js 5655 kB
+real library (zapo-js), confined                           120.8 ms wall, peak RSS 381 MB, code=0 signal=null, build ok in 107 ms: worker.js 5655 kB
+real library, confined, prlimit --data=256 MB              123.3 ms wall, peak RSS 375 MB, code=0 signal=null, build ok in 109 ms: worker.js 5655 kB
+real library, confined, prlimit --data=384 MB              122.8 ms wall, peak RSS 380 MB, code=0 signal=null, build ok in 108 ms: worker.js 5655 kB
+real library, confined, prlimit --data=512 MB              120.7 ms wall, peak RSS 382 MB, code=0 signal=null, build ok in 106 ms: worker.js 5655 kB
+real library, confined, prlimit --data=768 MB              122.9 ms wall, peak RSS 382 MB, code=0 signal=null, build ok in 109 ms: worker.js 5655 kB
+real library, confined, prlimit --data=1024 MB             119.0 ms wall, peak RSS 375 MB, code=0 signal=null, build ok in 105 ms: worker.js 5655 kB
+real library, confined, prlimit --data=2048 MB             121.1 ms wall, peak RSS 366 MB, code=0 signal=null, build ok in 106 ms: worker.js 5655 kB
+a macro in the source, nothing applied                     20.7 ms wall, peak RSS 202 MB, code=0 signal=null, build ok in 12 ms: index.js 1 kB
+   what it could do: read the server's environment: WORKED 342 bytes | read another app's folder: WORKED SECRET-OF-ANOTHER-APP | read /etc/passwd: WORKED 874 bytes | write outside the output folder: WORKED written | write into the source folder: WORKED written | fetch http://1.1.1.1: refused (ENETUNREACH) | signal the server: WORKED allowed | run a program: WORKED uid=1000(bun) gid=1000(bun) groups=1000(
+a macro in the source, confined but free to run programs   20.1 ms wall, peak RSS 204 MB, code=0 signal=null, build ok in 11 ms: index.js 1 kB
+   what it could do: read /etc/passwd: WORKED 874 bytes | run a program: WORKED uid=1000(bun) gid=1000(bun) groups=1000(
+a macro in the source, confined                            19.7 ms wall, peak RSS 205 MB, code=0 signal=null, build ok in 12 ms: index.js 1 kB
+   what it could do: read the server's environment: WORKED 342 bytes | read another app's folder: WORKED SECRET-OF-ANOTHER-APP | read /etc/passwd: WORKED 874 bytes | write outside the output folder: WORKED written | write into the source folder: WORKED written | fetch http://1.1.1.1: refused (EPERM) | signal the server: refused (EPERM) | run a program: WORKED uid=1000(bun) gid=1000(bun) groups=1000(
+a macro that loops, confined, prlimit --cpu=5              5260.5 ms wall, peak RSS 204 MB, code=null signal=SIGKILL | cage: no Landlock here (Function not implemented): going on without it
+a macro that loops, confined, killed by the supervisor at 3 s 3005.1 ms wall, peak RSS 205 MB, code=null signal=SIGKILL | cage: no Landlock here (Function not implemented): going on without it
+[exit 137]

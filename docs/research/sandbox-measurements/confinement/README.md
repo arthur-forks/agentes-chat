@@ -11,7 +11,7 @@ Raw output: `out/x86_64-runc-here/` and `out/x86_64-gvisor-here/`.
 
 ## What was not measured
 
-- **arm64.** There is no arm64 machine here and no emulation (an arm64 binary answers `exec format error`; emulating
+- **arm64.** Measured since on GitHub's runners: `../arm64/README.md`. When this was written: there is no arm64 machine here and no emulation (an arm64 binary answers `exec format error`; emulating
   the processor in user space would not exercise an arm64 kernel's Landlock or seccomp anyway). The workflow that
   would run the suite on `ubuntu-24.04` and `ubuntu-24.04-arm` (`.github/workflows/research-app-sandbox.yml` on this
   branch) never started on a push, and starting it by hand was refused by GitHub with `HTTP 422: Actions has been

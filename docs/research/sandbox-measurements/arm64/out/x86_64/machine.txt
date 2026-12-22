@@ -1,0 +1,29 @@
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701         874       14400          43         741       14826
+docker 28.0.4
+crw-rw---- 1 root kvm 10, 232 Dec 22 02:08 /dev/kvm
+Unable to find image 'debian:trixie-slim' locally
+trixie-slim: Pulling from library/debian
+95e67d9a68c4: Pulling fs layer
+95e67d9a68c4: Verifying Checksum
+95e67d9a68c4: Download complete
+95e67d9a68c4: Pull complete
+Digest: sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+Status: Downloaded newer image for debian:trixie-slim
+gcc (Debian 14.2.0-19) 14.2.0
+the launcher: compiled in 110 ms, 680384 bytes
+built in 8 s, the compiler's own download included
+
+3 packages installed [728.00ms]
+
+Blocked 1 postinstall. Run `bun pm untrusted` for details.
+workerd-linux-64
+total 2052
+drwxr-xr-x 2 runner runner   4096 Dec 22 02:12 .
+drwxr-xr-x 7 runner runner   4096 Dec 22 02:11 ..
+-rwxr-xr-x 1 root   root   725440 Dec 22 02:12 attack-x86_64
+-rwxr-xr-x 1 root   root   680384 Dec 22 02:12 cage-x86_64
+-rwxr-xr-x 1 root   root   676288 Dec 22 02:12 extra-x86_64

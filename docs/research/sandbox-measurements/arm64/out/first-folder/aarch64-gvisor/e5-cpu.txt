@@ -1,0 +1,15 @@
+heap bomb, data limit 576                                  peak RSS seen 1639 MB after 9152.0 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit 768                                  peak RSS seen 1643 MB after 9178.7 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit 1024                                 peak RSS seen 1644 MB after 9080.2 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit 768, heap flag 128                   peak RSS seen 270 MB after 1009.5 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+heap bomb, data limit none, heap flag 128                  peak RSS seen 272 MB after 988.2 ms, process ended code=1 signal=null cage: no Landlock here (Function not implemented): going on without it | <--- Last few GCs
+a 2,000 ms loop as read from outside                       1940 ms of CPU in 2000.4 ms
+reading one process's CPU time                             17.1 µs each
+the same process idle for 2 s                              0 ms of CPU
+state after SIGSTOP                                        T (T is stopped)
+a call made while paused, resumed after 1 s                200 hi p after 1002.8 ms
+a call made while paused, caller gives up at 500 ms        CLIENT AbortError The operatio after 500.9 ms
+  after resuming, the next call                            200 hi p2
+a 1,000 ms loop paused for 1 s in the middle               200 spun 627 after 1203.1 ms; CPU used while paused 0 ms
+WebSocket held 4 s, process paused from 1 s to 3 s         server sent 39 (failed sends 0), app got 39; longest gap 2095 ms; 21 arrived together on resume; call took 4003.3 ms; server saw: closed code 1000 at 4026 ms
+[exit 0]

@@ -1,0 +1,10 @@
+a call with the key / without it                           200 SECRET-OF-THIS-APP / 403 refused: no key
+an outbound WebSocket through the key                      200 {"opened":true,"got":["2ms:push 1","2ms:echo: hello from app "]}
+start to first answer, plain, 20 starts                    median 24.8 ms, min 24.1 ms, max 25.5 ms
+start to first answer, key, 20 starts                      median 31.0 ms, min 29.9 ms, max 32.0 ms
+idle, no key: RSS / its own (PSS)                          65.2 MB / 14.3 MB
+idle, with the key: RSS / its own (PSS)                    70.5 MB / 18.3 MB   (beside 10 other apps)
+one call, no key, round 1: median / p99                    0.075 ms / 0.143 ms
+one call, with the key, round 1: median / p99              0.128 ms / 0.362 ms
+one call, no key, round 2: median / p99                    0.076 ms / 0.143 ms
+one call, with the key, round 2: median / p99              0.123 ms / 0.380 ms

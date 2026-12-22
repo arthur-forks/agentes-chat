@@ -1,0 +1,7 @@
+a call making one request a second, given up at 2.5 s      CLIENT AbortError ; requests seen at 1002, 2005 ms, none later in 12002 ms
+WebSocket open, its process killed                         server saw close code 1006 at 14545 ms (kill at 14544 ms, 2 beats before)
+WebSocket open, the server closes its end when it gives the call up closed code 1001 at 17562 ms (asked at 17562 ms); beats after that: 0; the process still answers: 200 hi z
+longest silence from a process serving 16 callers of 200 ms loops 2200.0 ms
+longest silence from a process serving 4 callers of 1000 ms loops 3699.2 ms
+longest silence from a process serving 16 callers of 1000 ms loops 9999.9 ms
+[exit 0]

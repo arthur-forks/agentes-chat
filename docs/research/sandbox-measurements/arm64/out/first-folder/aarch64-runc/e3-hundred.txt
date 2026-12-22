@@ -1,0 +1,21 @@
+cpus the container may use / cores seen                    400000 100000 / 4
+100 started one after another: start to first answer, ms   min 15.4 / median 16.3 / p99 25.7 / max 25.7
+  the first ten / the last ten, median ms                  16.0 / 16.6
+idle RSS each, MB                                          min 54.8 / median 56.8 / p99 56.9 / max 56.9
+idle PSS each, MB                                          min 9.3 / median 9.4 / p99 9.4 / max 9.4
+sum of RSS / sum of PSS / the container's memory grew by   5673 MB / 936 MB / 945 MB
+CPU used by 100 idle processes over 10 s                   90 ms in total
+threads in one process                                     3
+calls to 20 quiet apps, nobody busy                        11700 calls, ms: median 0.13 / p99 0.2 / max 0.8 | throttled periods so far 0
+calls to 20 quiet apps, 1 neighbours looping               11120 calls, ms: median 0.15 / p99 0.2 / max 3.1 | throttled periods so far 0
+calls to 20 quiet apps, 3 neighbours looping               10080 calls, ms: median 0.18 / p99 0.7 / max 7.0 | throttled periods so far 0
+calls to 20 quiet apps, 4 neighbours looping               2100 calls, ms: median 1.99 / p99 4.0 / max 10.0 | throttled periods so far 9
+calls to 20 quiet apps, 8 neighbours looping               3020 calls, ms: median 1.00 / p99 5.0 / max 9.3 | throttled periods so far 20
+calls to 20 quiet apps, 20 neighbours looping              3720 calls, ms: median 0.19 / p99 7.0 / max 16.1 | throttled periods so far 27
+  8 looping, each made nice 19 by the supervisor           5640 calls, ms: median 0.18 / p99 3.7 / max 6.2 | throttled periods so far 36
+  8 looping, each stopped 80% of the time by the supervisor 9600 calls, ms: median 0.13 / p99 3.1 / max 9.0 | throttled periods so far 38
+  20 looping, each stopped 80% of the time by the supervisor 9560 calls, ms: median 0.12 / p99 2.9 / max 18.1 | throttled periods so far 41
+100 started 10 at a time: all up after / each, ms          580.0 ms / min 21.9 / median 40.1 / p99 56.5 / max 56.5
+100 started 100 at a time: all up after / each, ms         540.5 ms / min 61.8 / median 293.4 / p99 505.0 / max 505.0
+one started while 8 neighbours loop: start to first answer, ms min 33.6 / median 50.3 / p99 76.9 / max 76.9
+[exit 0]

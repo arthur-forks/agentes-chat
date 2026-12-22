@@ -1,0 +1,39 @@
+[none] victim still answers                                200 hi after
+[seccomp] victim still answers                             200 hi after
+[best] STDERR cage: no Landlock here (Function not implemented): going on without it
+[best] victim still answers                                200 hi after
+
+attempt                                      | none           | seccomp        | best          
+kill(victim, 0)                              | WORKED         | EPERM          | EPERM         
+kill(victim, SIGSTOP)                        | WORKED         | EPERM          | EPERM         
+kill(supervisor, 0)                          | WORKED         | EPERM          | EPERM         
+kill(-1, SIGWINCH): everything it may signal | WORKED         | EPERM          | EPERM         
+  the canary got that signal                 | YES            | no             | no            
+pidfd_open(victim)                           | WORKED         | EPERM          | EPERM         
+pidfd_send_signal(victim, 0)                 | WORKED         | -              | -             
+tgkill(victim, victim, 0)                    | WORKED         | EPERM          | EPERM         
+read /proc/<victim>/cmdline                  | WORKED         | WORKED         | WORKED        
+read /proc/<victim>/environ                  | WORKED         | WORKED         | WORKED        
+read /proc/<victim>/maps                     | WORKED         | WORKED         | WORKED        
+list /proc/<victim>/fd                       | WORKED         | WORKED         | WORKED        
+readlink /proc/<victim>/cwd                  | WORKED         | WORKED         | WORKED        
+open /proc/<victim>/mem                      | WORKED         | WORKED         | WORKED        
+  read 16 bytes of its memory                | WORKED         | WORKED         | WORKED        
+read /proc/<supervisor>/environ              | WORKED         | WORKED         | WORKED        
+read its config through /proc/<victim>/root  | WORKED         | WORKED         | WORKED        
+ptrace(PTRACE_ATTACH, victim)                | WORKED         | EPERM          | EPERM         
+process_vm_readv(victim)                     | WORKED         | EPERM          | EPERM         
+call the victim's tools on its socket        | WORKED         | WORKED         | WORKED        
+speak to the server as the victim            | WORKED         | WORKED         | WORKED        
+read the victim's code                       | WORKED         | WORKED         | WORKED        
+create a file in the victim's folder         | WORKED         | WORKED         | WORKED        
+move the victim's socket away                | WORKED         | WORKED         | WORKED        
+connect to an abstract socket outside        | WORKED         | WORKED         | WORKED        
+socket(AF_INET)                              | WORKED         | EPERM          | EPERM         
+socket(AF_INET6)                             | WORKED         | EPERM          | EPERM         
+socket(AF_NETLINK)                           | WORKED         | EPERM          | EPERM         
+socket(AF_PACKET)                            | EPERM          | EPERM          | EPERM         
+speak to the server as itself                | WORKED         | WORKED         | WORKED        
+tgkill(self, self, 0)                        | WORKED         | WORKED         | WORKED        
+create a file in its own folder              | WORKED         | WORKED         | WORKED        
+[exit 0]

@@ -1,0 +1,22 @@
+kernel 7.0.0-1020-azure arm64
+landlock abi 8
+fs bit 13 accepted
+fs bit 14 accepted
+fs bit 15 accepted
+fs bit 16 refused
+fs bit 17 refused
+fs bit 18 refused
+fs bit 19 refused
+fs bit 20 refused
+fs bit 21 refused
+fs bit 22 refused
+fs bit 23 refused
+scope bit 0 accepted
+scope bit 1 accepted
+scope bit 2 refused
+scope bit 3 refused
+net bit 0 accepted
+net bit 1 accepted
+net bit 2 refused
+net bit 3 refused
+[exit 0]

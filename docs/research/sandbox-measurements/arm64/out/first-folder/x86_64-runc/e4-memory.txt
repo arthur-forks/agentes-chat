@@ -1,0 +1,32 @@
+starts under prlimit --data=512 MB                         no: # | # Fatal process out of memory: Failed to reserve virtual memory for CodeRange
+starts under prlimit --data=576 MB                         yes, 30.8 ms, idle RSS 59 MB
+  typed-array bomb to 2048 MB                              166.2 ms | 200 threw at 16 MB: RangeError: Array buffer allocation failed | peak RSS 82 MB | alive and answering
+  heap bomb                                                290.6 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+  heap bomb with --max-old-space-size=128                  297.2 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+starts under prlimit --data=640 MB                         yes, 26.0 ms, idle RSS 65 MB
+  typed-array bomb to 2048 MB                              190.2 ms | 200 threw at 64 MB: RangeError: Array buffer allocation failed | peak RSS 131 MB | alive and answering
+  heap bomb                                                515.3 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+  heap bomb with --max-old-space-size=128                  625.3 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+starts under prlimit --data=704 MB                         yes, 25.9 ms, idle RSS 59 MB
+  typed-array bomb to 2048 MB                              218.8 ms | 200 threw at 112 MB: RangeError: Array buffer allocation failed | peak RSS 179 MB | alive and answering
+  heap bomb                                                737.7 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+  heap bomb with --max-old-space-size=128                  952.3 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS gone | process ended (code=1 signal=null)
+starts under prlimit --data=768 MB                         yes, 27.9 ms, idle RSS 66 MB
+  typed-array bomb to 2048 MB                              267.4 ms | 200 threw at 176 MB: RangeError: Array buffer allocation failed | peak RSS 244 MB | alive and answering
+  heap bomb                                                970.8 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+  heap bomb with --max-old-space-size=128                  1366.3 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+starts under prlimit --data=1024 MB                        yes, 27.0 ms, idle RSS 65 MB
+  typed-array bomb to 2048 MB                              399.3 ms | 200 threw at 432 MB: RangeError: Array buffer allocation failed | peak RSS 500 MB | alive and answering
+  heap bomb                                                2397.3 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+  heap bomb with --max-old-space-size=128                  1109.9 ms | CLIENT TypeError ECONNREFUSED: Was there a typo in the url or port? | peak RSS -0 MB | process ended (code=1 signal=null)
+typed-array bomb to 2048 MB, no limit at all               1306.7 ms | 200 held 2048 MB | peak RSS 2118 MB | alive and answering
+watch every 10 ms, kill past 256 MB: typed-array bomb      killed at 111.0 ms, RSS then 267 MB (over by 11 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+watch every 10 ms, kill past 256 MB: heap bomb             killed at 576.9 ms, RSS then 272 MB (over by 16 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+watch every 50 ms, kill past 256 MB: typed-array bomb      killed at 150.4 ms, RSS then 334 MB (over by 78 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+watch every 50 ms, kill past 256 MB: heap bomb             killed at 606.5 ms, RSS then 282 MB (over by 26 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+watch every 100 ms, kill past 256 MB: typed-array bomb     killed at 200.3 ms, RSS then 419 MB (over by 163 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+watch every 100 ms, kill past 256 MB: heap bomb            killed at 601.5 ms, RSS then 280 MB (over by 24 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+watch every 250 ms, kill past 256 MB: typed-array bomb     killed at 250.3 ms, RSS then 515 MB (over by 259 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+watch every 250 ms, kill past 256 MB: heap bomb            killed at 751.2 ms, RSS then 314 MB (over by 58 MB), caller got "CLIENT TypeError ECONNREFUSED:"
+reading one process's RSS from /proc                       2.3 µs each
+[exit 0]

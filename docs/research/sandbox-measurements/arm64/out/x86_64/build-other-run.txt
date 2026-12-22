@@ -1,0 +1,153 @@
+
+## Where this ran
+kernel, CPUs, Bun                                              7.0.0-1018-aws, 4, 1.4.4
+TypeScript in the image                                        Version 7.0.2 (native compiler, node_modules/.bun/@typescript+typescript-linux-x64@7.0.2/node_modules/@typescript/typescript-linux-x64/lib)
+workerd                                                        workerd 2026-12-09
+platform types laid down                                       React 19.3.0, Node 26.6.5
+
+## What the install process can reach
+confined for an install                                        {"tcp 172.31.250.2:4873 (the mirror)":"connected","tcp 172.31.250.2:4874 (another port there)":"refused: EACCES","tcp 1.1.1.1:443":"refused: EACCES","tcp 1.1.1.1:4873 (the same port elsewhere)":"refused: ECONNREFUSED","udp to port 53":"refused: EPERM","listen on a port":"refused: EACCES"}
+confined as a build (no network at all)                        {"tcp 172.31.250.2:4873 (the mirror)":"refused: ECONNREFUSED","tcp 172.31.250.2:4874 (another port there)":"refused: ECONNREFUSED","tcp 1.1.1.1:443":"refused: ECONNREFUSED","tcp 1.1.1.1:4873 (the same port elsewhere)":"refused: ECONNREFUSED","udp to port 53":"refused: EPERM","listen on a port":"refused: Failed to listen at 0.0.0.0"}
+not confined (this container's own network)                    {"tcp 172.31.250.2:4873 (the mirror)":"connected","tcp 172.31.250.2:4874 (another port there)":"refused: ECONNREFUSED","tcp 1.1.1.1:443":"refused: ECONNREFUSED","tcp 1.1.1.1:4873 (the same port elsewhere)":"refused: ECONNREFUSED","udp to port 53":"sent","listen on a port":"listening"}
+
+## App "small"
+install, first time (resolves, writes the lockfile)            105 ms, 26 ms of CPU, peak 35.1 MB
+  what the mirror did                                          1 manifests and 1 tarballs, 2.2 MB fetched from the registry (the wait for it is inside the time above)
+  what was installed                                           1 packages, 840 files, 5.9 MB unpacked; native addons (.node files): 0; binding.gyp: 0; packages with install scripts: none
+  the lockfile                                                 bun.lock, 368 bytes, 1 sha512 hashes for 1 packages, names a server: YES http://172.31.250.2:4873/zod/-/zod-4.6.7.tgz
+  the lockfile, the mirror's address taken out                 324 bytes, names a server: no
+install, from the lockfile (mirror warm)                       23 ms, 20 ms of CPU, peak 28.4 MB; same files as the first time: yes; lockfile left as it was: yes
+  kept beside it                                               download cache 5.9 MB
+bundle (server and page)                                       25 ms (median of 3), 39 ms of CPU, peak 49.4 MB
+  server bundle                                                ok, 170 kB, Bun.build 14 ms
+  page script                                                  ok, 2 kB minified, Bun.build 2 ms
+  imports left out of the bundle                               none
+  built-ins asked for with require(), bridged                  none
+run once and read the Declaration                              36 ms from start to answer (median of 3), peak 74.4 MB, status 200
+  it declares                                                  "Notes": 3 tools (list: read; save: change; push: change), 1 accounts (tracker: secrets, 1 hosts), listeners [], schedules [tidy]
+  one tool's input, as read back                               {"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","properties":{"tag":{"type":"string"},"limit":{"default":20,"type":"integer","minimum":1,"maximum":100}}}
+type check (TypeScript 7, packages' own types not checked)     128 ms (median of 3), 417 ms of CPU, peak 93.9 MB, exit 0, 295 files, 148494 lines read
+  the same on one thread                                       121 ms, 175 ms of CPU, peak 87.3 MB
+
+## App "large"
+install, first time (resolves, writes the lockfile)            69 ms, 52 ms of CPU, peak 48.7 MB
+  what the mirror did                                          1 manifests and 2 tarballs, 1.4 MB fetched from the registry (the wait for it is inside the time above)
+  what was installed                                           2 packages, 1903 files, 16.0 MB unpacked; native addons (.node files): 0; binding.gyp: 0; packages with install scripts: zapo-js
+  the lockfile                                                 bun.lock, 752 bytes, 2 sha512 hashes for 2 packages, names a server: YES http://172.31.250.2:4873/zapo-js/-/zapo-js-1.12.2.tgz
+  the lockfile, the mirror's address taken out                 655 bytes, names a server: no
+install, from the lockfile (mirror warm)                       38 ms, 56 ms of CPU, peak 41.8 MB; same files as the first time: yes; lockfile left as it was: yes
+  kept beside it                                               download cache 16.0 MB
+bundle (server and page)                                       124 ms (median of 3), 212 ms of CPU, peak 143.9 MB
+  server bundle                                                ok, 5813 kB, Bun.build 106 ms
+  page script                                                  ok, 1 kB minified, Bun.build 2 ms
+  imports left out of the bundle                               none
+  built-ins asked for with require(), bridged                  none
+run once and read the Declaration                              181 ms from start to answer (median of 3), peak 130.8 MB, status 200
+  it declares                                                  "Inbox": 2 tools (threads: read; send: change), 1 accounts (whatsapp: held, 4 hosts), listeners [whatsapp], schedules []
+type check (TypeScript 7, packages' own types not checked)     1315 ms (median of 3), 2298 ms of CPU, peak 354.2 MB, exit 0, 484 files, 204450 lines read
+  the same on one thread                                       1252 ms, 1757 ms of CPU, peak 347.5 MB
+
+## App "deep"
+install, first time (resolves, writes the lockfile)            297 ms, 137 ms of CPU, peak 62.8 MB
+  what the mirror did                                          26 manifests and 27 tarballs, 11.1 MB fetched from the registry (the wait for it is inside the time above)
+  what was installed                                           27 packages, 4296 files, 14.0 MB unpacked; native addons (.node files): 0; binding.gyp: 0; packages with install scripts: none
+  the lockfile                                                 bun.lock, 11571 bytes, 27 sha512 hashes for 27 packages, names a server: YES http://172.31.250.2:4873/@aws-sdk/checksums/-/checksums-3.1003.0.tgz
+  the lockfile, the mirror's address taken out                 9446 bytes, names a server: no
+install, from the lockfile (mirror warm)                       45 ms, 91 ms of CPU, peak 41.1 MB; same files as the first time: yes; lockfile left as it was: yes
+  kept beside it                                               download cache 14.0 MB
+bundle (server and page)                                       50 ms (median of 3), 103 ms of CPU, peak 80.8 MB
+  server bundle                                                ok, 699 kB, Bun.build 40 ms
+  imports left out of the bundle                               none
+  built-ins asked for with require(), bridged                  none
+run once and read the Declaration                              54 ms from start to answer (median of 3), peak 83.2 MB, status 200
+  it declares                                                  "Files": 1 tools (list: read), 1 accounts (bucket: secrets, 1 hosts), listeners [], schedules []
+type check (TypeScript 7, packages' own types not checked)     160 ms (median of 3), 526 ms of CPU, peak 114.2 MB, exit 0, 899 files, 173894 lines read
+  the same on one thread                                       178 ms, 265 ms of CPU, peak 105.0 MB
+
+## App "huge"
+install, first time (resolves, writes the lockfile)            315 ms, 303 ms of CPU, peak 83.1 MB
+  what the mirror did                                          76 manifests and 85 tarballs, 21.5 MB fetched from the registry (the wait for it is inside the time above)
+  what was installed                                           89 packages, 3955 files, 199.4 MB unpacked; native addons (.node files): 0; binding.gyp: 0; packages with install scripts: none
+  the lockfile                                                 bun.lock, 23911 bytes, 89 sha512 hashes for 89 packages, names a server: YES http://172.31.250.2:4873/@isaacs/cliui/-/cliui-8.0.2.tgz
+  the lockfile, the mirror's address taken out                 18454 bytes, names a server: no
+install, from the lockfile (mirror warm)                       202 ms, 264 ms of CPU, peak 83.5 MB; same files as the first time: yes; lockfile left as it was: yes
+  kept beside it                                               download cache 199.3 MB
+bundle (server and page)                                       251 ms (median of 3), 749 ms of CPU, peak 447.9 MB
+  server bundle                                                ok, 27338 kB, Bun.build 265 ms
+  imports left out of the bundle                               none
+  built-ins asked for with require(), bridged                  node:assert, node:buffer, node:child_process, node:crypto, node:events, node:fs, node:http, node:http2, node:https, node:net, node:os, node:path, node:process, node:querystring, node:stream, node:stream/web, node:tls, node:url, node:util, node:worker_threads, node:zlib
+run once and read the Declaration                              519 ms from start to answer (median of 3), peak 290.8 MB, status 200
+  it declares                                                  "Drive": 1 tools (list: read), 1 accounts (drive: secrets, 1 hosts), listeners [], schedules []
+type check (TypeScript 7, packages' own types not checked)     1135 ms (median of 3), 3822 ms of CPU, peak 822.8 MB, exit 0, 1223 files, 3029278 lines read
+  the same on one thread                                       1179 ms, 1711 ms of CPU, peak 799.3 MB
+
+## App "typo"
+install, first time (resolves, writes the lockfile)            34 ms, 28 ms of CPU, peak 35.2 MB
+  what the mirror did                                          0 manifests and 1 tarballs, 0.00 MB fetched from the registry (the wait for it is inside the time above)
+  what was installed                                           1 packages, 840 files, 5.9 MB unpacked; native addons (.node files): 0; binding.gyp: 0; packages with install scripts: none
+  the lockfile                                                 bun.lock, 367 bytes, 1 sha512 hashes for 1 packages, names a server: YES http://172.31.250.2:4873/zod/-/zod-4.6.7.tgz
+  the lockfile, the mirror's address taken out                 323 bytes, names a server: no
+install, from the lockfile (mirror warm)                       28 ms, 24 ms of CPU, peak 27.7 MB; same files as the first time: yes; lockfile left as it was: yes
+  kept beside it                                               download cache 5.9 MB
+bundle (server and page)                                       26 ms (median of 1), 37 ms of CPU, peak 48.1 MB
+  server bundle                                                ok, 136 kB, Bun.build 16 ms
+  imports left out of the bundle                               none
+  built-ins asked for with require(), bridged                  none
+run once and read the Declaration                              33 ms from start to answer (median of 1), peak 71.0 MB, status 200
+  it declares                                                  "Typo": 1 tools (count: read), 0 accounts (), listeners [], schedules []
+type check (TypeScript 7, packages' own types not checked)     97 ms (median of 1), 316 ms of CPU, peak 80.7 MB, exit 1, 289 files, 121213 lines read
+  errors                                                       1: ../w/index.ts(5,127): error TS2551: Property 'limt' does not exist on type '{ limit: number; }'. Did you mean 'limit'?
+  the same on one thread                                       106 ms, 173 ms of CPU, peak 75.5 MB, ended code=1 signal=null
+
+## App "eager"
+install                                                        no package.json: skipped
+bundle (server and page)                                       11 ms (median of 1), 12 ms of CPU, peak 32.1 MB
+  server bundle                                                ok, 5 kB, Bun.build 3 ms
+  imports left out of the bundle                               none
+  built-ins asked for with require(), bridged                  none
+run once and read the Declaration                              29 ms from start to answer (median of 1), peak 70.5 MB, status 200
+  it declares                                                  "Eager": 0 tools (), 0 accounts (), listeners [], schedules []
+  its description                                              At load, a fetch was refused: Error: Disallowed operation called within global scope. Asynchronous I/O (ex: fetch() or c
+type check (TypeScript 7, packages' own types not checked)     98 ms (median of 1), 281 ms of CPU, peak 72.2 MB, exit 0, 194 files, 116432 lines read
+  the same on one thread                                       89 ms, 148 ms of CPU, peak 67.0 MB
+
+## Install: what is refused
+a package with install scripts, trusted by the app: not confined, scripts allowed install code 0; its scripts RAN: preinstall,install,postinstall  (the control: the test can see a script run)
+the same, not confined, --ignore-scripts                       install code 0; its scripts did not run; installed: true
+the same, confined, --ignore-scripts                           install code 0; its scripts did not run; installed: true
+the same, confined, scripts allowed (the flag forgotten)       install code 1; its scripts did not run | Resolved, downloaded and extracted [4] | error: Failed to run script preinstall due to error EACCES | bun install v1.4.4 (38afee6c8)
+the app's own install scripts, confined, --ignore-scripts      install code 0; its scripts did not run
+a dependency that is a tarball address                         install code 1; installed: false | error: thing@https://registry.npmjs.org/left-pad/-/left-pad-1.3.0.tgz failed to resolve | bun install v1.4.4 (38afee6c8)
+a dependency that is a GitHub repository                       install code 1; installed: false | error: thing@github:lodash/lodash failed to resolve | bun install v1.4.4 (38afee6c8)
+a dependency that is a git address                             install code 1; installed: false | error: thing@git+https://github.com/lodash/lodash.git failed to resolve | bun install v1.4.4 (38afee6c8)
+a dependency that is a folder on the server                    install code 1; installed: false | error: thing@file:/app/packages/config failed to resolve | bun install v1.4.4 (38afee6c8)
+a dependency that is a file link                               install code 1; installed: false | error: thing@link:/app/packages/config failed to resolve | bun install v1.4.4 (38afee6c8)
+a package that ships a prebuilt native addon (sharp)           install code 0; 6 packages, 17.0 MB; native addons (.node files): 1; binding.gyp: 1; packages with install scripts: sharp
+a package that compiles one on install (bcrypt)                install code 0; 3 packages, 1.5 MB; native addons (.node files): 10; binding.gyp: 1; packages with install scripts: bcrypt
+a lockfile that names another server for a package             changed: true; install code 1; installed: false | error: DNSResolveFailed downloading tarball zod@4.6.7 | bun install v1.4.4 (38afee6c8)
+a tarball with one bit changed, installing from the lockfile   first install code 0; this one code 1; installed: false | error: IntegrityCheckFailed extracting tarball from zod | bun install v1.4.4 (38afee6c8)
+an install confined as a build is (no network)                 code 1 in 1595 ms | error: zod@^4.1.0 failed to resolve | bun install v1.4.4 (38afee6c8)
+
+## Under a memory limit (prlimit --data), per stage
+"large" under 128 MB                                           install ok 41 ms; bundle FAILED code=134 signal=SIGABRT; type check FAILED code=2 signal=null
+"large" under 256 MB                                           install ok 43 ms; bundle FAILED code=134 signal=SIGABRT; type check FAILED code=2 signal=null
+"large" under 512 MB                                           install ok 42 ms; bundle FAILED code=134 signal=SIGABRT; type check ok 1939 ms
+"large" under 768 MB                                           install ok 45 ms; bundle ok 149 ms; type check ok 1349 ms
+"large" under 1024 MB                                          install ok 45 ms; bundle ok 141 ms; type check ok 1278 ms
+"large" under 2048 MB                                          install ok 40 ms; bundle ok 132 ms; type check ok 1373 ms
+"deep" under 128 MB                                            install FAILED code=134 signal=SIGABRT; bundle FAILED code=134 signal=SIGABRT; type check FAILED code=1 signal=null
+"deep" under 256 MB                                            install ok 109 ms; bundle FAILED code=134 signal=SIGABRT; type check ok 324 ms
+"deep" under 512 MB                                            install ok 113 ms; bundle ok 105 ms; type check ok 335 ms
+"deep" under 768 MB                                            install ok 106 ms; bundle ok 105 ms; type check ok 341 ms
+"deep" under 1024 MB                                           install ok 124 ms; bundle ok 113 ms; type check ok 333 ms
+"deep" under 2048 MB                                           install ok 93 ms; bundle ok 118 ms; type check ok 283 ms
+"huge" under 128 MB                                            install FAILED code=134 signal=SIGABRT; bundle FAILED code=134 signal=SIGABRT; type check FAILED code=1 signal=null
+"huge" under 256 MB                                            install ok 340 ms; bundle FAILED code=134 signal=SIGABRT; type check FAILED code=2 signal=null
+"huge" under 512 MB                                            install ok 356 ms; bundle FAILED code=134 signal=SIGABRT; type check FAILED code=2 signal=null
+"huge" under 768 MB                                            install ok 328 ms; bundle FAILED code=134 signal=SIGABRT; type check FAILED code=2 signal=null
+"huge" under 1024 MB                                           install ok 276 ms; bundle FAILED code=134 signal=SIGABRT; type check ok 1916 ms
+"huge" under 2048 MB                                           install ok 350 ms; bundle ok 639 ms; type check ok 1723 ms
+
+## A bundle that tries to leave during the build
+a macro in the source, run by the bundler                      mirror refused: TypeError: EPERM: Was there a typo in the url or port?; env keys: 4; server files refused
+  and what the built app then declares as its description      mirror refused: TypeError: EPERM: Was there a typo in the url or port?; env keys: 4; server files refused

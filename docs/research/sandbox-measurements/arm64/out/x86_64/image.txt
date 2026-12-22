@@ -1,0 +1,12 @@
+## What the image carries for this architecture
+the image: amd64, 2959276595 bytes
+@types+node@26.6.5
+@types+react@19.3.0
+@typescript+typescript-linux-x64@7.0.2
+csstype@3.2.3
+typescript@7.0.2
+undici-types@8.12.1
+undici-types@8.9.0
+@typescript+typescript-linux-x64@7.0.2/node_modules/@typescript/typescript-linux-x64: 27 MB, Version 7.0.2
+no workerd in the image
+no compiler for C in the image

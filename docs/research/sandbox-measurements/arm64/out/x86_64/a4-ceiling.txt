@@ -1,0 +1,5 @@
+the container's limit / the ceiling / in use before any app 1024 MB / 724 MB / 5 MB
+idle apps when the container's own count reached the ceiling 56; the sum of their RSS 3950 MB, of their PSS 756 MB, the container's count 731 MB; ended: 0
+idle apps if the sum of RSS is what is held to the ceiling 10
+one of them fills its memory (typed&m)                     ended: code=null signal=SIGKILL; others ended: 0; low 0 high 0 max 40 oom 1 oom_kill 1 oom_group_kill 0 sock_throttled 0; caller "CLIENT TypeError ECONNREFUSED:"
+one of them fills its memory (objects)                     ended: code=null signal=SIGKILL; others ended: 0; low 0 high 0 max 58 oom 2 oom_kill 2 oom_group_kill 0 sock_throttled 0; caller "CLIENT TypeError ECONNREFUSED:"

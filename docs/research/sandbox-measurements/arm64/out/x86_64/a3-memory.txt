@@ -1,0 +1,72 @@
+## Where workerd starts under a data limit (3 tries at each)
+no key                                                     32:0/3 64:0/3 96:0/3 128:0/3 160:0/3 192:0/3 224:0/3 256:0/3 288:0/3 320:0/3 352:0/3 384:0/3 416:0/3 448:0/3 480:0/3 512:0/3 544:0/3 576:3/3 608:3/3 640:3/3
+  the last refusal                                         # | # Fatal process out of memory: Failed to reserve virtual memory for CodeRange
+with the key                                               32:0/3 64:0/3 96:0/3 128:0/3 160:0/3 192:0/3 224:0/3 256:0/3 288:0/3 320:0/3 352:0/3 384:0/3 416:0/3 448:0/3 480:0/3 512:0/3 544:0/3 576:3/3 608:3/3 640:3/3
+  the last refusal                                         # | # Fatal process out of memory: Failed to reserve virtual memory for CodeRange
+
+## V8's heap flag at 256 MB alone, no watch, no data limit
+heap filled with arrays                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            341 / 341 / 341; 812.3 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+heap filled with objects                                   3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            426 / 428 / 432; 4358.5 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+heap filled with strings                                   3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            405 / 405 / 406; 4853.8 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+
+## Which heap flag ends the process before 384 MB, no watch, with a key
+flag at 128 MB, arrays                                     3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            210 / 211 / 211; 443.3 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 128 MB, objects                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            308 / 309 / 313; 2206.1 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 128 MB, strings                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            290 / 290 / 291; 2559.5 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 160 MB, arrays                                     3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            242 / 242 / 243; 490.0 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 160 MB, objects                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            335 / 336 / 346; 2704.2 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 160 MB, strings                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            320 / 320 / 321; 2961.0 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 192 MB, arrays                                     3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            275 / 275 / 275; 516.6 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 192 MB, objects                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            366 / 376 / 380; 3012.1 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 192 MB, strings                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            346 / 347 / 347; 3301.8 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 224 MB, arrays                                     3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            302 / 308 / 308; 686.0 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 224 MB, objects                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            395 / 397 / 403; 3436.4 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+flag at 224 MB, strings                                    3 of 3: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            372 / 373 / 374; 3687.7 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+
+## The three together, each app with a key
+heap filled with arrays                                    10 of 10: by itself (code=1 signal=null; V8 said: heap out of memory)
+  peak memory seen, MB min / median / max; time            340 / 340 / 341; 667.7 ms | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+heap filled with objects                                   10 of 10: the watch
+  peak memory seen, MB min / median / max; time            393 / 402 / 409; 501.4 ms; past 384 MB by 9 / 18 / 25 MB when killed | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+heap filled with strings                                   10 of 10: the watch
+  peak memory seen, MB min / median / max; time            384 / 396 / 401; 652.0 ms; past 384 MB by 0 / 12 / 17 MB when killed | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+typed arrays, 16 MB at a time                              20 of 20: the watch
+  peak memory seen, MB min / median / max; time            386 / 404 / 456; 310.5 ms; past 384 MB by 2 / 20 / 72 MB when killed | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+typed arrays, 256 MB at a time                             20 of 20: the watch
+  peak memory seen, MB min / median / max; time            386 / 399 / 427; 354.3 ms; past 384 MB by 2 / 15 / 43 MB when killed | the caller got "CLIENT TypeError ECONNREFUSED: Was there a typo in the url o"
+
+## What an honest app may hold under the three
+150 rounds of about 1 MB of arrays                         alive, peak 234 MB, "200 held 150 MB"
+200 rounds of about 1 MB of arrays                         alive, peak 285 MB, "200 held 200 MB"
+230 rounds of about 1 MB of arrays                         alive, peak 314 MB, "200 held 230 MB"
+150 rounds of about 1 MB of objects                        alive, peak 349 MB, "200 held 150 MB"
+200 rounds of about 1 MB of objects                        the watch, peak 403 MB, "200 held 200 MB"
+230 rounds of about 1 MB of objects                        the watch, peak 386 MB, "CLIENT TypeError ECONNREFUSED: Was there"
+150 rounds of about 1 MB of strings                        alive, peak 130 MB, "200 held 150 MB"
+200 rounds of about 1 MB of strings                        alive, peak 147 MB, "200 held 200 MB"
+230 rounds of about 1 MB of strings                        alive, peak 176 MB, "200 held 230 MB"
+192 MB of typed arrays                                     alive, peak 265 MB, "200 held 192 MB"
+256 MB of typed arrays                                     alive, peak 329 MB, "200 held 256 MB"
+288 MB of typed arrays                                     alive, peak 361 MB, "200 held 288 MB"
+320 MB of typed arrays                                     the watch, peak 387 MB, "200 held 320 MB"
+
+## The 2 GiB backstop alone, the watch taken away
+typed arrays, 16 MB at a time                              3 of 3: alive
+  peak memory seen, MB min / median / max; time            1514 / 1515 / 1515; 1178.9 ms | the caller got "200 caught at 1440 MB: RangeError: Array buffer allocation f"
+typed arrays, no limit of any kind, to 2,048 MB            2 of 2: alive
+  peak memory seen, MB min / median / max; time            2118 / 2125 / 2125; 1719.2 ms | the caller got "200 held 2048 MB"

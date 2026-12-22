@@ -1,0 +1,57 @@
+kernel, architecture, page size, CPUs                      7.0.0-1018-aws, x64, 4096 bytes, 4
+Landlock as the launcher finds it                          cage: Landlock ABI 8, scopes on, Unix socket paths off, network on
+this container's own filter (Seccomp: 2 is a filter)       2
+workerd                                                    workerd 2026-12-09
+
+## The smallest file rules, one left out at a time
+left out: nothing                                          starts, 25.4 ms, answers 200 hi 1
+left out: libraries                                        does not start: cage: exec /deps/node_modules/@cloudflare/workerd-linux-64/bin/workerd: Permission denied
+left out: workerd                                          does not start: cage: exec /deps/node_modules/@cloudflare/workerd-linux-64/bin/workerd: Permission denied
+left out: urandom                                          does not start: error: /tmp/p/x/config.capnp: open("/dev/urandom", 00): Permission denied | Usage: workerd [OPTIONS] <COMMAND>
+left out: certificates                                     does not start: *** Uncaught exception *** | workerd/server/server/entry.rs:169: failed: TLS configuration: unexpected error: No CA certificates were loaded from the system
+left out: its own folder                                   does not start: error: /tmp/p/x/config.capnp: openat(fd, path, O_RDONLY): Permission denied; path = tmp/p/x/config.capnp | Usage: workerd [OPTIONS] <COMMAND>
+start to first answer, "none", 20 starts                   median 25.3 ms, min 24.3 ms, max 30.6 ms
+start to first answer, "rules", 20 starts                  median 24.0 ms, min 23.6 ms, max 24.9 ms
+start to first answer, "rules+", 20 starts                 median 24.6 ms, min 23.5 ms, max 25.4 ms
+the launcher itself (a program through it, less the program alone) 0.22 ms
+
+## One app's process against another's
+attempt                                      | none                 | rules                | rules, key           | no scopes, key       | no scopes, key, more | rules, key, more    
+kill(victim, 0)                              | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+kill(victim, SIGSTOP)                        | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+kill(supervisor, 0)                          | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+kill(-1, SIGWINCH): everything it may signal | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+pidfd_open(victim)                           | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+pidfd_send_signal(victim, 0)                 | WORKED               | -                    | -                    | -                    | -                    | -                   
+tgkill(victim, victim, 0)                    | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+read /proc/<victim>/cmdline                  | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+read /proc/<victim>/environ                  | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+read /proc/<victim>/maps                     | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+list /proc/<victim>/fd                       | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+readlink /proc/<victim>/cwd                  | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+open /proc/<victim>/mem                      | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+  read 16 bytes of its memory                | WORKED               | -                    | -                    | -                    | -                    | -                   
+read /proc/<supervisor>/environ              | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+read its config through /proc/<victim>/root  | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+ptrace(PTRACE_ATTACH, victim)                | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+process_vm_readv(victim)                     | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+call the victim's tools on its socket        | WORKED               | WORKED               | no key: 403          | no key: 403          | no key: 403          | no key: 403         
+speak to the server as the victim            | WORKED               | WORKED               | no key: 403          | no key: 403          | no key: 403          | no key: 403         
+read the victim's code                       | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+create a file in the victim's folder         | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+move the victim's socket away                | WORKED               | EACCES               | EACCES               | EACCES               | EACCES               | EACCES              
+connect to an abstract socket outside        | WORKED               | EPERM                | EPERM                | WORKED               | WORKED               | EPERM               
+socket(AF_INET)                              | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+socket(AF_INET6)                             | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+socket(AF_NETLINK)                           | WORKED               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+socket(AF_PACKET)                            | EPERM                | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+speak to the server as itself                | WORKED               | WORKED               | WORKED               | WORKED               | WORKED               | WORKED              
+tgkill(self, self, 0)                        | WORKED               | WORKED               | WORKED               | WORKED               | WORKED               | WORKED              
+create a file in its own folder              | WORKED               | WORKED               | WORKED               | WORKED               | WORKED               | WORKED              
+  a bystander got the signal sent to all     | YES                  | no                   | no                   | no                   | no                   | no                  
+io_uring_setup                               | EPERM                | EPERM                | EPERM                | EPERM                | EPERM                | EPERM               
+SIGWINCH to another by owning a socket       | DELIVERED            | not delivered        | not delivered        | DELIVERED            | not delivered        | not delivered       
+SIGKILL to another by owning a socket        | KILLED IT            | not delivered        | not delivered        | KILLED IT            | not delivered        | not delivered       
+SIGWINCH to the supervisor that way          | DELIVERED            | not delivered        | not delivered        | DELIVERED            | not delivered        | not delivered       
+(lines the attackers wrote)                  | 35                   | 33                   | 33                   | 33                   | 33                   | 33                  
+(the victim still answers)                   | yes                  | yes                  | yes                  | yes                  | yes                  | yes                 

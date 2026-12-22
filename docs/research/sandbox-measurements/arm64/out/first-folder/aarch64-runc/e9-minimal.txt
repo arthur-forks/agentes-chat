@@ -1,0 +1,13 @@
+without the system's libraries                             does not start: cage: exec /deps/node_modules/@cloudflare/workerd-linux-arm64/bin/workerd: Permission denied
+itself, the system's libraries, its folder, urandom, certificates, its own /proc starts, 15.8 ms, answers 200 hi 1
+the same without /proc at all                              starts, 15.1 ms, answers 200 hi 1
+the same without certificates                              does not start: *** Uncaught exception *** | workerd/server/server/entry.rs:169: failed: TLS configuration: unexpected error: No CA certificates were loaded from the 
+the same without /dev/urandom                              does not start: error: /tmp/p/x/config.capnp: open("/dev/urandom", 00): Permission denied | Usage: workerd [OPTIONS] <COMMAND>
+workerd is linked                                          	linux-vdso.so.1 (0x0000ff56d30aa000);	libm.so.6 => /lib/aarch64-linux-gnu/libm.so.6 (0x0000ff56cc0d0000);	libdl.so.2 => /lib/aarch64-linux-gnu/libdl.so.2 (0x0000ff56cc0a0000);
+start to first answer, "none", 15 starts                   median 16.2 ms, min 15.3 ms, max 17.5 ms
+start to first answer, "first", 15 starts                  median 16.0 ms, min 15.6 ms, max 20.3 ms
+full                                                       does not start: cage: landlock --unix needs ABI 9: Function not implemented
+tight                                                      does not start: cage: landlock --unix needs ABI 9: Function not implemented
+the launcher itself (run /usr/bin/true through it, minus running it bare) 0.24 ms
+setpriv of the image (util-linux 2.41.5) knows Landlock scopes? no: only --landlock-access fs and --landlock-rule
+[exit 0]

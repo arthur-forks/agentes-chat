@@ -1,0 +1,21 @@
+pings while  1 callers run   10 ms loops                   50 pings, ms: median 11 / p99 20 / max 20 | slower than 250 ms: 0, 1 s: 0, 5 s: 0
+pings while  4 callers run   10 ms loops                   50 pings, ms: median 45 / p99 78 / max 78 | slower than 250 ms: 0, 1 s: 0, 5 s: 0
+pings while 16 callers run   10 ms loops                   50 pings, ms: median 158 / p99 284 / max 284 | slower than 250 ms: 3, 1 s: 0, 5 s: 0
+pings while  1 callers run   50 ms loops                   50 pings, ms: median 51 / p99 100 / max 100 | slower than 250 ms: 0, 1 s: 0, 5 s: 0
+pings while  4 callers run   50 ms loops                   50 pings, ms: median 151 / p99 352 / max 352 | slower than 250 ms: 12, 1 s: 0, 5 s: 0
+pings while 16 callers run   50 ms loops                   50 pings, ms: median 932 / p99 1547 / max 1547 | slower than 250 ms: 49, 1 s: 19, 5 s: 0
+pings while  1 callers run  200 ms loops                   50 pings, ms: median 285 / p99 399 / max 399 | slower than 250 ms: 29, 1 s: 0, 5 s: 0
+pings while  4 callers run  200 ms loops                   50 pings, ms: median 1099 / p99 1598 / max 1598 | slower than 250 ms: 48, 1 s: 29, 5 s: 0
+pings while 16 callers run  200 ms loops                   50 pings, ms: median 5177 / p99 6383 / max 6383 | slower than 250 ms: 50, 1 s: 50, 5 s: 27
+pings while  1 callers run 1000 ms loops                   50 pings, ms: median 1400 / p99 1999 / max 1999 | slower than 250 ms: 48, 1 s: 40, 5 s: 0
+pings while  4 callers run 1000 ms loops                   50 pings, ms: median 5884 / p99 7996 / max 7996 | slower than 250 ms: 50, 1 s: 50, 5 s: 33
+pings while 16 callers run 1000 ms loops                   50 pings, ms: median 29585 / p99 30002 / max 30002 | slower than 250 ms: 50, 1 s: 50, 5 s: 50
+  (kill and reap took 6.1 ms)                              
+endless loop found: ping every 1000 ms, give up at 250 ms, 1 in a row ms: min 405 / median 754 / max 1219
+  (kill and reap took 6.1 ms)                              
+endless loop found: ping every 1000 ms, give up at 1000 ms, 1 in a row ms: min 1248 / median 1747 / max 1786
+  (kill and reap took 6.2 ms)                              
+endless loop found: ping every 1000 ms, give up at 1000 ms, 3 in a row ms: min 5037 / median 5449 / max 5843
+  (kill and reap took 6.1 ms)                              
+endless loop found: ping every 5000 ms, give up at 5000 ms, 1 in a row ms: min 6097 / median 8165 / max 9946
+[exit 0]

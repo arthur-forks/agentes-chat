@@ -1,0 +1,10 @@
+A: awaited, caller gave up at 1.2 s                        CLIENT AbortError The operation was abor
+B: waitUntil, call returned                                200 returned
+D: as A                                                    CLIENT AbortError The operation was abor
+C: control, caller stayed 5 s                              200 ended
+A (awaited, caller gave up at 1.2 s)                       opened at 1 ms; 40 beats, the last at 40050 ms; closed code 1000 at 40050 ms
+B (handed to waitUntil)                                    opened at 1 ms; 40 beats, the last at 40048 ms; closed code 1000 at 40048 ms
+C (control)                                                opened at 2 ms; 5 beats, the last at 5007 ms; closed code 1000 at 5008 ms
+D (caller gave up, process kept busy with other calls)     opened at 1 ms; 40 beats, the last at 40048 ms; closed code 1000 at 40048 ms
+A after SIGKILL of its process                             closed code 1000 at 40080 ms (kill was at 45030 ms)
+[exit 0]
