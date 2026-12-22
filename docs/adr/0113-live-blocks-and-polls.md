@@ -62,3 +62,22 @@ Two questions decide the design: how something an agent wrote can run in the con
 - **Only parts, no page at all.** The safest, but a game or a free drawing would have no way to be shown. The page stays, behind a click.
 - **The Drive card with a bigger preview.** That keeps a document in a frame: no answer comes back, and it doesn't look like the app.
 - **A nested proxy frame on the phone.** The spec doesn't ask it of native hosts, and it would add a layer between the frame and the list for no isolation the web view doesn't give.
+
+## Addendum (2026-12-21): the frame and its envelope also carry a Workspace app's page
+
+Proposed with ADR 0410, and not built. A Workspace app (ADR 0401) has a page an agent wrote, which runs in the same
+sandboxed frame as a block's page, on the web and in the phone's web view. A block's page reaches nothing. An app's
+page reads and writes its app's data, so it speaks more than a block does.
+
+1. **The frame is not loosened.** An app's page gets the sandbox attribute, the policy of ADR 0019 in its fixed
+   prefix and the phone's web view rules exactly as a block has them. What an app's page reaches, it reaches by
+   messages to the app around it, never by a wider policy.
+2. **The envelope gains a second set of types.** An app's page speaks `{agentes: 1, type}` too: the Bridge's
+   messages, which ADR 0410 lists. A block's page says the six types it always said, and `blockEvent` still reads no
+   other, so a `call` from a block is read by nobody. An app's `ready` carries the number of the wire it speaks. A
+   block's messages carry none.
+3. **Two kits.** The kit of this ADR stays the blocks': plain HTML that wears the app's look, and the `ac-` parts. An
+   app's page gets the App kit instead: React and a chosen set of parts drawn by the product's own components, put in
+   the frame by the host before the app's code. Neither frame gets the other's kit.
+4. **A block stays what it was.** It has no Bridge, no tools and no data of its own beyond its shared state, and an
+   agent still shows one with no scope and no approval.

@@ -264,3 +264,19 @@ so a point in fractions of it (§1) would land elsewhere the next time it opens.
   `components/artifacts/HtmlFrame.tsx` (`withShim`'s `extra`), `components/live/talk.ts`; phone
   `features/files/DocumentViewer.tsx`, `features/files/MessageFiles.tsx`, `features/live-files/talk/logic.ts`,
   `features/live-files/routes.ts`.
+
+## Addendum (2026-12-21): marking an element of a Workspace app's page
+
+Proposed with ADR 0410, and not built. A Workspace app (ADR 0401) has a page an agent wrote, in the same sealed frame
+as an agent's page. Its owner and the people with its edit level mark an element of it and comment, as on an agent's
+page. Who marks, and the App conversation the comment goes to, are ADR 0412's. This addendum says only how the page
+reports the place.
+
+1. **The App kit answers, not `PageStage`'s script.** An app's page already carries the App kit and its envelope
+   (`{agentes: 1, type}`). The host asks with `mark` (the mode, the elements to track, an element to reveal), and the
+   kit answers with `rects` (each tracked element's place) and `marked` (the element pressed and its text). No second
+   script is written into an app's frame.
+2. **An agent's page keeps what it has.** The `agentesHtml` and `agentesMark` messages of the addendum of 2026-12-08
+   stay as they are, for an HTML file and an agent's page.
+3. **In sight or not is the page's to say.** `rects` says, for each tracked element, whether it is in sight, and the
+   host draws no pin for one that is not. The comment stays in the list.

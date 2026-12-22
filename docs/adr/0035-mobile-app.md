@@ -365,3 +365,24 @@ A thread puts both its title and its context in the navigation bar. Starting the
 messages show through both lines. Keep the page color or wallpaper solid to the measured bottom of the thread bar,
 then fade across the eight points before the first row. This works with Reduce Transparency enabled. Conversations
 with portraits keep their longer blur through the name below the bar.
+
+## Addendum (2026-12-21): a Workspace app's page on a pushed screen
+
+Proposed with ADR 0410, and not built. A Workspace app (ADR 0401) has a page an agent wrote in React. Decision 1 says
+screens are native and there is no universal UI kit. An app's page is the exception a live block's page already is:
+web content in a web view, because it is code the phone app did not ship.
+
+1. **An opened app is a pushed screen.** The app's name is in the phone app's bar, and the app's page is in a web
+   view below it, under the rules a block's web view has (`ISOLATED_WEB_VIEW`, with `isolatedPage`'s policy inside).
+2. **The phone app is the page's host.** It holds its side of the Bridge: the page speaks through the web view's
+   message channel, and the phone app answers by running a call in the page. When a page's dialog asks it to dim,
+   it dims its bar to match.
+3. **The kit is one, and the phone keeps it on disk.** A page draws with the same App kit as on the web, which
+   adapts to touch by itself. The phone app fetches the kit once by its hash and keeps it, so the kit and the app
+   around it can be of different ages. That is why a page says which wire it speaks.
+4. **The keyboard, the insets and back are the phone app's work.** It shrinks the web view by the keyboard's height,
+   as the conversation gives up the keyboard's room. It tells the page the bottom inset, and none while the keyboard
+   is up, because the web view reads every inset as 0. It keeps the app's routes, so the back gesture and Android's
+   back button go back one route inside the app first and leave the app after that.
+5. **Measured on Android only.** An emulator ran it in a release build. The iPhone's edge swipe, its bar under a
+   page's dialog and its insets are not yet measured.
