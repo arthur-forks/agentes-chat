@@ -61,7 +61,7 @@ Each line has the sentence as it is, then what these numbers support.
 
 ## Where the numbers come from
 
-- GitHub's machines, x86_64, 4 CPUs, Linux 7.0, of six processor models. Four runs of the workflow
+- GitHub's machines, x86_64, 4 CPUs, Linux 7.0, of seven processor models. Four runs of the workflow
   [`research-app-guards.yml`](../../../../.github/workflows/research-app-guards.yml):
   run 50998389974 (cap, ceiling, calls),
   run 50999746014 (relay, builds, the long run),
