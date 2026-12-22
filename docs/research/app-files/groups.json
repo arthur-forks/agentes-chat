@@ -28,7 +28,6 @@
 {"name": "frame-webkit", "frame": true},
 {"name": "frame-chrome", "frame": true},
 {"name": "frame-edge", "frame": true},
-{"name": "frame-mac-webkit", "frame": true, "on": "macos-15"},
 {"name": "frame-mac-safari", "frame": true, "on": "macos-15"},
 {"name": "visit", "boxes": "server bucket", "run": "bun visit/run.ts"}
 ]

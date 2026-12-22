@@ -1,4 +1,4 @@
-# 2026-12-22T08:06:05Z Darwin 24.6.0 arm64 15.8.3
+# 2026-12-22T08:08:47Z Darwin 24.6.0 arm64 15.8.3
 frame server up
 browser                                                            Safari 27.2, macOS 
 
@@ -8,15 +8,15 @@ asked from inside                                                  {"mic":"NotAl
 ## A picture handed into the frame
 the host's own blob: address, handed as text                       does not show
 the picture's own address on the server                            does not show
-96 wide, webp                                                      96x72, 1272 bytes; ms to decoded: a Blob 2.0; its bytes 3.0; a data: address 2.0
-96 wide, jpeg                                                      96x72, 2136 bytes; ms to decoded: a Blob 2.0; its bytes 2.0; a data: address 1.0
-96 wide, png                                                       96x72, 12396 bytes; ms to decoded: a Blob 2.0; its bytes 2.0; a data: address 3.0
-480 wide, webp                                                     480x360, 11714 bytes; ms to decoded: a Blob 7.0; its bytes 5.0; a data: address 1.0
-480 wide, jpeg                                                     480x360, 18634 bytes; ms to decoded: a Blob 6.0; its bytes 4.0; a data: address 1.0
-480 wide, png                                                      480x360, 277496 bytes; ms to decoded: a Blob 7.0; its bytes 6.0; a data: address 5.0
-960 wide, webp                                                     960x720, 33142 bytes; ms to decoded: a Blob 10.0; its bytes 11.0; a data: address 2.0
-960 wide, jpeg                                                     960x720, 56755 bytes; ms to decoded: a Blob 13.0; its bytes 17.0; a data: address 3.0
-960 wide, png                                                      960x720, 1186318 bytes; ms to decoded: a Blob 21.0; its bytes 26.0; a data: address 13.0
+96 wide, webp                                                      96x72, 1272 bytes; ms to decoded: a Blob 3.0; its bytes 4.0; a data: address 1.0
+96 wide, jpeg                                                      96x72, 2136 bytes; ms to decoded: a Blob 3.0; its bytes 2.0; a data: address 2.0
+96 wide, png                                                       96x72, 12396 bytes; ms to decoded: a Blob 4.0; its bytes 3.0; a data: address 3.0
+480 wide, webp                                                     480x360, 11714 bytes; ms to decoded: a Blob 12.0; its bytes 19.0; a data: address 7.0
+480 wide, jpeg                                                     480x360, 18634 bytes; ms to decoded: a Blob 7.0; its bytes 9.0; a data: address 1.0
+480 wide, png                                                      480x360, 277496 bytes; ms to decoded: a Blob 12.0; its bytes 15.0; a data: address 7.0
+960 wide, webp                                                     960x720, 33142 bytes; ms to decoded: a Blob 14.0; its bytes 16.0; a data: address 3.0
+960 wide, jpeg                                                     960x720, 56755 bytes; ms to decoded: a Blob 11.0; its bytes 20.0; a data: address 3.0
+960 wide, png                                                      960x720, 1186318 bytes; ms to decoded: a Blob 37.0; its bytes 44.0; a data: address 21.0
 30 at once at 96                                                   shows
 
 ## Open
@@ -24,7 +24,10 @@ Open                                                               {"width":960,
 the host is told of the click (user activation)                    true
 
 ## The picker's upload
-upload                                                             Error: {"error":"invalid argument","message":"An invalid command argument was specified: A file was specified more than once for the same <input type=\"file\"> element.","stacktrace":""}
+50 MiB, 5 times                                                    297, 7, 3, 5, 3 ms; stored NOT WHOLE: {"status":0,"bytes":52428800,"ms":297,"ticks":0,"name":"pick-50.bin","again":"NotReadableError: The I/O read operation failed."}
+256 MiB, 5 times                                                   3, 4, 7, 4, 3 ms; stored NOT WHOLE: {"status":0,"bytes":268435456,"ms":3,"ticks":0,"name":"pick-256.bin","again":"NotReadableError: The I/O read operation failed."}
+50 MiB made in the page and uploaded the same way, 5 times         242 (176 to 569) ms; stored whole
+256 MiB made in the page and uploaded the same way, 5 times        1721 (1167 to 2412) ms; stored whole
 
 ## Sounds, played by the host
 audio context                                                      running
@@ -44,9 +47,9 @@ audio context                                                      running
     audio/mp4;codecs=mp4a.40.2                                     true
     audio/mpeg                                                     false
     audio/ogg;codecs=opus                                          false
-    asked: nothing asked                                           audio/mp4; codecs=mp4a.40.2, 9373 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.41}
-    asked: audio/webm;codecs=opus                                  audio/webm; codecs=opus, 51238 bytes, is WebM; played back: played to the end at 1.99 s of 1.9925, its length known before it plays: endless; decoded {"seconds":2,"loudest":0.43}
-    asked: audio/mp4                                               audio/mp4; codecs=mp4a.40.2, 9295 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.42}
-    asked: audio/mp4;codecs=mp4a.40.2                              audio/mp4; codecs=mp4a.40.2, 9298 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.41}
-    asked: audio/mp4;codecs=opus                                   audio/mp4; codecs=opus, 50687 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2, its length known before it plays: 2; decoded {"seconds":2,"loudest":0.42}
+    asked: nothing asked                                           audio/mp4; codecs=mp4a.40.2, 9310 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.44}
+    asked: audio/webm;codecs=opus                                  audio/webm; codecs=opus, 51852 bytes, is WebM; played back: played to the end at 2 s of 2, its length known before it plays: endless; decoded {"seconds":2.01,"loudest":0.42}
+    asked: audio/mp4                                               audio/mp4; codecs=mp4a.40.2, 9289 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.41}
+    asked: audio/mp4;codecs=mp4a.40.2                              audio/mp4; codecs=mp4a.40.2, 9349 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.41}
+    asked: audio/mp4;codecs=opus                                   audio/mp4; codecs=opus, 50433 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2, its length known before it plays: 2; decoded {"seconds":2,"loudest":0.45}
 [exit 0]

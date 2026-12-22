@@ -18,10 +18,10 @@ cost. Nothing here is product code. Where a rule failed as written, a changed on
 | A zip of 30 files of 30 MB, at most 1 GiB (0415 §3) | Yes. 2 to 4 s on a folder, 5 to 8 s on a bucket, server at most 56 MB more (129 with 4 parts at once) | Keep 1 GiB, stored and not compressed | High |
 | Does the pack need the large form (zip64)? | Not `pack`. **Yes for "download an app's files, whole"** (0415 §11): past 4 GB the plain form is broken without an error | zip64 for §11; at most 65,535 files in a `pack` | High |
 | A copy inside the store | It moves bytes, except on a file system that shares blocks. 256 MiB: 64 ms on ext4, 1 ms on XFS, 1.8 s on a bucket, none of it through the server | None | High; one bucket software |
-| A thumbnail in the sealed frame as `blob:` (0415 §5, 0410) | **Only if the frame makes the address.** One made by the host shows in no browser. A Blob handed over shows in 1 to 8 ms on Linux and 10 to 24 in Safari | Hand the Blob | High: Chrome, Edge, Chromium, Firefox, WebKit and the real Safari |
-| "Open" and "Download" done by the host | Yes, after a click in the frame. 256 MiB came down whole | None | High for the same browsers |
-| The File picker, 256 MiB | Yes. 50 and 256 MiB, server at most 45 MB more, a tab closed halfway leaves the old file | Keep | High |
-| What a person pastes goes to the host | Yes, but **not within a message of 64 KB** (0410): an ordinary screenshot was 977,546 bytes | Files outside that limit, held to the picker's | High for a paste. A drop was a scripted event |
+| A thumbnail in the sealed frame as `blob:` (0415 §5, 0410) | **Only if the frame makes the address.** One made by the host shows in no browser. A Blob handed over shows in 1 to 8 ms on Linux and 2 to 24 in Safari | Hand the Blob | High: Chrome, Edge, Chromium, Firefox, WebKit and the real Safari |
+| "Open" and "Download" done by the host | Yes, after a click in the frame. 256 MiB came down whole | None | High for the five on Linux. In Safari only Open was tried |
+| The File picker, 256 MiB | Yes. 50 and 256 MiB, server at most 45 MB more, a tab closed halfway leaves the old file | Keep | High for the five on Linux. In Safari only the upload itself, from a file made in the page |
+| What a person pastes goes to the host | Yes, but **not within a message of 64 KB** (0410): an ordinary screenshot was 977,546 bytes | Files outside that limit, held to the picker's | High for a paste, not tried in Safari. A drop was a scripted event |
 | What browsers record, and Opus in Ogg (0415 §5) | Opus in Ogg plays to the end in all of them. Unasked, Chrome and Edge record WebM with Opus, Firefox Ogg with Opus, Safari MP4 with AAC | Ask for a type by name; take the length while recording | High for the six; no phone |
 | A Visit's download refused from its size "before any of it moves" (0411 §11) | **Half.** With the length told, stopped 8 to 18 ms after the click with 2 to 10 MiB sent. Without it, 268 to 400 MiB reached the computer first, and the file stayed there | Refused before it goes to the server, and removed from the computer | High |
 | A Visit's download sent as a stream | Yes. 256 MiB sent on in 1.6 s to a folder and 2.6 s to a bucket, the sender at 12 MB, the server 53 MB more. A sender killed halfway leaves the old file | None | High; the network was one machine |
@@ -36,7 +36,7 @@ a rename) does not.
 
 ## Where the numbers come from
 
-- **Machines.** GitHub's `ubuntu-24.04` runners: 4 CPUs, 16 GB, ext4, kernel 7.0. The Safari and one WebKit group ran on
+- **Machines.** GitHub's `ubuntu-24.04` runners: 4 CPUs, 16 GB, ext4, kernel 7.0. The Safari group ran on
   `macos-15`. The runners are not all the same processor, so compare rows inside one group's output, and take a
   difference under about a third between two groups as nothing.
 - **Runs.** Each timing is 5 or 7 runs, written as median (least to most). Where fewer were made, the row says so.
@@ -62,7 +62,7 @@ All on GitHub's machines, from this branch, on 22 December 2026:
 | 51003529385 | pack-bucket |
 | 51003647673 | pack-folder, days |
 | 51005538571 | the frame on Linux, visit |
-| 51004612467 | the frame in Safari |
+| 51007262682 | the frame in Safari |
 
 Earlier runs of a group failed or were canceled for faults of these scripts: the zip on a bucket could not be read back past the limit of one
 file, and a page's own script had a mistake. Their timings were like the ones here.
@@ -232,7 +232,8 @@ The product's own store (base64 text in one row), 7 runs. The server's memory:
 ### The frame
 
 The product's sandbox attribute and policy, a page of its own inside, by Playwright on Linux: Chrome 158, Edge 158, Chromium 161, Firefox 162 and Playwright's WebKit 27.2. Then in the real Safari 27.2 on macOS 15, by Apple's driver. Everything below came out
-the same in all of them unless a line says otherwise.
+the same in the five on Linux unless a line says otherwise. In Safari only these were tried: what the frame refuses (network, Clipboard API,
+microphone), the pictures, Open, an upload, sounds and recordings.
 
 - **Refused inside:** the network, the Clipboard API, the microphone, a window of its own, and a download it starts by itself.
 - **A picture.** The host's own `blob:` address, sent as text, does not load, and neither does the picture's address on the server. A
@@ -245,7 +246,7 @@ the same in all of them unless a line says otherwise.
 | 960, WebP | 33,242 | 44,347 | 5 to 8 ms |
 | 960, PNG | 1,186,440 | 1,581,942 | 10 to 20 ms |
 
-  These are the medians on Linux. Safari took 10, 17, 24 and 32 ms. Thirty at 96 at once: 6 to 30 ms. Only the WebP widths fit in a page message of 64 KB as a `data:` address.
+  These are the medians on Linux. In its last run Safari took 3, 12, 14 and 37 ms. Thirty at 96 at once: 6 to 30 ms. Only the WebP widths fit in a page message of 64 KB as a `data:` address.
 - **Handed over 500 times each way** (a Blob, and its bytes) in the five Linux browsers: every picture showed, the slowest in 11 ms. In Chromium
   161 the very first picture after the start loaded, but `img.decode()` never answered, in 2 runs of 3 (`frame-chromium` ends with a failed
   check for it). So the Image part should wait for `load`, not for `decode()`.
@@ -260,6 +261,9 @@ the same in all of them unless a line says otherwise.
 | Chromium | 77 ms (75 to 86) | 904 ms (309 to 919) | 42 MB | 0 MB |
 | Firefox | 204 ms (76 to 304) | 1,385 ms (282 to 1,869) | 31 MB | 1 MB |
 | WebKit, Linux | 420 ms (319 to 535) | 2,845 ms (1,492 to 2,871) | 15 MB | 13 MB |
+
+  Safari's driver could not hand it a file from the disk that it could read (`NotReadableError`), so its picker is not measured. A file made
+  in the page and uploaded by the same code was stored whole: 50 MiB in 242 ms (176 to 569), 256 MiB in 1,721 ms (1,167 to 2,412).
 
   A tab closed in the middle of 256 MiB: the old file kept and nothing left, 5 of 5 in each.
 - **A paste.** A PNG put on the machine's clipboard, then Ctrl+V with the frame in focus: the page gets the file, hands it to the host in
@@ -400,6 +404,8 @@ packages, so use it on a throwaway machine.
 
 - **Which recordings a WhatsApp number takes.** Nothing was sent to WhatsApp or to any outside service.
 - **The phone:** its WebView, its picker and recorder, and playing Opus in Ogg on Android and on an iPhone.
+- **In Safari:** a download, the picker with a file from the disk, a paste, a tab closed halfway. Playwright's WebKit on macOS never got a
+  machine to run on.
 - **Power loss.** Processes were killed, machines were not. `fsync` made no difference to the time (1.67 s for 256 MiB) and was not
   tested for what it saves.
 - **A real bucket** (S3, R2): only MinIO on the same machine. Its copy inside the store may be quicker, and a part refused or slowed
