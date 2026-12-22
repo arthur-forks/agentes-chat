@@ -493,3 +493,32 @@ A personal key works only in runs its owner is behind. A run nobody is behind (a
 - **The real reason.** A personal key of someone other than the person behind the run, whose owner picked this agent for it (`agentIds`, not the all-agents default), is named with its owner: it works in their runs, they may make it a team key, and, only when the call came through a card, in a command they approve. A key shared only through the all-agents default, or not with this agent, stays as if it did not exist: a refusal never lists every member's key names and owners. A right hand's run away from the asker's DM (ADR 0137) tells the asker to ask in their DM, where their own key works, never to make it a team key (`refuse.ownAway`).
 - **No card a run can't open.** A run whose policy holds `request_secret` back (a routine's run, one a routine feeds) is never told to call it: a refusal says which key is needed and that someone adds it in the Vault (`VaultRunPerson.mayAsk`, read from `toolPolicy`).
 - **Keys stay with their command.** A Vault key is opened by the runner into that one command's environment, never into the runner's own or a file, as before. Whatever that command leaves running in its process group is ended when it exits (`ExecOptions.endGroup`): a background process would keep the key in its environment past the redaction window. Out of reach: a process that started a session of its own (`setsid`), and on Windows anything left once the command ended. A secret a person typed into a `request_secret` card for an environment variable is a different thing (ADR 0027): it is kept on the agent's computer and set in every command of that agent, whether or not the card also saved a copy to the Vault.
+
+## Addendum (2026-12-21): a Workspace app's account can point a field at an item
+
+Proposed with ADR 0408, and not built. A Workspace app (ADR 0401) keeps its credentials in App accounts, which are
+not Vault items. A field of one can point at an item instead of holding a typed value, so a password the team
+already keeps here is not typed a second time.
+
+1. **A pointer, never a copy.** The account keeps a reference to the item. A change to the item is picked up at the
+   next use.
+2. **Who may point.** Only someone who may use the item, by §2's rule for a person: the owner of a personal item, or
+   someone in a team item's audience. The dialog that connects an App account offers "Fill from a Vault item", which
+   fills every field one item can.
+3. **The item's access list names the app**: which fields point at it, who pointed them and when it was last used.
+   Whoever manages the item can remove the app there. Nobody adds an app from that list.
+4. **Each use is recorded** in the item's uses (`vault_uses`), naming the app and the host the value went to. A use
+   so far names an agent or a person: an app is a new kind of user.
+5. **The server uses the value itself.** It opens the item and puts the value into a request to the App account's
+   hosts, in place of the Stand-in the app's code holds. This is the first time the server itself uses an item's
+   value. It is within what §5 already says of the server, and the value still never comes back to a person or
+   reaches the app's code.
+6. **No browsing.** An app's code reaches an item only through a field a person bound. It has nothing like
+   `vault_list`.
+7. **When the item goes.** An item that is deleted or no longer shared, or from whose list the app was removed, puts
+   the App account in "needs reconnect" at once, and whoever connected it is told. A person who leaves takes their
+   personal items with them (§2), so a workspace's App account that pointed at one goes to "needs reconnect" too.
+8. **Not a certificate.** An App account's certificate file cannot point at an item in the first version: the Vault
+   holds no files (§1).
+9. **Only an item the Vault keeps itself**, in the first version. An item of a connected password manager (§3) is read
+   from there at each use, and a busy app could spend the reads its agents share.

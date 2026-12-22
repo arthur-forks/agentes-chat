@@ -140,3 +140,13 @@ stay exact and be written once.
   reaching the server, and its origin is no longer trusted at once on this process and within 30 seconds elsewhere.
 - Every request to Better Auth, and every write and WebSocket upgrade with an origin outside the old list, reads the
   cache: the database once per host per 30 seconds per process.
+
+## Addendum (2026-12-21): a Workspace app's sign-in returns to the server's own address
+
+Proposed with ADR 0408, and not built. A Workspace app signs in at an outside service with a Sign-in client, and
+each saved client has a return address of its own. Every one of them is on `PUBLIC_URL`, never on a registered host:
+it joins point 6's list of what keeps the server's own address, beside Connectors' OAuth returns.
+
+A person signed in on a registered host who connects an account that way comes back to the main address, where the
+session they hold on the registered host is not sent (point 4). How that sign-in is finished is not decided. It is
+the same gap Connectors' returns have here.
