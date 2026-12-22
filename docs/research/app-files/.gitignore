@@ -1,0 +1,5 @@
+deps/node_modules/
+deps/bun.lock
+bin/
+certs/
+work/

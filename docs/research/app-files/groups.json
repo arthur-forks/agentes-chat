@@ -1,0 +1,87 @@
+[
+{
+"name": "streams-folder-copy",
+"boxes": "server sandbox bucket service",
+"run": "STORES=folder HOWS=copy bun 1-streams.ts"
+},
+{
+"name": "cut-folder-copy",
+"boxes": "server sandbox bucket service",
+"run": "PART=writes STORES=folder HOWS=copy bun 2-cut.ts"
+},
+{
+"name": "streams-folder-http",
+"boxes": "server sandbox bucket service",
+"run": "STORES=folder HOWS=http bun 1-streams.ts"
+},
+{
+"name": "cut-folder-http",
+"boxes": "server sandbox bucket service",
+"run": "PART=writes STORES=folder HOWS=http bun 2-cut.ts"
+},
+{
+"name": "shapes-folder",
+"boxes": "server sandbox bucket service",
+"run": "STORES=folder bun 1b-shapes.ts"
+},
+{
+"name": "streams-bucket-copy",
+"boxes": "server sandbox bucket service",
+"run": "STORES=bucket HOWS=copy bun 1-streams.ts"
+},
+{
+"name": "cut-bucket-copy",
+"boxes": "server sandbox bucket service",
+"run": "PART=writes STORES=bucket HOWS=copy bun 2-cut.ts"
+},
+{
+"name": "streams-bucket-http",
+"boxes": "server sandbox bucket service",
+"run": "STORES=bucket HOWS=http bun 1-streams.ts"
+},
+{
+"name": "cut-bucket-http",
+"boxes": "server sandbox bucket service",
+"run": "PART=writes STORES=bucket HOWS=http bun 2-cut.ts"
+},
+{
+"name": "shapes-bucket",
+"boxes": "server sandbox bucket service",
+"run": "STORES=bucket bun 1b-shapes.ts"
+},
+{
+"name": "cut-reads-copy",
+"boxes": "server sandbox bucket service",
+"run": "PART=answers,reads HOWS=copy bun 2-cut.ts"
+},
+{
+"name": "cut-reads-http",
+"boxes": "server sandbox bucket service",
+"run": "PART=answers,reads HOWS=http bun 2-cut.ts"
+},
+{
+"name": "cut-today",
+"boxes": "server sandbox bucket service",
+"run": "PART=today bun 2-cut.ts"
+},
+{
+"name": "cut-wire",
+"boxes": "server sandbox bucket service",
+"run": "docker exec appfiles-sandbox bun /bench/box/end.ts && docker exec appfiles-sandbox bun /bench/box/gone.ts"
+},
+{
+"name": "send-folder",
+"boxes": "server sandbox bucket service",
+"run": "STORES=folder NO_REST=1 bun 3-send.ts"
+},
+{
+"name": "send-bucket",
+"boxes": "server sandbox bucket service",
+"run": "STORES=bucket NO_REST=1 bun 3-send.ts"
+},
+{
+"name": "send-rest",
+"boxes": "server sandbox bucket service",
+"run": "ONLY_REST=1 bun 3-send.ts"
+}
+]

@@ -1,0 +1,1 @@
+{ "name": "app-files-deps", "private": true, "dependencies": { "workerd": "1.20261209.1" } }
