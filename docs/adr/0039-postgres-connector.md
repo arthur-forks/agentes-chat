@@ -131,3 +131,15 @@ A SaaS with one database per customer would need one connection per database (hu
 - **Whole rows through a join**: when a query reads a table with hidden columns, the alias of a join (`(a JOIN b …) AS j`, `USING (…) AS j`) can't be used as a value either, like a table's name or alias already couldn't. `alias.column` is unchanged. A subquery's alias stays usable (`json_agg(s) FROM (SELECT id, email FROM users) s`): its row is only its own select list, which is checked like any other. So does a function's alias, since it is also the name of its column (`generate_series(…) AS d`).
 - **One statement on the wire**: the driver sends every query over the extended protocol, which takes a single statement, and each read-only transaction sets `standard_conforming_strings = on`, so the server reads string literals exactly as the parser that checked the query did.
 - **Reconnecting**: the stored password is reused only while the server, port and user stay the same. Changing any of them needs the password again (`database.password_required`), before anything is opened.
+
+## Addendum (2026-12-21): the guard's parser is also the App database's
+
+Proposed with ADR 0404, and not built. Every statement a Workspace app writes is checked with this guard's parser
+(`libpg-query`, PostgreSQL 17's) against an allow-list of the keys of the parser's tree (ADR 0404). Nothing in what
+this guard lets through changes.
+
+- The guard and that list use one package at one version, and the two move together.
+- A move to the parser's next version is a change of its own. Its tree renames things: tried on its PostgreSQL 18
+  build, no escape opened, and the apps' list refused 11 of 52 ordinary statements until it was rewritten. So the
+  apps' list is rewritten for the new tree, and its escape attempts and ordinary statements are run as the test.
+- The apps' list of built-in functions starts from this guard's computing built-ins (`COMPUTING_FUNCTIONS`).
