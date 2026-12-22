@@ -1,0 +1,582 @@
+1797913789969 [video] page started
+1797914596085 [test] open kit=small&kb=avoid&inset=tell&back=prevent
+1797914607323 [app] document {"kit":"small","bytes":266320,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914607357 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797914607357 [app] theme "light"
+1797914608104 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914608638 [app] keyboard {"shown":false}
+1797914610076 [app] load-start {"since":2761}
+1797914614262 [app] ready {"since":6947,"wire":1}
+1797914614330 [app] load-end {"since":7014}
+1797914614335 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914614815 [app] painted {"kit":"small","sinceMount":{"head":6825,"kitStart":6846,"kitEnd":6900,"pageEnd":6926,"paint":7496},"kitMs":54,"pageMs":26,"headToPaintMs":671}
+1797914614816 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914614817 [app] rows {"kit":"small","run":1,"sinceMount":7498}
+1797914616327 [test] shot 01-list
+1797914618544 [app] route {"stack":["/","/c/c1"]}
+1797914619592 [test] shot 01-detail-inset-told
+1797914620145 [test] open kit=small&inset=none&back=none&start=/c/c1
+1797914630400 [app] document {"kit":"small","bytes":266302,"avoid":false,"tell":false,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914630422 [app] screen {"mounted":true,"back":"none","run":1}
+1797914630422 [app] theme "light"
+1797914630441 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914630825 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914631827 [app] load-start {"since":1435}
+1797914635479 [app] ready {"since":5087,"wire":1}
+1797914635492 [app] load-end {"since":5099}
+1797914635493 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914635724 [app] painted {"kit":"small","sinceMount":{"head":5069,"kitStart":5071,"kitEnd":5080,"pageEnd":5083,"paint":5326},"kitMs":9,"pageMs":3,"headToPaintMs":257}
+1797914635725 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914635725 [app] rows {"kit":"small","run":1,"sinceMount":5327}
+1797914637131 [test] shot 02-detail-inset-not-told
+1797914637436 [test] open kit=small&kb=none&inset=none&back=none&start=/c/c1
+1797914651241 [app] document {"kit":"small","bytes":266302,"avoid":false,"tell":false,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914651254 [app] screen {"mounted":true,"back":"none","run":1}
+1797914651255 [app] theme "light"
+1797914651262 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914651660 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914652439 [app] load-start {"since":1203}
+1797914656292 [app] ready {"since":5057,"wire":1}
+1797914656305 [app] load-end {"since":5070}
+1797914656308 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914656493 [app] painted {"kit":"small","sinceMount":{"head":5037,"kitStart":5039,"kitEnd":5049,"pageEnd":5053,"paint":5253},"kitMs":10,"pageMs":4,"headToPaintMs":216}
+1797914656494 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914656494 [app] rows {"kit":"small","run":1,"sinceMount":5253}
+1797914660397 [app] size {"type":"probe","why":"focusin","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":["TEXTAREA",702,742,"14px"],"agentes":1}
+1797914660401 [app] size {"type":"probe","why":"vv","inner":[352,317],"vv":[352,317,441,0],"scale":1.142,"env":["0px","0px","34px","0px"],"dpr":3,"field":["TEXTAREA",261,301,"14px"],"agentes":1}
+1797914661804 [test] keyboard shown=true frame=(0.0, 590.0, 402.0, 226.0) field=(18.27199935913086, 414.385986328125, 338.031982421875, 45.72003173828125)
+1797914661986 [test] shot 03-keyboard-left-alone
+1797914663327 [test] shot 03-keyboard-left-alone-typed
+1797914663988 [test] keyboard closed by Done
+1797914664441 [app] size {"type":"probe","why":"vv","inner":[352,664],"vv":[352,664,94,0],"scale":1.142,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914665327 [test] shot 03-keyboard-left-alone-after
+1797914665603 [test] open kit=small&kb=avoid&inset=tell&back=none&start=/c/c1&fit=max
+1797914674890 [app] document {"kit":"small","bytes":266340,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914674906 [app] screen {"mounted":true,"back":"none","run":1}
+1797914674907 [app] theme "light"
+1797914674920 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914675225 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914675576 [app] keyboard {"shown":false}
+1797914676098 [app] load-start {"since":1217}
+1797914679174 [app] ready {"since":4293,"wire":1}
+1797914679185 [app] load-end {"since":4304}
+1797914679186 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914679353 [app] painted {"kit":"small","sinceMount":{"head":4278,"kitStart":4280,"kitEnd":4289,"pageEnd":4291,"paint":4467},"kitMs":9,"pageMs":2,"headToPaintMs":189}
+1797914679354 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914679355 [app] rows {"kit":"small","run":1,"sinceMount":4468}
+1797914682610 [app] size {"type":"probe","why":"resize","inner":[402,362],"vv":[402,362,396,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-124,-84,"14px"],"agentes":1}
+1797914682611 [app] size {"type":"probe","why":"vv","inner":[402,362],"vv":[402,362,396,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-124,-84,"14px"],"agentes":1}
+1797914682653 [app] size {"type":"probe","why":"vv","inner":[0,0],"vv":[0,0,-34,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",272,312,"14px"],"agentes":1}
+1797914682838 [app] size {"type":"probe","why":"focusin","inner":[0,0],"vv":[0,0,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",272,312,"14px"],"agentes":1}
+1797914683136 [app] keyboard {"shown":true,"height":396}
+1797914684262 [test] keyboard shown=true frame=(0.0, 590.0, 402.0, 226.0) field=(16.0, 26.0, 296.0, 40.0)
+1797914684495 [test] shot 04-fit-max-keyboard
+1797914684793 [app] size {"type":"probe","why":"vv","inner":[402,38],"vv":[402,38,315,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-9,31,"14px"],"agentes":1}
+1797914684827 [app] size {"type":"probe","why":"vv","inner":[402,47],"vv":[402,47,315,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-9,31,"14px"],"agentes":1}
+1797914687323 [app] size {"type":"probe","why":"resize","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914687324 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914687431 [test] tap Send
+1797914687923 [app] keyboard {"shown":false}
+1797914688405 [test] shot 04-fit-max-sent
+1797914688609 [test] no Done over the keyboard
+1797914691390 [test] shot 04-fit-max-after
+1797914691692 [test] open kit=small&kb=avoid&inset=tell&back=none&start=/c/c1&fit=16
+1797914702358 [app] document {"kit":"small","bytes":266379,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914702389 [app] screen {"mounted":true,"back":"none","run":1}
+1797914702389 [app] theme "light"
+1797914702408 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914702758 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914703057 [app] keyboard {"shown":false}
+1797914703675 [app] load-start {"since":1322}
+1797914707198 [app] ready {"since":4844,"wire":1}
+1797914707206 [app] load-end {"since":4853}
+1797914707206 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914707336 [app] painted {"kit":"small","sinceMount":{"head":4830,"kitStart":4832,"kitEnd":4841,"pageEnd":4842,"paint":4978},"kitMs":9,"pageMs":1,"headToPaintMs":148}
+1797914707337 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914707338 [app] rows {"kit":"small","run":1,"sinceMount":4979}
+1797914710807 [app] size {"type":"probe","why":"resize","inner":[402,362],"vv":[402,362,396,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-124,-84,"16px"],"agentes":1}
+1797914710808 [app] size {"type":"probe","why":"vv","inner":[402,362],"vv":[402,362,396,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-124,-84,"16px"],"agentes":1}
+1797914710862 [app] size {"type":"probe","why":"vv","inner":[0,0],"vv":[0,0,-34,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",272,312,"16px"],"agentes":1}
+1797914710924 [app] size {"type":"probe","why":"focusin","inner":[0,0],"vv":[0,0,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",272,312,"16px"],"agentes":1}
+1797914711309 [app] keyboard {"shown":true,"height":396}
+1797914712199 [test] keyboard shown=true frame=(0.0, 590.0, 402.0, 226.0) field=(16.0, 26.0, 296.0, 40.0)
+1797914712346 [test] shot 04-fit-16-keyboard
+1797914712554 [app] size {"type":"probe","why":"vv","inner":[402,37],"vv":[402,37,315,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-9,31,"16px"],"agentes":1}
+1797914712628 [app] size {"type":"probe","why":"vv","inner":[402,47],"vv":[402,47,315,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-9,31,"16px"],"agentes":1}
+1797914714819 [app] size {"type":"probe","why":"resize","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914714820 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914714927 [test] tap Send
+1797914715469 [app] keyboard {"shown":false}
+1797914715878 [test] shot 04-fit-16-sent
+1797914716034 [test] no Done over the keyboard
+1797914718507 [test] shot 04-fit-16-after
+1797914718788 [test] open kit=small&kb=avoid&inset=tell&back=none&start=/c/c1
+1797914728747 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914728778 [app] screen {"mounted":true,"back":"none","run":1}
+1797914728779 [app] theme "light"
+1797914728795 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914729129 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914729436 [app] keyboard {"shown":false}
+1797914730109 [app] load-start {"since":1366}
+1797914733362 [app] ready {"since":4620,"wire":1}
+1797914733373 [app] load-end {"since":4631}
+1797914733374 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914733533 [app] painted {"kit":"small","sinceMount":{"head":4598,"kitStart":4600,"kitEnd":4612,"pageEnd":4618,"paint":4789},"kitMs":12,"pageMs":6,"headToPaintMs":191}
+1797914733536 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914733536 [app] rows {"kit":"small","run":1,"sinceMount":4790}
+1797914736839 [app] size {"type":"probe","why":"resize","inner":[352,317],"vv":[352,317,441,0],"scale":1.142,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-169,-129,"14px"],"agentes":1}
+1797914736840 [app] size {"type":"probe","why":"vv","inner":[352,317],"vv":[352,317,441,0],"scale":1.142,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",-169,-129,"14px"],"agentes":1}
+1797914736871 [app] size {"type":"probe","why":"vv","inner":[0,0],"vv":[0,0,0,0],"scale":1.142,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",272,312,"14px"],"agentes":1}
+1797914737092 [app] size {"type":"probe","why":"focusin","inner":[0,0],"vv":[0,0,0,0],"scale":1.142,"env":["0px","0px","0px","0px"],"dpr":3,"field":["TEXTAREA",272,312,"14px"],"agentes":1}
+1797914737385 [app] keyboard {"shown":true,"height":396}
+1797914738429 [test] keyboard shown=true frame=(0.0, 590.0, 402.0, 226.0) field=(18.27199935913086, 18.451995849609375, 338.031982421875, 45.67999267578125)
+1797914738583 [test] shot 04-keyboard-room-given
+1797914741078 [test] OUT OF REACH: Send at (364.2979736328125, 18.451995849609375, 77.656005859375, 45.67999267578125)
+1797914741324 [test] shot out-of-reach-Send-04
+1797914742313 [test] shot 04-keyboard-room-given-sent
+1797914742871 [test] keyboard closed by Done
+1797914743275 [app] size {"type":"probe","why":"resize","inner":[352,664],"vv":[352,664,0,0],"scale":1.099,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914743276 [app] size {"type":"probe","why":"vv","inner":[352,664],"vv":[352,664,0,0],"scale":1.099,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914743295 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914743486 [app] keyboard {"shown":false}
+1797914744234 [test] shot 04-keyboard-room-given-after
+1797914744590 [test] open kit=small&kb=avoid&inset=tell&back=none&start=/c/c1
+1797914754293 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914754315 [app] screen {"mounted":true,"back":"none","run":1}
+1797914754315 [app] theme "light"
+1797914754341 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914754680 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914755000 [app] keyboard {"shown":false}
+1797914755568 [app] load-start {"since":1278}
+1797914759465 [app] ready {"since":5174,"wire":1}
+1797914759478 [app] load-end {"since":5188}
+1797914759480 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914759721 [app] painted {"kit":"small","sinceMount":{"head":5157,"kitStart":5160,"kitEnd":5170,"pageEnd":5172,"paint":5430},"kitMs":10,"pageMs":2,"headToPaintMs":273}
+1797914759721 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914759722 [app] rows {"kit":"small","run":1,"sinceMount":5431}
+1797914761197 [test] swipe from x=1 y=480
+1797914762634 [app] keyboard {"shown":true,"height":301}
+1797914762800 [app] size {"type":"probe","why":"resize","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914762802 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914762878 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914763204 [app] keyboard {"shown":true,"height":328}
+1797914763247 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914763269 [app] screen {"mounted":false,"stack":["/","/c/c1"]}
+1797914764292 [test] shot 05-nothing-done-after-edge-swipe
+1797914766944 [test] open kit=small&kb=avoid&inset=tell&back=host&start=/c/c1
+1797914776890 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":true,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914776919 [app] screen {"mounted":true,"back":"host","run":1}
+1797914776920 [app] theme "light"
+1797914776939 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914777232 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914777552 [app] keyboard {"shown":false}
+1797914778231 [app] load-start {"since":1346}
+1797914781096 [app] ready {"since":4210,"wire":1}
+1797914781105 [app] load-end {"since":4220}
+1797914781106 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914781219 [app] painted {"kit":"small","sinceMount":{"head":4190,"kitStart":4192,"kitEnd":4203,"pageEnd":4207,"paint":4329},"kitMs":11,"pageMs":4,"headToPaintMs":139}
+1797914781219 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914781219 [app] rows {"kit":"small","run":1,"sinceMount":4330}
+1797914782658 [test] swipe from x=1 y=480
+1797914783773 [app] keyboard {"shown":true,"height":301}
+1797914783854 [app] size {"type":"probe","why":"resize","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914783854 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914784004 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914784004 [app] size {"type":"probe","why":"vv","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914784435 [app] keyboard {"shown":true,"height":328}
+1797914784505 [app] screen {"mounted":false,"stack":["/","/c/c1"]}
+1797914785643 [test] shot 06-android-way-after-edge-swipe
+1797914786132 [test] open kit=small&kb=avoid&inset=tell&back=prevent&start=/c/c1
+1797914795847 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914795869 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797914795869 [app] theme "light"
+1797914795895 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914796231 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914796540 [app] keyboard {"shown":false}
+1797914797183 [app] load-start {"since":1338}
+1797914800393 [app] ready {"since":4549,"wire":1}
+1797914800402 [app] load-end {"since":4557}
+1797914800402 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914800533 [app] painted {"kit":"small","sinceMount":{"head":4534,"kitStart":4536,"kitEnd":4544,"pageEnd":4546,"paint":4687},"kitMs":8,"pageMs":2,"headToPaintMs":153}
+1797914800534 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914800535 [app] rows {"kit":"small","run":1,"sinceMount":4687}
+1797914801960 [test] slow swipe
+1797914803253 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914803254 [app] size {"type":"probe","why":"vv","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914803523 [app] keyboard {"shown":true,"height":328}
+1797914805084 [app] back {"by":"removal refused: POP","stack":["/"]}
+1797914805310 [app] size {"type":"probe","why":"resize","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914805310 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914805338 [app] keyboard {"shown":false}
+1797914805408 [test] shot 07-refused-just-after
+1797914807054 [test] shot 07-refused-after-first-swipe
+1797914807198 [test] swipe from x=1 y=480
+1797914808437 [app] keyboard {"shown":true,"height":301}
+1797914808603 [app] size {"type":"probe","why":"resize","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914808604 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914808676 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914808677 [app] size {"type":"probe","why":"vv","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914809039 [app] keyboard {"shown":true,"height":328}
+1797914809104 [app] screen {"mounted":false,"stack":["/"]}
+1797914809902 [test] shot 07-refused-after-second-swipe
+1797914810922 [test] open kit=small&kb=avoid&inset=tell&back=prevent&start=/c/c1
+1797914820762 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914820788 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797914820789 [app] theme "light"
+1797914820815 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914821124 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914821443 [app] keyboard {"shown":false}
+1797914822008 [app] load-start {"since":1254}
+1797914825558 [app] ready {"since":4804,"wire":1}
+1797914825569 [app] load-end {"since":4814}
+1797914825570 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914825691 [app] painted {"kit":"small","sinceMount":{"head":4789,"kitStart":4791,"kitEnd":4800,"pageEnd":4802,"paint":4935},"kitMs":9,"pageMs":2,"headToPaintMs":146}
+1797914825693 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914825694 [app] rows {"kit":"small","run":1,"sinceMount":4936}
+1797914827665 [test] tap the bar's back
+1797914827758 [app] back {"by":"removal refused: POP","stack":["/"]}
+1797914828102 [app] keyboard {"shown":false}
+1797914829156 [test] shot 08-refused-after-bar-back
+1797914830728 [app] route {"stack":["/","/c/c1"]}
+1797914831858 [test] swipe from x=150 y=480
+1797914833110 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914833112 [app] size {"type":"probe","why":"vv","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914834123 [app] keyboard {"shown":false}
+1797914834142 [app] size {"type":"probe","why":"resize","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914834146 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914834152 [app] back {"by":"removal refused: POP","stack":["/"]}
+1797914834808 [test] shot 08-refused-after-middle-swipe
+1797914835246 [test] tap the bar's back
+1797914836702 [test] shot 08-refused-after-second-bar-back
+1797914837003 [test] open kit=small&kb=avoid&inset=tell&back=edge&start=/c/c1
+1797914847155 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914847184 [app] screen {"mounted":true,"back":"edge","run":1}
+1797914847184 [app] theme "light"
+1797914847203 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914847507 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914847821 [app] keyboard {"shown":false}
+1797914848413 [app] load-start {"since":1269}
+1797914851807 [app] ready {"since":4663,"wire":1}
+1797914851818 [app] load-end {"since":4674}
+1797914851819 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914851934 [app] painted {"kit":"small","sinceMount":{"head":4650,"kitStart":4651,"kitEnd":4659,"pageEnd":4661,"paint":4789},"kitMs":8,"pageMs":2,"headToPaintMs":139}
+1797914851936 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914851937 [app] rows {"kit":"small","run":1,"sinceMount":4789}
+1797914853329 [test] swipe from x=150 y=480
+1797914855858 [test] shot 09-strip-after-middle-swipe
+1797914855999 [test] swipe from x=1 y=480
+1797914856716 [app] back {"by":"our edge strip","stack":["/"]}
+1797914858463 [test] shot 09-strip-after-first-swipe
+1797914859917 [app] route {"stack":["/","/c/c1"]}
+1797914861538 [test] tap the bar's back
+1797914862060 [app] keyboard {"shown":false}
+1797914862144 [app] back {"by":"removal refused: POP","stack":["/"]}
+1797914863015 [test] shot 09-strip-after-bar-back
+1797914863210 [test] swipe from x=1 y=480
+1797914864443 [app] size {"type":"probe","why":"resize","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914864443 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914864479 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914864486 [app] size {"type":"probe","why":"vv","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914864958 [app] keyboard {"shown":true,"height":328}
+1797914865055 [app] screen {"mounted":false,"stack":["/"]}
+1797914866197 [test] shot 09-strip-after-last-swipe
+1797914867492 [test] open kit=small&kb=avoid&inset=tell&back=web
+1797914877214 [app] document {"kit":"small","bytes":266319,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914877238 [app] screen {"mounted":true,"back":"web","run":1}
+1797914877238 [app] theme "light"
+1797914877262 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914877640 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914877938 [app] keyboard {"shown":false}
+1797914878728 [app] load-start {"since":1516}
+1797914882136 [app] ready {"since":4925,"wire":1}
+1797914882144 [app] load-end {"since":4932}
+1797914882144 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914882270 [app] painted {"kit":"small","sinceMount":{"head":4911,"kitStart":4912,"kitEnd":4921,"pageEnd":4923,"paint":5054},"kitMs":9,"pageMs":2,"headToPaintMs":143}
+1797914882270 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914882271 [app] rows {"kit":"small","run":1,"sinceMount":5054}
+1797914885032 [app] route {"stack":["/","/c/c1"]}
+1797914885055 [app] page:history {"pushed":1,"length":1}
+1797914885056 [app] load-end {"since":7845}
+1797914886197 [test] slow swipe
+1797914890087 [test] shot 10-web-history-after-first-swipe
+1797914895239 [test] NOT FOUND: Marta
+1797914898018 [test] tap Back
+1797914898968 [test] shot 10-web-history-after-page-back
+1797914899096 [test] swipe from x=1 y=480
+1797914901565 [test] shot 10-web-history-after-last-swipe
+1797914901877 [test] open kit=small&kb=avoid&inset=tell&back=prevent&start=/c/c1&own=1
+1797914912231 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914912258 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797914912258 [app] theme "light"
+1797914912279 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914912744 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914913046 [app] keyboard {"shown":false}
+1797914913754 [app] load-start {"since":1525}
+1797914917016 [app] ready {"since":4788,"wire":1}
+1797914917023 [app] load-end {"since":4795}
+1797914917024 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914917171 [app] painted {"kit":"small","sinceMount":{"head":4773,"kitStart":4776,"kitEnd":4784,"pageEnd":4786,"paint":4937},"kitMs":8,"pageMs":2,"headToPaintMs":164}
+1797914917172 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914917173 [app] rows {"kit":"small","run":1,"sinceMount":4939}
+1797914920021 [app] back {"by":"the page's back","stack":["/"]}
+1797914920104 [test] tap Back
+1797914921059 [test] shot 11-back-message-fallback
+1797914922369 [app] route {"stack":["/","/c/c1"]}
+1797914924871 [app] back {"by":"the page's back","stack":["/"]}
+1797914925068 [test] tap Back
+1797914926005 [test] shot 11-back-message-popped
+1797914926146 [test] swipe from x=1 y=480
+1797914927281 [app] keyboard {"shown":true,"height":301}
+1797914927360 [app] size {"type":"probe","why":"resize","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914927361 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914927444 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914927445 [app] size {"type":"probe","why":"vv","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914927736 [app] keyboard {"shown":true,"height":328}
+1797914927797 [app] screen {"mounted":false,"stack":["/"]}
+1797914928743 [test] shot 11-back-message-then-swipe
+1797914929918 [test] open kit=small&kb=avoid&inset=tell&back=none&lab=1
+1797914939446 [app] document {"kit":"small","bytes":266319,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914939472 [app] screen {"mounted":true,"back":"none","run":1}
+1797914939472 [app] theme "light"
+1797914939491 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914939875 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914940217 [app] keyboard {"shown":false}
+1797914940758 [app] load-start {"since":1316}
+1797914944153 [app] page:page {"origin":"null","href":"about:blank","secure":false,"mediaDevices":"undefined","clipboard":"undefined","canPlay":{"oggOpus":"probably","aac":"probably","webmOpus":"probably"},"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+1797914944160 [app] ignored {"type":"from-a-newer-kit","wire":2,"agentes":1}
+1797914944161 [app] ready {"since":4720,"wire":1}
+1797914944185 [app] load-end {"since":4744}
+1797914944194 [app] page:page-fetch "TypeError: Load failed"
+1797914944203 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914944262 [app] page:blob-picture {"mime":"image/webp","url":"blob:null/12a2","bytes":20774,"natural":[960,720],"ms":76}
+1797914944263 [app] page:blob-picture {"mime":"image/jpeg","url":"blob:null/1b5f","bytes":28504,"natural":[960,720],"ms":71}
+1797914944291 [app] painted {"kit":"small","sinceMount":{"head":4552,"kitStart":4554,"kitEnd":4564,"pageEnd":4566,"paint":4844},"kitMs":10,"pageMs":2,"headToPaintMs":292}
+1797914944294 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914944295 [app] rows {"kit":"small","run":1,"sinceMount":4844}
+1797914947071 [test] scroll the table
+1797914949328 [test] shot 12-table-scrolled
+1797914949571 [test] swipe from x=120 y=420
+1797914951886 [app] page:table-scrolled 0
+1797914952136 [test] shot 12-table-scrolled-back
+1797914952291 [test] swipe from x=120 y=420
+1797914953867 [app] page:table-scrolled 0
+1797914954708 [test] shot 12-table-at-its-start-swiped
+1797914955014 [test] open kit=small&kb=avoid&inset=tell&back=none&start=/c/c1&swipe=edge
+1797914964735 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914964759 [app] screen {"mounted":true,"back":"none","run":1}
+1797914964759 [app] theme "light"
+1797914964789 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914965125 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914965437 [app] keyboard {"shown":false}
+1797914966303 [app] load-start {"since":1569}
+1797914969507 [app] ready {"since":4775,"wire":1}
+1797914969515 [app] load-end {"since":4782}
+1797914969515 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914969650 [app] painted {"kit":"small","sinceMount":{"head":4760,"kitStart":4762,"kitEnd":4772,"pageEnd":4774,"paint":4916},"kitMs":10,"pageMs":2,"headToPaintMs":156}
+1797914969651 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914969652 [app] rows {"kit":"small","run":1,"sinceMount":4917}
+1797914971043 [test] swipe from x=150 y=480
+1797914973502 [test] shot 13-edge-only-after-middle-swipe
+1797914973657 [test] swipe from x=1 y=480
+1797914974816 [app] keyboard {"shown":true,"height":301}
+1797914974919 [app] size {"type":"probe","why":"resize","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914974921 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914974997 [app] size {"type":"probe","why":"resize","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914974998 [app] size {"type":"probe","why":"vv","inner":[402,430],"vv":[402,430,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914975271 [app] keyboard {"shown":true,"height":328}
+1797914975318 [app] screen {"mounted":false,"stack":["/","/c/c1"]}
+1797914976275 [test] shot 13-edge-only-after-edge-swipe
+1797914978819 [test] open kit=small&kb=avoid&inset=tell&back=prevent&dim=bar&start=/c/c1
+1797914988483 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914988511 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797914988512 [app] theme "light"
+1797914988535 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914988843 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797914989172 [app] keyboard {"shown":false}
+1797914989761 [app] load-start {"since":1281}
+1797914992402 [app] ready {"since":3922,"wire":1}
+1797914992411 [app] load-end {"since":3931}
+1797914992411 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914993227 [app] painted {"kit":"small","sinceMount":{"head":3907,"kitStart":3908,"kitEnd":3918,"pageEnd":3920,"paint":4746},"kitMs":10,"pageMs":2,"headToPaintMs":839}
+1797914993227 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797914993228 [app] rows {"kit":"small","run":1,"sinceMount":4746}
+1797914996146 [app] dim {"on":true}
+1797914996214 [test] tap Dialog
+1797914997178 [test] shot 14-dim-bar-color
+1797914998485 [app] dim {"on":false}
+1797914998683 [test] tap Got it
+1797914999621 [test] shot 14-dim-bar-color-closed
+1797914999895 [test] open kit=small&kb=avoid&inset=tell&back=prevent&dim=over&start=/c/c1
+1797915009312 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915009341 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797915009341 [app] theme "light"
+1797915009361 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915009761 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915010072 [app] keyboard {"shown":false}
+1797915010627 [app] load-start {"since":1318}
+1797915014226 [app] ready {"since":4917,"wire":1}
+1797915014234 [app] load-end {"since":4925}
+1797915014235 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915014371 [app] painted {"kit":"small","sinceMount":{"head":4899,"kitStart":4902,"kitEnd":4912,"pageEnd":4915,"paint":5055},"kitMs":10,"pageMs":3,"headToPaintMs":156}
+1797915014371 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915014372 [app] rows {"kit":"small","run":1,"sinceMount":5056}
+1797915017296 [app] dim {"on":true}
+1797915017404 [test] tap Dialog
+1797915018339 [test] shot 15-dim-scrim
+1797915018591 [app] undim "a press on the dimmed bar"
+1797915018614 [app] dim {"on":false}
+1797915019827 [test] shot 15-dim-scrim-pressed
+1797915023492 [test] shot 15-dark
+1797915024852 [app] dim {"on":true}
+1797915025052 [test] tap Dialog
+1797915025995 [test] shot 15-dim-scrim-dark
+1797915029290 [test] open kit=small&kb=avoid&inset=tell&back=prevent&dim=over&bar=system&start=/c/c1
+1797915039293 [app] document {"kit":"small","bytes":266324,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915039322 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797915039323 [app] theme "light"
+1797915039345 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915040063 [app] keyboard {"shown":false}
+1797915040638 [app] load-start {"since":1348}
+1797915044076 [app] ready {"since":4786,"wire":1}
+1797915044093 [app] load-end {"since":4802}
+1797915044094 [app] size {"type":"probe","why":"vv","inner":[402,874],"vv":[402,874,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915044272 [app] painted {"kit":"small","sinceMount":{"head":4766,"kitStart":4769,"kitEnd":4780,"pageEnd":4783,"paint":4977},"kitMs":11,"pageMs":3,"headToPaintMs":211}
+1797915044272 [app] size {"type":"probe","why":"start","inner":[402,874],"vv":[402,874,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915044273 [app] rows {"kit":"small","run":1,"sinceMount":4977}
+1797915045708 [test] shot 16-system-bar
+1797915047548 [test] tap Dialog
+1797915048616 [test] shot 16-system-bar-dim-scrim
+1797915049189 [test] open kit=small&kb=avoid&inset=tell&back=prevent&lab=1
+1797915058660 [app] document {"kit":"small","bytes":266319,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915058684 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797915058684 [app] theme "light"
+1797915058702 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915059037 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915059354 [app] keyboard {"shown":false}
+1797915060036 [app] load-start {"since":1380}
+1797915063702 [app] page:page {"origin":"null","href":"about:blank","secure":false,"mediaDevices":"undefined","clipboard":"undefined","canPlay":{"oggOpus":"probably","aac":"probably","webmOpus":"probably"},"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+1797915063703 [app] ignored {"type":"from-a-newer-kit","wire":2,"agentes":1}
+1797915063748 [app] page:page-fetch "TypeError: Load failed"
+1797915063753 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915063761 [app] page:blob-picture {"mime":"image/webp","url":"blob:null/cabf","bytes":20774,"natural":[960,720],"ms":41}
+1797915063762 [app] page:blob-picture {"mime":"image/jpeg","url":"blob:null/4376","bytes":28504,"natural":[960,720],"ms":36}
+1797915063780 [app] ready {"since":5123,"wire":1}
+1797915063781 [app] load-end {"since":5125}
+1797915063837 [app] painted {"kit":"small","sinceMount":{"head":4263,"kitStart":4266,"kitEnd":4275,"pageEnd":4276,"paint":5175},"kitMs":9,"pageMs":1,"headToPaintMs":912}
+1797915063839 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915063840 [app] rows {"kit":"small","run":1,"sinceMount":5176}
+1797915065290 [test] shot 17-blob-pictures
+1797915067254 [test] tap Host copy
+1797915067411 [app] copied {"by":"host","now":"copied by the host"}
+1797915067412 [app] page:host copy "ok"
+1797915069886 [app] page:clipboard-api "no navigator.clipboard"
+1797915070084 [test] tap Clipboard API
+1797915072875 [app] page:exec-command true
+1797915072905 [app] clipboard-now "copied by execCommand"
+1797915072991 [test] tap execCommand
+1797915073432 [app] size {"type":"probe","why":"focusin","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915074383 [test] shot 17-copying
+1797915076024 [test] tap Play Ogg
+1797915079641 [app] sound {"name":"note.ogg","ms":3816,"furthest":0.97,"result":"played to its end"}
+1797915079644 [app] page:sound note.ogg {"result":"played to its end"}
+1797915081337 [test] tap Play AAC
+1797915084333 [app] sound {"name":"note.m4a","ms":3179,"furthest":1,"result":"played to its end"}
+1797915084335 [app] page:sound note.m4a {"result":"played to its end"}
+1797915084539 [test] shot 17-sounds
+1797915086391 [test] tap Own file input
+1797915088596 [app] size {"type":"probe","why":"resize","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915088599 [app] size {"type":"probe","why":"vv","inner":[402,457],"vv":[402,457,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915088779 [test] shot 17-own-file-input
+1797915089062 [app] keyboard {"shown":true,"height":301}
+1797915091626 [test] open kit=small&kb=avoid&inset=tell&back=prevent&lab=1
+1797915101214 [app] document {"kit":"small","bytes":266319,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915101237 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797915101237 [app] theme "light"
+1797915101253 [app] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915101566 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915101887 [app] keyboard {"shown":false}
+1797915102971 [app] load-start {"since":1760}
+1797915106617 [app] page:page {"origin":"null","href":"about:blank","secure":false,"mediaDevices":"undefined","clipboard":"undefined","canPlay":{"oggOpus":"probably","aac":"probably","webmOpus":"probably"},"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+1797915106617 [app] ignored {"type":"from-a-newer-kit","wire":2,"agentes":1}
+1797915106618 [app] ready {"since":5407,"wire":1}
+1797915106635 [app] load-end {"since":5423}
+1797915106638 [app] page:page-fetch "TypeError: Load failed"
+1797915106639 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915106679 [app] page:blob-picture {"mime":"image/webp","url":"blob:null/4d42","bytes":20774,"natural":[960,720],"ms":47}
+1797915106680 [app] page:blob-picture {"mime":"image/jpeg","url":"blob:null/0401","bytes":28504,"natural":[960,720],"ms":43}
+1797915106737 [app] painted {"kit":"small","sinceMount":{"head":5263,"kitStart":5265,"kitEnd":5273,"pageEnd":5275,"paint":5524},"kitMs":8,"pageMs":2,"headToPaintMs":261}
+1797915106738 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915106738 [app] rows {"kit":"small","run":1,"sinceMount":5524}
+1797915109823 [test] tap Record
+1797915111529 [test] shot 18-microphone-asked
+1797915112276 [app] microphone {"granted":true,"status":"granted"}
+1797915112277 [app] recorder-options {"extension":".m4a","sampleRate":22050,"numberOfChannels":1,"bitRate":48000,"isMeteringEnabled":true,"outputFormat":"aac ","audioQuality":127,"linearPCMBitDepth":16,"linearPCMIsBigEndian":false,"linearPCMIsFloat":false}
+1797915112416 [test] microphone: Allow
+1797915115080 [app] recorded {"name":"recording-3C8827A2-745E-4555-934C-40DFD177D823.m4a","size":32956,"status":{"metering":-120,"url":"file:///…/recording-3C8827A2-745E-4555-934C-40DFD177D823.m4a","durationMillis":2048,"mediaServicesDidReset":false,"canRecord":true,"isRecording":true,"fileSize":28},"head":"....ftypM4A ....M4A mp42isom....moov...lmvhd...."}
+1797915115099 [app] page:recorded {"name":"recording-3C8827A2-745E-4555-934C-40DFD177D823.m4a","size":32956}
+1797915118625 [test] shot 18-recorded
+1797915118936 [test] open kit=small&kb=avoid&inset=tell&back=prevent&lab=1
+1797915131173 [app] document {"kit":"small","bytes":266319,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915131198 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797915131200 [app] theme "light"
+1797915131315 [app] keyboard {"shown":true,"height":328}
+1797915131967 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915132241 [app] keyboard {"shown":false}
+1797915133329 [app] load-start {"since":2166}
+1797915139141 [app] page:page {"origin":"null","href":"about:blank","secure":false,"mediaDevices":"undefined","clipboard":"undefined","canPlay":{"oggOpus":"probably","aac":"probably","webmOpus":"probably"},"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+1797915139148 [app] ignored {"type":"from-a-newer-kit","wire":2,"agentes":1}
+1797915139158 [app] ready {"since":7994,"wire":1}
+1797915139185 [app] load-end {"since":8022}
+1797915139190 [app] page:page-fetch "TypeError: Load failed"
+1797915139192 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915139263 [app] page:blob-picture {"mime":"image/webp","url":"blob:null/451d","bytes":20774,"natural":[960,720],"ms":90}
+1797915139264 [app] page:blob-picture {"mime":"image/jpeg","url":"blob:null/e3eb","bytes":28504,"natural":[960,720],"ms":74}
+1797915139513 [app] painted {"kit":"small","sinceMount":{"head":7799,"kitStart":7801,"kitEnd":7814,"pageEnd":7818,"paint":8321},"kitMs":13,"pageMs":4,"headToPaintMs":522}
+1797915139514 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915139516 [app] rows {"kit":"small","run":1,"sinceMount":8321}
+1797915144248 [test] tap Pick a file
+1797915147534 [test] shot 19-file-picker
+1797915156088 [test] Browse: false
+1797915169602 [test] On My iPhone: false
+1797915171462 [test] shot 19-file-picker-on-my-iphone
+1797915175074 [test] NOT FOUND: Price list
+1797915182556 [test] NOT SEEN: picked
+1797915184274 [app] keyboard {"shown":false}
+1797915184659 [app] picked {"from":"files","canceled":true,"files":[],"openMs":40297}
+1797915184679 [app] page:picked []
+1797915184705 [app] page:alive {"sinceStart":45731,"typed":"typed before the picker opened","pictures":2}
+1797915185289 [test] shot 19-after-the-file-picker
+1797915185758 [test] open kit=small&kb=avoid&inset=tell&back=prevent&lab=1
+1797915197828 [app] document {"kit":"small","bytes":266319,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915197903 [app] screen {"mounted":true,"back":"prevent","run":1}
+1797915197904 [app] theme "light"
+1797915199417 [app] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1797915199628 [app] keyboard {"shown":false}
+1797915200877 [app] load-start {"since":3113}
+1797915206450 [app] page:page {"origin":"null","href":"about:blank","secure":false,"mediaDevices":"undefined","clipboard":"undefined","canPlay":{"oggOpus":"probably","aac":"probably","webmOpus":"probably"},"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+1797915206452 [app] ignored {"type":"from-a-newer-kit","wire":2,"agentes":1}
+1797915206455 [app] ready {"since":8691,"wire":1}
+1797915206490 [app] load-end {"since":8726}
+1797915206493 [app] page:page-fetch "TypeError: Load failed"
+1797915206495 [app] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915206614 [app] page:blob-picture {"mime":"image/webp","url":"blob:null/eeed","bytes":20774,"natural":[960,720],"ms":129}
+1797915206616 [app] page:blob-picture {"mime":"image/jpeg","url":"blob:null/ac04","bytes":28504,"natural":[960,720],"ms":124}
+1797915206721 [app] painted {"kit":"small","sinceMount":{"head":8399,"kitStart":8402,"kitEnd":8416,"pageEnd":8420,"paint":8952},"kitMs":14,"pageMs":4,"headToPaintMs":553}
+1797915206723 [app] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","34px","0px"],"dpr":3,"field":null,"agentes":1}
+1797915206724 [app] rows {"kit":"small","run":1,"sinceMount":8953}
+1797915210036 [test] tap Pick a photo
+1797915213925 [test] shot 20-photo-picker
+1797915227016 [test] picked a photo
+1797915229284 [app] keyboard {"shown":false}
+1797915235062 [test] NOT SEEN: picked
+1797915236057 [app] picked {"from":"photos","canceled":false,"files":[{"name":"picture.jpeg","size":28504,"type":"image/jpeg"}],"openMs":26130}
+1797915236074 [app] page:picked [{"name":"picture.jpeg","size":28504,"type":"image/jpeg"}]
+1797915236075 [app] page:alive {"sinceStart":29911,"typed":"typed before the picker opened","pictures":2}
+1797915236564 [test] shot 20-after-the-photo-picker
+1797915299872 [video] viewer started
+1797915333721 [test] open kit=small&kb=avoid&inset=tell&back=prevent&lab=1
+1797915362966 [test] shot 30-before-the-viewer
+1797915365946 [test] tap Open it
+1797915368962 [test] shot 30-viewer
+1797915369958 [test] viewer: Close
+1797915371685 [test] shot 30-after-the-viewer

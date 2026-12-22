@@ -1,0 +1,18 @@
+File type ID:   m4af
+Num Tracks:     1
+----
+Data format:     1 ch,  22050 Hz, aac  (0x00000000) 0 bits/channel, 0 bytes/packet, 1024 frames/packet, 0 bytes/frame
+                no channel layout.
+estimated duration: 2.086893 sec
+audio bytes: 188
+audio packets: 47
+bit rate: 689 bits per second
+packet size upper bound: 4
+maximum packet size: 4
+audio data file offset: 32768
+optimized
+audio 46016 valid frames + 2112 priming + 0 remainder = 48128
+format list:
+[ 0] format:	  1 ch,  22050 Hz, aac  (0x00000000) 0 bits/channel, 0 bytes/packet, 1024 frames/packet, 0 bytes/frame
+Channel layout: Mono
+----

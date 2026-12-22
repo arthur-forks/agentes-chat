@@ -1,0 +1,19 @@
+1791985440000 [apppage] document {"kit":"small","bytes":266319,"avoid":true,"tell":true,"hostBack":false,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1791985440000 [apppage] screen {"mounted":true,"back":"prevent","run":1}
+1791985440000 [apppage] theme "light"
+1791985440000 [apppage] frame {"x":0,"y":0,"width":402,"height":874,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1791985440000 [apppage] frame {"x":0,"y":116,"width":402,"height":758,"insets":{"top":62,"right":0,"bottom":34,"left":0}}
+1791985440000 [apppage] load-start {"since":0}
+1791985440000 [apppage] page:page {"origin":"null","href":"about:blank","secure":false,"mediaDevices":"undefined","clipboard":"undefined","canPlay":{"oggOpus":"probably","aac":"probably","webmOpus":"probably"},"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"}
+1791985440000 [apppage] ignored {"type":"from-a-newer-kit","wire":2,"agentes":1}
+1791985440000 [apppage] page:page-fetch "TypeError: Load failed"
+1791985440000 [apppage] size {"type":"probe","why":"vv","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1791985440000 [apppage] page:blob-picture {"mime":"image/webp","url":"blob:null/4596","bytes":20774,"natural":[960,720],"ms":271}
+1791985440000 [apppage] page:blob-picture {"mime":"image/jpeg","url":"blob:null/48c2","bytes":28504,"natural":[960,720],"ms":213}
+1791985440000 [apppage] ready {"since":0,"wire":1}
+1791985440000 [apppage] load-end {"since":0}
+1791985440000 [apppage] painted {"kit":"small","sinceMount":{"head":5929919854,"kitStart":5929919863,"kitEnd":5929919902,"pageEnd":5929919909,"paint":5929921290},"kitMs":39,"pageMs":7,"headToPaintMs":1436}
+1791985440000 [apppage] size {"type":"probe","why":"start","inner":[402,758],"vv":[402,758,0,0],"scale":1,"env":["0px","0px","0px","0px"],"dpr":3,"field":null,"agentes":1}
+1791985440000 [apppage] rows {"kit":"small","run":1,"sinceMount":5929922147}
+1791985440000 [apppage] viewer "Shop front.jpg"
+1791985440000 [apppage] page:alive {"sinceStart":8446,"typed":"typed before the picker opened","pictures":2}
