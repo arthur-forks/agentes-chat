@@ -1,44 +1,147 @@
-# Throwaway: runs the App sandbox's confinement measurements on x86_64 and arm64, under runc and under gVisor.
-# It lives only on this research branch, which is never merged.
+# Throwaway: runs the App sandbox's measurements on x86_64 and arm64. It lives only on this research branch, which is
+# never merged. Read-only, no secrets.
 name: Research (App sandbox confinement)
 on:
   push:
     branches: [research/app-sandbox-confinement]
+    paths:
+      - .github/workflows/research-app-sandbox.yml
+      - docs/research/sandbox-measurements/confinement/**
+      - docs/research/sandbox-measurements/arm64/**
+      - '!docs/research/sandbox-measurements/**/out/**'
+      - '!docs/research/sandbox-measurements/**/README.md'
 permissions:
   contents: read
+env:
+  # the image of 22 December 2026, by its digest, so every job and every run reads the same one
+  IMAGE: ghcr.io/agentes-chat/agentes@sha256:d463a23ca6df4e830d29c9e750d75cd7b05928c1ec25d4e0390c4f2fe4bb58e4
 jobs:
-  measure:
+  # The decided rules, the key and the memory numbers, in a container set up as the App sandbox's is to be.
+  rules:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only rules]') }}
     strategy:
       fail-fast: false
       matrix:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 75
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: docs/research/sandbox-measurements/arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The machine, the image, the helpers
+        run: |
+          mkdir -p "out/$(uname -m)"
+          { uname -srm; lscpu | grep -E 'Model name|^CPU\(s\)'; free -m | head -2; docker version --format 'docker {{.Server.Version}}'; ls -la /dev/kvm 2>&1; ./setup.sh; } 2>&1 | tee "out/$(uname -m)/machine.txt"
+          docker pull -q "$IMAGE"
+      - name: The rules and the attacks
+        run: ./run.sh a1-rules.ts 2>&1 | tee "out/$(uname -m)/a1-rules.txt"
+      - name: The key
+        run: ./run.sh a2-key.ts 2>&1 | tee "out/$(uname -m)/a2-key.txt"
+      - name: The memory numbers
+        run: ./run.sh a3-memory.ts 2>&1 | tee "out/$(uname -m)/a3-memory.txt"
+      - name: The ceiling
+        run: MEM=1g ./run.sh a4-ceiling.ts 2>&1 | tee "out/$(uname -m)/a4-ceiling.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: rules-${{ matrix.runner }}
+          path: docs/research/sandbox-measurements/arm64/out
+  # The build's stages under its two profiles, with the scripts of the branch research/app-sandbox-build.
+  build:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only build]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 8fddd9d6bb47c251382444627401afae869142a3
+          path: build-branch
+          sparse-checkout: docs/research/sandbox-measurements/build
+      - name: Build
+        run: docs/research/sandbox-measurements/arm64/build.sh "$PWD/build-branch/docs/research/sandbox-measurements/build"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: build-${{ matrix.runner }}
+          path: docs/research/sandbox-measurements/arm64/out
+  # The same rules under kernels the runners do not have, in a virtual machine.
+  kernels:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only kernels]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        kernel: ['6.7', '7.1.13', '7.1.13-16k']
+        exclude:
+          - { runner: ubuntu-24.04, kernel: 7.1.13-16k }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: docs/research/sandbox-measurements/arm64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: QEMU and the helpers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends "$([ "$(uname -m)" = aarch64 ] && echo qemu-system-arm || echo qemu-system-x86)" cpio >/dev/null
+          IMAGE=oven/bun:1.4.4 ./setup.sh
+      - name: Run
+        run: |
+          mkdir -p "out/$(uname -m)"
+          ./vm.sh '${{ matrix.kernel }}' 2>&1 | tee "out/$(uname -m)/kernel-${{ matrix.kernel }}.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: kernel-${{ matrix.kernel }}-${{ matrix.runner }}
+          path: docs/research/sandbox-measurements/arm64/out
+  # The first confinement folder, as run 49851423292 ran it (19 minutes in one job), now a job per runtime. Only when a
+  # commit's message says [first folder].
+  first-folder:
+    if: ${{ contains(github.event.head_commit.message, '[first folder]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        runtime: [runc, gvisor]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: docs/research/sandbox-measurements/confinement
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: docs/research/sandbox-measurements/confinement
-      - name: The machine
-        run: |
-          uname -a; nproc; free -m | head -2; cat /sys/kernel/security/lsm; echo
-          echo "yama ptrace_scope: $(cat /proc/sys/kernel/yama/ptrace_scope 2>/dev/null || echo none)"
-          docker version --format 'docker {{.Server.Version}}'; docker info --format 'security: {{.SecurityOptions}}'
-      - name: Build the two helpers
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: Build the two helpers, fetch workerd and the library
         run: |
           mkdir -p bin
           for p in cage attack; do gcc -static -O2 -o bin/$p-$(uname -m) c/$p.c; done
-          ls -la bin
-      - name: Fetch workerd and the library
-        run: |
-          docker pull -q ghcr.io/agentes-chat/agentes:latest
-          docker run --rm -v "$PWD/deps":/w -w /w --user "$(id -u):$(id -g)" -e HOME=/tmp --entrypoint bun ghcr.io/agentes-chat/agentes:latest install
-          ls deps/node_modules deps/node_modules/@cloudflare
+          docker pull -q "$IMAGE"
+          docker run --rm -v "$PWD/deps":/w -w /w --user "$(id -u):$(id -g)" -e HOME=/tmp --entrypoint bun "$IMAGE" install
       - name: Under runc
+        if: matrix.runtime == 'runc'
         run: PROFILE=best PROFILES=none,first,best ./ci.sh "$(uname -m)-runc" --security-opt seccomp=unconfined
       - name: Install gVisor
+        if: matrix.runtime == 'gvisor'
         run: |
           set -e
           cd "$(mktemp -d)"
@@ -50,12 +153,11 @@ jobs:
           sudo cp -r runsc containerd-shim-runsc-v1 gvisor-bin /usr/local/bin/
           sudo /usr/local/bin/runsc install
           sudo systemctl restart docker
-          runsc --version
-          docker run --rm --runtime=runsc --entrypoint sh ghcr.io/agentes-chat/agentes:latest -c 'echo inside gVisor; uname -a; dmesg 2>/dev/null | head -3'
       - name: Under gVisor
+        if: matrix.runtime == 'gvisor'
         run: PROFILE=best PROFILES=none,seccomp,best GATE_PROFILE=seccomp ./ci.sh "$(uname -m)-gvisor" --runtime=runsc
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: out-${{ matrix.runner }}
-          path: docs/research/sandbox-measurements/confinement/out
+          name: first-${{ matrix.runtime }}-${{ matrix.runner }}
+          path: docs/research/sandbox-measurements/confinement/out/${{ matrix.runner == 'ubuntu-24.04-arm' && 'aarch64' || 'x86_64' }}-${{ matrix.runtime }}

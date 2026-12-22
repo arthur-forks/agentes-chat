@@ -69,7 +69,7 @@ const outGate :Workerd.Worker = ( compatibilityDate = "2026-11-01", bindings = [
   for (;;) {
     if (existsSync(dir + "/app.sock") && (await call(a, "/?mode=hello&id=1", 500)).startsWith("200")) break;
     if (dead) { a.up = -1; return a; }
-    if (performance.now() - t > 20_000) { p.kill("SIGKILL"); a.up = -2; return a; }
+    if (performance.now() - t > +(process.env.START_MS ?? 20_000)) { p.kill("SIGKILL"); a.up = -2; return a; }
     await sleep(2);
   }
   a.up = performance.now() - t; return a;
