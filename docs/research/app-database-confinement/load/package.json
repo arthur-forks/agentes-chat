@@ -1,0 +1,8 @@
+{
+  "name": "app-database-load-measurements",
+  "private": true,
+  "description": "Throwaway measuring code. Nothing here is product code.",
+  "dependencies": {
+    "postgres": "3.4.9"
+  }
+}

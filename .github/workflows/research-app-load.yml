@@ -1,0 +1,102 @@
+# Throwaway: runs the measurements of apps' load on PostgreSQL on GitHub's machines. It lives only on this research
+# branch, which is never merged. Read-only, no secrets. A machine for each group, so none waits for another.
+#
+# The groups are one a line in load/groups.txt: a probe, its group and, for a long one, which repeat. A commit whose
+# message says [load <word>] runs only the groups whose line matches it, and [no run] runs none.
+name: Research (app load)
+on:
+  push:
+    branches: [research/app-database-confinement]
+    paths:
+      - .github/workflows/research-app-load.yml
+      - docs/research/app-database-confinement/load/**
+      - '!docs/research/app-database-confinement/load/out/**'
+      - '!docs/research/app-database-confinement/load/README.md'
+permissions:
+  contents: read
+env:
+  # the product's main on 22 December 2026: its server and its migrations are read from this commit
+  PRODUCT: bb88980b640b09b1f28151c65ac867d037ec339d
+# bash with pipefail, so a script that fails behind `| tee` fails its job
+defaults:
+  run:
+    shell: bash
+jobs:
+  groups:
+    if: ${{ !contains(github.event.head_commit.message, '[no run]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/app-database-confinement/load
+      - id: list
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          word=$(sed -n 's/.*\[load \([^]]*\)\].*/\1/p' <<< "$MESSAGE" | head -1)
+          grep -v '^#' docs/research/app-database-confinement/load/groups.txt | grep -E -- "$word" | jq -Rnc '[inputs | select(length > 0)]' | sed 's/^/list=/' | tee -a "$GITHUB_OUTPUT"
+          grep -q 'list=\[".*\]' "$GITHUB_OUTPUT"
+  load:
+    needs: groups
+    name: ${{ matrix.group }}
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        group: ${{ fromJSON(needs.groups.outputs.list) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/app-database-confinement
+      - name: The product, at one commit of its main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: agentes-chat/agentes-chat
+          ref: ${{ env.PRODUCT }}
+          path: product
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.4
+      - name: The machine and the packages, none of their scripts run
+        working-directory: docs/research/app-database-confinement/load
+        run: |
+          { uname -srm; lscpu | grep -E 'Model name|^CPU\(s\)'; free -m | head -2; df -h / | tail -1; docker version --format 'docker {{.Server.Version}}'; } | tee machine.txt
+          ./setup.sh
+          cd "$GITHUB_WORKSPACE/product"
+          patch -p1 < "$OLDPWD/product.patch"
+          bun install --frozen-lockfile --ignore-scripts
+      - name: Run
+        working-directory: docs/research/app-database-confinement/load
+        env:
+          GROUP_LINE: ${{ matrix.group }}
+          PRODUCT_DIR: ${{ github.workspace }}/product
+        run: |
+          read -r probe group rep <<< "$GROUP_LINE"
+          export REP="${rep:-}"
+          ./run.sh "$probe" "$group"
+      - name: Name the machine in every output
+        id: name
+        if: always()
+        working-directory: docs/research/app-database-confinement/load
+        env:
+          GROUP_LINE: ${{ matrix.group }}
+        run: |
+          read -r probe group rep <<< "$GROUP_LINE"
+          mkdir -p out
+          for f in out/*.txt; do { echo; echo "the machine"; cat machine.txt; } >> "$f"; [ -z "$rep" ] || mv "$f" "${f%.txt}-$rep.txt"; done
+          [ -z "$rep" ] || for f in out/*.jsonl; do mv "$f" "${f%.jsonl}-$rep.jsonl"; done
+          echo "n=${GROUP_LINE// /_}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: out-${{ steps.name.outputs.n }}
+          path: docs/research/app-database-confinement/load/out
+          if-no-files-found: error

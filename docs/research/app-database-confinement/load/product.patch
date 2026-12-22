@@ -1,0 +1,68 @@
+--- a/packages/engine/src/outbox.ts
++++ b/packages/engine/src/outbox.ts
+@@ -162,6 +162,9 @@
+   "live.image",
+   "captcha.advance",
+   "captcha.poll",
++  // research: an app's Step and an app's webhook handler
++  "app.execution",
++  "app.webhook",
+ ];
+ 
+ const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);
+@@ -199,7 +202,7 @@
+  * A widget's test before it is made (a draft, ADR 0135 §16) isn't: its creator watches the preview build, so its
+  * routine's firing and its run take a person's slots.
+  */
+-const backgroundJobSql = sql`((${outbox.kind} = 'routine.run' and not exists (
++const backgroundJobSql = sql`(${outbox.kind} in ('app.execution', 'app.webhook') or (${outbox.kind} = 'routine.run' and not exists (
+     select 1 from ${schema.routineRuns} rr join ${schema.dashboardWidgets} w on w.routine_id = rr.routine_id and w.draft
+     where rr.id = ${payloadId("routineRunId")}))
+   or (${outbox.kind} = 'agent_run.execute' and exists (
+@@ -314,6 +317,24 @@
+       ? sql`true`
+       : sql`(coalesce(b.n, 0) + c.nth <= ${cap}
+           or (select count(*) from (select key from busy union select key from cands) k) = 1)`;
++  // research: at most `appCap` jobs of one app at once in the lane, and the apps of one workspace take turns.
++  const appCap = (globalThis as { researchAppCap?: number }).researchAppCap;
++  const app = sql`(${outbox.payload}->>'appId')`;
++  const ranked = appCap
++    ? sql`select d.id, d.key, d.due_at, row_number() over (partition by d.key order by d.app_turn, d.due_at, d.id) as nth
++        from (
++          select ${outbox.id} as id, ${turnKey} as key, ${outbox.nextAttemptAt} as due_at, ${app} as app,
++            coalesce(ab.n, 0) + row_number() over (partition by ${turnKey}, ${app} order by ${outbox.nextAttemptAt}, ${outbox.id}) as app_turn
++          from ${outbox} left join (
++            select ${app} as app, count(*)::int as n from ${outbox}
++            where ${outbox.status} = 'processing' and ${outbox.lockedUntil} >= ${at} and ${filter}
++            group by 1
++          ) ab on ab.app = ${app}
++          where ${due}
++        ) d where d.app is null or d.app_turn <= ${appCap}`
++    : sql`select ${outbox.id} as id, ${turnKey} as key, ${outbox.nextAttemptAt} as due_at,
++              row_number() over (partition by ${turnKey} order by ${outbox.nextAttemptAt}, ${outbox.id}) as nth
++            from ${outbox} where ${due}`;
+   return db
+     .update(outbox)
+     .set({
+@@ -330,9 +351,7 @@
+           group by 1
+         ), cands as materialized (
+           select * from (
+-            select ${outbox.id} as id, ${turnKey} as key, ${outbox.nextAttemptAt} as due_at,
+-              row_number() over (partition by ${turnKey} order by ${outbox.nextAttemptAt}, ${outbox.id}) as nth
+-            from ${outbox} where ${due}
++            ${ranked}
+           ) c where c.nth <= ${room}
+         ), turns as materialized (
+           select c.id, c.due_at, coalesce(b.n, 0) + c.nth as turn
+--- a/apps/server/src/start.ts
++++ b/apps/server/src/start.ts
+@@ -543,6 +543,8 @@
+     log,
+     errors,
+   });
++  // research: the stand-ins' job handlers
++  (globalThis as { researchHandlers?: (e: unknown) => void }).researchHandlers?.(engine);
+   // The saved Jev key, before anything calls Jev (vision reads it synchronously); the saved GitHub App likewise.
+   await engine.jevKey.ready();
+   await engine.githubApp.ready();
