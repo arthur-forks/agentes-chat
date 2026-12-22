@@ -1,0 +1,150 @@
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"quick","rep":1,"ms":{"n":25,"median":2.64,"p90":3.72,"p99":16.88,"max":16.88},"claimed":0,"cpuMs":2.3}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"long","rep":1,"ms":{"n":25,"median":4.1,"p90":4.63,"p99":5.64,"max":5.64},"claimed":0,"cpuMs":3.41}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":13.11,"p90":14.49,"p99":14.57,"max":14.57},"claimed":200,"cpuMs":13.43}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":1,"ms":{"n":25,"median":2.27,"p90":2.9,"p99":4.33,"max":4.33},"claimed":0,"cpuMs":1.8}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":1,"ms":{"n":25,"median":4.47,"p90":4.84,"p99":4.93,"max":4.93},"claimed":0,"cpuMs":3.76}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":14.2,"p90":17.03,"p99":20.18,"max":20.18},"claimed":25,"cpuMs":13.19}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"quick","rep":1,"ms":{"n":25,"median":2.99,"p90":3.32,"p99":5.06,"max":5.06},"claimed":0,"cpuMs":2.61}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"long","rep":1,"ms":{"n":25,"median":4.57,"p90":4.79,"p99":4.9,"max":4.9},"claimed":0,"cpuMs":3.94}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":17.02,"p90":17.43,"p99":18.78,"max":18.78},"claimed":200,"cpuMs":17.04}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"quick","rep":1,"ms":{"n":25,"median":1.72,"p90":1.93,"p99":2.46,"max":2.46},"claimed":0,"cpuMs":1.32}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"long","rep":1,"ms":{"n":25,"median":3.48,"p90":3.71,"p99":4.52,"max":4.52},"claimed":0,"cpuMs":2.91}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":9.27,"p90":10.02,"p99":10.49,"max":10.49},"claimed":200,"cpuMs":9.55}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":1,"ms":{"n":25,"median":2.63,"p90":3.06,"p99":4.05,"max":4.05},"claimed":0,"cpuMs":2.13}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":1,"ms":{"n":25,"median":4.78,"p90":4.99,"p99":5.16,"max":5.16},"claimed":0,"cpuMs":4.02}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":17.93,"p90":18.55,"p99":19.01,"max":19.01},"claimed":25,"cpuMs":16.42}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":1,"ms":{"n":25,"median":1.73,"p90":1.81,"p99":2.16,"max":2.16},"claimed":0,"cpuMs":1.34}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"long","rep":1,"ms":{"n":25,"median":4.02,"p90":4.19,"p99":4.43,"max":4.43},"claimed":0,"cpuMs":3.39}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":9.88,"p90":10.32,"p99":10.52,"max":10.52},"claimed":10,"cpuMs":8.27}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":1,"ms":{"n":25,"median":3.32,"p90":3.93,"p99":5.32,"max":5.32},"claimed":0,"cpuMs":2.8}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":1,"ms":{"n":25,"median":5.39,"p90":5.64,"p99":5.85,"max":5.85},"claimed":0,"cpuMs":4.59}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":26.37,"p90":27.27,"p99":27.53,"max":27.53},"claimed":25,"cpuMs":24.68}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":1,"ms":{"n":25,"median":1.98,"p90":2.3,"p99":2.82,"max":2.82},"claimed":0,"cpuMs":1.53}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":1,"ms":{"n":25,"median":4.26,"p90":4.4,"p99":4.44,"max":4.44},"claimed":0,"cpuMs":3.58}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":10.89,"p90":11.27,"p99":11.54,"max":11.54},"claimed":25,"cpuMs":9.61}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"quick","rep":1,"ms":{"n":25,"median":1.5,"p90":1.63,"p99":2.03,"max":2.03},"claimed":0,"cpuMs":1.17}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"long","rep":1,"ms":{"n":25,"median":3.21,"p90":3.37,"p99":3.41,"max":3.41},"claimed":0,"cpuMs":2.66}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":7.99,"p90":8.89,"p99":12.05,"max":12.05},"claimed":10,"cpuMs":6.69}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"quick","rep":1,"ms":{"n":25,"median":1.92,"p90":2.14,"p99":2.96,"max":2.96},"claimed":0,"cpuMs":1.51}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"long","rep":1,"ms":{"n":25,"median":3.54,"p90":3.75,"p99":3.9,"max":3.9},"claimed":0,"cpuMs":3.01}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":1,"ms":{"n":25,"median":10.34,"p90":11.13,"p99":13.62,"max":13.62},"claimed":200,"cpuMs":10.91}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"quick","rep":2,"ms":{"n":25,"median":1.59,"p90":1.69,"p99":2.35,"max":2.35},"claimed":0,"cpuMs":1.29}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"long","rep":2,"ms":{"n":25,"median":3.43,"p90":3.64,"p99":4.25,"max":4.25},"claimed":0,"cpuMs":2.88}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":9.02,"p90":9.6,"p99":10.1,"max":10.1},"claimed":200,"cpuMs":9.29}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":2,"ms":{"n":25,"median":2.57,"p90":3.12,"p99":3.73,"max":3.73},"claimed":0,"cpuMs":2.16}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":2,"ms":{"n":25,"median":5.26,"p90":6.3,"p99":6.42,"max":6.42},"claimed":0,"cpuMs":4.69}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":18.27,"p90":19,"p99":20.8,"max":20.8},"claimed":25,"cpuMs":16.69}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":2,"ms":{"n":25,"median":2.08,"p90":2.22,"p99":2.99,"max":2.99},"claimed":0,"cpuMs":1.71}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":2,"ms":{"n":25,"median":4.23,"p90":4.51,"p99":4.63,"max":4.63},"claimed":0,"cpuMs":3.66}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":13.83,"p90":14.27,"p99":14.45,"max":14.45},"claimed":25,"cpuMs":12.51}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"quick","rep":2,"ms":{"n":25,"median":2.19,"p90":2.49,"p99":3.76,"max":3.76},"claimed":0,"cpuMs":1.89}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"long","rep":2,"ms":{"n":25,"median":3.89,"p90":4.27,"p99":4.74,"max":4.74},"claimed":0,"cpuMs":3.27}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":12.83,"p90":14.01,"p99":17.39,"max":17.39},"claimed":200,"cpuMs":13.25}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":2,"ms":{"n":25,"median":1.85,"p90":2.04,"p99":2.58,"max":2.58},"claimed":0,"cpuMs":1.49}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":2,"ms":{"n":25,"median":4.16,"p90":4.46,"p99":4.8,"max":4.8},"claimed":0,"cpuMs":3.56}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":11,"p90":11.31,"p99":14.27,"max":14.27},"claimed":25,"cpuMs":9.72}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"quick","rep":2,"ms":{"n":25,"median":1.68,"p90":1.76,"p99":1.87,"max":1.87},"claimed":0,"cpuMs":1.2}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"long","rep":2,"ms":{"n":25,"median":3.39,"p90":3.6,"p99":3.68,"max":3.68},"claimed":0,"cpuMs":2.68}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":7.95,"p90":8.65,"p99":8.82,"max":8.82},"claimed":10,"cpuMs":6.55}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":2,"ms":{"n":25,"median":3.23,"p90":3.54,"p99":5.17,"max":5.17},"claimed":0,"cpuMs":2.77}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":2,"ms":{"n":25,"median":5.41,"p90":5.63,"p99":5.73,"max":5.73},"claimed":0,"cpuMs":4.62}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":26.78,"p90":27.84,"p99":28.25,"max":28.25},"claimed":25,"cpuMs":25.14}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"quick","rep":2,"ms":{"n":25,"median":3.03,"p90":3.53,"p99":4.95,"max":4.95},"claimed":0,"cpuMs":2.57}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"long","rep":2,"ms":{"n":25,"median":4.67,"p90":5.01,"p99":5.2,"max":5.2},"claimed":0,"cpuMs":3.93}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":16.77,"p90":17.39,"p99":19.45,"max":19.45},"claimed":200,"cpuMs":16.95}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":2,"ms":{"n":25,"median":1.9,"p90":1.99,"p99":2.36,"max":2.36},"claimed":0,"cpuMs":1.38}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"long","rep":2,"ms":{"n":25,"median":3.95,"p90":4.13,"p99":4.19,"max":4.19},"claimed":0,"cpuMs":3.39}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":9.81,"p90":10.13,"p99":10.51,"max":10.51},"claimed":10,"cpuMs":8.2}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"quick","rep":2,"ms":{"n":25,"median":1.82,"p90":2.33,"p99":2.84,"max":2.84},"claimed":0,"cpuMs":1.52}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"long","rep":2,"ms":{"n":25,"median":3.38,"p90":3.76,"p99":4.05,"max":4.05},"claimed":0,"cpuMs":2.94}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":2,"ms":{"n":25,"median":10.27,"p90":10.81,"p99":11.13,"max":11.13},"claimed":200,"cpuMs":10.73}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":3,"ms":{"n":25,"median":2.1,"p90":2.29,"p99":2.94,"max":2.94},"claimed":0,"cpuMs":1.71}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":3,"ms":{"n":25,"median":4.35,"p90":4.66,"p99":4.74,"max":4.74},"claimed":0,"cpuMs":3.73}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":14.27,"p90":14.58,"p99":14.69,"max":14.69},"claimed":25,"cpuMs":12.56}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":3,"ms":{"n":25,"median":1.74,"p90":1.82,"p99":2.15,"max":2.15},"claimed":0,"cpuMs":1.37}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"long","rep":3,"ms":{"n":25,"median":3.99,"p90":4.21,"p99":4.4,"max":4.4},"claimed":0,"cpuMs":3.38}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":9.94,"p90":10.37,"p99":10.49,"max":10.49},"claimed":10,"cpuMs":8.22}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"quick","rep":3,"ms":{"n":25,"median":2.97,"p90":3.64,"p99":4.54,"max":4.54},"claimed":0,"cpuMs":2.6}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"long","rep":3,"ms":{"n":25,"median":4.51,"p90":5.01,"p99":5.05,"max":5.05},"claimed":0,"cpuMs":3.91}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":16.83,"p90":17.61,"p99":19.12,"max":19.12},"claimed":200,"cpuMs":17.08}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":3,"ms":{"n":25,"median":1.9,"p90":2.05,"p99":2.61,"max":2.61},"claimed":0,"cpuMs":1.51}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":3,"ms":{"n":25,"median":4.08,"p90":4.29,"p99":4.51,"max":4.51},"claimed":0,"cpuMs":3.55}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":10.68,"p90":11.28,"p99":11.81,"max":11.81},"claimed":25,"cpuMs":9.46}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"quick","rep":3,"ms":{"n":25,"median":2.35,"p90":3.1,"p99":4.08,"max":4.08},"claimed":0,"cpuMs":1.99}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"long","rep":3,"ms":{"n":25,"median":3.9,"p90":4.19,"p99":4.41,"max":4.41},"claimed":0,"cpuMs":3.26}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":12.64,"p90":13.36,"p99":14.85,"max":14.85},"claimed":200,"cpuMs":12.93}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"quick","rep":3,"ms":{"n":25,"median":1.8,"p90":1.86,"p99":2.16,"max":2.16},"claimed":0,"cpuMs":1.33}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"long","rep":3,"ms":{"n":25,"median":3.27,"p90":3.5,"p99":3.57,"max":3.57},"claimed":0,"cpuMs":2.8}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":9.28,"p90":9.7,"p99":10.05,"max":10.05},"claimed":200,"cpuMs":9.38}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"quick","rep":3,"ms":{"n":25,"median":1.85,"p90":2.23,"p99":2.82,"max":2.82},"claimed":0,"cpuMs":1.53}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"long","rep":3,"ms":{"n":25,"median":3.54,"p90":3.67,"p99":3.85,"max":3.85},"claimed":0,"cpuMs":2.98}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":10.47,"p90":10.92,"p99":11.52,"max":11.52},"claimed":200,"cpuMs":10.72}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"quick","rep":3,"ms":{"n":25,"median":1.45,"p90":1.53,"p99":1.99,"max":1.99},"claimed":0,"cpuMs":1.15}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"long","rep":3,"ms":{"n":25,"median":3.21,"p90":3.47,"p99":4.31,"max":4.31},"claimed":0,"cpuMs":2.77}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":8.03,"p90":8.97,"p99":9.45,"max":9.45},"claimed":10,"cpuMs":6.78}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":3,"ms":{"n":25,"median":3.43,"p90":3.97,"p99":4.93,"max":4.93},"claimed":0,"cpuMs":2.83}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":3,"ms":{"n":25,"median":5.46,"p90":5.94,"p99":6.11,"max":6.11},"claimed":0,"cpuMs":4.65}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":26.94,"p90":27.58,"p99":27.85,"max":27.85},"claimed":25,"cpuMs":25.16}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":3,"ms":{"n":25,"median":2.45,"p90":3.04,"p99":3.83,"max":3.83},"claimed":0,"cpuMs":2.09}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":3,"ms":{"n":25,"median":4.7,"p90":4.97,"p99":5.12,"max":5.12},"claimed":0,"cpuMs":4.07}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":3,"ms":{"n":25,"median":18.05,"p90":18.62,"p99":18.78,"max":18.78},"claimed":25,"cpuMs":16.63}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":4,"ms":{"n":25,"median":1.73,"p90":1.79,"p99":2.23,"max":2.23},"claimed":0,"cpuMs":1.37}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"long","rep":4,"ms":{"n":25,"median":4.21,"p90":4.34,"p99":4.65,"max":4.65},"claimed":0,"cpuMs":3.41}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":9.98,"p90":10.61,"p99":10.83,"max":10.83},"claimed":10,"cpuMs":8.28}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":4,"ms":{"n":25,"median":3.37,"p90":3.69,"p99":5.17,"max":5.17},"claimed":0,"cpuMs":2.78}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":4,"ms":{"n":25,"median":5.38,"p90":5.88,"p99":5.96,"max":5.96},"claimed":0,"cpuMs":4.63}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":26.38,"p90":27.34,"p99":31.89,"max":31.89},"claimed":25,"cpuMs":26.02}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"quick","rep":4,"ms":{"n":25,"median":1.81,"p90":2.34,"p99":2.46,"max":2.46},"claimed":0,"cpuMs":1.32}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"long","rep":4,"ms":{"n":25,"median":3.39,"p90":4.43,"p99":4.52,"max":4.52},"claimed":0,"cpuMs":3.03}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":8.79,"p90":9.53,"p99":9.71,"max":9.71},"claimed":200,"cpuMs":9.23}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":4,"ms":{"n":25,"median":2.1,"p90":2.63,"p99":3.85,"max":3.85},"claimed":0,"cpuMs":1.57}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":4,"ms":{"n":25,"median":4.36,"p90":4.88,"p99":5,"max":5},"claimed":0,"cpuMs":3.61}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":11.15,"p90":11.71,"p99":11.89,"max":11.89},"claimed":25,"cpuMs":9.69}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"quick","rep":4,"ms":{"n":25,"median":2.03,"p90":2.35,"p99":2.92,"max":2.92},"claimed":0,"cpuMs":1.6}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"long","rep":4,"ms":{"n":25,"median":3.76,"p90":4.05,"p99":4.21,"max":4.21},"claimed":0,"cpuMs":3.01}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":10.42,"p90":11.07,"p99":14.31,"max":14.31},"claimed":200,"cpuMs":10.79}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"quick","rep":4,"ms":{"n":25,"median":1.62,"p90":1.67,"p99":1.93,"max":1.93},"claimed":0,"cpuMs":1.17}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"long","rep":4,"ms":{"n":25,"median":3.27,"p90":3.58,"p99":3.67,"max":3.67},"claimed":0,"cpuMs":2.67}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":8.24,"p90":8.91,"p99":9.15,"max":9.15},"claimed":10,"cpuMs":6.56}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":4,"ms":{"n":25,"median":2.69,"p90":3.21,"p99":3.87,"max":3.87},"claimed":0,"cpuMs":2.15}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":4,"ms":{"n":25,"median":4.79,"p90":5.03,"p99":5.34,"max":5.34},"claimed":0,"cpuMs":4.01}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":18.26,"p90":18.76,"p99":19.09,"max":19.09},"claimed":25,"cpuMs":16.62}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":4,"ms":{"n":25,"median":2.2,"p90":2.53,"p99":3.22,"max":3.22},"claimed":0,"cpuMs":1.78}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":4,"ms":{"n":25,"median":4.38,"p90":4.53,"p99":4.72,"max":4.72},"claimed":0,"cpuMs":3.69}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":14.39,"p90":14.87,"p99":16.04,"max":16.04},"claimed":25,"cpuMs":12.71}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"quick","rep":4,"ms":{"n":25,"median":2.38,"p90":2.9,"p99":3.84,"max":3.84},"claimed":0,"cpuMs":1.94}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"long","rep":4,"ms":{"n":25,"median":3.94,"p90":4.59,"p99":4.76,"max":4.76},"claimed":0,"cpuMs":3.44}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":12.55,"p90":12.91,"p99":13.42,"max":13.42},"claimed":200,"cpuMs":12.88}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"quick","rep":4,"ms":{"n":25,"median":2.85,"p90":3.36,"p99":4.75,"max":4.75},"claimed":0,"cpuMs":2.54}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"long","rep":4,"ms":{"n":25,"median":4.44,"p90":4.66,"p99":4.85,"max":4.85},"claimed":0,"cpuMs":3.87}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":4,"ms":{"n":25,"median":16.96,"p90":17.45,"p99":17.7,"max":17.7},"claimed":200,"cpuMs":16.99}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"quick","rep":5,"ms":{"n":25,"median":1.64,"p90":1.75,"p99":2.29,"max":2.29},"claimed":0,"cpuMs":1.32}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"long","rep":5,"ms":{"n":25,"median":3.27,"p90":3.52,"p99":3.8,"max":3.8},"claimed":0,"cpuMs":2.84}
+{"group":"claim","waiting":1000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":8.88,"p90":9.48,"p99":11.69,"max":11.69},"claimed":200,"cpuMs":9.37}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":5,"ms":{"n":25,"median":2.24,"p90":2.87,"p99":3.41,"max":3.41},"claimed":0,"cpuMs":1.8}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":5,"ms":{"n":25,"median":4.2,"p90":4.44,"p99":4.59,"max":4.59},"claimed":0,"cpuMs":3.69}
+{"group":"claim","waiting":5000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":13.73,"p90":14.23,"p99":14.47,"max":14.47},"claimed":25,"cpuMs":12.47}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"quick","rep":5,"ms":{"n":25,"median":1.93,"p90":2.06,"p99":2.89,"max":2.89},"claimed":0,"cpuMs":1.53}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"long","rep":5,"ms":{"n":25,"median":3.54,"p90":3.89,"p99":4.05,"max":4.05},"claimed":0,"cpuMs":2.97}
+{"group":"claim","waiting":5000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":10.52,"p90":11.47,"p99":14.84,"max":14.84},"claimed":200,"cpuMs":10.93}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":5,"ms":{"n":25,"median":1.7,"p90":1.74,"p99":2.24,"max":2.24},"claimed":0,"cpuMs":1.33}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"long","rep":5,"ms":{"n":25,"median":3.99,"p90":4.36,"p99":5.43,"max":5.43},"claimed":0,"cpuMs":3.46}
+{"group":"claim","waiting":10,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":9.67,"p90":10.21,"p99":10.6,"max":10.6},"claimed":10,"cpuMs":8.19}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":5,"ms":{"n":25,"median":2.02,"p90":2.49,"p99":2.74,"max":2.74},"claimed":0,"cpuMs":1.52}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":5,"ms":{"n":25,"median":4.18,"p90":4.51,"p99":4.81,"max":4.81},"claimed":0,"cpuMs":3.55}
+{"group":"claim","waiting":1000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":10.84,"p90":11.39,"p99":11.45,"max":11.45},"claimed":25,"cpuMs":9.56}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"quick","rep":5,"ms":{"n":25,"median":2.27,"p90":2.96,"p99":3.71,"max":3.71},"claimed":0,"cpuMs":1.94}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"long","rep":5,"ms":{"n":25,"median":3.88,"p90":4.19,"p99":4.35,"max":4.35},"claimed":0,"cpuMs":3.32}
+{"group":"claim","waiting":10000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":13,"p90":13.39,"p99":13.67,"max":13.67},"claimed":200,"cpuMs":12.88}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"quick","rep":5,"ms":{"n":25,"median":3.1,"p90":3.5,"p99":4.32,"max":4.32},"claimed":0,"cpuMs":2.57}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"long","rep":5,"ms":{"n":25,"median":4.56,"p90":4.97,"p99":5.22,"max":5.22},"claimed":0,"cpuMs":3.88}
+{"group":"claim","waiting":20000,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":16.98,"p90":17.53,"p99":18.11,"max":18.11},"claimed":200,"cpuMs":17.1}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"quick","rep":5,"ms":{"n":25,"median":1.65,"p90":1.71,"p99":1.98,"max":1.98},"claimed":0,"cpuMs":1.2}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"long","rep":5,"ms":{"n":25,"median":3.37,"p90":3.6,"p99":3.74,"max":3.74},"claimed":0,"cpuMs":2.7}
+{"group":"claim","waiting":10,"how":"the claim as it is today","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":8.02,"p90":8.92,"p99":9.41,"max":9.41},"claimed":10,"cpuMs":6.57}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":5,"ms":{"n":25,"median":3.34,"p90":3.97,"p99":5.23,"max":5.23},"claimed":0,"cpuMs":2.86}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":5,"ms":{"n":25,"median":5.41,"p90":5.61,"p99":5.66,"max":5.66},"claimed":0,"cpuMs":4.66}
+{"group":"claim","waiting":20000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":26.77,"p90":27.38,"p99":27.82,"max":27.82},"claimed":25,"cpuMs":24.85}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"quick","rep":5,"ms":{"n":25,"median":2.7,"p90":3.05,"p99":4.04,"max":4.04},"claimed":0,"cpuMs":2.22}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"long","rep":5,"ms":{"n":25,"median":4.84,"p90":5.12,"p99":5.18,"max":5.18},"claimed":0,"cpuMs":4.06}
+{"group":"claim","waiting":10000,"how":"at most 10 an app, its apps in turn","lane":"all three, as a slot frees","rep":5,"ms":{"n":25,"median":18.04,"p90":18.7,"p99":19.21,"max":19.21},"claimed":25,"cpuMs":16.59}

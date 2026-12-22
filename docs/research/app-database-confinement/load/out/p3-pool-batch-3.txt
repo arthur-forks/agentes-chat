@@ -1,0 +1,30 @@
+The apps' pool: a quiet app beside busy ones, statements of batch
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## Every run
+
+3 busy | in turn, and 2 connections kept for an app that holds none | run 3 | waited {"n":4173,"median":0.02,"p90":0.02,"p99":0.04,"max":0.1} | the whole call {"n":4173,"median":1.62,"p90":1.79,"p99":2.28,"max":10.54} | five in a row {"n":1351,"median":5.94,"p90":6.27,"p99":8.13,"max":15.97} | busy calls ended 0.03/s | machine 0.008 | {"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+3 busy | as decided, a whole call held to 5 s | run 3 | waited {"n":465,"median":4278.28,"p90":4634.56,"p99":4901.77,"max":4976.76} | the whole call {"n":465,"median":4282.66,"p90":4640.79,"p99":4906.63,"max":4987.46} | five in a row {"n":45,"median":11451.68,"p90":14733.82,"p99":20099.02,"max":20099.02} | busy calls ended 2/s | machine 0.01 | {"write CONNECTION_CLOSED 127.0.0.1:55492":1738}
+
+3 busy | as decided, an app's gate then one line | run 3 | waited {"n":9,"median":244610.63,"p90":245017.59,"p99":245017.59,"max":245017.59} | the whole call {"n":9,"median":244614.74,"p90":245020.67,"p99":245020.67,"max":245020.67} | five in a row {"n":1,"median":686071.09,"p90":686071.09,"p99":686071.09,"max":686071.09} | busy calls ended 0.04/s | machine 0.003 | {"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+## A quiet app's wait for a connection, ms: median of the runs (the lowest and highest run)
+case | runs | median wait | 90th | longest wait | five statements in a row, median | five, longest | share over 2 s | over 5 s | over 10 s | share refused | busy calls ended a second | machine busy
+3 busy | in turn, and 2 connections kept for an app that holds none | 1 | 0.020 (0.020 to 0.020) | 0.020 (0.020 to 0.020) | 0.100 (0.100 to 0.100) | 5.940 (5.940 to 5.940) | 16.0 (16.0 to 16.0) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.030 (0.030 to 0.030) | 0.008 (0.008 to 0.008)
+3 busy | as decided, a whole call held to 5 s | 1 | 4278 (4278 to 4278) | 4635 (4635 to 4635) | 4977 (4977 to 4977) | 11452 (11452 to 11452) | 20099 (20099 to 20099) | 0.723 (0.723 to 0.723) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 2.000 (2.000 to 2.000) | 0.010 (0.010 to 0.010)
+3 busy | as decided, an app's gate then one line | 1 | 244611 (244611 to 244611) | 245018 (245018 to 245018) | 245018 (245018 to 245018) | 686071 (686071 to 686071) | 686071 (686071 to 686071) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.040 (0.040 to 0.040) | 0.003 (0.003 to 0.003)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1239       13640          46        1449       14744
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4
+
+(taken out of this file: 1754 reports of the driver writing to a connection that had just been ended)

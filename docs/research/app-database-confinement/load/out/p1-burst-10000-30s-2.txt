@@ -1,0 +1,141 @@
+A burst of Durable executions: 10000 in 60 s, 1000 a call, 1 Step(s) of 30000 ms
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## every execution a job of the outbox, run 2
+n | 10000
+made | 10000
+failed | 0
+drained | false
+ended | 190
+startMs | {"n":10,"median":124.98,"p90":139.47,"p99":139.47,"max":139.47}
+countMs | {"n":10,"median":2.13,"p90":2.91,"p99":2.91,"max":2.91}
+startedS | 54.15
+inFlightAfterStarts | 9990
+allS | 601.53
+lastWaitS | 601.58
+midWaitS | 300.85
+lastEndS | 601.53
+stepsPerS | 0.32
+atOnce | 9.48
+drainPerS | 0.33
+cpuPerStartMs | {"pg":1.3,"server":0}
+cpuS | {"pg":229.82,"server":-15.19}
+pgCpus | 0.38
+serverCpus | -0.03
+machine | 0.225
+walPerStart | 2493.49
+walMB | 135.56
+growthMB | {"outbox":8.86,"app_executions":7.72,"app_execution_steps":1.25,"app_step_writes":0.46}
+dead | 2503
+connections | 33
+activeAtOnce | {"the apps' pool":2,"the server's":4,"this probe's":2}
+serverRssMB | 463
+pgAnonMB | 719
+pgShmemMB | 73
+alone | {"post":{"n":60,"median":42.05,"p90":55.6,"p99":65.67,"max":65.67},"read":{"n":60,"median":5.67,"p90":6.74,"p99":18.37,"max":18.37},"query":{"n":302,"median":1.13,"p90":1.28,"p99":1.52,"max":2.3},"jobs":{"n":120,"median":64.05,"p90":77.81,"p99":95.03,"max":95.53},"routines":{"n":30,"median":20.63,"p90":21.59,"p99":139.94,"max":139.94},"nearApp":{"n":30,"median":77.12,"p90":78.16,"p99":80.96,"max":80.96},"otherApp":{"n":31,"median":78.04,"p90":79.01,"p99":82,"max":82},"errors":{}}
+whileStarting | {"post":{"n":108,"median":41.02,"p90":46.58,"p99":57.5,"max":69.99},"read":{"n":108,"median":6.04,"p90":7.74,"p99":16.88,"max":18.98},"query":{"n":544,"median":1.07,"p90":1.27,"p99":1.86,"max":4.74},"jobs":{"n":216,"median":75.24,"p90":88.72,"p99":127.51,"max":139.73},"routines":{"n":54,"median":48.89,"p90":94.27,"p99":184.99,"max":184.99},"nearApp":{"n":54,"median":90.96,"p90":119.16,"p99":142.46,"max":142.46},"otherApp":{"n":54,"median":104.9,"p90":128.25,"p99":132.22,"max":132.22},"errors":{}}
+whileDraining | {"post":{"n":1096,"median":40.48,"p90":46.45,"p99":55.6,"max":85.2},"read":{"n":1095,"median":5.5,"p90":6.78,"p99":16.95,"max":18.46},"query":{"n":5483,"median":0.93,"p90":1.11,"p99":1.82,"max":7.01},"jobs":{"n":2191,"median":99.37,"p90":129.59,"p99":144.82,"max":172.5},"routines":{"n":548,"median":53.67,"p90":89.64,"p99":227.81,"max":258.89},"nearApp":{"n":548,"median":109.25,"p90":143.08,"p99":156.01,"max":164.18},"otherApp":{"n":547,"median":108.79,"p90":137.41,"p99":148.02,"max":168.28},"errors":{}}
+lanes | ["\"job slots resized\",\"quick\":12,\"long\":72,\"waits\":{\"quick\":36,\"long\":0,\"background\":29666},\"braked\":[],\"lateBeats\":0}","\"job slots resized\",\"quick\":12,\"long\":144,\"waits\":{\"quick\":39,\"long\":0,\"background\":59666},\"braked\":[],\"lateBeats\":0}","\"job slots resized\",\"quick\":12,\"long\":148,\"waits\":{\"quick\":38,\"long\":0,\"background\":89666},\"braked\":[],\"lateBeats\":0}"]
+
+## a line of its own, 10 in the outbox, run 2
+n | 10000
+made | 10000
+failed | 0
+drained | false
+ended | 196
+startMs | {"n":10,"median":29.45,"p90":32,"p99":32,"max":32}
+countMs | {"n":10,"median":1.42,"p90":1.77,"p99":1.77,"max":1.77}
+startedS | 54.03
+inFlightAfterStarts | 9990
+allS | 601.05
+lastWaitS | 601.08
+midWaitS | 300.6
+lastEndS | 601.05
+stepsPerS | 0.33
+atOnce | 9.78
+drainPerS | 0.34
+cpuPerStartMs | {"pg":-0.07,"server":-0.09}
+cpuS | {"pg":-3.75,"server":-13.06}
+pgCpus | -0.01
+serverCpus | -0.02
+machine | 0.118
+walPerStart | 2006.01
+walMB | 143.42
+growthMB | {"outbox":2.13,"app_executions":7.89,"app_execution_steps":1.06,"app_step_writes":0.42}
+dead | 3252
+connections | 33
+activeAtOnce | {"the apps' pool":1,"the server's":10,"this probe's":2}
+serverRssMB | 459
+pgAnonMB | 712
+pgShmemMB | 73
+alone | {"post":{"n":60,"median":42.64,"p90":58.1,"p99":67.05,"max":67.05},"read":{"n":60,"median":5.81,"p90":7.13,"p99":23.19,"max":23.19},"query":{"n":301,"median":1,"p90":1.13,"p99":1.87,"max":2.42},"jobs":{"n":120,"median":61.44,"p90":76.26,"p99":87.83,"max":91.19},"routines":{"n":30,"median":20.63,"p90":23.32,"p99":396.92,"max":396.92},"nearApp":{"n":30,"median":77.32,"p90":79.86,"p99":82.13,"max":82.13},"otherApp":{"n":30,"median":77.06,"p90":80.2,"p99":85.01,"max":85.01},"errors":{}}
+whileStarting | {"post":{"n":108,"median":39.72,"p90":43.94,"p99":57.48,"max":68.07},"read":{"n":108,"median":5.47,"p90":7.78,"p99":18.55,"max":19.62},"query":{"n":543,"median":1.04,"p90":1.21,"p99":1.9,"max":3.7},"jobs":{"n":216,"median":58.74,"p90":67.77,"p99":82.36,"max":89.16},"routines":{"n":54,"median":17.09,"p90":366.96,"p99":376.99,"max":376.99},"nearApp":{"n":54,"median":74.53,"p90":75.8,"p99":77.77,"max":77.77},"otherApp":{"n":54,"median":77.29,"p90":87.79,"p99":92.56,"max":92.56},"errors":{}}
+whileDraining | {"post":{"n":1095,"median":39.32,"p90":43.35,"p99":50.69,"max":84.84},"read":{"n":1095,"median":5.09,"p90":6.28,"p99":15.45,"max":18.92},"query":{"n":5482,"median":0.93,"p90":1.1,"p99":1.63,"max":9.09},"jobs":{"n":2189,"median":58.06,"p90":64.02,"p99":74.61,"max":98.9},"routines":{"n":547,"median":16.97,"p90":169.99,"p99":353.97,"max":359.76},"nearApp":{"n":547,"median":74.05,"p90":76.77,"p99":81.23,"max":129.69},"otherApp":{"n":547,"median":74.16,"p90":80.17,"p99":86.53,"max":99.76},"errors":{}}
+lanes | []
+
+## The burst: median of the runs (lowest to highest)
+case | runs | a start call, ms | its 99th | all ended after, s | the last one began after, s | half began within, s | Steps ended a second | Steps at once, mean | in flight when the starts ended
+every execution a job of the outbox | 1 | 125 (125 to 125) | 139 (139 to 139) | none | none | 301 (301 to 301) | 0.320 (0.320 to 0.320) | 9.480 (9.480 to 9.480) | 9990 (9990 to 9990)
+a line of its own, 10 in the outbox | 1 | 29.4 (29.4 to 29.4) | 32.0 (32.0 to 32.0) | none | none | 301 (301 to 301) | 0.330 (0.330 to 0.330) | 9.780 (9.780 to 9.780) | 9990 (9990 to 9990)
+
+## What it costs
+case | runs | database CPU a start, ms | WAL a start, bytes | database CPU in all, s | server CPU in all, s | database CPUs | machine busy | WAL, MB | outbox grew, MB | executions grew, MB | Steps grew, MB | receipts grew, MB | dead rows at most | connections at most | server memory at most, MB | database memory at most, MB
+every execution a job of the outbox | 1 | 1.300 (1.300 to 1.300) | 2493 (2493 to 2493) | 230 (230 to 230) | -15.190 (-15.190 to -15.190) | 0.380 (0.380 to 0.380) | 0.225 (0.225 to 0.225) | 136 (136 to 136) | 8.860 (8.860 to 8.860) | 7.720 (7.720 to 7.720) | 1.250 (1.250 to 1.250) | 0.460 (0.460 to 0.460) | 2503 (2503 to 2503) | 33.0 (33.0 to 33.0) | 463 (463 to 463) | 719 (719 to 719)
+a line of its own, 10 in the outbox | 1 | -0.070 (-0.070 to -0.070) | 2006 (2006 to 2006) | -3.750 (-3.750 to -3.750) | -13.060 (-13.060 to -13.060) | -0.010 (-0.010 to -0.010) | 0.118 (0.118 to 0.118) | 143 (143 to 143) | 2.130 (2.130 to 2.130) | 7.890 (7.890 to 7.890) | 1.060 (1.060 to 1.060) | 0.420 (0.420 to 0.420) | 3252 (3252 to 3252) | 33.0 (33.0 to 33.0) | 459 (459 to 459) | 712 (712 to 712)
+
+## Everyone else, before the burst: the median of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 42.0 (42.0 to 42.0) | 5.670 (5.670 to 5.670) | 1.130 (1.130 to 1.130) | 64.0 (64.0 to 64.0) | 20.6 (20.6 to 20.6) | 77.1 (77.1 to 77.1) | 78.0 (78.0 to 78.0)
+a line of its own, 10 in the outbox | 1 | 42.6 (42.6 to 42.6) | 5.810 (5.810 to 5.810) | 1.000 (1.000 to 1.000) | 61.4 (61.4 to 61.4) | 20.6 (20.6 to 20.6) | 77.3 (77.3 to 77.3) | 77.1 (77.1 to 77.1)
+
+## Everyone else, before the burst: the p99 of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 65.7 (65.7 to 65.7) | 18.4 (18.4 to 18.4) | 1.520 (1.520 to 1.520) | 95.0 (95.0 to 95.0) | 140 (140 to 140) | 81.0 (81.0 to 81.0) | 82.0 (82.0 to 82.0)
+a line of its own, 10 in the outbox | 1 | 67.0 (67.0 to 67.0) | 23.2 (23.2 to 23.2) | 1.870 (1.870 to 1.870) | 87.8 (87.8 to 87.8) | 397 (397 to 397) | 82.1 (82.1 to 82.1) | 85.0 (85.0 to 85.0)
+
+## Everyone else, before the burst: the max of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 65.7 (65.7 to 65.7) | 18.4 (18.4 to 18.4) | 2.300 (2.300 to 2.300) | 95.5 (95.5 to 95.5) | 140 (140 to 140) | 81.0 (81.0 to 81.0) | 82.0 (82.0 to 82.0)
+a line of its own, 10 in the outbox | 1 | 67.0 (67.0 to 67.0) | 23.2 (23.2 to 23.2) | 2.420 (2.420 to 2.420) | 91.2 (91.2 to 91.2) | 397 (397 to 397) | 82.1 (82.1 to 82.1) | 85.0 (85.0 to 85.0)
+
+## Everyone else, while the starts come: the median of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 41.0 (41.0 to 41.0) | 6.040 (6.040 to 6.040) | 1.070 (1.070 to 1.070) | 75.2 (75.2 to 75.2) | 48.9 (48.9 to 48.9) | 91.0 (91.0 to 91.0) | 105 (105 to 105)
+a line of its own, 10 in the outbox | 1 | 39.7 (39.7 to 39.7) | 5.470 (5.470 to 5.470) | 1.040 (1.040 to 1.040) | 58.7 (58.7 to 58.7) | 17.1 (17.1 to 17.1) | 74.5 (74.5 to 74.5) | 77.3 (77.3 to 77.3)
+
+## Everyone else, while the starts come: the p99 of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 57.5 (57.5 to 57.5) | 16.9 (16.9 to 16.9) | 1.860 (1.860 to 1.860) | 128 (128 to 128) | 185 (185 to 185) | 142 (142 to 142) | 132 (132 to 132)
+a line of its own, 10 in the outbox | 1 | 57.5 (57.5 to 57.5) | 18.6 (18.6 to 18.6) | 1.900 (1.900 to 1.900) | 82.4 (82.4 to 82.4) | 377 (377 to 377) | 77.8 (77.8 to 77.8) | 92.6 (92.6 to 92.6)
+
+## Everyone else, while the starts come: the max of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 70.0 (70.0 to 70.0) | 19.0 (19.0 to 19.0) | 4.740 (4.740 to 4.740) | 140 (140 to 140) | 185 (185 to 185) | 142 (142 to 142) | 132 (132 to 132)
+a line of its own, 10 in the outbox | 1 | 68.1 (68.1 to 68.1) | 19.6 (19.6 to 19.6) | 3.700 (3.700 to 3.700) | 89.2 (89.2 to 89.2) | 377 (377 to 377) | 77.8 (77.8 to 77.8) | 92.6 (92.6 to 92.6)
+
+## Everyone else, while the rest drains: the median of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 40.5 (40.5 to 40.5) | 5.500 (5.500 to 5.500) | 0.930 (0.930 to 0.930) | 99.4 (99.4 to 99.4) | 53.7 (53.7 to 53.7) | 109 (109 to 109) | 109 (109 to 109)
+a line of its own, 10 in the outbox | 1 | 39.3 (39.3 to 39.3) | 5.090 (5.090 to 5.090) | 0.930 (0.930 to 0.930) | 58.1 (58.1 to 58.1) | 17.0 (17.0 to 17.0) | 74.0 (74.0 to 74.0) | 74.2 (74.2 to 74.2)
+
+## Everyone else, while the rest drains: the p99 of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 55.6 (55.6 to 55.6) | 16.9 (16.9 to 16.9) | 1.820 (1.820 to 1.820) | 145 (145 to 145) | 228 (228 to 228) | 156 (156 to 156) | 148 (148 to 148)
+a line of its own, 10 in the outbox | 1 | 50.7 (50.7 to 50.7) | 15.4 (15.4 to 15.4) | 1.630 (1.630 to 1.630) | 74.6 (74.6 to 74.6) | 354 (354 to 354) | 81.2 (81.2 to 81.2) | 86.5 (86.5 to 86.5)
+
+## Everyone else, while the rest drains: the max of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app, same workspace | another app, another workspace
+every execution a job of the outbox | 1 | 85.2 (85.2 to 85.2) | 18.5 (18.5 to 18.5) | 7.010 (7.010 to 7.010) | 173 (173 to 173) | 259 (259 to 259) | 164 (164 to 164) | 168 (168 to 168)
+a line of its own, 10 in the outbox | 1 | 84.8 (84.8 to 84.8) | 18.9 (18.9 to 18.9) | 9.090 (9.090 to 9.090) | 98.9 (98.9 to 98.9) | 360 (360 to 360) | 130 (130 to 130) | 99.8 (99.8 to 99.8)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1194       13686          46        1448       14789
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

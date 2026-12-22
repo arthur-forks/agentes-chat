@@ -1,0 +1,57 @@
+The apps' pool: a quiet app beside busy ones, statements of 5s
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## Every run
+
+2 busy | in turn, and 2 connections kept for an app that holds none | run 4 | waited {"n":844,"median":0.02,"p90":0.03,"p99":0.05,"max":1.11} | the whole call {"n":844,"median":1.87,"p90":2.46,"p99":2.9,"max":8.79} | five in a row {"n":272,"median":5.87,"p90":6.72,"p99":9.92,"max":15.09} | busy calls ended 1.59/s | machine 0.011 | {"canceling statement due to statement timeout":184,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+10 busy | a line per app, in turn | run 4 | waited {"n":69,"median":4573.82,"p90":4900.02,"p99":4993.81,"max":4993.81} | the whole call {"n":69,"median":4577.28,"p90":4904.05,"p99":4996.99,"max":4996.99} | five in a row {"n":5,"median":24617.56,"p90":24903.15,"p99":24903.15,"max":24903.15} | busy calls ended 1.98/s | machine 0.004 | {"canceling statement due to statement timeout":260,"write CONNECTION_CLOSED 127.0.0.1:55492":5}
+
+10 busy | 2 at once per app, gate then one line | run 4 | waited {"n":36,"median":9526,"p90":9844.85,"p99":9914.44,"max":9914.44} | the whole call {"n":36,"median":9529.34,"p90":9848.07,"p99":9917.85,"max":9917.85} | five in a row {"n":3,"median":39218.73,"p90":39622,"p99":39622,"max":39622} | busy calls ended 2.02/s | machine 0.004 | {"canceling statement due to statement timeout":250,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+2 busy | as decided, an app's gate then one line | run 4 | waited {"n":831,"median":0.01,"p90":0.02,"p99":0.03,"max":0.07} | the whole call {"n":831,"median":1.8,"p90":2.46,"p99":3.05,"max":8.31} | five in a row {"n":274,"median":5.8,"p90":6.7,"p99":7.55,"max":14.03} | busy calls ended 1.59/s | machine 0.009 | {"canceling statement due to statement timeout":184,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+10 busy | as decided, an app's gate then one line | run 4 | waited {"n":18,"median":19546.37,"p90":19908.18,"p99":19930.79,"max":19930.79} | the whole call {"n":18,"median":19549.21,"p90":19910.21,"p99":19931.94,"max":19931.94} | five in a row {"n":2,"median":94643.89,"p90":94643.89,"p99":94643.89,"max":94643.89} | busy calls ended 2.01/s | machine 0.003 | {"canceling statement due to statement timeout":390,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+2 busy | 2 at once per app, gate then one line | run 4 | waited {"n":860,"median":0.01,"p90":0.02,"p99":0.03,"max":0.09} | the whole call {"n":860,"median":1.92,"p90":2.49,"p99":3.17,"max":9.43} | five in a row {"n":294,"median":5.84,"p90":6.57,"p99":7.87,"max":14.62} | busy calls ended 0.8/s | machine 0.01 | {"canceling statement due to statement timeout":92,"write CONNECTION_CLOSED 127.0.0.1:55492":4}
+
+3 busy | in turn, and 2 connections kept for an app that holds none | run 4 | waited {"n":841,"median":0.03,"p90":0.03,"p99":0.06,"max":0.11} | the whole call {"n":841,"median":1.99,"p90":2.58,"p99":3.11,"max":8.41} | five in a row {"n":262,"median":6.03,"p90":6.77,"p99":8.48,"max":15.41} | busy calls ended 1.59/s | machine 0.01 | {"canceling statement due to statement timeout":185,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+3 busy | a line per app, in turn | run 4 | waited {"n":69,"median":4599.91,"p90":4962.94,"p99":4998.88,"max":4998.88} | the whole call {"n":69,"median":4603.38,"p90":4966.52,"p99":5002.09,"max":5002.09} | five in a row {"n":8,"median":14556.77,"p90":19425.76,"p99":19425.76,"max":19425.76} | busy calls ended 1.95/s | machine 0.004 | {"canceling statement due to statement timeout":260,"write CONNECTION_CLOSED 127.0.0.1:55492":2}
+
+3 busy | 2 at once per app, gate then one line | run 4 | waited {"n":800,"median":0.02,"p90":0.02,"p99":0.04,"max":0.08} | the whole call {"n":800,"median":1.88,"p90":2.43,"p99":3.2,"max":4.27} | five in a row {"n":267,"median":5.84,"p90":6.61,"p99":13.69,"max":14.82} | busy calls ended 1.2/s | machine 0.009 | {"canceling statement due to statement timeout":138,"write CONNECTION_CLOSED 127.0.0.1:55492":6}
+
+10 busy | in turn, and 2 connections kept for an app that holds none | run 4 | waited {"n":69,"median":4615.37,"p90":4912.88,"p99":4996.6,"max":4996.6} | the whole call {"n":69,"median":4618.77,"p90":4916.58,"p99":4999.46,"max":4999.46} | five in a row {"n":5,"median":24409.58,"p90":24987.64,"p99":24987.64,"max":24987.64} | busy calls ended 2.02/s | machine 0.003 | {"canceling statement due to statement timeout":260,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+2 busy | a line per app, in turn | run 4 | waited {"n":810,"median":0.02,"p90":0.03,"p99":0.04,"max":0.06} | the whole call {"n":810,"median":1.79,"p90":2.44,"p99":3.21,"max":8.72} | five in a row {"n":278,"median":5.74,"p90":6.41,"p99":6.93,"max":7.38} | busy calls ended 1.6/s | machine 0.009 | {"canceling statement due to statement timeout":184,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+3 busy | as decided, an app's gate then one line | run 4 | waited {"n":69,"median":4658.25,"p90":4930.58,"p99":4987.03,"max":4987.03} | the whole call {"n":69,"median":4660.6,"p90":4932.87,"p99":4988.99,"max":4988.99} | five in a row {"n":6,"median":19399,"p90":19614.25,"p99":19614.25,"max":19614.25} | busy calls ended 2.02/s | machine 0.003 | {"canceling statement due to statement timeout":240,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+## A quiet app's wait for a connection, ms: median of the runs (the lowest and highest run)
+case | runs | median wait | 90th | longest wait | five statements in a row, median | five, longest | share over 2 s | over 5 s | over 10 s | busy calls ended a second | machine busy
+2 busy | in turn, and 2 connections kept for an app that holds none | 1 | 0.020 (0.020 to 0.020) | 0.030 (0.030 to 0.030) | 1.110 (1.110 to 1.110) | 5.870 (5.870 to 5.870) | 15.1 (15.1 to 15.1) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.590 (1.590 to 1.590) | 0.011 (0.011 to 0.011)
+10 busy | a line per app, in turn | 1 | 4574 (4574 to 4574) | 4900 (4900 to 4900) | 4994 (4994 to 4994) | 24618 (24618 to 24618) | 24903 (24903 to 24903) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.980 (1.980 to 1.980) | 0.004 (0.004 to 0.004)
+10 busy | 2 at once per app, gate then one line | 1 | 9526 (9526 to 9526) | 9845 (9845 to 9845) | 9914 (9914 to 9914) | 39219 (39219 to 39219) | 39622 (39622 to 39622) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 2.020 (2.020 to 2.020) | 0.004 (0.004 to 0.004)
+2 busy | as decided, an app's gate then one line | 1 | 0.010 (0.010 to 0.010) | 0.020 (0.020 to 0.020) | 0.070 (0.070 to 0.070) | 5.800 (5.800 to 5.800) | 14.0 (14.0 to 14.0) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.590 (1.590 to 1.590) | 0.009 (0.009 to 0.009)
+10 busy | as decided, an app's gate then one line | 1 | 19546 (19546 to 19546) | 19908 (19908 to 19908) | 19931 (19931 to 19931) | 94644 (94644 to 94644) | 94644 (94644 to 94644) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 2.010 (2.010 to 2.010) | 0.003 (0.003 to 0.003)
+2 busy | 2 at once per app, gate then one line | 1 | 0.010 (0.010 to 0.010) | 0.020 (0.020 to 0.020) | 0.090 (0.090 to 0.090) | 5.840 (5.840 to 5.840) | 14.6 (14.6 to 14.6) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.800 (0.800 to 0.800) | 0.010 (0.010 to 0.010)
+3 busy | in turn, and 2 connections kept for an app that holds none | 1 | 0.030 (0.030 to 0.030) | 0.030 (0.030 to 0.030) | 0.110 (0.110 to 0.110) | 6.030 (6.030 to 6.030) | 15.4 (15.4 to 15.4) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.590 (1.590 to 1.590) | 0.010 (0.010 to 0.010)
+3 busy | a line per app, in turn | 1 | 4600 (4600 to 4600) | 4963 (4963 to 4963) | 4999 (4999 to 4999) | 14557 (14557 to 14557) | 19426 (19426 to 19426) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.950 (1.950 to 1.950) | 0.004 (0.004 to 0.004)
+3 busy | 2 at once per app, gate then one line | 1 | 0.020 (0.020 to 0.020) | 0.020 (0.020 to 0.020) | 0.080 (0.080 to 0.080) | 5.840 (5.840 to 5.840) | 14.8 (14.8 to 14.8) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.200 (1.200 to 1.200) | 0.009 (0.009 to 0.009)
+10 busy | in turn, and 2 connections kept for an app that holds none | 1 | 4615 (4615 to 4615) | 4913 (4913 to 4913) | 4997 (4997 to 4997) | 24410 (24410 to 24410) | 24988 (24988 to 24988) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 2.020 (2.020 to 2.020) | 0.003 (0.003 to 0.003)
+2 busy | a line per app, in turn | 1 | 0.020 (0.020 to 0.020) | 0.030 (0.030 to 0.030) | 0.060 (0.060 to 0.060) | 5.740 (5.740 to 5.740) | 7.380 (7.380 to 7.380) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.600 (1.600 to 1.600) | 0.009 (0.009 to 0.009)
+3 busy | as decided, an app's gate then one line | 1 | 4658 (4658 to 4658) | 4931 (4931 to 4931) | 4987 (4987 to 4987) | 19399 (19399 to 19399) | 19614 (19614 to 19614) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 2.020 (2.020 to 2.020) | 0.003 (0.003 to 0.003)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1094       13525          45        1417       14607
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4
+
+(taken out of this file: 89 reports of the driver writing to a connection that had just been ended)

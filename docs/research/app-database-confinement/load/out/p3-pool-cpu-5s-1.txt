@@ -1,0 +1,34 @@
+The apps' pool: a quiet app beside busy ones, statements of cpu-5s
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+the CPU statement, alone | 3415745 rows | 490 ms
+
+## Every run
+
+3 busy | in turn, and 2 connections kept for an app that holds none | run 1 | waited {"n":826,"median":0.03,"p90":0.04,"p99":0.06,"max":6.29} | the whole call {"n":826,"median":5.29,"p90":8.8,"p99":15.18,"max":31.19} | five in a row {"n":252,"median":22.03,"p90":27.77,"p99":53.04,"max":60.03} | busy calls ended 1.52/s | machine 0.918 | {"canceling statement due to statement timeout":177,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+10 busy | as decided, an app's gate then one line | run 1 | waited {"n":20,"median":18542.22,"p90":19886.57,"p99":20061.72,"max":20061.72} | the whole call {"n":20,"median":18548.02,"p90":19891.76,"p99":20067.29,"max":20067.29} | five in a row {"n":2,"median":81243.03,"p90":81243.03,"p99":81243.03,"max":81243.03} | busy calls ended 1.94/s | machine 0.945 | {"canceling statement due to statement timeout":330,"write CONNECTION_CLOSED 127.0.0.1:55492":6}
+
+10 busy | in turn, and 2 connections kept for an app that holds none | run 1 | waited {"n":66,"median":4772.3,"p90":5013.37,"p99":5149.11,"max":5149.11} | the whole call {"n":66,"median":4776.83,"p90":5021.66,"p99":5151.91,"max":5151.91} | five in a row {"n":5,"median":25333.57,"p90":25432.13,"p99":25432.13,"max":25432.13} | busy calls ended 1.9/s | machine 0.928 | {"canceling statement due to statement timeout":254,"write CONNECTION_CLOSED 127.0.0.1:55492":7}
+
+3 busy | as decided, an app's gate then one line | run 1 | waited {"n":155,"median":1635.73,"p90":2501.46,"p99":4648.13,"max":4866.79} | the whole call {"n":155,"median":1638.09,"p90":2509.38,"p99":4656.77,"max":4876.86} | five in a row {"n":14,"median":7525.89,"p90":9087.14,"p99":9753.45,"max":9753.45} | busy calls ended 1.93/s | machine 0.921 | {"canceling statement due to statement timeout":230,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+## A quiet app's wait for a connection, ms: median of the runs (the lowest and highest run)
+case | runs | median wait | 90th | longest wait | five statements in a row, median | five, longest | share over 2 s | over 5 s | over 10 s | busy calls ended a second | machine busy
+3 busy | in turn, and 2 connections kept for an app that holds none | 1 | 0.030 (0.030 to 0.030) | 0.040 (0.040 to 0.040) | 6.290 (6.290 to 6.290) | 22.0 (22.0 to 22.0) | 60.0 (60.0 to 60.0) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.520 (1.520 to 1.520) | 0.918 (0.918 to 0.918)
+10 busy | as decided, an app's gate then one line | 1 | 18542 (18542 to 18542) | 19887 (19887 to 19887) | 20062 (20062 to 20062) | 81243 (81243 to 81243) | 81243 (81243 to 81243) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 1.940 (1.940 to 1.940) | 0.945 (0.945 to 0.945)
+10 busy | in turn, and 2 connections kept for an app that holds none | 1 | 4772 (4772 to 4772) | 5013 (5013 to 5013) | 5149 (5149 to 5149) | 25334 (25334 to 25334) | 25432 (25432 to 25432) | 1.000 (1.000 to 1.000) | 0.121 (0.121 to 0.121) | 0.000 (0.000 to 0.000) | 1.900 (1.900 to 1.900) | 0.928 (0.928 to 0.928)
+3 busy | as decided, an app's gate then one line | 1 | 1636 (1636 to 1636) | 2501 (2501 to 2501) | 4867 (4867 to 4867) | 7526 (7526 to 7526) | 9753 (9753 to 9753) | 0.290 (0.290 to 0.290) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.930 (1.930 to 1.930) | 0.921 (0.921 to 0.921)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1144       13735          44        1447       14839
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4
+
+(taken out of this file: 31 reports of the driver writing to a connection that had just been ended)

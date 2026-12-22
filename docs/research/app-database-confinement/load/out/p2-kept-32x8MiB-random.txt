@@ -1,0 +1,555 @@
+Kept webhook calls: 32 of 8388608 bytes (random), a handler of 1000 ms
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## every kept call a job at the resume, at most 10 an app, run 1
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":805.87,"p90":1043.68,"p99":1244.37,"max":1244.37}
+keeping | {"s":3.27,"pgCpuMs":100.71,"serverCpuMs":72.74,"walMB":274.1,"serverRssMB":1203,"pgAnonMB":875}
+tableMB | 265.93
+dumpBefore | {"ms":303,"MB":0.81}
+dumpKept | {"ms":25216,"MB":292.76}
+baseRssMB | 377.87
+basePgAnonMB | 648.2
+resumeMs | 10.84
+catchUpS | 4.86
+undone | 0
+perS | 6.58
+catching | {"pg":2.87,"server":1.92,"walMB":33.73,"machine":0.39,"serverRssMB":908,"pgAnonMB":904,"dead":694}
+liveSame | {"n":3,"median":841.99,"p90":1842.64,"p99":1842.64,"max":1842.64}
+liveNear | {"n":5,"median":152.4,"p90":344.25,"p99":344.25,"max":344.25}
+liveOther | {"n":5,"median":162.71,"p90":263.7,"p99":263.7,"max":263.7}
+refused | {"burst 503":2}
+afterMB | 291.07
+vacuumedMB | 3.66
+vacuumMs | 503.73
+alone | {"post":{"n":60,"median":45.88,"p90":56.4,"p99":72.57,"max":72.57},"read":{"n":60,"median":7.8,"p90":11.97,"p99":25.27,"max":25.27},"query":{"n":302,"median":1.14,"p90":1.35,"p99":2.55,"max":3.14},"jobs":{"n":120,"median":64.59,"p90":76.21,"p99":84.34,"max":84.38},"routines":{"n":30,"median":19.6,"p90":20.26,"p99":21.52,"max":21.52},"nearApp":{"n":30,"median":86.94,"p90":90.99,"p99":95.01,"max":95.01},"otherApp":{"n":30,"median":76.58,"p90":77.62,"p99":78.16,"max":78.16},"errors":{}}
+whileKeeping | {"post":{"n":6,"median":304.75,"p90":714.51,"p99":714.51,"max":714.51},"read":{"n":7,"median":40.51,"p90":184.1,"p99":184.1,"max":184.1},"query":{"n":32,"median":1.54,"p90":7.45,"p99":78.54,"max":78.54},"jobs":{"n":12,"median":328.08,"p90":478.85,"p99":529.85,"max":529.85},"routines":{"n":3,"median":188.93,"p90":248.71,"p99":248.71,"max":248.71},"nearApp":{"n":4,"median":606.35,"p90":840.78,"p99":840.78,"max":840.78},"otherApp":{"n":3,"median":370.39,"p90":429.36,"p99":429.36,"max":429.36},"errors":{}}
+whileDumping | {"post":{"n":50,"median":43.46,"p90":55.96,"p99":891.26,"max":891.26},"read":{"n":51,"median":7.49,"p90":9.28,"p99":24.01,"max":24.01},"query":{"n":251,"median":1.23,"p90":1.64,"p99":6.15,"max":323.7},"jobs":{"n":100,"median":66.43,"p90":78.55,"p99":1182.85,"max":1182.85},"routines":{"n":25,"median":22.5,"p90":25.38,"p99":533.03,"max":533.03},"nearApp":{"n":26,"median":85.41,"p90":93.41,"p99":1156.47,"max":1156.47},"otherApp":{"n":25,"median":94.75,"p90":102.13,"p99":1393.43,"max":1393.43},"errors":{}}
+whileCatching | {"post":{"n":9,"median":38.06,"p90":86.12,"p99":86.12,"max":86.12},"read":{"n":10,"median":8.19,"p90":101.05,"p99":101.05,"max":101.05},"query":{"n":49,"median":1.29,"p90":4.27,"p99":14.6,"max":14.6},"jobs":{"n":18,"median":79.7,"p90":156.85,"p99":163.85,"max":163.85},"routines":{"n":5,"median":49.35,"p90":95.47,"p99":95.47,"max":95.47},"nearApp":{"n":5,"median":82.2,"p90":200.55,"p99":200.55,"max":200.55},"otherApp":{"n":5,"median":84.99,"p90":238.6,"p99":238.6,"max":238.6},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, run 1
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":511.02,"p90":779.85,"p99":900.57,"max":900.57}
+keeping | {"s":2.41,"pgCpuMs":92.92,"serverCpuMs":66.41,"walMB":274.11,"serverRssMB":1360,"pgAnonMB":701}
+tableMB | 265.77
+dumpBefore | {"ms":280,"MB":0.81}
+dumpKept | {"ms":24414,"MB":292.75}
+baseRssMB | 394.32
+basePgAnonMB | 665.85
+resumeMs | 13.67
+catchUpS | 3.27
+undone | 0
+perS | 9.77
+catching | {"pg":2.57,"server":1.71,"walMB":24.98,"machine":0.45,"serverRssMB":948,"pgAnonMB":919,"dead":868}
+liveSame | {"n":2,"median":297.97,"p90":297.97,"p99":297.97,"max":297.97}
+liveNear | {"n":4,"median":1016.5,"p90":2034.21,"p99":2034.21,"max":2034.21}
+liveOther | {"n":4,"median":180.5,"p90":226.89,"p99":226.89,"max":226.89}
+refused | {"burst 503":2}
+afterMB | 282.59
+vacuumedMB | 3.41
+vacuumMs | 393.53
+alone | {"post":{"n":60,"median":38.88,"p90":51.46,"p99":56.58,"max":56.58},"read":{"n":60,"median":5.66,"p90":6.31,"p99":18.46,"max":18.46},"query":{"n":301,"median":1.08,"p90":1.27,"p99":1.72,"max":2.92},"jobs":{"n":120,"median":58.52,"p90":71.11,"p99":77.15,"max":81.23},"routines":{"n":30,"median":23.96,"p90":28.62,"p99":32.43,"max":32.43},"nearApp":{"n":30,"median":73.65,"p90":75.57,"p99":77.26,"max":77.26},"otherApp":{"n":30,"median":73.77,"p90":74.69,"p99":75.13,"max":75.13},"errors":{}}
+whileKeeping | {"post":{"n":5,"median":421.19,"p90":452.91,"p99":452.91,"max":452.91},"read":{"n":4,"median":329.91,"p90":378.46,"p99":378.46,"max":378.46},"query":{"n":23,"median":1.41,"p90":4.15,"p99":14.94,"max":14.94},"jobs":{"n":10,"median":664.49,"p90":1346.34,"p99":1346.34,"max":1346.34},"routines":{"n":2,"median":709.43,"p90":709.43,"p99":709.43,"max":709.43},"nearApp":{"n":2,"median":830.91,"p90":830.91,"p99":830.91,"max":830.91},"otherApp":{"n":2,"median":1049.31,"p90":1049.31,"p99":1049.31,"max":1049.31},"errors":{}}
+whileDumping | {"post":{"n":48,"median":44.41,"p90":58.72,"p99":425.52,"max":425.52},"read":{"n":49,"median":6.64,"p90":8.23,"p99":32.63,"max":32.63},"query":{"n":244,"median":1.26,"p90":1.63,"p99":3.66,"max":172.76},"jobs":{"n":96,"median":65.14,"p90":80.58,"p99":898.37,"max":898.37},"routines":{"n":24,"median":25.7,"p90":31.62,"p99":496.82,"max":496.82},"nearApp":{"n":24,"median":78.52,"p90":84.52,"p99":804.5,"max":804.5},"otherApp":{"n":24,"median":89.13,"p90":96.36,"p99":907.7,"max":907.7},"errors":{}}
+whileCatching | {"post":{"n":7,"median":83.7,"p90":158.04,"p99":158.04,"max":158.04},"read":{"n":6,"median":10.75,"p90":44.09,"p99":44.09,"max":44.09},"query":{"n":33,"median":1.37,"p90":3.18,"p99":8.62,"max":8.62},"jobs":{"n":14,"median":89.09,"p90":165.54,"p99":207.36,"max":207.36},"routines":{"n":4,"median":123.4,"p90":179.49,"p99":179.49,"max":179.49},"nearApp":{"n":4,"median":876.26,"p90":1871.14,"p99":1871.14,"max":1871.14},"otherApp":{"n":4,"median":230.4,"p90":264.01,"p99":264.01,"max":264.01},"errors":{}}
+lanes | []
+
+## a line of its own, 10 in the outbox, run 1
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":498.79,"p90":749.18,"p99":911.91,"max":911.91}
+keeping | {"s":2.22,"pgCpuMs":89.47,"serverCpuMs":67.1,"walMB":274.15,"serverRssMB":1228,"pgAnonMB":782}
+tableMB | 265.76
+dumpBefore | {"ms":289,"MB":0.81}
+dumpKept | {"ms":24715,"MB":292.75}
+baseRssMB | 454.68
+basePgAnonMB | 671.55
+resumeMs | 12.41
+catchUpS | 5.29
+undone | 0
+perS | 6.05
+catching | {"pg":3.22,"server":2.1,"walMB":43.89,"machine":0.379,"serverRssMB":1216,"pgAnonMB":888,"dead":569}
+liveSame | {"n":4,"median":386.49,"p90":1269.41,"p99":1269.41,"max":1269.41}
+liveNear | {"n":6,"median":303.47,"p90":746.32,"p99":746.32,"max":746.32}
+liveOther | {"n":6,"median":141.1,"p90":393.89,"p99":393.89,"max":393.89}
+refused | {"burst 503":2}
+afterMB | 299.27
+vacuumedMB | 3.63
+vacuumMs | 430.68
+alone | {"post":{"n":60,"median":37.91,"p90":51.17,"p99":53.54,"max":53.54},"read":{"n":60,"median":7.67,"p90":12.16,"p99":25.18,"max":25.18},"query":{"n":301,"median":1.11,"p90":1.28,"p99":1.64,"max":2.45},"jobs":{"n":120,"median":61.01,"p90":73.25,"p99":77.71,"max":77.81},"routines":{"n":30,"median":20.08,"p90":25.3,"p99":28.17,"max":28.17},"nearApp":{"n":30,"median":77.33,"p90":85.1,"p99":86.24,"max":86.24},"otherApp":{"n":30,"median":80.6,"p90":84.24,"p99":88.75,"max":88.75},"errors":{}}
+whileKeeping | {"post":{"n":4,"median":457.47,"p90":512.41,"p99":512.41,"max":512.41},"read":{"n":4,"median":237.87,"p90":385.26,"p99":385.26,"max":385.26},"query":{"n":21,"median":1.97,"p90":4.22,"p99":18.36,"max":18.36},"jobs":{"n":8,"median":706.64,"p90":1529.64,"p99":1529.64,"max":1529.64},"routines":{"n":3,"median":431.88,"p90":512.31,"p99":512.31,"max":512.31},"nearApp":{"n":2,"median":1569.58,"p90":1569.58,"p99":1569.58,"max":1569.58},"otherApp":{"n":3,"median":845.01,"p90":1693.84,"p99":1693.84,"max":1693.84},"errors":{}}
+whileDumping | {"post":{"n":49,"median":41.79,"p90":57,"p99":1009.55,"max":1009.55},"read":{"n":50,"median":8.61,"p90":11.03,"p99":23.64,"max":23.64},"query":{"n":248,"median":1.28,"p90":1.73,"p99":5.23,"max":144.87},"jobs":{"n":98,"median":63.72,"p90":77.25,"p99":1386.89,"max":1386.89},"routines":{"n":25,"median":21.58,"p90":39.06,"p99":615.83,"max":615.83},"nearApp":{"n":25,"median":87.12,"p90":94.41,"p99":1542.43,"max":1542.43},"otherApp":{"n":24,"median":82.64,"p90":86.2,"p99":762.41,"max":762.41},"errors":{}}
+whileCatching | {"post":{"n":10,"median":78.4,"p90":358.1,"p99":358.1,"max":358.1},"read":{"n":10,"median":7.02,"p90":61.01,"p99":61.01,"max":61.01},"query":{"n":52,"median":1.18,"p90":1.95,"p99":228.21,"max":228.21},"jobs":{"n":20,"median":90.11,"p90":567.66,"p99":640.66,"max":640.66},"routines":{"n":5,"median":54.39,"p90":411.67,"p99":411.67,"max":411.67},"nearApp":{"n":5,"median":122.06,"p90":856.83,"p99":856.83,"max":856.83},"otherApp":{"n":6,"median":106.19,"p90":609.54,"p99":609.54,"max":609.54},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, run 2
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":495.83,"p90":1011.3,"p99":1156.47,"max":1156.47}
+keeping | {"s":2.48,"pgCpuMs":89.78,"serverCpuMs":69.4,"walMB":274.09,"serverRssMB":1107,"pgAnonMB":830}
+tableMB | 265.82
+dumpBefore | {"ms":289,"MB":0.81}
+dumpKept | {"ms":24479,"MB":292.75}
+baseRssMB | 389.35
+basePgAnonMB | 671.68
+resumeMs | 11.09
+catchUpS | 3.48
+undone | 0
+perS | 9.19
+catching | {"pg":2.62,"server":1.95,"walMB":25.37,"machine":0.439,"serverRssMB":1017,"pgAnonMB":1053,"dead":962}
+liveSame | {"n":2,"median":285.88,"p90":285.88,"p99":285.88,"max":285.88}
+liveNear | {"n":4,"median":943.55,"p90":1935.13,"p99":1935.13,"max":1935.13}
+liveOther | {"n":4,"median":433.44,"p90":1260.19,"p99":1260.19,"max":1260.19}
+refused | {"burst 503":2}
+afterMB | 282.68
+vacuumedMB | 3.48
+vacuumMs | 1335.78
+alone | {"post":{"n":60,"median":41.97,"p90":57.52,"p99":62.89,"max":62.89},"read":{"n":60,"median":6.22,"p90":8.47,"p99":18.32,"max":18.32},"query":{"n":302,"median":1.14,"p90":1.3,"p99":2.05,"max":3.94},"jobs":{"n":120,"median":62.16,"p90":75.06,"p99":84.51,"max":88.29},"routines":{"n":30,"median":20.43,"p90":22.92,"p99":23.87,"max":23.87},"nearApp":{"n":30,"median":75.53,"p90":78.17,"p99":82.45,"max":82.45},"otherApp":{"n":30,"median":90.47,"p90":93.59,"p99":94.9,"max":94.9},"errors":{}}
+whileKeeping | {"post":{"n":4,"median":532.12,"p90":731.85,"p99":731.85,"max":731.85},"read":{"n":5,"median":190.66,"p90":237.49,"p99":237.49,"max":237.49},"query":{"n":22,"median":1.85,"p90":4.23,"p99":232.41,"max":232.41},"jobs":{"n":8,"median":513.43,"p90":742.46,"p99":742.46,"max":742.46},"routines":{"n":3,"median":506.51,"p90":507.58,"p99":507.58,"max":507.58},"nearApp":{"n":3,"median":870.09,"p90":909.94,"p99":909.94,"max":909.94},"otherApp":{"n":3,"median":772.56,"p90":1143.26,"p99":1143.26,"max":1143.26},"errors":{}}
+whileDumping | {"post":{"n":49,"median":39.42,"p90":59.04,"p99":507.61,"max":507.61},"read":{"n":49,"median":6.66,"p90":9.32,"p99":19.97,"max":19.97},"query":{"n":246,"median":1.28,"p90":1.65,"p99":4.05,"max":114.56},"jobs":{"n":98,"median":62.37,"p90":75.09,"p99":765.83,"max":765.83},"routines":{"n":25,"median":20.72,"p90":23.83,"p99":229.34,"max":229.34},"nearApp":{"n":24,"median":92.4,"p90":101.53,"p99":506.6,"max":506.6},"otherApp":{"n":25,"median":81.69,"p90":97.09,"p99":309.82,"max":309.82},"errors":{}}
+whileCatching | {"post":{"n":7,"median":38.87,"p90":399.43,"p99":399.43,"max":399.43},"read":{"n":7,"median":20.14,"p90":212.03,"p99":212.03,"max":212.03},"query":{"n":35,"median":1.24,"p90":4.31,"p99":23.27,"max":23.27},"jobs":{"n":14,"median":56.52,"p90":146.16,"p99":239.16,"max":239.16},"routines":{"n":3,"median":105.71,"p90":646.22,"p99":646.22,"max":646.22},"nearApp":{"n":4,"median":501.49,"p90":1458.52,"p99":1458.52,"max":1458.52},"otherApp":{"n":3,"median":113.39,"p90":710.25,"p99":710.25,"max":710.25},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, at most 10 an app, run 2
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":539.68,"p90":796.1,"p99":898.46,"max":898.46}
+keeping | {"s":2.36,"pgCpuMs":94.08,"serverCpuMs":70.05,"walMB":274.11,"serverRssMB":1381,"pgAnonMB":732}
+tableMB | 265.82
+dumpBefore | {"ms":278,"MB":0.81}
+dumpKept | {"ms":24889,"MB":292.75}
+baseRssMB | 391.71
+basePgAnonMB | 671.91
+resumeMs | 11.98
+catchUpS | 4.67
+undone | 0
+perS | 6.85
+catching | {"pg":2.9,"server":2,"walMB":33.76,"machine":0.4,"serverRssMB":1207,"pgAnonMB":948,"dead":875}
+liveSame | {"n":3,"median":949.96,"p90":1907.83,"p99":1907.83,"max":1907.83}
+liveNear | {"n":5,"median":215.32,"p90":222.33,"p99":222.33,"max":222.33}
+liveOther | {"n":5,"median":143.71,"p90":162.3,"p99":162.3,"max":162.3}
+refused | {"burst 503":2}
+afterMB | 290.97
+vacuumedMB | 3.58
+vacuumMs | 438.14
+alone | {"post":{"n":60,"median":38.97,"p90":50.79,"p99":62.51,"max":62.51},"read":{"n":60,"median":5.8,"p90":6.45,"p99":16.99,"max":16.99},"query":{"n":301,"median":1.09,"p90":1.29,"p99":1.72,"max":3.52},"jobs":{"n":120,"median":61.82,"p90":73.91,"p99":79.56,"max":84.21},"routines":{"n":30,"median":24.05,"p90":32.25,"p99":45.59,"max":45.59},"nearApp":{"n":30,"median":86.48,"p90":92.03,"p99":92.5,"max":92.5},"otherApp":{"n":30,"median":81.65,"p90":84.77,"p99":88.9,"max":88.9},"errors":{}}
+whileKeeping | {"post":{"n":4,"median":485.09,"p90":540.91,"p99":540.91,"max":540.91},"read":{"n":5,"median":194.17,"p90":321.28,"p99":321.28,"max":321.28},"query":{"n":23,"median":2.27,"p90":6.87,"p99":55.92,"max":55.92},"jobs":{"n":8,"median":699.13,"p90":842.66,"p99":842.66,"max":842.66},"routines":{"n":2,"median":589.49,"p90":589.49,"p99":589.49,"max":589.49},"nearApp":{"n":2,"median":566.77,"p90":566.77,"p99":566.77,"max":566.77},"otherApp":{"n":3,"median":270.7,"p90":1117.32,"p99":1117.32,"max":1117.32},"errors":{}}
+whileDumping | {"post":{"n":49,"median":48.08,"p90":65.65,"p99":495.37,"max":495.37},"read":{"n":50,"median":6.6,"p90":7.92,"p99":18.91,"max":18.91},"query":{"n":246,"median":1.3,"p90":1.78,"p99":4.14,"max":468.45},"jobs":{"n":100,"median":72.14,"p90":89.77,"p99":847.03,"max":847.03},"routines":{"n":25,"median":29.96,"p90":34.13,"p99":508.72,"max":508.72},"nearApp":{"n":25,"median":86.01,"p90":91.95,"p99":1041.7,"max":1041.7},"otherApp":{"n":25,"median":80.51,"p90":82.63,"p99":766.28,"max":766.28},"errors":{}}
+whileCatching | {"post":{"n":10,"median":59.1,"p90":195,"p99":195,"max":195},"read":{"n":9,"median":8.42,"p90":139.04,"p99":139.04,"max":139.04},"query":{"n":47,"median":1.25,"p90":4.03,"p99":6.76,"max":6.76},"jobs":{"n":18,"median":106.8,"p90":214.52,"p99":359.52,"max":359.52},"routines":{"n":5,"median":44.97,"p90":128.43,"p99":128.43,"max":128.43},"nearApp":{"n":4,"median":165.17,"p90":236.23,"p99":236.23,"max":236.23},"otherApp":{"n":5,"median":88.02,"p90":367.28,"p99":367.28,"max":367.28},"errors":{}}
+lanes | []
+
+## a line of its own, 10 in the outbox, run 2
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":471.8,"p90":859.09,"p99":968.41,"max":968.41}
+keeping | {"s":2.29,"pgCpuMs":96.96,"serverCpuMs":66.93,"walMB":274.16,"serverRssMB":1300,"pgAnonMB":812}
+tableMB | 265.83
+dumpBefore | {"ms":298,"MB":0.81}
+dumpKept | {"ms":24654,"MB":292.76}
+baseRssMB | 387.46
+basePgAnonMB | 677.59
+resumeMs | 10.32
+catchUpS | 4.67
+undone | 0
+perS | 6.85
+catching | {"pg":3.17,"server":2.01,"walMB":35.22,"machine":0.409,"serverRssMB":1207,"pgAnonMB":934,"dead":534}
+liveSame | {"n":3,"median":263.69,"p90":287.75,"p99":287.75,"max":287.75}
+liveNear | {"n":5,"median":160.66,"p90":235.6,"p99":235.6,"max":235.6}
+liveOther | {"n":5,"median":114.77,"p90":159.73,"p99":159.73,"max":159.73}
+refused | {"burst 503":2}
+afterMB | 299.24
+vacuumedMB | 253.48
+vacuumMs | 332
+alone | {"post":{"n":61,"median":39.99,"p90":52.95,"p99":59.77,"max":59.77},"read":{"n":61,"median":7.15,"p90":9.44,"p99":26.25,"max":26.25},"query":{"n":301,"median":1.1,"p90":1.26,"p99":1.71,"max":4.04},"jobs":{"n":120,"median":61.84,"p90":74.76,"p99":94.08,"max":105.08},"routines":{"n":30,"median":17.05,"p90":17.86,"p99":20.11,"max":20.11},"nearApp":{"n":30,"median":76.36,"p90":77.57,"p99":78.65,"max":78.65},"otherApp":{"n":30,"median":76.29,"p90":77.86,"p99":79.34,"max":79.34},"errors":{}}
+whileKeeping | {"post":{"n":5,"median":319.52,"p90":516.37,"p99":516.37,"max":516.37},"read":{"n":5,"median":196.06,"p90":221.8,"p99":221.8,"max":221.8},"query":{"n":22,"median":2.28,"p90":4.55,"p99":11.72,"max":11.72},"jobs":{"n":10,"median":311.77,"p90":861.77,"p99":861.77,"max":861.77},"routines":{"n":2,"median":587.71,"p90":587.71,"p99":587.71,"max":587.71},"nearApp":{"n":2,"median":873.5,"p90":873.5,"p99":873.5,"max":873.5},"otherApp":{"n":2,"median":839,"p90":839,"p99":839,"max":839},"errors":{}}
+whileDumping | {"post":{"n":50,"median":42.52,"p90":55.61,"p99":579.78,"max":579.78},"read":{"n":50,"median":8.03,"p90":10.45,"p99":24.37,"max":24.37},"query":{"n":247,"median":1.27,"p90":1.65,"p99":8.13,"max":215.12},"jobs":{"n":100,"median":64.89,"p90":76.54,"p99":892,"max":892},"routines":{"n":25,"median":19.81,"p90":23.17,"p99":580.83,"max":580.83},"nearApp":{"n":24,"median":79.93,"p90":82.92,"p99":944.63,"max":944.63},"otherApp":{"n":25,"median":79.07,"p90":82.19,"p99":1003.99,"max":1003.99},"errors":{}}
+whileCatching | {"post":{"n":9,"median":39.45,"p90":130.57,"p99":130.57,"max":130.57},"read":{"n":9,"median":7.57,"p90":47.57,"p99":47.57,"max":47.57},"query":{"n":47,"median":1.09,"p90":2.59,"p99":5.15,"max":5.15},"jobs":{"n":18,"median":64.03,"p90":176.07,"p99":188.07,"max":188.07},"routines":{"n":4,"median":38.29,"p90":135.36,"p99":135.36,"max":135.36},"nearApp":{"n":5,"median":154.02,"p90":302.23,"p99":302.23,"max":302.23},"otherApp":{"n":4,"median":176.22,"p90":187.41,"p99":187.41,"max":187.41},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, run 3
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":498.95,"p90":934.7,"p99":1000.26,"max":1000.26}
+keeping | {"s":2.4,"pgCpuMs":101.77,"serverCpuMs":67.43,"walMB":274.13,"serverRssMB":1242,"pgAnonMB":797}
+tableMB | 265.84
+dumpBefore | {"ms":279,"MB":0.81}
+dumpKept | {"ms":24835,"MB":292.75}
+baseRssMB | 394.68
+basePgAnonMB | 665.2
+resumeMs | 10.17
+catchUpS | 3.47
+undone | 0
+perS | 9.23
+catching | {"pg":2.69,"server":1.79,"walMB":25.44,"machine":0.442,"serverRssMB":969,"pgAnonMB":1010,"dead":954}
+liveSame | {"n":2,"median":311.25,"p90":311.25,"p99":311.25,"max":311.25}
+liveNear | {"n":4,"median":974.15,"p90":1970.54,"p99":1970.54,"max":1970.54}
+liveOther | {"n":4,"median":413.9,"p90":502.94,"p99":502.94,"max":502.94}
+refused | {"burst 503":2}
+afterMB | 282.7
+vacuumedMB | 3.5
+vacuumMs | 1330.78
+alone | {"post":{"n":60,"median":41,"p90":53.53,"p99":66.97,"max":66.97},"read":{"n":60,"median":6,"p90":6.67,"p99":20.03,"max":20.03},"query":{"n":302,"median":1.05,"p90":1.22,"p99":2.14,"max":11.51},"jobs":{"n":120,"median":63.26,"p90":76.09,"p99":91.11,"max":113.45},"routines":{"n":30,"median":20.64,"p90":25.77,"p99":28.68,"max":28.68},"nearApp":{"n":30,"median":75.36,"p90":79.03,"p99":81.75,"max":81.75},"otherApp":{"n":30,"median":74.36,"p90":75.16,"p99":77.6,"max":77.6},"errors":{}}
+whileKeeping | {"post":{"n":5,"median":337.85,"p90":413.62,"p99":413.62,"max":413.62},"read":{"n":5,"median":84.14,"p90":358.32,"p99":358.32,"max":358.32},"query":{"n":24,"median":1.79,"p90":5.48,"p99":10.55,"max":10.55},"jobs":{"n":10,"median":523.43,"p90":994.63,"p99":994.63,"max":994.63},"routines":{"n":3,"median":520.96,"p90":622.45,"p99":622.45,"max":622.45},"nearApp":{"n":2,"median":593.64,"p90":593.64,"p99":593.64,"max":593.64},"otherApp":{"n":2,"median":916.98,"p90":916.98,"p99":916.98,"max":916.98},"errors":{}}
+whileDumping | {"post":{"n":49,"median":43.3,"p90":52.49,"p99":1149.44,"max":1149.44},"read":{"n":50,"median":6.97,"p90":9.7,"p99":22.39,"max":22.39},"query":{"n":243,"median":1.27,"p90":1.77,"p99":4.21,"max":726.74},"jobs":{"n":98,"median":66.04,"p90":79.26,"p99":1015.06,"max":1015.06},"routines":{"n":24,"median":22.81,"p90":27.24,"p99":782.57,"max":782.57},"nearApp":{"n":25,"median":82.23,"p90":89.23,"p99":1232.05,"max":1232.05},"otherApp":{"n":25,"median":76.81,"p90":80.09,"p99":1026.71,"max":1026.71},"errors":{}}
+whileCatching | {"post":{"n":7,"median":48.2,"p90":243.89,"p99":243.89,"max":243.89},"read":{"n":7,"median":7.49,"p90":103.88,"p99":103.88,"max":103.88},"query":{"n":35,"median":1.39,"p90":4.22,"p99":7.24,"max":7.24},"jobs":{"n":14,"median":73.65,"p90":359.41,"p99":397.41,"max":397.41},"routines":{"n":4,"median":338.31,"p90":431.79,"p99":431.79,"max":431.79},"nearApp":{"n":3,"median":278.2,"p90":1358.09,"p99":1358.09,"max":1358.09},"otherApp":{"n":3,"median":330.28,"p90":491.22,"p99":491.22,"max":491.22},"errors":{}}
+lanes | []
+
+## a line of its own, 10 in the outbox, run 3
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":504.56,"p90":761.21,"p99":823.87,"max":823.87}
+keeping | {"s":2.3,"pgCpuMs":92.97,"serverCpuMs":67.9,"walMB":274.12,"serverRssMB":1541,"pgAnonMB":715}
+tableMB | 265.8
+dumpBefore | {"ms":303,"MB":0.81}
+dumpKept | {"ms":24825,"MB":292.76}
+baseRssMB | 392.62
+basePgAnonMB | 665.5
+resumeMs | 10.86
+catchUpS | 4.68
+undone | 0
+perS | 6.84
+catching | {"pg":2.99,"server":2.02,"walMB":33.76,"machine":0.405,"serverRssMB":1108,"pgAnonMB":923,"dead":889}
+liveSame | {"n":3,"median":262.01,"p90":322.52,"p99":322.52,"max":322.52}
+liveNear | {"n":5,"median":223.59,"p90":459.13,"p99":459.13,"max":459.13}
+liveOther | {"n":5,"median":124.09,"p90":200.79,"p99":200.79,"max":200.79}
+refused | {"burst 503":2}
+afterMB | 290.95
+vacuumedMB | 3.55
+vacuumMs | 427.68
+alone | {"post":{"n":60,"median":41.78,"p90":54.33,"p99":67.5,"max":67.5},"read":{"n":60,"median":6.63,"p90":8,"p99":18.43,"max":18.43},"query":{"n":302,"median":1.09,"p90":1.29,"p99":1.78,"max":4.1},"jobs":{"n":120,"median":61.56,"p90":73.33,"p99":79.11,"max":80.12},"routines":{"n":30,"median":17.6,"p90":18.4,"p99":19.25,"max":19.25},"nearApp":{"n":30,"median":76.65,"p90":78.82,"p99":81.31,"max":81.31},"otherApp":{"n":30,"median":76.51,"p90":79.01,"p99":83.59,"max":83.59},"errors":{}}
+whileKeeping | {"post":{"n":4,"median":426.09,"p90":479.35,"p99":479.35,"max":479.35},"read":{"n":5,"median":286.55,"p90":333.07,"p99":333.07,"max":333.07},"query":{"n":22,"median":1.64,"p90":3.83,"p99":6.05,"max":6.05},"jobs":{"n":8,"median":511.6,"p90":1314.6,"p99":1314.6,"max":1314.6},"routines":{"n":2,"median":457.45,"p90":457.45,"p99":457.45,"max":457.45},"nearApp":{"n":3,"median":810.99,"p90":1562.11,"p99":1562.11,"max":1562.11},"otherApp":{"n":2,"median":1342.66,"p90":1342.66,"p99":1342.66,"max":1342.66},"errors":{}}
+whileDumping | {"post":{"n":49,"median":46.63,"p90":63.27,"p99":799.67,"max":799.67},"read":{"n":50,"median":7.34,"p90":11.15,"p99":33.55,"max":33.55},"query":{"n":249,"median":1.29,"p90":1.83,"p99":4.76,"max":104.78},"jobs":{"n":98,"median":67.57,"p90":79.08,"p99":752.31,"max":752.31},"routines":{"n":25,"median":20.52,"p90":29.7,"p99":440.19,"max":440.19},"nearApp":{"n":25,"median":80.55,"p90":84.48,"p99":802.87,"max":802.87},"otherApp":{"n":25,"median":79.19,"p90":86.88,"p99":1129.39,"max":1129.39},"errors":{}}
+whileCatching | {"post":{"n":9,"median":62.72,"p90":181.25,"p99":181.25,"max":181.25},"read":{"n":9,"median":8.4,"p90":141.75,"p99":141.75,"max":141.75},"query":{"n":47,"median":1.29,"p90":2.58,"p99":17.1,"max":17.1},"jobs":{"n":18,"median":84.03,"p90":266.68,"p99":327.68,"max":327.68},"routines":{"n":4,"median":85.64,"p90":110.44,"p99":110.44,"max":110.44},"nearApp":{"n":5,"median":107,"p90":414.81,"p99":414.81,"max":414.81},"otherApp":{"n":4,"median":100.53,"p90":129.7,"p99":129.7,"max":129.7},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, at most 10 an app, run 3
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":537.17,"p90":710.81,"p99":781.29,"max":781.29}
+keeping | {"s":2.42,"pgCpuMs":88.92,"serverCpuMs":71.54,"walMB":274.09,"serverRssMB":1240,"pgAnonMB":755}
+tableMB | 265.73
+dumpBefore | {"ms":305,"MB":0.81}
+dumpKept | {"ms":24877,"MB":292.75}
+baseRssMB | 395.08
+basePgAnonMB | 658.05
+resumeMs | 18.33
+catchUpS | 5.31
+undone | 0
+perS | 6.03
+catching | {"pg":3.08,"server":2.09,"walMB":42.55,"machine":0.384,"serverRssMB":1155,"pgAnonMB":940,"dead":824}
+liveSame | {"n":4,"median":1260.57,"p90":2271.74,"p99":2271.74,"max":2271.74}
+liveNear | {"n":6,"median":326.94,"p90":985.22,"p99":985.22,"max":985.22}
+liveOther | {"n":6,"median":195.58,"p90":658.72,"p99":658.72,"max":658.72}
+refused | {"burst 503":2}
+afterMB | 299.19
+vacuumedMB | 3.59
+vacuumMs | 432.64
+alone | {"post":{"n":60,"median":41.68,"p90":54.07,"p99":61.83,"max":61.83},"read":{"n":60,"median":6.21,"p90":8.64,"p99":17.83,"max":17.83},"query":{"n":302,"median":1.12,"p90":1.29,"p99":3.18,"max":7.34},"jobs":{"n":120,"median":63.34,"p90":74.73,"p99":81.38,"max":82.22},"routines":{"n":30,"median":21.82,"p90":23.96,"p99":25.61,"max":25.61},"nearApp":{"n":30,"median":90.68,"p90":93.45,"p99":95.31,"max":95.31},"otherApp":{"n":30,"median":78.71,"p90":81.7,"p99":93.58,"max":93.58},"errors":{}}
+whileKeeping | {"post":{"n":4,"median":687.77,"p90":710.75,"p99":710.75,"max":710.75},"read":{"n":5,"median":260.88,"p90":500.3,"p99":500.3,"max":500.3},"query":{"n":24,"median":1.82,"p90":4.99,"p99":85.32,"max":85.32},"jobs":{"n":8,"median":1005.55,"p90":1515.73,"p99":1515.73,"max":1515.73},"routines":{"n":2,"median":779.28,"p90":779.28,"p99":779.28,"max":779.28},"nearApp":{"n":2,"median":1671.98,"p90":1671.98,"p99":1671.98,"max":1671.98},"otherApp":{"n":3,"median":1085.86,"p90":1826.12,"p99":1826.12,"max":1826.12},"errors":{}}
+whileDumping | {"post":{"n":50,"median":44.41,"p90":58.39,"p99":464.1,"max":464.1},"read":{"n":50,"median":6.88,"p90":10.04,"p99":23.79,"max":23.79},"query":{"n":248,"median":1.32,"p90":1.9,"p99":7.52,"max":286.3},"jobs":{"n":100,"median":75.87,"p90":100.15,"p99":563.41,"max":563.41},"routines":{"n":25,"median":24.83,"p90":32.36,"p99":403.03,"max":403.03},"nearApp":{"n":25,"median":92.39,"p90":99.39,"p99":466.19,"max":466.19},"otherApp":{"n":25,"median":92.43,"p90":99.12,"p99":755.16,"max":755.16},"errors":{}}
+whileCatching | {"post":{"n":11,"median":73.7,"p90":279.85,"p99":430.99,"max":430.99},"read":{"n":10,"median":9.09,"p90":45.85,"p99":45.85,"max":45.85},"query":{"n":53,"median":1.31,"p90":4.24,"p99":78.21,"max":78.21},"jobs":{"n":22,"median":94.53,"p90":393.67,"p99":820.65,"max":820.65},"routines":{"n":5,"median":127.64,"p90":140.79,"p99":140.79,"max":140.79},"nearApp":{"n":5,"median":198.94,"p90":607.56,"p99":607.56,"max":607.56},"otherApp":{"n":6,"median":126.71,"p90":517.38,"p99":517.38,"max":517.38},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, run 4
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":593.99,"p90":691.97,"p99":802.36,"max":802.36}
+keeping | {"s":2.38,"pgCpuMs":102.13,"serverCpuMs":69.96,"walMB":274.14,"serverRssMB":1264,"pgAnonMB":795}
+tableMB | 265.88
+dumpBefore | {"ms":306,"MB":0.81}
+dumpKept | {"ms":24962,"MB":292.75}
+baseRssMB | 372.84
+basePgAnonMB | 670.76
+resumeMs | 14.81
+catchUpS | 3.77
+undone | 0
+perS | 8.5
+catching | {"pg":2.45,"server":1.82,"walMB":25.38,"machine":0.43,"serverRssMB":1373,"pgAnonMB":927,"dead":922}
+liveSame | {"n":2,"median":1012.28,"p90":1012.28,"p99":1012.28,"max":1012.28}
+liveNear | {"n":4,"median":1142.82,"p90":2232.9,"p99":2232.9,"max":2232.9}
+liveOther | {"n":4,"median":309.71,"p90":743.98,"p99":743.98,"max":743.98}
+refused | {"burst 503":2}
+afterMB | 282.73
+vacuumedMB | 3.54
+vacuumMs | 1312.42
+alone | {"post":{"n":60,"median":43.12,"p90":56.34,"p99":73.05,"max":73.05},"read":{"n":60,"median":6.24,"p90":7.7,"p99":17.11,"max":17.11},"query":{"n":302,"median":1.16,"p90":1.33,"p99":2.17,"max":4.3},"jobs":{"n":120,"median":64.93,"p90":78.48,"p99":85.5,"max":87.63},"routines":{"n":30,"median":18.52,"p90":19.95,"p99":20.52,"max":20.52},"nearApp":{"n":30,"median":76.78,"p90":80.42,"p99":84.85,"max":84.85},"otherApp":{"n":30,"median":85.21,"p90":91.43,"p99":95.88,"max":95.88},"errors":{}}
+whileKeeping | {"post":{"n":5,"median":309.03,"p90":594.76,"p99":594.76,"max":594.76},"read":{"n":5,"median":128.11,"p90":359.47,"p99":359.47,"max":359.47},"query":{"n":23,"median":2.26,"p90":5.38,"p99":7.24,"max":7.24},"jobs":{"n":8,"median":721.61,"p90":1145.61,"p99":1145.61,"max":1145.61},"routines":{"n":2,"median":553.61,"p90":553.61,"p99":553.61,"max":553.61},"nearApp":{"n":2,"median":1133.76,"p90":1133.76,"p99":1133.76,"max":1133.76},"otherApp":{"n":2,"median":1149.49,"p90":1149.49,"p99":1149.49,"max":1149.49},"errors":{}}
+whileDumping | {"post":{"n":49,"median":41.5,"p90":53.81,"p99":1009.05,"max":1009.05},"read":{"n":50,"median":6.84,"p90":8.59,"p99":19.99,"max":19.99},"query":{"n":248,"median":1.32,"p90":1.76,"p99":18.15,"max":375.08},"jobs":{"n":98,"median":63.79,"p90":72.28,"p99":1455.5,"max":1455.5},"routines":{"n":25,"median":29.7,"p90":39.68,"p99":603.62,"max":603.62},"nearApp":{"n":25,"median":78.54,"p90":82.47,"p99":1230.51,"max":1230.51},"otherApp":{"n":25,"median":79.31,"p90":90.21,"p99":1224.44,"max":1224.44},"errors":{}}
+whileCatching | {"post":{"n":6,"median":85.73,"p90":209.45,"p99":209.45,"max":209.45},"read":{"n":8,"median":58.5,"p90":156.02,"p99":156.02,"max":156.02},"query":{"n":38,"median":1.26,"p90":2.73,"p99":85.67,"max":85.67},"jobs":{"n":12,"median":116.4,"p90":677.54,"p99":825.73,"max":825.73},"routines":{"n":4,"median":294.54,"p90":715.23,"p99":715.23,"max":715.23},"nearApp":{"n":3,"median":552.22,"p90":1465.04,"p99":1465.04,"max":1465.04},"otherApp":{"n":3,"median":224.75,"p90":499.7,"p99":499.7,"max":499.7},"errors":{}}
+lanes | []
+
+## a line of its own, 10 in the outbox, run 4
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":592.68,"p90":1278.03,"p99":1410.22,"max":1410.22}
+keeping | {"s":3.08,"pgCpuMs":92.55,"serverCpuMs":69.61,"walMB":274.09,"serverRssMB":938,"pgAnonMB":897}
+tableMB | 265.84
+dumpBefore | {"ms":294,"MB":0.82}
+dumpKept | {"ms":25072,"MB":292.76}
+baseRssMB | 391.24
+basePgAnonMB | 647.54
+resumeMs | 16.21
+catchUpS | 4.87
+undone | 0
+perS | 6.57
+catching | {"pg":2.97,"server":2.01,"walMB":33.76,"machine":0.407,"serverRssMB":1025,"pgAnonMB":1027,"dead":911}
+liveSame | {"n":3,"median":308.33,"p90":493.44,"p99":493.44,"max":493.44}
+liveNear | {"n":5,"median":157.57,"p90":402.49,"p99":402.49,"max":402.49}
+liveOther | {"n":5,"median":140.96,"p90":223.91,"p99":223.91,"max":223.91}
+refused | {"burst 503":2}
+afterMB | 291.02
+vacuumedMB | 3.59
+vacuumMs | 1425.27
+alone | {"post":{"n":60,"median":42.01,"p90":55.85,"p99":67.14,"max":67.14},"read":{"n":60,"median":6.78,"p90":9.5,"p99":17.88,"max":17.88},"query":{"n":302,"median":1.15,"p90":1.4,"p99":2.81,"max":5.29},"jobs":{"n":120,"median":61.98,"p90":76.31,"p99":80.61,"max":81.67},"routines":{"n":30,"median":18.07,"p90":19.26,"p99":21.96,"max":21.96},"nearApp":{"n":30,"median":78.07,"p90":80.5,"p99":82.16,"max":82.16},"otherApp":{"n":30,"median":81.46,"p90":85.63,"p99":86.68,"max":86.68},"errors":{}}
+whileKeeping | {"post":{"n":5,"median":458.51,"p90":617.31,"p99":617.31,"max":617.31},"read":{"n":6,"median":198.35,"p90":346.06,"p99":346.06,"max":346.06},"query":{"n":30,"median":1.8,"p90":4.36,"p99":83.92,"max":83.92},"jobs":{"n":12,"median":509.64,"p90":874.47,"p99":1095.63,"max":1095.63},"routines":{"n":3,"median":483.09,"p90":615.84,"p99":615.84,"max":615.84},"nearApp":{"n":3,"median":448.64,"p90":1559.01,"p99":1559.01,"max":1559.01},"otherApp":{"n":3,"median":451.16,"p90":1574.21,"p99":1574.21,"max":1574.21},"errors":{}}
+whileDumping | {"post":{"n":49,"median":48.99,"p90":65.51,"p99":593.46,"max":593.46},"read":{"n":51,"median":8.28,"p90":11.63,"p99":26.28,"max":26.28},"query":{"n":251,"median":1.38,"p90":2.14,"p99":6.12,"max":163.76},"jobs":{"n":98,"median":70.66,"p90":83.59,"p99":1018.66,"max":1018.66},"routines":{"n":25,"median":27.27,"p90":38.98,"p99":488.98,"max":488.98},"nearApp":{"n":25,"median":80.28,"p90":85.64,"p99":585.66,"max":585.66},"otherApp":{"n":25,"median":92.65,"p90":104.88,"p99":744.44,"max":744.44},"errors":{}}
+whileCatching | {"post":{"n":10,"median":56.08,"p90":141.12,"p99":141.12,"max":141.12},"read":{"n":9,"median":8.03,"p90":59.55,"p99":59.55,"max":59.55},"query":{"n":49,"median":1.31,"p90":2.66,"p99":6.02,"max":6.02},"jobs":{"n":18,"median":61.82,"p90":215.61,"p99":215.61,"max":215.61},"routines":{"n":5,"median":21.48,"p90":85.3,"p99":85.3,"max":85.3},"nearApp":{"n":5,"median":123.6,"p90":231.73,"p99":231.73,"max":231.73},"otherApp":{"n":5,"median":83.88,"p90":212.72,"p99":212.72,"max":212.72},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, at most 10 an app, run 4
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":559.25,"p90":749.08,"p99":995.63,"max":995.63}
+keeping | {"s":2.39,"pgCpuMs":97.4,"serverCpuMs":70.23,"walMB":274.1,"serverRssMB":1249,"pgAnonMB":774}
+tableMB | 265.79
+dumpBefore | {"ms":294,"MB":0.82}
+dumpKept | {"ms":24793,"MB":292.76}
+baseRssMB | 386.93
+basePgAnonMB | 669.54
+resumeMs | 13.44
+catchUpS | 4.88
+undone | 0
+perS | 6.56
+catching | {"pg":2.77,"server":2.04,"walMB":33.73,"machine":0.399,"serverRssMB":1208,"pgAnonMB":908,"dead":840}
+liveSame | {"n":3,"median":841.59,"p90":1752.21,"p99":1752.21,"max":1752.21}
+liveNear | {"n":5,"median":231.97,"p90":337.36,"p99":337.36,"max":337.36}
+liveOther | {"n":5,"median":133.56,"p90":243.48,"p99":243.48,"max":243.48}
+refused | {"burst 503":2}
+afterMB | 290.95
+vacuumedMB | 3.55
+vacuumMs | 444.28
+alone | {"post":{"n":60,"median":40.18,"p90":52.01,"p99":70.16,"max":70.16},"read":{"n":60,"median":6.34,"p90":9.73,"p99":18.96,"max":18.96},"query":{"n":301,"median":1.12,"p90":1.34,"p99":2.86,"max":6.14},"jobs":{"n":120,"median":63.19,"p90":76.13,"p99":85.06,"max":88.44},"routines":{"n":30,"median":23.59,"p90":24.85,"p99":34.28,"max":34.28},"nearApp":{"n":30,"median":85.86,"p90":91.86,"p99":102.08,"max":102.08},"otherApp":{"n":30,"median":81.44,"p90":84.48,"p99":86.85,"max":86.85},"errors":{}}
+whileKeeping | {"post":{"n":4,"median":569.08,"p90":580.34,"p99":580.34,"max":580.34},"read":{"n":5,"median":249.49,"p90":287.69,"p99":287.69,"max":287.69},"query":{"n":24,"median":2.71,"p90":12.68,"p99":24.78,"max":24.78},"jobs":{"n":8,"median":763.39,"p90":1046.39,"p99":1046.39,"max":1046.39},"routines":{"n":3,"median":455.09,"p90":597.28,"p99":597.28,"max":597.28},"nearApp":{"n":3,"median":1078.93,"p90":1120.47,"p99":1120.47,"max":1120.47},"otherApp":{"n":3,"median":1027.36,"p90":1430.86,"p99":1430.86,"max":1430.86},"errors":{}}
+whileDumping | {"post":{"n":49,"median":45.71,"p90":56.56,"p99":425.29,"max":425.29},"read":{"n":49,"median":7.38,"p90":10.47,"p99":25.89,"max":25.89},"query":{"n":245,"median":1.34,"p90":2.04,"p99":4.72,"max":485.87},"jobs":{"n":98,"median":71.3,"p90":93.06,"p99":900.35,"max":900.35},"routines":{"n":24,"median":26.71,"p90":36.95,"p99":793.94,"max":793.94},"nearApp":{"n":24,"median":90.19,"p90":94.68,"p99":958.51,"max":958.51},"otherApp":{"n":25,"median":87.05,"p90":96.21,"p99":783.52,"max":783.52},"errors":{}}
+whileCatching | {"post":{"n":10,"median":102.76,"p90":184.91,"p99":184.91,"max":184.91},"read":{"n":10,"median":8.8,"p90":65.25,"p99":65.25,"max":65.25},"query":{"n":49,"median":1.35,"p90":2.52,"p99":10.12,"max":10.12},"jobs":{"n":20,"median":110.57,"p90":186.11,"p99":236.57,"max":236.57},"routines":{"n":5,"median":50.49,"p90":221.7,"p99":221.7,"max":221.7},"nearApp":{"n":5,"median":187.35,"p90":345.55,"p99":345.55,"max":345.55},"otherApp":{"n":5,"median":116.04,"p90":273.97,"p99":273.97,"max":273.97},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, at most 10 an app, run 5
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":524.03,"p90":807.81,"p99":1063.74,"max":1063.74}
+keeping | {"s":2.37,"pgCpuMs":96.2,"serverCpuMs":70.62,"walMB":274.13,"serverRssMB":1449,"pgAnonMB":814}
+tableMB | 265.8
+dumpBefore | {"ms":291,"MB":0.82}
+dumpKept | {"ms":25351,"MB":292.76}
+baseRssMB | 404.09
+basePgAnonMB | 670.35
+resumeMs | 9
+catchUpS | 4.88
+undone | 0
+perS | 6.56
+catching | {"pg":3.46,"server":2.17,"walMB":34.71,"machine":0.431,"serverRssMB":1166,"pgAnonMB":991,"dead":518}
+liveSame | {"n":3,"median":973.71,"p90":1884.58,"p99":1884.58,"max":1884.58}
+liveNear | {"n":5,"median":214.1,"p90":277.52,"p99":277.52,"max":277.52}
+liveOther | {"n":5,"median":135.25,"p90":201.23,"p99":201.23,"max":201.23}
+refused | {"burst 503":2}
+afterMB | 290.96
+vacuumedMB | 3.55
+vacuumMs | 438.22
+alone | {"post":{"n":60,"median":41.09,"p90":54.49,"p99":65.4,"max":65.4},"read":{"n":60,"median":6.4,"p90":7.24,"p99":18.87,"max":18.87},"query":{"n":302,"median":1.13,"p90":1.3,"p99":2.1,"max":2.41},"jobs":{"n":120,"median":63.79,"p90":76.5,"p99":88.07,"max":94.13},"routines":{"n":30,"median":29.93,"p90":35.89,"p99":37.78,"max":37.78},"nearApp":{"n":30,"median":88.39,"p90":97.35,"p99":98.65,"max":98.65},"otherApp":{"n":30,"median":78.6,"p90":80.72,"p99":81.77,"max":81.77},"errors":{}}
+whileKeeping | {"post":{"n":5,"median":293.03,"p90":580.84,"p99":580.84,"max":580.84},"read":{"n":4,"median":309.92,"p90":393.55,"p99":393.55,"max":393.55},"query":{"n":23,"median":2.08,"p90":3.98,"p99":5.98,"max":5.98},"jobs":{"n":10,"median":652.33,"p90":1067.23,"p99":1067.23,"max":1067.23},"routines":{"n":3,"median":660.29,"p90":679.46,"p99":679.46,"max":679.46},"nearApp":{"n":3,"median":902.89,"p90":1150.88,"p99":1150.88,"max":1150.88},"otherApp":{"n":2,"median":1245.81,"p90":1245.81,"p99":1245.81,"max":1245.81},"errors":{}}
+whileDumping | {"post":{"n":50,"median":47.73,"p90":58.31,"p99":1043.56,"max":1043.56},"read":{"n":51,"median":7.67,"p90":10.12,"p99":22.31,"max":22.31},"query":{"n":248,"median":1.31,"p90":2.08,"p99":6.03,"max":633.65},"jobs":{"n":100,"median":72.42,"p90":91.83,"p99":1091.25,"max":1091.25},"routines":{"n":26,"median":37.96,"p90":56.2,"p99":1056.02,"max":1056.02},"nearApp":{"n":25,"median":82.17,"p90":93.8,"p99":1398.27,"max":1398.27},"otherApp":{"n":25,"median":81.42,"p90":86.19,"p99":1209,"max":1209},"errors":{}}
+whileCatching | {"post":{"n":9,"median":71.49,"p90":201.57,"p99":201.57,"max":201.57},"read":{"n":9,"median":8.18,"p90":35.47,"p99":35.47,"max":35.47},"query":{"n":49,"median":1.31,"p90":4.51,"p99":124.62,"max":124.62},"jobs":{"n":18,"median":86.67,"p90":141.5,"p99":255.5,"max":255.5},"routines":{"n":5,"median":39.97,"p90":233.18,"p99":233.18,"max":233.18},"nearApp":{"n":5,"median":133.78,"p90":334.71,"p99":334.71,"max":334.71},"otherApp":{"n":5,"median":93.7,"p90":293.32,"p99":293.32,"max":293.32},"errors":{}}
+lanes | []
+
+## a line of its own, 10 in the outbox, run 5
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":565.35,"p90":818.07,"p99":994.35,"max":994.35}
+keeping | {"s":2.4,"pgCpuMs":97.16,"serverCpuMs":67.89,"walMB":274.12,"serverRssMB":1246,"pgAnonMB":748}
+tableMB | 265.81
+dumpBefore | {"ms":276,"MB":0.82}
+dumpKept | {"ms":25025,"MB":292.75}
+baseRssMB | 396.49
+basePgAnonMB | 605.13
+resumeMs | 11.41
+catchUpS | 4.87
+undone | 0
+perS | 6.57
+catching | {"pg":2.87,"server":2.32,"walMB":33.78,"machine":0.416,"serverRssMB":1341,"pgAnonMB":942,"dead":943}
+liveSame | {"n":3,"median":343.21,"p90":399.54,"p99":399.54,"max":399.54}
+liveNear | {"n":5,"median":290.16,"p90":443.77,"p99":443.77,"max":443.77}
+liveOther | {"n":5,"median":138.35,"p90":247.76,"p99":247.76,"max":247.76}
+refused | {"burst 503":2}
+afterMB | 290.98
+vacuumedMB | 3.58
+vacuumMs | 1374.23
+alone | {"post":{"n":60,"median":42.86,"p90":52.63,"p99":60.07,"max":60.07},"read":{"n":60,"median":6.08,"p90":7.18,"p99":19.66,"max":19.66},"query":{"n":302,"median":1.14,"p90":1.35,"p99":3.34,"max":6.13},"jobs":{"n":120,"median":63.47,"p90":75.66,"p99":84.42,"max":86.15},"routines":{"n":30,"median":18.38,"p90":19.42,"p99":20.06,"max":20.06},"nearApp":{"n":30,"median":80.44,"p90":85.51,"p99":87.49,"max":87.49},"otherApp":{"n":30,"median":78.84,"p90":82.17,"p99":85.27,"max":85.27},"errors":{}}
+whileKeeping | {"post":{"n":5,"median":410.42,"p90":595.52,"p99":595.52,"max":595.52},"read":{"n":5,"median":171.43,"p90":267.8,"p99":267.8,"max":267.8},"query":{"n":24,"median":2.06,"p90":6.35,"p99":6.94,"max":6.94},"jobs":{"n":10,"median":770.7,"p90":1196.7,"p99":1196.7,"max":1196.7},"routines":{"n":2,"median":529.27,"p90":529.27,"p99":529.27,"max":529.27},"nearApp":{"n":2,"median":1440.92,"p90":1440.92,"p99":1440.92,"max":1440.92},"otherApp":{"n":3,"median":977.55,"p90":1620.15,"p99":1620.15,"max":1620.15},"errors":{}}
+whileDumping | {"post":{"n":50,"median":44.65,"p90":57.23,"p99":431.37,"max":431.37},"read":{"n":51,"median":7.45,"p90":11.01,"p99":23.8,"max":23.8},"query":{"n":251,"median":1.22,"p90":1.64,"p99":5.54,"max":77.66},"jobs":{"n":100,"median":68.51,"p90":84.1,"p99":776.99,"max":776.99},"routines":{"n":25,"median":20.31,"p90":23.65,"p99":485.44,"max":485.44},"nearApp":{"n":25,"median":82.89,"p90":91.18,"p99":555.21,"max":555.21},"otherApp":{"n":25,"median":86.89,"p90":94.22,"p99":846.25,"max":846.25},"errors":{}}
+whileCatching | {"post":{"n":10,"median":75.11,"p90":166.16,"p99":166.16,"max":166.16},"read":{"n":9,"median":9.37,"p90":57.78,"p99":57.78,"max":57.78},"query":{"n":49,"median":1.36,"p90":3.68,"p99":5.09,"max":5.09},"jobs":{"n":20,"median":111.84,"p90":210.53,"p99":408.05,"max":408.05},"routines":{"n":5,"median":30.65,"p90":193.15,"p99":193.15,"max":193.15},"nearApp":{"n":5,"median":98.77,"p90":199.67,"p99":199.67,"max":199.67},"otherApp":{"n":5,"median":111.48,"p90":431.54,"p99":431.54,"max":431.54},"errors":{}}
+lanes | []
+
+## every kept call a job at the resume, run 5
+n | 32
+kept | 32
+keptMB | 256
+oneMore | 503 {"error":"full"}
+accept | {"n":32,"median":535.61,"p90":687.97,"p99":918.24,"max":918.24}
+keeping | {"s":2.22,"pgCpuMs":96.08,"serverCpuMs":66.12,"walMB":274.12,"serverRssMB":1213,"pgAnonMB":719}
+tableMB | 265.88
+dumpBefore | {"ms":295,"MB":0.81}
+dumpKept | {"ms":24598,"MB":292.75}
+baseRssMB | 391.02
+basePgAnonMB | 661.46
+resumeMs | 11.14
+catchUpS | 3.47
+undone | 0
+perS | 9.23
+catching | {"pg":2.67,"server":1.83,"walMB":24.98,"machine":0.452,"serverRssMB":1346,"pgAnonMB":903,"dead":815}
+liveSame | {"n":2,"median":523.72,"p90":523.72,"p99":523.72,"max":523.72}
+liveNear | {"n":4,"median":1255.85,"p90":2252.38,"p99":2252.38,"max":2252.38}
+liveOther | {"n":4,"median":342.98,"p90":373.01,"p99":373.01,"max":373.01}
+refused | {"burst 503":2}
+afterMB | 282.73
+vacuumedMB | 3.54
+vacuumMs | 402.93
+alone | {"post":{"n":60,"median":39.77,"p90":52.81,"p99":62.32,"max":62.32},"read":{"n":60,"median":5.95,"p90":6.8,"p99":16.53,"max":16.53},"query":{"n":302,"median":1.11,"p90":1.29,"p99":1.96,"max":5.71},"jobs":{"n":120,"median":60.51,"p90":73.97,"p99":81.29,"max":87.14},"routines":{"n":30,"median":18,"p90":19.59,"p99":25.63,"max":25.63},"nearApp":{"n":30,"median":75.78,"p90":81.31,"p99":84.7,"max":84.7},"otherApp":{"n":30,"median":74.91,"p90":77.22,"p99":81.33,"max":81.33},"errors":{}}
+whileKeeping | {"post":{"n":4,"median":359.03,"p90":633.14,"p99":633.14,"max":633.14},"read":{"n":4,"median":183.09,"p90":331.18,"p99":331.18,"max":331.18},"query":{"n":21,"median":1.85,"p90":5.64,"p99":9.74,"max":9.74},"jobs":{"n":8,"median":676.66,"p90":1164.17,"p99":1164.17,"max":1164.17},"routines":{"n":2,"median":462.72,"p90":462.72,"p99":462.72,"max":462.72},"nearApp":{"n":2,"median":1194.77,"p90":1194.77,"p99":1194.77,"max":1194.77},"otherApp":{"n":3,"median":821.15,"p90":1059.4,"p99":1059.4,"max":1059.4},"errors":{}}
+whileDumping | {"post":{"n":49,"median":42.08,"p90":64.15,"p99":679.08,"max":679.08},"read":{"n":49,"median":7.02,"p90":9.3,"p99":18.15,"max":18.15},"query":{"n":243,"median":1.3,"p90":1.89,"p99":7.71,"max":469.05},"jobs":{"n":98,"median":65.12,"p90":78.38,"p99":564.09,"max":564.09},"routines":{"n":25,"median":25.32,"p90":31.5,"p99":814.28,"max":814.28},"nearApp":{"n":25,"median":78.41,"p90":81.83,"p99":1142.73,"max":1142.73},"otherApp":{"n":24,"median":88.6,"p90":94.82,"p99":748.21,"max":748.21},"errors":{}}
+whileCatching | {"post":{"n":7,"median":43.35,"p90":295.68,"p99":295.68,"max":295.68},"read":{"n":7,"median":22.81,"p90":184.21,"p99":184.21,"max":184.21},"query":{"n":35,"median":1.28,"p90":4.23,"p99":8.95,"max":8.95},"jobs":{"n":14,"median":64.27,"p90":239.49,"p99":340.78,"max":340.78},"routines":{"n":3,"median":269.44,"p90":431.01,"p99":431.01,"max":431.01},"nearApp":{"n":3,"median":679.17,"p90":1401.46,"p99":1401.46,"max":1401.46},"otherApp":{"n":4,"median":243.46,"p90":908.11,"p99":908.11,"max":908.11},"errors":{}}
+lanes | []
+
+## Keeping them: median of the runs (lowest to highest)
+case | runs | a call answered, ms | its 99th | all kept in, s | bodies, MB | table grew, MB | WAL, MB | database CPU a call, ms | server CPU a call, ms | server memory before, MB | at most | database memory before, MB | its most | dump before, MB | with them | dump before, ms | the dump with them, ms
+every kept call a job at the resume, at most 10 an app | 5 | 540 (524 to 806) | 996 (781 to 1244) | 2.390 (2.360 to 3.270) | 256 (256 to 256) | 266 (266 to 266) | 274 (274 to 274) | 96.2 (88.9 to 101) | 70.6 (70.0 to 72.7) | 392 (378 to 404) | 1249 (1203 to 1449) | 670 (648 to 672) | 774 (732 to 875) | 0.810 (0.810 to 0.820) | 293 (293 to 293) | 294 (278 to 305) | 24889 (24793 to 25351)
+every kept call a job at the resume | 5 | 511 (496 to 594) | 918 (802 to 1156) | 2.400 (2.220 to 2.480) | 256 (256 to 256) | 266 (266 to 266) | 274 (274 to 274) | 96.1 (89.8 to 102) | 67.4 (66.1 to 70.0) | 391 (373 to 395) | 1242 (1107 to 1360) | 666 (661 to 672) | 795 (701 to 830) | 0.810 (0.810 to 0.810) | 293 (293 to 293) | 289 (279 to 306) | 24598 (24414 to 24962)
+a line of its own, 10 in the outbox | 5 | 505 (472 to 593) | 968 (824 to 1410) | 2.300 (2.220 to 3.080) | 256 (256 to 256) | 266 (266 to 266) | 274 (274 to 274) | 93.0 (89.5 to 97.2) | 67.9 (66.9 to 69.6) | 393 (387 to 455) | 1246 (938 to 1541) | 666 (605 to 678) | 782 (715 to 897) | 0.810 (0.810 to 0.820) | 293 (293 to 293) | 294 (276 to 303) | 24825 (24654 to 25072)
+
+## The catch-up
+case | runs | caught up in, s | handled a second | database CPU, s | server CPU, s | WAL, MB | machine busy | server memory at most, MB | database memory at most, MB | table after, MB | after a vacuum, MB
+every kept call a job at the resume, at most 10 an app | 5 | 4.880 (4.670 to 5.310) | 6.560 (6.030 to 6.850) | 2.900 (2.770 to 3.460) | 2.040 (1.920 to 2.170) | 33.8 (33.7 to 42.5) | 0.399 (0.384 to 0.431) | 1166 (908 to 1208) | 940 (904 to 991) | 291 (291 to 299) | 3.580 (3.550 to 3.660)
+every kept call a job at the resume | 5 | 3.470 (3.270 to 3.770) | 9.230 (8.500 to 9.770) | 2.620 (2.450 to 2.690) | 1.820 (1.710 to 1.950) | 25.4 (25.0 to 25.4) | 0.442 (0.430 to 0.452) | 1017 (948 to 1373) | 927 (903 to 1053) | 283 (283 to 283) | 3.500 (3.410 to 3.540)
+a line of its own, 10 in the outbox | 5 | 4.870 (4.670 to 5.290) | 6.570 (6.050 to 6.850) | 2.990 (2.870 to 3.220) | 2.020 (2.010 to 2.320) | 33.8 (33.8 to 43.9) | 0.407 (0.379 to 0.416) | 1207 (1025 to 1341) | 934 (888 to 1027) | 291 (291 to 299) | 3.590 (3.550 to 253)
+
+## Live calls meanwhile, from received to handled, ms
+case | runs | the same app, median | longest | another app, same workspace, median | its longest | another workspace's app, median | the longest
+every kept call a job at the resume, at most 10 an app | 5 | 950 (842 to 1261) | 1885 (1752 to 2272) | 215 (152 to 327) | 337 (222 to 985) | 144 (134 to 196) | 243 (162 to 659)
+every kept call a job at the resume | 5 | 311 (286 to 1012) | 311 (286 to 1012) | 1017 (944 to 1256) | 2034 (1935 to 2252) | 343 (181 to 433) | 503 (227 to 1260)
+a line of its own, 10 in the outbox | 5 | 308 (262 to 386) | 400 (288 to 1269) | 224 (158 to 303) | 444 (236 to 746) | 138 (115 to 141) | 224 (160 to 394)
+
+## Everyone else, before: the median of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 41.1 (39.0 to 45.9) | 6.340 (5.800 to 7.800) | 1.120 (1.090 to 1.140) | 63.3 (61.8 to 64.6) | 23.6 (19.6 to 29.9) | 86.9 (85.9 to 90.7) | 78.7 (76.6 to 81.7)
+every kept call a job at the resume | 5 | 41.0 (38.9 to 43.1) | 6.000 (5.660 to 6.240) | 1.110 (1.050 to 1.160) | 62.2 (58.5 to 64.9) | 20.4 (18.0 to 24.0) | 75.5 (73.7 to 76.8) | 74.9 (73.8 to 90.5)
+a line of its own, 10 in the outbox | 5 | 41.8 (37.9 to 42.9) | 6.780 (6.080 to 7.670) | 1.110 (1.090 to 1.150) | 61.8 (61.0 to 63.5) | 18.1 (17.1 to 20.1) | 77.3 (76.4 to 80.4) | 78.8 (76.3 to 81.5)
+
+## Everyone else, before: the p99 of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 65.4 (61.8 to 72.6) | 18.9 (17.0 to 25.3) | 2.550 (1.720 to 3.180) | 84.3 (79.6 to 88.1) | 34.3 (21.5 to 45.6) | 95.3 (92.5 to 102) | 86.8 (78.2 to 93.6)
+every kept call a job at the resume | 5 | 62.9 (56.6 to 73.0) | 18.3 (16.5 to 20.0) | 2.050 (1.720 to 2.170) | 84.5 (77.2 to 91.1) | 25.6 (20.5 to 32.4) | 82.5 (77.3 to 84.8) | 81.3 (75.1 to 95.9)
+a line of its own, 10 in the outbox | 5 | 60.1 (53.5 to 67.5) | 19.7 (17.9 to 26.3) | 1.780 (1.640 to 3.340) | 80.6 (77.7 to 94.1) | 20.1 (19.3 to 28.2) | 82.2 (78.7 to 87.5) | 85.3 (79.3 to 88.8)
+
+## Everyone else, before: the max of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 65.4 (61.8 to 72.6) | 18.9 (17.0 to 25.3) | 3.520 (2.410 to 7.340) | 84.4 (82.2 to 94.1) | 34.3 (21.5 to 45.6) | 95.3 (92.5 to 102) | 86.8 (78.2 to 93.6)
+every kept call a job at the resume | 5 | 62.9 (56.6 to 73.0) | 18.3 (16.5 to 20.0) | 4.300 (2.920 to 11.5) | 87.6 (81.2 to 113) | 25.6 (20.5 to 32.4) | 82.5 (77.3 to 84.8) | 81.3 (75.1 to 95.9)
+a line of its own, 10 in the outbox | 5 | 60.1 (53.5 to 67.5) | 19.7 (17.9 to 26.3) | 4.100 (2.450 to 6.130) | 81.7 (77.8 to 105) | 20.1 (19.3 to 28.2) | 82.2 (78.7 to 87.5) | 85.3 (79.3 to 88.8)
+
+## Everyone else, while calls are kept: the median of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 485 (293 to 688) | 249 (40.5 to 310) | 2.080 (1.540 to 2.710) | 699 (328 to 1006) | 589 (189 to 779) | 903 (567 to 1672) | 1027 (271 to 1246)
+every kept call a job at the resume | 5 | 359 (309 to 532) | 183 (84.1 to 330) | 1.850 (1.410 to 2.260) | 664 (513 to 722) | 521 (463 to 709) | 870 (594 to 1195) | 917 (773 to 1149)
+a line of its own, 10 in the outbox | 5 | 426 (320 to 459) | 198 (171 to 287) | 1.970 (1.640 to 2.280) | 512 (312 to 771) | 483 (432 to 588) | 874 (449 to 1570) | 845 (451 to 1343)
+
+## Everyone else, while calls are kept: the p99 of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 581 (541 to 715) | 321 (184 to 500) | 55.9 (5.980 to 85.3) | 1046 (530 to 1516) | 597 (249 to 779) | 1120 (567 to 1672) | 1246 (429 to 1826)
+every kept call a job at the resume | 5 | 595 (414 to 732) | 358 (237 to 378) | 10.6 (7.240 to 232) | 1146 (742 to 1346) | 554 (463 to 709) | 910 (594 to 1195) | 1059 (917 to 1149)
+a line of its own, 10 in the outbox | 5 | 516 (479 to 617) | 333 (222 to 385) | 11.7 (6.050 to 83.9) | 1197 (862 to 1530) | 529 (457 to 616) | 1559 (874 to 1570) | 1574 (839 to 1694)
+
+## Everyone else, while calls are kept: the max of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 581 (541 to 715) | 321 (184 to 500) | 55.9 (5.980 to 85.3) | 1046 (530 to 1516) | 597 (249 to 779) | 1120 (567 to 1672) | 1246 (429 to 1826)
+every kept call a job at the resume | 5 | 595 (414 to 732) | 358 (237 to 378) | 10.6 (7.240 to 232) | 1146 (742 to 1346) | 554 (463 to 709) | 910 (594 to 1195) | 1059 (917 to 1149)
+a line of its own, 10 in the outbox | 5 | 516 (479 to 617) | 333 (222 to 385) | 11.7 (6.050 to 83.9) | 1197 (862 to 1530) | 529 (457 to 616) | 1559 (874 to 1570) | 1574 (839 to 1694)
+
+## Everyone else, during a dump with them: the median of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 45.7 (43.5 to 48.1) | 7.380 (6.600 to 7.670) | 1.310 (1.230 to 1.340) | 72.1 (66.4 to 75.9) | 26.7 (22.5 to 38.0) | 86.0 (82.2 to 92.4) | 87.0 (80.5 to 94.8)
+every kept call a job at the resume | 5 | 42.1 (39.4 to 44.4) | 6.840 (6.640 to 7.020) | 1.280 (1.260 to 1.320) | 65.1 (62.4 to 66.0) | 25.3 (20.7 to 29.7) | 78.5 (78.4 to 92.4) | 81.7 (76.8 to 89.1)
+a line of its own, 10 in the outbox | 5 | 44.6 (41.8 to 49.0) | 8.030 (7.340 to 8.610) | 1.280 (1.220 to 1.380) | 67.6 (63.7 to 70.7) | 20.5 (19.8 to 27.3) | 80.5 (79.9 to 87.1) | 82.6 (79.1 to 92.7)
+
+## Everyone else, during a dump with them: the p99 of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 495 (425 to 1044) | 23.8 (18.9 to 25.9) | 6.030 (4.140 to 7.520) | 900 (563 to 1183) | 533 (403 to 1056) | 1042 (466 to 1398) | 784 (755 to 1393)
+every kept call a job at the resume | 5 | 679 (426 to 1149) | 20.0 (18.1 to 32.6) | 4.210 (3.660 to 18.1) | 898 (564 to 1456) | 604 (229 to 814) | 1143 (507 to 1232) | 908 (310 to 1224)
+a line of its own, 10 in the outbox | 5 | 593 (431 to 1010) | 24.4 (23.6 to 33.5) | 5.540 (4.760 to 8.130) | 892 (752 to 1387) | 489 (440 to 616) | 803 (555 to 1542) | 846 (744 to 1129)
+
+## Everyone else, during a dump with them: the max of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 495 (425 to 1044) | 23.8 (18.9 to 25.9) | 468 (286 to 634) | 900 (563 to 1183) | 533 (403 to 1056) | 1042 (466 to 1398) | 784 (755 to 1393)
+every kept call a job at the resume | 5 | 679 (426 to 1149) | 20.0 (18.1 to 32.6) | 375 (115 to 727) | 898 (564 to 1456) | 604 (229 to 814) | 1143 (507 to 1232) | 908 (310 to 1224)
+a line of its own, 10 in the outbox | 5 | 593 (431 to 1010) | 24.4 (23.6 to 33.5) | 145 (77.7 to 215) | 892 (752 to 1387) | 489 (440 to 616) | 803 (555 to 1542) | 846 (744 to 1129)
+
+## Everyone else, during the catch-up: the median of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 71.5 (38.1 to 103) | 8.420 (8.180 to 9.090) | 1.310 (1.250 to 1.350) | 94.5 (79.7 to 111) | 49.4 (40.0 to 128) | 165 (82.2 to 199) | 93.7 (85.0 to 127)
+every kept call a job at the resume | 5 | 48.2 (38.9 to 85.7) | 20.1 (7.490 to 58.5) | 1.280 (1.240 to 1.390) | 73.7 (56.5 to 116) | 269 (106 to 338) | 552 (278 to 876) | 230 (113 to 330)
+a line of its own, 10 in the outbox | 5 | 62.7 (39.5 to 78.4) | 8.030 (7.020 to 9.370) | 1.290 (1.090 to 1.360) | 84.0 (61.8 to 112) | 38.3 (21.5 to 85.6) | 122 (98.8 to 154) | 106 (83.9 to 176)
+
+## Everyone else, during the catch-up: the p99 of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 195 (86.1 to 431) | 65.3 (35.5 to 139) | 14.6 (6.760 to 125) | 256 (164 to 821) | 141 (95.5 to 233) | 335 (201 to 608) | 293 (239 to 517)
+every kept call a job at the resume | 5 | 244 (158 to 399) | 156 (44.1 to 212) | 8.950 (7.240 to 85.7) | 341 (207 to 826) | 432 (179 to 715) | 1459 (1358 to 1871) | 500 (264 to 908)
+a line of its own, 10 in the outbox | 5 | 166 (131 to 358) | 59.5 (47.6 to 142) | 6.020 (5.090 to 228) | 328 (188 to 641) | 135 (85.3 to 412) | 302 (200 to 857) | 213 (130 to 610)
+
+## Everyone else, during the catch-up: the max of each run, ms
+case | runs | a person posts | a person reads | a plain query | the outbox's quick jobs | routines' jobs | another app's executions, same workspace | another workspace's app's
+every kept call a job at the resume, at most 10 an app | 5 | 195 (86.1 to 431) | 65.3 (35.5 to 139) | 14.6 (6.760 to 125) | 256 (164 to 821) | 141 (95.5 to 233) | 335 (201 to 608) | 293 (239 to 517)
+every kept call a job at the resume | 5 | 244 (158 to 399) | 156 (44.1 to 212) | 8.950 (7.240 to 85.7) | 341 (207 to 826) | 432 (179 to 715) | 1459 (1358 to 1871) | 500 (264 to 908)
+a line of its own, 10 in the outbox | 5 | 166 (131 to 358) | 59.5 (47.6 to 142) | 6.020 (5.090 to 228) | 328 (188 to 641) | 135 (85.3 to 412) | 302 (200 to 857) | 213 (130 to 610)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+CPU(s) scaling MHz:                      130%
+               total        used        free      shared  buff/cache   available
+Mem:           15982        1243       13645          46        1438       14738
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

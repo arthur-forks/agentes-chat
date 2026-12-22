@@ -1,0 +1,27 @@
+The apps' pool: a quiet app beside busy ones, statements of batch-10
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## Every run
+
+10 busy | in turn, 2 kept, a whole call held to 5 s | run 3 | waited {"n":339,"median":4604.87,"p90":4949.88,"p99":5012.12,"max":5019.5} | the whole call {"n":339,"median":4608.29,"p90":4956.66,"p99":5015.82,"max":5026.85} | five in a row {"n":23,"median":24649.6,"p90":24944.88,"p99":25011.45,"max":25011.45} | busy calls ended 2/s | machine 0.008 | {"write CONNECTION_CLOSED 127.0.0.1:55492":1734}
+
+10 busy | in turn, and 2 connections kept for an app that holds none | run 3 | waited {"n":9,"median":244624.75,"p90":245038.48,"p99":245038.48,"max":245038.48} | the whole call {"n":9,"median":244630.26,"p90":245044.32,"p99":245044.32,"max":245044.32} | five in a row {"n":1,"median":1176989.12,"p90":1176989.12,"p99":1176989.12,"max":1176989.12} | busy calls ended 0.04/s | machine 0.002 | {"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+## A quiet app's wait for a connection, ms: median of the runs (the lowest and highest run)
+case | runs | median wait | 90th | longest wait | five statements in a row, median | five, longest | share over 2 s | over 5 s | over 10 s | share refused | busy calls ended a second | machine busy
+10 busy | in turn, 2 kept, a whole call held to 5 s | 1 | 4605 (4605 to 4605) | 4950 (4950 to 4950) | 5020 (5020 to 5020) | 24650 (24650 to 24650) | 25011 (25011 to 25011) | 0.991 (0.991 to 0.991) | 0.035 (0.035 to 0.035) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 2.000 (2.000 to 2.000) | 0.008 (0.008 to 0.008)
+10 busy | in turn, and 2 connections kept for an app that holds none | 1 | 244625 (244625 to 244625) | 245038 (245038 to 245038) | 245038 (245038 to 245038) | 1176989 (1176989 to 1176989) | 1176989 (1176989 to 1176989) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.040 (0.040 to 0.040) | 0.002 (0.002 to 0.002)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1139       13479          45        1418       14562
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4
+
+(taken out of this file: 1742 reports of the driver writing to a connection that had just been ended)

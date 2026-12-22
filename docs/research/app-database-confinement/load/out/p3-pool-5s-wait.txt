@@ -1,0 +1,64 @@
+The apps' pool: a quiet app beside busy ones, statements of 5s-wait
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## Every run
+
+3 busy | as decided, refused after waiting 5 s | run 1 | waited {"n":69,"median":4580.63,"p90":4947.29,"p99":4983.65,"max":4983.65} | the whole call {"n":69,"median":4583.31,"p90":4951.15,"p99":4988.39,"max":4988.39} | five in a row {"n":3,"median":19562.55,"p90":19745.82,"p99":19745.82,"max":19745.82} | busy calls ended 2/s | machine 0.004 | {"waited too long for a connection":7526,"canceling statement due to statement timeout":260,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+10 busy | in turn, 2 kept, refused after waiting 6 s | run 1 | waited {"n":69,"median":4614.94,"p90":4942.92,"p99":4998.47,"max":4998.47} | the whole call {"n":69,"median":4617.72,"p90":4946.96,"p99":5001.44,"max":5001.44} | five in a row {"n":5,"median":24384.48,"p90":24879.47,"p99":24879.47,"max":24879.47} | busy calls ended 1.95/s | machine 0.005 | {"canceling statement due to statement timeout":260,"waited too long for a connection":20574,"write CONNECTION_CLOSED 127.0.0.1:55492":2}
+
+3 busy | in turn, 2 kept, refused after waiting 6 s | run 1 | waited {"n":840,"median":0.01,"p90":0.01,"p99":0.03,"max":0.06} | the whole call {"n":840,"median":1.01,"p90":1.21,"p99":3.4,"max":4.88} | five in a row {"n":282,"median":4.51,"p90":5.01,"p99":13.87,"max":15.43} | busy calls ended 1.59/s | machine 0.009 | {"canceling statement due to statement timeout":185,"waited too long for a connection":5394,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+10 busy | as decided, refused after waiting 5 s | run 1 | waited {"n":69,"median":4585.71,"p90":4958.78,"p99":4997.62,"max":4997.62} | the whole call {"n":69,"median":4588.87,"p90":4959.97,"p99":5001.29,"max":5001.29} | five in a row {"n":0,"median":0,"p90":0,"p99":0,"max":0} | busy calls ended 2.02/s | machine 0.004 | {"waited too long for a connection":23719,"canceling statement due to statement timeout":240,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+10 busy | in turn, 2 kept, refused after waiting 6 s | run 2 | waited {"n":69,"median":4530.15,"p90":4935.83,"p99":4990.76,"max":4990.76} | the whole call {"n":69,"median":4532.89,"p90":4938.56,"p99":4994.34,"max":4994.34} | five in a row {"n":5,"median":24383.45,"p90":24891.2,"p99":24891.2,"max":24891.2} | busy calls ended 2.02/s | machine 0.004 | {"canceling statement due to statement timeout":260,"waited too long for a connection":20581,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+3 busy | in turn, 2 kept, refused after waiting 6 s | run 2 | waited {"n":828,"median":0.01,"p90":0.01,"p99":0.02,"max":0.2} | the whole call {"n":828,"median":0.98,"p90":1.1,"p99":2.23,"max":6.52} | five in a row {"n":272,"median":4.3,"p90":4.67,"p99":6.46,"max":18.52} | busy calls ended 1.59/s | machine 0.009 | {"canceling statement due to statement timeout":185,"waited too long for a connection":5389,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+3 busy | as decided, refused after waiting 5 s | run 2 | waited {"n":69,"median":4557.2,"p90":4913.32,"p99":4976.6,"max":4976.6} | the whole call {"n":69,"median":4559.88,"p90":4915.73,"p99":4979.56,"max":4979.56} | five in a row {"n":6,"median":14723.97,"p90":19653.67,"p99":19653.67,"max":19653.67} | busy calls ended 2.02/s | machine 0.004 | {"waited too long for a connection":7525,"canceling statement due to statement timeout":260,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+10 busy | as decided, refused after waiting 5 s | run 2 | waited {"n":69,"median":4536.23,"p90":4902.93,"p99":4991.63,"max":4991.63} | the whole call {"n":69,"median":4539.65,"p90":4906.33,"p99":4995.43,"max":4995.43} | five in a row {"n":1,"median":24677.18,"p90":24677.18,"p99":24677.18,"max":24677.18} | busy calls ended 1.95/s | machine 0.004 | {"waited too long for a connection":26682,"canceling statement due to statement timeout":270,"write CONNECTION_CLOSED 127.0.0.1:55492":1}
+
+3 busy | in turn, 2 kept, refused after waiting 6 s | run 3 | waited {"n":808,"median":0.01,"p90":0.01,"p99":0.02,"max":0.05} | the whole call {"n":808,"median":0.96,"p90":1.07,"p99":3.19,"max":9.2} | five in a row {"n":275,"median":4.31,"p90":4.62,"p99":16.77,"max":17.2} | busy calls ended 1.59/s | machine 0.008 | {"canceling statement due to statement timeout":185,"waited too long for a connection":5392,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+10 busy | as decided, refused after waiting 5 s | run 3 | waited {"n":69,"median":4617.44,"p90":4932.66,"p99":4999.1,"max":4999.1} | the whole call {"n":69,"median":4620.96,"p90":4936.11,"p99":5003.36,"max":5003.36} | five in a row {"n":0,"median":0,"p90":0,"p99":0,"max":0} | busy calls ended 1.94/s | machine 0.004 | {"waited too long for a connection":25696,"canceling statement due to statement timeout":260}
+
+10 busy | in turn, 2 kept, refused after waiting 6 s | run 3 | waited {"n":69,"median":4641.5,"p90":4963.52,"p99":4994.22,"max":4994.22} | the whole call {"n":69,"median":4644.61,"p90":4967.41,"p99":4997.64,"max":4997.64} | five in a row {"n":5,"median":24466.28,"p90":24904.68,"p99":24904.68,"max":24904.68} | busy calls ended 2.02/s | machine 0.004 | {"canceling statement due to statement timeout":260,"waited too long for a connection":20583,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+3 busy | as decided, refused after waiting 5 s | run 3 | waited {"n":69,"median":4581.59,"p90":4914.71,"p99":4963.85,"max":4963.85} | the whole call {"n":69,"median":4584.9,"p90":4919.2,"p99":4967.77,"max":4967.77} | five in a row {"n":2,"median":19404.7,"p90":19404.7,"p99":19404.7,"max":19404.7} | busy calls ended 2.02/s | machine 0.004 | {"waited too long for a connection":6948,"canceling statement due to statement timeout":240,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+3 busy | in turn, 2 kept, refused after waiting 6 s | run 4 | waited {"n":832,"median":0.01,"p90":0.01,"p99":0.03,"max":0.06} | the whole call {"n":832,"median":0.97,"p90":1.15,"p99":2.53,"max":7.3} | five in a row {"n":275,"median":4.32,"p90":4.62,"p99":11.83,"max":13.8} | busy calls ended 1.59/s | machine 0.009 | {"canceling statement due to statement timeout":185,"waited too long for a connection":5390,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+3 busy | as decided, refused after waiting 5 s | run 4 | waited {"n":69,"median":4582.59,"p90":4910.42,"p99":4972.98,"max":4972.98} | the whole call {"n":69,"median":4586.52,"p90":4914.27,"p99":4975.78,"max":4975.78} | five in a row {"n":5,"median":14947.29,"p90":19837.13,"p99":19837.13,"max":19837.13} | busy calls ended 2.02/s | machine 0.004 | {"waited too long for a connection":7238,"canceling statement due to statement timeout":250,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+10 busy | in turn, 2 kept, refused after waiting 6 s | run 4 | waited {"n":69,"median":4565.13,"p90":4900.64,"p99":5000.09,"max":5000.09} | the whole call {"n":69,"median":4568.96,"p90":4904.34,"p99":5002.59,"max":5002.59} | five in a row {"n":5,"median":24342.11,"p90":24799.23,"p99":24799.23,"max":24799.23} | busy calls ended 2.02/s | machine 0.004 | {"canceling statement due to statement timeout":260,"waited too long for a connection":20583,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+10 busy | as decided, refused after waiting 5 s | run 4 | waited {"n":69,"median":4544.62,"p90":4927.25,"p99":4995.19,"max":4995.19} | the whole call {"n":69,"median":4547.62,"p90":4929.44,"p99":4998.3,"max":4998.3} | five in a row {"n":1,"median":24659.4,"p90":24659.4,"p99":24659.4,"max":24659.4} | busy calls ended 1.96/s | machine 0.004 | {"waited too long for a connection":27676,"canceling statement due to statement timeout":280,"write CONNECTION_CLOSED 127.0.0.1:55492":2}
+
+10 busy | as decided, refused after waiting 5 s | run 5 | waited {"n":69,"median":4662.23,"p90":4924.69,"p99":4996.35,"max":4996.35} | the whole call {"n":69,"median":4665.39,"p90":4927.43,"p99":5000.53,"max":5000.53} | five in a row {"n":0,"median":0,"p90":0,"p99":0,"max":0} | busy calls ended 2.02/s | machine 0.004 | {"waited too long for a connection":23720,"canceling statement due to statement timeout":240,"write CONNECTION_CLOSED 127.0.0.1:55492":10}
+
+3 busy | in turn, 2 kept, refused after waiting 6 s | run 5 | waited {"n":812,"median":0.01,"p90":0.01,"p99":0.03,"max":0.16} | the whole call {"n":812,"median":0.99,"p90":1.19,"p99":2.95,"max":7.73} | five in a row {"n":257,"median":4.35,"p90":4.89,"p99":15.65,"max":16.91} | busy calls ended 1.59/s | machine 0.009 | {"canceling statement due to statement timeout":185,"waited too long for a connection":5390,"write CONNECTION_CLOSED 127.0.0.1:55492":8}
+
+3 busy | as decided, refused after waiting 5 s | run 5 | waited {"n":69,"median":4580.49,"p90":4867.21,"p99":4973.32,"max":4973.32} | the whole call {"n":69,"median":4583.62,"p90":4870.93,"p99":4976.17,"max":4976.17} | five in a row {"n":3,"median":19268.05,"p90":19574.68,"p99":19574.68,"max":19574.68} | busy calls ended 1.95/s | machine 0.003 | {"waited too long for a connection":7813,"canceling statement due to statement timeout":270,"write CONNECTION_CLOSED 127.0.0.1:55492":1}
+
+10 busy | in turn, 2 kept, refused after waiting 6 s | run 5 | waited {"n":69,"median":4560.6,"p90":4856.12,"p99":4942.73,"max":4942.73} | the whole call {"n":69,"median":4563.57,"p90":4858.07,"p99":4945.08,"max":4945.08} | five in a row {"n":5,"median":24391.48,"p90":24944.74,"p99":24944.74,"max":24944.74} | busy calls ended 1.98/s | machine 0.004 | {"canceling statement due to statement timeout":260,"waited too long for a connection":20569,"write CONNECTION_CLOSED 127.0.0.1:55492":5}
+
+## A quiet app's wait for a connection, ms: median of the runs (the lowest and highest run)
+case | runs | median wait | 90th | longest wait | five statements in a row, median | five, longest | share over 2 s | over 5 s | over 10 s | share refused | busy calls ended a second | machine busy
+3 busy | as decided, refused after waiting 5 s | 5 | 4581 (4557 to 4583) | 4913 (4867 to 4947) | 4973 (4964 to 4984) | 19268 (14724 to 19563) | 19654 (19405 to 19837) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 2.020 (1.950 to 2.020) | 0.004 (0.003 to 0.004)
+10 busy | in turn, 2 kept, refused after waiting 6 s | 5 | 4565 (4530 to 4642) | 4936 (4856 to 4964) | 4994 (4943 to 5000) | 24384 (24342 to 24466) | 24891 (24799 to 24945) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.014) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 2.020 (1.950 to 2.020) | 0.004 (0.004 to 0.005)
+3 busy | in turn, 2 kept, refused after waiting 6 s | 5 | 0.010 (0.010 to 0.010) | 0.010 (0.010 to 0.010) | 0.060 (0.050 to 0.200) | 4.320 (4.300 to 4.510) | 16.9 (13.8 to 18.5) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.590 (1.590 to 1.590) | 0.009 (0.008 to 0.009)
+10 busy | as decided, refused after waiting 5 s | 5 | 4586 (4536 to 4662) | 4927 (4903 to 4959) | 4996 (4992 to 4999) | 0.000 (0.000 to 24677) | 0.000 (0.000 to 24677) | 1.000 (1.000 to 1.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 0.000 (0.000 to 0.000) | 1.960 (1.940 to 2.020) | 0.004 (0.004 to 0.004)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1099       13783          45        1443       14883
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4
+
+(taken out of this file: 139 reports of the driver writing to a connection that had just been ended)
