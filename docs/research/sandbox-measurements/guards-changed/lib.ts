@@ -13,7 +13,7 @@ export type Opts = { app?: string; gate?: Gate; listener?: (open: boolean) => vo
 // [what is resident, what of it is the process's own: neither the runtime's code nor any other file], in MB
 export const mem = (pid: number): [number, number] => { const s = rd(`/proc/${pid}/status`), g = (k: string) => +(s.match(new RegExp(k + ":\\s+(\\d+)"))?.[1] ?? 0) / 1024; return [g("VmRSS"), g("RssAnon") + g("RssShmem")]; };
 
-export async function call(a: { dir: string; key: string }, path: string, o: { t?: number; body?: Uint8Array; id?: string; cut?: AbortSignal } = {}): Promise<string> {
+export async function call(a: { dir: string; key: string }, path: string, o: { t?: number; body?: Uint8Array | Blob; id?: string; cut?: AbortSignal } = {}): Promise<string> {
   const c = new AbortController(), h = setTimeout(() => c.abort(), o.t ?? 60_000); o.cut?.addEventListener("abort", () => c.abort(), { once: true });
   try {
     const r = await fetch("http://app/" + path, { unix: a.dir + "/app.sock", signal: c.signal, headers: { "x-key": a.key, "x-call": o.id ?? "" }, ...(o.body ? { method: "POST", body: o.body } : {}), timeout: false } as RequestInit);

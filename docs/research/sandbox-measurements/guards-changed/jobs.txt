@@ -73,3 +73,17 @@ arm64 | ubuntu-24.04-arm | cases 6000 300 | arm 5
 2-solo-written-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 round=3
 2-solo-named-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 settle=1 round=3
 2-solo-cap512-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 set=cap512 lastfix=1 lastwait=1 floor=1 settle=1 round=3
+# the third round: a build in 1 GB beside one WhatsApp app in use, the test's own pictures kept out of the container's memory
+3-solo-plain-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 round=1
+3-solo-swap-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 buildswap=1 round=1
+3-solo-plain-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 round=2
+3-solo-swap-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 buildswap=1 round=2
+3-solo-plain-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 round=3
+3-solo-swap-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 buildswap=1 round=3
+3-solo-plain-4 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 round=4
+3-solo-swap-4 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 buildswap=1 round=4
+3-solo-plain-5 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 round=5
+3-solo-swap-5 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 lastfix=1 lastwait=1 floor=1 buildswap=1 round=5
+3-solo-swap512-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 set=cap512 lastfix=1 lastwait=1 floor=1 buildswap=1 round=1
+3-solo-swap512-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 set=cap512 lastfix=1 lastwait=1 floor=1 buildswap=1 round=2
+3-solo-swap512-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 solo=1 set=cap512 lastfix=1 lastwait=1 floor=1 buildswap=1 round=3

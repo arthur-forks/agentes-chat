@@ -15,12 +15,13 @@
 // than the builds' reserve leaves them. lastwait=1: it also waits for the memory of a build's process that has just ended.
 // floor=1: a build's stage may hold the 900 MB of its reserve even when less was free as it started (stages.ts). settle=1: a
 // process that passes the replacement's mark within 10 s of its start is not replaced for an hour: that is what the app keeps, and
-// a fresh process would keep it too. Off: replace=0.
+// a fresh process would keep it too (tried and dropped: such an app is then ended by the watch). buildswap=1: a build that has
+// waited 2 s has the app in use that holds the most replaced, once a minute each: a fresh process holds less. Off: replace=0.
 import { start, call, mem, count, LIMIT, now, sleep, type App } from "./lib";
 import { Gate, RULE5 } from "./gate";
 export const NEW = 15, ROOM = 900, SETS = { changed: { cap: 384, at: 300, back: 500, last: 250 }, cap512: { cap: 512, at: 400, back: 600, last: 330 } };
-export type Rules = { set: string; cap: number; at: number; back: number; last: number; wait: number; lastfix: boolean; lastwait: boolean; floor: boolean; settle: boolean };
-export const rules = (a: Record<string, string>): Rules => { const set = (a.set ?? "changed") as keyof typeof SETS, r = { set, ...SETS[set], wait: +(a.wait ?? 15_000), lastfix: a.lastfix === "1", lastwait: a.lastwait === "1", floor: a.floor === "1", settle: a.settle === "1" }; for (const k of ["cap", "at", "back", "last"] as const) if (a[k]) r[k] = +a[k]; if (a.replace === "0") r.at = 1e9; return r; };
+export type Rules = { set: string; cap: number; at: number; back: number; last: number; wait: number; lastfix: boolean; lastwait: boolean; floor: boolean; settle: boolean; buildswap: boolean };
+export const rules = (a: Record<string, string>): Rules => { const set = (a.set ?? "changed") as keyof typeof SETS, r = { set, ...SETS[set], wait: +(a.wait ?? 15_000), lastfix: a.lastfix === "1", lastwait: a.lastwait === "1", floor: a.floor === "1", settle: a.settle === "1", buildswap: a.buildswap === "1" }; for (const k of ["cap", "at", "back", "last"] as const) if (a[k]) r[k] = +a[k]; if (a.replace === "0") r.at = 1e9; return r; };
 export type Proc = { app: App; a: AppOf; last: number; flying: Map<number, { path: string; listener: boolean }>; mb: number; own: number; peak: number; ended: "" | "cap" | "stopped" | "last" | "replaced"; at: number; during: string[]; born: number; old: boolean; gone: boolean; passed: number; failed: number };
 // one app: its gate, its process of now, and what the server knows of its Listener
 export type AppOf = { name: string; ws: string; kind: string; gate: Gate; cur: Proc | null; waking: Promise<Proc | "rate_limited"> | null; replacedAt: number; swapped: number; replacing: boolean; listening: Proc | null; cut: AbortController | null; heard: { open: number; most: number; closedAt: number; away: number[] } };
@@ -29,7 +30,7 @@ export type Swap = { app: string; at: number; from: number; ready: number; drain
 export const refused = (r: string) => r.startsWith("429 ");
 export class Sup {
   apps = new Map<string, AppOf>(); procs: Proc[] = []; ends: End[] = []; swaps: Swap[] = []; starts: { app: string; at: number; waited: number; ok: boolean; up: number }[] = []; late: number[] = []; tickMs: number[] = []; top = 0;
-  noRoom: Record<string, number> = {}; stops = 0; settled = 0; stageEnded = -1e9; building = 0; buildPids = new Set<number>(); private queue: (() => void)[] = []; private startingMb = 0; private on = true; private loop: Promise<void>; private n = 0; ceiling: number; t0 = now();
+  noRoom: Record<string, number> = {}; stops = 0; settled = 0; stageEnded = -1e9; building = 0; buildPids = new Set<number>(); private queue: (() => void)[] = []; private asked = 0; blocked: { least: number; server: number; by: string } | null = null; private startingMb = 0; private on = true; private loop: Promise<void>; private n = 0; ceiling: number; t0 = now();
   constructor(public o: Rules) { this.ceiling = Math.min(LIMIT * 0.75, LIMIT - o.back); this.loop = this.run(); }
   of(name: string, ws: string, kind = "bare"): AppOf { let a = this.apps.get(name); if (!a) this.apps.set(name, (a = { name, ws, kind, gate: new Gate({ ...RULE5, bytes: 25 * 2 ** 20 }), cur: null, waking: null, replacedAt: -1e9, swapped: 0, replacing: false, listening: null, cut: null, heard: { open: 0, most: 0, closedAt: 0, away: [] } })); return a; }
   live = () => this.procs.filter((p) => !p.ended && !p.app.dead());
@@ -69,13 +70,19 @@ export class Sup {
   private room(ws: string): boolean { const over = this.over(this.startingMb + NEW); if (over <= 0) return true; const v = this.victims(over, ws); if (!v.enough) return false; for (const p of v.go) this.end(p, "stopped"); return true; }
   private builds() {
     if (!this.queue.length || this.building >= 2) return; const need = ROOM * (this.building + 1), mine = count.held() - this.buildsHold(), idle = this.idle().reduce((s, p) => s + p.own, 0);
-    if (mine - idle + need > LIMIT) return;
+    this.asked ||= now(); // what keeps a build waiting: the least that was ever held by all that is not idle, and by whom
+    if (mine - idle + need > LIMIT) {
+      const busy = this.live().filter((p) => p.flying.size || p.old).sort((a, b) => b.own - a.own); if (!this.blocked || mine - idle < this.blocked.least) this.blocked = { least: mine - idle, server: mem(process.pid)[1], by: busy.map((p) => `${p.a.name} ${Math.round(p.own)}`).join(", ") };
+      if (this.o.buildswap && now() - this.asked > 2000) { const p = busy.find((x) => x.a.cur === x && !x.a.replacing && now() - x.a.replacedAt > 60_000 && now() - x.born > 60_000); if (p && this.room(p.a.ws)) void this.replace(p); }
+      return;
+    }
     const over = mine + need - LIMIT; if (over > 0) { for (const p of this.victims(over).go) this.end(p, "stopped"); return; } // the next reading sees whether it is free
-    this.building++; this.queue.shift()!();
+    this.asked = 0; this.building++; this.queue.shift()!();
   }
+  waiting = () => this.queue.length;
   async build<T>(work: () => Promise<T>, patience: number): Promise<{ waited: number; r: T | null }> {
     const t = now(); let mine!: () => void; const turn = new Promise<boolean>((ok) => { mine = () => ok(true); this.queue.push(mine); }), got = await Promise.race([turn, sleep(patience).then(() => false)]);
-    if (!got) { const i = this.queue.indexOf(mine); if (i >= 0) { this.queue.splice(i, 1); return { waited: now() - t, r: null }; } }
+    if (!got) { const i = this.queue.indexOf(mine); if (i >= 0) { this.queue.splice(i, 1); this.asked = 0; return { waited: now() - t, r: null }; } }
     const waited = now() - t; try { return { waited, r: await work() }; } finally { this.building--; }
   }
   private async launch(a: AppOf, born?: (pid: number) => void): Promise<Proc> {
@@ -104,11 +111,11 @@ export class Sup {
     } catch (e) { s.end = "the new one did not start: " + String(e).slice(0, 120); } finally { clearInterval(see); a.swapped = s.t1 = now(); this.swaps.push(s); a.replacing = false; }
   }
   // one call of an app, which is started for it when it has no process. `ms` is what the caller waited, a start with it
-  async use(a: AppOf, path: string, o: { t?: number; body?: Uint8Array; listener?: boolean } = {}): Promise<{ r: string; ms: number; to: string; t0: number }> {
+  async use(a: AppOf, path: string, o: { t?: number; body?: Uint8Array | Blob; listener?: boolean } = {}): Promise<{ r: string; ms: number; to: string; t0: number }> {
     const t0 = now(); for (;;) { const p = await this.wake(a); if (p === "rate_limited") return { r: p, ms: now() - t0, to: "", t0 }; if (p.ended || p.app.dead() || a.cur !== p) continue; const r = await this.call(p, path, o); return { r, ms: now() - t0, to: r.startsWith("200") || refused(r) ? "" : await this.blame(p, r), t0 }; }
   }
-  private async call(p: Proc, path: string, o: { t?: number; body?: Uint8Array; listener?: boolean }): Promise<string> {
-    const id = p.a.gate.enter(o.body?.byteLength ?? 0, o.listener); if (id === null) return "429 limit_reached before the call ran"; const k = ++this.n, cut = o.listener ? (p.a.cut = new AbortController()) : null; if (o.listener) p.a.listening = p;
+  private async call(p: Proc, path: string, o: { t?: number; body?: Uint8Array | Blob; listener?: boolean }): Promise<string> {
+    const id = p.a.gate.enter(o.body instanceof Blob ? o.body.size : o.body?.byteLength ?? 0, o.listener); if (id === null) return "429 limit_reached before the call ran"; const k = ++this.n, cut = o.listener ? (p.a.cut = new AbortController()) : null; if (o.listener) p.a.listening = p;
     p.flying.set(k, { path, listener: !!o.listener }); p.last = now(); try { const r = await call(p.app, path, { t: o.t, body: o.body, id, cut: cut?.signal }); if (r.startsWith("FAILED") && !/Abort|Timeout/.test(r)) p.failed++; return /limit_reached/.test(r) ? "429 limit_reached at a statement" : r; } finally { p.a.gate.leave(id); p.flying.delete(k); p.last = now(); if (o.listener) p.a.listening = null; }
   }
   private async blame(p: Proc, r: string) { if (!/^FAILED/.test(r)) return "the app: " + r.slice(0, 80); await Promise.race([p.app.gone, sleep(500)]); await sleep(30); return this.why(p) === "alive" ? "alive: " + r.slice(0, 80) : this.why(p); }

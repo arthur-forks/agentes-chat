@@ -7,7 +7,7 @@ export const more = (kind: string): Record<string, string[]> => (kind.startsWith
 export class Tally {
   calls = 0; lost = 0; lostTo: Record<string, number> = {}; limited = 0; noStart = 0; ok: number[] = []; swap: number[] = []; said: string[] = []; slow: { at: number; ms: number; path: string }[] = []; lastMs = 0;
   // `swap`: calls that ran while the app was being replaced; `ok`: all the others that were answered
-  async use(s: Sup, a: AppOf, path: string, o: { t?: number; body?: Uint8Array } = {}): Promise<boolean> {
+  async use(s: Sup, a: AppOf, path: string, o: { t?: number; body?: Uint8Array | Blob } = {}): Promise<boolean> {
     const x = await s.use(a, path, { t: 30_000, ...o }), ok = x.r.startsWith("200"); this.calls++; this.lastMs = x.ms;
     if (x.r === "rate_limited") this.noStart++; else if (refused(x.r)) this.limited++; else if (!ok) { this.lost++; this.lostTo[x.to] = (this.lostTo[x.to] ?? 0) + 1; if (/alive|the app/.test(x.to) && this.said.length < 5) this.said.push(path + ": " + x.r.slice(0, 200)); }
     else (a.replacing || a.swapped > x.t0 ? this.swap : this.ok).push(x.ms);

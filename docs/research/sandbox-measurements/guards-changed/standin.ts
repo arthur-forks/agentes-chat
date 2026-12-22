@@ -1,14 +1,15 @@
 // ../guards-together/standin.ts with two things added: /blob, plain bytes as a file would come, and /listen, the socket a
 // Listener keeps open, by which the server knows when one is there. The rest is the same: everything an app reaches, made up, behind one
 // Unix socket per app, inside the supervisor's process. A statement takes DB_MS (5) of the database's time. No network anywhere.
-import { rmSync } from "node:fs";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
 import type { Gate } from "./gate";
 const sleep = (n: number) => new Promise((r) => setTimeout(r, n)), DB_MS = 5;
 // rows of 30 columns (whole numbers, short texts, a date, true or false), as a database answers them: 100 are about 77 kB
 const row = (i: number) => Object.fromEntries(Array.from({ length: 30 }, (_, c) => ["c" + c, c % 4 === 0 ? i * 31 + c : c % 4 === 1 ? `text ${i} of column ${c}, about forty characters` : c % 4 === 2 ? new Date(17e11 + i * 1e6).toISOString() : i % 2 === 0]));
 const made = new Map<number, Uint8Array>();
 function rows(kb: number) { let b = made.get(kb); if (!b) { const parts: string[] = []; let n = 0; for (let i = 0; n < kb * 1024; i++) { const s = JSON.stringify(row(i)); parts.push(s); n += s.length + 1; } made.set(kb, (b = new TextEncoder().encode("[" + parts.join(",") + "]"))); } return b; }
-let blob: Uint8Array | null = null; const file = (kb: number) => (blob ??= new Uint8Array(16 * 2 ** 20).map((_, i) => (i * 7) % 251)).subarray(0, kb * 1024);
+// on the machine's disk where there is one (the build's), so that it is not counted as the container's memory; else in /tmp
+const AT = existsSync("/disk") ? "/disk/blob" : "/tmp/blob"; export const file = (kb: number) => { if (!existsSync(AT)) writeFileSync(AT, new Uint8Array(16 * 2 ** 20).map((_, i) => (i * 7) % 251)); return Bun.file(AT).slice(0, kb * 1024); };
 export function stand(socket: string, key: string | null, gate?: Gate, listener?: (open: boolean) => void) {
   rmSync(socket, { force: true });
   return Bun.serve({ unix: socket, idleTimeout: 0, maxRequestBodySize: 2 ** 28, fetch: async (req: Request, srv: any) => {

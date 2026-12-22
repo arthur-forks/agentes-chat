@@ -16,11 +16,12 @@ import { args, raw, count, kernelKills, LIMIT, now, sleep, pct, med } from "./li
 import { Sup, rules, type AppOf } from "./sup";
 import { Tally, honest, told, seen, whole, count as words } from "./loads";
 import { build, prepare } from "./stages";
+import { file } from "./standin";
 prepare(); const o = rules(args), minutes = +(args.minutes ?? 25), day = args.load === "day", s = new Sup(o), T0 = now(), END = T0 + minutes * 60_000, on = () => now() < END, large = args.large ?? "g12-ascii", kills0 = kernelKills();
 let seed = +(args.round ?? 1) * 7919; const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff), between = (a: number, b: number) => a + rnd() * (b - a), pick = <X,>(a: X[]) => a[Math.floor(rnd() * a.length)];
 const T: Record<string, Tally> = {}, F: Record<string, AppOf[]> = {}, t = (n: string) => (T[n] ??= new Tally()), app = (family: string, name: string, ws: string, kind: string) => { const a = s.of(name, ws, kind), f = (F[family] ??= []); if (!f.includes(a)) f.push(a); t(family); return a; };
 type B = { ok: boolean; ended: string; waited: number; ms: number; app: string; two: boolean }; const builds: B[] = []; let n = 0; const every: Promise<void>[] = [];
-const one = async (what: "huge" | "small", two = false) => { const b = await s.build(() => build(s, "b" + n++, what), day ? 300_000 : 120_000), x = { ok: !!b.r?.ok, ended: b.r?.ended ?? "gave up", waited: b.waited, ms: b.r?.ms ?? 0, app: what, two }; builds.push(x); console.log("BUILD " + JSON.stringify({ at: Math.round((now() - T0) / 1000), ...x, waited: Math.round(x.waited), ms: Math.round(x.ms), said: b.r?.said })); };
+const one = async (what: "huge" | "small", two = false) => { if (!s.waiting()) s.blocked = null; const b = await s.build(() => build(s, "b" + n++, what), day ? 300_000 : 120_000), x = { ok: !!b.r?.ok, ended: b.r?.ended ?? "gave up", waited: b.waited, ms: b.r?.ms ?? 0, app: what, two }; builds.push(x); console.log("BUILD " + JSON.stringify({ at: Math.round((now() - T0) / 1000), ...x, waited: Math.round(x.waited), ms: Math.round(x.ms), blocked: b.waited > 1000 ? s.blocked : undefined, said: b.r?.said })); };
 const jobs: Promise<unknown>[] = []; if (args.solo !== "1") { const calm = app("wa-calm", "wa-calm", "three", "wa"); void s.listen(calm, "client=1", on); jobs.push((async () => { while (on()) { await t("wa-calm").use(s, calm, "read?kb=77&ms=20"); await sleep(1000); } })()); }
 const sleepers = async (many: number, gap: number) => { const w = ["one", "two", "three", "four"]; for (let i = 0; on(); i = (i * 5 + 7) % many) { void t("sleeper").use(s, app("sleeper", "sleeper" + i, w[i % 4], "bare"), "read?kb=77&ms=20"); await sleep(gap); } };
 if (!day) {
@@ -29,9 +30,9 @@ if (!day) {
     (async () => { const shapes = ["typed", "objects", "rows", "strings", "arrays"]; for (let i = 0; ; i++) { await sleep(150_000); if (!on()) return; await t("grower").use(s, app("grower", "grower" + i, "four", "bare"), "fill?shape=" + shapes[i % 5]); } })(),
     (async () => { for (let i = 0; ; i++) { await sleep(60_000); if (!on()) return; if (i % 3 === 0) every.push(one("huge")); else if (i % 3 === 1) every.push(one("small")); else every.push(one("huge", true), one("huge", true)); } })());
 } else {
-  const inbox = app("inbox", "inbox", "one", "wa"), page = app("page", "page", "one", large), steps = app("steps", "steps", "two", "bare"), PIC = new Uint8Array(15 * 2 ** 20).fill(9); void s.listen(inbox, "client=1", on);
+  const inbox = app("inbox", "inbox", "one", "wa"), page = app("page", "page", "one", large), steps = app("steps", "steps", "two", "bare"); void s.listen(inbox, "client=1", on);
   const people = async (name: string, a: AppOf, paths: string[]) => { let burst = now() + between(20, 60) * 1000; while (on()) { void t(name).use(s, a, pick(paths)); if (now() > burst) { burst = now() + between(30, 90) * 1000; for (let i = 0; i < 20; i++) void t(name).use(s, a, pick(paths)); } await sleep(between(200, 500)); } };
-  const picture = (i: number) => { const kb = Math.round(between(5, 15) * 1024); void (i % 2 ? t("pictures sent in").use(s, inbox, "picture", { body: PIC.subarray(0, kb * 1024) }) : t("pictures fetched").use(s, inbox, `picture?kb=${kb}`)); };
+  const picture = (i: number) => { const kb = Math.round(between(5, 15) * 1024); void (i % 2 ? t("pictures sent in").use(s, inbox, "picture", { body: file(kb) }) : t("pictures fetched").use(s, inbox, `picture?kb=${kb}`)); };
   jobs.push(people("inbox", inbox, ["hello?id=1", "read?kb=77&ms=20", "read?kb=77&ms=20", "read?kb=256&ms=20", "steps?n=200000&times=3", "upload?kb=300"]), people("page", page, ["hello?id=1", "read?kb=77&ms=20", "read?kb=77&ms=20", "read?kb=256&ms=20", "drive?id=1"]), sleepers(16, 2000),
     (async () => { for (let i = 0; on(); i++) { await sleep(between(20, 60) * 1000); if (i % 5 === 4) for (let k = 0; k < 3; k++) picture(Math.floor(i / 5)); else picture(i); } })(),
     (async () => { while (on()) { await t("steps").use(s, steps, "read?kb=77&ms=20"); await sleep(2000); } })(),
