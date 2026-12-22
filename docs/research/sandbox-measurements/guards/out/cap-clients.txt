@@ -1,0 +1,65 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+g1-cap.ts what=clients, 6000 MB, 2026-12-22T07:19:34Z
+RAW {"what":"clients","round":1,"heap":256,"clients":0,"by":"alive","rss":133.57,"pss":132.51,"peak":133.57,"sockets":0,"messages":0,"answer":"200","load":"1.61"}
+RAW {"what":"clients","round":1,"heap":256,"clients":1,"by":"alive","rss":148.16,"pss":147.11,"peak":148.16,"sockets":2,"messages":1,"answer":"200 clients 1","load":"1.48"}
+RAW {"what":"clients","round":1,"heap":256,"clients":10,"by":"alive","rss":150.44,"pss":149.4,"peak":150.44,"sockets":20,"messages":10,"answer":"200 clients 10","load":"1.48"}
+RAW {"what":"clients","round":1,"heap":256,"clients":50,"by":"alive","rss":151.15,"pss":150.09,"peak":151.15,"sockets":100,"messages":50,"answer":"200 clients 50","load":"1.36"}
+RAW {"what":"clients","round":1,"heap":192,"clients":0,"by":"alive","rss":133.47,"pss":132.43,"peak":133.47,"sockets":0,"messages":0,"answer":"200","load":"1.36"}
+RAW {"what":"clients","round":1,"heap":192,"clients":1,"by":"alive","rss":148.41,"pss":147.33,"peak":148.41,"sockets":2,"messages":1,"answer":"200 clients 1","load":"1.25"}
+RAW {"what":"clients","round":1,"heap":192,"clients":10,"by":"alive","rss":150.53,"pss":149.45,"peak":150.53,"sockets":20,"messages":10,"answer":"200 clients 10","load":"1.25"}
+RAW {"what":"clients","round":1,"heap":192,"clients":50,"by":"alive","rss":156.57,"pss":155.53,"peak":156.57,"sockets":100,"messages":50,"answer":"200 clients 50","load":"1.15"}
+RAW {"what":"clients","round":1,"heap":160,"clients":0,"by":"alive","rss":133.3,"pss":132.26,"peak":133.3,"sockets":0,"messages":0,"answer":"200","load":"1.15"}
+RAW {"what":"clients","round":1,"heap":160,"clients":1,"by":"alive","rss":148.52,"pss":147.4,"peak":148.52,"sockets":2,"messages":1,"answer":"200 clients 1","load":"1.14"}
+RAW {"what":"clients","round":1,"heap":160,"clients":10,"by":"alive","rss":150.3,"pss":149.21,"peak":150.3,"sockets":20,"messages":10,"answer":"200 clients 10","load":"1.14"}
+RAW {"what":"clients","round":1,"heap":160,"clients":50,"by":"alive","rss":155.97,"pss":154.93,"peak":155.97,"sockets":100,"messages":50,"answer":"200 clients 50","load":"1.13"}
+RAW {"what":"clients","round":2,"heap":256,"clients":0,"by":"alive","rss":134.3,"pss":133.26,"peak":134.3,"sockets":0,"messages":0,"answer":"200","load":"1.13"}
+RAW {"what":"clients","round":2,"heap":256,"clients":1,"by":"alive","rss":148.05,"pss":147,"peak":148.05,"sockets":2,"messages":1,"answer":"200 clients 1","load":"1.04"}
+RAW {"what":"clients","round":2,"heap":256,"clients":10,"by":"alive","rss":150.63,"pss":149.58,"peak":150.63,"sockets":20,"messages":10,"answer":"200 clients 10","load":"1.04"}
+RAW {"what":"clients","round":2,"heap":256,"clients":50,"by":"alive","rss":155.98,"pss":154.94,"peak":155.98,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.95"}
+RAW {"what":"clients","round":2,"heap":192,"clients":0,"by":"alive","rss":134.26,"pss":133.2,"peak":134.26,"sockets":0,"messages":0,"answer":"200","load":"0.95"}
+RAW {"what":"clients","round":2,"heap":192,"clients":1,"by":"alive","rss":148.61,"pss":147.56,"peak":148.61,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.88"}
+RAW {"what":"clients","round":2,"heap":192,"clients":10,"by":"alive","rss":150.69,"pss":149.63,"peak":150.69,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.88"}
+RAW {"what":"clients","round":2,"heap":192,"clients":50,"by":"alive","rss":151.49,"pss":150.45,"peak":151.49,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.81"}
+RAW {"what":"clients","round":2,"heap":160,"clients":0,"by":"alive","rss":134.33,"pss":133.21,"peak":134.33,"sockets":0,"messages":0,"answer":"200","load":"0.81"}
+RAW {"what":"clients","round":2,"heap":160,"clients":1,"by":"alive","rss":148.75,"pss":147.71,"peak":148.75,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.74"}
+RAW {"what":"clients","round":2,"heap":160,"clients":10,"by":"alive","rss":150.71,"pss":149.66,"peak":150.71,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.74"}
+RAW {"what":"clients","round":2,"heap":160,"clients":50,"by":"alive","rss":155.01,"pss":153.96,"peak":155.01,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.68"}
+RAW {"what":"clients","round":3,"heap":256,"clients":0,"by":"alive","rss":133.73,"pss":132.67,"peak":133.73,"sockets":0,"messages":0,"answer":"200","load":"0.68"}
+RAW {"what":"clients","round":3,"heap":256,"clients":1,"by":"alive","rss":148.29,"pss":147.2,"peak":148.29,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.68"}
+RAW {"what":"clients","round":3,"heap":256,"clients":10,"by":"alive","rss":150.29,"pss":149.21,"peak":150.29,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.71"}
+RAW {"what":"clients","round":3,"heap":256,"clients":50,"by":"alive","rss":157.01,"pss":155.96,"peak":157.01,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.65"}
+RAW {"what":"clients","round":3,"heap":192,"clients":0,"by":"alive","rss":133.86,"pss":132.77,"peak":133.86,"sockets":0,"messages":0,"answer":"200","load":"0.65"}
+RAW {"what":"clients","round":3,"heap":192,"clients":1,"by":"alive","rss":149.05,"pss":147.93,"peak":149.05,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.65"}
+RAW {"what":"clients","round":3,"heap":192,"clients":10,"by":"alive","rss":150.63,"pss":149.5,"peak":150.63,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.68"}
+RAW {"what":"clients","round":3,"heap":192,"clients":50,"by":"alive","rss":155.94,"pss":154.85,"peak":155.94,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.62"}
+RAW {"what":"clients","round":3,"heap":160,"clients":0,"by":"alive","rss":133.84,"pss":132.8,"peak":133.84,"sockets":0,"messages":0,"answer":"200","load":"0.62"}
+RAW {"what":"clients","round":3,"heap":160,"clients":1,"by":"alive","rss":148.4,"pss":147.32,"peak":148.4,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.62"}
+RAW {"what":"clients","round":3,"heap":160,"clients":10,"by":"alive","rss":151.47,"pss":150.42,"peak":151.47,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.65"}
+RAW {"what":"clients","round":3,"heap":160,"clients":50,"by":"alive","rss":150.84,"pss":149.76,"peak":150.84,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.60"}
+RAW {"what":"clients","round":4,"heap":256,"clients":0,"by":"alive","rss":133.94,"pss":132.92,"peak":133.94,"sockets":0,"messages":0,"answer":"200","load":"0.60"}
+RAW {"what":"clients","round":4,"heap":256,"clients":1,"by":"alive","rss":148.29,"pss":147.24,"peak":148.29,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.60"}
+RAW {"what":"clients","round":4,"heap":256,"clients":10,"by":"alive","rss":150.56,"pss":149.51,"peak":150.56,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.55"}
+RAW {"what":"clients","round":4,"heap":256,"clients":50,"by":"alive","rss":156.4,"pss":155.32,"peak":156.4,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.51"}
+RAW {"what":"clients","round":4,"heap":192,"clients":0,"by":"alive","rss":134.02,"pss":132.92,"peak":134.02,"sockets":0,"messages":0,"answer":"200","load":"0.51"}
+RAW {"what":"clients","round":4,"heap":192,"clients":1,"by":"alive","rss":148.77,"pss":147.72,"peak":148.77,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.51"}
+RAW {"what":"clients","round":4,"heap":192,"clients":10,"by":"alive","rss":150.91,"pss":149.79,"peak":150.91,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.47"}
+RAW {"what":"clients","round":4,"heap":192,"clients":50,"by":"alive","rss":156.02,"pss":154.98,"peak":156.02,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.43"}
+RAW {"what":"clients","round":4,"heap":160,"clients":0,"by":"alive","rss":133.39,"pss":132.3,"peak":133.39,"sockets":0,"messages":0,"answer":"200","load":"0.43"}
+RAW {"what":"clients","round":4,"heap":160,"clients":1,"by":"alive","rss":146.69,"pss":145.63,"peak":146.69,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.43"}
+RAW {"what":"clients","round":4,"heap":160,"clients":10,"by":"alive","rss":150.42,"pss":149.36,"peak":150.42,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.40"}
+RAW {"what":"clients","round":4,"heap":160,"clients":50,"by":"alive","rss":156.07,"pss":155.03,"peak":156.07,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.36"}
+RAW {"what":"clients","round":5,"heap":256,"clients":0,"by":"alive","rss":132.97,"pss":131.94,"peak":132.97,"sockets":0,"messages":0,"answer":"200","load":"0.36"}
+RAW {"what":"clients","round":5,"heap":256,"clients":1,"by":"alive","rss":148.84,"pss":147.73,"peak":148.84,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.36"}
+RAW {"what":"clients","round":5,"heap":256,"clients":10,"by":"alive","rss":150.49,"pss":149.44,"peak":150.49,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.33"}
+RAW {"what":"clients","round":5,"heap":256,"clients":50,"by":"alive","rss":154.33,"pss":153.27,"peak":154.33,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.31"}
+RAW {"what":"clients","round":5,"heap":192,"clients":0,"by":"alive","rss":133.45,"pss":132.41,"peak":133.45,"sockets":0,"messages":0,"answer":"200","load":"0.31"}
+RAW {"what":"clients","round":5,"heap":192,"clients":1,"by":"alive","rss":149.16,"pss":148.04,"peak":149.16,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.31"}
+RAW {"what":"clients","round":5,"heap":192,"clients":10,"by":"alive","rss":150.29,"pss":149.24,"peak":150.29,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.36"}
+RAW {"what":"clients","round":5,"heap":192,"clients":50,"by":"alive","rss":155.21,"pss":154.19,"peak":155.21,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.41"}
+RAW {"what":"clients","round":5,"heap":160,"clients":0,"by":"alive","rss":133.76,"pss":132.71,"peak":133.76,"sockets":0,"messages":0,"answer":"200","load":"0.41"}
+RAW {"what":"clients","round":5,"heap":160,"clients":1,"by":"alive","rss":148.86,"pss":147.74,"peak":148.86,"sockets":2,"messages":1,"answer":"200 clients 1","load":"0.41"}
+RAW {"what":"clients","round":5,"heap":160,"clients":10,"by":"alive","rss":145.05,"pss":143.97,"peak":145.05,"sockets":20,"messages":10,"answer":"200 clients 10","load":"0.46"}
+RAW {"what":"clients","round":5,"heap":160,"clients":50,"by":"alive","rss":156.41,"pss":155.35,"peak":156.41,"sockets":100,"messages":50,"answer":"200 clients 50","load":"0.42"}
+DONE

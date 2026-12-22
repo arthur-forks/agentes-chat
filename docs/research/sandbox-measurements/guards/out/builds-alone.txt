@@ -1,0 +1,209 @@
+Linux 7.0.0-1018-aws
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+2026-12-22T07:24:53Z
+CASE the mirror's first, not counted
+FULL {"running":0,"own":12.12890625,"stopped":0}
+WARMUP {"what":"builds","limit":3000,"round":0,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.13,"stopped":0,"ceiling":2250,"top":1076.39,"topHeld":806.88,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1132081152","runs":[{"total":2362.5,"stages":{"install":{"ms":395.34,"peak":80.45,"by":"ok"},"bundle":{"ms":257.64,"peak":447.42,"by":"ok"},"declare":{"ms":512.18,"peak":288.06,"by":"ok"},"check":{"ms":1189.59,"peak":795.03,"by":"ok"}},"ok":true}],"load":"1.10"}
+DONE
+CASE round=1 8000 builds=1 files=/disk/b
+FULL {"running":0,"own":12.0546875,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":1,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.05,"stopped":0,"ceiling":6000,"top":1082.04,"topHeld":809.94,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1134600192","runs":[{"total":2192.29,"stages":{"install":{"ms":224.49,"peak":70.48,"by":"ok"},"bundle":{"ms":252.3,"peak":448.18,"by":"ok"},"declare":{"ms":514.27,"peak":289.57,"by":"ok"},"check":{"ms":1193.51,"peak":797.32,"by":"ok"}},"ok":true}],"load":"1.17"}
+EXIT 0
+CASE round=1 8000 builds=2 files=/disk/b
+FULL {"running":0,"own":12.13671875,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":1,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.14,"stopped":0,"ceiling":6000,"top":2133.14,"topHeld":1597.7,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2238861312","runs":[{"total":2723.47,"stages":{"install":{"ms":318.17,"peak":79.13,"by":"ok"},"bundle":{"ms":451.66,"peak":446.93,"by":"ok"},"declare":{"ms":545.66,"peak":288.82,"by":"ok"},"check":{"ms":1400.16,"peak":798.3,"by":"ok"}},"ok":true},{"total":2701,"stages":{"install":{"ms":345.47,"peak":76.79,"by":"ok"},"bundle":{"ms":439.17,"peak":445.85,"by":"ok"},"declare":{"ms":534.84,"peak":286.91,"by":"ok"},"check":{"ms":1373.89,"peak":794.48,"by":"ok"}},"ok":true}],"load":"1.08"}
+EXIT 0
+CASE round=1 8000 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.5625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":1,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.56,"stopped":0,"ceiling":6000,"top":1064.19,"topHeld":1064.19,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1120075776","runs":[{"total":2167.61,"stages":{"install":{"ms":202.56,"peak":77.09,"by":"ok"},"bundle":{"ms":248.98,"peak":447.25,"by":"ok"},"declare":{"ms":520.33,"peak":288.94,"by":"ok"},"check":{"ms":1187,"peak":797.7,"by":"ok"}},"ok":true}],"load":"1.15"}
+EXIT 0
+CASE round=1 8000 builds=2 files=/tmp/b
+FULL {"running":0,"own":11.984375,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":1,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.98,"stopped":0,"ceiling":6000,"top":2098.82,"topHeld":2098.82,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2211254272","runs":[{"total":2677.4,"stages":{"install":{"ms":255.35,"peak":74.37,"by":"ok"},"bundle":{"ms":454.37,"peak":446.91,"by":"ok"},"declare":{"ms":566.14,"peak":289.57,"by":"ok"},"check":{"ms":1391.7,"peak":794.83,"by":"ok"}},"ok":true},{"total":2653.22,"stages":{"install":{"ms":261.29,"peak":70.46,"by":"ok"},"bundle":{"ms":458.39,"peak":446.89,"by":"ok"},"declare":{"ms":547,"peak":287.02,"by":"ok"},"check":{"ms":1375.73,"peak":798.94,"by":"ok"}},"ok":true}],"load":"1.46"}
+EXIT 0
+CASE round=1 2048 builds=1 files=/disk/b
+FULL {"running":0,"own":11.765625,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":1,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.77,"stopped":0,"ceiling":1536,"top":1072.89,"topHeld":806.26,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1128943616","runs":[{"total":2236.38,"stages":{"install":{"ms":227.45,"peak":77.57,"by":"ok"},"bundle":{"ms":258.34,"peak":447.46,"by":"ok"},"declare":{"ms":521.9,"peak":289.56,"by":"ok"},"check":{"ms":1220.49,"peak":795.93,"by":"ok"}},"ok":true}],"load":"1.46"}
+EXIT 0
+CASE round=1 2048 builds=2 files=/disk/b
+FULL {"running":0,"own":12.20703125,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":1,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.21,"stopped":0,"ceiling":1536,"top":2047.96,"topHeld":1606.36,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2779.67,"stages":{"install":{"ms":337.94,"peak":80.34,"by":"ok"},"bundle":{"ms":446.27,"peak":447.16,"by":"ok"},"declare":{"ms":562.66,"peak":289.83,"by":"ok"},"check":{"ms":1424.43,"peak":796.31,"by":"ok"}},"ok":true},{"total":2779.36,"stages":{"install":{"ms":366.68,"peak":70.49,"by":"ok"},"bundle":{"ms":450.72,"peak":447.58,"by":"ok"},"declare":{"ms":558.16,"peak":285.86,"by":"ok"},"check":{"ms":1392.94,"peak":796.66,"by":"ok"}},"ok":true}],"load":"1.42"}
+EXIT 0
+CASE round=1 2048 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.76171875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":1,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.76,"stopped":0,"ceiling":1536,"top":1063.52,"topHeld":1063.52,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1118326784","runs":[{"total":2202.57,"stages":{"install":{"ms":197.21,"peak":87.08,"by":"ok"},"bundle":{"ms":257.25,"peak":446.63,"by":"ok"},"declare":{"ms":530.77,"peak":286.92,"by":"ok"},"check":{"ms":1208.06,"peak":795.2,"by":"ok"}},"ok":true}],"load":"1.31"}
+EXIT 0
+CASE round=1 2048 builds=2 files=/tmp/b
+FULL {"running":0,"own":11.66796875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":1,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.67,"stopped":0,"ceiling":1536,"top":2043.85,"topHeld":2043.85,"kernel":2,"stops":0,"appsEndedByKernel":0,"ok":0,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2611.84,"stages":{"install":{"ms":247.89,"peak":79.41,"by":"ok"},"bundle":{"ms":456.82,"peak":447.37,"by":"ok"},"declare":{"ms":553.98,"peak":287.26,"by":"ok"},"check":{"ms":1344.55,"peak":741.23,"by":"kernel"}},"ok":false},{"total":2607.34,"stages":{"install":{"ms":287.24,"peak":85.4,"by":"ok"},"bundle":{"ms":426.8,"peak":446.67,"by":"ok"},"declare":{"ms":563.7,"peak":285.76,"by":"ok"},"check":{"ms":1319.8,"peak":775.47,"by":"kernel"}},"ok":false}],"load":"1.44"}
+EXIT 0
+CASE round=1 1024 builds=1 files=/disk/b
+FULL {"running":0,"own":12.0625,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":1,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.06,"stopped":0,"ceiling":724,"top":1024,"topHeld":807.21,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073741824","runs":[{"total":2282.24,"stages":{"install":{"ms":243.55,"peak":76.69,"by":"ok"},"bundle":{"ms":262.46,"peak":447.32,"by":"ok"},"declare":{"ms":536.55,"peak":279.61,"by":"ok"},"check":{"ms":1230.99,"peak":797.78,"by":"ok"}},"ok":true}],"load":"1.41"}
+EXIT 0
+CASE round=1 1024 builds=2 files=/disk/b
+FULL {"running":0,"own":12.125,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":1,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.13,"stopped":0,"ceiling":724,"top":1024,"topHeld":1023.44,"kernel":1,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073745920","runs":[{"total":3023.2,"stages":{"install":{"ms":336.92,"peak":81.05,"by":"ok"},"bundle":{"ms":633.25,"peak":446.19,"by":"ok"},"declare":{"ms":555.75,"peak":289.4,"by":"ok"},"check":{"ms":1488.27,"peak":800.17,"by":"ok"}},"ok":true},{"total":2497.07,"stages":{"install":{"ms":380.2,"peak":80.93,"by":"ok"},"bundle":{"ms":461.53,"peak":446.75,"by":"ok"},"declare":{"ms":553.34,"peak":286.37,"by":"ok"},"check":{"ms":1094.17,"peak":551.1,"by":"kernel"}},"ok":false}],"load":"1.41"}
+EXIT 0
+CASE round=2 8000 builds=1 files=/disk/b
+FULL {"running":0,"own":11.88671875,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":2,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.89,"stopped":0,"ceiling":6000,"top":1076.71,"topHeld":809.53,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1129017344","runs":[{"total":2237.13,"stages":{"install":{"ms":227.6,"peak":79.5,"by":"ok"},"bundle":{"ms":264.89,"peak":448.5,"by":"ok"},"declare":{"ms":531.05,"peak":286.03,"by":"ok"},"check":{"ms":1205.28,"peak":796.17,"by":"ok"}},"ok":true}],"load":"1.46"}
+EXIT 0
+CASE round=2 8000 builds=2 files=/disk/b
+FULL {"running":0,"own":12.4765625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":2,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.48,"stopped":0,"ceiling":6000,"top":2126.6,"topHeld":1597.26,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2233040896","runs":[{"total":2760.83,"stages":{"install":{"ms":312.59,"peak":69.63,"by":"ok"},"bundle":{"ms":472.6,"peak":446.63,"by":"ok"},"declare":{"ms":544.7,"peak":285.47,"by":"ok"},"check":{"ms":1421.75,"peak":797.36,"by":"ok"}},"ok":true},{"total":2781.07,"stages":{"install":{"ms":323.27,"peak":73.32,"by":"ok"},"bundle":{"ms":471.07,"peak":446.92,"by":"ok"},"declare":{"ms":550.35,"peak":288.63,"by":"ok"},"check":{"ms":1428.16,"peak":795.04,"by":"ok"}},"ok":true}],"load":"1.98"}
+EXIT 0
+CASE round=2 8000 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.7265625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":2,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.73,"stopped":0,"ceiling":6000,"top":1066.29,"topHeld":1066.29,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1118085120","runs":[{"total":2221.84,"stages":{"install":{"ms":207.45,"peak":88.18,"by":"ok"},"bundle":{"ms":257.42,"peak":447.1,"by":"ok"},"declare":{"ms":531.77,"peak":288.76,"by":"ok"},"check":{"ms":1215.82,"peak":796.96,"by":"ok"}},"ok":true}],"load":"1.82"}
+EXIT 0
+CASE round=2 8000 builds=2 files=/tmp/b
+FULL {"running":0,"own":11.92578125,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":2,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.93,"stopped":0,"ceiling":6000,"top":2071.59,"topHeld":2071.59,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2173792256","runs":[{"total":2707.63,"stages":{"install":{"ms":274.19,"peak":81.23,"by":"ok"},"bundle":{"ms":454.98,"peak":446.33,"by":"ok"},"declare":{"ms":565.3,"peak":285.79,"by":"ok"},"check":{"ms":1400.39,"peak":794.38,"by":"ok"}},"ok":true},{"total":2635.64,"stages":{"install":{"ms":252.6,"peak":77.49,"by":"ok"},"bundle":{"ms":436.93,"peak":446.35,"by":"ok"},"declare":{"ms":578.42,"peak":288.94,"by":"ok"},"check":{"ms":1358.26,"peak":798.6,"by":"ok"}},"ok":true}],"load":"2.08"}
+EXIT 0
+CASE round=2 2048 builds=1 files=/disk/b
+FULL {"running":0,"own":12.3046875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":2,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.3,"stopped":0,"ceiling":1536,"top":1076.12,"topHeld":809.23,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1130754048","runs":[{"total":2241.71,"stages":{"install":{"ms":227.45,"peak":79.54,"by":"ok"},"bundle":{"ms":262.3,"peak":447.8,"by":"ok"},"declare":{"ms":528.88,"peak":282.27,"by":"ok"},"check":{"ms":1214.76,"peak":795.08,"by":"ok"}},"ok":true}],"load":"2.08"}
+EXIT 0
+CASE round=2 2048 builds=2 files=/disk/b
+FULL {"running":0,"own":12.33203125,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":2,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.33,"stopped":0,"ceiling":1536,"top":2048,"topHeld":1602.69,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2778.36,"stages":{"install":{"ms":334.69,"peak":77.4,"by":"ok"},"bundle":{"ms":482.68,"peak":446.93,"by":"ok"},"declare":{"ms":549.84,"peak":288.64,"by":"ok"},"check":{"ms":1402.18,"peak":797.22,"by":"ok"}},"ok":true},{"total":2771.15,"stages":{"install":{"ms":359.59,"peak":83.32,"by":"ok"},"bundle":{"ms":447.07,"peak":446.7,"by":"ok"},"declare":{"ms":545.52,"peak":286.4,"by":"ok"},"check":{"ms":1410.36,"peak":796.72,"by":"ok"}},"ok":true}],"load":"2.63"}
+EXIT 0
+CASE round=2 2048 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.9375,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":2,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.94,"stopped":0,"ceiling":1536,"top":1062.66,"topHeld":1062.65,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1116639232","runs":[{"total":2207.45,"stages":{"install":{"ms":204.71,"peak":85.92,"by":"ok"},"bundle":{"ms":258.89,"peak":446.5,"by":"ok"},"declare":{"ms":524.58,"peak":289.77,"by":"ok"},"check":{"ms":1210.11,"peak":792.43,"by":"ok"}},"ok":true}],"load":"2.42"}
+EXIT 0
+CASE round=2 2048 builds=2 files=/tmp/b
+FULL {"running":0,"own":12.18359375,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":2,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.18,"stopped":0,"ceiling":1536,"top":2044.39,"topHeld":2044.39,"kernel":2,"stops":0,"appsEndedByKernel":0,"ok":0,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2893.14,"stages":{"install":{"ms":251.32,"peak":77.53,"by":"ok"},"bundle":{"ms":457.83,"peak":447.08,"by":"ok"},"declare":{"ms":649.81,"peak":279.64,"by":"ok"},"check":{"ms":1524.85,"peak":780.96,"by":"kernel"}},"ok":false},{"total":2895.99,"stages":{"install":{"ms":278.62,"peak":87.19,"by":"ok"},"bundle":{"ms":447.38,"peak":447.02,"by":"ok"},"declare":{"ms":566.89,"peak":286.4,"by":"ok"},"check":{"ms":1593.78,"peak":734.56,"by":"kernel"}},"ok":false}],"load":"2.39"}
+EXIT 0
+CASE round=2 1024 builds=1 files=/disk/b
+FULL {"running":0,"own":11.890625,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":2,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.89,"stopped":0,"ceiling":724,"top":1024,"topHeld":805.67,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073741824","runs":[{"total":2343.56,"stages":{"install":{"ms":272.54,"peak":81.93,"by":"ok"},"bundle":{"ms":312.18,"peak":446.57,"by":"ok"},"declare":{"ms":522.03,"peak":290.39,"by":"ok"},"check":{"ms":1228.64,"peak":796.95,"by":"ok"}},"ok":true}],"load":"2.28"}
+EXIT 0
+CASE round=2 1024 builds=2 files=/disk/b
+FULL {"running":0,"own":12.19140625,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":2,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.19,"stopped":0,"ceiling":724,"top":1024,"topHeld":1023.37,"kernel":1,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073745920","runs":[{"total":3388.42,"stages":{"install":{"ms":379.38,"peak":82.07,"by":"ok"},"bundle":{"ms":920.03,"peak":447.45,"by":"ok"},"declare":{"ms":539.18,"peak":284.79,"by":"ok"},"check":{"ms":1539.48,"peak":798.38,"by":"ok"}},"ok":true},{"total":2919.4,"stages":{"install":{"ms":522.15,"peak":73.19,"by":"ok"},"bundle":{"ms":767.5,"peak":447.23,"by":"ok"},"declare":{"ms":555.68,"peak":285.54,"by":"ok"},"check":{"ms":1065.29,"peak":520.96,"by":"kernel"}},"ok":false}],"load":"2.17"}
+EXIT 0
+CASE round=3 8000 builds=1 files=/disk/b
+FULL {"running":0,"own":12.0859375,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":3,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.09,"stopped":0,"ceiling":6000,"top":1075.4,"topHeld":808.49,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1130000384","runs":[{"total":2218.45,"stages":{"install":{"ms":234.62,"peak":85.02,"by":"ok"},"bundle":{"ms":255.16,"peak":448.67,"by":"ok"},"declare":{"ms":513.69,"peak":284.25,"by":"ok"},"check":{"ms":1206.95,"peak":796.25,"by":"ok"}},"ok":true}],"load":"2.17"}
+EXIT 0
+CASE round=3 8000 builds=2 files=/disk/b
+FULL {"running":0,"own":12.1015625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":3,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.1,"stopped":0,"ceiling":6000,"top":2138.1,"topHeld":1608.63,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2243272704","runs":[{"total":2771.03,"stages":{"install":{"ms":314.58,"peak":89.66,"by":"ok"},"bundle":{"ms":449.32,"peak":446.51,"by":"ok"},"declare":{"ms":556.42,"peak":287.18,"by":"ok"},"check":{"ms":1441.2,"peak":794.8,"by":"ok"}},"ok":true},{"total":2778.14,"stages":{"install":{"ms":297.52,"peak":79.86,"by":"ok"},"bundle":{"ms":486.18,"peak":447.26,"by":"ok"},"declare":{"ms":541.04,"peak":288.48,"by":"ok"},"check":{"ms":1444.63,"peak":797.25,"by":"ok"}},"ok":true}],"load":"2.00"}
+EXIT 0
+CASE round=3 8000 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.97265625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":3,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.97,"stopped":0,"ceiling":6000,"top":1063.9,"topHeld":1063.9,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1118203904","runs":[{"total":2196.03,"stages":{"install":{"ms":197.9,"peak":76.89,"by":"ok"},"bundle":{"ms":260.27,"peak":448.05,"by":"ok"},"declare":{"ms":520.2,"peak":285.2,"by":"ok"},"check":{"ms":1209.04,"peak":795.81,"by":"ok"}},"ok":true}],"load":"1.92"}
+EXIT 0
+CASE round=3 8000 builds=2 files=/tmp/b
+FULL {"running":0,"own":11.74609375,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":3,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.75,"stopped":0,"ceiling":6000,"top":2105.54,"topHeld":2105.54,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2212016128","runs":[{"total":2679.78,"stages":{"install":{"ms":271.33,"peak":74.18,"by":"ok"},"bundle":{"ms":439.31,"peak":447.24,"by":"ok"},"declare":{"ms":568.87,"peak":287.22,"by":"ok"},"check":{"ms":1390.71,"peak":798.7,"by":"ok"}},"ok":true},{"total":2700.46,"stages":{"install":{"ms":276.25,"peak":72.88,"by":"ok"},"bundle":{"ms":487.37,"peak":446.79,"by":"ok"},"declare":{"ms":561.99,"peak":290.11,"by":"ok"},"check":{"ms":1363.16,"peak":798.88,"by":"ok"}},"ok":true}],"load":"2.49"}
+EXIT 0
+CASE round=3 2048 builds=1 files=/disk/b
+FULL {"running":0,"own":11.9453125,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":3,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.95,"stopped":0,"ceiling":1536,"top":1074.62,"topHeld":807.73,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1128656896","runs":[{"total":2240.59,"stages":{"install":{"ms":231.63,"peak":80.13,"by":"ok"},"bundle":{"ms":262.46,"peak":447.46,"by":"ok"},"declare":{"ms":519.38,"peak":285.64,"by":"ok"},"check":{"ms":1218.9,"peak":796.47,"by":"ok"}},"ok":true}],"load":"2.45"}
+EXIT 0
+CASE round=3 2048 builds=2 files=/disk/b
+FULL {"running":0,"own":11.96875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":3,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.97,"stopped":0,"ceiling":1536,"top":2048,"topHeld":1601.29,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2868.37,"stages":{"install":{"ms":327.46,"peak":73.45,"by":"ok"},"bundle":{"ms":445.72,"peak":446.56,"by":"ok"},"declare":{"ms":539.92,"peak":288.99,"by":"ok"},"check":{"ms":1546.9,"peak":798.08,"by":"ok"}},"ok":true},{"total":2880.52,"stages":{"install":{"ms":346,"peak":77.33,"by":"ok"},"bundle":{"ms":486.45,"peak":446.13,"by":"ok"},"declare":{"ms":558.95,"peak":287.57,"by":"ok"},"check":{"ms":1481.19,"peak":797.42,"by":"ok"}},"ok":true}],"load":"2.45"}
+EXIT 0
+CASE round=3 2048 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.85546875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":3,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.86,"stopped":0,"ceiling":1536,"top":1063.84,"topHeld":1063.83,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1118138368","runs":[{"total":2186.05,"stages":{"install":{"ms":191.73,"peak":75.77,"by":"ok"},"bundle":{"ms":254.78,"peak":446.77,"by":"ok"},"declare":{"ms":518.77,"peak":286.81,"by":"ok"},"check":{"ms":1210.74,"peak":795.4,"by":"ok"}},"ok":true}],"load":"2.97"}
+EXIT 0
+CASE round=3 2048 builds=2 files=/tmp/b
+FULL {"running":0,"own":12.171875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":3,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.17,"stopped":0,"ceiling":1536,"top":2047.75,"topHeld":2047.75,"kernel":2,"stops":0,"appsEndedByKernel":0,"ok":0,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2698.62,"stages":{"install":{"ms":253.79,"peak":71.55,"by":"ok"},"bundle":{"ms":445.43,"peak":447.11,"by":"ok"},"declare":{"ms":551.46,"peak":286.72,"by":"ok"},"check":{"ms":1437.41,"peak":761.46,"by":"kernel"}},"ok":false},{"total":2698.03,"stages":{"install":{"ms":263.89,"peak":77.92,"by":"ok"},"bundle":{"ms":504.28,"peak":447.41,"by":"ok"},"declare":{"ms":555.02,"peak":287.6,"by":"ok"},"check":{"ms":1361.52,"peak":755.6,"by":"kernel"}},"ok":false}],"load":"2.89"}
+EXIT 0
+CASE round=3 1024 builds=1 files=/disk/b
+FULL {"running":0,"own":12.1015625,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":3,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.1,"stopped":0,"ceiling":724,"top":1024,"topHeld":808.21,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073741824","runs":[{"total":2284.69,"stages":{"install":{"ms":256.9,"peak":81.86,"by":"ok"},"bundle":{"ms":258.38,"peak":446.82,"by":"ok"},"declare":{"ms":523.02,"peak":288.08,"by":"ok"},"check":{"ms":1238.36,"peak":794.66,"by":"ok"}},"ok":true}],"load":"2.74"}
+EXIT 0
+CASE round=3 1024 builds=2 files=/disk/b
+FULL {"running":0,"own":12.1484375,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":3,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.15,"stopped":0,"ceiling":724,"top":1024,"topHeld":1021.29,"kernel":2,"stops":0,"appsEndedByKernel":0,"ok":0,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073741824","runs":[{"total":2479.54,"stages":{"install":{"ms":342.5,"peak":69.59,"by":"ok"},"bundle":{"ms":540.09,"peak":446.9,"by":"ok"},"declare":{"ms":548.23,"peak":290.03,"by":"ok"},"check":{"ms":1039.36,"peak":517.04,"by":"kernel"}},"ok":false},{"total":2482.22,"stages":{"install":{"ms":342.35,"peak":82.68,"by":"ok"},"bundle":{"ms":509.67,"peak":446.16,"by":"ok"},"declare":{"ms":555.32,"peak":286.19,"by":"ok"},"check":{"ms":1063.7,"peak":509.77,"by":"kernel"}},"ok":false}],"load":"2.84"}
+EXIT 0
+CASE round=4 8000 builds=1 files=/disk/b
+FULL {"running":0,"own":12.0625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":4,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.06,"stopped":0,"ceiling":6000,"top":1075.22,"topHeld":808.38,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1130074112","runs":[{"total":2225.22,"stages":{"install":{"ms":236.49,"peak":86.68,"by":"ok"},"bundle":{"ms":258.8,"peak":447.57,"by":"ok"},"declare":{"ms":516.17,"peak":290.82,"by":"ok"},"check":{"ms":1205.43,"peak":795.76,"by":"ok"}},"ok":true}],"load":"2.84"}
+EXIT 0
+CASE round=4 8000 builds=2 files=/disk/b
+FULL {"running":0,"own":12.2109375,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":4,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.21,"stopped":0,"ceiling":6000,"top":2042.06,"topHeld":1512.73,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2141773824","runs":[{"total":2729.48,"stages":{"install":{"ms":291.98,"peak":75.21,"by":"ok"},"bundle":{"ms":444.84,"peak":447.27,"by":"ok"},"declare":{"ms":542.79,"peak":286.89,"by":"ok"},"check":{"ms":1441.44,"peak":785.4,"by":"ok"}},"ok":true},{"total":2863.13,"stages":{"install":{"ms":325.57,"peak":73.72,"by":"ok"},"bundle":{"ms":444.49,"peak":446.24,"by":"ok"},"declare":{"ms":543.93,"peak":289.28,"by":"ok"},"check":{"ms":1541.42,"peak":796.41,"by":"ok"}},"ok":true}],"load":"2.61"}
+EXIT 0
+CASE round=4 8000 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.96875,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":4,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.97,"stopped":0,"ceiling":6000,"top":1061.21,"topHeld":1061.21,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1113288704","runs":[{"total":2212.02,"stages":{"install":{"ms":199.99,"peak":85.36,"by":"ok"},"bundle":{"ms":254.65,"peak":447.84,"by":"ok"},"declare":{"ms":519.62,"peak":282.35,"by":"ok"},"check":{"ms":1228.59,"peak":789.8,"by":"ok"}},"ok":true}],"load":"2.41"}
+EXIT 0
+CASE round=4 8000 builds=2 files=/tmp/b
+FULL {"running":0,"own":11.78125,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":4,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.78,"stopped":0,"ceiling":6000,"top":2112.25,"topHeld":2112.25,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2217209856","runs":[{"total":2744.68,"stages":{"install":{"ms":262.37,"peak":87.02,"by":"ok"},"bundle":{"ms":479.61,"peak":448.26,"by":"ok"},"declare":{"ms":554.14,"peak":289.25,"by":"ok"},"check":{"ms":1437.98,"peak":800.87,"by":"ok"}},"ok":true},{"total":2719.9,"stages":{"install":{"ms":263.26,"peak":74.94,"by":"ok"},"bundle":{"ms":467.16,"peak":445.33,"by":"ok"},"declare":{"ms":563.97,"peak":286.65,"by":"ok"},"check":{"ms":1415.03,"peak":797.8,"by":"ok"}},"ok":true}],"load":"2.45"}
+EXIT 0
+CASE round=4 2048 builds=1 files=/disk/b
+FULL {"running":0,"own":11.7109375,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":4,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.71,"stopped":0,"ceiling":1536,"top":1075.24,"topHeld":808.34,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1130876928","runs":[{"total":2247.62,"stages":{"install":{"ms":240.43,"peak":87.8,"by":"ok"},"bundle":{"ms":257.8,"peak":447.61,"by":"ok"},"declare":{"ms":536.95,"peak":286.53,"by":"ok"},"check":{"ms":1203.6,"peak":798.68,"by":"ok"}},"ok":true}],"load":"2.34"}
+EXIT 0
+CASE round=4 2048 builds=2 files=/disk/b
+FULL {"running":0,"own":11.97265625,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":4,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.97,"stopped":0,"ceiling":1536,"top":2048,"topHeld":1599.47,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2766.8,"stages":{"install":{"ms":346.74,"peak":77.07,"by":"ok"},"bundle":{"ms":479.47,"peak":447.12,"by":"ok"},"declare":{"ms":546,"peak":284.18,"by":"ok"},"check":{"ms":1383.57,"peak":796.38,"by":"ok"}},"ok":true},{"total":2778.07,"stages":{"install":{"ms":349.49,"peak":85.4,"by":"ok"},"bundle":{"ms":439.34,"peak":446.69,"by":"ok"},"declare":{"ms":563.75,"peak":286.41,"by":"ok"},"check":{"ms":1417.45,"peak":795.52,"by":"ok"}},"ok":true}],"load":"2.34"}
+EXIT 0
+CASE round=4 2048 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.94921875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":4,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.95,"stopped":0,"ceiling":1536,"top":1065.18,"topHeld":1065.18,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1118236672","runs":[{"total":2209.93,"stages":{"install":{"ms":203.04,"peak":79.51,"by":"ok"},"bundle":{"ms":260.12,"peak":446.88,"by":"ok"},"declare":{"ms":516.67,"peak":285.82,"by":"ok"},"check":{"ms":1220.39,"peak":795.65,"by":"ok"}},"ok":true}],"load":"2.31"}
+EXIT 0
+CASE round=4 2048 builds=2 files=/tmp/b
+FULL {"running":0,"own":12.19140625,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":4,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.19,"stopped":0,"ceiling":1536,"top":2047.9,"topHeld":2047.9,"kernel":2,"stops":0,"appsEndedByKernel":0,"ok":0,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2686.98,"stages":{"install":{"ms":280.24,"peak":70.98,"by":"ok"},"bundle":{"ms":497.35,"peak":445.8,"by":"ok"},"declare":{"ms":541.71,"peak":285.89,"by":"ok"},"check":{"ms":1358.09,"peak":768.87,"by":"kernel"}},"ok":false},{"total":2683.69,"stages":{"install":{"ms":278.43,"peak":70.96,"by":"ok"},"bundle":{"ms":459.22,"peak":446.62,"by":"ok"},"declare":{"ms":552.52,"peak":286.23,"by":"ok"},"check":{"ms":1383.93,"peak":747.42,"by":"kernel"}},"ok":false}],"load":"2.28"}
+EXIT 0
+CASE round=4 1024 builds=1 files=/disk/b
+FULL {"running":0,"own":11.91796875,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":4,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.92,"stopped":0,"ceiling":724,"top":1023.98,"topHeld":809.02,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073741824","runs":[{"total":2225.9,"stages":{"install":{"ms":237.4,"peak":84.92,"by":"ok"},"bundle":{"ms":258.53,"peak":448.37,"by":"ok"},"declare":{"ms":513.99,"peak":286.14,"by":"ok"},"check":{"ms":1208.13,"peak":798.3,"by":"ok"}},"ok":true}],"load":"2.18"}
+EXIT 0
+CASE round=4 1024 builds=2 files=/disk/b
+FULL {"running":0,"own":12.06640625,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":4,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.07,"stopped":0,"ceiling":724,"top":1024,"topHeld":1022.88,"kernel":1,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073745920","runs":[{"total":3034.31,"stages":{"install":{"ms":342.62,"peak":81.33,"by":"ok"},"bundle":{"ms":608.06,"peak":446.86,"by":"ok"},"declare":{"ms":554.39,"peak":289.03,"by":"ok"},"check":{"ms":1520.96,"peak":798.62,"by":"ok"}},"ok":true},{"total":2484.88,"stages":{"install":{"ms":355.65,"peak":79.75,"by":"ok"},"bundle":{"ms":486.14,"peak":446.8,"by":"ok"},"declare":{"ms":529.92,"peak":285.75,"by":"ok"},"check":{"ms":1105.63,"peak":548.7,"by":"kernel"}},"ok":false}],"load":"2.09"}
+EXIT 0
+CASE round=5 8000 builds=1 files=/disk/b
+FULL {"running":0,"own":11.96484375,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":5,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.96,"stopped":0,"ceiling":6000,"top":1077.23,"topHeld":810.34,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1129562112","runs":[{"total":2207.57,"stages":{"install":{"ms":229.98,"peak":86.11,"by":"ok"},"bundle":{"ms":258.56,"peak":447.31,"by":"ok"},"declare":{"ms":515.89,"peak":279.62,"by":"ok"},"check":{"ms":1195.3,"peak":795.8,"by":"ok"}},"ok":true}],"load":"2.09"}
+EXIT 0
+CASE round=5 8000 builds=2 files=/disk/b
+FULL {"running":0,"own":12.1015625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":5,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.1,"stopped":0,"ceiling":6000,"top":2116.08,"topHeld":1587.06,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2224111616","runs":[{"total":2757.83,"stages":{"install":{"ms":303.09,"peak":78.43,"by":"ok"},"bundle":{"ms":445.56,"peak":446.57,"by":"ok"},"declare":{"ms":543.3,"peak":287.1,"by":"ok"},"check":{"ms":1453.5,"peak":793.52,"by":"ok"}},"ok":true},{"total":2780.78,"stages":{"install":{"ms":310.85,"peak":86.12,"by":"ok"},"bundle":{"ms":472.3,"peak":439.34,"by":"ok"},"declare":{"ms":548.11,"peak":289.71,"by":"ok"},"check":{"ms":1441.75,"peak":792.54,"by":"ok"}},"ok":true}],"load":"1.92"}
+EXIT 0
+CASE round=5 8000 builds=1 files=/tmp/b
+FULL {"running":0,"own":11.91015625,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":5,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.91,"stopped":0,"ceiling":6000,"top":1065.11,"topHeld":1065.11,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1118425088","runs":[{"total":2198.85,"stages":{"install":{"ms":202.08,"peak":75.9,"by":"ok"},"bundle":{"ms":263.48,"peak":447.54,"by":"ok"},"declare":{"ms":527.28,"peak":289.45,"by":"ok"},"check":{"ms":1197.08,"peak":796.61,"by":"ok"}},"ok":true}],"load":"1.77"}
+EXIT 0
+CASE round=5 8000 builds=2 files=/tmp/b
+FULL {"running":0,"own":11.92578125,"stopped":0}
+RAW {"what":"builds","limit":8000,"round":5,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.93,"stopped":0,"ceiling":6000,"top":2041.82,"topHeld":2041.82,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147037184","runs":[{"total":3390.19,"stages":{"install":{"ms":259.86,"peak":78.62,"by":"ok"},"bundle":{"ms":544.82,"peak":447.28,"by":"ok"},"declare":{"ms":806.98,"peak":287,"by":"ok"},"check":{"ms":1767.33,"peak":787.16,"by":"ok"}},"ok":true},{"total":3487.82,"stages":{"install":{"ms":266.17,"peak":80.31,"by":"ok"},"bundle":{"ms":549.24,"peak":446.41,"by":"ok"},"declare":{"ms":805.89,"peak":289.68,"by":"ok"},"check":{"ms":1856.27,"peak":789.9,"by":"ok"}},"ok":true}],"load":"2.34"}
+EXIT 0
+CASE round=5 2048 builds=1 files=/disk/b
+FULL {"running":0,"own":11.79296875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":5,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.79,"stopped":0,"ceiling":1536,"top":1065.08,"topHeld":798.19,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1119965184","runs":[{"total":2296.64,"stages":{"install":{"ms":226.77,"peak":75.23,"by":"ok"},"bundle":{"ms":264.46,"peak":447.32,"by":"ok"},"declare":{"ms":537.12,"peak":288.16,"by":"ok"},"check":{"ms":1259.15,"peak":788.3,"by":"ok"}},"ok":true}],"load":"2.24"}
+EXIT 0
+CASE round=5 2048 builds=2 files=/disk/b
+FULL {"running":0,"own":12.0546875,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":5,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.05,"stopped":0,"ceiling":1536,"top":2048,"topHeld":1568.36,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":2,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2828.48,"stages":{"install":{"ms":367.64,"peak":82.32,"by":"ok"},"bundle":{"ms":453.47,"peak":447.13,"by":"ok"},"declare":{"ms":547.34,"peak":288.52,"by":"ok"},"check":{"ms":1451.71,"peak":785.25,"by":"ok"}},"ok":true},{"total":2698.74,"stages":{"install":{"ms":305.62,"peak":67.83,"by":"ok"},"bundle":{"ms":453.17,"peak":446.55,"by":"ok"},"declare":{"ms":543.85,"peak":288.33,"by":"ok"},"check":{"ms":1386.73,"peak":799.78,"by":"ok"}},"ok":true}],"load":"2.46"}
+EXIT 0
+CASE round=5 2048 builds=1 files=/tmp/b
+FULL {"running":0,"own":12.11328125,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":5,"builds":1,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.11,"stopped":0,"ceiling":1536,"top":1064.39,"topHeld":1064.38,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1118449664","runs":[{"total":2172.89,"stages":{"install":{"ms":200.54,"peak":85.02,"by":"ok"},"bundle":{"ms":256.5,"peak":448.15,"by":"ok"},"declare":{"ms":510.58,"peak":286.72,"by":"ok"},"check":{"ms":1196.66,"peak":796.34,"by":"ok"}},"ok":true}],"load":"2.46"}
+EXIT 0
+CASE round=5 2048 builds=2 files=/tmp/b
+FULL {"running":0,"own":11.78125,"stopped":0}
+RAW {"what":"builds","limit":2048,"round":5,"builds":2,"files":"/tmp/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.78,"stopped":0,"ceiling":1536,"top":2045.78,"topHeld":2045.78,"kernel":2,"stops":0,"appsEndedByKernel":0,"ok":0,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"2147483648","runs":[{"total":2536.19,"stages":{"install":{"ms":234.13,"peak":65.06,"by":"ok"},"bundle":{"ms":434.2,"peak":447.03,"by":"ok"},"declare":{"ms":552.12,"peak":288.74,"by":"ok"},"check":{"ms":1305.63,"peak":776.69,"by":"kernel"}},"ok":false},{"total":2537.23,"stages":{"install":{"ms":291.11,"peak":72.3,"by":"ok"},"bundle":{"ms":411.15,"peak":446.85,"by":"ok"},"declare":{"ms":544.21,"peak":285.41,"by":"ok"},"check":{"ms":1281.24,"peak":740.31,"by":"kernel"}},"ok":false}],"load":"2.26"}
+EXIT 0
+CASE round=5 1024 builds=1 files=/disk/b
+FULL {"running":0,"own":11.875,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":5,"builds":1,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":11.88,"stopped":0,"ceiling":724,"top":1024,"topHeld":794.86,"kernel":0,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073741824","runs":[{"total":2290.02,"stages":{"install":{"ms":241.66,"peak":87.09,"by":"ok"},"bundle":{"ms":259.41,"peak":448.22,"by":"ok"},"declare":{"ms":512.59,"peak":289.2,"by":"ok"},"check":{"ms":1268.35,"peak":783.2,"by":"ok"}},"ok":true}],"load":"2.16"}
+EXIT 0
+CASE round=5 1024 builds=2 files=/disk/b
+FULL {"running":0,"own":12.0625,"stopped":0}
+RAW {"what":"builds","limit":1024,"round":5,"builds":2,"files":"/disk/b","apps":"none","act":"start","back":300,"room":0,"bomb":false,"running":0,"own":12.06,"stopped":0,"ceiling":724,"top":1024,"topHeld":1022.86,"kernel":1,"stops":0,"appsEndedByKernel":0,"ok":1,"p50":null,"p99":null,"buildP50":null,"buildP99":null,"failed":0,"peakFile":"1073741824","runs":[{"total":2504.42,"stages":{"install":{"ms":383.74,"peak":83.34,"by":"ok"},"bundle":{"ms":473.63,"peak":446.64,"by":"ok"},"declare":{"ms":527.44,"peak":289.86,"by":"ok"},"check":{"ms":1111.41,"peak":535.42,"by":"kernel"}},"ok":false},{"total":3074.75,"stages":{"install":{"ms":337.82,"peak":86.52,"by":"ok"},"bundle":{"ms":573.74,"peak":446.96,"by":"ok"},"declare":{"ms":550.4,"peak":286.05,"by":"ok"},"check":{"ms":1600.88,"peak":788.66,"by":"ok"}},"ok":true}],"load":"2.55"}
+EXIT 0
+FINISHED builds-alone

@@ -1,0 +1,40 @@
+Linux 7.0.0-1018-aws
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+g5-calls.ts what=computing, 6000 MB, 2026-12-22T07:16:53Z
+RAW {"what":"computing","round":1,"n":1,"ms":60,"times":2,"first":132.4,"all":132.4,"wouldEnd":0,"ok":1,"load":"1.30"}
+RAW {"what":"computing","round":1,"n":40,"ms":60,"times":2,"first":3335.08,"all":3340.67,"wouldEnd":0,"ok":40,"load":"1.28"}
+RAW {"what":"computing","round":1,"n":100,"ms":20,"times":2,"first":1641.27,"all":1652.16,"wouldEnd":0,"ok":100,"load":"1.26"}
+RAW {"what":"computing","round":1,"n":100,"ms":30,"times":2,"first":2435.73,"all":2446.28,"wouldEnd":0,"ok":100,"load":"1.26"}
+RAW {"what":"computing","round":1,"n":100,"ms":60,"times":2,"first":4774.87,"all":4785.97,"wouldEnd":0,"ok":100,"load":"1.32"}
+RAW {"what":"computing","round":1,"n":100,"ms":60,"times":1,"first":3353.67,"all":3362.13,"wouldEnd":0,"ok":100,"load":"1.29"}
+RAW {"what":"computing","round":1,"n":100,"ms":100,"times":2,"first":7703.41,"all":7714.94,"wouldEnd":4849.01,"ok":100,"load":"1.25"}
+RAW {"what":"computing","round":2,"n":1,"ms":60,"times":2,"first":131.16,"all":131.16,"wouldEnd":0,"ok":1,"load":"1.25"}
+RAW {"what":"computing","round":2,"n":40,"ms":60,"times":2,"first":3380.5,"all":3386.33,"wouldEnd":0,"ok":40,"load":"1.23"}
+RAW {"what":"computing","round":2,"n":100,"ms":20,"times":2,"first":1530.83,"all":1541.86,"wouldEnd":0,"ok":100,"load":"1.23"}
+RAW {"what":"computing","round":2,"n":100,"ms":30,"times":2,"first":2383.92,"all":2392.27,"wouldEnd":0,"ok":100,"load":"1.21"}
+RAW {"what":"computing","round":2,"n":100,"ms":60,"times":2,"first":4519.23,"all":4530.36,"wouldEnd":0,"ok":100,"load":"1.19"}
+RAW {"what":"computing","round":2,"n":100,"ms":60,"times":1,"first":3613.04,"all":3619.35,"wouldEnd":0,"ok":100,"load":"1.19"}
+RAW {"what":"computing","round":2,"n":100,"ms":100,"times":2,"first":7958.5,"all":7969.57,"wouldEnd":4849.69,"ok":100,"load":"1.16"}
+RAW {"what":"computing","round":3,"n":1,"ms":60,"times":2,"first":133.63,"all":133.63,"wouldEnd":0,"ok":1,"load":"1.16"}
+RAW {"what":"computing","round":3,"n":40,"ms":60,"times":2,"first":3087.02,"all":3092.84,"wouldEnd":0,"ok":40,"load":"1.15"}
+RAW {"what":"computing","round":3,"n":100,"ms":20,"times":2,"first":1556.78,"all":1567.9,"wouldEnd":0,"ok":100,"load":"1.15"}
+RAW {"what":"computing","round":3,"n":100,"ms":30,"times":2,"first":2340.33,"all":2351.14,"wouldEnd":0,"ok":100,"load":"1.14"}
+RAW {"what":"computing","round":3,"n":100,"ms":60,"times":2,"first":4773.83,"all":4785.45,"wouldEnd":0,"ok":100,"load":"1.12"}
+RAW {"what":"computing","round":3,"n":100,"ms":60,"times":1,"first":3592.55,"all":3601.23,"wouldEnd":0,"ok":100,"load":"1.11"}
+RAW {"what":"computing","round":3,"n":100,"ms":100,"times":2,"first":8124.74,"all":8135.67,"wouldEnd":4849.76,"ok":100,"load":"1.10"}
+RAW {"what":"computing","round":4,"n":1,"ms":60,"times":2,"first":136.23,"all":136.23,"wouldEnd":0,"ok":1,"load":"1.10"}
+RAW {"what":"computing","round":4,"n":40,"ms":60,"times":2,"first":3285.36,"all":3290.89,"wouldEnd":0,"ok":40,"load":"1.09"}
+RAW {"what":"computing","round":4,"n":100,"ms":20,"times":2,"first":1609.13,"all":1620.46,"wouldEnd":0,"ok":100,"load":"1.09"}
+RAW {"what":"computing","round":4,"n":100,"ms":30,"times":2,"first":2257.75,"all":2268.85,"wouldEnd":0,"ok":100,"load":"1.08"}
+RAW {"what":"computing","round":4,"n":100,"ms":60,"times":2,"first":4768.24,"all":4778.86,"wouldEnd":0,"ok":100,"load":"1.07"}
+RAW {"what":"computing","round":4,"n":100,"ms":60,"times":1,"first":3431.04,"all":3440.23,"wouldEnd":0,"ok":100,"load":"1.07"}
+RAW {"what":"computing","round":4,"n":100,"ms":100,"times":2,"first":7975.57,"all":7986.73,"wouldEnd":4799.9,"ok":100,"load":"1.06"}
+RAW {"what":"computing","round":5,"n":1,"ms":60,"times":2,"first":131.85,"all":131.85,"wouldEnd":0,"ok":1,"load":"1.06"}
+RAW {"what":"computing","round":5,"n":40,"ms":60,"times":2,"first":3237.63,"all":3242.94,"wouldEnd":0,"ok":40,"load":"1.06"}
+RAW {"what":"computing","round":5,"n":100,"ms":20,"times":2,"first":1556.06,"all":1567.13,"wouldEnd":0,"ok":100,"load":"1.06"}
+RAW {"what":"computing","round":5,"n":100,"ms":30,"times":2,"first":2395.3,"all":2405.89,"wouldEnd":0,"ok":100,"load":"1.05"}
+RAW {"what":"computing","round":5,"n":100,"ms":60,"times":2,"first":4763.4,"all":4773.18,"wouldEnd":0,"ok":100,"load":"1.05"}
+RAW {"what":"computing","round":5,"n":100,"ms":60,"times":1,"first":3469.39,"all":3478.27,"wouldEnd":0,"ok":100,"load":"1.04"}
+RAW {"what":"computing","round":5,"n":100,"ms":100,"times":2,"first":8162.43,"all":8173.22,"wouldEnd":4849.56,"ok":100,"load":"1.04"}
+DONE

@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+g5-calls.ts what=limit, 6000 MB, 2026-12-22T07:19:05Z
+RAW {"what":"limit","round":1,"how":"none","flyingThen":100,"got":"200 hi 101","ms":0.95,"others":100,"afterwards":"200 hi 102","load":"1.41"}
+RAW {"what":"limit","round":1,"how":"refuse","flyingThen":100,"got":"limit_reached calls_in_flight","ms":0,"others":100,"afterwards":"200 hi 102","load":"1.41"}
+RAW {"what":"limit","round":1,"how":"queue","flyingThen":99,"got":"200 hi 101","ms":700.7,"others":100,"afterwards":"200 hi 102","load":"1.30"}
+RAW {"what":"limit","round":1,"how":"fifty Listeners and sixty calls","refused":10,"load":"1.30"}
+RAW {"what":"limit","round":2,"how":"none","flyingThen":100,"got":"200 hi 101","ms":0.91,"others":100,"afterwards":"200 hi 102","load":"1.28"}
+RAW {"what":"limit","round":2,"how":"refuse","flyingThen":100,"got":"limit_reached calls_in_flight","ms":0,"others":100,"afterwards":"200 hi 102","load":"1.28"}
+RAW {"what":"limit","round":2,"how":"queue","flyingThen":99,"got":"200 hi 101","ms":701.05,"others":100,"afterwards":"200 hi 102","load":"1.28"}
+RAW {"what":"limit","round":2,"how":"fifty Listeners and sixty calls","refused":10,"load":"1.17"}
+RAW {"what":"limit","round":3,"how":"none","flyingThen":100,"got":"200 hi 101","ms":0.84,"others":100,"afterwards":"200 hi 102","load":"1.17"}
+RAW {"what":"limit","round":3,"how":"refuse","flyingThen":100,"got":"limit_reached calls_in_flight","ms":0,"others":100,"afterwards":"200 hi 102","load":"1.08"}
+RAW {"what":"limit","round":3,"how":"queue","flyingThen":99,"got":"200 hi 101","ms":710.18,"others":100,"afterwards":"200 hi 102","load":"1.08"}
+RAW {"what":"limit","round":3,"how":"fifty Listeners and sixty calls","refused":10,"load":"0.99"}
+RAW {"what":"limit","round":4,"how":"none","flyingThen":100,"got":"200 hi 101","ms":0.87,"others":100,"afterwards":"200 hi 102","load":"0.99"}
+RAW {"what":"limit","round":4,"how":"refuse","flyingThen":100,"got":"limit_reached calls_in_flight","ms":0,"others":100,"afterwards":"200 hi 102","load":"0.99"}
+RAW {"what":"limit","round":4,"how":"queue","flyingThen":99,"got":"200 hi 101","ms":701.4,"others":100,"afterwards":"200 hi 102","load":"0.99"}
+RAW {"what":"limit","round":4,"how":"fifty Listeners and sixty calls","refused":10,"load":"0.91"}
+RAW {"what":"limit","round":5,"how":"none","flyingThen":100,"got":"200 hi 101","ms":0.9,"others":100,"afterwards":"200 hi 102","load":"0.91"}
+RAW {"what":"limit","round":5,"how":"refuse","flyingThen":100,"got":"limit_reached calls_in_flight","ms":0,"others":100,"afterwards":"200 hi 102","load":"0.91"}
+RAW {"what":"limit","round":5,"how":"queue","flyingThen":99,"got":"200 hi 101","ms":701.54,"others":100,"afterwards":"200 hi 102","load":"0.84"}
+RAW {"what":"limit","round":5,"how":"fifty Listeners and sixty calls","refused":10,"load":"0.84"}
+DONE

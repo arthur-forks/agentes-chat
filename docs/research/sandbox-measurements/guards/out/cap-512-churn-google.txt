@@ -1,0 +1,16 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+CPU(s) scaling MHz:                      124%
+g1-cap.ts what=churn apps=google heaps=192 cap=512, 6000 MB, 2026-12-22T07:29:24Z
+RAW {"what":"churn","cap":512,"round":1,"app":"google","heap":192,"kept":0,"by":"alive","peak":404.58,"calls":1536,"p50":25.37,"p99":40.27,"failed":0,"load":"1.46"}
+RAW {"what":"churn","cap":512,"round":1,"app":"google","heap":192,"kept":30,"by":"alive","peak":419.38,"calls":1585,"p50":25.15,"p99":36.02,"failed":0,"load":"1.43"}
+RAW {"what":"churn","cap":512,"round":2,"app":"google","heap":192,"kept":0,"by":"alive","peak":400.26,"calls":1643,"p50":24.08,"p99":36.41,"failed":0,"load":"1.47"}
+RAW {"what":"churn","cap":512,"round":2,"app":"google","heap":192,"kept":30,"by":"alive","peak":419.27,"calls":1704,"p50":23.38,"p99":34.71,"failed":0,"load":"1.43"}
+RAW {"what":"churn","cap":512,"round":3,"app":"google","heap":192,"kept":0,"by":"alive","peak":398.98,"calls":1650,"p50":23.94,"p99":36.63,"failed":0,"load":"1.40"}
+RAW {"what":"churn","cap":512,"round":3,"app":"google","heap":192,"kept":30,"by":"alive","peak":414.76,"calls":1641,"p50":24.13,"p99":36.56,"failed":0,"load":"1.37"}
+RAW {"what":"churn","cap":512,"round":4,"app":"google","heap":192,"kept":0,"by":"alive","peak":398.8,"calls":1607,"p50":24.58,"p99":38.89,"failed":0,"load":"1.42"}
+RAW {"what":"churn","cap":512,"round":4,"app":"google","heap":192,"kept":30,"by":"alive","peak":415.93,"calls":1607,"p50":24.79,"p99":34.55,"failed":0,"load":"1.59"}
+RAW {"what":"churn","cap":512,"round":5,"app":"google","heap":192,"kept":0,"by":"alive","peak":407.52,"calls":1646,"p50":24.13,"p99":36.48,"failed":0,"load":"1.54"}
+RAW {"what":"churn","cap":512,"round":5,"app":"google","heap":192,"kept":30,"by":"alive","peak":420.01,"calls":1655,"p50":23.89,"p99":34.97,"failed":0,"load":"1.50"}
+DONE

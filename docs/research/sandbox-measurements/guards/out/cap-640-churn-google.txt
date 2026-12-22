@@ -1,0 +1,15 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+g1-cap.ts what=churn apps=google heaps=192 cap=640, 6000 MB, 2026-12-22T07:33:13Z
+RAW {"what":"churn","cap":640,"round":1,"app":"google","heap":192,"kept":0,"by":"alive","peak":407.84,"calls":2132,"p50":18.22,"p99":32.16,"failed":0,"load":"1.63"}
+RAW {"what":"churn","cap":640,"round":1,"app":"google","heap":192,"kept":30,"by":"alive","peak":420.77,"calls":2196,"p50":17.93,"p99":27.81,"failed":0,"load":"1.58"}
+RAW {"what":"churn","cap":640,"round":2,"app":"google","heap":192,"kept":0,"by":"alive","peak":406.92,"calls":2224,"p50":17.83,"p99":27.89,"failed":0,"load":"1.53"}
+RAW {"what":"churn","cap":640,"round":2,"app":"google","heap":192,"kept":30,"by":"alive","peak":424.3,"calls":2227,"p50":17.73,"p99":27.65,"failed":0,"load":"1.49"}
+RAW {"what":"churn","cap":640,"round":3,"app":"google","heap":192,"kept":0,"by":"alive","peak":392.41,"calls":2204,"p50":17.93,"p99":27.54,"failed":0,"load":"1.53"}
+RAW {"what":"churn","cap":640,"round":3,"app":"google","heap":192,"kept":30,"by":"alive","peak":426.71,"calls":2219,"p50":17.8,"p99":27.5,"failed":0,"load":"1.57"}
+RAW {"what":"churn","cap":640,"round":4,"app":"google","heap":192,"kept":0,"by":"alive","peak":401.75,"calls":2192,"p50":17.97,"p99":28.23,"failed":0,"load":"1.52"}
+RAW {"what":"churn","cap":640,"round":4,"app":"google","heap":192,"kept":30,"by":"alive","peak":411.91,"calls":2216,"p50":17.77,"p99":27.79,"failed":0,"load":"1.44"}
+RAW {"what":"churn","cap":640,"round":5,"app":"google","heap":192,"kept":0,"by":"alive","peak":408.55,"calls":2221,"p50":17.75,"p99":28.82,"failed":0,"load":"1.72"}
+RAW {"what":"churn","cap":640,"round":5,"app":"google","heap":192,"kept":30,"by":"alive","peak":422.28,"calls":2214,"p50":17.89,"p99":27.06,"failed":0,"load":"1.67"}
+DONE

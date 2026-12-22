@@ -100,7 +100,7 @@ jobs:
           mkdir -p /tmp/guards-disk; dd if=/dev/urandom of=/tmp/guards-disk/big bs=1M count=700 status=none
           export MORE="-v /tmp/guards-disk:/disk:ro"; label="ceiling-${{ matrix.part }}-${{ matrix.memory }}-${{ matrix.runtime }}"
           ./cases.sh "$label" ${{ matrix.memory }} 5 "${{ matrix.part == 'workspaces' && 'g2-workspaces.ts' || 'g2-ceiling.ts' }}" < "cases/${{ matrix.part }}.txt"
-          cat "out/$label.txt"; ! grep '^HARNESS' "out/$label.txt"; grep -q '^FINISHED' "out/$label.txt"
+          cat "out/$label.txt"; if grep '^HARNESS' "out/$label.txt"; then exit 1; fi; grep -q '^FINISHED' "out/$label.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -250,7 +250,7 @@ jobs:
         run: |
           o="$GITHUB_WORKSPACE/other/docs/research/sandbox-measurements"; f="out/builds-${{ matrix.part }}.txt"
           ./builds.sh "builds-${{ matrix.part }}" 5 "$o/build" "$o/build-preset/apps/huge" < "cases/builds-${{ matrix.part }}.txt"
-          cat "$f"; ! grep '^HARNESS' "$f"; grep -q '^FINISHED' "$f"
+          cat "$f"; if grep '^HARNESS' "$f"; then exit 1; fi; grep -q '^FINISHED' "$f"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

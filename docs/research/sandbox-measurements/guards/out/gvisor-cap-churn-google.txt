@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+g1-cap.ts what=churn apps=google heaps=192,160, 6000 MB, 2026-12-22T07:32:55Z
+RAW {"what":"churn","cap":384,"round":1,"app":"google","heap":192,"kept":0,"by":"watch","peak":385.82,"calls":9,"p50":65.04,"p99":82.08,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":1,"app":"google","heap":192,"kept":30,"by":"watch","peak":401.04,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":1,"app":"google","heap":160,"kept":0,"by":"watch","peak":398.98,"calls":20,"p50":38.12,"p99":55.87,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":1,"app":"google","heap":160,"kept":30,"by":"watch","peak":390.02,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":2,"app":"google","heap":192,"kept":0,"by":"watch","peak":386.33,"calls":8,"p50":46.88,"p99":48.36,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":2,"app":"google","heap":192,"kept":30,"by":"watch","peak":389.03,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":2,"app":"google","heap":160,"kept":0,"by":"watch","peak":385.08,"calls":10,"p50":39.8,"p99":54.71,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":2,"app":"google","heap":160,"kept":30,"by":"watch","peak":401.93,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":3,"app":"google","heap":192,"kept":0,"by":"watch","peak":402.41,"calls":20,"p50":37.85,"p99":46.39,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":3,"app":"google","heap":192,"kept":30,"by":"watch","peak":389.29,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":3,"app":"google","heap":160,"kept":0,"by":"watch","peak":402.61,"calls":19,"p50":37.18,"p99":43.52,"failed":16,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":3,"app":"google","heap":160,"kept":30,"by":"watch","peak":397.3,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":4,"app":"google","heap":192,"kept":0,"by":"watch","peak":404.92,"calls":23,"p50":29.35,"p99":61.87,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":4,"app":"google","heap":192,"kept":30,"by":"watch","peak":399.88,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":4,"app":"google","heap":160,"kept":0,"by":"watch","peak":397.64,"calls":16,"p50":41.99,"p99":45.54,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":4,"app":"google","heap":160,"kept":30,"by":"watch","peak":389.01,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":5,"app":"google","heap":192,"kept":0,"by":"watch","peak":386.07,"calls":8,"p50":40.52,"p99":45.88,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":5,"app":"google","heap":192,"kept":30,"by":"watch","peak":391.69,"calls":0,"p50":null,"p99":null,"failed":13,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":5,"app":"google","heap":160,"kept":0,"by":"watch","peak":388.61,"calls":9,"p50":44.8,"p99":56.78,"failed":8,"load":"0.00"}
+RAW {"what":"churn","cap":384,"round":5,"app":"google","heap":160,"kept":30,"by":"watch","peak":400.35,"calls":0,"p50":null,"p99":null,"failed":0,"load":"0.00"}
+DONE

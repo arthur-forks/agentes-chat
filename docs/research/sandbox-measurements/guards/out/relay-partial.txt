@@ -1,0 +1,24 @@
+Linux 7.0.0-1018-aws
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+base,partial:services, 2026-12-22T07:24:55Z
+guards-up: services ready
+guards-up: closer ready, pid 15
+guards-srv: relay ready, Bun 1.4.4, pid 7
+guards-box: app a1 (relay port 7702) up in 34 ms, pid 13: cage: Landlock ABI 8, scopes on, Unix socket paths off, network on
+guards-box: app a2 (relay port 7702) up in 29 ms, pid 17: cage: Landlock ABI 8, scopes on, Unix socket paths off, network on
+guards-box: app a3 (relay port 7702) up in 29 ms, pid 20: cage: Landlock ABI 8, scopes on, Unix socket paths off, network on
+guards-box: app a4 (relay port 7702) up in 27 ms, pid 23: cage: Landlock ABI 8, scopes on, Unix socket paths off, network on
+guards-box: app b (relay port 7702) up in 29 ms, pid 26: cage: Landlock ABI 8, scopes on, Unix socket paths off, network on
+guards-box: supervisor ready
+RAW {"what":"relay","round":1,"kind":"base","sum":"off","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":87,"rssMost":96,"containerMost":64,"sockets":3,"a":[],"bClosed":0,"bN":930,"bP50":0,"bP99":1,"bMax":2,"b256P50":2,"b256Max":4,"tookMs":10082,"load":"0.77"}
+RAW {"what":"relay","round":1,"kind":"partial","sum":"services","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":91,"rssMost":1717,"containerMost":1732,"sockets":203,"a":["{\"still open\":50}","{\"still open\":50}","{\"still open\":50}","{\"still open\":50}"],"bClosed":0,"bN":822,"bP50":0,"bP99":120,"bMax":163,"b256P50":2,"b256Max":161,"tookMs":10246,"load":"0.65"}
+RAW {"what":"relay","round":2,"kind":"base","sum":"off","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":96,"rssMost":100,"containerMost":68,"sockets":3,"a":[],"bClosed":0,"bN":930,"bP50":0,"bP99":1,"bMax":4,"b256P50":2,"b256Max":3,"tookMs":10078,"load":"0.55"}
+RAW {"what":"relay","round":2,"kind":"partial","sum":"services","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":95,"rssMost":1715,"containerMost":1739,"sockets":203,"a":["{\"still open\":50}","{\"still open\":50}","{\"still open\":50}","{\"still open\":50}"],"bClosed":0,"bN":822,"bP50":0,"bP99":117,"bMax":218,"b256P50":2,"b256Max":242,"tookMs":10219,"load":"0.46"}
+RAW {"what":"relay","round":3,"kind":"base","sum":"off","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":96,"rssMost":100,"containerMost":71,"sockets":3,"a":[],"bClosed":0,"bN":932,"bP50":0,"bP99":1,"bMax":2,"b256P50":2,"b256Max":4,"tookMs":10034,"load":"0.39"}
+RAW {"what":"relay","round":3,"kind":"partial","sum":"services","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":95,"rssMost":1741,"containerMost":1717,"sockets":203,"a":["{\"still open\":50}","{\"still open\":50}","{\"still open\":50}","{\"still open\":50}"],"bClosed":0,"bN":820,"bP50":0,"bP99":122,"bMax":193,"b256P50":2,"b256Max":217,"tookMs":10188,"load":"0.48"}
+RAW {"what":"relay","round":4,"kind":"base","sum":"off","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":94,"rssMost":102,"containerMost":72,"sockets":3,"a":[],"bClosed":0,"bN":932,"bP50":0,"bP99":1,"bMax":2,"b256P50":2,"b256Max":3,"tookMs":10070,"load":"0.49"}
+RAW {"what":"relay","round":4,"kind":"partial","sum":"services","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":96,"rssMost":1731,"containerMost":1737,"sockets":203,"a":["{\"still open\":50}","{\"still open\":50}","{\"still open\":50}","{\"still open\":50}"],"bClosed":0,"bN":854,"bP50":0,"bP99":86,"bMax":182,"b256P50":2,"b256Max":333,"tookMs":10560,"load":"0.38"}
+RAW {"what":"relay","round":5,"kind":"base","sum":"off","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":93,"rssMost":99,"containerMost":70,"sockets":3,"a":[],"bClosed":0,"bN":932,"bP50":0,"bP99":1,"bMax":2,"b256P50":2,"b256Max":7,"tookMs":10078,"load":"0.32"}
+RAW {"what":"relay","round":5,"kind":"partial","sum":"services","heldMaxA":0,"stops":0,"stoppedMs":0,"rssBefore":93,"rssMost":1723,"containerMost":1732,"sockets":203,"a":["{\"still open\":50}","{\"still open\":50}","{\"still open\":50}","{\"still open\":50}"],"bClosed":0,"bN":822,"bP50":0,"bP99":116,"bMax":194,"b256P50":2,"b256Max":188,"tookMs":10194,"load":"0.27"}
+DONE

@@ -1,0 +1,280 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+g2-ceiling.ts, 2048 MB, runc, 2026-12-22T07:32:21Z
+CASE round=1 mix=idle back=300 act=grow by=held grow=typed
+FULL {"apps":105,"own":1528.72265625,"held":1528.30859375,"pss":1523.4931640625,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"idle","grow":"typed","before":4.84,"ceiling":1536,"apps":105,"own":1528.72,"held":1528.31,"pss":1523.49,"stopped":0,"kills":0,"end":["watch"],"at":[396.31],"kernel":0,"others":0,"stops":21,"busyStopped":0,"busyDead":0,"top":1634.85,"room":413.15,"ms":279.74,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":132.29,"tickP50":1.78,"tickMax":3.77,"load":"2.81"}
+HOST {"peak": 1635, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=idle back=300 act=grow by=held grow=two
+FULL {"apps":105,"own":1529.0390625,"held":1528.62890625,"pss":1523.9599609375,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.21,"ceiling":1536,"apps":105,"own":1529.04,"held":1528.63,"pss":1523.96,"stopped":0,"kills":0,"end":["watch","watch"],"at":[409.26,396.74],"kernel":0,"others":0,"stops":44,"busyStopped":0,"busyDead":0,"top":1715.27,"room":332.73,"ms":342.41,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":135.42,"tickP50":1.8,"tickMax":7.27,"load":"3.07"}
+HOST {"peak": 1715, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=idle back=300 act=grow by=held grow=file
+FULL {"apps":105,"own":1528.2265625,"held":1527.81640625,"pss":1523.6455078125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"idle","grow":"file","before":4.73,"ceiling":1536,"apps":105,"own":1528.23,"held":1527.82,"pss":1523.65,"stopped":0,"kills":0,"end":["answered"],"at":[327.1],"kernel":0,"others":0,"stops":20,"busyStopped":0,"busyDead":0,"top":1624.64,"room":423.36,"ms":1722,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":129.2,"tickP50":1.51,"tickMax":8.25,"load":"3.30"}
+HOST {"peak": 1628, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=idle back=300 act=grow by=held grow=cache
+FULL {"apps":105,"own":1612.51171875,"held":1530.6328125,"pss":1509.794921875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"idle","grow":"cache","before":23.74,"ceiling":1536,"apps":105,"own":1612.51,"held":1530.63,"pss":1509.79,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":2,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":4030.41,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":99.28,"tickP50":1.75,"tickMax":7.33,"load":"2.95"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=busy back=300 act=grow by=held grow=typed
+FULL {"apps":94,"own":1531.0390625,"held":1524.54296875,"pss":1515.6630859375,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"busy","grow":"typed","before":5.19,"ceiling":1536,"apps":94,"own":1531.04,"held":1524.54,"pss":1515.66,"stopped":1,"kills":0,"end":["watch"],"at":[416.98],"kernel":0,"others":0,"stops":26,"busyStopped":0,"busyDead":0,"top":1607.13,"room":440.87,"ms":338.1,"after":"200 hi","calls":503,"failed":0,"p50":42.77,"p99":53.48,"growP50":41.78,"growP99":148.35,"lateMax":106.26,"tickP50":1.57,"tickMax":4.68,"load":"3.11"}
+HOST {"peak": 1610, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=busy back=300 act=grow by=held grow=two
+FULL {"apps":94,"own":1527.22265625,"held":1526.85546875,"pss":1518.0576171875,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"busy","grow":"two","before":5.72,"ceiling":1536,"apps":94,"own":1527.22,"held":1526.86,"pss":1518.06,"stopped":1,"kills":0,"end":["watch","watch"],"at":[386.25,425.07],"kernel":0,"others":0,"stops":47,"busyStopped":0,"busyDead":0,"top":1653.86,"room":394.14,"ms":384.73,"after":"200 hi","calls":506,"failed":0,"p50":42.62,"p99":55.48,"growP50":42.08,"growP99":144.07,"lateMax":68.53,"tickP50":1.56,"tickMax":12.72,"load":"3.10"}
+HOST {"peak": 1654, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=busy back=300 act=grow by=held grow=file
+FULL {"apps":94,"own":1526.171875,"held":1525.8046875,"pss":1516.6396484375,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"busy","grow":"file","before":4.92,"ceiling":1536,"apps":94,"own":1526.17,"held":1525.8,"pss":1516.64,"stopped":1,"kills":0,"end":["answered"],"at":[315.63],"kernel":0,"others":0,"stops":21,"busyStopped":0,"busyDead":0,"top":1598.43,"room":449.57,"ms":1733.72,"after":"200 hi","calls":702,"failed":0,"p50":42.64,"p99":52.81,"growP50":41.34,"growP99":140.57,"lateMax":112.94,"tickP50":1.33,"tickMax":4.91,"load":"3.26"}
+HOST {"peak": 1600, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=busy back=300 act=grow by=held grow=cache
+FULL {"apps":94,"own":1620.390625,"held":1532.40625,"pss":1515.98828125,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"held","act":"grow","mix":"busy","grow":"cache","before":23.5,"ceiling":1536,"apps":94,"own":1620.39,"held":1532.41,"pss":1515.99,"stopped":1,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":3,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":3089.82,"after":"200 hi","calls":889,"failed":0,"p50":42.66,"p99":274.05,"growP50":41.56,"growP99":147.5,"lateMax":182.48,"tickP50":1.59,"tickMax":6.79,"load":"2.98"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=idle back=300 act=grow by=own grow=cache
+FULL {"apps":99,"own":1525.2578125,"held":1443.37109375,"pss":1427.962890625,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":300,"by":"own","act":"grow","mix":"idle","grow":"cache","before":23.69,"ceiling":1536,"apps":99,"own":1525.26,"held":1443.37,"pss":1427.96,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":50,"busyStopped":0,"busyDead":0,"top":1558.75,"room":489.25,"ms":3085.84,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":96.18,"tickP50":1.2,"tickMax":3.7,"load":"2.82"}
+HOST {"peak": 1560, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=idle back=400 act=grow by=held grow=two
+FULL {"apps":105,"own":1529.46484375,"held":1529.04296875,"pss":1510.7841796875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":400,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.43,"ceiling":1536,"apps":105,"own":1529.46,"held":1529.04,"pss":1510.78,"stopped":0,"kills":0,"end":["watch","watch"],"at":[402.71,386.77],"kernel":0,"others":0,"stops":48,"busyStopped":0,"busyDead":0,"top":1663.22,"room":384.78,"ms":349.69,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":90.06,"tickP50":1.94,"tickMax":11.4,"load":"3.24"}
+HOST {"peak": 1669, "oom_kill": 0}
+EXIT 0
+CASE round=1 mix=busy back=400 act=grow by=held grow=two
+FULL {"apps":94,"own":1532.44140625,"held":1526.51953125,"pss":1517.9384765625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":1,"back":400,"by":"held","act":"grow","mix":"busy","grow":"two","before":5.38,"ceiling":1536,"apps":94,"own":1532.44,"held":1526.52,"pss":1517.94,"stopped":1,"kills":0,"end":["watch","watch"],"at":[430.28,427.43],"kernel":0,"others":0,"stops":54,"busyStopped":0,"busyDead":0,"top":1666.76,"room":381.24,"ms":407.06,"after":"200 hi","calls":519,"failed":0,"p50":42.99,"p99":54.55,"growP50":42.09,"growP99":164.73,"lateMax":95.57,"tickP50":1.66,"tickMax":7.53,"load":"3.62"}
+HOST {"peak": 1668, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=idle back=300 act=grow by=held grow=typed
+FULL {"apps":105,"own":1528.3984375,"held":1527.98828125,"pss":1510.6845703125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"idle","grow":"typed","before":5.21,"ceiling":1536,"apps":105,"own":1528.4,"held":1527.99,"pss":1510.68,"stopped":0,"kills":0,"end":["watch"],"at":[432.79],"kernel":0,"others":0,"stops":27,"busyStopped":0,"busyDead":0,"top":1595.97,"room":452.03,"ms":334.77,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":114.93,"tickP50":1.83,"tickMax":8.33,"load":"3.73"}
+HOST {"peak": 1610, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=idle back=300 act=grow by=held grow=two
+FULL {"apps":105,"own":1528.26171875,"held":1527.8515625,"pss":1511.3154296875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.41,"ceiling":1536,"apps":105,"own":1528.26,"held":1527.85,"pss":1511.32,"stopped":0,"kills":0,"end":["watch","watch"],"at":[445.18,434.06],"kernel":0,"others":0,"stops":55,"busyStopped":0,"busyDead":0,"top":1664.61,"room":383.39,"ms":402.67,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":130.05,"tickP50":1.8,"tickMax":4.74,"load":"3.91"}
+HOST {"peak": 1668, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=idle back=300 act=grow by=held grow=file
+FULL {"apps":105,"own":1529.078125,"held":1528.66796875,"pss":1511.6357421875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"idle","grow":"file","before":5.23,"ceiling":1536,"apps":105,"own":1529.08,"held":1528.67,"pss":1511.64,"stopped":0,"kills":0,"end":["answered"],"at":[315.77],"kernel":0,"others":0,"stops":20,"busyStopped":0,"busyDead":0,"top":1596.75,"room":451.25,"ms":1731.63,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":89.27,"tickP50":1.63,"tickMax":7.73,"load":"3.68"}
+HOST {"peak": 1606, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=idle back=300 act=grow by=held grow=cache
+FULL {"apps":105,"own":1614.02734375,"held":1531.890625,"pss":1511.2841796875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"idle","grow":"cache","before":23.51,"ceiling":1536,"apps":105,"own":1614.03,"held":1531.89,"pss":1511.28,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":1,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":3560.85,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":205.18,"tickP50":1.78,"tickMax":13,"load":"3.26"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=busy back=300 act=grow by=held grow=typed
+FULL {"apps":94,"own":1535.69921875,"held":1529.08984375,"pss":1518.8720703125,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"busy","grow":"typed","before":4.97,"ceiling":1536,"apps":94,"own":1535.7,"held":1529.09,"pss":1518.87,"stopped":1,"kills":0,"end":["watch"],"at":[417.24],"kernel":0,"others":0,"stops":26,"busyStopped":0,"busyDead":0,"top":1607.8,"room":440.2,"ms":335.73,"after":"200 hi","calls":511,"failed":0,"p50":42.96,"p99":58.22,"growP50":42.05,"growP99":146.69,"lateMax":84.26,"tickP50":1.57,"tickMax":6,"load":"3.24"}
+HOST {"peak": 1613, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=busy back=300 act=grow by=held grow=two
+FULL {"apps":94,"own":1528,"held":1527.625,"pss":1518.94140625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"busy","grow":"two","before":5.38,"ceiling":1536,"apps":94,"own":1528,"held":1527.63,"pss":1518.94,"stopped":1,"kills":0,"end":["watch","watch"],"at":[427.59,409.12],"kernel":0,"others":0,"stops":52,"busyStopped":0,"busyDead":0,"top":1650.42,"room":397.58,"ms":397.54,"after":"200 hi","calls":513,"failed":0,"p50":43.03,"p99":56.86,"growP50":42.85,"growP99":154.44,"lateMax":79,"tickP50":1.58,"tickMax":9.9,"load":"3.54"}
+HOST {"peak": 1653, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=busy back=300 act=grow by=held grow=file
+FULL {"apps":94,"own":1527.8046875,"held":1527.4375,"pss":1517.2978515625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"busy","grow":"file","before":4.89,"ceiling":1536,"apps":94,"own":1527.8,"held":1527.44,"pss":1517.3,"stopped":1,"kills":0,"end":["answered"],"at":[315.66],"kernel":0,"others":0,"stops":21,"busyStopped":0,"busyDead":0,"top":1602.09,"room":445.91,"ms":1729.25,"after":"200 hi","calls":709,"failed":0,"p50":42.79,"p99":53.29,"growP50":41.55,"growP99":132.84,"lateMax":76.84,"tickP50":1.46,"tickMax":6.86,"load":"3.26"}
+HOST {"peak": 1605, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=busy back=300 act=grow by=held grow=cache
+FULL {"apps":94,"own":1617.61328125,"held":1529.19140625,"pss":1518.0576171875,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"held","act":"grow","mix":"busy","grow":"cache","before":23.89,"ceiling":1536,"apps":94,"own":1617.61,"held":1529.19,"pss":1518.06,"stopped":1,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":3,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":3028.8,"after":"200 hi","calls":895,"failed":0,"p50":42.8,"p99":59.23,"growP50":41.58,"growP99":140.47,"lateMax":104.33,"tickP50":1.6,"tickMax":3.95,"load":"3.00"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=idle back=300 act=grow by=own grow=cache
+FULL {"apps":99,"own":1525.1953125,"held":1443.51171875,"pss":1427.2548828125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":300,"by":"own","act":"grow","mix":"idle","grow":"cache","before":24,"ceiling":1536,"apps":99,"own":1525.2,"held":1443.51,"pss":1427.25,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":50,"busyStopped":0,"busyDead":0,"top":1563.55,"room":484.45,"ms":3035.83,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":103.73,"tickP50":1.3,"tickMax":4.49,"load":"2.98"}
+HOST {"peak": 1564, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=idle back=400 act=grow by=held grow=two
+FULL {"apps":105,"own":1530.53515625,"held":1530.05859375,"pss":1511.2001953125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":400,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.22,"ceiling":1536,"apps":105,"own":1530.54,"held":1530.06,"pss":1511.2,"stopped":0,"kills":0,"end":["watch","watch"],"at":[391.51,413.41],"kernel":0,"others":0,"stops":50,"busyStopped":0,"busyDead":0,"top":1650.93,"room":397.07,"ms":347.88,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":189.37,"tickP50":1.73,"tickMax":6.7,"load":"2.74"}
+HOST {"peak": 1667, "oom_kill": 0}
+EXIT 0
+CASE round=2 mix=busy back=400 act=grow by=held grow=two
+FULL {"apps":94,"own":1532.73046875,"held":1526.6796875,"pss":1516.0048828125,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":2,"back":400,"by":"held","act":"grow","mix":"busy","grow":"two","before":5.07,"ceiling":1536,"apps":94,"own":1532.73,"held":1526.68,"pss":1516,"stopped":1,"kills":0,"end":["watch","watch"],"at":[401.22,436.68],"kernel":0,"others":0,"stops":48,"busyStopped":0,"busyDead":0,"top":1677.74,"room":370.26,"ms":393.69,"after":"200 hi","calls":518,"failed":0,"p50":43.26,"p99":58.63,"growP50":42.78,"growP99":145,"lateMax":98.01,"tickP50":1.62,"tickMax":5.39,"load":"2.52"}
+HOST {"peak": 1680, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=idle back=300 act=grow by=held grow=typed
+FULL {"apps":105,"own":1528.5,"held":1528.08984375,"pss":1511.0703125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"idle","grow":"typed","before":5.14,"ceiling":1536,"apps":105,"own":1528.5,"held":1528.09,"pss":1511.07,"stopped":0,"kills":0,"end":["watch"],"at":[433.07],"kernel":0,"others":0,"stops":27,"busyStopped":0,"busyDead":0,"top":1606.36,"room":441.64,"ms":337.03,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":83.94,"tickP50":1.78,"tickMax":5.07,"load":"2.40"}
+HOST {"peak": 1608, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=idle back=300 act=grow by=held grow=two
+FULL {"apps":105,"own":1530.4296875,"held":1530.01953125,"pss":1512.7099609375,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.26,"ceiling":1536,"apps":105,"own":1530.43,"held":1530.02,"pss":1512.71,"stopped":0,"kills":0,"end":["watch","watch"],"at":[423.01,433.24],"kernel":0,"others":0,"stops":53,"busyStopped":0,"busyDead":0,"top":1652.32,"room":395.68,"ms":398.98,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":109.31,"tickP50":1.8,"tickMax":7.53,"load":"2.20"}
+HOST {"peak": 1652, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=idle back=300 act=grow by=held grow=file
+FULL {"apps":105,"own":1529.15625,"held":1528.74609375,"pss":1512.048828125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"idle","grow":"file","before":4.87,"ceiling":1536,"apps":105,"own":1529.16,"held":1528.75,"pss":1512.05,"stopped":0,"kills":0,"end":["answered"],"at":[315.62],"kernel":0,"others":0,"stops":20,"busyStopped":0,"busyDead":0,"top":1606.34,"room":441.66,"ms":1732.49,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":132.63,"tickP50":1.57,"tickMax":6.36,"load":"2.03"}
+HOST {"peak": 1606, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=idle back=300 act=grow by=held grow=cache
+FULL {"apps":105,"own":1611.953125,"held":1529.99609375,"pss":1510.3466796875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"idle","grow":"cache","before":23.68,"ceiling":1536,"apps":105,"own":1611.95,"held":1530,"pss":1510.35,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":1,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":2995.82,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":121.81,"tickP50":1.81,"tickMax":6.47,"load":"1.94"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=busy back=300 act=grow by=held grow=typed
+FULL {"apps":94,"own":1533.49609375,"held":1527.0390625,"pss":1516.5615234375,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"busy","grow":"typed","before":5.5,"ceiling":1536,"apps":94,"own":1533.5,"held":1527.04,"pss":1516.56,"stopped":1,"kills":0,"end":["watch"],"at":[417.17],"kernel":0,"others":0,"stops":26,"busyStopped":0,"busyDead":0,"top":1610.14,"room":437.86,"ms":336.14,"after":"200 hi","calls":517,"failed":0,"p50":43.91,"p99":59.71,"growP50":42.14,"growP99":144.13,"lateMax":115.99,"tickP50":1.63,"tickMax":7.5,"load":"2.19"}
+HOST {"peak": 1610, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=busy back=300 act=grow by=held grow=two
+FULL {"apps":94,"own":1527.05859375,"held":1526.68359375,"pss":1517.5517578125,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"busy","grow":"two","before":5.46,"ceiling":1536,"apps":94,"own":1527.06,"held":1526.68,"pss":1517.55,"stopped":1,"kills":0,"end":["watch","watch"],"at":[421.78,400.42],"kernel":0,"others":0,"stops":51,"busyStopped":0,"busyDead":0,"top":1668.91,"room":379.09,"ms":412.76,"after":"200 hi","calls":510,"failed":0,"p50":42.96,"p99":59.19,"growP50":42.85,"growP99":145.32,"lateMax":87.1,"tickP50":1.6,"tickMax":6.22,"load":"2.74"}
+HOST {"peak": 1675, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=busy back=300 act=grow by=held grow=file
+FULL {"apps":94,"own":1528.234375,"held":1527.8671875,"pss":1518.5927734375,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"busy","grow":"file","before":5.2,"ceiling":1536,"apps":94,"own":1528.23,"held":1527.87,"pss":1518.59,"stopped":1,"kills":0,"end":["answered"],"at":[314.96],"kernel":0,"others":0,"stops":21,"busyStopped":0,"busyDead":0,"top":1595.75,"room":452.25,"ms":1743.33,"after":"200 hi","calls":716,"failed":0,"p50":42.86,"p99":57.42,"growP50":41.43,"growP99":153.87,"lateMax":108.12,"tickP50":1.34,"tickMax":7.19,"load":"3.40"}
+HOST {"peak": 1604, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=busy back=300 act=grow by=held grow=cache
+FULL {"apps":94,"own":1621.3984375,"held":1533.0703125,"pss":1519.4453125,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"held","act":"grow","mix":"busy","grow":"cache","before":24.25,"ceiling":1536,"apps":94,"own":1621.4,"held":1533.07,"pss":1519.45,"stopped":1,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":3,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":3026.66,"after":"200 hi","calls":905,"failed":0,"p50":43.52,"p99":160.89,"growP50":41.33,"growP99":133.21,"lateMax":110.29,"tickP50":1.56,"tickMax":10.4,"load":"3.18"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=idle back=300 act=grow by=own grow=cache
+FULL {"apps":99,"own":1523.9921875,"held":1442.03125,"pss":1426.6884765625,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":300,"by":"own","act":"grow","mix":"idle","grow":"cache","before":24.24,"ceiling":1536,"apps":99,"own":1523.99,"held":1442.03,"pss":1426.69,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":49,"busyStopped":0,"busyDead":0,"top":1560.5,"room":487.5,"ms":3000.29,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":83.16,"tickP50":1.23,"tickMax":3.73,"load":"3.17"}
+HOST {"peak": 1560, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=idle back=400 act=grow by=held grow=two
+FULL {"apps":105,"own":1529.08203125,"held":1528.671875,"pss":1510.6435546875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":400,"by":"held","act":"grow","mix":"idle","grow":"two","before":4.82,"ceiling":1536,"apps":105,"own":1529.08,"held":1528.67,"pss":1510.64,"stopped":0,"kills":0,"end":["watch","watch"],"at":[422.23,433.49],"kernel":0,"others":0,"stops":52,"busyStopped":0,"busyDead":0,"top":1655.5,"room":392.5,"ms":449.34,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":118.54,"tickP50":1.8,"tickMax":4.96,"load":"3.55"}
+HOST {"peak": 1656, "oom_kill": 0}
+EXIT 0
+CASE round=3 mix=busy back=400 act=grow by=held grow=two
+FULL {"apps":94,"own":1532.6484375,"held":1526.60546875,"pss":1517.3876953125,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":3,"back":400,"by":"held","act":"grow","mix":"busy","grow":"two","before":5.14,"ceiling":1536,"apps":94,"own":1532.65,"held":1526.61,"pss":1517.39,"stopped":1,"kills":0,"end":["watch","watch"],"at":[405.32,415.72],"kernel":0,"others":0,"stops":51,"busyStopped":0,"busyDead":0,"top":1656.29,"room":391.71,"ms":400.88,"after":"200 hi","calls":514,"failed":0,"p50":42.74,"p99":57.99,"growP50":42.12,"growP99":165.3,"lateMax":121.39,"tickP50":1.62,"tickMax":8.98,"load":"3.67"}
+HOST {"peak": 1658, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=idle back=300 act=grow by=held grow=typed
+FULL {"apps":105,"own":1529.77734375,"held":1529.35546875,"pss":1511.7685546875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"idle","grow":"typed","before":5.18,"ceiling":1536,"apps":105,"own":1529.78,"held":1529.36,"pss":1511.77,"stopped":0,"kills":0,"end":["watch"],"at":[433.17],"kernel":0,"others":0,"stops":27,"busyStopped":0,"busyDead":0,"top":1603.73,"room":444.27,"ms":333.43,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":89.34,"tickP50":1.94,"tickMax":7.69,"load":"3.78"}
+HOST {"peak": 1607, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=idle back=300 act=grow by=held grow=two
+FULL {"apps":105,"own":1529.8203125,"held":1529.41015625,"pss":1511.3623046875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"idle","grow":"two","before":4.71,"ceiling":1536,"apps":105,"own":1529.82,"held":1529.41,"pss":1511.36,"stopped":0,"kills":0,"end":["watch","watch"],"at":[384.25,393.16],"kernel":0,"others":0,"stops":48,"busyStopped":0,"busyDead":0,"top":1683.11,"room":364.89,"ms":355.42,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":103.16,"tickP50":1.83,"tickMax":10.5,"load":"3.71"}
+HOST {"peak": 1687, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=idle back=300 act=grow by=held grow=file
+FULL {"apps":105,"own":1527.83984375,"held":1527.4296875,"pss":1509.9658203125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"idle","grow":"file","before":5.18,"ceiling":1536,"apps":105,"own":1527.84,"held":1527.43,"pss":1509.97,"stopped":0,"kills":0,"end":["answered"],"at":[315.32],"kernel":0,"others":0,"stops":20,"busyStopped":0,"busyDead":0,"top":1605.97,"room":442.03,"ms":1730.68,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":129.41,"tickP50":1.61,"tickMax":5.44,"load":"3.50"}
+HOST {"peak": 1606, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=idle back=300 act=grow by=held grow=cache
+FULL {"apps":105,"own":1612.91796875,"held":1530.875,"pss":1510.8134765625,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"idle","grow":"cache","before":23.76,"ceiling":1536,"apps":105,"own":1612.92,"held":1530.88,"pss":1510.81,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":1,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":4013.23,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":779.52,"tickP50":1.82,"tickMax":11.07,"load":"3.78"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=busy back=300 act=grow by=held grow=typed
+FULL {"apps":94,"own":1536.8359375,"held":1530.4921875,"pss":1517.5458984375,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"busy","grow":"typed","before":5.46,"ceiling":1536,"apps":94,"own":1536.84,"held":1530.49,"pss":1517.55,"stopped":1,"kills":0,"end":["watch"],"at":[416.58],"kernel":0,"others":0,"stops":26,"busyStopped":0,"busyDead":0,"top":1598.84,"room":449.16,"ms":333.38,"after":"200 hi","calls":520,"failed":0,"p50":43.84,"p99":60.03,"growP50":41.99,"growP99":158.04,"lateMax":109.11,"tickP50":1.7,"tickMax":7.03,"load":"3.87"}
+HOST {"peak": 1605, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=busy back=300 act=grow by=held grow=two
+FULL {"apps":94,"own":1526.72265625,"held":1526.35546875,"pss":1516.7275390625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"busy","grow":"two","before":4.62,"ceiling":1536,"apps":94,"own":1526.72,"held":1526.36,"pss":1516.73,"stopped":1,"kills":0,"end":["watch","watch"],"at":[394.37,401.51],"kernel":0,"others":0,"stops":49,"busyStopped":0,"busyDead":0,"top":1644.51,"room":403.49,"ms":401.58,"after":"200 hi","calls":514,"failed":0,"p50":43.57,"p99":60.52,"growP50":42.78,"growP99":169.53,"lateMax":118.98,"tickP50":1.74,"tickMax":12.91,"load":"3.88"}
+HOST {"peak": 1645, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=busy back=300 act=grow by=held grow=file
+FULL {"apps":94,"own":1530.9765625,"held":1530.609375,"pss":1519.43359375,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"busy","grow":"file","before":5.12,"ceiling":1536,"apps":94,"own":1530.98,"held":1530.61,"pss":1519.43,"stopped":0,"kills":0,"end":["answered"],"at":[315.36],"kernel":0,"others":0,"stops":21,"busyStopped":0,"busyDead":0,"top":1598.3,"room":449.7,"ms":1739.13,"after":"200 hi","calls":729,"failed":0,"p50":43.47,"p99":57.6,"growP50":42.17,"growP99":148.75,"lateMax":126.17,"tickP50":1.46,"tickMax":2.53,"load":"4.05"}
+HOST {"peak": 1604, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=busy back=300 act=grow by=held grow=cache
+FULL {"apps":94,"own":1620.22265625,"held":1531.9921875,"pss":1517.7587890625,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"held","act":"grow","mix":"busy","grow":"cache","before":23.73,"ceiling":1536,"apps":94,"own":1620.22,"held":1531.99,"pss":1517.76,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":3,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":3007.76,"after":"200 hi","calls":895,"failed":0,"p50":44.02,"p99":63.14,"growP50":41.84,"growP99":157.31,"lateMax":107.03,"tickP50":1.72,"tickMax":12.14,"load":"3.80"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=idle back=300 act=grow by=own grow=cache
+FULL {"apps":99,"own":1525.80859375,"held":1443.84765625,"pss":1427.6064453125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":300,"by":"own","act":"grow","mix":"idle","grow":"cache","before":23.92,"ceiling":1536,"apps":99,"own":1525.81,"held":1443.85,"pss":1427.61,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":50,"busyStopped":0,"busyDead":0,"top":1562.74,"room":485.26,"ms":3696.58,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":82.92,"tickP50":1.44,"tickMax":3.09,"load":"3.49"}
+HOST {"peak": 1563, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=idle back=400 act=grow by=held grow=two
+FULL {"apps":105,"own":1531.00390625,"held":1530.5390625,"pss":1511.3681640625,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":400,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.49,"ceiling":1536,"apps":105,"own":1531,"held":1530.54,"pss":1511.37,"stopped":0,"kills":0,"end":["watch","watch"],"at":[432.39,427.91],"kernel":0,"others":0,"stops":54,"busyStopped":0,"busyDead":0,"top":1646.68,"room":401.32,"ms":403.16,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":140.05,"tickP50":1.8,"tickMax":6.22,"load":"3.45"}
+HOST {"peak": 1647, "oom_kill": 0}
+EXIT 0
+CASE round=4 mix=busy back=400 act=grow by=held grow=two
+FULL {"apps":94,"own":1534.37890625,"held":1528.4453125,"pss":1518.6728515625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":4,"back":400,"by":"held","act":"grow","mix":"busy","grow":"two","before":4.91,"ceiling":1536,"apps":94,"own":1534.38,"held":1528.45,"pss":1518.67,"stopped":1,"kills":0,"end":["watch","watch"],"at":[431.68,385.52],"kernel":0,"others":0,"stops":51,"busyStopped":0,"busyDead":0,"top":1658.93,"room":389.07,"ms":399.71,"after":"200 hi","calls":532,"failed":0,"p50":43.28,"p99":59.53,"growP50":42.48,"growP99":145.4,"lateMax":91.52,"tickP50":1.71,"tickMax":8.05,"load":"3.26"}
+HOST {"peak": 1659, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=idle back=300 act=grow by=held grow=typed
+FULL {"apps":105,"own":1529.546875,"held":1529.13671875,"pss":1511.6455078125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"idle","grow":"typed","before":5.27,"ceiling":1536,"apps":105,"own":1529.55,"held":1529.14,"pss":1511.65,"stopped":0,"kills":0,"end":["watch"],"at":[417],"kernel":0,"others":0,"stops":26,"busyStopped":0,"busyDead":0,"top":1602.97,"room":445.03,"ms":333.71,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":124.94,"tickP50":1.91,"tickMax":7.91,"load":"3.40"}
+HOST {"peak": 1609, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=idle back=300 act=grow by=held grow=two
+FULL {"apps":105,"own":1529.73046875,"held":1529.3203125,"pss":1511.00390625,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.49,"ceiling":1536,"apps":105,"own":1529.73,"held":1529.32,"pss":1511,"stopped":0,"kills":0,"end":["watch","watch"],"at":[395.64,385.71],"kernel":0,"others":0,"stops":48,"busyStopped":0,"busyDead":0,"top":1676.96,"room":371.04,"ms":347.97,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":105.45,"tickP50":1.83,"tickMax":6.1,"load":"4.01"}
+HOST {"peak": 1681, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=idle back=300 act=grow by=held grow=file
+FULL {"apps":105,"own":1528.875,"held":1528.46484375,"pss":1510.888671875,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"idle","grow":"file","before":5.46,"ceiling":1536,"apps":105,"own":1528.88,"held":1528.46,"pss":1510.89,"stopped":0,"kills":0,"end":["answered"],"at":[314.99],"kernel":0,"others":0,"stops":20,"busyStopped":0,"busyDead":0,"top":1600.54,"room":447.46,"ms":1736.02,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":126.13,"tickP50":1.61,"tickMax":5.34,"load":"4.09"}
+HOST {"peak": 1603, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=idle back=300 act=grow by=held grow=cache
+FULL {"apps":105,"own":1613.96484375,"held":1531.76953125,"pss":1511.14453125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"idle","grow":"cache","before":23.75,"ceiling":1536,"apps":105,"own":1613.96,"held":1531.77,"pss":1511.14,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":1,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":3057.2,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":85.44,"tickP50":1.84,"tickMax":3.99,"load":"4.05"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=busy back=300 act=grow by=held grow=typed
+FULL {"apps":94,"own":1531.63671875,"held":1525.16796875,"pss":1515.09765625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"busy","grow":"typed","before":4.97,"ceiling":1536,"apps":94,"own":1531.64,"held":1525.17,"pss":1515.1,"stopped":1,"kills":0,"end":["watch"],"at":[406.45],"kernel":0,"others":0,"stops":25,"busyStopped":0,"busyDead":0,"top":1599.54,"room":448.46,"ms":335.09,"after":"200 hi","calls":518,"failed":0,"p50":43.27,"p99":53.87,"growP50":41.8,"growP99":147.44,"lateMax":87.36,"tickP50":1.67,"tickMax":6.05,"load":"3.72"}
+HOST {"peak": 1608, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=busy back=300 act=grow by=held grow=two
+FULL {"apps":94,"own":1529.7890625,"held":1529.4140625,"pss":1519.3056640625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"busy","grow":"two","before":4.94,"ceiling":1536,"apps":94,"own":1529.79,"held":1529.41,"pss":1519.31,"stopped":1,"kills":0,"end":["watch","watch"],"at":[387.2,414.5],"kernel":0,"others":0,"stops":50,"busyStopped":0,"busyDead":0,"top":1648.64,"room":399.36,"ms":399.1,"after":"200 hi","calls":524,"failed":0,"p50":42.72,"p99":60.33,"growP50":42.53,"growP99":164.58,"lateMax":93.58,"tickP50":1.66,"tickMax":4.41,"load":"3.50"}
+HOST {"peak": 1659, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=busy back=300 act=grow by=held grow=file
+FULL {"apps":94,"own":1531.49609375,"held":1531.12890625,"pss":1521.3984375,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"busy","grow":"file","before":4.95,"ceiling":1536,"apps":94,"own":1531.5,"held":1531.13,"pss":1521.4,"stopped":0,"kills":0,"end":["answered"],"at":[315.93],"kernel":0,"others":0,"stops":21,"busyStopped":0,"busyDead":0,"top":1599.91,"room":448.09,"ms":1742.46,"after":"200 hi","calls":720,"failed":0,"p50":43.52,"p99":57.28,"growP50":41.47,"growP99":135.6,"lateMax":85.18,"tickP50":1.43,"tickMax":5.04,"load":"3.38"}
+HOST {"peak": 1600, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=busy back=300 act=grow by=held grow=cache
+FULL {"apps":94,"own":1616.73046875,"held":1528.49609375,"pss":1515.5390625,"stopped":1,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"held","act":"grow","mix":"busy","grow":"cache","before":23.65,"ceiling":1536,"apps":94,"own":1616.73,"held":1528.5,"pss":1515.54,"stopped":1,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":3,"busyStopped":0,"busyDead":0,"top":2048,"room":0,"ms":3051.14,"after":"200 hi","calls":907,"failed":0,"p50":42.8,"p99":59.25,"growP50":41.54,"growP99":135.97,"lateMax":116.92,"tickP50":1.64,"tickMax":7.03,"load":"3.19"}
+HOST {"peak": 2048, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=idle back=300 act=grow by=own grow=cache
+FULL {"apps":99,"own":1524.6484375,"held":1442.859375,"pss":1427.1845703125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":300,"by":"own","act":"grow","mix":"idle","grow":"cache","before":23.68,"ceiling":1536,"apps":99,"own":1524.65,"held":1442.86,"pss":1427.18,"stopped":0,"kills":0,"end":["200 read, exit 0"],"at":[0],"kernel":0,"others":0,"stops":50,"busyStopped":0,"busyDead":0,"top":1560.91,"room":487.09,"ms":3146.13,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":77.45,"tickP50":1.35,"tickMax":4.32,"load":"5.66"}
+HOST {"peak": 1561, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=idle back=400 act=grow by=held grow=two
+FULL {"apps":105,"own":1528.7421875,"held":1528.33203125,"pss":1510.361328125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":400,"by":"held","act":"grow","mix":"idle","grow":"two","before":5.18,"ceiling":1536,"apps":105,"own":1528.74,"held":1528.33,"pss":1510.36,"stopped":0,"kills":0,"end":["watch","watch"],"at":[416.77,411.7],"kernel":0,"others":0,"stops":52,"busyStopped":0,"busyDead":0,"top":1656.34,"room":391.66,"ms":402.69,"after":"200 hi","calls":0,"failed":0,"p50":null,"p99":null,"growP50":null,"growP99":null,"lateMax":101.09,"tickP50":1.88,"tickMax":5.86,"load":"5.28"}
+HOST {"peak": 1660, "oom_kill": 0}
+EXIT 0
+CASE round=5 mix=busy back=400 act=grow by=held grow=two
+FULL {"apps":94,"own":1536.2734375,"held":1530.171875,"pss":1520.8828125,"stopped":0,"kills":0}
+RAW {"what":"ceiling","limit":2048,"gvisor":false,"round":5,"back":400,"by":"held","act":"grow","mix":"busy","grow":"two","before":5.11,"ceiling":1536,"apps":94,"own":1536.27,"held":1530.17,"pss":1520.88,"stopped":0,"kills":0,"end":["watch","watch"],"at":[417.38,402],"kernel":0,"others":0,"stops":51,"busyStopped":0,"busyDead":0,"top":1661.14,"room":386.86,"ms":404.49,"after":"200 hi","calls":512,"failed":0,"p50":42.85,"p99":69.55,"growP50":42.05,"growP99":157.96,"lateMax":102.54,"tickP50":1.63,"tickMax":6.62,"load":"5.26"}
+HOST {"peak": 1665, "oom_kill": 0}
+EXIT 0
+FINISHED ceiling-held-2048-runc

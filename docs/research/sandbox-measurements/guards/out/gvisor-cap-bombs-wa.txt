@@ -1,0 +1,55 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+g1-cap.ts what=bombs apps=wa heaps=192,160, 6000 MB, 2026-12-22T07:32:23Z
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":192,"shape":"arrays","by":"watch","idle":200.94,"peak":417.88,"over":33.88,"ms":280.86,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":192,"shape":"objects","by":"watch","idle":196.49,"peak":398.93,"over":14.93,"ms":282.63,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":192,"shape":"strings","by":"watch","idle":198.4,"peak":391.34,"over":7.34,"ms":301.51,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":192,"shape":"rows","by":"watch","idle":197.04,"peak":401.79,"over":17.79,"ms":616.32,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":192,"shape":"typed","by":"watch","idle":196.86,"peak":394.48,"over":10.48,"ms":240.74,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":160,"shape":"arrays","by":"V8","idle":194.89,"peak":373.33,"over":null,"ms":377.06,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":160,"shape":"objects","by":"watch","idle":197,"peak":411.93,"over":27.93,"ms":289.01,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":160,"shape":"strings","by":"watch","idle":199.17,"peak":384.86,"over":0.86,"ms":286.55,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":160,"shape":"rows","by":"V8","idle":195.51,"peak":374.51,"over":null,"ms":1245.74,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":1,"app":"wa","heap":160,"shape":"typed","by":"watch","idle":199.7,"peak":409.32,"over":25.32,"ms":263.52,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":192,"shape":"arrays","by":"watch","idle":199.76,"peak":416.7,"over":32.7,"ms":269.47,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":192,"shape":"objects","by":"watch","idle":199.41,"peak":403.59,"over":19.59,"ms":274.16,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":192,"shape":"strings","by":"watch","idle":200.31,"peak":411.25,"over":27.25,"ms":329.75,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":192,"shape":"rows","by":"watch","idle":198.37,"peak":402.12,"over":18.12,"ms":606.23,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":192,"shape":"typed","by":"watch","idle":197.58,"peak":395.2,"over":11.2,"ms":243.49,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":160,"shape":"arrays","by":"V8","idle":200.04,"peak":378.22,"over":null,"ms":391.09,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":160,"shape":"objects","by":"watch","idle":198.43,"peak":412.61,"over":28.61,"ms":297.93,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":160,"shape":"strings","by":"watch","idle":197.21,"peak":391.89,"over":7.89,"ms":307.6,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":160,"shape":"rows","by":"V8","idle":197.3,"peak":376.61,"over":null,"ms":1261.29,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":2,"app":"wa","heap":160,"shape":"typed","by":"watch","idle":199.17,"peak":392.54,"over":8.54,"ms":236.19,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":192,"shape":"arrays","by":"watch","idle":199.44,"peak":415.63,"over":31.63,"ms":280.65,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":192,"shape":"objects","by":"watch","idle":199.49,"peak":385.18,"over":1.18,"ms":245.01,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":192,"shape":"strings","by":"watch","idle":196.92,"peak":415.61,"over":31.61,"ms":340.59,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":192,"shape":"rows","by":"watch","idle":196.41,"peak":401.47,"over":17.47,"ms":607.08,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":192,"shape":"typed","by":"watch","idle":196.25,"peak":421.94,"over":37.94,"ms":286.15,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":160,"shape":"arrays","by":"V8","idle":200.88,"peak":378.81,"over":null,"ms":420.99,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":160,"shape":"objects","by":"watch","idle":197.1,"peak":404.04,"over":20.04,"ms":283.85,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":160,"shape":"strings","by":"watch","idle":199.41,"peak":387.35,"over":3.35,"ms":308.29,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":160,"shape":"rows","by":"V8","idle":201.3,"peak":378.55,"over":null,"ms":1282.02,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":3,"app":"wa","heap":160,"shape":"typed","by":"watch","idle":199.05,"peak":408.68,"over":24.68,"ms":267.9,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":192,"shape":"arrays","by":"watch","idle":200.41,"peak":416.34,"over":32.34,"ms":277.22,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":192,"shape":"objects","by":"watch","idle":198.42,"peak":400.61,"over":16.61,"ms":274.39,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":192,"shape":"strings","by":"watch","idle":197.11,"peak":417.55,"over":33.55,"ms":330.04,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":192,"shape":"rows","by":"watch","idle":199.91,"peak":396.16,"over":11.66,"ms":586.6,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":192,"shape":"typed","by":"watch","idle":202.16,"peak":429.78,"over":45.78,"ms":284.2,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":160,"shape":"arrays","by":"V8","idle":198.46,"peak":375.9,"over":null,"ms":425.26,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":160,"shape":"objects","by":"watch","idle":198.83,"peak":413.27,"over":29.27,"ms":317.04,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":160,"shape":"strings","by":"watch","idle":200.7,"peak":397.14,"over":13.14,"ms":310.44,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":160,"shape":"rows","by":"V8","idle":197.37,"peak":376.37,"over":null,"ms":1255.65,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":4,"app":"wa","heap":160,"shape":"typed","by":"watch","idle":198.05,"peak":407.67,"over":23.67,"ms":262.45,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":192,"shape":"arrays","by":"watch","idle":202.29,"peak":418.73,"over":34.73,"ms":268.7,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":192,"shape":"objects","by":"watch","idle":198.85,"peak":399.79,"over":15.79,"ms":280.15,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":192,"shape":"strings","by":"watch","idle":197.12,"peak":401.81,"over":17.81,"ms":342.18,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":192,"shape":"rows","by":"watch","idle":197.53,"peak":385.03,"over":0.53,"ms":583.45,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":192,"shape":"typed","by":"watch","idle":199.56,"peak":407.43,"over":23.43,"ms":256.54,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":160,"shape":"arrays","by":"V8","idle":198,"peak":376.19,"over":null,"ms":420.27,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":160,"shape":"objects","by":"watch","idle":201.41,"peak":391.84,"over":7.84,"ms":264.54,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":160,"shape":"strings","by":"watch","idle":197.81,"peak":386,"over":2,"ms":289.07,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":160,"shape":"rows","by":"V8","idle":199.37,"peak":377.93,"over":null,"ms":1309.94,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+RAW {"what":"bomb","cap":384,"round":5,"app":"wa","heap":160,"shape":"typed","by":"watch","idle":201.55,"peak":411.17,"over":27.17,"ms":267.22,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"0.00"}
+DONE

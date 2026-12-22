@@ -1,0 +1,245 @@
+Linux 7.0.0-1020-azure
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+g2-workspaces.ts, 1024 MB, runc, 2026-12-22T07:17:10Z
+CASE round=1 case=crowd order=most back=300
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"crowd","order":"most","back":300,"ceiling":724,"full":703.32,"end":718.14,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.54,"startMax":39.76,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"2.14"}
+HOST {"peak": 719, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=crowd order=lru back=300
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"crowd","order":"lru","back":300,"ceiling":724,"full":702.54,"end":718.05,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.03,"startMax":44.88,"kernel":0,"left":{"large":36,"middle":3,"small":10},"load":"2.05"}
+HOST {"peak": 719, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=crowd order=asker back=300
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"crowd","order":"asker","back":300,"ceiling":724,"full":703.07,"end":718.23,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.31,"startMax":39.16,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"2.05"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=running order=most back=300
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"running","order":"most","back":300,"ceiling":724,"full":702.69,"end":756.75,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":39.6,"startMax":41.17,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"1.96"}
+HOST {"peak": 800, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=running order=lru back=300
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"running","order":"lru","back":300,"ceiling":724,"full":702.73,"end":756.59,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":39.72,"startMax":40.71,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"1.89"}
+HOST {"peak": 800, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=running order=asker back=300
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"running","order":"asker","back":300,"ceiling":724,"full":702.02,"end":777.15,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":9,"startP50":38.32,"startMax":38.32,"kernel":0,"left":{"large":7,"middle":11,"small":6},"load":"1.89"}
+HOST {"peak": 777, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=crowd order=most back=500
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"crowd","order":"most","back":500,"ceiling":524,"full":500.04,"end":516.07,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":37.75,"startMax":39.55,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"1.74"}
+HOST {"peak": 516, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=crowd order=lru back=500
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"crowd","order":"lru","back":500,"ceiling":524,"full":500.56,"end":514.96,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":37.9,"startMax":45.58,"kernel":0,"left":{"large":22,"middle":3,"small":10},"load":"1.74"}
+HOST {"peak": 516, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=crowd order=asker back=500
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"crowd","order":"asker","back":500,"ceiling":524,"full":499.53,"end":514.32,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.12,"startMax":39.41,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"1.68"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=running order=most back=500
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"running","order":"most","back":500,"ceiling":524,"full":687.4,"end":606.75,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":44.93,"startMax":44.93,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"1.68"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=running order=lru back=500
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"running","order":"lru","back":500,"ceiling":524,"full":687.13,"end":606.8,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":42,"startMax":42,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"1.54"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=1 case=running order=asker back=500
+RAW {"what":"workspaces","round":1,"limit":1024,"case":"running","order":"asker","back":500,"ceiling":524,"full":687.32,"end":687.49,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":10,"startP50":null,"startMax":null,"kernel":0,"left":{"large":6,"middle":10,"small":6},"load":"1.54"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=crowd order=most back=300
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"crowd","order":"most","back":300,"ceiling":724,"full":703.13,"end":717.36,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.75,"startMax":41.41,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"1.50"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=crowd order=lru back=300
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"crowd","order":"lru","back":300,"ceiling":724,"full":702.03,"end":717.57,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.18,"startMax":40.11,"kernel":0,"left":{"large":36,"middle":3,"small":10},"load":"1.50"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=crowd order=asker back=300
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"crowd","order":"asker","back":300,"ceiling":724,"full":702.94,"end":718.31,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":40.54,"startMax":68.43,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"1.46"}
+HOST {"peak": 719, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=running order=most back=300
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"running","order":"most","back":300,"ceiling":724,"full":702.84,"end":756.69,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":41.66,"startMax":42.02,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"1.34"}
+HOST {"peak": 801, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=running order=lru back=300
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"running","order":"lru","back":300,"ceiling":724,"full":702.38,"end":756.46,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":41.15,"startMax":44.59,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"1.34"}
+HOST {"peak": 797, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=running order=asker back=300
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"running","order":"asker","back":300,"ceiling":724,"full":702.46,"end":777.3,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":9,"startP50":37.78,"startMax":37.78,"kernel":0,"left":{"large":7,"middle":11,"small":6},"load":"1.23"}
+HOST {"peak": 777, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=crowd order=most back=500
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"crowd","order":"most","back":500,"ceiling":524,"full":499.92,"end":514.83,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.44,"startMax":39.14,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"1.23"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=crowd order=lru back=500
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"crowd","order":"lru","back":500,"ceiling":524,"full":499.63,"end":514.57,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.29,"startMax":39.91,"kernel":0,"left":{"large":22,"middle":3,"small":10},"load":"1.30"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=crowd order=asker back=500
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"crowd","order":"asker","back":500,"ceiling":524,"full":499.54,"end":514.76,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.64,"startMax":39.59,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"1.30"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=running order=most back=500
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"running","order":"most","back":500,"ceiling":524,"full":687.49,"end":607.07,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":46.14,"startMax":46.14,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"1.19"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=running order=lru back=500
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"running","order":"lru","back":500,"ceiling":524,"full":687.22,"end":532.04,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":9,"startP50":42.85,"startMax":42.85,"kernel":0,"left":{"large":7,"middle":0,"small":0},"load":"1.19"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=2 case=running order=asker back=500
+RAW {"what":"workspaces","round":2,"limit":1024,"case":"running","order":"asker","back":500,"ceiling":524,"full":687.52,"end":687.64,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":10,"startP50":null,"startMax":null,"kernel":0,"left":{"large":6,"middle":10,"small":6},"load":"1.18"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=crowd order=most back=300
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"crowd","order":"most","back":300,"ceiling":724,"full":702.4,"end":717.21,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.96,"startMax":40.06,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"1.18"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=crowd order=lru back=300
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"crowd","order":"lru","back":300,"ceiling":724,"full":702.36,"end":716.93,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.87,"startMax":40.28,"kernel":0,"left":{"large":36,"middle":3,"small":10},"load":"1.16"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=crowd order=asker back=300
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"crowd","order":"asker","back":300,"ceiling":724,"full":702.01,"end":717.59,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":39.98,"startMax":50.25,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"1.15"}
+HOST {"peak": 719, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=running order=most back=300
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"running","order":"most","back":300,"ceiling":724,"full":701.98,"end":756.08,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":39.91,"startMax":40.46,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"1.15"}
+HOST {"peak": 800, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=running order=lru back=300
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"running","order":"lru","back":300,"ceiling":724,"full":702.61,"end":756.76,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":40.34,"startMax":42.84,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"1.22"}
+HOST {"peak": 800, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=running order=asker back=300
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"running","order":"asker","back":300,"ceiling":724,"full":702.05,"end":777.09,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":9,"startP50":37.99,"startMax":37.99,"kernel":0,"left":{"large":7,"middle":11,"small":6},"load":"1.12"}
+HOST {"peak": 777, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=crowd order=most back=500
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"crowd","order":"most","back":500,"ceiling":524,"full":499.45,"end":514.34,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.96,"startMax":47.34,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"1.12"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=crowd order=lru back=500
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"crowd","order":"lru","back":500,"ceiling":524,"full":499.68,"end":515.04,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.6,"startMax":39.63,"kernel":0,"left":{"large":22,"middle":3,"small":10},"load":"1.12"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=crowd order=asker back=500
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"crowd","order":"asker","back":500,"ceiling":524,"full":500.26,"end":514.78,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.59,"startMax":39.25,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"1.03"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=running order=most back=500
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"running","order":"most","back":500,"ceiling":524,"full":687.56,"end":606.7,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":43.2,"startMax":43.2,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"1.11"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=running order=lru back=500
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"running","order":"lru","back":500,"ceiling":524,"full":687.45,"end":606.39,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":43.75,"startMax":43.75,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"1.11"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=3 case=running order=asker back=500
+RAW {"what":"workspaces","round":3,"limit":1024,"case":"running","order":"asker","back":500,"ceiling":524,"full":687.52,"end":688.12,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":10,"startP50":null,"startMax":null,"kernel":0,"left":{"large":6,"middle":10,"small":6},"load":"1.02"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=crowd order=most back=300
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"crowd","order":"most","back":300,"ceiling":724,"full":702.03,"end":717.68,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.64,"startMax":40.05,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"1.02"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=crowd order=lru back=300
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"crowd","order":"lru","back":300,"ceiling":724,"full":703.15,"end":717.76,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":37.42,"startMax":40.09,"kernel":0,"left":{"large":36,"middle":3,"small":10},"load":"1.02"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=crowd order=asker back=300
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"crowd","order":"asker","back":300,"ceiling":724,"full":701.93,"end":717.53,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":37.13,"startMax":37.71,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"1.02"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=running order=most back=300
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"running","order":"most","back":300,"ceiling":724,"full":702.25,"end":756.25,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":40.2,"startMax":40.93,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"1.02"}
+HOST {"peak": 800, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=running order=lru back=300
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"running","order":"lru","back":300,"ceiling":724,"full":702.48,"end":756.64,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":39.68,"startMax":39.9,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"0.93"}
+HOST {"peak": 800, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=running order=asker back=300
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"running","order":"asker","back":300,"ceiling":724,"full":702.59,"end":777.32,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":9,"startP50":37.99,"startMax":37.99,"kernel":0,"left":{"large":7,"middle":11,"small":6},"load":"0.93"}
+HOST {"peak": 778, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=crowd order=most back=500
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"crowd","order":"most","back":500,"ceiling":524,"full":500.21,"end":515.38,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.58,"startMax":39.51,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"0.94"}
+HOST {"peak": 516, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=crowd order=lru back=500
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"crowd","order":"lru","back":500,"ceiling":524,"full":499.4,"end":514.91,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.88,"startMax":39.78,"kernel":0,"left":{"large":22,"middle":3,"small":10},"load":"0.94"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=crowd order=asker back=500
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"crowd","order":"asker","back":500,"ceiling":524,"full":500.47,"end":515.76,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":39.25,"startMax":39.99,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"0.86"}
+HOST {"peak": 516, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=running order=most back=500
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"running","order":"most","back":500,"ceiling":524,"full":687.76,"end":607.15,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":41.68,"startMax":41.68,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"0.86"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=running order=lru back=500
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"running","order":"lru","back":500,"ceiling":524,"full":688.08,"end":607.04,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":42.14,"startMax":42.14,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"0.79"}
+HOST {"peak": 689, "oom_kill": 0}
+EXIT 0
+CASE round=4 case=running order=asker back=500
+RAW {"what":"workspaces","round":4,"limit":1024,"case":"running","order":"asker","back":500,"ceiling":524,"full":688.03,"end":688.2,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":10,"startP50":null,"startMax":null,"kernel":0,"left":{"large":6,"middle":10,"small":6},"load":"0.79"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=crowd order=most back=300
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"crowd","order":"most","back":300,"ceiling":724,"full":703.12,"end":717.91,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":39.01,"startMax":39.86,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"0.89"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=crowd order=lru back=300
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"crowd","order":"lru","back":300,"ceiling":724,"full":702.2,"end":717.34,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.21,"startMax":40.69,"kernel":0,"left":{"large":36,"middle":3,"small":10},"load":"0.89"}
+HOST {"peak": 718, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=crowd order=asker back=300
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"crowd","order":"asker","back":300,"ceiling":724,"full":703.82,"end":719.02,"first":{"large":36,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":39.33,"startMax":41.53,"kernel":0,"left":{"large":27,"middle":8,"small":14},"load":"0.90"}
+HOST {"peak": 719, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=running order=most back=300
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"running","order":"most","back":300,"ceiling":724,"full":701.92,"end":756.5,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":41.53,"startMax":42.55,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"0.83"}
+HOST {"peak": 800, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=running order=lru back=300
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"running","order":"lru","back":300,"ceiling":724,"full":701.84,"end":756.21,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":11,"small":6},"refused":6,"startP50":40.19,"startMax":41.52,"kernel":0,"left":{"large":10,"middle":0,"small":0},"load":"0.83"}
+HOST {"peak": 799, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=running order=asker back=300
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"running","order":"asker","back":300,"ceiling":724,"full":701.79,"end":777.07,"first":{"large":6,"middle":11,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":9,"startP50":37.61,"startMax":37.61,"kernel":0,"left":{"large":7,"middle":11,"small":6},"load":"0.84"}
+HOST {"peak": 777, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=crowd order=most back=500
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"crowd","order":"most","back":500,"ceiling":524,"full":499.89,"end":514.98,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.49,"startMax":38.96,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"0.84"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=crowd order=lru back=500
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"crowd","order":"lru","back":500,"ceiling":524,"full":499.85,"end":515.09,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":0,"middle":5,"small":4},"refused":0,"startP50":38.5,"startMax":39.3,"kernel":0,"left":{"large":22,"middle":3,"small":10},"load":"1.01"}
+HOST {"peak": 515, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=crowd order=asker back=500
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"crowd","order":"asker","back":500,"ceiling":524,"full":500.46,"end":516.29,"first":{"large":22,"middle":8,"small":4},"early":0,"paid":{"large":9,"middle":0,"small":0},"refused":0,"startP50":38.56,"startMax":39.06,"kernel":0,"left":{"large":13,"middle":8,"small":14},"load":"1.01"}
+HOST {"peak": 517, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=running order=most back=500
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"running","order":"most","back":500,"ceiling":524,"full":687.61,"end":606.99,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":42.53,"startMax":42.53,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"1.01"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=running order=lru back=500
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"running","order":"lru","back":500,"ceiling":524,"full":687.42,"end":607.01,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":10,"small":6},"refused":8,"startP50":45.92,"startMax":45.92,"kernel":0,"left":{"large":8,"middle":0,"small":0},"load":"0.93"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+CASE round=5 case=running order=asker back=500
+RAW {"what":"workspaces","round":5,"limit":1024,"case":"running","order":"asker","back":500,"ceiling":524,"full":687.63,"end":688.02,"first":{"large":6,"middle":10,"small":6},"early":0,"paid":{"large":0,"middle":0,"small":0},"refused":10,"startP50":null,"startMax":null,"kernel":0,"left":{"large":6,"middle":10,"small":6},"load":"0.93"}
+HOST {"peak": 688, "oom_kill": 0}
+EXIT 0
+FINISHED ceiling-workspaces-1024-runc

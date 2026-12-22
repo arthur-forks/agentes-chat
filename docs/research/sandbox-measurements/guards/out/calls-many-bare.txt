@@ -1,0 +1,170 @@
+Linux 7.0.0-1018-aws
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+g5-calls.ts what=many apps=bare, 6000 MB, 2026-12-22T07:17:03Z
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"wait","n":1,"idle":75.79,"peak":76.34,"by":"alive","ok":1,"p50":1001.43,"max":1001.43,"load":"1.03"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"wait","n":25,"idle":73.8,"peak":78.92,"by":"alive","ok":25,"p50":1010.06,"max":1010.5,"load":"1.03"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"wait","n":50,"idle":74.23,"peak":83.55,"by":"alive","ok":50,"p50":1020.53,"max":1020.6,"load":"0.94"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"wait","n":100,"idle":75.05,"peak":92.3,"by":"alive","ok":100,"p50":1035.34,"max":1036.21,"load":"0.94"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"wait","n":200,"idle":73.79,"peak":107.53,"by":"alive","ok":200,"p50":1062.17,"max":1063.35,"load":"0.94"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows77","n":1,"idle":75.3,"peak":77.4,"by":"alive","ok":1,"p50":1002.11,"max":1002.11,"load":"0.87"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows77","n":25,"idle":75.07,"peak":88.58,"by":"alive","ok":25,"p50":1016.47,"max":1019.91,"load":"0.87"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows77","n":50,"idle":75.87,"peak":106.54,"by":"alive","ok":50,"p50":1033.7,"max":1034.75,"load":"0.80"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows77","n":100,"idle":73.95,"peak":124.53,"by":"alive","ok":100,"p50":1059.41,"max":1063.04,"load":"0.80"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows77","n":200,"idle":74.26,"peak":169.5,"by":"alive","ok":200,"p50":1119.3,"max":1120.86,"load":"0.73"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows256","n":1,"idle":74.93,"peak":79.26,"by":"alive","ok":1,"p50":1003.45,"max":1003.45,"load":"0.73"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows256","n":25,"idle":75.48,"peak":112.62,"by":"alive","ok":25,"p50":1029.75,"max":1033.4,"load":"0.73"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows256","n":50,"idle":74.59,"peak":127.71,"by":"alive","ok":50,"p50":1042.42,"max":1057.38,"load":"0.68"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows256","n":100,"idle":74.66,"peak":177.32,"by":"alive","ok":100,"p50":1091.4,"max":1113.87,"load":"0.68"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows256","n":200,"idle":67.88,"peak":267.88,"by":"alive","ok":200,"p50":1150.67,"max":1211.96,"load":"0.70"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows1024","n":1,"idle":75.09,"peak":84.66,"by":"alive","ok":1,"p50":1005.96,"max":1005.96,"load":"0.70"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows1024","n":25,"idle":75.29,"peak":172.71,"by":"alive","ok":25,"p50":1083.05,"max":1086.65,"load":"0.65"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows1024","n":50,"idle":75.2,"peak":234.93,"by":"alive","ok":50,"p50":1156.43,"max":1181.78,"load":"0.65"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows1024","n":100,"idle":74.31,"peak":387.35,"by":"watch","ok":0,"p50":345.76,"max":346.42,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.65"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"rows1024","n":200,"idle":74.98,"peak":428.38,"by":"watch","ok":0,"p50":326.81,"max":327.56,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.59"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"echo1024","n":1,"idle":75.2,"peak":83.55,"by":"alive","ok":1,"p50":305.51,"max":305.51,"load":"0.59"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"echo1024","n":25,"idle":73.71,"peak":162.15,"by":"alive","ok":25,"p50":361.96,"max":364.94,"load":"0.59"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"echo1024","n":50,"idle":74.57,"peak":235.2,"by":"alive","ok":50,"p50":416,"max":425.19,"load":"0.59"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"echo1024","n":100,"idle":75.67,"peak":375.38,"by":"alive","ok":100,"p50":472.72,"max":511.03,"load":"0.59"}
+RAW {"what":"many","round":1,"app":"bare","heap":192,"kind":"echo1024","n":200,"idle":74.99,"peak":393.59,"by":"watch","ok":17,"p50":406.16,"max":447.57,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.59"}
+RAW {"what":"many","round":1,"app":"bare","heap":256,"kind":"rows1024","n":50,"idle":75.04,"peak":251.64,"by":"alive","ok":50,"p50":1174.55,"max":1175.52,"load":"0.55"}
+RAW {"what":"many","round":1,"app":"bare","heap":256,"kind":"rows1024","n":100,"idle":68.1,"peak":392.14,"by":"watch","ok":0,"p50":401,"max":401.81,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.55"}
+RAW {"what":"many","round":1,"app":"bare","heap":256,"kind":"echo1024","n":50,"idle":75.09,"peak":228.21,"by":"alive","ok":50,"p50":393.54,"max":407.35,"load":"0.55"}
+RAW {"what":"many","round":1,"app":"bare","heap":256,"kind":"echo1024","n":100,"idle":75.48,"peak":379.25,"by":"alive","ok":100,"p50":503.42,"max":512.66,"load":"0.55"}
+RAW {"what":"many","round":1,"app":"bare","heap":160,"kind":"rows1024","n":50,"idle":75.09,"peak":252.71,"by":"alive","ok":50,"p50":1165.41,"max":1167.18,"load":"0.50"}
+RAW {"what":"many","round":1,"app":"bare","heap":160,"kind":"rows1024","n":100,"idle":73.71,"peak":375.92,"by":"watch","ok":0,"p50":341.24,"max":341.86,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.50"}
+RAW {"what":"many","round":1,"app":"bare","heap":160,"kind":"echo1024","n":50,"idle":75.33,"peak":234.18,"by":"alive","ok":50,"p50":414.63,"max":421.37,"load":"0.50"}
+RAW {"what":"many","round":1,"app":"bare","heap":160,"kind":"echo1024","n":100,"idle":75.66,"peak":395.5,"by":"alive","ok":100,"p50":555.95,"max":565.73,"load":"0.46"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"wait","n":1,"idle":68.21,"peak":68.95,"by":"alive","ok":1,"p50":1001.51,"max":1001.51,"load":"0.46"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"wait","n":25,"idle":75.16,"peak":80.73,"by":"alive","ok":25,"p50":1011.39,"max":1011.43,"load":"0.46"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"wait","n":50,"idle":68.06,"peak":77.76,"by":"alive","ok":50,"p50":1028.26,"max":1028.42,"load":"0.42"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"wait","n":100,"idle":75.06,"peak":92.27,"by":"alive","ok":100,"p50":1035.14,"max":1035.77,"load":"0.42"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"wait","n":200,"idle":74.78,"peak":108.75,"by":"alive","ok":200,"p50":1065.5,"max":1066.51,"load":"0.39"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows77","n":1,"idle":75.16,"peak":77.36,"by":"alive","ok":1,"p50":1001.98,"max":1001.98,"load":"0.39"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows77","n":25,"idle":74.92,"peak":88.05,"by":"alive","ok":25,"p50":1017.49,"max":1018.44,"load":"0.39"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows77","n":50,"idle":74.48,"peak":105.3,"by":"alive","ok":50,"p50":1034.78,"max":1035.86,"load":"0.36"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows77","n":100,"idle":75.65,"peak":127.59,"by":"alive","ok":100,"p50":1072.13,"max":1076.31,"load":"0.36"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows77","n":200,"idle":74.36,"peak":169.8,"by":"alive","ok":200,"p50":1115.37,"max":1122.41,"load":"0.33"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows256","n":1,"idle":75.63,"peak":79.81,"by":"alive","ok":1,"p50":1003.37,"max":1003.37,"load":"0.33"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows256","n":25,"idle":74.69,"peak":109.53,"by":"alive","ok":25,"p50":1023.75,"max":1030.47,"load":"0.30"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows256","n":50,"idle":74.74,"peak":133.64,"by":"alive","ok":50,"p50":1049.97,"max":1063.84,"load":"0.30"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows256","n":100,"idle":74.71,"peak":181.53,"by":"alive","ok":100,"p50":1106.21,"max":1110.25,"load":"0.30"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows256","n":200,"idle":73.7,"peak":273,"by":"alive","ok":200,"p50":1156.52,"max":1220.12,"load":"0.28"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows1024","n":1,"idle":75.15,"peak":85.41,"by":"alive","ok":1,"p50":1006.17,"max":1006.17,"load":"0.28"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows1024","n":25,"idle":75.07,"peak":168.26,"by":"alive","ok":25,"p50":1089.96,"max":1091.01,"load":"0.26"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows1024","n":50,"idle":75.06,"peak":250.24,"by":"alive","ok":50,"p50":1177.72,"max":1179.17,"load":"0.26"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows1024","n":100,"idle":75.49,"peak":387.79,"by":"watch","ok":0,"p50":377.35,"max":378.02,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.26"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"rows1024","n":200,"idle":74.35,"peak":382.95,"by":"watch","ok":0,"p50":268.14,"max":269.33,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.24"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"echo1024","n":1,"idle":75.05,"peak":82.11,"by":"alive","ok":1,"p50":304.98,"max":304.98,"load":"0.24"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"echo1024","n":25,"idle":75.27,"peak":153.53,"by":"alive","ok":25,"p50":344.34,"max":357.28,"load":"0.24"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"echo1024","n":50,"idle":74.25,"peak":236.54,"by":"alive","ok":50,"p50":429.5,"max":438.04,"load":"0.24"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"echo1024","n":100,"idle":74.2,"peak":380.71,"by":"alive","ok":100,"p50":491.71,"max":505.79,"load":"0.24"}
+RAW {"what":"many","round":2,"app":"bare","heap":192,"kind":"echo1024","n":200,"idle":75.1,"peak":388.05,"by":"watch","ok":0,"p50":364.8,"max":410.45,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.30"}
+RAW {"what":"many","round":2,"app":"bare","heap":256,"kind":"rows1024","n":50,"idle":68.11,"peak":239.25,"by":"alive","ok":50,"p50":1138.97,"max":1178.29,"load":"0.30"}
+RAW {"what":"many","round":2,"app":"bare","heap":256,"kind":"rows1024","n":100,"idle":73.86,"peak":387.08,"by":"watch","ok":0,"p50":402.18,"max":402.77,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.30"}
+RAW {"what":"many","round":2,"app":"bare","heap":256,"kind":"echo1024","n":50,"idle":74.96,"peak":241.59,"by":"alive","ok":50,"p50":423.8,"max":429.64,"load":"0.30"}
+RAW {"what":"many","round":2,"app":"bare","heap":256,"kind":"echo1024","n":100,"idle":75.04,"peak":388.27,"by":"alive","ok":100,"p50":510.74,"max":520.82,"load":"0.35"}
+RAW {"what":"many","round":2,"app":"bare","heap":160,"kind":"rows1024","n":50,"idle":74.54,"peak":233.91,"by":"alive","ok":50,"p50":1164.84,"max":1187.12,"load":"0.35"}
+RAW {"what":"many","round":2,"app":"bare","heap":160,"kind":"rows1024","n":100,"idle":75.31,"peak":388.51,"by":"watch","ok":0,"p50":377.46,"max":377.82,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.35"}
+RAW {"what":"many","round":2,"app":"bare","heap":160,"kind":"echo1024","n":50,"idle":75.02,"peak":239.06,"by":"alive","ok":50,"p50":429.55,"max":438.65,"load":"0.41"}
+RAW {"what":"many","round":2,"app":"bare","heap":160,"kind":"echo1024","n":100,"idle":74.9,"peak":384.15,"by":"alive","ok":100,"p50":510.18,"max":523.87,"load":"0.41"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"wait","n":1,"idle":75.04,"peak":75.43,"by":"alive","ok":1,"p50":1001.39,"max":1001.39,"load":"0.41"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"wait","n":25,"idle":73.98,"peak":79.31,"by":"alive","ok":25,"p50":1010.54,"max":1010.65,"load":"0.37"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"wait","n":50,"idle":73.67,"peak":83.07,"by":"alive","ok":50,"p50":1019.73,"max":1019.78,"load":"0.37"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"wait","n":100,"idle":74.99,"peak":92.36,"by":"alive","ok":100,"p50":1039.79,"max":1040.24,"load":"0.37"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"wait","n":200,"idle":75.23,"peak":108.78,"by":"alive","ok":200,"p50":1077.59,"max":1078.66,"load":"0.50"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows77","n":1,"idle":68.16,"peak":70.55,"by":"alive","ok":1,"p50":1001.86,"max":1001.86,"load":"0.50"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows77","n":25,"idle":75.35,"peak":88.38,"by":"alive","ok":25,"p50":1015.98,"max":1017.13,"load":"0.46"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows77","n":50,"idle":74.03,"peak":104.66,"by":"alive","ok":50,"p50":1035.86,"max":1037.33,"load":"0.46"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows77","n":100,"idle":75.2,"peak":127.3,"by":"alive","ok":100,"p50":1065.75,"max":1069.07,"load":"0.46"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows77","n":200,"idle":75.29,"peak":182.32,"by":"alive","ok":200,"p50":1138.91,"max":1140.23,"load":"0.43"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows256","n":1,"idle":75.41,"peak":79.66,"by":"alive","ok":1,"p50":1003.55,"max":1003.55,"load":"0.43"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows256","n":25,"idle":73.93,"peak":108.7,"by":"alive","ok":25,"p50":1023.03,"max":1030.55,"load":"0.55"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows256","n":50,"idle":73.93,"peak":128.62,"by":"alive","ok":50,"p50":1047.44,"max":1058.4,"load":"0.55"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows256","n":100,"idle":74.42,"peak":186.04,"by":"alive","ok":100,"p50":1113.03,"max":1118.93,"load":"0.51"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows256","n":200,"idle":75.75,"peak":279.83,"by":"alive","ok":200,"p50":1155.05,"max":1215.39,"load":"0.51"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows1024","n":1,"idle":75.3,"peak":85.79,"by":"alive","ok":1,"p50":1006.16,"max":1006.16,"load":"0.51"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows1024","n":25,"idle":74.98,"peak":173.33,"by":"alive","ok":25,"p50":1084.72,"max":1085.86,"load":"0.47"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows1024","n":50,"idle":74.71,"peak":250.29,"by":"alive","ok":50,"p50":1168.94,"max":1170.8,"load":"0.47"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows1024","n":100,"idle":75.51,"peak":403.76,"by":"watch","ok":0,"p50":348.54,"max":348.94,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.43"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"rows1024","n":200,"idle":75.34,"peak":388.92,"by":"watch","ok":0,"p50":276.96,"max":278.07,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.43"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"echo1024","n":1,"idle":74.02,"peak":81.74,"by":"alive","ok":1,"p50":305.13,"max":305.13,"load":"0.43"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"echo1024","n":25,"idle":73.89,"peak":155.43,"by":"alive","ok":25,"p50":349.48,"max":361.41,"load":"0.43"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"echo1024","n":50,"idle":74.45,"peak":243.71,"by":"alive","ok":50,"p50":417.16,"max":427.02,"load":"0.43"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"echo1024","n":100,"idle":75,"peak":398.7,"by":"alive","ok":100,"p50":513.93,"max":529.37,"load":"0.47"}
+RAW {"what":"many","round":3,"app":"bare","heap":192,"kind":"echo1024","n":200,"idle":74.47,"peak":392.51,"by":"watch","ok":0,"p50":362.7,"max":405.81,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.47"}
+RAW {"what":"many","round":3,"app":"bare","heap":256,"kind":"rows1024","n":50,"idle":75.16,"peak":242.16,"by":"alive","ok":50,"p50":1122.31,"max":1168.46,"load":"0.47"}
+RAW {"what":"many","round":3,"app":"bare","heap":256,"kind":"rows1024","n":100,"idle":75.07,"peak":403.14,"by":"watch","ok":0,"p50":345.39,"max":345.89,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.47"}
+RAW {"what":"many","round":3,"app":"bare","heap":256,"kind":"echo1024","n":50,"idle":75.22,"peak":235.24,"by":"alive","ok":50,"p50":416.57,"max":432.11,"load":"0.44"}
+RAW {"what":"many","round":3,"app":"bare","heap":256,"kind":"echo1024","n":100,"idle":75.35,"peak":391.09,"by":"alive","ok":100,"p50":509.53,"max":530.09,"load":"0.44"}
+RAW {"what":"many","round":3,"app":"bare","heap":160,"kind":"rows1024","n":50,"idle":74.38,"peak":249.32,"by":"alive","ok":50,"p50":1182.34,"max":1183.96,"load":"0.44"}
+RAW {"what":"many","round":3,"app":"bare","heap":160,"kind":"rows1024","n":100,"idle":75.46,"peak":383.48,"by":"watch","ok":0,"p50":350.75,"max":351.37,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.44"}
+RAW {"what":"many","round":3,"app":"bare","heap":160,"kind":"echo1024","n":50,"idle":73.71,"peak":245.83,"by":"alive","ok":50,"p50":426.37,"max":437.49,"load":"0.48"}
+RAW {"what":"many","round":3,"app":"bare","heap":160,"kind":"echo1024","n":100,"idle":74.25,"peak":402.87,"by":"watch","ok":32,"p50":526.64,"max":548.27,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.48"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"wait","n":1,"idle":74.23,"peak":74.84,"by":"alive","ok":1,"p50":1001.42,"max":1001.42,"load":"0.48"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"wait","n":25,"idle":74.07,"peak":79.32,"by":"alive","ok":25,"p50":1010.62,"max":1010.65,"load":"0.44"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"wait","n":50,"idle":75.25,"peak":84.66,"by":"alive","ok":50,"p50":1025.39,"max":1025.63,"load":"0.44"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"wait","n":100,"idle":75.26,"peak":92.39,"by":"alive","ok":100,"p50":1035.6,"max":1036.56,"load":"0.44"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"wait","n":200,"idle":75.11,"peak":108.27,"by":"alive","ok":200,"p50":1064.55,"max":1065.3,"load":"0.49"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows77","n":1,"idle":75.27,"peak":77.59,"by":"alive","ok":1,"p50":1002.05,"max":1002.05,"load":"0.49"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows77","n":25,"idle":75.2,"peak":88.6,"by":"alive","ok":25,"p50":1018.78,"max":1018.92,"load":"0.45"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows77","n":50,"idle":74.71,"peak":104.86,"by":"alive","ok":50,"p50":1037.76,"max":1039.14,"load":"0.45"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows77","n":100,"idle":74.7,"peak":126.77,"by":"alive","ok":100,"p50":1064.49,"max":1067.44,"load":"0.41"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows77","n":200,"idle":74.46,"peak":182.01,"by":"alive","ok":200,"p50":1133.59,"max":1134.75,"load":"0.41"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows256","n":1,"idle":75.36,"peak":79.49,"by":"alive","ok":1,"p50":1003.39,"max":1003.39,"load":"0.41"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows256","n":25,"idle":74.38,"peak":108.96,"by":"alive","ok":25,"p50":1023.4,"max":1030.08,"load":"0.38"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows256","n":50,"idle":75.36,"peak":127.06,"by":"alive","ok":50,"p50":1043.69,"max":1053.89,"load":"0.38"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows256","n":100,"idle":75.02,"peak":177.47,"by":"alive","ok":100,"p50":1081.93,"max":1115.57,"load":"0.35"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows256","n":200,"idle":74.62,"peak":285.87,"by":"alive","ok":200,"p50":1191.29,"max":1226.01,"load":"0.35"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows1024","n":1,"idle":74,"peak":83.66,"by":"alive","ok":1,"p50":1005.52,"max":1005.52,"load":"0.32"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows1024","n":25,"idle":75.03,"peak":173.09,"by":"alive","ok":25,"p50":1091.63,"max":1092.04,"load":"0.32"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows1024","n":50,"idle":74.27,"peak":242.45,"by":"alive","ok":50,"p50":1153.46,"max":1177.19,"load":"0.32"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows1024","n":100,"idle":75.56,"peak":390.07,"by":"watch","ok":0,"p50":396,"max":396.72,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.29"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"rows1024","n":200,"idle":75.02,"peak":441.01,"by":"watch","ok":0,"p50":317.35,"max":318.58,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.29"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"echo1024","n":1,"idle":75.03,"peak":81.82,"by":"alive","ok":1,"p50":304.84,"max":304.84,"load":"0.29"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"echo1024","n":25,"idle":74.29,"peak":152.38,"by":"alive","ok":25,"p50":350.81,"max":353.22,"load":"0.29"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"echo1024","n":50,"idle":75.25,"peak":227.53,"by":"alive","ok":50,"p50":411.91,"max":422.89,"load":"0.29"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"echo1024","n":100,"idle":75.33,"peak":377.19,"by":"alive","ok":100,"p50":449.62,"max":507.96,"load":"0.35"}
+RAW {"what":"many","round":4,"app":"bare","heap":192,"kind":"echo1024","n":200,"idle":75.03,"peak":384.79,"by":"watch","ok":0,"p50":362.81,"max":410.35,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.35"}
+RAW {"what":"many","round":4,"app":"bare","heap":256,"kind":"rows1024","n":50,"idle":74.84,"peak":251.12,"by":"alive","ok":50,"p50":1153.18,"max":1164.63,"load":"0.35"}
+RAW {"what":"many","round":4,"app":"bare","heap":256,"kind":"rows1024","n":100,"idle":75.43,"peak":389.23,"by":"watch","ok":0,"p50":342.98,"max":343.56,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.40"}
+RAW {"what":"many","round":4,"app":"bare","heap":256,"kind":"echo1024","n":50,"idle":75.16,"peak":244.81,"by":"alive","ok":50,"p50":426.38,"max":432.64,"load":"0.40"}
+RAW {"what":"many","round":4,"app":"bare","heap":256,"kind":"echo1024","n":100,"idle":74.73,"peak":379.7,"by":"watch","ok":31,"p50":530.26,"max":552.04,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.40"}
+RAW {"what":"many","round":4,"app":"bare","heap":160,"kind":"rows1024","n":50,"idle":74.08,"peak":247.89,"by":"alive","ok":50,"p50":1177.8,"max":1180.37,"load":"0.40"}
+RAW {"what":"many","round":4,"app":"bare","heap":160,"kind":"rows1024","n":100,"idle":74.05,"peak":393.29,"by":"watch","ok":0,"p50":380.84,"max":381.34,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.37"}
+RAW {"what":"many","round":4,"app":"bare","heap":160,"kind":"echo1024","n":50,"idle":75.19,"peak":236.31,"by":"alive","ok":50,"p50":425.58,"max":437.61,"load":"0.37"}
+RAW {"what":"many","round":4,"app":"bare","heap":160,"kind":"echo1024","n":100,"idle":73.88,"peak":402.54,"by":"watch","ok":21,"p50":531.78,"max":552.21,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.37"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"wait","n":1,"idle":75.66,"peak":76.08,"by":"alive","ok":1,"p50":1001.45,"max":1001.45,"load":"0.37"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"wait","n":25,"idle":74.61,"peak":80.08,"by":"alive","ok":25,"p50":1010.68,"max":1010.7,"load":"0.34"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"wait","n":50,"idle":75.31,"peak":84.51,"by":"alive","ok":50,"p50":1028.53,"max":1028.66,"load":"0.34"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"wait","n":100,"idle":74.32,"peak":91.67,"by":"alive","ok":100,"p50":1039.61,"max":1040.18,"load":"0.31"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"wait","n":200,"idle":75.1,"peak":108.86,"by":"alive","ok":200,"p50":1072.13,"max":1072.81,"load":"0.31"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows77","n":1,"idle":75,"peak":77.1,"by":"alive","ok":1,"p50":1002.06,"max":1002.06,"load":"0.31"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows77","n":25,"idle":67.96,"peak":81.41,"by":"alive","ok":25,"p50":1017.93,"max":1018.5,"load":"0.29"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows77","n":50,"idle":75.02,"peak":104.63,"by":"alive","ok":50,"p50":1031.58,"max":1036.44,"load":"0.29"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows77","n":100,"idle":75.02,"peak":126.9,"by":"alive","ok":100,"p50":1068.01,"max":1071.37,"load":"0.26"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows77","n":200,"idle":73.84,"peak":169.33,"by":"alive","ok":200,"p50":1130.42,"max":1131.57,"load":"0.26"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows256","n":1,"idle":74.34,"peak":78.71,"by":"alive","ok":1,"p50":1003.28,"max":1003.28,"load":"0.24"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows256","n":25,"idle":74.95,"peak":108.59,"by":"alive","ok":25,"p50":1024.88,"max":1030.6,"load":"0.24"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows256","n":50,"idle":74.85,"peak":128.71,"by":"alive","ok":50,"p50":1043.15,"max":1055.58,"load":"0.24"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows256","n":100,"idle":75.09,"peak":183,"by":"alive","ok":100,"p50":1079.95,"max":1108.43,"load":"0.22"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows256","n":200,"idle":75.39,"peak":291.14,"by":"alive","ok":200,"p50":1214.38,"max":1228.59,"load":"0.22"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows1024","n":1,"idle":73.64,"peak":83.28,"by":"alive","ok":1,"p50":1005.7,"max":1005.7,"load":"0.21"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows1024","n":25,"idle":75.24,"peak":165.67,"by":"alive","ok":25,"p50":1089.1,"max":1090.07,"load":"0.21"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows1024","n":50,"idle":75.54,"peak":252.55,"by":"alive","ok":50,"p50":1167.46,"max":1169.57,"load":"0.19"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows1024","n":100,"idle":75.09,"peak":401.29,"by":"watch","ok":0,"p50":351.31,"max":351.76,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.19"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"rows1024","n":200,"idle":75.29,"peak":384.71,"by":"watch","ok":0,"p50":267.85,"max":268.7,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.19"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"echo1024","n":1,"idle":75.37,"peak":83.68,"by":"alive","ok":1,"p50":305.46,"max":305.46,"load":"0.19"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"echo1024","n":25,"idle":74.53,"peak":151.02,"by":"alive","ok":25,"p50":341.28,"max":356.97,"load":"0.19"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"echo1024","n":50,"idle":73.92,"peak":239.39,"by":"alive","ok":50,"p50":420.25,"max":432.29,"load":"0.17"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"echo1024","n":100,"idle":75.11,"peak":392.95,"by":"alive","ok":100,"p50":498.14,"max":518.22,"load":"0.17"}
+RAW {"what":"many","round":5,"app":"bare","heap":192,"kind":"echo1024","n":200,"idle":75,"peak":400.35,"by":"watch","ok":18,"p50":408.22,"max":448.9,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.17"}
+RAW {"what":"many","round":5,"app":"bare","heap":256,"kind":"rows1024","n":50,"idle":74.52,"peak":250.89,"by":"alive","ok":50,"p50":1161.41,"max":1163.85,"load":"0.17"}
+RAW {"what":"many","round":5,"app":"bare","heap":256,"kind":"rows1024","n":100,"idle":75.08,"peak":408.97,"by":"watch","ok":0,"p50":348.1,"max":348.64,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.16"}
+RAW {"what":"many","round":5,"app":"bare","heap":256,"kind":"echo1024","n":50,"idle":68.04,"peak":235.18,"by":"alive","ok":50,"p50":427.83,"max":440.02,"load":"0.16"}
+RAW {"what":"many","round":5,"app":"bare","heap":256,"kind":"echo1024","n":100,"idle":74.34,"peak":406.71,"by":"watch","ok":30,"p50":527.81,"max":548.81,"bad":"FAILED ECONNRESET ECONNRESET: The socket connection was clos","load":"0.16"}
+RAW {"what":"many","round":5,"app":"bare","heap":160,"kind":"rows1024","n":50,"idle":75.21,"peak":235.68,"by":"alive","ok":50,"p50":1160.92,"max":1181.54,"load":"0.15"}
+RAW {"what":"many","round":5,"app":"bare","heap":160,"kind":"rows1024","n":100,"idle":74.02,"peak":391.17,"by":"watch","ok":0,"p50":349.83,"max":350.48,"bad":"FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the ur","load":"0.15"}
+RAW {"what":"many","round":5,"app":"bare","heap":160,"kind":"echo1024","n":50,"idle":75.39,"peak":239.57,"by":"alive","ok":50,"p50":412.16,"max":420.34,"load":"0.15"}
+RAW {"what":"many","round":5,"app":"bare","heap":160,"kind":"echo1024","n":100,"idle":75.13,"peak":386.26,"by":"alive","ok":100,"p50":518.3,"max":531.22,"load":"0.15"}
+DONE
