@@ -104,3 +104,25 @@ AGPL and self-hostable) waits for human translators.
   holds it to the app's labels in each language.
 - Agents read these pages through `product_help` (ADR 0137, addendum of this date), so a product fact is fixed once,
   on its page.
+
+## Addendum (2026-12-21): a Workspace app's own words stay in its one language
+
+Proposed with ADR 0416, and not built. A Workspace app (ADR 0401) is code an agent wrote that the workspace keeps and
+its people use. It puts its own words on screen: a name, tools' titles, notifications, posts, a page. They are
+neither the product's strings nor what someone wrote in a conversation, so nothing above says what language they
+come in.
+
+1. **An app's own words are not translated.** In the first version an app is written in one language, and its words
+   show as written everywhere the product shows them. There are no catalogs for an app. Its Declaration names the
+   language, the page's document carries it, and agents are told which language the app speaks. The viewer's
+   language is still given to the page and to the app's code, so an app that wants to can branch on it.
+2. **The product's words for apps follow §2.** English first, every key in all fourteen languages, Portuguese by hand
+   and the twelve others translated from the English. That covers the App kit's own words inside an app's page,
+   which follow the viewer's language (ADR 0410), so a page can show two languages at once.
+3. **A refused call's sentence.** Each refusal code of an app's call has its own sentence in every language, where §6
+   gives a code the app has no line for the server's English and a plain line by kind of refusal. One code,
+   `app_error`, shows the app's own words as written.
+4. **The terms.** ADR 0416 fixes what a Workspace app and its parts are called on screen in English and Portuguese.
+   The twelve other languages are not fixed there, and `glossary.json` has no entry for them yet.
+5. **What a builder is told.** The Building guide says to write everything people read in the language of the person
+   who asked, unless they say otherwise. §6 already tells a run the person's app language.
