@@ -2,5 +2,4 @@ bin/
 bundles/
 deps/
 gate.ts
-stages.ts
 apps/bundle.ts

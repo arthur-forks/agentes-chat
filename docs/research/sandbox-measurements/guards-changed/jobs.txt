@@ -46,4 +46,10 @@ day-cap512-2 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=2
 day-cap512-3 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=3
 day-cap512-4 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=4
 day-cap512-5 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=5
+small-day-changed-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=changed round=1
+small-day-changed-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=changed round=2
+small-day-changed-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=changed round=3
+small-day-cap512-1 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=cap512 round=1
+small-day-cap512-2 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=cap512 round=2
+small-day-cap512-3 | ubuntu-24.04 | builds 1024 1900 | all-day 1 set=cap512 round=3
 arm64 | ubuntu-24.04-arm | cases 6000 300 | arm 5

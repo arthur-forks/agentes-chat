@@ -12,7 +12,7 @@
 //   two    `steps`, a bare app with a call every 2 s, every 90 s a Step that pages through 50 answers of 1 MiB and keeps none, and
 //          at a third and two thirds of the time ten Steps at once, each ten answers of 1 MiB with some computing
 //   three  a calm WhatsApp app, a call a second      a sleeping app of 16 is called every 2 s      builds at 4, 9, 14 (two), 20 minutes
-import { args, raw, count, kernelKills, now, sleep, pct, med } from "./lib";
+import { args, raw, count, kernelKills, LIMIT, now, sleep, pct, med } from "./lib";
 import { Sup, rules, type AppOf } from "./sup";
 import { Tally, honest, told, seen, whole, count as words } from "./loads";
 import { build, prepare } from "./stages";
@@ -41,7 +41,7 @@ if (!day) {
 }
 const trail: number[] = [], see = setInterval(() => trail.push(count.held()), 1000); await Promise.all(jobs); await Promise.race([Promise.all(every), sleep(30_000)]); await sleep(1500); clearInterval(see);
 for (const e of s.ends) if (!["stopped", "replaced"].includes(e.by)) console.log("END " + JSON.stringify(e)); for (const w of s.swaps) console.log("SWAP " + JSON.stringify({ ...w, t0: undefined, t1: undefined })); for (const [k, x] of Object.entries(T)) if (x.slow.length) console.log("SLOW " + JSON.stringify({ app: k, slow: x.slow.slice(0, 40) })); for (const x of s.starts) if (x.waited > 60) console.log("WAITED " + JSON.stringify(x));
-const tag = { round: +(args.round ?? 1), ...o, day, minutes }, kind = (f: (b: B) => boolean) => { const b = builds.filter(f); return { asked: b.length, ok: b.filter((x) => x.ok).length, waitP50: med(b.map((x) => x.waited)), waitMost: b.length ? Math.max(...b.map((x) => x.waited)) : 0, took: med(b.map((x) => x.ms)) }; };
+const tag = { limit: LIMIT, round: +(args.round ?? 1), ...o, day, minutes }, kind = (f: (b: B) => boolean) => { const b = builds.filter(f); return { asked: b.length, ok: b.filter((x) => x.ok).length, waitP50: med(b.map((x) => x.waited)), waitMost: b.length ? Math.max(...b.map((x) => x.waited)) : 0, took: med(b.map((x) => x.ms)) }; };
 for (const [k, x] of Object.entries(T)) raw({ what: "all-app", ...tag, app: k, ...(F[k] ? told(s, F[k], x) : seen(x)) });
 const bad = s.ends.filter((e) => !["stopped", "replaced"].includes(e.by));
 raw({ what: "all", ...tag, kernel: kernelKills() - kills0, held50: med(trail), held99: pct(trail, 99), lostCallers: Object.values(T).reduce((x, y) => x + y.lost, 0), lostServer: bad.reduce((x, e) => x + e.flying, 0), endedBy: words(bad.map((e) => e.by)), lastTook: words(s.ends.filter((e) => e.by === "last").map((e) => e.app)), large: kind((b) => b.app === "huge" && !b.two), small: kind((b) => b.app === "small"), two: kind((b) => b.two), buildsEnded: builds.map((b) => b.ended).filter((x) => x !== "ok").join(), ...whole(s) });

@@ -3,7 +3,7 @@
 # off, the bundles bare, wa and g12, each also in plain ASCII. The files this run took over unchanged are copied in beside them.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); cd "$here"; mkdir -p bin bundles; before=../guards-together
-cp "$before/gate.ts" "$before/stages.ts" .; cp "$before/apps/bundle.ts" apps/; mkdir -p deps; cp "$before"/deps/package.json "$before"/deps/bun.lock deps/
+cp "$before/gate.ts" .; cp "$before/apps/bundle.ts" apps/; mkdir -p deps; cp "$before"/deps/package.json "$before"/deps/bun.lock deps/
 IMAGE=${IMAGE:-ghcr.io/agentes-chat/agentes:latest}; P=${PREFIX:-together}
 ${CC:-gcc} -static -O2 -s -o bin/cage ../arm64/c/launcher.c
 bun="docker run --rm --name $P-setup --cap-drop ALL --security-opt no-new-privileges --user $(id -u):$(id -g) -e HOME=/tmp --entrypoint bun"
