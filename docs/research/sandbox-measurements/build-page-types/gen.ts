@@ -1,11 +1,12 @@
-// Writes a made-up app of a given size. Usage: bun gen.ts <folder> <tools> <views> [fields] [files] [bytes] [form]
+// Writes a made-up app of a given size. Usage: bun gen.ts <folder> <tools> <views> [fields] [files] [bytes] [form] [code|data]
 //   tools   how many tools, ten to a router, a module a router; every handler uses ctx.sql, ctx.tools and one more
 //   views   how many components the page has, each with a watch, a call, a table and a form over one tool
 //   fields  how many fields an input and a row have beside the fixed ones
 //   files, bytes  modules of the app's own are added until the source has this many files and bytes
+//   code, data  what those added modules hold: functions, or lists of plain records
 //   form    written (one object, the default), plain (one object, handlers as properties) or builder
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-const [dir, T, V, F = "4", FILES = "0", BYTES = "0", form = "written"] = process.argv.slice(2) as [string, ...string[]];
+const [dir, T, V, F = "4", FILES = "0", BYTES = "0", form = "written", more = "code"] = process.argv.slice(2) as [string, ...string[]];
 const tools = +T!, views = +V!, fields = +F, wantFiles = +FILES, wantBytes = +BYTES;
 rmSync(dir, { recursive: true, force: true }); mkdirSync(dir + "/tools", { recursive: true });
 let bytes = 0, files = 0; const put = (f: string, s: string) => { writeFileSync(`${dir}/${f}`, s); bytes += Buffer.byteLength(s); files++; };
@@ -42,8 +43,8 @@ if (form === "plain") {
     put("base.ts", `import { account, declare, need, plain, secret, secrets, z } from "@agenteschat/app/builder";\nconst first = declare({ ${words}, ${needs}, accounts: { portal: account({ scope: "app", many: true, hosts: ["portal.example.com"], auth: ${auth} }) } });\nconst heard = first.withListeners({ line: first.listener({ keyed: true }, async (_ctx, run) => { run.status("up"); }) });\nexport const base = heard.withDurable({ collect: heard.durable(${collect}) });\n`);
     put("index.ts", `${imports}\nimport { base } from "./base";\nexport default base.withTools(${all});\n`);
   } else {
-    const more = wantFiles ? 'import { all } from "./more/all";\n' : "";
-    put("index.ts", `import { account, defineApp, durable, listener, need, plain, router, secret, secrets, z } from "@agenteschat/app";\n${imports}\n${more}export default defineApp({\n  ${words},\n  ${needs},\n  accounts: { portal: account({ scope: "app", many: true, hosts: ["portal.example.com"], auth: ${auth} }) },\n  listeners: { line: listener({ keyed: true }, async (_ctx, run) => { run.status(${wantFiles ? "String(all.length)" : '"up"'}); }) },\n  durable: { collect: durable(${collect}) },\n  tools: router(${all}),\n});\n`);
+    const extra = wantFiles ? 'import { all } from "./more/all";\n' : "";
+    put("index.ts", `import { account, defineApp, durable, listener, need, plain, router, secret, secrets, z } from "@agenteschat/app";\n${imports}\n${extra}export default defineApp({\n  ${words},\n  ${needs},\n  accounts: { portal: account({ scope: "app", many: true, hosts: ["portal.example.com"], auth: ${auth} }) },\n  listeners: { line: listener({ keyed: true }, async (_ctx, run) => { run.status(${wantFiles ? "String(all.length)" : '"up"'}); }) },\n  durable: { collect: durable(${collect}) },\n  tools: router(${all}),\n});\n`);
   }
 }
 if (views) {
@@ -90,13 +91,14 @@ if (views) {
   }
 }
 if (wantFiles) {
-  mkdirSync(dir + "/more"); const n = wantFiles - files - 1, each = Math.max(600, Math.floor((wantBytes - bytes - n * 40) / n));
+  mkdirSync(dir + "/more"); const n = wantFiles - files - 2, each = Math.max(600, Math.floor((wantBytes - bytes - n * 40) / n));
   for (let m = 0; m < n; m++) {
+    if (more === "data") { let s = `export const m${m} = [\n`, k = 0; while (s.length < each - 100) s += `  { id: "${m}-${k}", name: "Client ${k}", city: "Porto", total: ${k * 7}, paid: ${k % 2 === 0}, tags: ["a", "b"] },\n`, k++; put(`more/m${m}.ts`, s + "];\n"); continue; }
     let s = `export type Item${m} = { id: string; amount: number; tags: string[]; next: Item${m} | null };\n`, k = 0;
-    while (s.length < each - 420) s += `export function step${m}_${k}(items: Item${m}[], by: number) {\n  const kept = items.filter((x) => x.amount > by && x.tags.length > ${k}).map((x) => ({ ...x, amount: x.amount * by, label: x.tags.join(", ") }));\n  const sums = kept.reduce<Record<string, number>>((all, x) => ({ ...all, [x.label]: (all[x.label] ?? 0) + x.amount }), {});\n  return { kept, sums, first: kept[0]?.next?.id ?? null };\n}\n`, k++;
+    while (s.length + 32 * k < each - 460) s += `export function step${m}_${k}(items: Item${m}[], by: number) {\n  const kept = items.filter((x) => x.amount > by && x.tags.length > ${k}).map((x) => ({ ...x, amount: x.amount * by, label: x.tags.join(", ") }));\n  const sums = kept.reduce<Record<string, number>>((all, x) => ({ ...all, [x.label]: (all[x.label] ?? 0) + x.amount }), {});\n  return { kept, sums, first: kept[0]?.next?.id ?? null };\n}\n`, k++;
     put(`more/m${m}.ts`, s + `export const m${m} = [${Array.from({ length: k }, (_, j) => `step${m}_${j}([], ${j}).kept.length`).join(", ")}];\n`);
   }
   put("more/all.ts", `${Array.from({ length: n }, (_, m) => `import { m${m} } from "./m${m}";`).join("\n")}\nexport const all = [${Array.from({ length: n }, (_, m) => `m${m}`).join(", ")}];\n`);
 }
 put("package.json", '{ "name": "large", "private": true }\n');
-console.log(JSON.stringify({ files, bytes, tools, views, fields, form }));
+console.log(JSON.stringify({ files, bytes, tools, views, fields, form, added: wantFiles ? more : "none" }));

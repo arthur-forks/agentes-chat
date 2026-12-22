@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         # each on a machine of its own, one thing at a time on it
-        part: [small, hundred, limit, limit-files, lib, forms, zod, words]
+        part: [small, hundred, limit, limit-files, lib, limit-lib, sweep, forms, zod, words]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -43,6 +43,7 @@ jobs:
       - name: ${{ matrix.part }}
         run: |
           case '${{ matrix.part }}' in
+            sweep) parts='sweep sweep-data' ;;
             forms) parts='form-written form-plain form-builder' ;;
             *) parts='${{ matrix.part }}' ;;
           esac

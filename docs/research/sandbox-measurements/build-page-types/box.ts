@@ -24,7 +24,7 @@ export async function run(argv: string[], o: { cwd?: string; env?: Record<string
 export const bundle = (d: string) => run([CAGE, "--best", "--rx", BUN, ...LIB, "--ro", "/bench", "--rf", "/dev/urandom", "--rf", "/dev/null", "--ro", B, "--self-proc", "--rw", d + "/out", "--seccomp", "strict", "--", BUN, "/bench/stage-bundle.ts", d + "/w", d + "/out"], { cwd: d + "/out", env: { HOME: d + "/out", TMPDIR: d + "/out", BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0" } });
 /** The compiler's confinement: read and execute its own folder, read the build's, no network, no writes. */
 export const tscCage = [CAGE, "--best", "--rx", TSC_LIB, "--ro", B, "--rf", "/dev/null", "--seccomp", "strict", "--", TSC_LIB + "/tsc"];
-export const tsc = (d: string, config: string, flags: string[] = ["--singleThreaded"], env: Record<string, string> = {}) => run([...tscCage, "-p", `${d}/tc/${config}.json`, "--pretty", "false", "--extendedDiagnostics", ...flags], { cwd: d + "/tc", env: { HOME: d + "/tc", ...env } });
+export const tsc = (d: string, config: string, flags: string[] = ["--singleThreaded"], env: Record<string, string> = {}, memory = LIMIT.memory) => run([...tscCage, "-p", `${d}/tc/${config}.json`, "--pretty", "false", "--extendedDiagnostics", ...flags], { cwd: d + "/tc", env: { HOME: d + "/tc", ...env }, memory });
 /** Starts a server bundle in workerd, confined with no network, and asks it `paths` in turn over a Unix socket. */
 export async function serve(dir: string, script: string, paths: string[]) {
   const sock = dir + "/app.sock"; rmSync(sock, { force: true });

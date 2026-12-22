@@ -4,19 +4,19 @@ import { gzipSync } from "bun";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { B, bundle, mb, run, serve, spread, tsc } from "../box.ts";
 import { lay, writeTypes } from "../lib.ts";
-import { rows } from "./schemas.ts";
 const N = +(process.env.STARTS ?? 21), S = B + "/zod-run"; mkdirSync(B, { recursive: true });
 if (!existsSync(B + "/node_modules")) await run(["/bin/sh", "/bench/lay.sh", B]);
 rmSync(S, { recursive: true, force: true }); mkdirSync(S); cpSync("/bench/zod/schemas.ts", S + "/schemas.ts");
+const { rows } = (await import(S + "/schemas.ts")) as typeof import("./schemas.ts"); // from there it finds the zod that was laid down
 const n = (x: number) => Math.round(x).toLocaleString("en"), wrap = (head: string, body: string) => `${head}\nexport default { async fetch(req) { const at = new URL(req.url); ${body} return new Response("up"); } };\n`;
 const parse = 'if (at.pathname === "/parse") { let ok = 0; for (let i = 0; i < 100000; i++) ok += Row.safeParse({ id: "x", total: i, kind: "a", tags: ["b"] }).success ? 1 : 0; return new Response(String(ok)); }';
 const schema = 'const Row = z.object({ id: z.string(), total: z.number(), kind: z.enum(["a", "b"]), tags: z.array(z.string()) });';
 const sources: Record<string, string> = {
   "nothing (a worker of one line)": wrap("", ""),
   "z, one schema": wrap(`import { z } from "zod";\n${schema}`, parse),
-  "z handed on whole, as the package does": wrap(`import { z } from "zod";\n${schema} globalThis.z = z;`, parse),
+  "z kept whole, as a module shared by apps would": wrap(`import { z } from "zod";\n${schema} globalThis.z = z;`, parse),
   "the same, the messages in other languages left out": wrap(`import { z } from "zod";\n${schema} globalThis.z = z;`, parse),
-  "zod/mini handed on whole": wrap(`import * as z from "zod/mini";\n${schema} globalThis.z = z;`, parse),
+  "zod/mini kept whole": wrap(`import * as z from "zod/mini";\n${schema} globalThis.z = z;`, parse),
   "the schemas of schemas.ts": wrap('import { rows } from "./schemas.ts";', 'if (at.pathname === "/rows") return Response.json(rows());'),
 };
 console.log("\n## The weight of Zod in a server bundle\n");
