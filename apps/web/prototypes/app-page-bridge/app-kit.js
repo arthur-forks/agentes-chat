@@ -88,6 +88,11 @@
     go: function (path) {
       post({ type: "go", path: String(path) });
     },
+    /** Steps back: the host pops the route it kept, or lands on `fallback` when the page was opened straight here. */
+    back: function (fallback) {
+      if (B.webBack) return history.back();
+      post({ type: "back", fallback: String(fallback || "/") });
+    },
     onRoute: function (f) {
       routeSubs.push(f);
       f(app.route);
@@ -100,6 +105,6 @@
   });
   document.documentElement.dataset.theme = B.theme || "light";
   addEventListener("DOMContentLoaded", function () {
-    post({ type: "ready" });
+    post({ type: "ready", wire: 1 });
   });
 })();

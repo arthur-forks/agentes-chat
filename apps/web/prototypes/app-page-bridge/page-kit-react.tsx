@@ -12,6 +12,7 @@ declare const app: {
   call(tool: string, input?: unknown): Promise<unknown>;
   watch(tool: string, input: unknown, fn: (s: Watched<unknown>) => void): () => void;
   go(path: string): void;
+  back(fallback: string): void;
   onRoute(fn: (route: string) => void): () => void;
 };
 
@@ -102,7 +103,7 @@ function Detail({ id }: { id: string }) {
     if (thread.current) thread.current.scrollTop = 1e9;
   });
   const back = (
-    <button type="button" className="ap-sm ap-back" onClick={() => app.go("/")}>
+    <button type="button" className="ap-sm ap-back" onClick={() => app.back("/")}>
       Back
     </button>
   );

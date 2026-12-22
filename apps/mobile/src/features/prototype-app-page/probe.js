@@ -42,9 +42,15 @@
     document.documentElement.style.setProperty("--inset-bottom", i.bottom + "px");
   }
   if (boot.inset) inset(boot.inset);
+  var dialog = null;
   var heard = window.__agentesHost;
   window.__agentesHost = function (m) {
     if (m && m.inset) inset(m.inset);
+    if (m && m.undim && dialog) {
+      dialog.remove();
+      dialog = null;
+      post({ type: "dim", on: false });
+    }
     heard(m);
   };
   requestAnimationFrame(function () {
@@ -82,12 +88,14 @@
     var s = document.createElement("div");
     s.style.cssText = "position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.4);display:grid;place-items:center";
     s.innerHTML =
-      '<div style="background:var(--raised);padding:20px;border-radius:16px;min-width:240px"><b>A dialog of the page</b><p style="margin:8px 0 16px">The bar above dims with it.</p><button data-lead>Close</button></div>';
+      '<div style="background:var(--raised);padding:20px;border-radius:16px;min-width:240px"><b>A dialog of the page</b><p style="margin:8px 0 16px">The bar above dims with it.</p><button data-lead>Got it</button></div>';
     s.querySelector("button").onclick = function () {
       s.remove();
+      dialog = null;
       post({ type: "dim", on: false });
     };
     document.body.appendChild(s);
+    dialog = s;
     post({ type: "dim", on: true });
   };
   document.body.appendChild(b);
