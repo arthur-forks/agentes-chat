@@ -1,0 +1,4 @@
+6000 a-replace.ts work=mixed app=wa listener=1 secs=240
+1024 b-full.ts mix=wafull grow=two
+1024 b-full.ts mix=wafull grow=two set=cap512
+2048 b-full.ts mix=wafull grow=two

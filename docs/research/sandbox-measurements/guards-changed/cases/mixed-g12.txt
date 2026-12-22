@@ -1,0 +1,1 @@
+a-replace.ts work=mixed app=g12-ascii secs=600

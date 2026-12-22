@@ -1,0 +1,1 @@
+a-replace.ts work=mixed app=bare secs=600

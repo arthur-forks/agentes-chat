@@ -1,0 +1,2 @@
+c-all.ts load=day minutes=4
+c-all.ts load=mix minutes=4

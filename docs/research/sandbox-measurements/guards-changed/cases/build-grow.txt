@@ -1,0 +1,12 @@
+b-build.ts grow=fast when=start
+b-build.ts grow=fast when=heavy
+b-build.ts grow=slow when=start
+b-build.ts wa=1 grow=fast when=start
+b-build.ts wa=1 grow=fast when=heavy
+b-build.ts wa=1 grow=slow when=start
+b-build.ts wa=1 grow=slow when=heavy
+b-build.ts wa=1 grow=fast when=heavy lastfix=1
+b-build.ts wa=1 grow=slow when=start lastfix=1
+b-build.ts wa=1 grow=slow when=heavy lastfix=1
+b-build.ts wa=1 grow=fast when=heavy set=cap512
+b-build.ts wa=1 grow=slow when=heavy set=cap512

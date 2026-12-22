@@ -1,0 +1,2 @@
+a-replace.ts work=churn app=wa listener=1 secs=120 set=changed
+a-replace.ts work=churn app=wa listener=1 secs=120 set=cap512

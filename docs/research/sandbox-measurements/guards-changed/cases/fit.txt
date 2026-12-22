@@ -1,0 +1,6 @@
+d-fit.ts mix=bare set=changed
+d-fit.ts mix=wa set=changed
+d-fit.ts mix=mixed set=changed
+d-fit.ts mix=bare set=cap512
+d-fit.ts mix=wa set=cap512
+d-fit.ts mix=mixed set=cap512

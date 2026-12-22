@@ -1,0 +1,49 @@
+# name | machine | how | what     how: script (run.sh, one container of 6 GB), cases <MB> <longest s> (cases.sh), builds <MB> <longest s> (cases.sh with the build's folders)
+trial-all | ubuntu-24.04 | builds 2048 400 | trial 1
+trial-build | ubuntu-24.04 | builds 1024 | build-grow 1
+trial-room | ubuntu-24.04 | builds 1024 | build-room 1
+trial-fit | ubuntu-24.04 | cases 1024 | fit 1
+ascii | ubuntu-24.04 | script | ascii.ts
+calls-25 | ubuntu-24.04 | script | e-calls.ts rounds=5
+churn-bare | ubuntu-24.04 | cases 6000 200 | churn-bare 5
+mixed-bare-changed | ubuntu-24.04 | cases 6000 700 | mixed-bare 5 set=changed
+mixed-bare-cap512 | ubuntu-24.04 | cases 6000 700 | mixed-bare 5 set=cap512
+churn-wa | ubuntu-24.04 | cases 6000 200 | churn-wa 5
+mixed-wa-changed | ubuntu-24.04 | cases 6000 700 | mixed-wa 5 set=changed
+mixed-wa-cap512 | ubuntu-24.04 | cases 6000 700 | mixed-wa 5 set=cap512
+churn-g12 | ubuntu-24.04 | cases 6000 200 | churn-g12 5
+mixed-g12-changed | ubuntu-24.04 | cases 6000 700 | mixed-g12 5 set=changed
+mixed-g12-cap512 | ubuntu-24.04 | cases 6000 700 | mixed-g12 5 set=cap512
+mixed-wa-off | ubuntu-24.04 | cases 6000 700 | mixed-wa 5 replace=0
+deaf | ubuntu-24.04 | cases 6000 200 | deaf 5
+small-box | ubuntu-24.04 | cases 1024 200 | small-box 5
+keeps-1 | ubuntu-24.04 | cases 6000 300 | keeps-1 5
+keeps-2 | ubuntu-24.04 | cases 6000 300 | keeps-2 5
+keeps-3 | ubuntu-24.04 | cases 6000 300 | keeps-3 5
+full-1024 | ubuntu-24.04 | cases 1024 | full 5
+fit-1024 | ubuntu-24.04 | cases 1024 | fit 5
+full-2048 | ubuntu-24.04 | cases 2048 | full 5
+fit-2048 | ubuntu-24.04 | cases 2048 | fit 5
+build-grow | ubuntu-24.04 | builds 1024 | build-grow 5
+build-room | ubuntu-24.04 | builds 1024 | build-room 5
+mix-changed-1 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=changed round=1
+mix-changed-2 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=changed round=2
+mix-changed-3 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=changed round=3
+mix-changed-4 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=changed round=4
+mix-changed-5 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=changed round=5
+mix-cap512-1 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=cap512 round=1
+mix-cap512-2 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=cap512 round=2
+mix-cap512-3 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=cap512 round=3
+mix-cap512-4 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=cap512 round=4
+mix-cap512-5 | ubuntu-24.04 | builds 2048 1700 | all-mix 1 set=cap512 round=5
+day-changed-1 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=changed round=1
+day-changed-2 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=changed round=2
+day-changed-3 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=changed round=3
+day-changed-4 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=changed round=4
+day-changed-5 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=changed round=5
+day-cap512-1 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=1
+day-cap512-2 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=2
+day-cap512-3 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=3
+day-cap512-4 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=4
+day-cap512-5 | ubuntu-24.04 | builds 2048 1700 | all-day 1 set=cap512 round=5
+arm64 | ubuntu-24.04-arm | cases 6000 300 | arm 5

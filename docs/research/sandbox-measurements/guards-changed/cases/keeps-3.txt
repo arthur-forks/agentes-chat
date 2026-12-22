@@ -1,0 +1,2 @@
+a-replace.ts work=keeps app=bare keep=240 secs=240 set=changed
+a-replace.ts work=keeps app=g12-ascii keep=260 secs=240 set=cap512

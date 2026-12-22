@@ -1,0 +1,1 @@
+c-all.ts load=day minutes=25

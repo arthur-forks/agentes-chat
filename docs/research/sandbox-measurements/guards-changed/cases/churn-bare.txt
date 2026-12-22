@@ -1,0 +1,2 @@
+a-replace.ts work=churn app=bare secs=120 set=changed
+a-replace.ts work=churn app=bare secs=120 set=cap512

@@ -1,0 +1,11 @@
+b-build.ts wa=1 probe=1
+b-build.ts wa=1 probe=1 lastfix=1
+b-build.ts wa=1 probe=1 set=cap512
+b-build.ts wa=1
+b-build.ts busy=2 probe=1
+b-build.ts busy=2 probe=1 lastfix=1
+b-build.ts idle=1 probe=1 builds=1
+b-build.ts idle=1 probe=1 builds=2
+b-build.ts idle=1 probe=1 builds=2 set=cap512
+b-build.ts wa=2
+b-build.ts wa=2 app=small
