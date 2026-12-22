@@ -1,0 +1,78 @@
+# 2026-12-22T07:47:05Z Linux 7.0.0-1020-azure x86_64 
+frame server up
+browser                                                            edge 158.0.4370.45
+
+## What the sealed frame refuses
+asked from inside                                                  {"origin":"null","clipboard":"object","read":"NotAllowedError","mic":"SecurityError","fetch":"TypeError","recorder":"function"}
+
+## A picture handed into the frame
+the host's own blob: address, handed as text                       does not show, 20 ms
+the picture's own address on the server                            does not show, 1 ms
+96 wide, webp                                                      96x72, 1270 bytes, 1719 as data:; made in 40 ms
+    from the host's message to the picture decoded, in ms          a Blob 2.1 (1.7 to 61.9); its bytes 2.0 (1.8 to 20.1); a data: address 0.9 (0.8 to 13.0)
+96 wide, jpeg                                                      96x72, 2141 bytes, 2879 as data:; made in 39 ms
+    from the host's message to the picture decoded, in ms          a Blob 1.8 (1.7 to 48.7); its bytes 2.0 (1.8 to 2.6); a data: address 0.9 (0.8 to 1.5)
+96 wide, png                                                       96x72, 11908 bytes, 15902 as data:; made in 40 ms
+    from the host's message to the picture decoded, in ms          a Blob 2.0 (1.8 to 3.0); its bytes 2.1 (1.8 to 2.2); a data: address 1.1 (0.9 to 1.7)
+480 wide, webp                                                     480x360, 11682 bytes, 15599 as data:; made in 58 ms
+    from the host's message to the picture decoded, in ms          a Blob 3.5 (3.1 to 5.8); its bytes 3.5 (3.2 to 3.8); a data: address 1.2 (1.1 to 25.8)
+480 wide, jpeg                                                     480x360, 18622 bytes, 24855 as data:; made in 49 ms
+    from the host's message to the picture decoded, in ms          a Blob 2.8 (2.6 to 3.7); its bytes 2.7 (2.5 to 4.1); a data: address 3.0 (2.5 to 8.3)
+480 wide, png                                                      480x360, 277242 bytes, 369678 as data:; made in 85 ms
+    from the host's message to the picture decoded, in ms          a Blob 4.6 (4.3 to 5.7); its bytes 5.8 (5.0 to 6.0); a data: address 8.6 (7.0 to 30.5)
+960 wide, webp                                                     960x720, 33242 bytes, 44347 as data:; made in 99 ms
+    from the host's message to the picture decoded, in ms          a Blob 7.0 (6.0 to 7.9); its bytes 7.8 (7.4 to 8.3); a data: address 3.0 (2.8 to 10.0)
+960 wide, jpeg                                                     960x720, 56783 bytes, 75735 as data:; made in 61 ms
+    from the host's message to the picture decoded, in ms          a Blob 4.9 (4.1 to 5.1); its bytes 5.8 (5.4 to 6.1); a data: address 3.3 (3.0 to 7.7)
+960 wide, png                                                      960x720, 1186440 bytes, 1581942 as data:; made in 193 ms
+    from the host's message to the picture decoded, in ms          a Blob 12.5 (12.4 to 40.6); its bytes 15.9 (14.0 to 16.6); a data: address 22.3 (19.3 to 59.2)
+30 at once at 96                                                   shows, 31 ms
+
+## Open and Download, asked by a click in the frame, done by the host
+Open                                                               {"open":true,"width":960}
+the host is told of the click (user activation)                    true
+Download, 50 MiB, 5 times                                          352 (284 to 659) ms, named report.bin, every byte right
+Download, 256 MiB, 5 times                                         1598 (1413 to 2454) ms, named report.bin, every byte right
+a download the page starts by itself in the frame                  nothing came down
+a window the page opens by itself                                  refused
+
+## The picker, opened by the host, the bytes straight to the store
+after a click in the frame                                         the picker opens
+after a click on the host's own button                             the picker opens
+50 MiB, 5 times                                                    345 (189 to 441) ms, 145 MiB/s, every byte right, 2 progress events
+    memory more than at rest                                       server 9 (6 to 18) MB; the whole browser 0 (0 to 0) MB
+256 MiB, 5 times                                                   2062 (745 to 2314) ms, 124 MiB/s, every byte right, 8 progress events
+    memory more than at rest                                       server 19 (12 to 23) MB; the whole browser 0 (0 to 0) MB
+the tab closed in the middle of 256 MiB, 5 times                   5: the old file kept, nothing left
+
+## Pasted and dropped into the frame, handed to the host
+a picture on the clipboard, 758 bytes, pasted                      {"how":"paste","across":1,"name":"image.png","type":"image/png","bytes":758,"stored":758,"same":true,"start":[137,80,78,71]}
+a picture on the clipboard, 977546 bytes, pasted                   {"how":"paste","across":1,"name":"image.png","type":"image/png","bytes":977546,"stored":977546,"same":true,"start":[137,80,78,71]}
+a file of 3 MB dropped (an event made by a script)                 {"how":"drop","across":2,"name":"photo.png","type":"image/png","bytes":3000000,"stored":3000000,"same":true,"start":[5,5,5,5]}
+
+## Sounds, played by the host
+audio context                                                      running
+    aac-in-mp4.m4a                                                 played to the end at 3 s of 3; canPlayType "probably"; decoded: {"seconds":3,"loudest":0.13}
+    mp3.mp3                                                        played to the end at 3 s of 3; canPlayType "probably"; decoded: {"seconds":3,"loudest":0.12}
+    opus-in-mp4.mp4                                                played to the end at 3 s of 3; canPlayType "probably"; decoded: {"seconds":3.01,"loudest":0.13}
+    opus-in-ogg.ogg                                                played to the end at 3.01 s of 3.0065; canPlayType "probably"; decoded: {"seconds":3,"loudest":0.13}
+    opus-in-webm.webm                                              played to the end at 3.01 s of 3.008; canPlayType "probably"; decoded: {"seconds":3,"loudest":0.13}
+
+## What it records
+    audio/ogg;codecs=opus                                          false
+    audio/webm;codecs=opus                                         true
+    audio/mp4                                                      true
+    audio/mp4;codecs=mp4a.40.2                                     false
+    audio/mp4;codecs=opus                                          true
+    audio/mpeg                                                     false
+    audio/wav                                                      false
+    audio/webm;codecs=pcm                                          true
+    audio/aac                                                      false
+    asked: nothing asked                                           audio/webm;codecs=opus, 32174 bytes, is WebM; played back: played to the end at 1.92 s of 1.917149; decoded {"seconds":1.98,"loudest":0.41}
+    asked: audio/webm;codecs=opus                                  audio/webm;codecs=opus, 32174 bytes, is WebM; played back: played to the end at 1.91 s of 1.913942; decoded {"seconds":1.98,"loudest":0.41}
+    asked: audio/mp4                                               audio/mp4;codecs=opus, 32652 bytes, is MP4 (isom); played back: played to the end at 1.95 s of 1.946875; decoded {"seconds":1.9,"loudest":0.41}
+    asked: audio/mp4;codecs=opus                                   audio/mp4;codecs=opus, 32652 bytes, is MP4 (isom); played back: played to the end at 1.94 s of 1.937688; decoded {"seconds":1.9,"loudest":0.41}
+    asked: audio/webm;codecs=pcm                                   audio/webm;codecs=pcm, 703753 bytes, is WebM; played back: played to the end at 1.99 s of 1.985478; decoded {"seconds":1.99,"loudest":0.4}
+
+every check held
+[exit 0]

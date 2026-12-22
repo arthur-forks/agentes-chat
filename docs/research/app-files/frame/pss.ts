@@ -1,0 +1,6 @@
+// pss.ts <the test's process> <the server's>   Run as root: a browser's own processes hide their memory from others.
+// Every 40 ms, a line with the PSS in MB of the server and of the browser with all its processes.
+import { readFileSync, readdirSync } from "node:fs";
+const [top, server] = process.argv.slice(2).map(Number), pss = (p: number) => { try { return +readFileSync(`/proc/${p}/smaps_rollup`, "utf8").match(/^Pss:\s+(\d+)/m)![1] / 1024; } catch { return 0; } };
+const family = () => { const kids: Record<string, number[]> = {}; for (const d of readdirSync("/proc")) if (/^\d+$/.test(d)) try { (kids[readFileSync(`/proc/${d}/status`, "utf8").match(/PPid:\s+(\d+)/)![1]] ??= []).push(+d); } catch {} const out: number[] = [], go = (x: number) => { for (const k of kids[x] ?? []) if (k !== server && !/^(sudo|bun|xclip)$/.test(name(k))) { out.push(k); go(k); } }; go(top); return out; }, name = (p: number) => { try { return readFileSync(`/proc/${p}/comm`, "utf8").trim(); } catch { return ""; } };
+for (;;) { try { process.kill(top, 0); } catch { process.exit(); } const f = family(); console.log(JSON.stringify([pss(server), f.reduce((s, p) => s + pss(p), 0), f.length])); await Bun.sleep(40); }
