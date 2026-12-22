@@ -611,3 +611,40 @@ The reveal door read one field of one record a call. Investigating a problem in 
 - **Self-hosted servers** get the same reads with their own reveal token: nothing here is Cloud-only.
 
 The reads are in `packages/engine/src/operator-content-reads.ts`, the routes in `apps/server/src/operator/reveal.ts`, the tests in `apps/server/test/operator-content-reads.test.ts`.
+
+## Addendum (2026-12-21): Workspace apps: facts, the App hold and the reveal door's new fields
+
+Proposed with ADR 0414, and not built. A Workspace app (ADR 0401) is code a workspace's agents wrote that the
+workspace keeps and uses. The reads above say nothing of one, no hold stops one alone, and the reveal door's closed
+table has no field of one. The paths and the field names are written with the contract.
+
+1. **Standing (§8).** A workspace on hold has every app Paused: people's reads on an app's page still answer, and
+   everything else is refused with the reason. Suspended, all app code is killed at once and nothing of an app is
+   read or managed. Nothing is cancelled, unlike agents' runs: Durable executions freeze where they were and go on
+   when the suspension lifts (ADR 0414 §1 to §3).
+2. **Reads (§4), per app under the workspace:** its id, state, pause reason as a listed word, owner's id, live
+   Version's number and audience size; bytes for its database, files and source; a count of each kind of Reach;
+   Durable executions by state with failures by listed error class; App webhook calls by outcome; Listener keys by
+   state with endings by listed reason; Visits as counts, minutes and failures by listed error; App sandbox starts,
+   CPU time, memory and kills by listed reason; refusals by listed reason.
+3. **Per workspace and for the instance:** apps' outbound sockets open, their closings by listed reason and the
+   bytes the relay holds. Per workspace also a count of its Sign-in clients, and the two new Workspace limits with
+   their meters, which are ADR 0413's and ADR 0079's addendum.
+4. **Never** a name, a description, a host, a table's name, a tool's or a Step's name, a Listener's key or a log
+   line.
+5. **Events (§5):** an app created, its Reach changed, a Version live, the app paused, the app deleted, a limit
+   reached. Ids, counts and listed words only.
+6. **The App hold (§9).** The operator stops one app, as it holds one agent, shown or silent as a workspace's
+   standing is (§8). Nothing of the app runs or shows, people's reads included, and its code is killed at once.
+   Nobody in the workspace can lift it, and people read it as "Paused by agentes.chat". Shown, the app's owner and
+   whoever holds `manage_apps` are told, and a silent one leaves no audit entry. The tables download, the files' zip
+   and the export of an App package stay open to them.
+   The operator cannot delete an app or change its Reach.
+7. **The reveal door** (the addendum of 2026-11-16) keeps its rules and its bounds. Its closed table gains: an
+   app's name and description; a tool's name and description, and an App skill's text; an approved host; a line of
+   a Durable execution's log and a Step's error; the record of a call an App webhook kept; a Version's source, one
+   file by a range of lines. The purposes are `fault`, for a Durable execution that failed or is Halted in its
+   last 14 days, `member_request`, when the member's request names the app, and `trust_safety`.
+   **Never** a row of an App database, a field of an App account, the body of a kept call, or what a Visit saw.
+8. **The audit log** gains the actor type `app`, beside `person`, `agent` and `system` (ADR 0414 §12).
+9. **Where apps are off** (ADR 0401 §10), every list here is empty.

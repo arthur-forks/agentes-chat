@@ -156,3 +156,19 @@ Each carries the workspace and the agent's id; nothing anyone wrote. A process r
 `plan_started` went under the workspace's first owner, while an admin can buy the plan too: the billing service now says
 who paid (`payer` on `PUT /orgs/{orgId}/billing-hold`), and the event goes under them when they are a member, else under
 the first owner as before.
+
+## Addendum (2026-12-21): the events of Workspace apps
+
+Proposed with ADR 0414, and not built. A Workspace app (ADR 0401) is code a workspace's agents wrote that the
+workspace keeps and uses. Its events are the workspaces' own (§7), sent from the server, and carry ids, counts and
+choices only: never a name, a host or a description.
+
+- `app_created`, from an agent or from an App package
+- `app_live`, for the first Version or a later one
+- `app_reach_approved`, with the kind
+- `app_shared`, when the app stops being a Draft
+- `app_used`, once per person, app and day, with the surface
+- `app_archived` and `app_deleted`
+- `first_app_created`, `first_app_shared` and `first_app_used`, once per workspace
+
+Page views already come from the apps' tracker, by route template.
