@@ -1,0 +1,29 @@
+# 2026-12-22T07:30:19Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# bash -c docker exec appfiles-sandbox bun /bench/box/end.ts && docker exec appfiles-sandbox bun /bench/box/gone.ts
+with the key  abort, length not told       chunked; 2097152 bytes; the closing chunk; the code got {"ms":7,"status":200,"body":"ok"}
+with the key  abort, length told           Content-Length: 4194304; 1826816 bytes; the connection closed, unfinished; the code got {"ms":3,"status":0,"caught":"Error: Network connection lost."}
+with the key  a pulled stream that throws  chunked; 2097152 bytes; the closing chunk; the code got {"ms":4,"status":200,"body":"ok"}
+with the key  closed early, length told    Content-Length: 4194304; 2088960 bytes; the connection closed, unfinished; the code got {"ms":4,"status":0,"caught":"Error: Network connection lost."}
+with the key  whole, length not told       chunked; 4194304 bytes; the closing chunk; the code got {"ms":7,"status":200,"body":"ok"}
+without a key abort, length not told       chunked; 2097152 bytes; the closing chunk; the code got {"ms":5,"status":200,"body":"ok"}
+without a key abort, length told           Content-Length: 4194304; 2088960 bytes; the connection closed, unfinished; the code got {"ms":4,"status":0,"caught":"Error: Network connection lost."}
+without a key a pulled stream that throws  chunked; 2097152 bytes; the closing chunk; the code got {"ms":5,"status":200,"body":"ok"}
+without a key closed early, length told    Content-Length: 4194304; 2088960 bytes; the connection closed, unfinished; the code got {"ms":3,"status":0,"caught":"Error: Network connection lost."}
+without a key whole, length not told       chunked; 4194304 bytes; the closing chunk; the code got {"ms":7,"status":200,"body":"ok"}
+without a key length told     the caller destroys the socket  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+with the key  length told     the caller destroys the socket  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+without a key length told     the caller closes its own half  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (open)
+with the key  length told     the caller closes its own half  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (open)
+without a key length told     the caller fetch, aborted       12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+with the key  length told     the caller fetch, aborted       12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+without a key length not told the caller destroys the socket  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+with the key  length not told the caller destroys the socket  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+without a key length not told the caller closes its own half  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (open)
+with the key  length not told the caller closes its own half  12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (open)
+without a key length not told the caller fetch, aborted       12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+with the key  length not told the caller fetch, aborted       12.0 MiB had come; .3 s later 16.0 (open); 2 s later 32.0 (closed by the app's side)
+without a key small requests: the caller destroys the socket: 11 had come, 1.7 s later 12
+with the key  small requests: the caller destroys the socket: 12 had come, 1.7 s later 12
+without a key small requests: the caller closes its own half: 11 had come, 1.7 s later 32
+with the key  small requests: the caller closes its own half: 11 had come, 1.7 s later 32
+[exit 0]

@@ -1,0 +1,89 @@
+# 2026-12-22T07:26:42Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# bash -c STORES=bucket NO_REST=1 bun 3-send.ts
+
+## bucket, copy: a file of 50 MiB sent as a form, 7 times
+through code as a stream, the guard passing it on                  151 (146 to 186) ms, 332 MiB/s
+    app                                                            peak 85 (82 to 85) MB; grew by 0 (0 to 3) MB; at rest 85
+    supervisor                                                     peak 54 (52 to 61) MB; grew by 11 (5 to 37) MB; at rest 47
+    server                                                         peak 134 (126 to 140) MB; grew by 23 (11 to 44) MB; at rest 111
+    the service heard                                              length 52429055
+named by code, the server puts the file in                         123 (119 to 134) ms, 406 MiB/s
+    app                                                            peak 85 (85 to 85) MB; grew by 0 (0 to 0) MB; at rest 85
+    supervisor                                                     peak 24 (24 to 39) MB; grew by 0 (0 to 0) MB; at rest 24
+    server                                                         peak 134 (132 to 135) MB; grew by 24 (16 to 27) MB; at rest 109
+    the service heard                                              length 52429136
+through code as a stream, the guard as it is today (bytes only)    215 (205 to 231) ms, 232 MiB/s
+    app                                                            peak 86 (85 to 86) MB; grew by 0 (0 to 0) MB; at rest 86
+    supervisor                                                     peak 49 (46 to 54) MB; grew by 17 (12 to 23) MB; at rest 34
+    server                                                         peak 332 (230 to 435) MB; grew by 127 (53 to 152) MB; at rest 233
+FormData with the file as a Blob                                   330 (308 to 339) ms, 151 MiB/s
+    app                                                            peak 266 (265 to 277) MB; grew by 203 (203 to 205) MB; at rest 80
+    supervisor                                                     peak 50 (46 to 57) MB; grew by 17 (12 to 20) MB; at rest 34
+    server                                                         peak 182 (179 to 196) MB; grew by 44 (34 to 62) MB; at rest 141
+    how it went                                                    7 of 7 sent
+
+## bucket, copy: a file of 99 MiB sent as a form, 7 times
+through code as a stream, the guard passing it on                  315 (303 to 324) ms, 314 MiB/s
+    app                                                            peak 85 (83 to 85) MB; grew by 0 (0 to 3) MB; at rest 85
+    supervisor                                                     peak 55 (51 to 59) MB; grew by 16 (10 to 28) MB; at rest 38
+    server                                                         peak 215 (118 to 235) MB; grew by 37 (16 to 70) MB; at rest 161
+    the service heard                                              length 103809279
+named by code, the server puts the file in                         232 (230 to 243) ms, 427 MiB/s
+    app                                                            peak 85 (85 to 85) MB; grew by 0 (0 to 0) MB; at rest 85
+    supervisor                                                     peak 29 (29 to 38) MB; grew by 0 (0 to 0) MB; at rest 29
+    server                                                         peak 123 (115 to 126) MB; grew by 13 (3 to 26) MB; at rest 110
+    the service heard                                              length 103809360
+through code as a stream, the guard as it is today (bytes only)    440 (403 to 463) ms, 225 MiB/s
+    app                                                            peak 86 (85 to 86) MB; grew by 0 (0 to 0) MB; at rest 86
+    supervisor                                                     peak 60 (58 to 64) MB; grew by 20 (18 to 31) MB; at rest 40
+    server                                                         peak 445 (363 to 638) MB; grew by 258 (86 to 289) MB; at rest 281
+FormData with the file as a Blob                                   639 (625 to 698) ms, 155 MiB/s
+    app                                                            peak 453 (442 to 471) MB; grew by 400 (400 to 401) MB; at rest 80
+    supervisor                                                     peak 53 (49 to 61) MB; grew by 17 (14 to 22) MB; at rest 35
+    server                                                         peak 287 (274 to 299) MB; grew by 77 (20 to 106) MB; at rest 203
+    how it went                                                    7 of 7 sent
+
+## bucket, http: a file of 50 MiB sent as a form, 7 times
+through code as a stream, the guard passing it on                  174 (161 to 182) ms, 288 MiB/s
+    app                                                            peak 85 (83 to 85) MB; grew by 0 (0 to 3) MB; at rest 85
+    supervisor                                                     peak 49 (45 to 51) MB; grew by 5 (2 to 15) MB; at rest 43
+    server                                                         peak 134 (128 to 138) MB; grew by 26 (20 to 34) MB; at rest 108
+    the service heard                                              length 52429055
+named by code, the server puts the file in                         125 (122 to 125) ms, 401 MiB/s
+    app                                                            peak 86 (86 to 86) MB; grew by 0 (0 to 0) MB; at rest 86
+    supervisor                                                     peak 36 (36 to 43) MB; grew by 0 (0 to 0) MB; at rest 36
+    server                                                         peak 139 (126 to 143) MB; grew by 22 (11 to 31) MB; at rest 115
+    the service heard                                              length 52429136
+through code as a stream, the guard as it is today (bytes only)    219 (211 to 226) ms, 228 MiB/s
+    app                                                            peak 86 (86 to 86) MB; grew by 0 (0 to 0) MB; at rest 86
+    supervisor                                                     peak 48 (46 to 49) MB; grew by 7 (4 to 13) MB; at rest 41
+    server                                                         peak 318 (196 to 325) MB; grew by 102 (32 to 147) MB; at rest 187
+FormData with the file as a Blob                                   331 (324 to 353) ms, 151 MiB/s
+    app                                                            peak 276 (265 to 281) MB; grew by 203 (203 to 205) MB; at rest 80
+    supervisor                                                     peak 44 (43 to 46) MB; grew by 7 (5 to 13) MB; at rest 36
+    server                                                         peak 122 (116 to 324) MB; grew by 30 (15 to 39) MB; at rest 96
+    how it went                                                    7 of 7 sent
+
+## bucket, http: a file of 99 MiB sent as a form, 7 times
+through code as a stream, the guard passing it on                  323 (304 to 347) ms, 307 MiB/s
+    app                                                            peak 85 (83 to 85) MB; grew by 0 (0 to 3) MB; at rest 84
+    supervisor                                                     peak 48 (45 to 49) MB; grew by 6 (4 to 13) MB; at rest 43
+    server                                                         peak 144 (137 to 151) MB; grew by 31 (18 to 34) MB; at rest 120
+    the service heard                                              length 103809279
+named by code, the server puts the file in                         242 (234 to 251) ms, 410 MiB/s
+    app                                                            peak 86 (85 to 86) MB; grew by 0 (0 to 0) MB; at rest 85
+    supervisor                                                     peak 33 (33 to 45) MB; grew by 0 (0 to 0) MB; at rest 33
+    server                                                         peak 150 (112 to 167) MB; grew by 20 (6 to 35) MB; at rest 126
+    the service heard                                              length 103809360
+through code as a stream, the guard as it is today (bytes only)    442 (420 to 455) ms, 224 MiB/s
+    app                                                            peak 86 (86 to 86) MB; grew by 0 (0 to 0) MB; at rest 86
+    supervisor                                                     peak 46 (45 to 48) MB; grew by 13 (4 to 15) MB; at rest 33
+    server                                                         peak 446 (347 to 583) MB; grew by 261 (207 to 265) MB; at rest 182
+FormData with the file as a Blob                                   628 (611 to 673) ms, 158 MiB/s
+    app                                                            peak 447 (435 to 467) MB; grew by 401 (400 to 401) MB; at rest 80
+    supervisor                                                     peak 44 (42 to 46) MB; grew by 9 (3 to 13) MB; at rest 33
+    server                                                         peak 125 (117 to 422) MB; grew by 27 (17 to 66) MB; at rest 94
+    how it went                                                    7 of 7 sent
+
+every check held
+[exit 0]

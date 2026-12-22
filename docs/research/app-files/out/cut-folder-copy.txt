@@ -1,0 +1,53 @@
+# 2026-12-22T07:26:46Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# bash -c PART=writes STORES=folder HOWS=copy bun 2-cut.ts
+
+## folder, copy, length told: 256 MiB cut in the middle, 5 times each
+the code gives up (abort)                                          5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: an error thrown
+    left lying about                                               nothing
+the code closes early                                              5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: an error thrown
+    left lying about                                               nothing
+the call's time is up: its connection is closed                    3 of 5: over a file: the old file kept; at a new path: nothing | 2 of 5: over a file: the whole new file (it had finished); at a new path: the whole new file (it had finished)
+    the code or the caller hears                                   10: no answer
+    left lying about                                               nothing
+the same, and the server ends what the call had open               5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: no answer
+    left lying about                                               nothing
+the app's process is killed                                        5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: 502 
+    left lying about                                               nothing
+the supervisor is killed                                           5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: no answer
+    left lying about                                               nothing
+the server is killed                                               5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: no answer
+    left lying about                                               5: a/cut.bin.part, 5: a/new.bin.part
+
+## folder, copy, length not told: 256 MiB cut in the middle, 5 times each
+the code gives up (abort)                                          5 of 5: over a file: HALF A FILE; at a new path: HALF A FILE
+    the code or the caller hears                                   10: 200, a file value
+    left lying about                                               nothing
+    HALF A FILE READS AS WHOLE                                     yes
+the code closes early                                              5 of 5: over a file: HALF A FILE; at a new path: HALF A FILE
+    the code or the caller hears                                   10: 200, a file value
+    left lying about                                               nothing
+    HALF A FILE READS AS WHOLE                                     yes
+the call's time is up: its connection is closed                    5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: no answer
+    left lying about                                               nothing
+the same, and the server ends what the call had open               5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: no answer
+    left lying about                                               nothing
+the app's process is killed                                        5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: 502 
+    left lying about                                               nothing
+the supervisor is killed                                           5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: no answer
+    left lying about                                               nothing
+the server is killed                                               5 of 5: over a file: the old file kept; at a new path: nothing
+    the code or the caller hears                                   10: no answer
+    left lying about                                               5: a/new.bin.part, 5: a/cut.bin.part
+
+every check held
+[exit 0]

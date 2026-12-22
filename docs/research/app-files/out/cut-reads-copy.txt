@@ -1,0 +1,25 @@
+# 2026-12-22T07:26:40Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# bash -c PART=answers,reads HOWS=copy bun 2-cut.ts
+
+## The body is an outside answer, or carries an end mark; 256 MiB, broken off after half, 5 times each
+copy, as it is, the service told the length, cut                   5: HALF A FILE; the code hears 200
+copy, as it is, the service told the length, not cut               5: the whole new file (it had finished); the code hears 200
+copy, as it is, the service did not tell the length, cut           5: HALF A FILE; the code hears 200
+copy, as it is, the service did not tell the length, not cut       5: the whole new file (it had finished); the code hears 200
+copy, with an end mark, the service told the length, cut           5: the old file kept; the code hears 400
+copy, with an end mark, the service told the length, not cut       5: the whole new file (it had finished); the code hears 200
+copy, with an end mark, the service did not tell the length, cut   5: the old file kept; the code hears 400
+copy, with an end mark, the service did not tell the length, not cut 5: the whole new file (it had finished); the code hears 200
+the code gives up, with an end mark, no length                     nothing written; the code hears 400
+the code closes early, with an end mark, no length                 HALF A FILE; the code hears 200
+
+## A read of 256 MiB cut in the middle: what the code sees, 5 times each
+copy, length told, the server is killed                            5: an error
+copy, length told, the bucket is killed                            5: an error
+copy, length told, the server's machine vanishes                   5: an error
+copy, length not told, the server is killed                        5: an error
+copy, length not told, the bucket is killed                        5: an error
+copy, length not told, the server's machine vanishes               5: an error
+
+every check held
+[exit 0]

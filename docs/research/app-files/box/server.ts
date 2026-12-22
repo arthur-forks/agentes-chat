@@ -33,7 +33,7 @@ const ops: Record<string, (q: URLSearchParams, r: Request) => Promise<unknown>> 
   lag: async () => { const w = worst; worst = 0; return w; },
   last: async () => last,
   gc: async () => { Bun.gc(true); return process.memoryUsage().rss; },
-  setup: async () => { await c.makeBucket(); return "ok"; },
+  setup: async () => { for (let i = 0; i < 150; i++) { try { await fetch(cfg.endpoint, { signal: AbortSignal.timeout(300) }); break; } catch { await Bun.sleep(200); } } await c.makeBucket(); return "ok"; },
   size: async (q) => store.size(q.get("path")!),
   sha: async (q) => { const f = await store.read(q.get("path")!); if (!f) return null; const h = new Bun.CryptoHasher("sha256"); let n = 0; for await (const x of f.body as unknown as AsyncIterable<Uint8Array>) { h.update(x); n += x.length; } return { bytes: n, sha256: h.digest("hex") }; },
   left: async () => store.left(), sweep: async () => store.sweep(), del: async (q) => store.del(q.get("path")!), copy: async (q) => store.copy(q.get("from")!, q.get("to")!, q.get("how") ?? undefined),
@@ -44,7 +44,7 @@ const ops: Record<string, (q: URLSearchParams, r: Request) => Promise<unknown>> 
   across: async (q) => { const f = await stores[q.get("a")!].read(q.get("from")!); return stores[q.get("b")!].write(q.get("to")!, f!.body as never); },
   // the product's own write of today, whole and in place
   put: async (q, r) => { const { createDiskBlobStore } = await import("/app/packages/adapters/src/blob-disk.ts"); await createDiskBlobStore(ROOT).put(q.get("path")!, new Uint8Array(await r.arrayBuffer()), { contentType: "application/octet-stream" }); return "ok"; },
-  "put-read": async (q) => { const { createDiskBlobStore } = await import("/app/packages/adapters/src/blob-disk.ts"); const s = createDiskBlobStore(ROOT), k = q.get("path")!; const a = await s.stream!(k); let n = 0; if (a) for await (const x of a as unknown as AsyncIterable<Uint8Array>) n += x.length; return { stream: a ? n : null, get: (await s.get(k))?.body.length ?? null, listed: (await s.list(k)).length }; },
+  "put-read": async (q) => { const { createDiskBlobStore } = await import("/app/packages/adapters/src/blob-disk.ts"); const s = createDiskBlobStore(ROOT), k = q.get("path")!; const a = await s.stream!(k); let n = 0, sevens = 0; if (a) for await (const x of a as unknown as AsyncIterable<Uint8Array>) { n += x.length; for (let i = 0; i < x.length; i++) if (x[i] === 7) sevens++; } return { sevens, stream: a ? n : null, get: (await s.get(k))?.body.length ?? null, listed: (await s.list(k)).length }; },
   pack: async (q) => { const n = +q.get("n")!, of = +(q.get("of") ?? n), known = q.get("known") === "1"; const files: Entry[] = Array.from({ length: n }, (_, i) => { const p = `src/${i % of}`, f = facts.get(store.kind + p)!; return { name: `docs/document ${String(i).padStart(6, "0")}.bin`, size: f.size, crc: known ? f.crc : undefined, open: async () => (await store.read(p))!.body as unknown as AsyncIterable<Uint8Array> }; });
     return store.write(q.get("to")!, zip(files, { large: (q.get("large") as "auto") ?? "auto", deflate: +(q.get("deflate") ?? 0) }), { ...opts(q), limit: +(q.get("limit") ?? 2 ** 30) }); },
   // ends=1: when the call's time is up the server also ends what the call still has open here (ADR 0402 section 6)

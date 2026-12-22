@@ -1,0 +1,30 @@
+# 2026-12-22T07:29:03Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# bash -c ONLY_REST=1 bun 3-send.ts
+
+## A slow service (48 MiB a second), 99 MiB, 3 times: where do the bytes wait?
+send-stream                                                        2079 (2077 to 2089) ms
+    app                                                            peak 83 (82 to 83) MB; grew by 1 (0 to 3) MB; at rest 82
+    supervisor                                                     peak 51 (48 to 52) MB; grew by 15 (13 to 36) MB; at rest 34
+    server                                                         peak 101 (100 to 110) MB; grew by 11 (10 to 11) MB; at rest 93
+send-named                                                         2068 (2067 to 2070) ms
+    app                                                            peak 84 (84 to 84) MB; grew by 0 (0 to 0) MB; at rest 84
+    supervisor                                                     peak 33 (33 to 33) MB; grew by 0 (0 to 0) MB; at rest 33
+    server                                                         peak 107 (103 to 109) MB; grew by 16 (6 to 21) MB; at rest 92
+
+## What a limit of 100 MiB on a request's body leaves for the file
+a file of exactly 100 MiB, as a form                               200; the body is 104857855 bytes, 255 over 100 MiB
+
+## Length not told
+to a service that wants the length                                 0 Error: Network connection lost.
+to one that does not                                               200, chunked: true
+
+## Cut in the middle: does the service take half a form for a whole one? 3 times each
+the app's process killed: copy, send-stream, length told           broken off, and the service saw it | broken off, and the service saw it | broken off, and the service saw it
+the app's process killed: copy, send-stream, length not told       broken off, and the service saw it | broken off, and the service saw it | broken off, and the service saw it
+the app's process killed: copy, send-named, length told            the whole file, sent on by the server | the whole file, sent on by the server | the whole file, sent on by the server
+the app's process killed: http, send-stream, length told           broken off, and the service saw it | broken off, and the service saw it | broken off, and the service saw it
+the app's process killed: http, send-stream, length not told       broken off, and the service saw it | broken off, and the service saw it | broken off, and the service saw it
+the app's process killed: http, send-named, length told            the whole file, sent on by the server | the whole file, sent on by the server | the whole file, sent on by the server
+
+every check held
+[exit 0]

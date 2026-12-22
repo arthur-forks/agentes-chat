@@ -1,0 +1,21 @@
+// A zip made in the store by the server: 30 files of 30 MB, one just over 4 GB, one with more entries than the plain
+// form counts, and the same by a writer without the large-archive form. Every zip is opened by two other programs.
+import { box, done, health, MB, must, op, row, say, sh, sleep, start, title, REPS, spread, now } from "./lib";
+await health("server", 8080); await op("setup"); const store = process.env.STORE ?? "folder", few = Math.min(5, REPS), F = +(process.env.FILE ?? 30_000_000), N = +(process.env.N ?? 30), root = sh("docker", "volume", "inspect", "-f", "{{.Mountpoint}}", box("files")) + "/files";
+await op("set", { store }); const total: any[] = []; for (let i = 0; i < 30; i++) total.push(await op("seed", { path: `src/${i}`, bytes: F, seed: i + 1 })); say("30 files", `${F} bytes each, ${((30 * F) / MB).toFixed(0)} MiB in all`);
+const open = async (path: string, n: number, unzip = true) => {
+  if (store === "bucket") { await op("across", { a: "bucket", b: "folder", from: path, to: path, limit: 2 ** 40 }); }
+  const py = sh("docker", "run", "--rm", "--name", box("own"), "--network", "none", "-v", box("files") + ":/data:ro", process.env.PYTHON!, "python3", "-c", `
+import zipfile
+try:
+    z=zipfile.ZipFile("/data/files/${path}"); n=len(z.namelist()); bad=z.testzip(); print(n, "entries,", "every checksum right" if bad is None else "bad: "+bad)
+except Exception as e: print("refused:", type(e).__name__, str(e)[:90])`).split("\n").at(-1)!;
+  const uz = unzip ? sh("sh", "-c", `unzip -tqq '${root}/${path}' >/tmp/appfiles-uz 2>&1; echo "exit $?: $(tail -n 1 /tmp/appfiles-uz | cut -c1-110)"; rm -f /tmp/appfiles-uz`) : ""; say("    opened by Python; by unzip", `${py}; ${uz}`); return { ok: py === `${n} entries, every checksum right` && (!unzip || uz.startsWith("exit 0")) }; };
+title(`${store}: ${N} files of ${F / 1e6} MB, ${few} runs each`); const who = ["server", store === "bucket" ? "bucket" : ""].filter(Boolean), mb = (N * F) / MB;
+for (const [name, q] of [["stored as they are, checksums known from the write", { known: 1 }], ["stored, checksums made on the way", {}], ...(store === "bucket" ? [["stored, checksums known, 4 parts at once", { known: 1, atonce: 4 }]] : [["deflated, level 1", { deflate: 1 }], ["deflated, level 6", { deflate: 6 }]])] as [string, object][]) { await op("lag"); let f: any; await row(name, who, async () => { f = await op("pack", { n: N, to: "zip/a.zip", ...q }); must(f.size, JSON.stringify(f)); }, { reps: few, mb }); say("    size; the server's longest pause", `${f.size} bytes; ${(await op("lag")).toFixed(0)} ms`); must((await open("zip/a.zip", N)).ok, name + " does not open"); await op("del", { path: "zip/a.zip" }); }
+if (!process.env.SMOKE) { title("The limits"); const over = await op("pack", { n: Math.ceil((1.05 * 2 ** 30) / F), of: 30, to: "zip/over.zip", known: 1 }); say("a pack past 1 GiB", over.failed ?? "went through"); must(over.failed && (await op("size", { path: "zip/over.zip" })) === null && !(await op("left")).length, "a pack past the limit left something"); }
+if (!process.env.SMOKE && (store === "folder" || process.env.BIG)) for (const large of ["auto", "never"]) {
+  title(`Just over the 4 GB line, ${large === "auto" ? "with" : "without"} the large-archive form`); const n = Math.ceil((4.05 * 2 ** 30) / F), reps = large === "auto" && store === "folder" ? 3 : 1; let f: any;
+  await row(`${n} entries, ${((n * F) / 1e9).toFixed(2)} GB`, who, async () => { f = await op("pack", { n, of: 30, to: "zip/big.zip", known: 1, large, limit: 2 ** 40 }); }, { reps, mb: (n * F) / MB }); say("    size", `${f.size}`); const o = await open("zip/big.zip", n); must(o.ok === (large === "auto"), `${large}: opened ${o.ok}`); await op("del", { path: "zip/big.zip" }); if (store === "bucket") { await op("set", { store: "folder" }); await op("del", { path: "zip/big.zip" }); await op("set", { store }); } }
+for (const large of ["auto", "never"]) { title(`70,000 tiny files, ${large === "auto" ? "with" : "without"} the large-archive form`); const f = await op("many", { n: 70000, to: "zip/many.zip", large }); say("size", `${f.size ?? JSON.stringify(f)} bytes`); const o = await open("zip/many.zip", 70000); say("    whole", o.ok ? "yes" : "NO"); must(large === "never" || o.ok, "70,000 entries do not open"); }
+done();

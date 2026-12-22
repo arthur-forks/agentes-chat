@@ -1,0 +1,28 @@
+# 2026-12-22T07:29:09Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, INTEL(R) XEON(R) PLATINUM 8573C, 15 GB, 82G ext4 free
+# bash -c STORES=bucket HOWS=http bun 1-streams.ts
+
+## bucket, the supervisor passing requests through an HTTP server and fetch (http), 7 runs each
+write 100 MiB, length told                                         960 (942 to 987) ms, 104 MiB/s
+    app                                                            peak 162 (156 to 162) MB; grew by 0 (0 to 58) MB; at rest 162
+    supervisor                                                     peak 34 (32 to 38) MB; grew by 6 (3 to 11) MB; at rest 26
+    server                                                         peak 134 (121 to 143) MB; grew by 37 (26 to 42) MB; at rest 94
+read 100 MiB                                                       504 (502 to 529) ms, 198 MiB/s
+    app                                                            peak 170 (158 to 170) MB; grew by 0 (0 to 8) MB; at rest 169
+    supervisor                                                     peak 28 (27 to 32) MB; grew by 1 (0 to 2) MB; at rest 27
+    server                                                         peak 101 (101 to 129) MB; grew by 2 (1 to 4) MB; at rest 99
+    the largest piece the code was given                           4096 bytes
+write 256 MiB, length told                                         2482 (2449 to 2512) ms, 103 MiB/s
+    app                                                            peak 180 (179 to 180) MB; grew by 0 (0 to 23) MB; at rest 179
+    supervisor                                                     peak 35 (33 to 36) MB; grew by 6 (5 to 9) MB; at rest 28
+    server                                                         peak 133 (124 to 145) MB; grew by 36 (20 to 53) MB; at rest 96
+read 256 MiB                                                       1283 (1270 to 1313) ms, 199 MiB/s
+    app                                                            peak 136 (136 to 184) MB; grew by 0 (0 to 11) MB; at rest 136
+    supervisor                                                     peak 27 (26 to 29) MB; grew by 1 (1 to 3) MB; at rest 26
+    server                                                         peak 97 (85 to 118) MB; grew by 1 (0 to 2) MB; at rest 96
+    the largest piece the code was given                           4096 bytes
+
+## the server's longest pause while the last rows ran
+the event loop's worst delay                                       12 ms
+
+every check held
+[exit 0]
