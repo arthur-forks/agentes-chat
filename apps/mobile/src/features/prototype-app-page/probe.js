@@ -23,7 +23,7 @@
     var a = document.activeElement;
     if (!a || a === document.body || !a.getBoundingClientRect) return null;
     var r = a.getBoundingClientRect();
-    return [a.tagName, Math.round(r.top), Math.round(r.bottom)];
+    return [a.tagName, Math.round(r.top), Math.round(r.bottom), getComputedStyle(a).fontSize];
   }
   function size(why) {
     var v = window.visualViewport;
@@ -31,7 +31,8 @@
       type: "probe",
       why: why,
       inner: [innerWidth, innerHeight],
-      vv: v ? [Math.round(v.width), Math.round(v.height), Math.round(v.offsetTop)] : null,
+      vv: v ? [Math.round(v.width), Math.round(v.height), Math.round(v.offsetTop), Math.round(v.offsetLeft)] : null,
+      scale: v ? Math.round(v.scale * 1000) / 1000 : null,
       env: env(),
       dpr: devicePixelRatio,
       field: field(),

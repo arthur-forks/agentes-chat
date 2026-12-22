@@ -5,6 +5,7 @@ set -uo pipefail
 PLAIN=$1; PICTURES=$2; OUT=$3
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
+WORK=$(mktemp -d) # what is still being written, never in the folder that is uploaded
 BUNDLE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLAIN/Info.plist")
 UDID=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -42,7 +43,7 @@ if [ -z "${SKIP_TIMES:-}" ]; then
     until_more runs-done "$before"
   done
 fi
-cp "$LOG" "$OUT/times.txt" 2> /dev/null; rm -f "$LOG"
+cp "$LOG" "$OUT/times.txt" 2> /dev/null; echo "::group::times"; cut -c1-400 "$OUT/times.txt"; echo "::endgroup::"; rm -f "$LOG"
 
 echo "== files for the pickers"
 xcrun simctl launch "$UDID" com.apple.DocumentsApp > /dev/null; sleep 6
@@ -53,28 +54,30 @@ for p in "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Containers/Sh
     echo "Bread 5.00" > "$dir/Price list.txt"; ls -la "$dir"
   fi
 done
-xcrun simctl addmedia "$UDID" "$HERE/../samples/picture.jpg"
+# Minutes on a simulator that just started, and only the last test needs it.
+xcrun simctl addmedia "$UDID" "$HERE/../samples/picture.jpg" &
 
 cd "$HERE" && xcodegen generate --quiet
 drive() { # <name> <only-testing...>
   local name=$1; shift
-  xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$name.mp4" > "$OUT/$name-video.txt" 2>&1 &
+  xcrun simctl io "$UDID" recordVideo --codec h264 --force "$WORK/$name.mp4" > "$OUT/$name-video.txt" 2>&1 &
   local video=$!; sleep 2
   echo "$(python3 -c 'import time;print(int(time.time()*1000))') [video] $name started" >> "$OUT/marks.txt"
   TEST_RUNNER_OUT="$OUT" TEST_RUNNER_DOCS="$(docs)" TEST_RUNNER_BUNDLE="$BUNDLE" \
-    xcodebuild test -project Drive.xcodeproj -scheme Drive -destination "id=$UDID" -parallel-testing-enabled NO \
+    perl -e 'alarm shift; exec @ARGV' "$LIMIT" xcodebuild test -project Drive.xcodeproj -scheme Drive -destination "id=$UDID" -parallel-testing-enabled NO \
     -derivedDataPath "$RUNNER_TEMP/drive" "$@" > "$OUT/$name-xcodebuild.txt" 2>&1
   echo "xcodebuild $name: $?"
   grep -E "error:|Test Case.*(passed|failed)|Executed" "$OUT/$name-xcodebuild.txt" | head -60
   kill -INT "$video"
   for _ in $(seq 60); do kill -0 "$video" 2> /dev/null || break; sleep 0.5; done
   kill -TERM "$video" 2> /dev/null
-  cp "$(docs)/apppage.txt" "$OUT/$name-log.txt"; rm -f "$(docs)/apppage.txt"
+  mv "$WORK/$name.mp4" "$OUT/" 2> /dev/null
+  cp "$(docs)/apppage.txt" "$OUT/$name-log.txt"; echo "::group::$name log"; cut -c1-500 "$OUT/$name-log.txt"; echo "::endgroup::"; rm -f "$(docs)/apppage.txt"
 }
 echo "== plain build"
 only=(); for t in ${TESTS:-}; do only+=("-only-testing:DriveTests/AppPageTests/$t"); done
 if [ "${#only[@]}" = 0 ]; then only=("-skip-testing:DriveTests/AppPageTests/test30Viewer"); fi
-drive page "${only[@]}"
+LIMIT=1500 drive page "${only[@]}"
 xcrun simctl pbpaste "$UDID" > "$OUT/pasteboard.txt" 2>&1
 rec="$(docs)/recording.m4a"
 if [ -f "$rec" ]; then cp "$rec" "$OUT/"; afinfo "$rec" > "$OUT/recording-afinfo.txt" 2>&1; fi
@@ -86,7 +89,7 @@ if [ -z "${SKIP_VIEWER:-}" ]; then
   xcrun simctl install "$UDID" "$PICTURES"
   xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null; sleep 10
   xcrun simctl io "$UDID" screenshot "$OUT/30-workspace.png" > /dev/null 2>&1
-  drive viewer -only-testing:DriveTests/AppPageTests/test30Viewer
+  LIMIT=420 drive viewer -only-testing:DriveTests/AppPageTests/test30Viewer
 fi
 # Half size is enough to read, and light enough to keep.
 for f in "$OUT"/*.png; do sips -Z 1311 "$f" > /dev/null 2>&1; done

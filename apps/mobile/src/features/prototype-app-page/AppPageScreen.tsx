@@ -107,6 +107,8 @@ type Asked = {
   /** The system's own bar, with no color of ours. */
   bar?: string;
   lab?: string;
+  /** Against iOS's zoom on a field: `max` a scale limit in the viewport, `16` a field of 16px. */
+  fit?: string;
   /** How many times the page is shown one after another, to time it. */
   runs?: string;
 };
@@ -310,7 +312,8 @@ function AppPage({ q, run, onRows }: { q: Asked; run: number; onRows: () => void
     }).replace(/</g, "\\u003c");
     const head =
       STORAGE_STANDINS +
-      '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' +
+      `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover${q.fit === "max" ? ",maximum-scale=1" : ""}">` +
+      (q.fit === "16" ? "<style>textarea,input{font-size:16px!important}</style>" : "") +
       "<script>window.__t={h:performance.now(),o:performance.timeOrigin}</script>" +
       `<style>${BUILD.css}${kit === "real" ? BUILD.cssReal : ""}</style>` +
       `<script>window.__app=${boot}</script>` +

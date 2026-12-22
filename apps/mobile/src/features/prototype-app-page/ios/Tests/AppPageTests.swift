@@ -102,8 +102,13 @@ final class AppPageTests: XCTestCase {
   private func press(_ label: String, _ wait: Double = 0.8) {
     let b = web.buttons[label]
     if b.waitForExistence(timeout: 4) {
-      b.tap()
-      mark("tap " + label)
+      if b.isHittable {
+        b.tap()
+        mark("tap " + label)
+      } else {
+        mark("OUT OF REACH: \(label) at \(b.frame)")
+        shot("out-of-reach-" + label.replacingOccurrences(of: " ", with: "-") + "-" + name.filter { $0.isNumber })
+      }
     } else {
       mark("NOT FOUND: " + label)
       tree("missing-" + label.replacingOccurrences(of: " ", with: "-"))
@@ -183,6 +188,20 @@ final class AppPageTests: XCTestCase {
     shot("04-keyboard-room-given-sent")
     dismissKeyboard()
     shot("04-keyboard-room-given-after")
+  }
+
+  /// The same, with a scale limit in the page's viewport, then with a field of 16px.
+  func test04aScaleLimit() { room("max") }
+  func test04bField16() { room("16") }
+  private func room(_ fit: String) {
+    open("kit=small&kb=avoid&inset=tell&back=none&start=/c/c1&fit=" + fit)
+    focusReply("04-fit-\(fit)-keyboard")
+    app.typeText("Hello")
+    Thread.sleep(forTimeInterval: 0.5)
+    press("Send")
+    shot("04-fit-\(fit)-sent")
+    dismissKeyboard()
+    shot("04-fit-\(fit)-after")
   }
 
   // MARK: Back
@@ -332,8 +351,8 @@ final class AppPageTests: XCTestCase {
     press("Record", 1.5)
     shot("18-microphone-asked")
     let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-    for label in ["Allow", "OK"] where springboard.alerts.buttons[label].exists {
-      springboard.alerts.buttons[label].tap()
+    for label in ["Allow", "OK"] where springboard.alerts.buttons[label].firstMatch.exists {
+      springboard.alerts.buttons[label].firstMatch.tap()
       mark("microphone: " + label)
       break
     }
