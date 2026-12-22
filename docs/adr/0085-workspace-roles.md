@@ -149,3 +149,26 @@ help everyone, and not in DMs. `talk_to_agents` covered both, so the only way to
    same line in place of its message box. Rows, menus and pickers that lead to a DM to write in ask `startsDm` (it
    opens for me, `opensDm`, and I write there, `writesDm`), and empty DMs with those agents leave the lists
    (`hiddenAgentIds`).
+
+## Addendum (2026-12-21): two keys for Workspace apps, and the scope to build one
+
+Proposed with ADR 0401, and not built. A Workspace app is code an agent wrote that the workspace keeps and its people
+use. None of the keys above says who may ask for one or who lets one grow.
+
+1. **`build_apps`.** A person who holds it asks an agent for a Workspace app, or imports an App package. `everyone` holds
+   it by default, as it holds `create_agents`: an app starts as a Draft that only its owner uses.
+2. **`manage_apps`.** Whoever holds it approves each widening of an app's Reach and takes any piece of it back, sees
+   every app that exists (its name, owner, Reach and state, never its pages or data unless they are in its audience),
+   and pauses, archives or deletes any. `administrator` grants it, so the "Admin" role and the owners hold it, and
+   `everyone` does not. It is a key of its own, not `manage_connectors`.
+3. **The scope `apps:build`.** An agent builds or changes an app only with this scope. It is off for a new agent,
+   given by whoever manages the agent (`managesAgent`), and outside the "all tools" grant, as the computer scopes are
+   (`NOT_IN_ALL`). The scope alone is not enough: a person who owns the app or holds its edit level must be behind
+   the request, so a routine or an unattended run never changes an app's code.
+4. **An app's own audience** (everyone, roles or named people, at the levels use and edit) stands beside these keys.
+   Holding `manage_apps` puts nobody in it, and a holder who adds themselves leaves an audit entry.
+5. **A leaver's apps** pass to an heir as their agents do (`heirOf`).
+
+6. **Where they sit.** Both keys are in the tools area, beside `manage_connectors`. A migration adds `build_apps` to
+   the `everyone` of workspaces that already exist, as one did for `create_agents`.
+7. **An outside collaborator** (ADR 0191) is in an app's audience like any member and never owns an app.

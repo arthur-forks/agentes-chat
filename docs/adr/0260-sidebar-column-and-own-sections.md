@@ -230,3 +230,27 @@ Code: phone `features/chats/logic.ts` (`sectorSections`, its `sectors` from `lis
 Code: `apps/web/src/calls/VoicePanel.tsx`, kit `VoicePanel.tsx` (`VoiceToggle`, `VoiceConnection`), `CallProvider.tsx`
 (`toggleDeafen`, `setDevice`, `rtt`), `media-room.ts` and `media-sfu.ts` (`setDevice`, `rtt`), phone `session.ts`
 (`setDeafened`).
+
+## Addendum (2026-12-21): a Workspace apps section in the list
+
+Proposed with ADR 0401, and not built. A workspace's agents can build Workspace apps, each with pages of its own. The
+sidebar has no place for them: the column's tools are a fixed list in code.
+
+1. **A section, not a tool.** Apps are rows under a "Workspace apps" heading in the list, after the inbox row. The
+   heading folds as Canais does, and its menu leads to a page that lists every app the person can use. Tiles in the column
+   were turned down (a name and a state would show only in a tip), and so was one "Apps" tool in the column (every app
+   two clicks away, and inside one the channels and direct conversations leave the list).
+2. **One row per app:** the app mark Integration apps use, the name, a red count for what waits on the person, a
+   quiet count for what is only unread, a "Draft" tag and a mark when Paused. A Paused app's row is dimmed and an
+   Archived app has none. The list never holds an app's pages.
+3. **Each person's own arrangement**, as the tools' places are: an app is in sight, in "More apps" or hidden, in the
+   person's order. The first six start in sight, a starting value. The tools' places are saved per tool from the
+   fixed list, so the same three places and an order have to be saved per person for each app.
+4. **Who sees it.** A person sees the apps whose audience takes them, and a Draft only its owner. With no app,
+   whoever may build one (`build_apps`) sees one row that offers to ask an agent, and anyone else sees no section.
+5. **The phone.** The home gets one row, hidden and reordered like its other parts, that pushes a screen listing the
+   apps.
+
+6. **A personal workspace** (ADR 0159) has the section after "Group conversations" and before "More".
+7. **Shrunk**, the column shows the apps in sight as their marks with their counts, after the inbox, as it shows the
+   channels by their initials.
