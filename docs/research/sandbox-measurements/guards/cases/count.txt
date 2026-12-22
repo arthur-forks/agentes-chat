@@ -1,0 +1,15 @@
+mix=full back=300 act=start by=own grow=typed
+mix=full back=300 act=start by=own grow=file
+mix=full back=300 act=start by=own grow=two
+mix=full back=500 act=start by=own grow=typed
+mix=full back=500 act=start by=own grow=file
+mix=full back=500 act=start by=own grow=two
+mix=idle back=300 act=start by=pss grow=typed
+mix=idle back=500 act=grow by=pss grow=typed
+mix=idle back=500 act=grow by=pss grow=two
+mix=idle back=300 act=start by=held grow=typed
+mix=idle back=500 act=grow by=held grow=typed
+mix=idle back=500 act=grow by=held grow=two
+mix=idle back=500 act=grow by=own grow=cache
+mix=idle back=500 act=grow by=held grow=cache
+mix=idle back=500 act=grow by=pss grow=cache

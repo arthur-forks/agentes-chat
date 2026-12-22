@@ -1,0 +1,1 @@
+{ "name": "guards-deps", "private": true, "dependencies": { "googleapis": "160.0.0", "workerd": "1.20261209.1", "zapo-js": "1.12.2" } }

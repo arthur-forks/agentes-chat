@@ -1,0 +1,108 @@
+# Throwaway: runs the measurements of docs/research/sandbox-measurements/guards. It lives only on this research branch,
+# which is never merged. Read-only, no secrets. "[only cap]", "[only ceiling]" and so on in a commit's message pick jobs.
+name: Research (App sandbox guards)
+on:
+  push:
+    branches: [research/app-sandbox-confinement]
+    paths:
+      - .github/workflows/research-app-guards.yml
+      - docs/research/sandbox-measurements/guards/**
+      - '!docs/research/sandbox-measurements/guards/out/**'
+      - '!docs/research/sandbox-measurements/guards/README.md'
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/agentes-chat/agentes@sha256:d463a23ca6df4e830d29c9e750d75cd7b05928c1ec25d4e0390c4f2fe4bb58e4
+defaults:
+  run:
+    shell: bash
+    working-directory: docs/research/sandbox-measurements/guards
+jobs:
+  # The memory cap and the calls in flight: one script a job, in a container of 6 GB.
+  scripts:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only scripts]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - { name: cap-bombs-bare, args: g1-cap.ts what=bombs apps=bare }
+          - { name: cap-bombs-wa, args: g1-cap.ts what=bombs apps=wa }
+          - { name: cap-bombs-google, args: g1-cap.ts what=bombs apps=google }
+          - { name: cap-honest-bare, args: g1-cap.ts what=honest apps=bare }
+          - { name: cap-honest-wa, args: g1-cap.ts what=honest apps=wa }
+          - { name: cap-honest-google, args: g1-cap.ts what=honest apps=google }
+          - { name: cap-churn-bare, args: g1-cap.ts what=churn apps=bare }
+          - { name: cap-churn-wa, args: g1-cap.ts what=churn apps=wa }
+          - { name: cap-churn-google, args: g1-cap.ts what=churn apps=google }
+          - { name: cap-clients, args: g1-cap.ts what=clients }
+          - { name: calls-many-bare, args: g5-calls.ts what=many apps=bare }
+          - { name: calls-many-wa, args: g5-calls.ts what=many apps=wa }
+          - { name: calls-many-google, args: g5-calls.ts what=many apps=google }
+          - { name: calls-limit, args: g5-calls.ts what=limit }
+          - { name: calls-computing, args: g5-calls.ts what=computing }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the helpers, the apps
+        run: docker pull -q "$IMAGE" && ./setup.sh
+      - name: Run
+        run: |
+          mkdir -p out; f="out/${{ matrix.run.name }}.txt"
+          { uname -sr; lscpu | grep -E 'Model name|^CPU\(s\)'; echo "${{ matrix.run.args }}, 6000 MB, $(date -u +%FT%TZ)"; } > "$f"
+          ./run.sh 6000 ${{ matrix.run.args }} 2>&1 | tee -a "$f"
+          grep -q '^DONE' "$f"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.run.name }}
+          path: docs/research/sandbox-measurements/guards/out
+  # The ceiling and which workspace pays: a container a case, the cases of a round taking turns.
+  ceiling:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only ceiling]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        memory: [1024, 2048]
+        runtime: [runc, runsc]
+        part: [idle, busy, count, workspaces]
+        exclude:
+          - { runtime: runsc, part: workspaces }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RUNTIME: ${{ matrix.runtime == 'runsc' && 'runsc' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the helpers, the apps
+        run: docker pull -q "$IMAGE" && ./setup.sh
+      - name: gVisor
+        if: matrix.runtime == 'runsc'
+        run: |
+          here=$PWD; cd "$(mktemp -d)"
+          URL=https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)
+          wget -q ${URL}/gvisor.tar.bz2 ${URL}/gvisor.tar.bz2.sha512
+          sha512sum -c gvisor.tar.bz2.sha512
+          tar xjf gvisor.tar.bz2
+          chmod a+rx runsc containerd-shim-runsc-v1
+          sudo cp -r runsc containerd-shim-runsc-v1 gvisor-bin /usr/local/bin/
+          sudo /usr/local/bin/runsc install
+          sudo systemctl restart docker
+          mkdir -p "$here/out"; runsc --version | tee "$here/out/gvisor-version.txt"
+      - name: Run
+        run: |
+          mkdir -p /tmp/guards-disk; dd if=/dev/urandom of=/tmp/guards-disk/big bs=1M count=700 status=none
+          export MORE="-v /tmp/guards-disk:/disk:ro"; label="ceiling-${{ matrix.part }}-${{ matrix.memory }}-${{ matrix.runtime }}"
+          ./cases.sh "$label" ${{ matrix.memory }} 5 "${{ matrix.part == 'workspaces' && 'g2-workspaces.ts' || 'g2-ceiling.ts' }}" < "cases/${{ matrix.part }}.txt"
+          cat "out/$label.txt"; ! grep '^HARNESS' "out/$label.txt"; grep -q '^FINISHED' "out/$label.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ceiling-${{ matrix.part }}-${{ matrix.memory }}-${{ matrix.runtime }}
+          path: docs/research/sandbox-measurements/guards/out

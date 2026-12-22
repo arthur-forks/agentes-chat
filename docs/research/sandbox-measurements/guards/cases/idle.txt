@@ -1,0 +1,16 @@
+mix=idle back=300 act=start by=own grow=typed
+mix=idle back=300 act=start by=own grow=objects
+mix=idle back=300 act=start by=own grow=file
+mix=idle back=300 act=start by=own grow=two
+mix=idle back=300 act=grow by=own grow=typed
+mix=idle back=300 act=grow by=own grow=objects
+mix=idle back=300 act=grow by=own grow=file
+mix=idle back=300 act=grow by=own grow=two
+mix=idle back=500 act=start by=own grow=typed
+mix=idle back=500 act=start by=own grow=objects
+mix=idle back=500 act=start by=own grow=file
+mix=idle back=500 act=start by=own grow=two
+mix=idle back=500 act=grow by=own grow=typed
+mix=idle back=500 act=grow by=own grow=objects
+mix=idle back=500 act=grow by=own grow=file
+mix=idle back=500 act=grow by=own grow=two
