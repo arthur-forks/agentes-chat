@@ -110,3 +110,13 @@ arm64-ceiling-1024 | ubuntu-24.04-arm | cases 1024 | ceiling-arm
 3-calls-all | ubuntu-24.04 | script | t5-calls.ts apps=bare,wa,g16 count=all kinds=pages,rows1024 ns=100 secs=0,10
 3-calls-all-early | ubuntu-24.04 | script | t5-calls.ts apps=bare,wa,g16 early=1 count=all kinds=pages,rows1024 ns=100 secs=0,10
 3-calls-all-early-25 | ubuntu-24.04 | script | t5-calls.ts apps=wa,g16 early=1 bytes=25 count=all kinds=pages,echo1024 ns=100 secs=0,10
+# fourth round: the same climb for bundles with no letter outside ASCII
+4-level-wa-ascii-early | ubuntu-24.04 | script | t0-climb.ts app=wa-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+4-level-tight-ascii-early | ubuntu-24.04 | script | t0-climb.ts app=tight-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+4-level-g12-ascii-early | ubuntu-24.04 | script | t0-climb.ts app=g12-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+4-level-g18-ascii-early | ubuntu-24.04 | script | t0-climb.ts app=g18-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+4-level-g20-ascii-early | ubuntu-24.04 | script | t0-climb.ts app=g20-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+4-level-g16-ascii | ubuntu-24.04 | script | t0-climb.ts app=g16-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5
+4-arm64-level-g16-ascii-early | ubuntu-24.04-arm | script | t0-climb.ts app=g16-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+4-bundle-tight-ascii | ubuntu-24.04 | script | t1-bundles.ts apps=tight-ascii early=1 what=idle,bombs,honest,churn secs=30
+4-calls-ascii-25 | ubuntu-24.04 | script | t5-calls.ts apps=g16-ascii,g20-ascii early=1 bytes=25 count=all kinds=rows1024,echo1024,pages ns=100 secs=0,10

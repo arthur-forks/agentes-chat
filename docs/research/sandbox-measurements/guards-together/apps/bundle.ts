@@ -42,4 +42,4 @@ for (const target of (process.argv[2] ?? "8,12,14,16,18,20,24").split(",").map(N
   say("g" + target, `APIs: ${taken.length}`);
 }
 // The same bundles with the few letters outside ASCII written as \\uXXXX: V8 then keeps the source at one byte a letter.
-for (const n of ["wa", "g16", "g20", "google"]) { if (!existsSync(`/t/bundles/${n}.js`)) continue; await Bun.write(`/t/bundles/${n}-ascii.js`, readFileSync(`/t/bundles/${n}.js`, "utf8").replace(/[^\x00-\x7f]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))); say(n + "-ascii"); }
+for (const n of ["wa", "tight", "g12", "g16", "g18", "g20", "google"]) { if (!existsSync(`/t/bundles/${n}.js`)) continue; await Bun.write(`/t/bundles/${n}-ascii.js`, readFileSync(`/t/bundles/${n}.js`, "utf8").replace(/[^\x00-\x7f]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))); say(n + "-ascii"); }
