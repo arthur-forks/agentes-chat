@@ -1,0 +1,27 @@
+Deleting an app in batches
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 2. How long a deletion takes, and what other apps' calls see (20 other apps, 4 callers at once, a pool of 10)
+other apps' calls with no deletion | median 1.468, 99th 3.837, 99.9th 10.6, longest 14.6 ms, n=12646 | none failed
+tables | tables a batch | the whole deletion | one batch | other apps' calls meanwhile | calls that failed
+500 | 25 | 239 ms (229 to 256, n=5) | 10.5 ms (8.981 to 26.5, n=100) | median 1.792, 99th 4.772, 99.9th 13.8, longest 17.8 ms, n=2460 | none failed
+500 | 100 | 228 ms (226 to 243, n=5) | 42.0 ms (38.4 to 55.0, n=25) | median 1.802, 99th 6.275, 99.9th 14.3, longest 16.1 ms, n=2290 | none failed
+500 | 400 | 228 ms (224 to 244, n=5) | 175 ms (168 to 187, n=5) | median 1.705, 99th 5.185, 99.9th 16.3, longest 18.1 ms, n=2459 | none failed
+5000 | 25 | 3122 ms (2982 to 3367, n=5) | 10.9 ms (7.799 to 26.7, n=1000) | median 1.751, 99th 5.699, 99.9th 22.2, longest 41.0 ms, n=32051 | none failed
+5000 | 100 | 2917 ms (2772 to 3379, n=5) | 43.1 ms (39.2 to 78.4, n=250) | median 1.877, 99th 5.779, 99.9th 28.0, longest 42.1 ms, n=28252 | none failed
+5000 | 400 | 2526 ms (2446 to 2749, n=5) | 176 ms (162 to 219, n=60) | median 1.738, 99th 5.099, 99.9th 25.9, longest 49.8 ms, n=26276 | none failed
+500 | all, in one transaction: ran | 221 ms (216 to 223, n=5) |  | median 1.721, 99th 4.523, 99.9th 17.4, longest 22.5 ms, n=2359 | none failed
+5000 | all, in one transaction: FAILED: out of shared memory | 141 ms (137 to 147, n=5) |  | median 1.746, 99th 7.677, 99.9th 40.8, longest 45.5 ms, n=1313 | 13× out of shared memory
+800: the largest app (200 tables, 400 indexes) and its three Test databases | 100 | 710 ms (682 to 719, n=5) |  | median 1.794, 99th 4.954, 99.9th 19.2, longest 33.4 ms, n=7203 | none failed
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1084       13529          45        1422       14616
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

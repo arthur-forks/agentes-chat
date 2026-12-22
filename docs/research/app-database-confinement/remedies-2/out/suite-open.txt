@@ -1,0 +1,142 @@
+# shard 0
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 86
+exit | 1
+ 1176 pass
+ 7 fail
+Ran 1183 tests across 86 files. [306.05s]
+files with a failure | 5
+databases the tests made | 1017
+refusals for want of rights in PostgreSQL's log | 1
+      1 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 1
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 87
+exit | 1
+ 929 pass
+ 3 fail
+Ran 932 tests across 87 files. [301.73s]
+files with a failure | 4
+databases the tests made | 803
+refusals for want of rights in PostgreSQL's log | 1
+      1 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 2
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 87
+exit | 1
+ 1041 pass
+ 16 fail
+Ran 1057 tests across 87 files. [263.78s]
+files with a failure | 8
+databases the tests made | 955
+refusals for want of rights in PostgreSQL's log | 4
+      4 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 3
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 87
+exit | 1
+ 996 pass
+ 12 fail
+Ran 1008 tests across 87 files. [333.87s]
+files with a failure | 11
+databases the tests made | 835
+refusals for want of rights in PostgreSQL's log | 5
+      5 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 4
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 87
+exit | 1
+ 901 pass
+ 84 fail
+ 6 errors
+Ran 985 tests across 87 files. [2395.47s]
+files with a failure | 9
+databases the tests made | 746
+refusals for want of rights in PostgreSQL's log | 1
+      1 UTC [N] ERROR:  permission denied for table pg_index
+done
+
+# shard 5
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 87
+exit | 1
+ 1339 pass
+ 2 fail
+Ran 1341 tests across 87 files. [262.58s]
+files with a failure | 3
+databases the tests made | 932
+refusals for want of rights in PostgreSQL's log | 1
+      1 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 6
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 87
+exit | 1
+ 1318 pass
+ 1 skip
+ 8 fail
+Ran 1327 tests across 87 files. [316.28s]
+files with a failure | 5
+databases the tests made | 1129
+refusals for want of rights in PostgreSQL's log | 2
+      2 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 7
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 87
+exit | 1
+ 1134 pass
+ 9 fail
+ 1 error
+Ran 1143 tests across 87 files. [423.90s]
+files with a failure | 8
+databases the tests made | 991
+refusals for want of rights in PostgreSQL's log | 1
+      1 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 8
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 86
+exit | 1
+ 1118 pass
+ 6 fail
+Ran 1124 tests across 86 files. [258.56s]
+files with a failure | 5
+databases the tests made | 1013
+refusals for want of rights in PostgreSQL's log | 0
+done
+
+# shard 9
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 86
+exit | 1
+ 983 pass
+ 5 fail
+Ran 988 tests across 86 files. [256.86s]
+files with a failure | 6
+databases the tests made | 831
+refusals for want of rights in PostgreSQL's log | 3
+      3 UTC [N] ERROR:  permission denied to terminate process
+done
+

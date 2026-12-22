@@ -1,0 +1,26 @@
+Deleting an app in batches
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 4. A dump at the same time (pg_dump, as the backup service runs it)
+a dump with no deletion | 200 ms (197 to 208, n=5)
+which goes first | the rule | dumps that ended well | dumps that failed | batches that gave up waiting for the dump's locks at 2 s, and were tried again | the app gone after
+the dump | as decided | 8 of 20 | 12× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 550 ms (515 to 1032, n=20)
+the deletion | as decided | 0 of 20 | 20× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 759 ms (680 to 876, n=20)
+the dump | waits while a dump is connected | 14 of 20 | 6× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 1108 ms (672 to 1429, n=20)
+the deletion | waits while a dump is connected | 6 of 20 | 14× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 880 ms (728 to 1942, n=20)
+the dump | the dump holds one advisory lock while it runs, each batch takes it | 20 of 20 | none failed | 0 | 989 ms (938 to 1158, n=20)
+the deletion | the dump holds one advisory lock while it runs, each batch takes it | 20 of 20 | none failed | 0 | 1047 ms (993 to 1329, n=20)
+the dump | a dump that failed runs again at once, 3 times at most | 8 of 20 (44 runs of pg_dump) | 12× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 637 ms (602 to 1053, n=20)
+the deletion | a dump that failed runs again at once, 3 times at most | 0 of 20 (60 runs of pg_dump) | 20× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 726 ms (669 to 1090, n=20)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1081       13796          46        1451       14902
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

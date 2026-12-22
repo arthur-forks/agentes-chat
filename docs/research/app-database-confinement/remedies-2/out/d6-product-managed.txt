@@ -1,0 +1,41 @@
+The product's server on the closed public
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+
+## 1. The first start of all, on a database closed before any migration
+closed, then migrated and used | up in 4750 ms (4750 to 4750, n=1) | everyone holds USAGE on public: false | sign-up: ran; a workspace: ran; the live socket hears a message: ran; messages read: ran; search without the accent: ran; a wiki page: ran; wiki search: ran; agents, people, notifications: ran
+ | upkeep | analyze search_documents: ran; vacuum search_documents: ran; reindex table search_documents: ran; select word_similarity('anuncio', 'anúnc: ran; select search_fold('anúncio'): ran; select count(*) from messages: ran
+ | troubles in the server's log | none failed
+migrations applied | 467 | extensions | pg_trgm in public of agentes_srv, plpgsql in pg_catalog of postgres, unaccent in public of agentes_srv, vector in public of postgres
+
+## 2. A server that ran open, closed, and started again with apps beside it
+open, as today | up in 4640 ms (4640 to 4640, n=1) | everyone holds USAGE on public: true | sign-up: ran; a workspace: ran; the live socket hears a message: ran; messages read: ran; search without the accent: ran; a wiki page: ran; wiki search: ran; agents, people, notifications: ran
+ | upkeep | analyze search_documents: ran; vacuum search_documents: ran; reindex table search_documents: ran; select word_similarity('anuncio', 'anúnc: ran; select search_fold('anúncio'): ran; select count(*) from messages: ran
+ | troubles in the server's log | none failed
+closed while that server runs | everyone holds USAGE on public: false | the same person signs in: ran; the workspace is there: ran; the live socket hears a message: ran; messages read: ran; search without the accent: ran; a wiki page: ran; wiki search: ran; agents, people, notifications: ran | troubles in its log | none failed
+closed, started again | up in 2829 ms (2829 to 2829, n=1) | everyone holds USAGE on public: false | the same person signs in: ran; the workspace is there: ran; the live socket hears a message: ran; messages read: ran; search without the accent: ran; a wiki page: ran; wiki search: ran; agents, people, notifications: ran
+ | upkeep | analyze search_documents: ran; vacuum search_documents: ran; reindex table search_documents: ran; select word_similarity('anuncio', 'anúnc: ran; select search_fold('anúncio'): ran; select count(*) from messages: ran
+ | troubles in the server's log | none failed
+an app's call beside it | ran
+
+## 3. A restore without owners or grants, then a start
+the restore, as the server's user | 1 errors | pg_restore: error: could not execute query: ERROR:  must be owner of extension vector
+after it | everyone holds USAGE on public: true | functions of apps owned by the server's user: 6 | the login role may call them: false
+an app's call before the start's work | REFUSED: permission denied for schema apprt
+the start's work: public closed, the role, every app made again | 27.7 ms (27.7 to 27.7, n=1) | none failed | everyone holds USAGE on public: false
+the server started on it | up in 2962 ms (2962 to 2962, n=1) | everyone holds USAGE on public: false | the same person signs in: ran; the workspace is there: ran; the live socket hears a message: ran; messages read: ran; search without the accent: ran; a wiki page: ran; wiki search: ran; agents, people, notifications: ran
+ | upkeep | analyze search_documents: ran; vacuum search_documents: ran; reindex table search_documents: ran; select word_similarity('anuncio', 'anúnc: ran; select search_fold('anúncio'): ran; select count(*) from messages: ran
+ | troubles in the server's log | none failed
+an app's call beside it | ran
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1067       13764          45        1497       14916
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

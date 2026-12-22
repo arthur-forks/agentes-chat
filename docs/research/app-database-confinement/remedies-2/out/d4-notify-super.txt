@@ -1,0 +1,53 @@
+The keyed check on the server's notifications
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. The signature alone, in the server's process
+payload | signing | checking a right one | refusing one with no signature | refusing one with a wrong signature | the JSON read and written, which the product does anyway | bytes added
+184 bytes | 0.890 µs (0.694 to 1.023, n=7) | 1.001 µs (0.839 to 1.249, n=7) | 0.021 µs (0.007 to 0.027, n=7) | 0.881 µs (0.756 to 1.187, n=7) | 0.249 µs (0.239 to 0.260, n=7) | 29
+1034 bytes | 1.468 µs (1.307 to 1.579, n=7) | 1.813 µs (1.562 to 2.088, n=7) | 0.026 µs (0.019 to 0.029, n=7) | 1.846 µs (1.591 to 2.078, n=7) | 0.541 µs (0.439 to 0.906, n=7) | 29
+7834 bytes | 6.786 µs (6.489 to 7.266, n=7) | 7.048 µs (7.025 to 7.283, n=7) | 0.026 µs (0.023 to 0.035, n=7) | 7.102 µs (7.053 to 7.629, n=7) | 2.543 µs (2.525 to 3.052, n=7) | 29
+
+## 2. One notification through PostgreSQL, sent by one server and heard by another
+payload | check | sent to heard | 10,000 at once, all heard after
+150 bytes | without | median 1.188, 99th 1.678, 99.9th 9.253, longest 13.2 ms, n=2100 | 62.6 ms (59.8 to 75.5, n=7)
+150 bytes | with | median 1.197, 99th 1.583, 99.9th 8.843, longest 11.3 ms, n=2100 | 100 ms (98.0 to 111, n=7)
+150 bytes | without, once more | median 1.189, 99th 1.574, 99.9th 8.105, longest 10.5 ms, n=2100 | 64.5 ms (60.1 to 70.1, n=7)
+1000 bytes | without | median 1.194, 99th 1.640, 99.9th 8.067, longest 8.210 ms, n=2100 | 134 ms (124 to 139, n=7)
+1000 bytes | with | median 1.209, 99th 1.640, 99.9th 7.895, longest 9.843 ms, n=2100 | 194 ms (187 to 207, n=7)
+1000 bytes | without, once more | median 1.193, 99th 1.699, 99.9th 8.210, longest 14.3 ms, n=2100 | 136 ms (120 to 138, n=7)
+
+## 3. What a listener takes
+sent by | what | sending it | a server without the check | a server with it
+the server | a signed one | ran | DELIVERED | delivered
+not the server | the apps' login role, a payload shaped as the server's | ran | DELIVERED | dropped
+not the server | the same with a made-up signature | ran | DELIVERED | dropped
+not the server | the same with the signature of another payload | ran | DELIVERED | dropped
+not the server | the same signed with another key | ran | DELIVERED | dropped
+not the server | a statement of an app that got past the list, inside the function | ran | DELIVERED | dropped
+not the server | a right one heard on the channel by the login role's own connection and sent again as it was | ran | DELIVERED | DELIVERED
+an app's statement tries to read one | LISTEN inside the function | ran ""
+an app's statement tries to read one | the texts of the server's own statements, from pg_stat_activity | ran [["0"]]
+
+## 4. The outbox's wake, which a trigger sends without a key
+10 transactions of 100 jobs each: wakes heard | a server without the check 10 | with it 0 | with it, that one fixed payload let through unsigned 10
+an app's statement sends that payload 100,000 times | ran | heard by a server that lets it through: 1
+
+## 5. A flood of forged ones, all different
+50000 forged, without the check | sent in 80.2 ms (29.7 to 118, n=5) | the server's own next one heard after 39.1 ms (1.664 to 106, n=5)
+50000 forged, with it | sent in 114 ms (52.0 to 116, n=5) | the server's own next one heard after 4.992 ms (2.492 to 73.1, n=5)
+
+## 6. Two versions of the server side by side
+sent by the new one, with a signature | heard by the old one: 1 | by the new one: 1
+sent by the old one, without | heard by the old one: 1 | by the new one: 0
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1125       13487          45        1423       14576
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

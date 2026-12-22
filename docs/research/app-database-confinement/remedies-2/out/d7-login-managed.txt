@@ -1,0 +1,73 @@
+The apps' login role at every start
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. Servers starting together: the role's password, settings and grants, each start's statements
+servers at once | each start | starts that failed, of 100 rounds | a start took | sign-ins tried meanwhile | sign-ins refused
+2 | one statement after another, no lock | 100 of 200 (100× tuple concurrently updated) | 7.166 ms (4.991 to 91.7, n=200) | 134 | none failed
+2 | in one transaction, no lock | 100 of 200 (100× tuple concurrently updated) | 5.928 ms (3.823 to 9.474, n=200) | 98 | none failed
+2 | in one transaction that takes one advisory lock first | 0 of 200 (none failed) | 8.112 ms (4.021 to 20.6, n=200) | 177 | none failed
+2 | the same, the stored form sent in place of the password | 0 of 200 (none failed) | 8.612 ms (4.505 to 14.0, n=200) | 179 | none failed
+8 | one statement after another, no lock | 662 of 800 (662× tuple concurrently updated) | 14.9 ms (6.957 to 20.9, n=800) | 151 | none failed
+8 | in one transaction, no lock | 667 of 800 (667× tuple concurrently updated) | 14.3 ms (6.093 to 21.5, n=800) | 131 | none failed
+8 | in one transaction that takes one advisory lock first | 0 of 800 (none failed) | 22.2 ms (4.093 to 51.5, n=800) | 681 | none failed
+8 | the same, the stored form sent in place of the password | 0 of 800 (none failed) | 22.9 ms (4.833 to 53.8, n=800) | 705 | none failed
+after all of it | signs in and calls
+
+## 2. The whole start by two servers at once: the role, the closed public, and every app's functions made again
+each app's hand-over takes the lock, the role's part does not | 50 apps | steps that failed: 20 (20× tuple concurrently updated) | a start took 60.9 ms (57.2 to 169, n=40) | signs in and calls
+both take it | 50 apps | steps that failed: 0 (none failed) | a start took 63.4 ms (60.8 to 142, n=40) | signs in and calls
+
+## 3. Does the password travel in clear
+set as: the password | the password itself in the server's log where statements are logged: YES | signs in and calls | the stored form after two starts: another each time
+set as: its stored form, random salt | the password itself in the server's log where statements are logged: no | signs in and calls | the stored form after two starts: another each time
+set as: its stored form, derived salt | the password itself in the server's log where statements are logged: no | signs in and calls | the stored form after two starts: the same
+
+## 4. Settings the role put on itself, and what clears them
+the role itself sets | for every database | ran
+the role itself sets | for this database | ran
+the role itself sets | for another database | ran
+the role itself sets | its password | ran
+settings on the role | [{"where":"agentes","what":["search_path=nowhere"]},{"where":"every database","what":["statement_timeout=1ms"]},{"where":"postgres","what":["work_mem=1GB"]}] | the standing check says of it: has settings {statement_timeout=1ms}
+the server: alter role … reset all | ran | left: [{"where":"agentes","what":["search_path=nowhere"]},{"where":"postgres","what":["work_mem=1GB"]}] | the standing check says of it: nothing
+the server: alter role … in database agentes reset all | ran | left: [{"where":"postgres","what":["work_mem=1GB"]}] | the standing check says of it: nothing
+the server: alter role … in database postgres reset all | ran | left: [] | the standing check says of it: nothing
+after the password is set again | signs in and calls
+
+## 5. A role the server's user did not make (made by hand before a restore, say)
+its password set | REFUSED: permission denied to alter role
+its settings cleared | REFUSED: permission denied to alter role
+its maker gives the server's user the right to administer it | ran
+then | both ran
+
+## 6. The right to connect to the server's other databases
+at first | the login role may connect to agentes: yes, postgres: yes, template1: yes, other_product: yes | another role: agentes: yes, postgres: yes, template1: yes, other_product: yes
+taken from the login role by name, as the server's user | other_product: nothing done (no privileges could be revoked for "other_product"); postgres: nothing done (no privileges could be revoked for "postgres"); template1: nothing done (no privileges could be revoked for "template1") | the login role may now connect to agentes: yes, postgres: yes, template1: yes, other_product: yes | another role: agentes: yes, postgres: yes, template1: yes, other_product: yes
+taken from everyone, as the server's user | other_product: nothing done (no privileges could be revoked for "other_product"); postgres: nothing done (no privileges could be revoked for "postgres"); template1: nothing done (no privileges could be revoked for "template1") | the login role may now connect to agentes: yes, postgres: yes, template1: yes, other_product: yes | another role: agentes: yes, postgres: yes, template1: yes, other_product: yes
+the server's own database kept for the login role by name | ran | signs in and calls
+a database made afterwards | the login role may connect: true
+a statement on the login role's connection reaching another database | another database's table named in a statement | refused: cross-database references are not implemented: "other_product.public.t"
+a statement on the login role's connection reaching another database | the dblink extension | refused: no schema has been selected to create in
+a statement on the login role's connection reaching another database | the postgres_fdw extension | refused: no schema has been selected to create in
+
+## 7. A pooler that holds the role's password, across starts
+the poolers | {"bouncer":"PgBouncer 1.26.2","pgdog":" PgDog v198bec0"}
+what the pooler was given | how each start sets the password | a new server connection right after the pooler was set up | after another start of the server
+the password | derived salt | signs in and calls | signs in and calls
+the password | random salt | signs in and calls | signs in and calls
+the stored form | random salt | signs in and calls | REFUSED: password authentication failed for user "agentes_apps"
+the stored form | derived salt | signs in and calls | signs in and calls
+
+## 8. The server's key changed: one server still on the old key, one starting with the new
+the old server's open connections | still serve | a new one, as when it retires one | REFUSED: password authentication failed for user "agentes_apps" | the new server | signs in and calls
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1069       13815          46        1443       14914
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

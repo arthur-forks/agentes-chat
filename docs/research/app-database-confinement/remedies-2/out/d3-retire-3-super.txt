@@ -1,0 +1,24 @@
+Retiring a connection of the apps' pool
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+2000 databases of 10 tables | made in 32.8 s
+
+## 5. 10,000 calls through a pool of 10, a connection closed after so many
+10 callers at once over every database | closed after | 10000 calls took | against never closing | new connections | a call with its reset | memory of their own of the 10 connections at the end
+ | 100 | 8602 ms (8089 to 10114, n=5) | 23.1% | 96 | median 5.180, 99th 103, 99.9th 186, longest 241 ms, n=50000 | 79 MB (77 MB to 89 MB)
+ | 250 | 7138 ms (6396 to 8306, n=5) | 2.1% | 36 | median 4.794, 99th 81.6, 99.9th 173, longest 228 ms, n=50000 | 136 MB (88 MB to 139 MB)
+ | 500 | 6531 ms (5948 to 10201, n=5) | -6.6% | 17 | median 4.774, 99th 79.7, 99.9th 179, longest 263 ms, n=50000 | 228 MB (181 MB to 229 MB)
+ | 1000 | 6434 ms (5472 to 9373, n=5) | -7.9% | 5 | median 4.973, 99th 65.1, 99.9th 178, longest 352 ms, n=50000 | 489 MB (221 MB to 493 MB)
+ | 10000 | 6846 ms (5387 to 8579, n=5) | -2.0% | 0 | median 4.960, 99th 49.6, 99.9th 193, longest 500 ms, n=50000 | 935 MB (931 MB to 937 MB)
+ | never | 6989 ms (6008 to 8061, n=5) | 0.0% | 0 | median 4.955, 99th 69.6, 99.9th 190, longest 423 ms, n=50000 | 934 MB (933 MB to 936 MB)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1150       13730          44        1445       14832
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

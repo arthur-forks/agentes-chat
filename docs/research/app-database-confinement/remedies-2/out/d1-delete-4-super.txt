@@ -1,0 +1,26 @@
+Deleting an app in batches
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 4. A dump at the same time (pg_dump, as the backup service runs it)
+a dump with no deletion | 136 ms (130 to 140, n=5)
+which goes first | the rule | dumps that ended well | dumps that failed | batches that gave up waiting for the dump's locks at 2 s, and were tried again | the app gone after
+the dump | as decided | 8 of 20 | 12× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 357 ms (330 to 696, n=20)
+the deletion | as decided | 0 of 20 | 20× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 558 ms (498 to 602, n=20)
+the dump | waits while a dump is connected | 13 of 20 | 7× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 870 ms (437 to 913, n=20)
+the deletion | waits while a dump is connected | 8 of 20 | 12× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 907 ms (792 to 1288, n=20)
+the dump | the dump holds one advisory lock while it runs, each batch takes it | 20 of 20 | none failed | 0 | 787 ms (704 to 889, n=20)
+the deletion | the dump holds one advisory lock while it runs, each batch takes it | 20 of 20 | none failed | 0 | 1171 ms (700 to 1230, n=20)
+the dump | a dump that failed runs again at once, 3 times at most | 8 of 20 (44 runs of pg_dump) | 12× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 434 ms (376 to 770, n=20)
+the deletion | a dump that failed runs again at once, 3 times at most | 0 of 20 (60 runs of pg_dump) | 20× pg_dump: error: query failed: ERROR:  relation "…" does not exist | 0 | 592 ms (515 to 766, n=20)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1126       13489          45        1419       14574
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

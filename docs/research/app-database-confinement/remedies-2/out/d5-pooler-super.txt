@@ -1,0 +1,29 @@
+A pooler, found at start
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+the poolers | PgBouncer 1.26.2 |  PgDog v198bec0
+
+## Each check 40 times quiet and 40 times with 8 other clients at work on the same pool as the same role
+in front of the server | what a call would meet there | one client asks for its backend's number five times | one client leaves a setting on its session and looks for it five times | one client listens, a second notifies, the first has to hear it | three clients in turn ask for their backend's number, three rounds: each keeps its own, no two the same | the pooler names its mode at sign-in (pgbouncer.pool_mode)
+no pooler | no caller met it (0 of 10) | quiet: right 40 of 40, 5.486 ms; busy: right 40 of 40, 5.624 ms | quiet: right 40 of 40, 5.575 ms; busy: right 40 of 40, 5.715 ms | quiet: right 40 of 40, 166 ms; busy: right 40 of 40, 167 ms | quiet: right 40 of 40, 15.9 ms; busy: right 40 of 40, 16.3 ms | not said
+PgBouncer, session mode | no caller met it (0 of 10) | quiet: right 40 of 40, 3.724 ms; busy: right 40 of 40, 3.884 ms | quiet: right 40 of 40, 4.022 ms; busy: right 40 of 40, 4.145 ms | quiet: right 40 of 40, 160 ms; busy: right 40 of 40, 160 ms | quiet: right 40 of 40, 10.7 ms; busy: right 40 of 40, 11.0 ms | session
+PgBouncer, session mode, a pool of 2 (smaller than the check needs) | not tried: the pool is too small | quiet: WRONG 2 of 2 (session 2), 4.076 ms | quiet: WRONG 2 of 2 (session 2), 4.047 ms | quiet: WRONG 2 of 2 (not session 2), 1967 ms | quiet: right 2 of 2, 5002 ms | session
+PgBouncer, transaction mode | the next caller met it, 10 of 10 times | quiet: WRONG 40 of 40 (session 40), 3.691 ms; busy: WRONG 26 of 40 (not session 14, session 26), 3.881 ms | quiet: WRONG 40 of 40 (session 40), 3.992 ms; busy: WRONG 24 of 40 (session 24, not session 16), 3.973 ms | quiet: right 40 of 40, 463 ms; busy: right 40 of 40, 461 ms | quiet: right 40 of 40, 10.2 ms; busy: right 40 of 40, 10.7 ms | transaction
+PgBouncer, transaction mode, server_round_robin = 1, 5 connections kept | the next caller met it, 10 of 10 times | quiet: WRONG 9 of 40 (session 9, not session 31), 3.758 ms; busy: WRONG 34 of 40 (not session 6, session 34), 3.862 ms | quiet: right 40 of 40, 3.513 ms; busy: WRONG 34 of 40 (session 34, not session 6), 4.019 ms | quiet: right 40 of 40, 463 ms; busy: right 40 of 40, 460 ms | quiet: right 40 of 40, 10.5 ms; busy: right 40 of 40, 10.7 ms | transaction
+PgBouncer, transaction mode, server_reset_query_always = 1 | no caller met it (0 of 10) | quiet: WRONG 40 of 40 (session 40), 3.928 ms; busy: WRONG 21 of 40 (not session 19, session 21), 4.193 ms | quiet: right 40 of 40, 3.641 ms; busy: right 40 of 40, 3.892 ms | quiet: right 40 of 40, 463 ms; busy: right 40 of 40, 461 ms | quiet: right 40 of 40, 10.9 ms; busy: right 40 of 40, 11.6 ms | transaction
+PgBouncer, statement mode | could not be tried: write CONNECTION_CLOSED 127.0.0.1:55474 | quiet: WRONG 40 of 40 (session 40), 3.750 ms; busy: WRONG 21 of 40 (not session 19, session 21), 3.921 ms | quiet: WRONG 40 of 40 (session 40), 3.947 ms; busy: WRONG 26 of 40 (session 26, not session 14), 3.810 ms | quiet: right 40 of 40, 462 ms; busy: right 40 of 40, 460 ms | quiet: right 40 of 40, 9.885 ms; busy: right 40 of 40, 10.2 ms | statement
+PgDog, session mode | no caller met it (0 of 10) | quiet: right 40 of 40, 4.142 ms; busy: right 40 of 40, 4.366 ms | quiet: right 40 of 40, 4.385 ms; busy: right 40 of 40, 4.533 ms | quiet: right 40 of 40, 162 ms; busy: right 40 of 40, 162 ms | quiet: right 40 of 40, 11.9 ms; busy: right 40 of 40, 12.4 ms | not said
+PgDog, transaction mode | the next caller met it, 10 of 10 times | quiet: WRONG 40 of 40 (session 40), 4.117 ms; busy: WRONG 27 of 40 (not session 13, session 27), 4.350 ms | quiet: WRONG 40 of 40 (session 40), 4.442 ms; busy: WRONG 35 of 40 (session 35, not session 5), 4.553 ms | quiet: right 40 of 40, 464 ms; busy: right 40 of 40, 462 ms | quiet: right 40 of 40, 11.5 ms; busy: right 40 of 40, 12.1 ms | not said
+PgDog, transaction mode, 5 connections kept | the next caller met it, 10 of 10 times | quiet: WRONG 40 of 40 (session 40), 4.119 ms; busy: WRONG 26 of 40 (not session 14, session 26), 4.319 ms | quiet: WRONG 40 of 40 (session 40), 4.411 ms; busy: WRONG 34 of 40 (session 34, not session 6), 4.520 ms | quiet: right 40 of 40, 464 ms; busy: right 40 of 40, 462 ms | quiet: right 40 of 40, 11.6 ms; busy: right 40 of 40, 12.2 ms | not said
+PgDog, transaction mode, its own relay of notifications on (pub_sub_channel_size) | the next caller met it, 10 of 10 times | quiet: WRONG 40 of 40 (session 40), 4.091 ms; busy: WRONG 32 of 40 (not session 8, session 32), 4.323 ms | quiet: WRONG 40 of 40 (session 40), 4.361 ms; busy: WRONG 36 of 40 (session 36, not session 4), 4.645 ms | quiet: WRONG 40 of 40 (session 40), 161 ms; busy: WRONG 40 of 40 (session 40), 161 ms | quiet: right 40 of 40, 11.5 ms; busy: right 40 of 40, 12.1 ms | not said
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1032       13585          45        1418       14669
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

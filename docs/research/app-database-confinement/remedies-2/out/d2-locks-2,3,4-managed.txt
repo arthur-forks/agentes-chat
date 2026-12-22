@@ -1,0 +1,38 @@
+Room for locks
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. What is built
+2000 databases | 20003 tables | 687 MB | built in 34.7 s
+
+## 2. The dump at each value, and what each costs
+max_locks_per_transaction | room by the documented rule (× connections) | locks one session really got, nobody else at work | dumps that ended well, of 5 | a dump took | locks the dump held at most | shared memory of the whole server | of which each connection's own fast slots
+256 | 25600 | 55500 | 5 | 4598 ms (4577 to 4732, n=4) | 20161 | 161 MB | 0.2 MB
+512 | 51200 | 109900 | 5 | 4627 ms (4512 to 4664, n=4) | 20161 | 174 MB | 0.4 MB
+1024 | 102400 | 218800 | 5 | 4610 ms (4572 to 4657, n=4) | 20161 | 202 MB | 0.8 MB
+
+## 3. What else fits while a dump holds its locks (256)
+locks held in the place of a dump | 20010
+what | outcome | locks it held
+an App migration of 200 tables, 400 indexes and their foreign keys | ran | 3003
+  a deletion batch of 100 of them | ran | 1798
+an App migration of 200 tables of 200 columns, each NOT NULL with a default | ran | 1605
+  a deletion batch of 100 of them | FAILED: out of shared memory | 1605
+
+## 4. The server's report at start
+max_locks_per_transaction | tables a dump would lock | the documented room | tables against the room | the report as decided (past half the room) | the dump | the report took
+64 | 20003 | 6400 | 313% | said | FAILED | 12.8 ms (12.6 to 16.8, n=10)
+128 | 20003 | 12800 | 156% | said | passed | 14.0 ms (13.4 to 17.0, n=10)
+256 | 20003 | 25600 | 78% | said | passed | 13.2 ms (13.1 to 18.0, n=10)
+512 | 20003 | 51200 | 39% | not said | passed | 13.3 ms (13.0 to 16.5, n=10)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1142       13720          46        1467       14841
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

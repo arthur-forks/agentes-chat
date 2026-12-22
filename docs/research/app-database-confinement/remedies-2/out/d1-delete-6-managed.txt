@@ -1,0 +1,33 @@
+Deleting an app in batches
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 6. Batches counted in locks: at most 100 tables, and no more than so many locks counted beforehand
+lock room | beside it | the app | a batch ends at | outcome | batches | locks one held at most | the whole deletion
+6400 | nothing | 500 guards tables | 1000 locks | ran | 10 | 904 | 654 ms (617 to 698, n=5)
+6400 | nothing | 500 guards tables | 2000 locks | ran | 5 | 1798 | 562 ms (525 to 608, n=5)
+6400 | nothing | 500 guards tables | 4000 locks | ran | 5 | 1798 | 635 ms (610 to 668, n=5)
+6400 | nothing | 500 guards tables | 100 tables, as decided | ran | 5 | 1798 | 676 ms (634 to 759, n=5)
+6400 | nothing | 200 wide tables | 1000 locks | ran | 100 | 815 | 23305 ms (22909 to 26054, n=5)
+6400 | nothing | 200 wide tables | 2000 locks | ran | 50 | 1627 | 16026 ms (15652 to 17040, n=5)
+6400 | nothing | 200 wide tables | 4000 locks | ran | 23 | 3657 | 11527 ms (9665 to 11653, n=5)
+6400 | nothing | 200 wide tables | 100 tables, as decided | FAILED: out of shared memory | 0 | 0 | 
+25600 | 20,000 locks held, as by a dump | 500 guards tables | 1000 locks | ran | 10 | 904 | 1856 ms (1844 to 1905, n=5)
+25600 | 20,000 locks held, as by a dump | 500 guards tables | 2000 locks | ran | 5 | 1798 | 1202 ms (1177 to 1255, n=5)
+25600 | 20,000 locks held, as by a dump | 500 guards tables | 4000 locks | ran | 5 | 1798 | 1030 ms (1020 to 1477, n=5)
+25600 | 20,000 locks held, as by a dump | 500 guards tables | 100 tables, as decided | ran | 5 | 1798 | 1074 ms (1050 to 1114, n=5)
+25600 | 20,000 locks held, as by a dump | 200 wide tables | 1000 locks | ran | 100 | 815 | 24962 ms (24313 to 26450, n=5)
+25600 | 20,000 locks held, as by a dump | 200 wide tables | 2000 locks | ran | 50 | 1627 | 16449 ms (15469 to 17038, n=5)
+25600 | 20,000 locks held, as by a dump | 200 wide tables | 4000 locks | ran | 23 | 3657 | 11617 ms (10237 to 11704, n=5)
+25600 | 20,000 locks held, as by a dump | 200 wide tables | 100 tables, as decided | FAILED: out of shared memory | 0 | 0 | 
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701         953       13664          45        1418       14748
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

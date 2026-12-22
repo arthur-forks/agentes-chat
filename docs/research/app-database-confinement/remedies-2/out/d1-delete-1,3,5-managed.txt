@@ -1,0 +1,53 @@
+Deleting an app in batches
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+
+## 1. Locks a batch holds, by the shape of its tables
+lock room | 64 a transaction × 100 connections = 6400
+table | tables in the batch | locks held at the end | of which on relations / on other objects | locks a table | outcome
+plain | 1 | 13 | 5 / 6 | 13.0 | ran
+plain | 25 | 253 | 101 / 150 | 10.1 | ran
+plain | 50 | 503 | 201 / 300 | 10.1 | ran
+plain | 100 | 1003 | 401 / 600 | 10.0 | ran
+plain | 200 | 2003 | 801 / 1200 | 10.0 | ran
+guards | 1 | 22 | 8 / 12 | 22.0 | ran
+guards | 25 | 454 | 152 / 300 | 18.2 | ran
+guards | 50 | 904 | 302 / 600 | 18.1 | ran
+guards | 100 | 1798 | 601 / 1195 | 18.0 | ran
+guards | 200 | 3593 | 1201 / 2390 | 18.0 | ran
+wide | 1 | 409 | 5 / 402 | 409.0 | ran
+wide | 25 | 10153 | 101 / 10050 | 406.1 | ran
+wide | 50 | 0 | 0 / 0 |  | FAILED: out of shared memory
+wide | 100 | 0 | 0 / 0 |  | FAILED: out of shared memory
+wide | 200 | 0 | 0 / 0 |  | FAILED: out of shared memory
+counted from the catalog beforehand | table | counted for 50 tables | held by a batch of the same 50
+ | plain | 500 | 503 ran
+ | guards | 997 | 904 ran
+ | wide | 20300 | 0 FAILED: out of shared memory
+
+## 3. A step that fails halfway and is tried again
+what went wrong | what the step said | tables left after it (whole batches only) | tried again | left of the app | other apps' rows
+the connection ended inside the second batch, after its tables were dropped and before the commit | write CONNECTION_CLOSED 127.0.0.1:55473 | 400 of 500 | ran in 378 ms | nothing | all there
+a statement of the app was still reading one of the tables | canceling statement due to lock timeout, after 2002 ms (a wait of 2 s allowed) | 400 of 500 | ran in 372 ms | nothing | all there
+another session held all the lock room there was (14800 locks) | out of shared memory | 400 of 500 | ran in 383 ms | nothing | all there
+two workers deleting the same app at once, 5 times | neither failed in 5 times | 0 of 500 | ran in 5.560 ms | nothing | all there
+
+## 5. The widest tables the Guards allow, with a lock room of 256
+lock room | 256 a transaction × 100 connections = 25600
+tables in the batch | locks held | outcome
+25 | 10153 | ran
+50 | 20303 | ran
+100 | 40603 | ran
+200 | 0 | FAILED: out of shared memory
+the deletion in batches of 100 | ran in 9788 ms
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+               total        used        free      shared  buff/cache   available
+Mem:           15983        1012       13867          46        1447       14970
+/dev/root       145G   61G   85G  42% /
+docker 28.0.4

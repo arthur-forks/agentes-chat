@@ -1,0 +1,24 @@
+Retiring a connection of the apps' pool
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes_srv (may create roles, no superuser); kind managed
+2000 databases of 10 tables | made in 22.9 s
+
+## 5. 10,000 calls through a pool of 10, a connection closed after so many
+10 callers at once over every database | closed after | 10000 calls took | against never closing | new connections | a call with its reset | memory of their own of the 10 connections at the end
+ | 100 | 5875 ms (5830 to 6247, n=5) | 51.8% | 96 | median 3.825, 99th 62.7, 99.9th 141, longest 239 ms, n=50000 | 71 MB (60 MB to 89 MB)
+ | 250 | 4504 ms (4446 to 4555, n=5) | 16.4% | 36 | median 3.560, 99th 25.7, 99.9th 105, longest 180 ms, n=50000 | 113 MB (92 MB to 138 MB)
+ | 500 | 4091 ms (4059 to 4140, n=5) | 5.7% | 16 | median 3.567, 99th 11.8, 99.9th 88.9, longest 157 ms, n=50000 | 230 MB (183 MB to 274 MB)
+ | 1000 | 4035 ms (3983 to 4059, n=5) | 4.2% | 6 | median 3.734, 99th 8.424, 99.9th 46.0, longest 130 ms, n=50000 | 398 MB (315 MB to 585 MB)
+ | 10000 | 3905 ms (3886 to 4002, n=5) | 0.9% | 0 | median 3.753, 99th 7.782, 99.9th 13.1, longest 18.8 ms, n=50000 | 937 MB (934 MB to 940 MB)
+ | never | 3871 ms (3854 to 3969, n=5) | 0.0% | 0 | median 3.741, 99th 7.501, 99.9th 10.9, longest 20.2 ms, n=50000 | 937 MB (932 MB to 938 MB)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1127       13490          45        1418       14573
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

@@ -1,0 +1,38 @@
+Room for locks
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. What is built
+2000 databases | 20003 tables | 687 MB | built in 13.6 s
+
+## 2. The dump at each value, and what each costs
+max_locks_per_transaction | room by the documented rule (× connections) | locks one session really got, nobody else at work | dumps that ended well, of 5 | a dump took | locks the dump held at most | shared memory of the whole server | of which each connection's own fast slots
+256 | 25600 | 55400 | 5 | 3574 ms (3474 to 3665, n=4) | 20161 | 161 MB | 0.2 MB
+512 | 51200 | 109800 | 5 | 3482 ms (3270 to 3540, n=4) | 20161 | 174 MB | 0.4 MB
+1024 | 102400 | 218700 | 5 | 3635 ms (3582 to 3673, n=4) | 20161 | 202 MB | 0.8 MB
+
+## 3. What else fits while a dump holds its locks (256)
+locks held in the place of a dump | 20010
+what | outcome | locks it held
+an App migration of 200 tables, 400 indexes and their foreign keys | ran | 3003
+  a deletion batch of 100 of them | ran | 1798
+an App migration of 200 tables of 200 columns, each NOT NULL with a default | ran | 1605
+  a deletion batch of 100 of them | FAILED: out of shared memory | 1605
+
+## 4. The server's report at start
+max_locks_per_transaction | tables a dump would lock | the documented room | tables against the room | the report as decided (past half the room) | the dump | the report took
+64 | 20003 | 6400 | 313% | said | FAILED | 9.716 ms (9.500 to 19.8, n=10)
+128 | 20003 | 12800 | 156% | said | passed | 9.919 ms (9.663 to 13.1, n=10)
+256 | 20003 | 25600 | 78% | said | passed | 9.988 ms (9.600 to 17.5, n=10)
+512 | 20003 | 51200 | 39% | not said | passed | 9.766 ms (9.502 to 17.4, n=10)
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1009       13604          45        1422       14692
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

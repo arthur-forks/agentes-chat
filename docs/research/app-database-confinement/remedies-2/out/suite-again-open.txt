@@ -1,0 +1,226 @@
+# shard 0
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 20
+files with a failure | 20
+again, alone | apps/server/test/mcp-agents-connectors.test.ts | exit 0 |  12 pass 0 fail 
+again, alone | apps/server/test/operator-machine-network.test.ts | exit 1 |  0 pass 2 fail 
+  apps/server/test/operator-machine-network.test.ts | (fail) lists each workspace's own computer still failing for want of a network, and whose internet it uses
+  apps/server/test/operator-machine-network.test.ts | (fail) a window shorter than the failure leaves it out, and one out of range is refused
+again, alone | apps/server/test/plugins.test.ts | exit 0 |  10 pass 0 fail 
+again, alone | packages/adapters/test/adapters.test.ts | exit 1 |  10 pass 2 fail 
+  packages/adapters/test/adapters.test.ts | (fail) PubSub contract: postgres LISTEN/NOTIFY (PGlite) > delivers to subscribers of the topic only
+  packages/adapters/test/adapters.test.ts | (fail) PubSub contract: postgres LISTEN/NOTIFY (PGlite) > unsubscribe stops delivery; a throwing handler doesn't break others
+again, alone | packages/db/test/timeouts.test.ts | exit 1 |  2 pass 1 fail 
+  packages/db/test/timeouts.test.ts | (fail) a stuck lock wait, a long statement and an idle transaction end in errors
+again, alone | packages/engine/test/approve-ahead.test.ts | exit 0 |  14 pass 0 fail 
+again, alone | packages/engine/test/budget-queries.test.ts | exit 0 |  5 pass 0 fail 
+again, alone | packages/engine/test/code-session-phones.test.ts | exit 0 |  8 pass 0 fail 
+again, alone | packages/engine/test/conformance/conformance.test.ts | exit 1 |  42 pass 5 fail 
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the model brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the claude_code brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the claude_code brain > 12. a routine's run fails: its ledger fails with the code, nothing is posted, its creator hears once
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the codex brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the codex brain > 12. a routine's run fails: its ledger fails with the code, nothing is posted, its creator hears once
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the model brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the claude_code brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the claude_code brain > 12. a routine's run fails: its ledger fails with the code, nothing is posted, its creator hears once
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the codex brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+  packages/engine/test/conformance/conformance.test.ts | (fail) on the codex brain > 12. a routine's run fails: its ledger fails with the code, nothing is posted, its creator hears once
+again, alone | packages/engine/test/desktop-control.test.ts | exit 0 |  33 pass 0 fail 
+again, alone | packages/engine/test/handed-work.test.ts | exit 0 |  35 pass 0 fail 
+again, alone | packages/engine/test/live-lists.test.ts | exit 0 |  4 pass 0 fail 
+again, alone | packages/engine/test/machines.test.ts | exit 124 | 
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a new socket for the same machine fails the old one's requests at once, even if its close never comes
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > the caller on another replica learns it too: same replica replaced, or the runner back on another replica
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > no pong: the socket's requests fail and the machine goes offline even if its close never comes
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a silent runner is dropped two heartbeats after its last pong, as the runner drops a silent server
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a server whose loop stalls keeps the runners whose pongs it couldn't read in time; a dead link still goes
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a computer that keeps dropping gets one offline check per grace window, a full grace after its last drop
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a request cut by its socket closing fails as dropped (it may have run); our own stop says it is ours
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > the agent's process gone mid-request (`dropped` from the runner) is a drop, in the runner's words
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a hello that fails on our side closes the socket without a refusal, so the runner dials again
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > an mcp.call sent again under its callId runs once: the copy waits for the first answer
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a copy whose first run died with its server hears soon that it was cut off, and nothing runs again
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > our own stop lets a task's call in flight store its answer: the copy on the next server gets it
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a pong's browser traffic is stored with when it came, with or without a load (protocol 23)
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a disk past 85%, then 95%, tells who connected it once a line each time it crosses, by email for the Cloud's own; the page shows the disk
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a computer without Google Chrome tells who connected it once each time it goes missing; the Cloud's is reported
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > browser.changed: what the computer's browser runs on is kept, and a Chrome that went missing is told
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a Claude login self-check that fails is reported once per reason, with the computer's tags
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a tool switched on the machine holds now (exec on the row) and wakes what waited for it
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > room.freed asks the computer's line again (protocol 69)
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > CLIs found mid-session replace the hello's (the browser and the rest stay) and wake what waited
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > toolchains found mid-session replace the hello's (the rest stays) and tell the org
+  packages/engine/test/machines.test.ts | (fail) a runner that dies mid-request (brain turns never stay working) > a brain turn that goes quiet fails; its own events and bridge calls keep a long one alive
+  packages/engine/test/machines.test.ts | (fail) pairing > authenticateMachine: valid token only; deleting the machine revokes it
+  packages/engine/test/machines.test.ts | (fail) machines and targets > a computer lists its agents in the order they came, as the agents' own list does
+  packages/engine/test/machines.test.ts | (fail) machines and targets > a private agent on a computer is named only to who lists it and to who paired that computer
+  packages/engine/test/machines.test.ts | (fail) machines and targets > list, rename and delete: every member sees them, only the pairer or an admin changes them
+  packages/engine/test/machines.test.ts | (fail) machines and targets > whoever leaves or is removed takes the computers they connected, a server too; one marked the workspace's stays, nobody's now, and their AI accounts leave it
+  packages/engine/test/machines.test.ts | (fail) machines and targets > target: admins, or the agent's owner with a machine they paired; announced as agent.computer
+  packages/engine/test/machines.test.ts | (fail) hub > no hello in time: the socket closes without a refusal, so the runner dials again
+  packages/engine/test/machines.test.ts | (fail) hub > past `maxHellos` at once a hello is turned away with a spread retry-after; it is taken once one finishes
+  packages/engine/test/machines.test.ts | (fail) hub > one computer holds at most one hello slot, and a bad token holds none
+again, alone | packages/engine/test/mission-worktree.test.ts | exit 0 |  24 pass 0 fail 
+again, alone | packages/engine/test/paywall.test.ts | exit 0 |  21 pass 0 fail 
+again, alone | packages/engine/test/right-hand-screens.test.ts | exit 1 |  13 pass 1 fail 
+  packages/engine/test/right-hand-screens.test.ts | (fail) a person takes control of their own seat's desktop, and nothing of it reaches another person's
+again, alone | packages/engine/test/routine-scripts.test.ts | exit 1 |  60 pass 3 fail 
+  packages/engine/test/routine-scripts.test.ts | (fail) a script is tried with its message held back, proves itself in shadow, then fires with no AI
+  packages/engine/test/routine-scripts.test.ts | (fail) an active script's report that reaches nobody keeps its news for the next firing, and isn't a firing it did
+  packages/engine/test/routine-scripts.test.ts | (fail) a report blocked in transit must not advance the time used as a cursor
+  packages/engine/test/routine-scripts.test.ts | (fail) a script is tried with its message held back, proves itself in shadow, then fires with no AI
+  packages/engine/test/routine-scripts.test.ts | (fail) an active script's report that reaches nobody keeps its news for the next firing, and isn't a firing it did
+  packages/engine/test/routine-scripts.test.ts | (fail) a report blocked in transit must not advance the time used as a cursor
+again, alone | packages/engine/test/stretch.test.ts | exit 0 |  20 pass 0 fail 
+again, alone | packages/engine/test/tools.test.ts | exit 0 |  25 pass 0 fail 
+again, alone | packages/engine/test/workspace-actions.test.ts | exit 1 |  46 pass 1 fail 
+  packages/engine/test/workspace-actions.test.ts | (fail) cards that must be read: inviting people and removing an API key > nothing without a person behind the run: no card, no invitation, no inbox row
+  packages/engine/test/workspace-actions.test.ts | (fail) cards that must be read: inviting people and removing an API key > nothing without a person behind the run: no card, no invitation, no inbox row
+databases the tests made | 392
+refusals for want of rights in PostgreSQL's log | 2
+      2 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 1
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 21
+files with a failure | 21
+again, alone | apps/server/test/drive-links.test.ts | exit 1 |  9 pass 1 fail 
+  apps/server/test/drive-links.test.ts | (fail) 24 hours by default. Only an explicit choice removes expiry, and either lifetime can be revoked
+again, alone | apps/server/test/oauth.test.ts | exit 1 |  39 pass 2 fail 
+  apps/server/test/oauth.test.ts | (fail) token > an account waiting for its deletion gets no token, and its restore finds the app still connected
+  apps/server/test/oauth.test.ts | (fail) the hourly cleanup: old requests, registrations unused for 90 days, grants unused for 90 days
+  apps/server/test/oauth.test.ts | (fail) token > an account waiting for its deletion gets no token, and its restore finds the app still connected
+  apps/server/test/oauth.test.ts | (fail) the hourly cleanup: old requests, registrations unused for 90 days, grants unused for 90 days
+again, alone | apps/server/test/operator-review.test.ts | exit 0 |  13 pass 0 fail 
+again, alone | apps/server/test/sign-in-tries.test.ts | exit 0 |  7 pass 0 fail 
+again, alone | packages/adapters/test/search-forgiving.test.ts | exit 1 |  8 pass 1 fail 
+  packages/adapters/test/search-forgiving.test.ts | (fail) memory and the wiki match among the org's own rows: same hits, and never the words' index of every workspace
+again, alone | packages/engine/test/account-undo.test.ts | exit 1 |  14 pass 1 fail 
+  packages/engine/test/account-undo.test.ts | (fail) restoring > it is all back, workspace included, and the feed says the account brought it, so no plan renews by itself
+again, alone | packages/engine/test/artifact-trash.test.ts | exit 1 |  2 pass 1 fail 
+  packages/engine/test/artifact-trash.test.ts | (fail) after 30 days the purge job removes every version's contents; restore is no longer possible
+again, alone | packages/engine/test/calm-wakes.test.ts | exit 1 |  17 pass 1 fail 
+  packages/engine/test/calm-wakes.test.ts | (fail) the agent inbox > a parked wake looks at once when its agent leaves the line, not at its next look
+again, alone | packages/engine/test/codex-credits.test.ts | exit 0 |  14 pass 0 fail 
+again, alone | packages/engine/test/credentials.test.ts | exit 0 |  25 pass 0 fail 
+again, alone | packages/engine/test/drive-saves.test.ts | exit 1 |  47 pass 1 fail 
+  packages/engine/test/drive-saves.test.ts | (fail) a routine's own files > hand_off carries a file the run sent twice once, and again the same day once
+  packages/engine/test/drive-saves.test.ts | (fail) a routine's own files > hand_off carries a file the run sent twice once, and again the same day once
+again, alone | packages/engine/test/key-line.test.ts | exit 0 |  11 pass 0 fail 
+again, alone | packages/engine/test/live-preview-refresh.test.ts | exit 0 |  3 pass 0 fail 
+again, alone | packages/engine/test/media.test.ts | exit 0 |  14 pass 0 fail 
+again, alone | packages/engine/test/os-permissions.test.ts | exit 1 |  2 pass 1 fail 
+  packages/engine/test/os-permissions.test.ts | (fail) allowed there, the agent whose command waited hears it in that run's conversation and goes on
+again, alone | packages/engine/test/personal-connections.test.ts | exit 0 |  49 pass 0 fail 
+again, alone | packages/engine/test/router-jev.test.ts | exit 0 |  44 pass 0 fail 
+again, alone | packages/engine/test/routines.test.ts | exit 0 |  31 pass 0 fail 
+again, alone | packages/engine/test/surfaces-approvals.test.ts | exit 0 |  19 pass 0 fail 
+again, alone | packages/engine/test/usage-pause.test.ts | exit 1 |  70 pass 2 fail 
+  packages/engine/test/usage-pause.test.ts | (fail) a turn cut by the plan after a tool waits in its session and picks up after the reset
+  packages/engine/test/usage-pause.test.ts | (fail) a reply held for its wording waits out the plan's limit on the run: one reply, the rewrite, after the reset
+  packages/engine/test/usage-pause.test.ts | (fail) a turn cut by the plan after a tool waits in its session and picks up after the reset
+  packages/engine/test/usage-pause.test.ts | (fail) a reply held for its wording waits out the plan's limit on the run: one reply, the rewrite, after the reset
+again, alone | packages/engine/test/workspace-reset.test.ts | exit 0 |  11 pass 0 fail 
+databases the tests made | 417
+refusals for want of rights in PostgreSQL's log | 0
+done
+
+# shard 2
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 21
+files with a failure | 21
+again, alone | apps/server/test/link-error-pages.test.ts | exit 0 |  11 pass 0 fail 
+again, alone | apps/server/test/operator-canary.test.ts | exit 1 |  1 pass 2 fail 
+  apps/server/test/operator-canary.test.ts | (fail) no GET says what anyone wrote or a secret, as the history was written
+  apps/server/test/operator-canary.test.ts | (fail) no GET says anything else the database holds: a canary in every other text column, and none comes back
+again, alone | apps/server/test/operator.test.ts | exit 0 |  31 pass 0 fail 
+again, alone | apps/server/test/site-icons.test.ts | exit 1 |  0 pass 1 fail 
+  apps/server/test/site-icons.test.ts | (fail) GET /api/site-icons/<domain>.webp: a picture for everyone, a day in every cache, an ETag; nothing else asks a site
+again, alone | packages/db/test/migrate-lock.test.ts | exit 1 |  0 pass 1 fail 
+  packages/db/test/migrate-lock.test.ts | (fail) processes booting together take turns on the migrations: each one is recorded once
+again, alone | packages/engine/test/agents-answer-once.test.ts | exit 0 |  7 pass 0 fail 
+again, alone | packages/engine/test/browser-handoff.test.ts | exit 0 |  73 pass 0 fail 
+again, alone | packages/engine/test/code-session-audience.test.ts | exit 1 |  3 pass 1 fail 
+  packages/engine/test/code-session-audience.test.ts | (fail) a worktree that becomes ready hands over the newest message of someone the agent answers
+again, alone | packages/engine/test/confidential-copies.test.ts | exit 0 |  18 pass 0 fail 
+again, alone | packages/engine/test/dashboard-refresh.test.ts | exit 0 |  35 pass 0 fail 
+again, alone | packages/engine/test/follow-through.test.ts | exit 1 |  69 pass 1 fail 
+  packages/engine/test/follow-through.test.ts | (fail) follow_up bounds: a day ahead at most, two per run, three per conversation, also past the stretch's limit
+  packages/engine/test/follow-through.test.ts | (fail) follow_up bounds: a day ahead at most, two per run, three per conversation, also past the stretch's limit
+again, alone | packages/engine/test/learning.test.ts | exit 1 |  38 pass 2 fail 
+  packages/engine/test/learning.test.ts | (fail) agents learn on their own (ADR 0120) > a run that read outside content can't make high-trust or shared memory
+  packages/engine/test/learning.test.ts | (fail) learning guards > a fact from a message sent through a connected AI app is saved low trust and the agent's own
+  packages/engine/test/learning.test.ts | (fail) agents learn on their own (ADR 0120) > a run that read outside content can't make high-trust or shared memory
+  packages/engine/test/learning.test.ts | (fail) learning guards > a fact from a message sent through a connected AI app is saved low trust and the agent's own
+again, alone | packages/engine/test/machine-accounts.test.ts | exit 0 |  57 pass 0 fail 
+again, alone | packages/engine/test/message-client-id.test.ts | exit 0 |  6 pass 0 fail 
+again, alone | packages/engine/test/outbound.test.ts | exit 0 |  24 pass 0 fail 
+again, alone | packages/engine/test/plugins-installs.test.ts | exit 1 |  29 pass 1 fail 
+  packages/engine/test/plugins-installs.test.ts | (fail) removing > its program leaves the computer, its keys the Vault, its row and credential with it
+  packages/engine/test/plugins-installs.test.ts | (fail) removing > its program leaves the computer, its keys the Vault, its row and credential with it
+again, alone | packages/engine/test/router-social.test.ts | exit 0 |  22 pass 0 fail 
+again, alone | packages/engine/test/search-filters.test.ts | exit 1 |  6 pass 1 fail 
+  packages/engine/test/search-filters.test.ts | (fail) search filters (ADR 0123) > a filter probes only the message's own partition, also for a message stamped by the database
+again, alone | packages/engine/test/surfaces-app.test.ts | exit 0 |  8 pass 0 fail 
+again, alone | packages/engine/test/vault-tools.test.ts | exit 0 |  44 pass 0 fail 
+again, alone | packages/engine/test/works.test.ts | exit 0 |  103 pass 0 fail 
+databases the tests made | 512
+refusals for want of rights in PostgreSQL's log | 2
+      2 UTC [N] ERROR:  permission denied to terminate process
+done
+
+# shard 3
+a test's database | 467 migrations | 21 MB | everyone holds USAGE on public: true | the tests' user agentes_srv (superuser: false) holds it: true
+the product's commit | bb88980b640b09b1f28151c65ac867d037ec339d
+files | 20
+files with a failure | 20
+again, alone | apps/server/test/machines.test.ts | exit 0 |  21 pass 0 fail 
+again, alone | apps/server/test/operator-db-health.test.ts | exit 1 |  1 pass 1 fail 
+  apps/server/test/operator-db-health.test.ts | (fail) the read-only token reads what the database is doing; the test database's one session is no client's, so nothing is listed
+again, alone | apps/server/test/outbox-wake.test.ts | exit 1 |  0 pass 2 fail 
+  apps/server/test/outbox-wake.test.ts | (fail) (unnamed)
+  apps/server/test/outbox-wake.test.ts | (fail) (unnamed)
+again, alone | apps/server/test/workspace-deletion.test.ts | exit 1 |  14 pass 1 fail 
+  apps/server/test/workspace-deletion.test.ts | (fail) deleting an account > 7 days to come back: every session ends, signing in shows only that, and Restaurar brings it all back
+again, alone | packages/db/test/migrate-steps.test.ts | exit 1 |  3 pass 1 fail 
+  packages/db/test/migrate-steps.test.ts | (fail) the open jobs' key index: one built by hand is kept, one a cut-short build left invalid is built again
+again, alone | packages/engine/test/agents-talk-authority.test.ts | exit 0 |  14 pass 0 fail 
+again, alone | packages/engine/test/browser-reconnect.test.ts | exit 1 |  14 pass 1 fail 
+  packages/engine/test/browser-reconnect.test.ts | (fail) a request whose socket closes while the hub checks it fails at once as never sent, not as a timeout
+again, alone | packages/engine/test/code-session-conversations.test.ts | exit 0 |  10 pass 0 fail 
+again, alone | packages/engine/test/confidential-results.test.ts | exit 1 |  19 pass 1 fail 
+  packages/engine/test/confidential-results.test.ts | (fail) the thread > a run that reads a message of the thread by its link, or finds it by its words, is given the stub and stays free
+again, alone | packages/engine/test/database-tools.test.ts | exit 0 |  15 pass 0 fail 
+again, alone | packages/engine/test/handed-memory.test.ts | exit 0 |  26 pass 0 fail 
+again, alone | packages/engine/test/live-files.test.ts | exit 1 |  10 pass 1 fail 
+  packages/engine/test/live-files.test.ts | (fail) the Drive around it > thirty days in the trash, its document, changes and pictures go; the row stays
+again, alone | packages/engine/test/machine-holds.test.ts | exit 0 |  12 pass 0 fail 
+again, alone | packages/engine/test/missions-engine.test.ts | exit 0 |  7 pass 0 fail 
+again, alone | packages/engine/test/outside-fed-writes.test.ts | exit 0 |  30 pass 0 fail 
+again, alone | packages/engine/test/right-hand-learning.test.ts | exit 1 |  2 pass 3 fail 
+  packages/engine/test/right-hand-learning.test.ts | (fail) the right hand learns on its own (Q22) > a DM's memory is that person's alone, a channel's its readers', a preference said in a channel the person's
+  packages/engine/test/right-hand-learning.test.ts | (fail) the right hand learns on its own (Q22) > Forget all removes only what it learned on its own for that person
+  packages/engine/test/right-hand-learning.test.ts | (fail) the right hand learns on its own (Q22) > a person's preference said in a channel stays theirs even when the run read outside content
+again, alone | packages/engine/test/routine-posts.test.ts | exit 1 |  10 pass 1 fail 
+  packages/engine/test/routine-posts.test.ts | (fail) a routine that posts again in the same place the same day adds to its first post, counting nothing new
+again, alone | packages/engine/test/site-icons.test.ts | exit 1 |  2 pass 8 fail 
+  packages/engine/test/site-icons.test.ts | (fail) finding an icon > asks only the site's own domain, whatever host was named, and the file its page names
+  packages/engine/test/site-icons.test.ts | (fail) finding an icon > no page: its /favicon.ico; a private address or an inner name is never asked
+  packages/engine/test/site-icons.test.ts | (fail) finding an icon > an SVG is never read, by its name, its type or its bytes
+  packages/engine/test/site-icons.test.ts | (fail) finding an icon > a well-known site that turns us away comes from the icon service; any other site's name never goes there
+  packages/engine/test/site-icons.test.ts | (fail) kept > views read memory; a day later one conditional request; the old icon stays when the site fails
+  packages/engine/test/site-icons.test.ts | (fail) kept > a miss waits a day, then longer each time, a month at most
+  packages/engine/test/site-icons.test.ts | (fail) kept > looked at by one process at a time, however many ask
+  packages/engine/test/site-icons.test.ts | (fail) kept > nobody named it for a month: no more looks, until someone does; half a year: it goes
+again, alone | packages/engine/test/threads.test.ts | exit 0 |  16 pass 0 fail 
+again, alone | packages/engine/test/withdraw-request.test.ts | exit 0 |  10 pass 0 fail 
+databases the tests made | 241
+refusals for want of rights in PostgreSQL's log | 1
+      1 UTC [N] ERROR:  permission denied for table pg_index
+done
+

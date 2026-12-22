@@ -1,0 +1,24 @@
+Room for locks
+server PostgreSQL 18.6 (Debian 18.6-1.pgdg12+2); the server's user agentes (a superuser); kind super
+
+## 1. What is built
+2000 databases | 20003 tables | 687 MB | built in 14.0 s
+
+## 2. The dump at each value, and what each costs
+max_locks_per_transaction | room by the documented rule (× connections) | locks one session really got, nobody else at work | dumps that ended well, of 5 | a dump took | locks the dump held at most | shared memory of the whole server | of which each connection's own fast slots
+64 | 6400 | 14900 | 0 (pg_dump: error: query failed: ERROR:  out of shared memory) | none | 6873 | 150 MB | 0.0 MB
+96 | 9600 | 20900 | 5 | 3697 ms (3511 to 3709, n=4) | 20161 | 152 MB | 0.1 MB
+128 | 12800 | 28200 | 5 | 3789 ms (3634 to 3798, n=4) | 20161 | 154 MB | 0.1 MB
+192 | 19200 | 40800 | 5 | 3732 ms (3593 to 3735, n=4) | 20161 | 157 MB | 0.2 MB
+
+done
+exit 0
+
+the machine
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+               total        used        free      shared  buff/cache   available
+Mem:           15701        1056       13562          45        1417       14645
+/dev/mapper/cow-root  145G   57G   88G  40% /
+docker 28.0.4

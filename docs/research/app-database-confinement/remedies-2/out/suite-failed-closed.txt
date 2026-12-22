@@ -1,0 +1,148 @@
+(fail) 24 hours by default. Only an explicit choice removes expiry, and either lifetime can be revoked
+(fail) after 30 days the purge job removes every version's contents; restore is no longer possible
+(fail) agents learn on their own (ADR 0120) > a run that read outside content can't make high-trust or shared memory
+(fail) agents > update_agent_instructions refuses with the version read before an edit made in the app
+(fail) a GIF or a sticker alone is like a reaction: routed to nobody, no run, not handed to a run at work; with words it is a message
+(fail) a link opened in a browser that the API refuses: our page, same status (ADR 0157) > programs keep the JSON exactly: the apps' fetches, the phone, scripts and a download started in the app
+(fail) a live file's preview, drawn again soon after it changes > a spreadsheet's cells reach its cover the same way
+(fail) allowed there, the agent whose command waited hears it in that run's conversation and goes on
+(fail) an action approved ahead > when its run does it, its cards hear it ran
+(fail) an active script's report that reaches nobody keeps its news for the next firing, and isn't a firing it did
+(fail) an agent reacts to a purely social message nobody answers, with the emoji the router chose > insisting after a greeting got no answer: an agent answers briefly instead of only reacting
+(fail) an agent whose brain's shell runs in its CLI's own sandbox has no containers service (ADR 0169)
+(fail) another key's line is left alone, and a head gone quiet stops holding the line
+(fail) a person takes control of their own seat's desktop, and nothing of it reaches another person's
+(fail) a post from the public surface: the person's own words in their DM, the posts beside it as outside content, the answer in the app
+(fail) a reply held for its wording waits out the plan's limit on the run: one reply, the rewrite, after the reset
+(fail) a reply that names its own tools to a person > held for its wording, it waits out an outage on the run: the rewrite is posted on resume, never both
+(fail) a request whose run stopped leads to the one that asked again
+(fail) a request whose socket closes while the hub checks it fails at once as never sent, not as a timeout
+(fail) a routine's own files > hand_off carries a file the run sent twice once, and again the same day once
+(fail) a routine that posts again in the same place the same day adds to its first post, counting nothing new
+(fail) a runner older than protocol 85 gets the co-author line in the only capitals it takes
+(fail) a runner that dies mid-request (brain turns never stay working) > a brain turn that goes quiet fails; its own events and bridge calls keep a long one alive
+(fail) a runner that dies mid-request (brain turns never stay working) > a Claude login self-check that fails is reported once per reason, with the computer's tags
+(fail) a runner that dies mid-request (brain turns never stay working) > a computer that keeps dropping gets one offline check per grace window, a full grace after its last drop
+(fail) a runner that dies mid-request (brain turns never stay working) > a computer without Google Chrome tells who connected it once each time it goes missing; the Cloud's is reported
+(fail) a runner that dies mid-request (brain turns never stay working) > a copy whose first run died with its server hears soon that it was cut off, and nothing runs again
+(fail) a runner that dies mid-request (brain turns never stay working) > a disk past 85%, then 95%, tells who connected it once a line each time it crosses, by email for the Cloud's own; the page shows the disk
+(fail) a runner that dies mid-request (brain turns never stay working) > a hello that fails on our side closes the socket without a refusal, so the runner dials again
+(fail) a runner that dies mid-request (brain turns never stay working) > a new socket for the same machine fails the old one's requests at once, even if its close never comes
+(fail) a runner that dies mid-request (brain turns never stay working) > an mcp.call sent again under its callId runs once: the copy waits for the first answer
+(fail) a runner that dies mid-request (brain turns never stay working) > a pong's browser traffic is stored with when it came, with or without a load (protocol 23)
+(fail) a runner that dies mid-request (brain turns never stay working) > a request cut by its socket closing fails as dropped (it may have run); our own stop says it is ours
+(fail) a runner that dies mid-request (brain turns never stay working) > a server whose loop stalls keeps the runners whose pongs it couldn't read in time; a dead link still goes
+(fail) a runner that dies mid-request (brain turns never stay working) > a silent runner is dropped two heartbeats after its last pong, as the runner drops a silent server
+(fail) a runner that dies mid-request (brain turns never stay working) > a tool switched on the machine holds now (exec on the row) and wakes what waited for it
+(fail) a runner that dies mid-request (brain turns never stay working) > browser.changed: what the computer's browser runs on is kept, and a Chrome that went missing is told
+(fail) a runner that dies mid-request (brain turns never stay working) > CLIs found mid-session replace the hello's (the browser and the rest stay) and wake what waited
+(fail) a runner that dies mid-request (brain turns never stay working) > no pong: the socket's requests fail and the machine goes offline even if its close never comes
+(fail) a runner that dies mid-request (brain turns never stay working) > our own stop lets a task's call in flight store its answer: the copy on the next server gets it
+(fail) a runner that dies mid-request (brain turns never stay working) > room.freed asks the computer's line again (protocol 69)
+(fail) a runner that dies mid-request (brain turns never stay working) > the agent's process gone mid-request (`dropped` from the runner) is a drop, in the runner's words
+(fail) a runner that dies mid-request (brain turns never stay working) > the caller on another replica learns it too: same replica replaced, or the runner back on another replica
+(fail) a runner that dies mid-request (brain turns never stay working) > toolchains found mid-session replace the hello's (the rest stays) and tell the org
+(fail) a screened session's review: its first and latest screens, credentials masked, gone 10 minutes after it ends
+(fail) a script is tried with its message held back, proves itself in shadow, then fires with no AI
+(fail) a stuck lock wait, a long statement and an idle transaction end in errors
+(fail) a turn cut by the plan after a tool waits in its session and picks up after the reset
+(fail) a warm start carries the agent its turn will: the same co-author line, so the turn takes its process
+(fail) a window shorter than the failure leaves it out, and one out of range is refused
+(fail) a worktree that becomes ready hands over the newest message of someone the agent answers
+(fail) deleting an account > 7 days to come back: every session ends, signing in shows only that, and Restaurar brings it all back
+(fail) finding an icon > an SVG is never read, by its name, its type or its bytes
+(fail) finding an icon > asks only the site's own domain, whatever host was named, and the file its page names
+(fail) finding an icon > a well-known site that turns us away comes from the icon service; any other site's name never goes there
+(fail) finding an icon > no page: its /favicon.ico; a private address or an inner name is never asked
+(fail) GET /api/site-icons/<domain>.webp: a picture for everyone, a day in every cache, an ETag; nothing else asks a site
+(fail) hub > a caller whose read of its machine_rpc row fails (the database restarting) reads again, never fails the call
+(fail) hub > a computer that left this replica for another reads as online here at once, its kept row dropped
+(fail) hub > another replica reaches the machine through machine_rpc and pub/sub
+(fail) hub > a picture of a screen sent through machine_rpc is read once and not kept there
+(fail) hub > a reply whose signal was lost waits for the caller's next read, which a pub/sub that missed events brings now
+(fail) hub > a row left online by a replica that died is offline once stale
+(fail) hub > hello → welcome and online; bad token and outdated runners are refused
+(fail) hub > no hello in time: the socket closes without a refusal, so the runner dials again
+(fail) hub > one computer holds at most one hello slot, and a bad token holds none
+(fail) hub > past `maxHellos` at once a hello is turned away with a spread retry-after; it is taken once one finishes
+(fail) hub > requests, live output, cancel, errors; a second runner replaces the first; delete closes it
+(fail) hub > the status says who connected the computer, and nobody for the workspace's own (its own sign-in is nobody's)
+(fail) it follows the handed work, not the note > a report deleted since is never quoted
+(fail) kept > a miss waits a day, then longer each time, a month at most
+(fail) kept > looked at by one process at a time, however many ask
+(fail) kept > nobody named it for a month: no more looks, until someone does; half a year: it goes
+(fail) kept > views read memory; a day later one conditional request; the old icon stays when the site fails
+(fail) learning guards > a fact from a message sent through a connected AI app is saved low trust and the agent's own
+(fail) lists each workspace's own computer still failing for want of a network, and whose internet it uses
+(fail) Lodi answers a person on their own plan's credits
+(fail) machines and targets > a computer lists its agents in the order they came, as the agents' own list does
+(fail) machines and targets > a private agent on a computer is named only to who lists it and to who paired that computer
+(fail) machines and targets > list, rename and delete: every member sees them, only the pairer or an admin changes them
+(fail) machines and targets > target: admins, or the agent's owner with a machine they paired; announced as agent.computer
+(fail) machines and targets > whoever leaves or is removed takes the computers they connected, a server too; one marked the workspace's stays, nobody's now, and their AI accounts leave it
+(fail) measured egress is stored, updated, cleared and hidden while a computer is offline
+(fail) memory and the wiki match among the org's own rows: same hits, and never the words' index of every workspace
+(fail) missions on the engine (ADR 0032 §6) > a decision resumes the run paused on it with the decision text; with none paused, a new turn
+(fail) no GET says anything else the database holds: a canary in every other text column, and none comes back
+(fail) no GET says what anyone wrote or a secret, as the history was written
+(fail) on-behalf-of authority and reading across agents > an agent consulted for a person's request can edit its own routine as that person
+(fail) one person in control of the desktop > access is checked again while a stream is open; the controller's stream keeps their control alive
+(fail) one turn of the agent at a time, whatever handed the work > two reports at once wake one turn of the agent, not two side by side
+(fail) on the claude_code brain > 12. a routine's run fails: its ledger fails with the code, nothing is posted, its creator hears once
+(fail) on the claude_code brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+(fail) on the codex brain > 12. a routine's run fails: its ledger fails with the code, nothing is posted, its creator hears once
+(fail) on the codex brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+(fail) on the model brain > 9b. a routine: a connected app's write becomes a card where it reports, from the routine
+(fail) ownership is bound when the sign-in starts: a member's account on a computer nobody connected stays theirs
+(fail) pairing > authenticateMachine: valid token only; deleting the machine revokes it
+(fail) personal computer IPs are neither stored nor broadcast to workspace readers
+(fail) processes booting together take turns on the migrations: each one is recorded once
+(fail) PubSub contract: postgres LISTEN/NOTIFY (PGlite) > delivers to subscribers of the topic only
+(fail) PubSub contract: postgres LISTEN/NOTIFY (PGlite) > unsubscribe stops delivery; a throwing handler doesn't break others
+(fail) removing a key > in use: refused with who uses it, and the list says so first
+(fail) restoring > it is all back, workspace included, and the feed says the account brought it, so no plan renews by itself
+(fail) search filters (ADR 0123) > a filter probes only the message's own partition, also for a message stamped by the database
+(fail) secrets for a connected machine (ADR 0027) > a browser password names its site: kept as the origin, shown to the person in the purpose
+(fail) secrets for a connected machine (ADR 0027) > a decline during staging prevents activation and leaves no live secret
+(fail) secrets for a connected machine (ADR 0027) > a delayed older activation cannot overwrite a newer secret of the same name
+(fail) secrets for a connected machine (ADR 0027) > a delivered request cannot wake its run before activation
+(fail) secrets for a connected machine (ADR 0027) > a lost commit reply recovers the committed delivery instead of discarding its box
+(fail) secrets for a connected machine (ADR 0027) > an unreadable or still-pending commit result preserves staged ciphertext for a safe retry
+(fail) secrets for a connected machine (ADR 0027) > a `path` with no `target` is a file, so what a person types lands where it was asked for
+(fail) secrets for a connected machine (ADR 0027) > a pause after staging still allows committed activation but blocks new keys
+(fail) secrets for a connected machine (ADR 0027) > a refused key is asked for again under the same name, by its giver or the owner, once: the card says it replaces the held one, and none of it reaches the model
+(fail) secrets for a connected machine (ADR 0027) > a request expiring during staging cannot commit delivery
+(fail) secrets for a connected machine (ADR 0027) > a runner older than protocol 3 is told to update
+(fail) secrets for a connected machine (ADR 0027) > a secret's file written in full in the agent's folder is kept as the path it is there
+(fail) secrets for a connected machine (ADR 0027) > a site's password is the browser's alone where the runner keeps it so: its card, its box and the agent say so
+(fail) secrets for a connected machine (ADR 0027) > canceling a waiting run queues removal of its unused runner key
+(fail) secrets for a connected machine (ADR 0027) > declined or expired: the run goes on without it, and the machine drops the key
+(fail) secrets for a connected machine (ADR 0027) > delivery generation stays monotonic after a previous replica clock ran ahead
+(fail) secrets for a connected machine (ADR 0027) > identical concurrent deliveries keep the winning staged box until activation
+(fail) secrets for a connected machine (ADR 0027) > one run asks once per key: a second ask waits on the open card, and once given it isn't asked again until tried
+(fail) secrets for a connected machine (ADR 0027) > owner removes a mixed browser and command secret from its original machine after code is disabled
+(fail) secrets for a connected machine (ADR 0027) > removal after runner activation wins before a delayed DB finalization
+(fail) secrets for a connected machine (ADR 0027) > removing a delivered request before activation cancels its runner value and resumes absent
+(fail) secrets for a connected machine (ADR 0027) > `target` is env unless it says file; anything else is refused with the values
+(fail) secrets for a connected machine (ADR 0027) > the person asked hears it where they wait, with a push, until it is answered
+(fail) secrets for a connected machine (ADR 0027) > the run waits on a card; only the person asked delivers; the value reaches the machine and nothing else
+(fail) the agent inbox > a parked wake looks at once when its agent leaves the line, not at its next look
+(fail) the Drive around it > thirty days in the trash, its document, changes and pictures go; the row stays
+(fail) the hourly cleanup: old requests, registrations unused for 90 days, grants unused for 90 days
+(fail) the open jobs' key index: one built by hand is kept, one a cut-short build left invalid is built again
+(fail) the read-only token reads what the database is doing; the test database's one session is no client's, so nothing is listed
+(fail) the right hand learns on its own (Q22) > a DM's memory is that person's alone, a channel's its readers', a preference said in a channel the person's
+(fail) the right hand learns on its own (Q22) > a person's preference said in a channel stays theirs even when the run read outside content
+(fail) the right hand learns on its own (Q22) > Forget all removes only what it learned on its own for that person
+(fail) the safety net counts calls too
+(fail) the start-page language follows the responsible person and changes reach the runner
+(fail) the workspace's accent goes with its agents, and a new one reaches the runner
+(fail) the workspace's computer in standby: said and taken back, its wake in the feed, busy and last used (ADR 0161)
+(fail) token > an account waiting for its deletion gets no token, and its restore finds the app still connected
+(fail) tools on a connected machine > a runner too old for agent folders is refused instead of sharing one folder
+(fail) tools on a connected machine > commands switched off in the app on a Mac point to the app, on Linux to the runner's command
+(fail) tools on a connected machine > commands turned off on the machine are explained
+(fail) tools on a connected machine > run_code, files and upload_file go to the machine; offline is explained
+(fail) (unnamed)
+(fail) whose it is, and what it costs > a fixed number of statements: one hand-off, six, or six behind sixty of someone else's
+(fail) with tools, as every production run has them (find_agent among them): within 29 before the model call, 51 in all
