@@ -1,0 +1,617 @@
+# 0413. Limits and meters for apps: Guards in code, two Instance settings and two new Workspace limits
+
+- Status: Proposed
+- Date: 2026-12-21
+- Builds on: ADR 0079 (a workspace's limits through the operator API, with no plan or price), ADR 0056 (the operator
+  API reads facts only), ADR 0401 (Workspace apps, their states and `manage_apps`), ADR 0005 (PostgreSQL only), ADR
+  0060 (native mode)
+- Code: none is written yet. Where the decision already names a place: the two Workspace limits beside the others in
+  `packages/engine/src/limits.ts` and `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters
+  of `GET /orgs/{orgId}`), and every Guard as a named constant in one file, which is not named yet. ADRs 0402 to 0416
+  name what each limit guards.
+
+## Context
+
+An app's code is written by an agent and read by nobody before it runs (ADR 0401). It runs with nobody watching, on
+the server's side, and on a server with many workspaces it runs beside other workspaces' apps. A loop, a large answer,
+a busy schedule or a hostile outside service must not take the server from everyone else.
+
+The server already limits a workspace in one way. ADR 0079 gave it limits the operator sets per workspace through the
+operator API, with no plan, price or currency in the server, where a limit that is not set is no limit. Today there
+are five: people, stored bytes, bytes written a day, the platform's own AI a month and connector spend a month.
+
+That one way does not fit most of what an app needs bounded. The size of an answer or the time a call may take is not
+something a plan includes, and a self-hosted server sets no limit at all, yet a runaway app has to be stopped there
+too. Each decision of this set also left numbers to set: sizes, time limits, counts and rates. Spread over sixteen
+ADRs they would be hard to find and easy to state twice.
+
+This ADR says what kinds of limit there are, what happens at each, who is told and what is counted. It also holds every
+starting value of the set in one place.
+
+## Decision
+
+### 1. Three kinds of limit
+
+- A **Guard** is fixed in code and the same on every server, a self-hosted one included. Sizes, time limits, counts
+  and rates are Guards. A Guard may count one app, all of a workspace's apps, or all of the server's: 50 running
+  Listener keys an app and 200 a workspace are both Guards, and so are the bytes the socket relay holds for the
+  whole instance. What makes a limit a Guard is that nobody sets it, not what it counts. Changing a Guard is a code
+  change, not a setting.
+- An **Instance setting** is sized to the machine a server runs on, the same for every workspace on it. There are two:
+  the ceiling on the sum of the App sandbox's processes' memory, taken from its container's limit (ADR 0402), and the
+  number of connections in the apps' database pool (ADR 0404).
+- A **Workspace limit** is set per workspace through the operator API (ADR 0079). A workspace with none set has none,
+  as with the limits that exist. A Guard that counts a whole workspace is not one: the operator cannot set it.
+
+### 2. Two new Workspace limits
+
+Two join the ones ADR 0079 holds.
+
+- **Apps.** The number of Workspace apps a workspace may have. Drafts and Paused apps count. Archived ones do not.
+- **Computing a day.** The App sandbox CPU seconds a workspace's apps may use in a day. A day is a UTC calendar day,
+  the same day the daily counts use. A build's computing counts in it, since it runs on the same CPUs. A rebuild the
+  platform starts itself (ADR 0410) does not.
+
+Nothing else of an app gets a Workspace limit of its own.
+
+- **Every Guard counted "a day" turns at midnight UTC** too. The workspace's own limit on uploads a day stays the last
+  24 hours, as it is (ADR 0079).
+- Stored bytes already cover an app's data, its source and its built output: the App database with its Test
+  databases, the source, built output and fetched npm packages of its Versions (ADR 0403), and its App files (ADR
+  0415). App files also count in the workspace's bytes written a day.
+- An App database counts there even where the workspace keeps its files in a bucket of its own, because the database is
+  on the server. App files in that bucket do not.
+- Agents' budgets already cover model spend. An app never calls a model provider, and an Assignment spends the
+  agent's own budget under a share (ADR 0409).
+
+### 3. What is counted
+
+- **Per app and day:** calls by kind, CPU seconds, outbound requests, Durable executions started, Visits and browser
+  minutes, recordings turned into words, builds, App sandbox starts, kills of its process by reason, and refusals by
+  reason.
+- **Storage** is read every hour: bytes for the database, the files and the source.
+- The daily counts are kept 400 days.
+- **An owner sees their app's counts.** The operator reads them per app and per workspace (§9). None of it holds
+  content or a host's name.
+- **A Test run spends the app's and the workspace's ordinary meters.** It has no allowance of its own (ADR 0412).
+- Two counts belong to other ADRs. What an app read of the workspace is counted per place and day and shown on the
+  app's Reach tab (ADR 0409). What it read in a person's name is one count per app, person, place and day, which only
+  that person sees (ADR 0414).
+
+### 4. What happens at a limit
+
+- **A Guard on one call** refuses that call with its code (§5) and changes nothing else.
+- **Two counts make the next one wait** instead: statements at once and Steps at once, each in its app's own line.
+- **A rate** refuses with `rate_limited` and the seconds to wait. A schedule's, an App webhook's or an event's start
+  is not refused: it waits in its queue.
+- **A limit met while building** (files, bytes, npm packages, the size of a bundle) fails the build and names the
+  limit. It is not a call's code.
+- **A full App database** refuses writes with `store_full` while reads and deletes go on, and so do App files that
+  are full.
+- **At the workspace's computing limit** its apps are Paused by the platform until the day turns or the operator raises
+  the limit, whichever comes first. They still answer people's reads, as any Paused app does (ADR 0401). At 80% of it,
+  whoever manages apps is told, with the apps that used most named. The 80% is a starting value, chosen and not yet
+  measured.
+- **At the apps limit** a new app is refused and existing ones are untouched.
+- **A sixth Draft** of one person is refused. Drafts also count toward the workspace's apps limit.
+- **Two of the platform's reasons to pause a whole app are at a limit**: the workspace's computing for the day, and
+  the app's process being killed again and again (§7). ADR 0401 holds the full list of five, and its other three are
+  not limits. A schedule or an App webhook that keeps failing is paused by itself (ADR 0406).
+
+### 5. The code a limit answers
+
+Two codes join the closed list, for a page and for code alike (ADR 0403, ADR 0410): `rate_limited`, with the seconds
+to wait, and `limit_reached`, with which limit as a word from a closed list.
+
+| Limit reached | Code |
+| --- | --- |
+| An input too large | `message_too_large` |
+| An answer too large | `answer_too_large` |
+| A time limit, a wait on a lock | `timed_out` |
+| A rate | `rate_limited`, with the seconds to wait |
+| A count or a total, the bytes in flight | `limit_reached`, with which one |
+| Statements at once, Steps at once | none: the next one waits, and a statement that waits 6 s for a connection gets `timed_out` |
+| A statement's size, parameters or batch | `sql_refused`, with which |
+| A full App database or full App files | `store_full` |
+| Sockets open, Watches on a page, no free browser | `too_many_sockets`, `too_many_watches`, `no_browser` |
+
+The last row's three keep a code of their own and do not answer `limit_reached`.
+
+For App files: a file over the size limit answers `message_too_large`, refused from its size before any bytes move
+where the size is known. The bytes one app writes in a day answer `rate_limited`. The workspace's bytes written a day
+answer `limit_reached`.
+
+### 6. Who is told
+
+- **About one app:** its owner, by a notification, once per limit and day, and on the app's manage page.
+- **About the workspace:** whoever holds `manage_apps`, by a notice and on the "Workspace apps" page of the workspace's
+  settings, where the number of apps and today's computing stand on every server. The way to the plan shows there only
+  where a billing service exists, and only to whoever manages billing.
+- **The caller:** an agent or a page that made the call gets the code.
+- "Guard" and "Instance setting" are never shown to people. "Workspace limit" is (ADR 0416).
+
+### 7. Computing and memory
+
+Three rules say how an app's computing and memory are bounded. ADR 0402 holds how each is enforced.
+
+- **No CPU window per app.** What limits an app's computing is the rule against unbroken computing, the sharing rule
+  (both ADR 0402) and the workspace's computing a day.
+- **Kills in a row.** A kill is the App sandbox ending an app's process at a limit (ADR 0402). Five kills in a row,
+  with no process lasting 5 minutes, first leave all the app's Listeners Halted together (ADR 0407). An app with no
+  running Listener, or one killed five more times after that, is Paused by the platform and its owner is told. A
+  Listener is the only thing that restarts a process by itself, so it is stopped first. Resuming the app starts the
+  count over (ADR 0401).
+- **Endings in a row are another rule.** An ending is one Listener copy returning or throwing. Five endings in a row
+  of one key, none having run 5 minutes, leave that key Halted while the app's other keys keep running (ADR 0407).
+- **No count of processes, per workspace or in total.** The memory ceiling alone decides how many run. Whenever the
+  instance is over it, the idle process used longest ago is stopped, taken first from the workspace holding the most
+  memory. A start has no room when nothing is idle, and also when its own workspace holds the most and has nothing idle.
+  It waits up to 15 s and is then refused with `rate_limited`. A build waits until 900 MB can be freed for it, and gives
+  up after 5 minutes (ADR 0402).
+- **An app that has grown is moved to a new process** before it meets the limit. That is no kill, and neither is an
+  ending because the whole container was short of memory (ADR 0402).
+
+### 8. A self-hosted server
+
+- Every Guard is on.
+- The Instance settings are taken from the machine.
+- No Workspace limit is set, so none is enforced.
+- Usage shows as plain counts with no bars.
+- Two Guards are what stop a runaway app there: the size of one App database and the bytes one app writes to its
+  files in a day (§12).
+
+### 9. The operator API
+
+- A workspace's read gains the two limits and their meters.
+- A read per app gives counts, bytes (database, files, source), CPU time, memory, starts, kills by listed reason
+  and refusals by listed reason. It is what the app's owner sees as counts. ADR 0414 holds the whole read and its
+  events.
+- Facts only, as ADR 0056 rules: each reason is a word from a list in the code, and never a name or a host.
+- The operator's feed gets an event when a limit is reached (ADR 0414).
+
+### 10. Native mode
+
+In the first version there are no Workspace apps in native mode (the server as Bun with the built-in database, ADR
+0060), as ADR 0401 says. No Guard is met there. Neither Instance setting exists, because there is no App sandbox and
+no apps' pool. The two new Workspace limits have nothing to count.
+
+### 11. Where the numbers live
+
+- Every Guard is a named constant in one file, each with the measurement it came from. It is changed by an ordinary
+  code change.
+- §12 holds the starting values of the whole set. Another ADR names a limit in words, gives its starting value once
+  where the reader needs it, and cites this one.
+- Every number in §12 is a starting value. After each table a line says what was measured for it. A number with no
+  measurement is chosen and not yet measured.
+
+### 12. The starting values
+
+Sizes are written in the units they were chosen in. On screen a size reads "MB" (ADR 0416).
+
+#### The App sandbox (ADR 0402)
+
+| Limit | Starting value |
+| --- | --- |
+| Memory of one process, read by the supervisor every 50 ms | 384 MB |
+| A process is replaced by a new one past | 300 MB, at most once a minute per app |
+| V8's heap, each isolate | 160 MB, with its early collection on |
+| Far backstop on the process's data | 2 GiB |
+| Sum of all processes' memory (Instance setting) | three quarters of the container's limit, at least 500 MB held back, counted as the container's own count less its file cache |
+| The last line: with nothing idle, the process that holds the most is ended | under 250 MB free of the container's limit |
+| A start with no room waits | 15 s, then `rate_limited` |
+| An idle process with no Listener is stopped after | 5 minutes |
+| An old Version's process after a new one goes live | no new calls, ended with its last call, 30 minutes at most |
+| Restart wait | 1 s doubling to 5 minutes, reset after 5 minutes up |
+| Kills in a row before all of an app's Listeners are Halted together | 5, with no process lasting 5 minutes |
+| Kills after that before the app is Paused | 5 more |
+| Calls in flight at once per app, a Listener's apart | 100 |
+| Bytes in flight per app: each call's input and the largest answer it was handed | 25 MiB |
+| Unbroken computing before a process is ended | 5 s in which it was let run, at 0.9 of a thread |
+| The supervisor's small call to each process | once a second |
+| The supervisor shares the CPUs | from 0.75 of the instance's CPUs, in periods of 100 ms and windows of at least 15 ms |
+| An app is never stopped while it uses up to | a third of its fair share |
+
+Measured: a memory read every 50 ms let a process pass its limit by up to 103 MB. With V8's heap at 256 MB and at 192
+MB, an app with a WhatsApp client still met the watch before V8's own limit; at 160 MB it did not. Either way the
+process ends. The runtime needs a data limit of 320 MB to start on arm64 and 576 MB on x86_64. A process holding an
+unofficial WhatsApp client used 120 to 160 MB. An idle process costs about 13 MB of its own with its key and starts in
+29 to 45 ms. Under the ceiling 35 small apps fit in a container of 1 GB, or 8 with a WhatsApp client, and in 2 GB 104 or
+23. With 300 MB held back and idle apps stopped only before a start, the kernel ended a growing app in 5 of 5 runs in 1
+GB; with the rules above in none. 100 calls that each held 1 MiB ended every app tried. 50 MiB in flight held one burst
+and not a steady load, and 25 MiB held both. One reading of CPU and memory takes 0.53 ms for 100 processes and 1.84 ms
+for 300. The whole supervisor at a pace of 50 ms used 2.6% of one CPU for 100 and about 7% for
+300. A lone looping process was ended 4.6 to 5.1 s after it started. The 0.75 was measured on quotas of 4 and 8 CPUs,
+     where it did better than one CPU held back, and at 1.0 the rule never acted. All the memory rules ran together for
+     25 minutes in 2 GB, five times under heavy load and five on an ordinary day: no honest app was ended, no call of
+     one was lost and no start was refused. On the ordinary day the longest wait for a start was 2.1 s, once, while two
+     builds ran. With a limit of 512 MB nothing was better for people. Chosen and not yet measured: the idle time, the
+     30 minutes, the restart wait and the kills in a row.
+
+#### Time limits by kind of call
+
+| Call | Starting value |
+| --- | --- |
+| A page's read, a Watch's re-run | 10 s |
+| A page's action | 30 s |
+| An agent's tool call | 60 s |
+| A tool's approval function | 5 s |
+| A schedule's handler, an App webhook's `handle`, `on.message`, `on.takenBack`, an App account's `onChange` and `check` | 60 s |
+| An App webhook's `respond`, the start included | 5 s, then 503 |
+| A Step | 5 minutes by default, 30 at most |
+| One turn of a Durable function's body | 30 s |
+| A cancelled Step's grace | 10 s |
+| A Listener's `onMessage` | 30 s |
+| The build's reading of the Declaration | 5 s |
+| An App migration, in all | 10 minutes |
+| The log-out handlers when an app is deleted, in all | 60 s |
+| A Listener | none |
+
+All chosen and not yet measured. A process starts in 29 to 45 ms, which the 5 s of `respond` includes.
+
+#### Sizes of what a call carries
+
+| What | Starting value |
+| --- | --- |
+| A call's input | 1 MiB |
+| A message from a page to the host, a pasted or dropped file apart | 64 KB |
+| An answer to a page | 256 KB |
+| An answer to an agent | 50,000 characters, as every tool's |
+| An answer between the app's own code, a `send` to a Listener | 1 MiB |
+| A Step's result, a Durable execution's input and result | 1 MiB each |
+| An event handed to a wait | 256 KB |
+| An outbound request's body | 101 MiB passed on as it comes, so a file of 100 MiB fits with its form; the response streamed with no limit of its own |
+| Calls from one person's pages to one app | 600 a minute |
+
+Measured: 100 rows of a 30-column table are 77 KB, and a Watch sends its whole answer again on every change. The largest
+single call an unofficial WhatsApp client made to its store was 156 kB. A file of 99 MiB in a form the server put
+together cost the app's process nothing and the server 18 MB, and one the code held whole took the process to between
+390 and 471 MB. The 50,000 characters are the Tool Gateway's own (`MAX_RESULT_CHARS`). The rest is chosen and not yet
+measured.
+
+#### The App database (ADR 0404)
+
+| Limit | Starting value |
+| --- | --- |
+| A statement's time | 5 s in a call, 60 s in an App migration |
+| Waiting on a lock | 2 s in a call, 10 s in an App migration |
+| Statements at once per app | 4, the rest wait in the app's line |
+| Connections in the apps' pool (Instance setting) | 10 per server process, the last 2 for an app that holds none |
+| One trip to the database, a batch's statements together | 5 s, an App migration apart |
+| Waiting for a connection | 6 s, then `timed_out` |
+| A statement with its values | 1 MiB, with no separate limit on one value |
+| Parameters in a statement | 1,000 |
+| A batch | 50 statements, 4 MiB |
+| An answer to code | 10,000 rows, 4 MiB |
+| Tables and indexes per app, columns per table | 200, 400, 200 |
+| A `COMMENT` on a table, a view, a column, an index or a constraint | 1,024 bytes |
+| One App database, one Test database | 5 GiB, 1 GiB |
+| Size read again | after a write if the last read is over a minute old, and hourly |
+| A Watch's re-run | once a second at most |
+| Test databases | 3 per app, dropped when the Version goes live or after 7 days unused, the oldest first |
+| A connection of the pool is retired after | 500 calls |
+| Lock room in the compose file's PostgreSQL (`max_locks_per_transaction`) | 256 |
+| Deleting an app | 100 tables or 2,000 locks a batch, whichever comes first |
+
+Measured: PostgreSQL's time limit is the only limit a statement meets. Inside 2 s one allowed statement took up to 2.2
+GB of backend memory, 384 MB of temporary files, and wrote 59 MB of table and 71 MB of WAL before it was cancelled. A 30
+s insert in a migration wrote 788 MB of table and 991 MB of WAL. So a size read after the fact is passed by hundreds of
+MB in one statement. In the server's own process a statement costs about 25 ms per MB to check, 200,000 `OR`s took 716
+MB to parse, and one 16 MB value in an answer costs up to 149 MB of database memory. An answer of 1,000 rows costs 44 ms
+in the form that was chosen, one JSON list of strings per row, against 9.6 ms through a cursor (ADR 0404). One migration
+that made 1,000 tables passed and one that made 2,500 failed for lack of lock room. The reset after each call adds 0.15
+to 0.4 ms. A connection that had served every database grew to 257 MB. PostgreSQL's default lock room of 6,400 fails a
+dump at 20,000 tables, and one schema of 500 tables takes about 5,000 locks to drop: about 10 a table, and one more for
+each default, `NOT NULL` and constraint. The 256 and the 500 calls held as chosen. A quiet app beside ten busy ones
+waited up to 20 s for a connection when the pool served whoever came first, and up to 245 s behind batches. Served in
+turn it waited one statement, and three busy apps ran about 20% slower. A comment lives in the catalog: one of 8 MB grew
+the catalog by 1.9 MB and the app's counted size by nothing. Chosen and not yet measured: the 5 s and 60 s themselves,
+the 5 GiB and 1 GiB, and the 1,024 bytes of a `COMMENT`.
+
+#### Durable executions (ADR 0405)
+
+| Limit | Starting value |
+| --- | --- |
+| A Step's retries by default | 3, starting at 10 s and doubling, 1 hour at most between |
+| Retries a Step may ask for | 20 |
+| Steps in one Durable execution | 10,000 |
+| Events kept for one Durable execution | 1,000 |
+| Longest sleep, wait and whole Durable execution | 1 year, then Halted |
+| Durable executions in flight per app | 20,000 |
+| Steps running at once per app | 10 |
+| Starts per app | 10,000 a minute |
+| The list of one `startMany` | 1,000 |
+| A page of a list call | 100 |
+| A Halted Durable execution | reminded after a day, cancelled after 30 days |
+| The log | detail 30 days, the bare row one year |
+
+Measured: a history sync of an unofficial WhatsApp client delivered 5,658 messages, and such a sync arrives in the first
+30 s after pairing. The start numbers are sized for it, as about 5,000 starts at once. A Step's write costs 190 bytes of
+receipt. On 4 CPUs 10,000 starts in a minute, with Steps of 50 ms, use about one CPU of the database and 60 MB of WAL
+and are done in about 100 s, and 20,000 in flight add about 50 MB. With 10 Steps at once, 10,000 Steps of a second take
+17 minutes, and of 30 seconds over 8 hours (computed). 30 at once did not give three times the speed and slowed the rest
+of the server's work. The other rows are chosen and not yet measured.
+
+#### Schedules, App webhooks and messages (ADR 0406)
+
+| Limit | Starting value |
+| --- | --- |
+| Shortest schedule interval | 1 minute |
+| Schedules, App webhooks per app | 50, 20 |
+| An App webhook's body | what it declares up to 8 MiB, 1 MiB if it declares none |
+| The answer of `respond` | a status, 10 headers, a 64 KB body |
+| Calls accepted | 1,200 a minute per address, 3,000 per app, 6,000 per workspace, then 429 |
+| Bad signatures | 30 a minute per caller's IP |
+| Calls kept waiting per app | 10,000 or 256 MiB, then 503 |
+| Kept calls handled at once per app after a pause | 10, oldest first |
+| A handler's attempts | 5, waiting 10 s, 1 minute, 5 minutes and 15 minutes between, then Halted |
+| A Halted call | dropped after 30 days |
+| A repeat of a declared delivery id is answered 2xx and not handled again | within 24 hours |
+| Firings, calls or messages failing in a row before a schedule, an App webhook or a place's delivery is paused | 5 |
+| Message deliveries per app | 600 a minute, the rest wait |
+| Catch-up after a pause | 7 days back, older messages counted as a gap |
+
+For a Paused app the server buffers only kept App webhook calls. Messages are read again from the kept place. There
+is no limit per caller's IP on good calls, because a service such as Meta sends everything from a few addresses.
+
+Measured: WhatsApp sends bodies of 3 MB. For comparison, a routine's webhook today takes 256 KB, 60 calls a minute per
+routine and 300 per IP (ADR 0106). The 24 hours of a repeat are a routine's webhook's own. 256 MiB of kept calls take 91
+to 266 MB of table and as much WAL, and add up to 293 MB and 25 s to a dump. 10,000 are caught up in under 2 minutes
+with a handler of 50 ms and in 17 with one of a second. The other rows are chosen and not yet measured.
+
+#### Outbound calls, sockets, App accounts and Listeners (ADR 0407, ADR 0408)
+
+| Limit | Starting value |
+| --- | --- |
+| Outbound requests per app | 1,200 a minute, 100 open at once |
+| A request's body in which Stand-ins are swapped, a response's in which an echoed secret is masked | 1 MiB each |
+| Sockets open | 50 per app, 4 per Listener copy, 200 per workspace |
+| One message on a socket, either way | 8 MiB |
+| The most the server takes of a service's message over that limit | 16 MiB |
+| The relay stops reading one side | when 2 MiB waits for the other, and starts again at 512 KiB |
+| A socket is closed as too slow | after 60 s in which the service took less than 512 KiB |
+| A closing delivers what waits for the app | for 10 s, with 1 s of grace toward the service |
+| Bytes the relay holds | 128 MiB per workspace, 512 MiB per instance, then it stops reading that workspace's services and its apps, and starts again at a quarter |
+| Running Listener keys | 50 per app, 200 per workspace |
+| Endings in a row before a Listener key is Halted | 5, the count reset by 5 minutes up |
+| A Listener's copy after its signal to stop | 10 s, then its sockets are closed |
+| A test Listener | 15 minutes a start |
+| App accounts | 5,000 per app, 2,000 in one collection |
+| A field of an App account | 16 KB |
+| A certificate file | 64 KB |
+| Signing calls per app | 600 a minute |
+| Sign-in clients saved for one app alone, one that registered itself apart | 20 |
+| A Sign-in client registering by itself | 5 tries an hour per app and service, 8 an hour per service for the whole server |
+
+Measured: a silent socket costs about 16 KiB in the relay and 60 to 73 KiB in the app's process, and 500 opened in about
+570 ms. A hostile service can make the server hold an unfinished message of up to 8 MiB, 15 to 18 MB of memory a socket,
+with no time limit. Fifty at once measured about half a GB, and at 18 MB each the fifty sockets of one app bound it to
+about 0.9 GB. An unofficial WhatsApp client dials two sockets at once and keeps the first, so a count of open sockets
+has to allow two per account for a moment. The relay's sum counts unfinished messages too: 200 of them had taken 1.7 GB
+with a count of nothing. Past the sum another workspace's sockets stay open and in order, and slow down as they do
+beside any busy neighbour. The relay's 2 MiB and 512 KiB held as chosen, and the 60 s passed services reading 64 and 100
+KiB a second. The 16 MiB is a requirement and not a measurement: with the `ws` module the relay dials with (ADR 0408), a
+service's message over the limit was refused in 0.06 s with under 2 MB of it taken. A signature with a 2,048-bit key
+takes 0.5 to 0.9 ms, and opening a certificate file 10 to 17 ms, once. Chosen and not yet measured: the rates, the
+counts, the 1 MiB of a swapped body, the 10 s a Listener's copy has to stop, the relay's sum for the instance and more
+than 500 sockets. The 8 an hour stay under the one number a service publishes, GitLab's 10 an hour for one address.
+
+#### Reach, agents, posts and notifications (ADR 0409)
+
+| Limit | Starting value |
+| --- | --- |
+| Default share of an agent's monthly budget an app's Assignments may spend | 10%, of the choices 5, 10, 25, 50 and 100 |
+| An Assignment's own limit | any amount under what is left of the share |
+| One app's Assignments one agent works on at once | 3, the rest wait in line |
+| An answer sent back for not fitting its schema | twice, then `failed` |
+| Posts per app | 30 a minute, 2,000 a day |
+| A post's length | 100,000 characters, as a person's |
+| A notification's title, line | 80, 200 characters |
+| Notifications per app and person that only inform | 20 a day, then one merged row, and the owner is told once |
+| Notifications per app and person that wait on the person | 200 a day, then the same |
+| Pushes per app and person | one a minute, the next one saying how many wait |
+| Reads of the workspace per app | 600 a minute, 50,000 a day |
+| One read of a channel's history | 100 messages, as far back as was lent |
+| Named places, Lent views per app | 50, 200 |
+
+None measured. The posts' rate is the one Integration apps have (ADR 0251), and the post's length is a person's
+message's own (`MAX_MESSAGE_LENGTH`).
+
+#### Visits (ADR 0411)
+
+| Limit | Starting value |
+| --- | --- |
+| Browsers at once per app | half of the computer's own limit, at least 2 where it allows 2, behind people's and agents' |
+| A Visit's time | 15 minutes |
+| A kept Visit's idle time | 10 minutes, 2 with a certificate |
+| A kept Visit while a hand-off waits for a person | 24 hours, 10 minutes with a certificate |
+| Waiting for a free browser | 5 minutes, then `no_browser` |
+| Commands in one Visit | 1,000 |
+| Kept profiles per app | 500, or 5 GiB in all, the one used longest ago removed first |
+| Visits waiting for an offline computer before the owner is told | 1 hour, then again each day |
+| A navigation | 30 s, then `navigation_stalled` |
+| One `all` | 1,000 rows and 256 KB |
+| A value typed with `fillSecret` | at least 4 characters, a shorter one is refused |
+
+Measured: a Visit types and clicks as a person does, so fifty commands took 22 s. A browser is about 250 MB (636 MB
+for three at once) and is up in 0.2 to 0.4 s. A profile is 2.7, 3.7 and 9.2 MB after 1, 10 and 100 Visits. A list of
+1,000 rows is 76 KB. A connected computer's own limit is 1 to 8 browsers by its memory. A page asking for a
+certificate from an address outside the rule never loaded: the navigation failed by itself after 30 s, and each next
+command then hung 20 s unless the navigation was stopped first, which took 5 ms. So the 30 s of a navigation is how
+long the stall itself took, and no real portal has tried it. The four characters of a typed secret are the Vault's
+typing's own today. Chosen and not yet measured: the Visit's time, the idle times, the wait and the counts.
+
+#### App files (ADR 0415)
+
+| Limit | Starting value |
+| --- | --- |
+| One file, also a Visit's download and upload | 256 MiB, as a file of the Drive |
+| A zip `pack` makes | 1 GiB, 65,535 files |
+| A file read whole with `bytes()` or `text()` | 50 MiB |
+| An app's files in all | no limit of its own, the workspace's stored bytes bound it |
+| Bytes one app writes | 20 GiB a day |
+| Files per app | 1,000,000 |
+| A page of `list` | 1,000 |
+| The file picker, pasted and dropped files included | 10 files, 256 MiB each |
+| One recording made with the recorder | 5 minutes |
+| A recording whose words an app asks for | 25 MiB, and the workspace's voice minutes |
+| A post | 10 files, 256 MiB each |
+| An Assignment's brief | 10 files, 50 MiB each |
+| A path | 512 bytes |
+| A reference handed to a page | 1 hour, then the page asks again |
+| A deleted file | kept 7 days |
+| One file on a server that keeps files in PostgreSQL | 8 MiB |
+| Reading a workspace file | a stream, with no limit of its own |
+
+Measured: files of 256 MiB were written and read with the server's memory growing by at most 53 MB, on a folder and on a
+bucket, and a pack near 1 GiB took 2 to 8 s. `bytes()` of a file that large took the process past its limit, and one of
+50 MiB did not. One of 8 MiB in PostgreSQL took 166 ms and 106 MB. Chosen and not yet measured: the 20 GiB, the million
+files, the page of 1,000 and the 7 days. The 5 minutes and the 25 MiB are a voice message's own (ADR 0100). A download
+of 100 MB from a connected computer took 1.2 s as a stream, with the sender near 50 MB of memory.
+
+#### Source, builds and what an agent is told (ADR 0403, ADR 0409)
+
+| Limit | Starting value |
+| --- | --- |
+| Files, source bytes, bytes a file per Version | 4,096, 16 MiB, 2,000,000 |
+| TypeScript source per Version | 4 MiB |
+| npm packages per app, unpacked | 100, 512 MB |
+| The server bundle, in plain ASCII | 12 MiB |
+| One page's script, besides the App kit | 2 MiB |
+| Tools per app | 200 |
+| A build's time, memory per stage | 120 s, 1.5 GiB or what the container has free if that is less, and never under 900 MB |
+| Builds at once | 1 per workspace, 2 per instance, each once 900 MB can be freed for it, given up after 5 minutes |
+| Builds | 60 an hour per app, 300 per workspace |
+| Versions that keep built output besides the live one | the 5 newest |
+| App skills per app | 20 |
+| A tool's or an App skill's name, description | 64, 1,024 characters |
+| Tools of one app past which it gets a find-and-use pair of its own | 40 |
+| An app's description in the prompt | 300 characters |
+| An App skill's body, one file read | 50,000, 40,000 characters |
+
+Measured, each build stage as a confined process of its own on 4 CPUs: a build from a lockfile takes 0.24 s for a small
+app, 2.2 s with an unofficial WhatsApp library and 3.4 s with a large API client. The type check's peak memory is 92,
+348 and 818 MB for those three, and 16 MiB of TypeScript takes it to 2.4 GB. Their npm packages unpack to 5.9, 16 and
+199 MB, and their server bundles are 170 kB, 5.8 MB and 27 MB. The first row is what the open-source app host whose
+source shape ADR 0403 follows allows. A tool's name and description and the 40 tools are a Connector's, as the code has
+them (`DIRECTORY_MAX_TOOLS`), and one file read is a skill's own today. Two builds of the largest app at once took 1.6
+GB and 2.8 s, where one took 2.2 s. A bundle of 12 MiB lived under a process's limit through every load tried, and one
+of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet measured.
+
+#### Pages (ADR 0410)
+
+| Limit | Starting value |
+| --- | --- |
+| Watches a page | 20 |
+| A Watch reads as slow after | 2 seconds |
+| The App kit's core | 500 KB of script, 120 KB of styles |
+| The App kit's inlined font | 40 KB, outside the styles' budget |
+
+A page's message, its answer and its calls a minute are in "Sizes of what a call carries". Measured: the kit's
+styles are 88 KB and its font 39 KB, so the font counted inside the styles would put the kit over its budget on the
+day it ships. The 20 Watches and the 2 seconds are chosen and not yet measured.
+
+#### Majors and protocol numbers (ADR 0403, ADR 0410)
+
+| What | Starting value |
+| --- | --- |
+| App kit majors served at once | 2, the current and the one before |
+| The App kit's major before is served, frozen | 12 months after the new one appears |
+| The Authoring package's major before stays buildable | 12 months |
+| A protocol number keeps working after its successor | at least 12 months |
+| An owner is told again before a kit major or a protocol number is dropped | 3 months and 1 month before |
+
+All chosen and not yet measured.
+
+#### Building and tests (ADR 0401, ADR 0412)
+
+| Limit | Starting value |
+| --- | --- |
+| Drafts one person owns at a time | 5 |
+| Test runs per app | 120 an hour |
+| One file read by `read_app` | 40,000 characters |
+| The answer of `query_app_test_data` | 200 rows, 50,000 characters |
+| Pictures `look_at_app` takes per app | 30 an hour |
+
+None measured. The 40,000 characters are what one read of a skill's file returns today (`fileReadChars`).
+
+#### The sidebar and the request for Reach (ADR 0401)
+
+| What | Starting value |
+| --- | --- |
+| Apps that start in sight in a person's sidebar | the first 6 |
+| Pieces of a request for Reach past which they are grouped by kind | 6 |
+
+Both chosen and not yet measured. The request was drawn with one to twenty pieces.
+
+#### How long things are kept
+
+| Record | Kept |
+| --- | --- |
+| A plain tool or page call's detail | 30 days |
+| An App webhook call's record, never its body | 30 days |
+| A Listener's log lines, a socket's closing | 30 days |
+| A Test run's records | 7 days |
+| What an app read in a person's name | 90 days |
+| The daily counts | 400 days |
+| Audit entries | no expiry |
+
+All chosen. The operator's reveal door reads a Durable execution for a fault in its last 14 days, under the door's
+own limits (ADR 0056, ADR 0414).
+
+## Consequences
+
+- A small server holds few busy apps: of 1 GB, 500 MB are held back, and a build there may find no room beside an app in
+  constant use. The compose file gives the App sandbox 2 GB (ADR 0402). An operator who wants more gives it more.
+- A self-hosted server is protected with nothing set. The cost is that its operator cannot raise a Guard without
+  changing code.
+- An operator with a billing service can include a number of apps and an amount of computing in a plan. The server
+  still names no plan, price or currency (ADR 0079).
+- One day of computing is shared by all of a workspace's apps. One app that computes much pauses every app of its
+  workspace until the day turns. The notice at 80% names the apps that used most, so a person can pause one first.
+- The size limits of an App database act after the fact. One statement can pass them by hundreds of MB before the
+  next read of its size, and what a cancelled write left counts until PostgreSQL reclaims it (ADR 0404).
+- An outside service meets the limits too: an App webhook answers 429 past its rate and 503 when too many calls are
+  kept, and a slow service's socket is closed.
+- The server now has two days. The workspace's bytes written a day are the last 24 hours, rolling (ADR 0079). The
+  computing limit and the daily counts turn at midnight UTC.
+- The numbers of sixteen ADRs sit in one place, so a starting value is stated once.
+
+What was measured: the App sandbox's memory watch, its start time and idle cost, both CPU rules on 4 CPUs, a build's
+time and memory for three sizes of app, what one statement can take inside its time limit, the cost of the App
+database's pool and of an answer's size, the socket relay's thresholds and what a hostile service can make it hold, a
+certificate's signature, a Visit's pace and what a browser and a profile cost a computer, the memory rules in containers
+of 1 and 2 GB, two builds at once, a burst of starts and of kept calls, the pool with ten busy apps, a deletion's
+batches and the lock room, App files at their sizes, and what the services that register a Sign-in client by themselves
+say they allow. Not yet measured: the CPU rules on more than 8 CPUs, the pool with more than ten busy apps or two server
+processes, the relay's sum for the whole instance, and all of it under real apps. Every time limit, rate and count that
+no line above names as measured is a chosen value that no real workspace has tried.
+
+## Alternatives turned down
+
+- **A plan or a price in the server.** ADR 0079 already keeps them out. Apps add two numbers an operator sets, and
+  nothing else.
+- **A Workspace limit for an app's storage, or for its model spend.** Stored bytes already cover an app's data,
+  source and built output, and agents' budgets already cover model spend.
+- **A CPU window per app**, after which its process waits until the window passes. The rule against unbroken
+  computing, the sharing rule and the workspace's day bound an app's computing without it.
+- **A count of running processes, per workspace or in total.** The memory ceiling alone decides how many run.
+- **Pausing an app after a number of kills in a window.** A Listener is the only thing that restarts a process by
+  itself, so the Listeners are Halted first, and the app is Paused only if the kills go on.
+- **A count of calls in flight alone.** It says nothing about what the calls hold. A hundred small ones cost nothing,
+  and a hundred of 1 MiB end the process.
+- **30 Steps of one app at once.** See the Durable executions' numbers.
+- **A Guard as a setting.** A Guard is the same on every server, so changing one is a code change.
+- **An allowance of its own for Test runs.** A Test run spends the ordinary meters.
+- **A limit per caller's IP on good calls to an App webhook.** A service such as Meta sends everything from a few
+  addresses. Only bad signatures are limited per IP.
+- **A separate limit on one value in a statement.** The statement's own 1 MiB, values included, bounds it.
+- **The App kit's font inside the styles' budget.** The kit would be over budget on the day it ships.
+
+## Not decided here
+
+- The closed list of words `limit_reached` carries, and the lists of reasons for a kill and for a refusal.
+- The names of the two new limits and of their meters in the operator API and in what the apps read.
+- The file that holds the Guards.
+- What the billing link is told when it is opened from the "Workspace apps" page, and what the phone shows there.
+- What the memory ceiling is where the App sandbox's container has no memory limit, and whether either Instance
+  setting can be set by hand.
