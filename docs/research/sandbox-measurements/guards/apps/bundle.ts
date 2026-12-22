@@ -18,3 +18,8 @@ for (const name of ["bare", "wa", "google"]) {
   if (!r.success) { console.log(name, "FAILED", ...r.logs.map(String)); process.exit(1); }
   console.log(name, (r.outputs[0].size / 2 ** 20).toFixed(1) + " MiB");
 }
+// near48: a bundle near the 48 MiB a Version may have (ADR 0403 section 14), made of the two above: google and three copies of wa
+await Bun.write("/g/bundles/near48.ts", [1, 2, 3].map((i) => `import * as w${i} from "./copy${i}.js";`).join("\n") + `\nimport g from "./google.js";\nglobalThis.kept = [w1, w2, w3];\nexport default g;\n`);
+for (const i of [1, 2, 3]) await Bun.write(`/g/bundles/copy${i}.js`, Bun.file("/g/bundles/wa.js"));
+const big = await Bun.build({ entrypoints: ["/g/bundles/near48.ts"], outdir: "/g/bundles", target: "browser", format: "esm", external: ["node:*"], treeShaking: false } as never);
+if (!big.success) { console.log("near48 FAILED", ...big.logs.map(String)); process.exit(1); } console.log("near48", (big.outputs[0].size / 2 ** 20).toFixed(1) + " MiB");

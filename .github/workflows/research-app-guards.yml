@@ -161,6 +161,29 @@ jobs:
         with:
           name: ${{ matrix.run.name }}
           path: docs/research/sandbox-measurements/guards/out
+  # A made-up bundle near the 48 MiB a Version may have, and the 27 MB one under a cap of 448 MB.
+  near48:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only near48]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the helpers, the apps
+        run: docker pull -q "$IMAGE" && ./setup.sh
+      - name: Run
+        run: |
+          mkdir -p out; f="out/cap-near48.txt"
+          { uname -sr; lscpu | grep -E 'Model name|^CPU\(s\)'; echo "6000 MB, $(date -u +%FT%TZ)"; } > "$f"
+          for a in "honest apps=near48" "honest apps=near48 cap=640" "churn apps=google cap=448" "honest apps=google cap=448"; do ./run.sh 6000 g1-cap.ts what=$a heaps=192 2>&1 | tee -a "$f"; done
+          [ "$(grep -c '^DONE' "$f")" = 4 ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: cap-near48
+          path: docs/research/sandbox-measurements/guards/out
   # The relay's sum: one workspace that doesn't read, another beside it, in the three containers of the relay's own folder.
   relay:
     if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only relay]') }}
