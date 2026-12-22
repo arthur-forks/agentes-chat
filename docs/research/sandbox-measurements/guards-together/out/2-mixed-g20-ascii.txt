@@ -1,0 +1,26 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              INTEL(R) XEON(R) PLATINUM 8573C
+CPU(s) scaling MHz:                      142%
+t1-bundles.ts apps=g20-ascii early=1 what=mixed secs=150, 6000 MB, 2026-12-22T17:25:36Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 170
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"mixed","round":1,"app":"g20-ascii","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":369.86,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":9287,"bad":0,"limited":0,"most":369.86,"p50rss":315.23,"p95rss":357.58,"first":"","load":"1.14"}
+RAW {"what":"mixed","round":2,"app":"g20-ascii","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":362.17,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":9348,"bad":0,"limited":0,"most":362.17,"p50rss":310.82,"p95rss":345.85,"first":"","load":"0.89"}
+RAW {"what":"mixed","round":3,"app":"g20-ascii","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":380.09,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":9275,"bad":0,"limited":0,"most":380.09,"p50rss":300.57,"p95rss":353.52,"first":"","load":"0.86"}
+RAW {"what":"mixed","round":4,"app":"g20-ascii","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":337.26,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":9275,"bad":0,"limited":0,"most":337.26,"p50rss":302.78,"p95rss":319.11,"first":"","load":"0.58"}
+RAW {"what":"mixed","round":5,"app":"g20-ascii","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":372.33,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":9315,"bad":0,"limited":0,"most":372.33,"p50rss":310.29,"p95rss":342.28,"first":"","load":"0.67"}
+DONE

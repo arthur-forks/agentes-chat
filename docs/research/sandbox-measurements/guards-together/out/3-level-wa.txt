@@ -1,0 +1,25 @@
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+t0-climb.ts app=wa path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5, 6000 MB, 2026-12-22T17:32:57Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"climb","round":1,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":900,"heap":160,"gap":0,"first":134.35,"calls":151026,"took":120,"most":735.88,"last":719.68,"rested":719.68,"falls":1,"endedAtCall":null,"kbACall":3.97,"failed":0,"trail":"151 257 381 427 443 443 500 503 491 491 501 504 543 553 675 720","load":"0.55"}
+RAW {"what":"climb","round":2,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":900,"heap":160,"gap":0,"first":133.99,"calls":150954,"took":120,"most":627.62,"last":627.62,"rested":627.62,"falls":2,"endedAtCall":null,"kbACall":3.35,"failed":0,"trail":"151 259 399 432 451 414 529 528 529 527 535 533 542 541 584","load":"0.31"}
+RAW {"what":"climb","round":3,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":900,"heap":160,"gap":0,"first":133.71,"calls":151225,"took":120,"most":683,"last":682.63,"rested":682.63,"falls":4,"endedAtCall":null,"kbACall":3.72,"failed":0,"trail":"150 259 396 433 447 407 504 498 479 504 502 518 601 608 611 682","load":"0.52"}
+RAW {"what":"climb","round":4,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":900,"heap":160,"gap":0,"first":133.98,"calls":151340,"took":120.01,"most":679.66,"last":664.91,"rested":664.91,"falls":1,"endedAtCall":null,"kbACall":3.59,"failed":0,"trail":"151 255 380 426 440 439 537 540 534 542 540 531 557 560 652 665","load":"0.28"}
+RAW {"what":"climb","round":5,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":900,"heap":160,"gap":0,"first":134.04,"calls":150514,"took":120,"most":688.52,"last":681.88,"rested":681.88,"falls":2,"endedAtCall":null,"kbACall":3.73,"failed":0,"trail":"150 256 379 427 441 442 513 520 518 519 526 500 595 593 607","load":"0.43"}
+DONE

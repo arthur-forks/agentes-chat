@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure aarch64
+CPU(s):                                  4
+Model name:                              Neoverse-V3
+t1-bundles.ts apps=g16 what=mixed secs=150, 6000 MB, 2026-12-22T16:48:24Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"mixed","round":1,"app":"g16","cap":384,"heap":160,"by":"alive","at":null,"peak":367.41,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":11338,"bad":0,"limited":0,"most":367.41,"p50rss":318.62,"p95rss":346.99,"first":"","load":"0.78"}
+RAW {"what":"mixed","round":2,"app":"g16","cap":384,"heap":160,"by":"alive","at":null,"peak":359.61,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":11372,"bad":0,"limited":0,"most":359.61,"p50rss":321.61,"p95rss":346.75,"first":"","load":"0.64"}
+RAW {"what":"mixed","round":3,"app":"g16","cap":384,"heap":160,"by":"alive","at":null,"peak":368.63,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":11352,"bad":0,"limited":0,"most":368.63,"p50rss":319.78,"p95rss":345.22,"first":"","load":"0.46"}
+RAW {"what":"mixed","round":4,"app":"g16","cap":384,"heap":160,"by":"alive","at":null,"peak":364.25,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":11352,"bad":0,"limited":0,"most":364.25,"p50rss":319.47,"p95rss":343.59,"first":"","load":"0.48"}
+RAW {"what":"mixed","round":5,"app":"g16","cap":384,"heap":160,"by":"alive","at":null,"peak":365.79,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":11361,"bad":0,"limited":0,"most":365.79,"p50rss":319.18,"p95rss":350.86,"first":"","load":"0.60"}
+DONE

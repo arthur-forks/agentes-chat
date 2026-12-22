@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+t0-climb.ts app=wa path=read?kb=1024&ms=5 secs=180 cap=384 rounds=5, 6000 MB, 2026-12-22T17:03:25Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 135
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"climb","round":1,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":134.92,"calls":20038,"took":14.6,"most":384.62,"last":0,"rested":null,"falls":1,"endedAtCall":20008,"kbACall":12.76,"failed":0,"trail":"151 181 206 243 253 256 273 298 332 360","load":"1.40"}
+RAW {"what":"climb","round":2,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":127.51,"calls":20090,"took":14.55,"most":384.27,"last":0,"rested":null,"falls":1,"endedAtCall":20063,"kbACall":13.09,"failed":0,"trail":"144 174 198 236 250 254 271 296 332 358","load":"1.28"}
+RAW {"what":"climb","round":3,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":133.34,"calls":19979,"took":14.5,"most":384.61,"last":0,"rested":null,"falls":1,"endedAtCall":19954,"kbACall":12.88,"failed":0,"trail":"150 180 203 240 255 259 276 301 337 363","load":"1.12"}
+RAW {"what":"climb","round":4,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":134.25,"calls":20049,"took":15.01,"most":386.76,"last":0,"rested":null,"falls":1,"endedAtCall":20025,"kbACall":12.9,"failed":0,"trail":"151 180 205 242 257 260 276 302 336 369","load":"1.00"}
+RAW {"what":"climb","round":5,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":133.02,"calls":19998,"took":14.7,"most":384.17,"last":0,"rested":null,"falls":1,"endedAtCall":19975,"kbACall":12.86,"failed":0,"trail":"150 179 203 241 255 258 274 300 334 367","load":"1.39"}
+DONE

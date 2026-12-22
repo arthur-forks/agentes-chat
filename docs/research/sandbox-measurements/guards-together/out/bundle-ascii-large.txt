@@ -1,0 +1,80 @@
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+t1-bundles.ts apps=g20-ascii,google-ascii what=idle,honest,churn, 6000 MB, 2026-12-22T16:43:59Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"idle","round":1,"app":"g20-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":224.39,"idle":224.39,"own":157.82,"up":321.53,"load":"1.71"}
+RAW {"what":"honest","round":1,"app":"g20-ascii","cap":384,"heap":160,"by":"V8","at":null,"peak":381.85,"shape":"rows","held":124,"last":336.22,"load":"1.71"}
+RAW {"what":"honest","round":1,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.43,"peak":384.43,"shape":"objects","held":90,"last":382.71,"load":"1.66"}
+RAW {"what":"honest","round":1,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.85,"peak":384.85,"shape":"typed","held":208,"last":368.79,"load":"1.66"}
+RAW {"what":"churn","round":1,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.28,"peak":384.28,"kept":0,"at_once":8,"lived":14.01,"calls":6567,"p50":16.67,"p99":27.82,"failed":66,"limited":0,"load":"1.80"}
+RAW {"what":"churn","round":1,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.35,"peak":384.35,"kept":30,"at_once":8,"lived":9.49,"calls":4477,"p50":16.63,"p99":24.8,"failed":64,"limited":0,"load":"1.75"}
+RAW {"what":"idle","round":1,"app":"google-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":262.22,"idle":262.22,"own":196.66,"up":401.31,"load":"1.75"}
+RAW {"what":"honest","round":1,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":388.26,"peak":388.26,"shape":"rows","held":64,"last":360.03,"load":"1.61"}
+RAW {"what":"honest","round":1,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":429,"peak":429,"shape":"objects","held":80,"last":377.29,"load":"1.61"}
+RAW {"what":"honest","round":1,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":393.95,"peak":393.95,"shape":"typed","held":208,"last":377.9,"load":"1.61"}
+RAW {"what":"churn","round":1,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.46,"peak":384.46,"kept":0,"at_once":8,"lived":9.4,"calls":4494,"p50":16.4,"p99":25.15,"failed":61,"limited":0,"load":"1.60"}
+RAW {"what":"churn","round":1,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":385.07,"peak":385.07,"kept":30,"at_once":8,"lived":0.27,"calls":99,"p50":19.33,"p99":28.29,"failed":64,"limited":0,"load":"1.60"}
+RAW {"what":"idle","round":2,"app":"g20-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":223.97,"idle":223.97,"own":157.84,"up":287.59,"load":"1.55"}
+RAW {"what":"honest","round":2,"app":"g20-ascii","cap":384,"heap":160,"by":"V8","at":null,"peak":381.29,"shape":"rows","held":124,"last":337.69,"load":"1.75"}
+RAW {"what":"honest","round":2,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.63,"peak":384.63,"shape":"objects","held":100,"last":0,"load":"1.75"}
+RAW {"what":"honest","round":2,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":385.23,"peak":385.23,"shape":"typed","held":208,"last":369.17,"load":"1.75"}
+RAW {"what":"churn","round":2,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":385.1,"peak":385.1,"kept":0,"at_once":8,"lived":13.56,"calls":6455,"p50":16.41,"p99":26.24,"failed":71,"limited":0,"load":"1.65"}
+RAW {"what":"churn","round":2,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.47,"peak":384.47,"kept":30,"at_once":8,"lived":9.24,"calls":4518,"p50":15.96,"p99":25.7,"failed":63,"limited":0,"load":"1.47"}
+RAW {"what":"idle","round":2,"app":"google-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":263.16,"idle":263.16,"own":196.63,"up":382.02,"load":"1.47"}
+RAW {"what":"honest","round":2,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":393.72,"peak":393.72,"shape":"rows","held":64,"last":365.73,"load":"1.35"}
+RAW {"what":"honest","round":2,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":429.45,"peak":429.45,"shape":"objects","held":80,"last":377.56,"load":"1.35"}
+RAW {"what":"honest","round":2,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":394.19,"peak":394.19,"shape":"typed","held":208,"last":378.14,"load":"1.35"}
+RAW {"what":"churn","round":2,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.02,"peak":384.02,"kept":0,"at_once":8,"lived":9.97,"calls":4654,"p50":16.75,"p99":27.75,"failed":71,"limited":0,"load":"1.30"}
+RAW {"what":"churn","round":2,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.32,"peak":384.32,"kept":30,"at_once":8,"lived":0.72,"calls":326,"p50":16.4,"p99":27.51,"failed":68,"limited":0,"load":"1.27"}
+RAW {"what":"idle","round":3,"app":"g20-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":223.83,"idle":223.83,"own":157.73,"up":300.78,"load":"1.27"}
+RAW {"what":"honest","round":3,"app":"g20-ascii","cap":384,"heap":160,"by":"V8","at":null,"peak":375.72,"shape":"rows","held":124,"last":332.09,"load":"1.17"}
+RAW {"what":"honest","round":3,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.82,"peak":384.82,"shape":"objects","held":100,"last":383.5,"load":"1.17"}
+RAW {"what":"honest","round":3,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.29,"peak":384.29,"shape":"typed","held":208,"last":368.23,"load":"1.17"}
+RAW {"what":"churn","round":3,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.14,"peak":384.14,"kept":0,"at_once":8,"lived":14.51,"calls":6836,"p50":16.58,"p99":26.98,"failed":57,"limited":0,"load":"1.21"}
+RAW {"what":"churn","round":3,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.68,"peak":384.68,"kept":30,"at_once":8,"lived":9.23,"calls":4337,"p50":16.65,"p99":26.51,"failed":60,"limited":0,"load":"1.18"}
+RAW {"what":"idle","round":3,"app":"google-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":263.33,"idle":263.33,"own":196.57,"up":397.77,"load":"1.08"}
+RAW {"what":"honest","round":3,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":394.39,"peak":394.39,"shape":"rows","held":64,"last":366.39,"load":"1.08"}
+RAW {"what":"honest","round":3,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":391.9,"peak":391.9,"shape":"objects","held":80,"last":377.16,"load":"1.08"}
+RAW {"what":"honest","round":3,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":394.46,"peak":394.46,"shape":"typed","held":208,"last":378.41,"load":"1.08"}
+RAW {"what":"churn","round":3,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.62,"peak":384.62,"kept":0,"at_once":8,"lived":9.07,"calls":4248,"p50":16.72,"p99":25.95,"failed":64,"limited":0,"load":"1.07"}
+RAW {"what":"churn","round":3,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.23,"peak":384.23,"kept":30,"at_once":8,"lived":0.62,"calls":262,"p50":17.87,"p99":28.33,"failed":71,"limited":0,"load":"1.07"}
+RAW {"what":"idle","round":4,"app":"g20-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":223.58,"idle":223.58,"own":157.73,"up":306.29,"load":"1.07"}
+RAW {"what":"honest","round":4,"app":"g20-ascii","cap":384,"heap":160,"by":"V8","at":null,"peak":376.21,"shape":"rows","held":124,"last":358.23,"load":"0.98"}
+RAW {"what":"honest","round":4,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.46,"peak":384.46,"shape":"objects","held":110,"last":379.91,"load":"0.98"}
+RAW {"what":"honest","round":4,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.72,"peak":384.72,"shape":"typed","held":208,"last":368.66,"load":"0.90"}
+RAW {"what":"churn","round":4,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.09,"peak":384.09,"kept":0,"at_once":8,"lived":14.11,"calls":6670,"p50":16.54,"p99":28.75,"failed":72,"limited":0,"load":"1.00"}
+RAW {"what":"churn","round":4,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":385.11,"peak":385.11,"kept":30,"at_once":8,"lived":9.53,"calls":4545,"p50":16.4,"p99":25.74,"failed":56,"limited":0,"load":"1.07"}
+RAW {"what":"idle","round":4,"app":"google-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":263.23,"idle":263.23,"own":196.61,"up":390.66,"load":"1.07"}
+RAW {"what":"honest","round":4,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":394.43,"peak":394.43,"shape":"rows","held":64,"last":366.44,"load":"1.07"}
+RAW {"what":"honest","round":4,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":428.97,"peak":428.97,"shape":"objects","held":80,"last":377.23,"load":"1.07"}
+RAW {"what":"honest","round":4,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":394.26,"peak":394.26,"shape":"typed","held":208,"last":378.21,"load":"1.07"}
+RAW {"what":"churn","round":4,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.1,"peak":384.1,"kept":0,"at_once":8,"lived":9.21,"calls":4334,"p50":16.66,"p99":25.51,"failed":60,"limited":0,"load":"1.13"}
+RAW {"what":"churn","round":4,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.16,"peak":384.16,"kept":30,"at_once":8,"lived":0.88,"calls":398,"p50":16.58,"p99":25.91,"failed":59,"limited":0,"load":"1.13"}
+RAW {"what":"idle","round":5,"app":"g20-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":224.46,"idle":224.46,"own":157.87,"up":307.88,"load":"1.04"}
+RAW {"what":"honest","round":5,"app":"g20-ascii","cap":384,"heap":160,"by":"V8","at":null,"peak":382.32,"shape":"rows","held":124,"last":364.34,"load":"1.04"}
+RAW {"what":"honest","round":5,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.74,"peak":384.74,"shape":"objects","held":90,"last":383.32,"load":"1.04"}
+RAW {"what":"honest","round":5,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":385.54,"peak":385.54,"shape":"typed","held":208,"last":369.47,"load":"1.04"}
+RAW {"what":"churn","round":5,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.19,"peak":384.19,"kept":0,"at_once":8,"lived":13.48,"calls":6438,"p50":16.38,"p99":27.29,"failed":72,"limited":0,"load":"1.30"}
+RAW {"what":"churn","round":5,"app":"g20-ascii","cap":384,"heap":160,"by":"watch","at":384.14,"peak":384.14,"kept":30,"at_once":8,"lived":9.09,"calls":4408,"p50":16.09,"p99":24.04,"failed":61,"limited":0,"load":"1.50"}
+RAW {"what":"idle","round":5,"app":"google-ascii","cap":384,"heap":160,"by":"alive","at":null,"peak":256.75,"idle":256.75,"own":196.61,"up":387.37,"load":"1.50"}
+RAW {"what":"honest","round":5,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":394.34,"peak":394.34,"shape":"rows","held":64,"last":366.33,"load":"1.46"}
+RAW {"what":"honest","round":5,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":429.04,"peak":429.04,"shape":"objects","held":80,"last":377.34,"load":"1.46"}
+RAW {"what":"honest","round":5,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":393.58,"peak":393.58,"shape":"typed","held":208,"last":377.53,"load":"1.46"}
+RAW {"what":"churn","round":5,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":384.04,"peak":384.04,"kept":0,"at_once":8,"lived":10.49,"calls":4824,"p50":17,"p99":28.31,"failed":61,"limited":0,"load":"1.39"}
+RAW {"what":"churn","round":5,"app":"google-ascii","cap":384,"heap":160,"by":"watch","at":385.21,"peak":385.21,"kept":30,"at_once":8,"lived":0.27,"calls":102,"p50":19.4,"p99":36.1,"failed":63,"limited":0,"load":"1.28"}
+DONE

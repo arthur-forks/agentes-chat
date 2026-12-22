@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V74 80-Core Processor
+t1-bundles.ts apps=g16 early=1 what=mixed secs=150, 6000 MB, 2026-12-22T17:07:45Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"mixed","round":1,"app":"g16","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":354.79,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":9896,"bad":0,"limited":0,"most":354.79,"p50rss":311.96,"p95rss":342.01,"first":"","load":"0.80"}
+RAW {"what":"mixed","round":2,"app":"g16","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":273.09,"secs":150,"ends":1,"endedBy":"watch","during":{"socket?n=147&gap=990":1,"kit":1,"drop":1,"drive?id=1":2},"calls":9988,"bad":8,"limited":0,"most":395.98,"p50rss":303.93,"p95rss":336.88,"first":"kit: FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the url or port?","load":"0.79"}
+RAW {"what":"mixed","round":3,"app":"g16","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":346.55,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":9954,"bad":0,"limited":0,"most":346.55,"p50rss":307.27,"p95rss":324.61,"first":"","load":"0.69"}
+RAW {"what":"mixed","round":4,"app":"g16","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":343.67,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":10009,"bad":0,"limited":0,"most":343.67,"p50rss":306,"p95rss":328.59,"first":"","load":"0.79"}
+RAW {"what":"mixed","round":5,"app":"g16","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":346.91,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":10024,"bad":0,"limited":0,"most":346.91,"p50rss":308.56,"p95rss":341.69,"first":"","load":"0.56"}
+DONE

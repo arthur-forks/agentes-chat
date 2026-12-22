@@ -1,0 +1,26 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6973P-C
+CPU(s) scaling MHz:                      138%
+t1-bundles.ts apps=g20 early=1 what=mixed secs=150, 6000 MB, 2026-12-22T17:05:48Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"mixed","round":1,"app":"g20","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":337.29,"secs":150,"ends":1,"endedBy":"watch","during":{"socket?n=147&gap=990":1,"kit":1,"drop":1,"drive?id=1":2},"calls":10663,"bad":4,"limited":0,"most":389.84,"p50rss":317.71,"p95rss":337.92,"first":"drive?id=1: FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the url or port?","load":"0.67"}
+RAW {"what":"mixed","round":2,"app":"g20","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":383.67,"secs":150,"ends":1,"endedBy":"watch","during":{"socket?n=147&gap=990":1,"kit":1,"drop":1,"drive?id=1":2},"calls":10567,"bad":8,"limited":0,"most":387.05,"p50rss":338.52,"p95rss":368.08,"first":"drop: FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the url or port?","load":"0.79"}
+RAW {"what":"mixed","round":3,"app":"g20","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":353.56,"secs":150,"ends":1,"endedBy":"watch","during":{"socket?n=147&gap=990":1,"kit":1,"drop":1,"drive?id=1":2},"calls":10496,"bad":8,"limited":0,"most":386.89,"p50rss":319.59,"p95rss":359.3,"first":"drive?id=1: FAILED ECONNREFUSED ECONNREFUSED: Was there a typo in the url or port?","load":"0.65"}
+RAW {"what":"mixed","round":4,"app":"g20","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":359.46,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":10766,"bad":0,"limited":0,"most":359.46,"p50rss":319.32,"p95rss":340.97,"first":"","load":"0.57"}
+RAW {"what":"mixed","round":5,"app":"g20","cap":384,"heap":160,"early":true,"by":"alive","at":null,"peak":382.39,"secs":150,"ends":0,"endedBy":"nothing","during":{},"calls":10822,"bad":0,"limited":0,"most":382.39,"p50rss":321.14,"p95rss":352.15,"first":"","load":"0.85"}
+DONE

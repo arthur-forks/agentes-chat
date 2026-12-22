@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+t0-climb.ts app=bare path=read?kb=1024&ms=5 secs=120 cap=384 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2, 6000 MB, 2026-12-22T17:02:57Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"climb","round":1,"app":"bare","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":384,"heap":160,"gap":0,"first":76.2,"calls":164062,"took":120.01,"most":210.08,"last":206.67,"rested":206.67,"falls":0,"endedAtCall":null,"kbACall":0.81,"failed":0,"trail":"125 200 199 202 204 203 206 205 202 204 200 203 205 205 204","load":"0.50"}
+RAW {"what":"climb","round":2,"app":"bare","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":384,"heap":160,"gap":0,"first":75.43,"calls":164312,"took":120.01,"most":213.08,"last":207.25,"rested":206.25,"falls":0,"endedAtCall":null,"kbACall":0.82,"failed":0,"trail":"124 197 196 188 202 202 193 206 204 204 205 203 205 207 207","load":"0.61"}
+RAW {"what":"climb","round":3,"app":"bare","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":384,"heap":160,"gap":0,"first":75.66,"calls":166230,"took":120.01,"most":212.85,"last":209.83,"rested":209.83,"falls":0,"endedAtCall":null,"kbACall":0.83,"failed":0,"trail":"125 200 197 200 200 198 201 202 201 206 205 204 205 207 200 210","load":"0.41"}
+RAW {"what":"climb","round":4,"app":"bare","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":384,"heap":160,"gap":0,"first":75.12,"calls":165020,"took":120,"most":210.9,"last":206.46,"rested":206.46,"falls":1,"endedAtCall":null,"kbACall":0.81,"failed":0,"trail":"125 199 195 191 199 199 204 209 203 202 203 200 209 203 202","load":"0.59"}
+RAW {"what":"climb","round":5,"app":"bare","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":384,"heap":160,"gap":0,"first":74.18,"calls":161222,"took":120.01,"most":211.63,"last":209.15,"rested":209.15,"falls":0,"endedAtCall":null,"kbACall":0.86,"failed":0,"trail":"123 197 199 202 204 204 207 208 210 208 207 208 209 210 208","load":"0.48"}
+DONE

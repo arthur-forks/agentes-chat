@@ -1,0 +1,22 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 9V45 96-Core Processor
+t0-climb.ts app=wa path=read?kb=1024&ms=5 at=4 gap=50 secs=600 cap=384 rounds=2, 6000 MB, 2026-12-22T17:05:07Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"climb","round":1,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":50,"first":134.75,"calls":42319,"took":600.05,"most":307.62,"last":238,"rested":238,"falls":1,"endedAtCall":null,"kbACall":2.5,"failed":0,"trail":"149 175 205 208 222 231 239 259 264 277 294 301 225 236","load":"0.21"}
+RAW {"what":"climb","round":2,"app":"wa","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":50,"first":133.48,"calls":42365,"took":600.04,"most":304.06,"last":237.9,"rested":237.9,"falls":1,"endedAtCall":null,"kbACall":2.52,"failed":0,"trail":"148 174 204 208 221 230 238 255 263 277 291 299 225 232","load":"0.15"}
+DONE

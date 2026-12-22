@@ -1,0 +1,25 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+t5-calls.ts what=listeners, 6000 MB, 2026-12-22T16:56:21Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"listeners","round":1,"answered":100,"refused":0,"nextOne":"429 limit_reached before the call ran","ms":0.03,"after":"200 hi","refusedBy":{"calls":1,"bytes":0,"statements":0},"load":"1.36"}
+RAW {"what":"listeners","round":2,"answered":100,"refused":0,"nextOne":"429 limit_reached before the call ran","ms":0.04,"after":"200 hi","refusedBy":{"calls":1,"bytes":0,"statements":0},"load":"1.36"}
+RAW {"what":"listeners","round":3,"answered":100,"refused":0,"nextOne":"429 limit_reached before the call ran","ms":0.02,"after":"200 hi","refusedBy":{"calls":1,"bytes":0,"statements":0},"load":"1.36"}
+RAW {"what":"listeners","round":4,"answered":100,"refused":0,"nextOne":"429 limit_reached before the call ran","ms":0.03,"after":"200 hi","refusedBy":{"calls":1,"bytes":0,"statements":0},"load":"1.36"}
+RAW {"what":"listeners","round":5,"answered":100,"refused":0,"nextOne":"429 limit_reached before the call ran","ms":0.03,"after":"200 hi","refusedBy":{"calls":1,"bytes":0,"statements":0},"load":"1.25"}
+DONE

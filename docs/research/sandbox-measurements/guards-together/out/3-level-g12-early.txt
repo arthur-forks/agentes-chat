@@ -1,0 +1,26 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6973P-C
+CPU(s) scaling MHz:                      161%
+t0-climb.ts app=g12 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2, 6000 MB, 2026-12-22T17:38:22Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 136
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"climb","round":1,"app":"g12","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":900,"heap":160,"gap":0,"first":182.5,"calls":162841,"took":120,"most":412.7,"last":369.69,"rested":369.69,"falls":1,"endedAtCall":null,"kbACall":1.18,"failed":0,"trail":"201 284 353 350 369 373 373 372 372 369 369 377 377 373 370","load":"0.80"}
+RAW {"what":"climb","round":2,"app":"g12","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":900,"heap":160,"gap":0,"first":181.72,"calls":161961,"took":120.01,"most":401.81,"last":370.71,"rested":364.46,"falls":5,"endedAtCall":null,"kbACall":1.19,"failed":0,"trail":"200 282 361 347 362 367 353 363 360 341 354 363 370 364 365","load":"0.86"}
+RAW {"what":"climb","round":3,"app":"g12","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":900,"heap":160,"gap":0,"first":181.68,"calls":163113,"took":120.01,"most":398.18,"last":359.67,"rested":359.67,"falls":1,"endedAtCall":null,"kbACall":1.12,"failed":0,"trail":"200 284 359 345 359 360 353 363 353 348 360 362 356 359 362","load":"0.61"}
+RAW {"what":"climb","round":4,"app":"g12","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":900,"heap":160,"gap":0,"first":181.73,"calls":163347,"took":120.01,"most":407.54,"last":365.52,"rested":365.52,"falls":2,"endedAtCall":null,"kbACall":1.15,"failed":0,"trail":"200 279 354 345 363 368 367 367 368 367 364 371 371 369 366","load":"0.49"}
+RAW {"what":"climb","round":5,"app":"g12","path":"read?kb","keys":true,"flags":"--initial-heap-size=8 --max-semi-space-size=2","cap":900,"heap":160,"gap":0,"first":181.93,"calls":162267,"took":120,"most":411.86,"last":370.85,"rested":370.85,"falls":3,"endedAtCall":null,"kbACall":1.19,"failed":0,"trail":"200 281 359 345 366 367 360 373 363 348 365 371 364 365 367","load":"0.42"}
+DONE

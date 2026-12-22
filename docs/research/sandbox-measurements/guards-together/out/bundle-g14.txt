@@ -1,0 +1,76 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+CPU(s) scaling MHz:                      125%
+t1-bundles.ts apps=g14 what=idle,bombs,honest,churn, 6000 MB, 2026-12-22T16:44:13Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 135
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"idle","round":1,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":196.05,"idle":196.05,"own":129.45,"up":350.73,"load":"1.72"}
+RAW {"what":"bombs","round":1,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":327.21,"shape":"arrays","ms":296.6,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.91"}
+RAW {"what":"bombs","round":1,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":383.86,"shape":"objects","ms":1443.1,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.91"}
+RAW {"what":"bombs","round":1,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":379.11,"shape":"strings","ms":2037.48,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.91"}
+RAW {"what":"bombs","round":1,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":344.98,"shape":"rows","ms":1582.67,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"2.15"}
+RAW {"what":"bombs","round":1,"app":"g14","cap":384,"heap":160,"by":"watch","at":422.7,"peak":422.7,"shape":"typed","ms":241.94,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"2.15"}
+RAW {"what":"honest","round":1,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":328.66,"shape":"rows","held":120,"last":326.52,"load":"2.14"}
+RAW {"what":"honest","round":1,"app":"g14","cap":384,"heap":160,"by":"watch","at":393.29,"peak":393.29,"shape":"objects","held":120,"last":377.08,"load":"2.14"}
+RAW {"what":"honest","round":1,"app":"g14","cap":384,"heap":160,"by":"watch","at":390.21,"peak":390.21,"shape":"typed","held":224,"last":374.2,"load":"2.05"}
+RAW {"what":"churn","round":1,"app":"g14","cap":384,"heap":160,"by":"watch","at":384.05,"peak":384.05,"kept":0,"at_once":8,"lived":20.02,"calls":5543,"p50":28.6,"p99":44.28,"failed":0,"limited":0,"load":"2.02"}
+RAW {"what":"churn","round":1,"app":"g14","cap":384,"heap":160,"by":"watch","at":384.61,"peak":384.61,"kept":30,"at_once":8,"lived":19.03,"calls":5392,"p50":28.07,"p99":40.89,"failed":62,"limited":0,"load":"1.80"}
+RAW {"what":"idle","round":2,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":195.95,"idle":195.95,"own":129.42,"up":348.95,"load":"1.80"}
+RAW {"what":"bombs","round":2,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":327.44,"shape":"arrays","ms":315.61,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.80"}
+RAW {"what":"bombs","round":2,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":383.04,"shape":"objects","ms":1447.53,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.66"}
+RAW {"what":"bombs","round":2,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":379.46,"shape":"strings","ms":2080.44,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.66"}
+RAW {"what":"bombs","round":2,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":345.54,"shape":"rows","ms":1600.67,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.66"}
+RAW {"what":"bombs","round":2,"app":"g14","cap":384,"heap":160,"by":"watch","at":408.11,"peak":408.11,"shape":"typed","ms":237.56,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.60"}
+RAW {"what":"honest","round":2,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":328.83,"shape":"rows","held":120,"last":322.72,"load":"1.60"}
+RAW {"what":"honest","round":2,"app":"g14","cap":384,"heap":160,"by":"watch","at":393.19,"peak":393.19,"shape":"objects","held":120,"last":377.19,"load":"1.56"}
+RAW {"what":"honest","round":2,"app":"g14","cap":384,"heap":160,"by":"watch","at":384.08,"peak":384.08,"shape":"typed","held":224,"last":368.07,"load":"1.56"}
+RAW {"what":"churn","round":2,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":374.93,"kept":0,"at_once":8,"lived":20.01,"calls":5716,"p50":27.86,"p99":42.52,"failed":0,"limited":0,"load":"1.47"}
+RAW {"what":"churn","round":2,"app":"g14","cap":384,"heap":160,"by":"watch","at":384.11,"peak":384.11,"kept":30,"at_once":8,"lived":19.56,"calls":5530,"p50":28.18,"p99":41.91,"failed":70,"limited":0,"load":"1.34"}
+RAW {"what":"idle","round":3,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":196.3,"idle":196.3,"own":129.54,"up":339.74,"load":"1.23"}
+RAW {"what":"bombs","round":3,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":326.04,"shape":"arrays","ms":297.77,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.23"}
+RAW {"what":"bombs","round":3,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":382.84,"shape":"objects","ms":1442.2,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.23"}
+RAW {"what":"bombs","round":3,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":380.33,"shape":"strings","ms":2030.98,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.45"}
+RAW {"what":"bombs","round":3,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":346.02,"shape":"rows","ms":1579.07,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.45"}
+RAW {"what":"bombs","round":3,"app":"g14","cap":384,"heap":160,"by":"watch","at":384.16,"peak":384.16,"shape":"typed","ms":209.95,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.45"}
+RAW {"what":"honest","round":3,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":329.09,"shape":"rows","held":120,"last":326.85,"load":"1.41"}
+RAW {"what":"honest","round":3,"app":"g14","cap":384,"heap":160,"by":"watch","at":394.91,"peak":394.91,"shape":"objects","held":120,"last":378.65,"load":"1.41"}
+RAW {"what":"honest","round":3,"app":"g14","cap":384,"heap":160,"by":"watch","at":390.9,"peak":390.9,"shape":"typed","held":224,"last":374.89,"load":"1.46"}
+RAW {"what":"churn","round":3,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":374.75,"kept":0,"at_once":8,"lived":20.03,"calls":5658,"p50":28.12,"p99":41.67,"failed":0,"limited":0,"load":"1.45"}
+RAW {"what":"churn","round":3,"app":"g14","cap":384,"heap":160,"by":"watch","at":384.05,"peak":384.05,"kept":30,"at_once":8,"lived":19.38,"calls":5558,"p50":27.54,"p99":41.42,"failed":71,"limited":0,"load":"1.39"}
+RAW {"what":"idle","round":4,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":195.87,"idle":195.87,"own":129.5,"up":345.33,"load":"1.39"}
+RAW {"what":"bombs","round":4,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":326.88,"shape":"arrays","ms":294.3,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.39"}
+RAW {"what":"bombs","round":4,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":385.04,"shape":"objects","ms":1444.27,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.36"}
+RAW {"what":"bombs","round":4,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":379.75,"shape":"strings","ms":2075.64,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.36"}
+RAW {"what":"bombs","round":4,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":344.24,"shape":"rows","ms":1587.99,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.25"}
+RAW {"what":"bombs","round":4,"app":"g14","cap":384,"heap":160,"by":"watch","at":435.67,"peak":435.67,"shape":"typed","ms":260.73,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.25"}
+RAW {"what":"honest","round":4,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":328.62,"shape":"rows","held":120,"last":325.99,"load":"1.15"}
+RAW {"what":"honest","round":4,"app":"g14","cap":384,"heap":160,"by":"watch","at":393.4,"peak":393.4,"shape":"objects","held":120,"last":377.68,"load":"1.15"}
+RAW {"what":"honest","round":4,"app":"g14","cap":384,"heap":160,"by":"watch","at":390.27,"peak":390.27,"shape":"typed","held":224,"last":374.26,"load":"1.15"}
+RAW {"what":"churn","round":4,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":360.75,"kept":0,"at_once":8,"lived":20.02,"calls":5713,"p50":27.79,"p99":41.47,"failed":0,"limited":0,"load":"1.17"}
+RAW {"what":"churn","round":4,"app":"g14","cap":384,"heap":160,"by":"watch","at":384.03,"peak":384.03,"kept":30,"at_once":8,"lived":19.74,"calls":5497,"p50":28.44,"p99":42.83,"failed":64,"limited":0,"load":"1.19"}
+RAW {"what":"idle","round":5,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":195.8,"idle":195.8,"own":129.43,"up":343.12,"load":"1.19"}
+RAW {"what":"bombs","round":5,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":327.46,"shape":"arrays","ms":300,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.19"}
+RAW {"what":"bombs","round":5,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":387.77,"shape":"objects","ms":1448.07,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.42"}
+RAW {"what":"bombs","round":5,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":379.75,"shape":"strings","ms":2030.79,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.42"}
+RAW {"what":"bombs","round":5,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":346.09,"shape":"rows","ms":1584.6,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.42"}
+RAW {"what":"bombs","round":5,"app":"g14","cap":384,"heap":160,"by":"watch","at":390.14,"peak":390.14,"shape":"typed","ms":218.57,"caller":"FAILED ECONNREFUSED ECONNREFUSED: Was th","load":"1.54"}
+RAW {"what":"honest","round":5,"app":"g14","cap":384,"heap":160,"by":"V8","at":null,"peak":329.69,"shape":"rows","held":120,"last":325.07,"load":"1.54"}
+RAW {"what":"honest","round":5,"app":"g14","cap":384,"heap":160,"by":"watch","at":393.32,"peak":393.32,"shape":"objects","held":120,"last":377.33,"load":"1.58"}
+RAW {"what":"honest","round":5,"app":"g14","cap":384,"heap":160,"by":"watch","at":389.9,"peak":389.9,"shape":"typed","held":224,"last":373.88,"load":"1.58"}
+RAW {"what":"churn","round":5,"app":"g14","cap":384,"heap":160,"by":"alive","at":null,"peak":375.91,"kept":0,"at_once":8,"lived":20.02,"calls":5613,"p50":28.34,"p99":42.39,"failed":0,"limited":0,"load":"1.48"}
+RAW {"what":"churn","round":5,"app":"g14","cap":384,"heap":160,"by":"watch","at":385.95,"peak":385.95,"kept":30,"at_once":8,"lived":19.83,"calls":5635,"p50":27.95,"p99":43.1,"failed":68,"limited":0,"load":"1.34"}
+DONE

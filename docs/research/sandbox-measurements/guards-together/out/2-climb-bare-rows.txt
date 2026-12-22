@@ -1,0 +1,25 @@
+Linux 7.0.0-1018-aws x86_64
+CPU(s):                                  4
+Model name:                              Intel(R) Xeon(R) 6975P-C
+t0-climb.ts app=bare path=read?kb=1024&ms=5 secs=180 cap=384 rounds=5, 6000 MB, 2026-12-22T16:57:54Z
+BUNDLE bare 0.01 MiB, letters outside ASCII: no 
+BUNDLE wa 5.53 MiB, letters outside ASCII: yes 
+BUNDLE google 26.54 MiB, letters outside ASCII: yes 
+BUNDLE tight 11.07 MiB, letters outside ASCII: yes 
+BUNDLE g8 7.99 MiB, letters outside ASCII: yes APIs: 103
+BUNDLE g12 12.00 MiB, letters outside ASCII: yes APIs: 112
+BUNDLE g14 14.00 MiB, letters outside ASCII: yes APIs: 131
+BUNDLE g16 16.00 MiB, letters outside ASCII: yes APIs: 135
+BUNDLE g18 17.98 MiB, letters outside ASCII: yes APIs: 169
+BUNDLE g20 19.98 MiB, letters outside ASCII: yes APIs: 198
+BUNDLE g24 23.97 MiB, letters outside ASCII: yes APIs: 266
+BUNDLE wa-ascii 5.53 MiB, letters outside ASCII: no 
+BUNDLE g16-ascii 16.00 MiB, letters outside ASCII: no 
+BUNDLE g20-ascii 19.98 MiB, letters outside ASCII: no 
+BUNDLE google-ascii 26.54 MiB, letters outside ASCII: no 
+RAW {"what":"climb","round":1,"app":"bare","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":74.79,"calls":29524,"took":23.2,"most":385.18,"last":0,"rested":null,"falls":1,"endedAtCall":29476,"kbACall":10.77,"failed":0,"trail":"114 140 166 201 238 265 288 314 346 360 368 372 373 375 379","load":"1.13"}
+RAW {"what":"climb","round":2,"app":"bare","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":75.34,"calls":29540,"took":23.55,"most":384.51,"last":0,"rested":null,"falls":1,"endedAtCall":29492,"kbACall":10.72,"failed":0,"trail":"114 140 167 203 234 259 284 312 346 361 369 373 374 376 380","load":"0.74"}
+RAW {"what":"climb","round":3,"app":"bare","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":75.04,"calls":29733,"took":23.5,"most":384.29,"last":0,"rested":null,"falls":1,"endedAtCall":29688,"kbACall":10.65,"failed":0,"trail":"114 141 168 202 232 259 286 310 341 357 365 369 370 372 376","load":"0.58"}
+RAW {"what":"climb","round":4,"app":"bare","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":75.37,"calls":29595,"took":23.5,"most":384.8,"last":0,"rested":null,"falls":1,"endedAtCall":29548,"kbACall":10.71,"failed":0,"trail":"114 140 167 203 240 266 289 315 347 362 369 373 374 376 380","load":"0.45"}
+RAW {"what":"climb","round":5,"app":"bare","path":"read?kb","keys":true,"flags":"","cap":384,"heap":160,"gap":0,"first":74.21,"calls":30002,"took":23.7,"most":384.36,"last":0,"rested":null,"falls":1,"endedAtCall":29950,"kbACall":10.59,"failed":0,"trail":"113 140 166 200 239 266 288 315 346 360 368 372 376 378 382","load":"0.47"}
+DONE

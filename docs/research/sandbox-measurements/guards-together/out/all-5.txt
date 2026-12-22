@@ -1,0 +1,70 @@
+Linux 7.0.0-1020-azure x86_64
+CPU(s):                                  4
+Model name:                              AMD EPYC 7763 64-Core Processor
+all-5, 2026-12-22T16:57:55Z
+WARMUP {"what":"builds","limit":3000,"round":0,"builds":1,"app":"huge","apps":"none","bomb":false,"late":false,"reserve":false,"wait":0,"last":0,"live":0,"running":0,"idle":0,"held":7.26,"stopped":0,"ceiling":2250,"ok":1,"neverStarted":0,"ended":"ok","waitFirst":49.15,"waitLast":49.15,"tookMs":4496.06,"all":4547,"peak":785.46,"top":799.87,"room":2200.13,"kernel":0,"appsEndedByKernel":0,"lasted":0,"stops":0,"wokeBefore":0,"refusedBefore":0,"failedBefore":0,"wokeWaiting":0,"refusedWaiting":0,"failedWaiting":0,"wokeBuilding":0,"refusedBuilding":0,"failedBuilding":0,"wokeMs":null,"wokeBuildingMs":null,"wokeBuildingMax":null,"lateRefused":0,"lateLost":0,"listenersLost":0,"lostBefore":0,"lostWaiting":0,"lostBuilding":0,"p99":null,"p99Building":null,"said":"","load":"2.18"}
+DONE
+WARMUP {"what":"builds","limit":3000,"round":0,"builds":1,"app":"small","apps":"none","bomb":false,"late":false,"reserve":false,"wait":0,"last":0,"live":0,"running":0,"idle":0,"held":7.98,"stopped":0,"ceiling":2250,"ok":1,"neverStarted":0,"ended":"ok","waitFirst":49.27,"waitLast":49.27,"tookMs":377.82,"all":429.02,"peak":73.64,"top":72.93,"room":2927.07,"kernel":0,"appsEndedByKernel":0,"lasted":0,"stops":0,"wokeBefore":0,"refusedBefore":0,"failedBefore":0,"wokeWaiting":0,"refusedWaiting":0,"failedWaiting":0,"wokeBuilding":0,"refusedBuilding":0,"failedBuilding":0,"wokeMs":null,"wokeBuildingMs":null,"wokeBuildingMax":null,"lateRefused":0,"lateLost":0,"listenersLost":0,"lostBefore":0,"lostWaiting":0,"lostBuilding":0,"p99":null,"p99Building":null,"said":"","load":"2.18"}
+DONE
+CASE round=1 2048 t6-all.ts minutes=25
+BUILD {"at":66.1,"ok":true,"ended":"ok","waited":63,"ms":6019,"app":"huge","two":false,"said":""}
+BUILD {"at":120.8,"ok":true,"ended":"ok","waited":186,"ms":577,"app":"small","two":false,"said":""}
+END {"at":150.6,"app":"grower0","by":"watch","mb":429,"aged":1,"building":0,"during":["fill?shape=typed"],"callsMb":0}
+END {"at":179.8,"app":"wa-busy","by":"watch","mb":388,"aged":179,"building":0,"during":["wait?ms=86400000","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","clients?n=1&ms=400"],"callsMb":3}
+BUILD {"at":186.4,"ok":true,"ended":"ok","waited":36,"ms":6346,"app":"huge","two":true,"said":""}
+BUILD {"at":193,"ok":true,"ended":"ok","waited":6385,"ms":6586,"app":"huge","two":true,"said":""}
+BUILD {"at":246.2,"ok":true,"ended":"ok","waited":24,"ms":6098,"app":"huge","two":false,"said":""}
+BUILD {"at":300.8,"ok":true,"ended":"ok","waited":74,"ms":682,"app":"small","two":false,"said":""}
+END {"at":303.2,"app":"grower1","by":"V8","mb":0,"aged":3,"building":0,"during":["fill?shape=objects"],"callsMb":0}
+BUILD {"at":366.4,"ok":true,"ended":"ok","waited":74,"ms":6263,"app":"huge","two":true,"said":""}
+END {"at":369.4,"app":"wa-busy","by":"watch","mb":395,"aged":189,"building":1,"during":["wait?ms=86400000","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","drop"],"callsMb":4}
+BUILD {"at":372.7,"ok":true,"ended":"ok","waited":6339,"ms":6339,"app":"huge","two":true,"said":""}
+BUILD {"at":426.3,"ok":true,"ended":"ok","waited":80,"ms":6147,"app":"huge","two":false,"said":""}
+END {"at":456.1,"app":"grower2","by":"V8","mb":0,"aged":3,"building":0,"during":["fill?shape=rows"],"callsMb":1}
+BUILD {"at":480.7,"ok":true,"ended":"ok","waited":80,"ms":597,"app":"small","two":false,"said":""}
+END {"at":505.7,"app":"wa-busy","by":"watch","mb":391,"aged":136,"building":0,"during":["wait?ms=86400000","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","drop"],"callsMb":4}
+BUILD {"at":546.3,"ok":true,"ended":"ok","waited":81,"ms":6219,"app":"huge","two":true,"said":""}
+BUILD {"at":552.8,"ok":true,"ended":"ok","waited":6303,"ms":6446,"app":"huge","two":true,"said":""}
+BUILD {"at":606.1,"ok":true,"ended":"ok","waited":51,"ms":5956,"app":"huge","two":false,"said":""}
+END {"at":609.3,"app":"grower3","by":"V8","mb":263,"aged":3,"building":0,"during":["fill?shape=strings"],"callsMb":0}
+BUILD {"at":660.8,"ok":true,"ended":"ok","waited":59,"ms":653,"app":"small","two":false,"said":""}
+END {"at":670.7,"app":"wa-busy","by":"watch","mb":386,"aged":165,"building":0,"during":["wait?ms=86400000","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","upload?kb=300","drop"],"callsMb":4}
+BUILD {"at":726,"ok":true,"ended":"ok","waited":109,"ms":5869,"app":"huge","two":true,"said":""}
+BUILD {"at":732.3,"ok":true,"ended":"ok","waited":5979,"ms":6302,"app":"huge","two":true,"said":""}
+END {"at":760.2,"app":"grower4","by":"V8","mb":243,"aged":1,"building":0,"during":["fill?shape=arrays"],"callsMb":0}
+BUILD {"at":786.5,"ok":true,"ended":"ok","waited":132,"ms":6283,"app":"huge","two":false,"said":""}
+BUILD {"at":840.7,"ok":true,"ended":"ok","waited":68,"ms":584,"app":"small","two":false,"said":""}
+END {"at":845.5,"app":"wa-busy","by":"watch","mb":388,"aged":175,"building":0,"during":["wait?ms=86400000","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","clients?n=1&ms=400","drop"],"callsMb":3.1}
+BUILD {"at":906.2,"ok":true,"ended":"ok","waited":68,"ms":6072,"app":"huge","two":true,"said":""}
+END {"at":910.8,"app":"grower5","by":"watch","mb":397,"aged":1,"building":1,"during":["fill?shape=typed"],"callsMb":0}
+BUILD {"at":913.1,"ok":true,"ended":"ok","waited":6143,"ms":6892,"app":"huge","two":true,"said":""}
+BUILD {"at":966.5,"ok":true,"ended":"ok","waited":89,"ms":6319,"app":"huge","two":false,"said":""}
+END {"at":1008.1,"app":"wa-busy","by":"watch","mb":386,"aged":162,"building":0,"during":["wait?ms=86400000","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","drop","clients?n=1&ms=400"],"callsMb":3}
+BUILD {"at":1020.7,"ok":true,"ended":"ok","waited":59,"ms":630,"app":"small","two":false,"said":""}
+END {"at":1063.4,"app":"grower6","by":"V8","mb":0,"aged":3,"building":0,"during":["fill?shape=objects"],"callsMb":0}
+END {"at":1080.2,"app":"large","by":"watch","mb":405,"aged":294,"building":1,"during":["fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","upload?kb=300","drop"],"callsMb":3}
+BUILD {"at":1086.3,"ok":true,"ended":"ok","waited":10,"ms":6256,"app":"huge","two":true,"said":""}
+BUILD {"at":1092.8,"ok":true,"ended":"ok","waited":6267,"ms":6520,"app":"huge","two":true,"said":""}
+BUILD {"at":1146.4,"ok":true,"ended":"ok","waited":89,"ms":6261,"app":"huge","two":false,"said":""}
+END {"at":1184.6,"app":"wa-busy","by":"watch","mb":385,"aged":176,"building":0,"during":["wait?ms=86400000","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","clients?n=1&ms=400","drop"],"callsMb":3}
+BUILD {"at":1200.7,"ok":true,"ended":"ok","waited":51,"ms":575,"app":"small","two":false,"said":""}
+END {"at":1216.1,"app":"grower7","by":"V8","mb":0,"aged":3,"building":0,"during":["fill?shape=rows"],"callsMb":1}
+BUILD {"at":1266.2,"ok":true,"ended":"ok","waited":51,"ms":6088,"app":"huge","two":true,"said":""}
+BUILD {"at":1272.6,"ok":true,"ended":"ok","waited":6141,"ms":6449,"app":"huge","two":true,"said":""}
+BUILD {"at":1326.5,"ok":true,"ended":"ok","waited":94,"ms":6315,"app":"huge","two":false,"said":""}
+END {"at":1369.1,"app":"grower8","by":"V8","mb":269,"aged":3,"building":0,"during":["fill?shape=strings"],"callsMb":0}
+BUILD {"at":1380.7,"ok":true,"ended":"ok","waited":61,"ms":630,"app":"small","two":false,"said":""}
+END {"at":1387.9,"app":"large","by":"watch","mb":389,"aged":115,"building":0,"during":["wait?ms=100","wait?ms=100","kit","kit"],"callsMb":2}
+END {"at":1414.6,"app":"wa-busy","by":"watch","mb":398,"aged":230,"building":0,"during":["wait?ms=86400000","wait?ms=100","fill?shape=typed&step=10&mb=20","fill?shape=typed&step=10&mb=20","drop"],"callsMb":3}
+BUILD {"at":1446.4,"ok":true,"ended":"ok","waited":59,"ms":6281,"app":"huge","two":true,"said":""}
+BUILD {"at":1452.8,"ok":true,"ended":"ok","waited":6343,"ms":6441,"app":"huge","two":true,"said":""}
+RAW {"what":"all-app","limit":2048,"round":1,"reserve":false,"wait":0,"last":0,"weigh":false,"cap":384,"app":"wa-busy","minutes":25,"calls":57193,"lost":32,"lostTo":{"watch":32},"limited":0,"noStart":0,"listenersLost":8,"most":398.34,"p50":17.53,"p99":498.78,"ends":{"watch":8},"load":"1.54"}
+RAW {"what":"all-app","limit":2048,"round":1,"reserve":false,"wait":0,"last":0,"weigh":false,"cap":384,"app":"large","minutes":25,"calls":79050,"lost":8,"lostTo":{"watch":8},"limited":0,"noStart":1,"listenersLost":0,"most":405.09,"p50":15.53,"p99":312.44,"ends":{"stopped":16,"watch":2},"load":"1.54"}
+RAW {"what":"all-app","limit":2048,"round":1,"reserve":false,"wait":0,"last":0,"weigh":false,"cap":384,"app":"bare","minutes":25,"calls":75504,"lost":0,"lostTo":{},"limited":0,"noStart":5,"listenersLost":0,"most":337.29,"p50":16.68,"p99":356.76,"ends":{"stopped":27},"load":"1.54"}
+RAW {"what":"all-app","limit":2048,"round":1,"reserve":false,"wait":0,"last":0,"weigh":false,"cap":384,"app":"wa-calm","minutes":25,"calls":1456,"lost":0,"lostTo":{},"limited":0,"noStart":0,"listenersLost":0,"most":165.5,"p50":27.87,"p99":38.06,"ends":{},"load":"1.54"}
+RAW {"what":"all-app","limit":2048,"round":1,"reserve":false,"wait":0,"last":0,"weigh":false,"cap":384,"app":"sleeper","minutes":25,"calls":9847,"lost":0,"lostTo":{},"limited":0,"noStart":56,"listenersLost":0,"most":87.98,"p50":28.18,"p99":38.66,"ends":{"stopped":913},"load":"1.54"}
+RAW {"what":"all-app","limit":2048,"round":1,"reserve":false,"wait":0,"last":0,"weigh":false,"cap":384,"app":"grower","minutes":25,"calls":0,"lost":0,"lostTo":{},"limited":0,"noStart":0,"listenersLost":0,"most":429.2,"p50":null,"p99":null,"ends":{"watch":2,"V8":7},"load":"1.54"}
+RAW {"what":"all","limit":2048,"round":1,"reserve":false,"wait":0,"last":0,"weigh":false,"cap":384,"minutes":25,"kernel":0,"held50":1261.22,"held99":1532.77,"top":1588.36,"room":459.64,"stopped":956,"watch":12,"lasted":0,"large":{"asked":8,"ok":8,"waitP50":88.86,"waitMost":132.39,"took":6260.96},"small":{"asked":8,"ok":8,"waitP50":67.83,"waitMost":186.16,"took":629.85},"two":{"asked":16,"ok":16,"waitP50":5978.89,"waitMost":6384.93,"took":6338.54},"buildsEnded":"","tickP50":1.12,"tickMax":14.94,"late99":2.62,"lateMax":502.92,"load":"1.54"}
+HOST {"peak": 1861, "oom_kill": 0}
+EXIT 0
+FINISHED all-5, 1 cases, 0 with no result
