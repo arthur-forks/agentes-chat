@@ -1,4 +1,5 @@
 # name | machine | how | what     how: script (run.sh, one container of 6 GB), cases <MB> <longest s> (cases.sh), builds <MB> <longest s> (cases.sh with the build's folders)
+# "trial-" lines are for trying a change of these scripts, one round each. In a commit: [only trial]. All the others: see README.md
 trial-all | ubuntu-24.04 | builds 2048 400 | trial 1
 trial-build | ubuntu-24.04 | builds 1024 | build-grow 1
 trial-room | ubuntu-24.04 | builds 1024 | build-room 1
