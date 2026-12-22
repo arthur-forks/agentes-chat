@@ -1,0 +1,414 @@
+# 0411. Visits: an app's code drives a browser on a connected computer, with no model deciding
+
+- Status: Proposed
+- Date: 2026-12-21
+- Builds on: ADR 0040 (the agent browser, its hand-off and its live view), ADR 0025 (connected computers and the
+  runner), ADR 0036 §8 (a computer's switches), ADR 0057 (system mode: an OS user per agent), ADR 0110 (named browser
+  profiles on the runner), ADR 0144 (a login sealed to a one-use key in the runner's memory), ADR 0161 (a computer
+  woken by what wants it), ADR 0085 (`control_browsers`), ADR 0060 (native mode), and ADRs 0401, 0402, 0403, 0405,
+  0408, 0409, 0413 and 0415 of this set
+- Code: none is written yet. Where the decision already names a place: the runner's browser in
+  `apps/server/runner/browser.ts` (`BrowserManager`, its `COMMANDS` list, `prepareProfile`, `launchChrome`,
+  `BROWSER_IDLE_MS`), the switch in `apps/server/runner/access.ts` (`TOOL_NAMES`), profiles in
+  `apps/server/runner/handlers.ts` (`handleProfileBrowser`, `PROFILES_SYSTEM_MODE`), an OS user in
+  `apps/server/runner/agent-users.ts` with its ports in `browser-ports.ts`, the one-use keys in
+  `apps/server/runner/vault.ts`, a file's way to the server beside `apps/server/runner/push.ts`, the runner's
+  protocol in `packages/adapters/src/machine-protocol.ts`, the hand-off in `packages/engine/src/browser/handoff.ts`
+  and waking a computer in `packages/engine/src/machine-wake.ts` (`wantMachine`).
+
+## Context
+
+Some outside services have no API. A government or bank portal is reached only through its pages, with a sign-in
+per client and sometimes a client certificate. An agent can already drive a browser on a connected computer (ADR
+0040), but there every step is a model's decision. A regulatory process fans out to a few thousand portal visits
+within a few days each month, and the steps of one visit never change. A model has nothing to decide in them, and
+costs money at each.
+
+A Workspace app's code runs in the App sandbox and never on a connected computer (ADR 0402), and the server has no
+browser of its own. So an app's code needs four things: a way to drive a browser that sits elsewhere, a sign-in
+kept apart for each record of its own, a way to use a password or a certificate on a page without ever seeing it,
+and a way to hand a page it cannot get past to an agent or a person.
+
+The runner's browser was built for agents. Driven with no model, as it stands, it sends every click and fill as a
+person's, refuses a named profile in system mode, says nothing when a download ends, opens plain HTTP, takes
+JavaScript and whole-page reads from any caller, carries no certificate, and never closes a browser someone
+watches. This ADR says what a Visit is, and what the runner gains for it.
+
+## Decision
+
+### 1. What a Visit is, and where it runs
+
+- A **Visit** is one session in which a Workspace app's code drives a browser, with no model deciding.
+- It runs on a connected computer only, set up exactly as agents' browsers are: the runner, its pinned
+  `agent-browser` and its Chrome (ADR 0040). An app that browses needs a computer. An app that does not needs none.
+- The server relays each command. App code calls the platform's own page API (§3), and the server translates each
+  call to the runner's verbs, so the runner's protocol can move without breaking apps.
+- The workspace's managed computer, where the operator provides one (ADR 0056), is such a computer. It is woken when
+  a Visit wants it (ADR 0161).
+- A Visit is opened inside a Step of a Durable function (ADR 0405). So it may run more than once, and it has a time
+  limit.
+
+### 2. The computer: its owner's switch, and which one an app gets
+
+- **A computer gains an "apps" switch** beside its others (`access.tools`, ADR 0036 §8). It is off by default and
+  turned on by the person who paired the computer. The runner reports it and enforces it: while it is off the runner
+  refuses an app's browser commands. The switch is the computer owner's consent, given once for every app the
+  workspace approves to use that computer.
+- On the computer's page the switch is drawn as the other tools are. On a person's own computer it says that the
+  apps the workspace approves for this computer open a browser there, that their browser profiles live under the
+  person's own OS user, and that a certificate is never installed there. Under it are the apps that use the
+  computer, each with when it last opened a browser. Turning it on or off is an audit entry (ADR 0414).
+- **The workspace's managed computer has no such switch.** Nobody paired it, and its tools are fixed (ADR 0036 §8). It
+  takes apps' browsers, and approving the app's browser is the only yes.
+- **The app declares a Need for a browser** (`need.browser`, with a label and its sites, ADR 0403). A browser on a
+  connected computer is a widening of Reach (ADR 0401). Approving it binds one computer among those that allow apps,
+  picked by the person who holds `manage_apps`.
+- **One computer per app** in the first version. App code never knows which computer it got.
+- An app's browsers count in the computer's limit of live browsers with agents' (ADR 0040 §4). People's and agents'
+  browsers go ahead of apps' Visits.
+
+### 3. The page API
+
+- A small API of the platform's own, in the Authoring package (ADR 0403). A Visit is opened on the browser Need:
+  `ctx.needs.<name>.open({ profile, account })`.
+- **Eighteen verbs.** `goto`, `click`, `fill`, `select`, `press`, `waitFor`, `text`, `attr`, `all`, `html`,
+  `screenshot`, `pdf`, `upload`, `download`, `fillSecret`, `keep()`, `close()` and `handTo(need, { doing })`. The
+  Need itself has `resume(handle)` and `deleteProfile(key)`.
+- **A target** is a CSS selector, or a role with an exact name (`{ role, name }`).
+- Code calls the verbs one at a time and decides between calls with ordinary code.
+- It is not Playwright's API and promises no compatibility with it. The screen layer's plans (ADR 0054) stay the
+  agents'.
+- **No JavaScript of the app's runs in the page.** Code reads by selector: text, an attribute, a list of matches, an
+  element's markup. What the verbs cannot do goes to an agent or a person (§10).
+- **`all` is one command on the runner.** It returns each match's text and the attributes asked for, read by the
+  runner's own script in a world of its own inside the page. It returns at most 1,000 rows and 256 KB, and says when
+  it was cut. Both are starting values (ADR 0413).
+- **`html`** returns an element's markup without its scripts, handlers or frames.
+- **A Visit types and clicks as a person does**, as agents' browsers do. App code has no way to send input plainly
+  in the first version.
+- **Six refusals of its own**, from the closed list of codes (ADR 0403): `navigation_stalled`, `insecure_address`,
+  `element_not_found`, `field_masked`, `visit_expired` and `no_browser`.
+
+### 4. What the runner holds an app's browser to
+
+- **A gate on the runner.** An app's browser takes the verbs of §3 and nothing else. This is on top of the server
+  sending only those verbs: the runner today takes `eval`, a wait on an expression and whole-page reads from any
+  caller.
+- No value can be read as a switch of the command.
+- **The promise about a typed secret is the one that was measured**, and no wider: the field the platform typed into
+  cannot be read, and the exact value is masked in every answer for the Visit's whole life (§7).
+- A page that shows the value changed (reversed, spaced out, encoded), or a picture of it, is outside the promise.
+- "No whole-page reads" is not promised. `all` stays, under its limit, though it can read most of a page piece by
+  piece.
+
+### 5. Sites
+
+- A browser's sites are declared and approved as outbound hosts are: exact names and `*.name` (ADR 0408).
+- For an app the runner's list of allowed sites is mandatory. There is no "any site" for a browser, and private
+  addresses are refused.
+- **HTTPS only.** A plain `http://` site is refused at approval. At run time an app's browser gets two things: a
+  check of the address it is given, which answers `insecure_address`, and a guard inside Chrome that fails every
+  `http://` request before it is sent.
+- **The approval says plainly that this is a full browser.** Only the page's own address is checked, not what the
+  page loads.
+
+### 6. A Visit's lifetime
+
+- A Visit normally closes when its Step ends.
+- **A Step may keep it open.** `keep()` returns a handle, and a later Step, an agent or a person continues on the
+  same page (`resume(handle)`).
+- A kept Visit holds one of the computer's browsers and expires after an idle limit, 10 minutes as a start.
+- **While a hand-off waits for a person** the browser stays open past that limit, for as long as the execution waits and
+  at most 24 hours, as an agent's own request does (ADR 0040 §6). One that holds a certificate waits at most 10
+  minutes, a starting value (ADR 0413). Once the person has control the idle limit runs again. When the time runs out
+  the browser closes and the execution hears it, so the code can open it and ask again.
+- **After any close the next command on that Visit fails with `visit_expired`.** No new Chrome starts by itself. The
+  script starts the Visit again on the same browser profile, whose cookies survive.
+- **A navigation has a limit of its own**, the runner's, 30 seconds as a start. After it the runner stops the
+  navigation, so the next command answers. `navigation_stalled` names the address the Visit asked for. Where the
+  Visit holds a certificate it adds that the page may be asking for one from an address outside the account's hosts.
+- One Visit lasts at most 15 minutes and takes at most 1,000 commands, both starting values (ADR 0413).
+- A Durable function limits how many of its executions run at once, in total and per a key of the app's own (ADR
+  0405). That is how an app keeps a few thousand Visits from crowding one computer.
+
+### 7. Browser profiles
+
+- **A Visit names a browser profile by a key of the app's own**, one per client record for instance. The profile is
+  made on first use and kept on the computer with its cookies. A Visit may instead ask for a fresh one, deleted when
+  the Visit ends.
+- App code deletes a profile when its record goes (`deleteProfile(key)`). All of them go with the app.
+- **In the workspace's list of browser profiles** (ADR 0110) those on a computer not in system mode stand under the
+  app's name, and can only be deleted there.
+- **On a computer that is offline** when the app is deleted or unbound, they are removed when it next connects.
+- **Closed to agents and to other apps.** No agent can use an app's profiles, and no person opens one except
+  through a hand-off or by watching (§10).
+- **On the computer a profile's folder is named by an id the runner makes**, never by the app's own key. Other OS
+  users on the computer can read the path in the process list.
+- **In system mode an app gets one OS user of its own**, made by root as an agent's is (ADR 0057), with all of the
+  app's profiles as folders in that user's home. On a computer not in system mode its profiles are the runner's
+  named profiles (ADR 0110), under the OS user that runs the runner.
+- **Kept profiles are limited by number and by total bytes per app**, 500 and 5 GiB as a start (ADR 0413). Past
+  either, the profile used longest ago is removed, and the next Visit for it signs in afresh.
+- **Visits of one app run side by side**, up to half of the browsers the computer takes at once and at least 2, where
+  its own limit allows 2 (ADR 0413). A computer takes 1 to 8 by its memory, so the largest gives an app 4. People's and
+  agents' browsers still go first.
+- An app's profile is called a "browser profile" on every screen, as an agent's is.
+
+### 8. Typing a secret
+
+- `fillSecret` names a field of an App account (ADR 0408). Code never sees the value.
+- The platform types it only while the page's address is one of that account's hosts.
+- The value reaches the computer sealed to a one-use key in the runner's memory, as a Vault login does (ADR 0144).
+- It takes a selector and any kind of field, not only a password field.
+- The value is masked in every answer for the Visit's whole life, and a read of that field is refused with
+  `field_masked`.
+- A value shorter than four characters is refused: masking finds the exact text only, and leaves so short a text
+  alone.
+
+### 9. A certificate on a page
+
+For Chrome to present a client certificate, its key is on the computer for the length of the Visit. This is the one
+exception to "a certificate's key never leaves the server" (ADR 0408).
+
+- **Only in system mode**, under the app's own OS user. On someone's personal account any program of that person's
+  OS user could read the store.
+- The server keeps the key and the certificates, never the packed file it was given or that file's password. A
+  Visit gets a file packed anew with a one-time password (ADR 0408). It reaches the computer sealed to a one-use key
+  in the runner's memory, as a Vault login does.
+- **The key sits in a store in a folder made for the Visit.** The folder is set on that Visit's Chrome alone and
+  removed with it.
+- **Chrome is told to present it by a rule in the profile's own settings file**, written by the runner before that
+  Visit's browser starts. There is one rule for each exact host and port of the account, each naming the certificate
+  by its subject. No name patterns in the first version, and no machine-wide policy.
+- Chrome does not document the rule. The runner's tests run it against every Chrome version the runner supports.
+- **Such a Visit starts and ends its own browser.** It cannot join one already open, because Chrome reads the store
+  and the rule only when it starts.
+- **A kept one keeps the key on the computer until it closes**, under a shorter idle limit, 2 minutes as a start.
+  The limit counts from the last input, whether code's, an agent's or a person's. The browser is closed at the limit
+  even while someone watches, and the watcher is told.
+- The runner removes a Chrome and a key folder whose starter died, when it notices and at its own start.
+- The approval says in plain words that the key is on that computer for the length of a Visit, bound to the
+  account's hosts, and removed after.
+
+### 10. Handing a Visit over
+
+- **To an agent.** The Assignment carries the kept Visit (ADR 0409). For that run only, the agent drives that same
+  browser with its ordinary browser tools, held to the app's approved sites. It cannot read cookies. It has the promise
+  code has about a typed secret and no wider (§4): the field cannot be read and the exact value is masked, while a page
+  that shows the value in another form shows it to the agent. It has automatic verification (`browser_solve`, ADR 0040
+  §23) wherever it would have it in its own browser. An app's code has none. It can ask the
+  platform to type the App account's password under the rules of §8. When the run ends the browser goes back to the
+  script, which continues on the page or reads the agent's answer.
+- **Automatically.** A Visit's Step may declare that its failure goes to an agent, naming the agent Need. The
+  platform writes the brief from the error, a screenshot and the code's own description of what the Step was doing.
+- **To a person.** `handTo(need, { doing })` names a Need bound to a person or a channel. The existing hand-off
+  card (ADR 0040 §6) is posted there as the app, with a notification. It says what the browser waits for, on which
+  computer and for how long, with "Take control", "Watch" and a link to its execution.
+- Any of those people may take control through the live view, one at a time. When they finish, give up or the
+  wait's time runs out, the platform sends the waiting execution an event with the outcome (ADR 0405).
+- **A hand-off gains a second kind of owner** beside an agent's run: an app's Visit.
+- **Watching.** The app's owner may watch a live Visit, view only, from the execution's view (ADR 0405). So may a holder
+  of `manage_apps` who also holds `control_browsers`. It shows the live picture, marked view only, and says who it is
+  held for and since when. Control comes only through a hand-off.
+- **On the phone** "Watch" opens the full-screen viewer the phone already has for an agent's screen, view only.
+
+### 11. Files
+
+- **A download** answers when Chrome's own download events say it ended, with the file's name and size. The file
+  goes straight into the App files on the server as a stream, and is removed from the computer once the server has
+  it (ADR 0415). `download` returns the file value the App files use.
+- A file over the limit is refused from its size, before any of it moves. The limit is an App file's own, 256 MiB
+  (ADR 0413).
+- A PDF the page shows becomes a download, by a setting in every app profile.
+- **An upload** takes a path in the App files. The file is placed on the computer for that one command and removed.
+  The runner reads it only from a folder it makes for that Visit.
+- `screenshot` and `pdf` write a file and return it as `download` does. Each takes the path to write, or a default
+  under `visits/`.
+
+### 12. Waiting and failing
+
+- **No free browser.** A Visit waits up to a limit, 5 minutes as a start, then fails with `no_browser`, which can
+  be retried.
+- **A computer that is offline.** The Step waits and does not count as failed. The app says "Waiting for its
+  browser" on the top of its manage page and on the Step.
+  - **After an hour of waiting the app's owner is told**, once for all the Visits that wait, and again each day until
+    the computer is back. The notice clears by itself then. The hour and the day are starting values (ADR 0413).
+  - The app can read that its executions wait for a computer (ADR 0405), so it can warn its own people of a deadline.
+- **A switch turned off.** The runner refuses the command, and the Step fails with a named error that can be
+  retried. Its retries apply, and then the execution is Halted (ADR 0405) and the app's owner is told. It does not wait
+  as for an offline computer: that one comes back by itself, and a switch turned off is a person's decision.
+- **A failed Visit** is caught by the app's code, which may retry, hand it to an agent or raise it to a person. Only
+  a failure it does not catch leaves the execution Halted.
+- Visits and browser minutes are counted per app and day (ADR 0413).
+
+### 13. What is seen and recorded
+
+- The execution's log lists each command of a Visit as a verb, a selector and a duration, a failed one with what
+  failed (ADR 0405). It never holds a typed value or page content.
+- Someone who manages apps and is outside the app's audience sees the verb and its duration and not the selector,
+  which can carry a client's name.
+- The audit log gets one entry per Visit (the app, who is behind it, the sites, how long, how it ended) and one each
+  time a person takes control (ADR 0414).
+- The operator reads Visits as counts, minutes and failures by listed error, and never what a Visit saw (ADR 0414).
+
+### 14. What the runner gains
+
+All of it is for apps' browsers alone, but for the last item.
+
+- The "apps" switch, reported and enforced (§2).
+- An OS user per app in system mode, named profiles there, and a DevTools port for each browser, where an OS user
+  has one fixed port today (§7).
+- The removal of an app's OS user, and everything of it, when the app is deleted or its computer is unbound.
+- The gate on verbs, with values kept off the command's switches (§4).
+- The address check and the guard inside Chrome against plain HTTP (§5).
+- The list in one command (§3).
+- A download's answer from Chrome's events, the stream to the App files and back, removal afterwards, the folder an
+  upload reads from, and the profile setting for PDFs (§11).
+- A certificate: the sealed file, the store in a folder, the rule in the settings file and a browser of the Visit's
+  own (§9).
+- The close at an idle limit even while watched, `visit_expired` in place of a new Chrome, and the clean-up after a
+  starter that died (§6, §9).
+- Its own limit on a navigation, with a stop after it (§6).
+- Profile folders named by its own id, and the removal of the profile used longest ago (§7).
+- **For every browser it starts, an agent's included:** `OptimizationHints` among Chrome's disabled features, which
+  stops Chrome downloading its on-device models into each new profile.
+
+### 15. Test runs, standing and deletion
+
+- A Visit inside a Test run runs on the computer bound to the app, on browser profiles of its own that are dropped
+  with the Test database (ADR 0412).
+- When an app is Paused or its workspace is on hold, a Visit finishes the command in flight and is refused the next.
+  A kept Visit lets go of its browser and keeps its profile (ADR 0414).
+- Deleting an app removes its browser profiles from the computer (ADR 0414).
+
+### 16. Native mode
+
+In the first version there are no Workspace apps in native mode, nor on the desktop app's own server (ADR 0401, ADR
+0060). So no Visit is opened there: no browser Need exists to bind, and the server sends no computer an app's
+browser command.
+
+## Consequences
+
+- A Visit is the one part of an app that is not up when no computer is connected. With one computer per app, that
+  computer being offline makes every Visit of the app wait.
+- No model is in the loop, so a Visit costs no model spending. What it costs is a computer's memory, about 250 MB
+  for each Chrome, and time.
+- An app with a record per client keeps a browser profile for each, so most Visits find their sign-in still there. At
+  2.7 to 9.2 MB each, 500 fit in the 5 GiB.
+- A few thousand Visits take days. At about 3 minutes each, 3,000 of them two at a time are 75 hours.
+- A Visit goes at a person's pace. Fifty commands took 22 seconds, so a Visit's time limit and the number of Visits
+  a computer serves are set against that pace.
+- An approved site is a full browser on that site. Only the page's own address is held to the list, and the
+  approval says so.
+- What is kept from app code is the secret the platform typed, not the page. A page that echoes the value in another
+  form shows it to the code.
+- A portal that asks for a certificate needs a computer in system mode, which exists on Linux only. A person's own
+  computer, which is not in system mode, serves only Visits that hold no certificate.
+- The certificate rule rests on a Chrome setting that Chrome does not document. A Chrome update can break it, which
+  the runner's tests are there to find first.
+- On a computer in system mode, unbinding removes the app's OS user with its profiles. An app moved to another
+  computer signs in afresh for each record.
+- A Visit needs a runner that has what §14 lists. What a computer with an older runner answers is not decided here.
+
+What was measured, in two trials on a throwaway Linux computer (x86-64, Debian 13 in a container) with the whole
+server on its in-memory database, a computer paired to it, `agent-browser` 0.42.0 and Chrome 159, every site a
+stand-in. The second trial ran the runner in real system mode on a shared machine, where times moved up to double
+between runs and yes-or-no results did not.
+
+- **The pace.** The path costs 5 ms a command and a read by selector 5 to 7 ms. A fill of 20 characters takes 2 s
+  and a click 0.6 s as the runner sends them, so fifty commands took 22 s. Sent plainly the same verbs take 6 to 17
+  ms. Batches changed nothing.
+- **A browser's start.** About 1 s for a fresh profile or a kept one through the runner, and 0.2 to 0.4 s for
+  Chrome itself.
+- **An app's OS user.** 1.1 to 1.2 s on the first request for a new one and 35 MB idle. Its profiles were closed to
+  every other OS user. Two Chromes on the user's one fixed port had their commands land in one page, and on two
+  ports ran side by side. Removed by hand, a user left five things behind and failed until the runner restarted.
+- **A certificate.** Presented 579 ms after its folder was made, and 396 ms from nothing to the first read against
+  335 ms without one. Two Visits of one app, each with its own, never presented the other's in 34 requests. The
+  folder sat in memory, so the key was on no disk, and removing it left nothing. The rule held to one address and
+  one profile on Chrome 156 to 162. A name pattern covered names at every depth, and a pattern with no port every
+  port. A running Chrome saw neither a new certificate nor a removed one until it restarted.
+- **A stall.** A page asking for a certificate from an address outside the rule never loaded. Given 90 s, the
+  command failed by itself after 30 s. Through the runner as it stands it failed at the runner's own limit for a
+  command, 20 s. Neither error named the address or a certificate. Left alone, each next command failed at its own
+  20 s. The trial then stopped a navigation after 10 s: the stop took 5 ms, and the next command answered in 8 ms.
+- **Downloads.** Chrome's events gave the name, the size and the end for a link, a form, a file a script makes and
+  a new tab, and nothing for a PDF the page shows until one profile setting. Today's route held the whole file in
+  three processes and refused over 50 MiB only after moving it. As a stream 100 MB took 1.2 s with the sender near
+  50 MB. Over plain HTTP Chrome held four of five downloads back and never finished them.
+- **Plain HTTP.** A check of the address alone stopped three of nine roads to a plain page. The check with the
+  guard inside Chrome stopped all nine.
+- **A list.** 7.7 ms for 500 rows and 70 ms for 5,000. A list of 1,000 rows, the limit, is 76 KB.
+- **The gate.** It refused every other verb in under 0.1 ms. Masking found the exact text only.
+- **The disk.** A new profile downloaded 46 MB of on-device models, which one switch stops. Without them a profile
+  was 2.7, 3.7 and 9.2 MB after 1, 10 and 100 Visits. One Visit that read a 50 MB file left 50 MB of page cache.
+- **Two at once.** Two apps' Visits and an agent's browser, as three OS users, read nothing of each other. Each
+  Chrome took about 250 MB, 636 MB for the three.
+- **Watching.** With the runner's clock moved forward, a watched browser was still open 8 hours after its last
+  command.
+
+Not yet measured: a real portal and its bot checks; computers on macOS, Windows and Linux on ARM; the real way into the
+App files, which does not exist yet; the hand-off of a Visit, to an agent or a person; a person watching through the
+real app, and the close of a watched browser at its limit in real time; whether a value can be read back out of a
+picture or a PDF. Tried only when the runner's part is built: `visit_expired`, the clean-up after a starter that died,
+the size check before a download moves, the upload folder, `fillSecret` by selector and the removal of an OS user in
+full. Chosen and not yet measured: half of a computer's browsers for one app, a Visit's 15 minutes and 1,000 commands,
+the idle limits of 10 and 2 minutes, the 5 minutes waiting for a browser, the 500 profiles and 5 GiB, the hour before
+the owner is told of an offline computer, and the 256 KB of one list. The 30 seconds of a navigation is the time after
+which the stalled command failed by itself. As a limit it was not tried: the trial stopped its navigations after 10 s,
+and no real portal has met either.
+
+## Alternatives turned down
+
+- **Playwright's API, or the screen layer's plans.** An API of the platform's own lets the server translate each
+  call, so the runner's protocol moves without breaking apps. The screen layer's targets are judged by a model, and
+  a Visit has none.
+- **JavaScript of the app's in the page.** Reading only by selector is what keeps a typed secret out of the code's
+  reach.
+- **The server alone keeping an app to its verbs.** The runner takes JavaScript, expression waits and whole-page
+  reads from any caller, so the list is enforced where the browser is.
+- **"No whole-page reads" as a promise.** A list over the page's pieces is a whole-page read under another name.
+  The promise kept is the one the measurement could hold.
+- **Chrome's machine-wide policy for the certificate.** Only root writes it, and it counts for every user's Chrome
+  on the computer. The rule in the profile's settings file holds to one profile and one address.
+- **The OS user's one certificate store.** Every Chrome of that user reads it. A store in a folder for the Visit is
+  read by that Visit's Chrome alone and leaves nothing when the folder goes.
+- **A certificate on a personal computer.** Any program of the person's OS user could read the store.
+- **Name patterns in the certificate rule.** A pattern covers names at every depth, and one with no port every
+  port.
+- **An OS user per profile.** An app keeps up to 500 profiles, and each OS user takes about a second to make and 35
+  MB while idle.
+- **Keeping a watched certificate Visit open.** The runner never closes a browser someone watches, so the key would
+  stay on the computer for as long as anyone looked.
+- **A new Chrome starting by itself after a close.** That is what the runner does today, and nothing tells the
+  script that the old browser, and the page it was on, ended.
+- **A check of the address alone against plain HTTP.** A redirect, a page's own refresh, a script, a clicked link
+  and a new window still reached a plain page. Chrome's HTTPS-only setting moves the page to `https://` and does
+  not refuse.
+- **A list read one verb a row, or as markup parsed on the server.** Twenty rows took 41 commands, and 500 rows
+  4.5 s.
+- **Today's route for a file from a computer.** It ends as a Drive file of an agent in a channel, stops at 50 MiB,
+  and holds the whole file in memory.
+- **A profile folder named by the app's key.** Other OS users on the computer read the path in the process list,
+  and the key is the app's own data.
+
+## Not in the first version
+
+- A browser the operator runs beside the server, reached over CDP.
+- More than one computer for an app, or a pool of them.
+- A way for app code to send input plainly.
+- JavaScript of the app's in the page.
+- "Any site" for a browser.
+- Name patterns in a certificate's rule.
+- A certificate on a computer that is not in system mode, and so on macOS and Windows.
+- On the phone, a Visit's live picture inside the page, and the computer's "apps" switch, which stays on the web at
+  first.
+
+## Not decided here
+
+- The name of the error a Step meets when the computer's switch was turned off.
+- The number of the runner's protocol that carries all this (it is 118 today), and what an older runner answers.
+- How code asks for a fresh profile, the name of an app's OS user and its place in the uid range. The names are ADR
+  0403's and ADR 0057's to fix.
+- The words of the switch, the hand-off card and the errors. They are written with the screens, under the rules of
+  ADR 0416.

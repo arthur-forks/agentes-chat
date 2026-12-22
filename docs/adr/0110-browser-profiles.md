@@ -26,3 +26,22 @@ A workspace wants several agents to share one login (five bots on one company Wh
 - No fairness rule: a holder keeps the turn until its run ends or 2 idle minutes. A queue (or a "hand over after 5 minutes when someone waits") comes if a long holder starves others.
 - Agents never answer an outside channel on their own: no always-open profile and no watcher. A routine a person set up ("every 5 minutes, answer the shop's chats") opens it when it runs.
 - Left for later: phase 2 (system mode, a Cloud pin of the runner), uploads and shared screenshots in a profile, "Sair de todas as contas", backups of closed profiles, phone creation and grants, the profile chip on the phone's cards, a per-profile manager.
+
+## Addendum (2026-12-21): a Workspace app's browser profiles
+
+Proposed with ADR 0411, and not built. A Workspace app's code drives a browser in a Visit, and keeps one sign-in for
+each record of its own. Those are browser profiles too, kept on the runner as this ADR keeps them, and they are not
+the workspace's shared profiles.
+
+1. **By a key of the app's own.** A Visit names its profile by a key the app chooses. The profile is made on first
+   use, and the app's code deletes it. All of an app's profiles go with the app.
+2. **No grants (§1, §2).** No agent can be granted an app's profile or use one. A person opens one only through a
+   Visit's hand-off or by watching it.
+3. **On the runner (§7).** On a computer not in system mode an app's profile is a session keyed by profile, as here. The
+   workspace's list shows it under the app's name, with deleting it as the only action. Its folder is named by an id the
+   runner makes, never by the app's key.
+4. **System mode (§8).** The runner's refusal is lifted for an app: its profiles are folders in the home of an OS
+   user of the app's own (ADR 0057, addendum of 2026-12-21). Phase 2 for the workspace's shared profiles is not
+   changed by this.
+5. **The cap** of live browsers counts an app's browsers, as it counts a shared profile's. An app's kept profiles
+   are also capped by number and by bytes, the one used longest ago removed first (ADR 0413).

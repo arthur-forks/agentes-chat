@@ -189,3 +189,24 @@ and only the terminal said it had moved, in English, after the fact.
    earlier follow it on each move, so every workspace it left can still bring it back. A come-back's
    confirm that is never collected keeps the row, as any reconnect.
 4. **Still one connection.** Several workspaces on one computer remain the app's (one home each) or a second runner home.
+
+## Addendum (2026-12-21): a connected computer serves Workspace apps' Visits
+
+Proposed with ADR 0411, and not built. A Workspace app's code never runs on a connected computer (ADR 0402), but it
+may drive a browser there in a Visit. Until now a computer served agents and the people who watch them, and nothing
+above lets an app use one.
+
+1. **An "apps" switch on the computer**, beside its other tools (`access.tools`, ADR 0036 §8). It is off by default
+   and turned on by the person who paired the computer. The runner reports it and enforces it: while it is off the
+   runner refuses an app's browser commands. It is that person's consent for every app the workspace approves to use
+   the computer.
+2. **Which computer an app uses (beside §6).** Approving an app's browser Need binds one computer among those whose
+   switch is on, picked by the person who holds `manage_apps`. One computer per app, and the app's code never knows
+   which.
+3. **A file's way into the App files, and back (beside §2 and §2a).** `pushFile` ends as a file in the Drive and
+   holds the whole file in memory on its way. A Visit's download goes from the computer into the App files (ADR
+   0415) as a stream, is refused from its size before any of it moves, and is removed from the computer once the
+   server has it. An upload comes the other way into a folder the runner makes for that Visit.
+4. **Woken by a Visit.** A managed computer that sleeps (ADR 0161) is woken when a Visit wants it.
+5. **Offline.** A Visit whose computer is offline waits. It does not fail.
+6. **The protocol** gains what this takes at a later number. It is 118 as this is written.
