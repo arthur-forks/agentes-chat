@@ -25,7 +25,7 @@ sudo cp -L /etc/ssl/certs/ca-certificates.crt "$root/etc/ssl/certs/"
 sudo tee "$root/init" >/dev/null <<EOF
 #!/bin/sh
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin HOME=/tmp START_MS=180000 REPS=${REPS:-3} STEP=${STEP:-64} TRIES=${TRIES:-1} FLOOR_ONLY=1
-mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null; mount -t tmpfs -o mode=1777,size=1g tmp /tmp
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; exec </dev/console >/dev/console 2>&1; mount -t tmpfs -o mode=1777,size=1g tmp /tmp
 for s in ${SCRIPTS:-a1-rules a2-key a3-memory}; do echo "=== \$s"; setpriv --reuid=1000 --regid=1000 --clear-groups --bounding-set=-all --inh-caps=-all --no-new-privs bun /arm64/\$s.ts 2>&1; echo "[exit \$?]"; done
 echo "=== the guest is done"; sync; echo o > /proc/sysrq-trigger; sleep 30
 EOF
@@ -34,4 +34,5 @@ args="quiet loglevel=3 panic=-1 lsm=landlock,lockdown,yama,integrity"
 if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; accel="-accel kvm -cpu host"; else accel="-accel tcg,thread=multi -cpu neoverse-n1"; fi
 echo "accelerator: $accel"
 if [ "$arch" = aarch64 ]; then set -- qemu-system-aarch64 -M virt,gic-version=3 $accel; args="$args console=ttyAMA0"; else set -- qemu-system-x86_64 -M q35 $accel; args="$args console=ttyS0"; fi
-timeout "${LIMIT:-660}" "$@" -smp 4 -m 6G -kernel "$kernel" -initrd "$work/initrd" -append "$args" -display none -monitor none -serial stdio -no-reboot -nic none < /dev/null | tr -d '\r' || echo "the machine was stopped after ${LIMIT:-660} s"
+timeout "${LIMIT:-660}" "$@" -smp 4 -m 6G -kernel "$kernel" -initrd "$work/initrd" -append "$args" -display none -monitor none -serial stdio -no-reboot -nic none < /dev/null | tr -d '\r' > "$work/log" || echo "the machine was stopped after ${LIMIT:-660} s"
+cat "$work/log"; grep -q "=== the guest is done" "$work/log"; ! grep -E "^\[exit [^0]" "$work/log"

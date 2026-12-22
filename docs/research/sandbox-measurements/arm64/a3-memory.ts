@@ -14,8 +14,8 @@ for (const gate of [false, true]) { const line: string[] = []; let why = "";
 if (process.env.FLOOR_ONLY) process.exit(0);
 
 type End = { r: string; by: string; peak: number; at: number; t: number };
-async function fill(path: string, o: { watch?: boolean; heap?: boolean; data?: number; gate?: boolean }): Promise<End> {
-  const a = await start("m", { profile: P, code, gate: o.gate ?? true, pre: o.data ? data(o.data) : [], v8: o.heap ? [HEAP] : [] }); if (a.up < 0) { await stop(a); return { r: "did not start", by: a.err(), peak: 0, at: 0, t: 0 }; }
+async function fill(path: string, o: { watch?: boolean; heap?: boolean | number; data?: number; gate?: boolean }): Promise<End> {
+  const a = await start("m", { profile: P, code, gate: o.gate ?? true, pre: o.data ? data(o.data) : [], v8: o.heap ? [o.heap === true ? HEAP : `--max-old-space-size=${o.heap}`] : [] }); if (a.up < 0) { await stop(a); return { r: "did not start", by: a.err(), peak: 0, at: 0, t: 0 }; }
   let err = ""; a.p.stderr!.on("data", (d) => (err += d)); let peak = 0, killed = 0; const t0 = performance.now(); await sleep(Math.random() * 50);
   const see = setInterval(() => { peak = Math.max(peak, status(a.pid, "VmRSS")); }, 4);
   const watch = o.watch ? setInterval(() => { const r = status(a.pid, "VmRSS"); if (r > CAP && !killed) { killed = r; a.p.kill("SIGKILL"); } }, 50) : undefined;
@@ -33,6 +33,7 @@ async function many(title: string, n: number, path: string, o: Parameters<typeof
 }
 const n = Math.max(3, Math.round(REPS / 2));
 console.log("\n## V8's heap flag at 256 MB alone, no watch, no data limit"); for (const s of ["arrays", "objects", "strings"]) await many(`heap filled with ${s}`, 3, `/?mode=${s}`, { heap: true });
+console.log("\n## Which heap flag ends the process before 384 MB, no watch, with a key"); for (const h of [128, 160, 192, 224]) for (const s of ["arrays", "objects", "strings"]) await many(`flag at ${h} MB, ${s}`, 3, `/?mode=${s}`, { heap: h });
 console.log("\n## The three together, each app with a key");
 for (const s of ["arrays", "objects", "strings"]) await many(`heap filled with ${s}`, n, `/?mode=${s}`, { heap: true, watch: true, data: 2048 });
 await many("typed arrays, 16 MB at a time", REPS, "/?mode=typed&mb=8192", { heap: true, watch: true, data: 2048 });
