@@ -1,0 +1,11 @@
+t2-ceiling.ts mix=idle grow=typed
+t2-ceiling.ts mix=idle grow=objects
+t2-ceiling.ts mix=idle grow=two
+t2-ceiling.ts mix=idle grow=file
+t2-ceiling.ts mix=busy grow=typed
+t2-ceiling.ts mix=busy grow=two
+t2-ceiling.ts mix=busy grow=file
+t2-ceiling.ts mix=real grow=none
+t2-ceiling.ts mix=real grow=typed
+t2-ceiling.ts mix=real grow=two
+t2-ceiling.ts mix=real grow=two last=250

@@ -1,0 +1,10 @@
+t4-builds.ts apps=none builds=1
+t4-builds.ts apps=none builds=2
+t4-builds.ts apps=idle builds=1
+t4-builds.ts apps=idle builds=2
+t4-builds.ts apps=idle builds=1 app=small
+t4-builds.ts apps=idle builds=2 app=small
+t4-builds.ts apps=busy builds=1
+t4-builds.ts apps=busy builds=2
+t4-builds.ts apps=wa builds=1
+t4-builds.ts apps=wa builds=1 app=small

@@ -1,0 +1,45 @@
+# name | machine | how | what     how: script (run.sh, one container of 6 GB), cases <MB> (cases.sh), builds <MB> (cases.sh with the build's folders)
+bundle-wa | ubuntu-24.04 | script | t1-bundles.ts apps=wa what=idle,bombs,honest,churn
+bundle-g8 | ubuntu-24.04 | script | t1-bundles.ts apps=g8 what=idle,bombs,honest,churn
+bundle-g12 | ubuntu-24.04 | script | t1-bundles.ts apps=g12 what=idle,bombs,honest,churn
+bundle-g14 | ubuntu-24.04 | script | t1-bundles.ts apps=g14 what=idle,bombs,honest,churn
+bundle-g16 | ubuntu-24.04 | script | t1-bundles.ts apps=g16 what=idle,bombs,honest,churn
+bundle-g18 | ubuntu-24.04 | script | t1-bundles.ts apps=g18 what=idle,bombs,honest,churn
+bundle-g20 | ubuntu-24.04 | script | t1-bundles.ts apps=g20 what=idle,bombs,honest,churn
+bundle-g24 | ubuntu-24.04 | script | t1-bundles.ts apps=g24 what=idle,bombs,honest,churn
+bundle-google | ubuntu-24.04 | script | t1-bundles.ts apps=google what=idle,bombs,honest,churn
+bundle-tight | ubuntu-24.04 | script | t1-bundles.ts apps=tight what=idle,bombs,honest,churn
+bundle-ascii-small | ubuntu-24.04 | script | t1-bundles.ts apps=wa-ascii,g16-ascii what=idle,honest,churn
+bundle-ascii-large | ubuntu-24.04 | script | t1-bundles.ts apps=g20-ascii,google-ascii what=idle,honest,churn
+mixed-wa | ubuntu-24.04 | script | t1-bundles.ts apps=wa what=mixed secs=150
+mixed-g12 | ubuntu-24.04 | script | t1-bundles.ts apps=g12 what=mixed secs=150
+mixed-g14 | ubuntu-24.04 | script | t1-bundles.ts apps=g14 what=mixed secs=150
+mixed-g16 | ubuntu-24.04 | script | t1-bundles.ts apps=g16 what=mixed secs=150
+mixed-g18 | ubuntu-24.04 | script | t1-bundles.ts apps=g18 what=mixed secs=150
+mixed-g20 | ubuntu-24.04 | script | t1-bundles.ts apps=g20 what=mixed secs=150
+mixed-g16-ascii | ubuntu-24.04 | script | t1-bundles.ts apps=g16-ascii what=mixed secs=150
+mixed-tight | ubuntu-24.04 | script | t1-bundles.ts apps=tight what=mixed secs=150
+ceiling-small-1024 | ubuntu-24.04 | cases 1024 | ceiling-small
+ceiling-small-2048 | ubuntu-24.04 | cases 2048 | ceiling-small
+ceiling-wa-1024 | ubuntu-24.04 | cases 1024 | ceiling-wa
+ceiling-wa-2048 | ubuntu-24.04 | cases 2048 | ceiling-wa
+spaces-1024 | ubuntu-24.04 | cases 1024 | spaces
+spaces-2048 | ubuntu-24.04 | cases 2048 | spaces
+builds-plain-1024 | ubuntu-24.04 | builds 1024 | builds-plain
+builds-plain-2048 | ubuntu-24.04 | builds 2048 | builds-plain
+builds-hard-1024 | ubuntu-24.04 | builds 1024 | builds-hard
+builds-hard-2048 | ubuntu-24.04 | builds 2048 | builds-hard
+calls-bare | ubuntu-24.04 | script | t5-calls.ts apps=bare ns=100,200 secs=0,6
+calls-wa | ubuntu-24.04 | script | t5-calls.ts apps=wa ns=100,200 secs=0,6
+calls-g16 | ubuntu-24.04 | script | t5-calls.ts apps=g16 ns=100,200 secs=0,6
+calls-arrival | ubuntu-24.04 | script | t5-calls.ts apps=bare,wa,g16 kinds=rows1024 ns=100,200 check=arrival
+calls-off | ubuntu-24.04 | script | t5-calls.ts apps=bare,wa,g16 kinds=rows1024,echo1024 ns=100 gate=off
+calls-listeners | ubuntu-24.04 | script | t5-calls.ts what=listeners
+all-1 | ubuntu-24.04 | builds 2048 | all 1
+all-2 | ubuntu-24.04 | builds 2048 | all 1
+all-3 | ubuntu-24.04 | builds 2048 | all 1
+all-4 | ubuntu-24.04 | builds 2048 | all 1
+all-5 | ubuntu-24.04 | builds 2048 | all 1
+arm64-bundle-g16 | ubuntu-24.04-arm | script | t1-bundles.ts apps=g16 what=idle,bombs,honest,churn
+arm64-mixed-g16 | ubuntu-24.04-arm | script | t1-bundles.ts apps=g16 what=mixed secs=150
+arm64-ceiling-1024 | ubuntu-24.04-arm | cases 1024 | ceiling-arm

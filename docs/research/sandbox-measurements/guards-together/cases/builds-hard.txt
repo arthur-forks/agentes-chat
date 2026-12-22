@@ -1,0 +1,10 @@
+t4-builds.ts apps=idle builds=1 late=1
+t4-builds.ts apps=idle builds=2 late=1
+t4-builds.ts apps=idle builds=1 bomb=1
+t4-builds.ts apps=idle builds=1 bomb=1 live=128
+t4-builds.ts apps=idle builds=1 reserve=1
+t4-builds.ts apps=idle builds=1 reserve=1 wait=15000
+t4-builds.ts apps=idle builds=1 reserve=1 late=1
+t4-builds.ts apps=idle builds=2 reserve=1 late=1
+t4-builds.ts apps=busy builds=2 reserve=1 wait=15000
+t4-builds.ts apps=idle builds=1 app=small reserve=1 wait=15000

@@ -1,0 +1,9 @@
+t2-ceiling.ts mix=idle grow=two
+t2-ceiling.ts mix=busy grow=typed
+t2-ceiling.ts mix=busy grow=two
+t2-ceiling.ts mix=wa grow=typed
+t2-ceiling.ts mix=wa grow=two
+t2-ceiling.ts mix=wafull grow=typed
+t2-ceiling.ts mix=wafull grow=two
+t2-ceiling.ts mix=wafull grow=two last=250
+t3-spaces.ts kind=wa

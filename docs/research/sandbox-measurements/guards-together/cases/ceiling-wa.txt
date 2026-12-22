@@ -1,0 +1,11 @@
+t2-ceiling.ts mix=wa grow=none
+t2-ceiling.ts mix=wa grow=typed
+t2-ceiling.ts mix=wa grow=two
+t2-ceiling.ts mix=wa grow=file
+t2-ceiling.ts mix=wafull grow=none
+t2-ceiling.ts mix=wafull grow=typed
+t2-ceiling.ts mix=wafull grow=two
+t2-ceiling.ts mix=wafull grow=file
+t2-ceiling.ts mix=wafull grow=none weigh=1
+t2-ceiling.ts mix=wafull grow=typed last=250
+t2-ceiling.ts mix=wafull grow=two last=250

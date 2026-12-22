@@ -1,0 +1,73 @@
+# Throwaway: runs the measurements of docs/research/sandbox-measurements/guards-together. It lives only on this research
+# branch, which is never merged. Read-only, no secrets. "[only <regular expression>]" in a commit's message picks jobs by name.
+name: Research (App sandbox guards, together)
+on:
+  push:
+    branches: [research/app-sandbox-confinement]
+    paths:
+      - .github/workflows/research-app-guards-together.yml
+      - docs/research/sandbox-measurements/guards-together/**
+      - '!docs/research/sandbox-measurements/guards-together/out/**'
+      - '!docs/research/sandbox-measurements/guards-together/README.md'
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/agentes-chat/agentes@sha256:d463a23ca6df4e830d29c9e750d75cd7b05928c1ec25d4e0390c4f2fe4bb58e4
+defaults:
+  run:
+    shell: bash
+    working-directory: docs/research/sandbox-measurements/guards-together
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements/guards-together
+      - id: plan
+        env:
+          SAID: ${{ github.event.head_commit.message }}
+        run: |
+          only=$(sed -nE 's/.*\[only ([^]]+)\].*/\1/p' <<< "$SAID" | head -1)
+          jobs=$(grep -v '^#' jobs.txt | awk -F' *[|] *' '{print $1, $2}' | grep -E "^(${only:-.*})" | jq -Rnc '[inputs | split(" ") | {name: .[0], machine: .[1]}]')
+          echo "$jobs"; [ "$jobs" != '[]' ]; echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+  run:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    name: ${{ matrix.job.name }}
+    runs-on: ${{ matrix.job.machine }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 24a5cb640eb9ebde86fac8cf62fe2e41fed6629d # the build's folder
+          path: other
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the launcher, the apps
+        run: |
+          docker pull -q "$IMAGE" && ./setup.sh
+          o="$GITHUB_WORKSPACE/other/docs/research/sandbox-measurements"; mkdir -p /tmp/locks/huge /tmp/locks/small
+          cp "$o"/build-preset/apps/huge/{package.json,bun.lock} /tmp/locks/huge/; cp "$o/build/apps/small/package.json" /tmp/locks/small/
+      - name: Run
+        env:
+          NAME: ${{ matrix.job.name }}
+        run: |
+          export BUILD="$GITHUB_WORKSPACE/other/docs/research/sandbox-measurements/build" LOCKS=/tmp/locks; job=$NAME; unset NAME
+          ./job.sh "$job"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.job.name }}
+          path: docs/research/sandbox-measurements/guards-together/out
+          if-no-files-found: error
