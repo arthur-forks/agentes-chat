@@ -13,7 +13,7 @@ cost. Nothing here is product code. Where a rule failed as written, a changed on
 | "The App sandbox closes that call's connection. It alone stops" (0402 §8) | **No, for a body under way:** it runs to its end and is stored | The server ends what the call had open (0402 §6), which held | High |
 | `read` with `bytes()` and `text()` (0415 §3) | **Needs a limit.** 100 MiB makes the process 303 to 353 MB and 256 MiB 617 to 702 MB, outside V8's heap; the watch kills at 384 | Refuse over 50 MiB (186 to 230 MB) | Medium: one run each |
 | A file sent out: does the body pass through code, or does the server put it in? (0415, "Not decided here") | **Both work.** 99 MiB: as a stream 0.37 s and 3 MB in the app; named by code 0.27 s and nothing | A helper that names the file; streams stay possible | High |
-| The outbound guard (0408) | **Needs a change:** it takes only whole bytes, so the server grew by 262 MB for 99 MiB. Passing the pieces on: 20 MB | Pass the body on as it comes | High |
+| The outbound guard (0408) | **Needs a change:** it takes only whole bytes, so the server grew by 262 MB for 99 MiB. Passing the pieces on: 20 MB, at most 76 | Pass the body on as it comes | High |
 | One outbound request carries 100 MiB (0408, 0413) | Yes, but not a *file* of 100 MiB: the form adds 255 bytes | 101 MiB for the body | High |
 | A zip of 30 files of 30 MB, at most 1 GiB (0415 §3) | Yes. 2 to 4 s on a folder, 5 to 8 s on a bucket, server at most 56 MB more (129 with 4 parts at once) | Keep 1 GiB, stored and not compressed | High |
 | Does the pack need the large form (zip64)? | Not `pack`. **Yes for "download an app's files, whole"** (0415 §11): past 4 GB the plain form is broken without an error | zip64 for §11; at most 65,535 files in a `pack` | High |
@@ -86,7 +86,7 @@ Memory at 256 MiB, both stores and both supervisors:
 | --- | --- | --- | --- |
 | The app | 177 to 185 MB | 133 to 185 MB | 46 MB, on its first big write |
 | The supervisor | 33 to 51 MB | 26 to 46 MB | 21 MB |
-| The server | 103 to 153 MB | 74 to 114 MB | 53 MB writing, 4 MB reading |
+| The server | 103 to 153 MB | 74 to 118 MB | 53 MB writing, 4 MB reading |
 
 - A fresh app process is at 80 MB, so big files leave it about 100 MB larger, under the 384 MB watch. In the longest group
   it settled at 278 MB after some fifty big writes. It does not depend on the size of one file.
@@ -134,11 +134,11 @@ Memory at 256 MiB, both stores and both supervisors:
 
 ### A file sent to an outside service
 
-A multipart form, 7 runs. Memory is what the process grew by. Folder, supervisor "copy":
+A multipart form, 7 runs. Memory is what the process grew by, the median. Folder, supervisor "copy":
 
 | Way | 50 MiB | 99 MiB | App | Server, at 99 MiB |
 | --- | --- | --- | --- | --- |
-| Through code as a stream, the guard passing it on (changed) | 176 ms | 365 ms | 0 to 3 MB | 20 MB |
+| Through code as a stream, the guard passing it on (changed) | 176 ms | 365 ms | 0 to 3 MB | 20 MB, at most 76 in any group |
 | Named by code, the server puts it in (changed) | 141 ms | 265 ms | 0 MB | 18 MB |
 | Through code as a stream, the guard as it is today | 263 ms | 527 ms | 0 MB | 262 MB, peak 540 |
 | `FormData` with the file as a `Blob` | 436 ms | 786 ms | **309 MB, peak 390** (bucket: 401, peak 471) | 94 MB |
