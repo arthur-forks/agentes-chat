@@ -25,7 +25,7 @@ sudo cp -L /etc/ssl/certs/ca-certificates.crt "$root/etc/ssl/certs/"
 sudo tee "$root/init" >/dev/null <<EOF
 #!/bin/sh
 export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin HOME=/tmp START_MS=180000 REPS=${REPS:-3} STEP=${STEP:-64} TRIES=${TRIES:-1} FLOOR_ONLY=1
-mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; exec </dev/console >/dev/console 2>&1; mount -t tmpfs -o mode=1777,size=1g tmp /tmp
+date -s @$(date +%s) >/dev/null; mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev; exec </dev/console >/dev/console 2>&1; mount -t tmpfs -o mode=1777,size=1g tmp /tmp
 for s in ${SCRIPTS:-a1-rules a2-key a3-memory}; do echo "=== \$s"; setpriv --reuid=1000 --regid=1000 --clear-groups --bounding-set=-all --inh-caps=-all --no-new-privs bun /arm64/\$s.ts 2>&1; echo "[exit \$?]"; done
 echo "=== the guest is done"; sync; echo o > /proc/sysrq-trigger; sleep 30
 EOF
