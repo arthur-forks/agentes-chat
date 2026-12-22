@@ -1,6 +1,6 @@
 # Throwaway: runs the App database's second measurements on GitHub's machines. It lives only on this research branch,
 # which is never merged. Read-only, no secrets. A commit whose message says [only <group>] runs that group alone
-# (probes, product, suite), and [no run] none.
+# (probes, product, suite, or again), and [no run] none.
 #
 # One more probe: a file beside the others in remedies-2, and its lines in the `probes` list below.
 name: Research (App database)
@@ -24,14 +24,15 @@ defaults:
 jobs:
   # A machine for each probe's part and kind of server, so none waits for another. run.sh fails when a probe broke.
   probes:
-    if: ${{ !contains(github.event.head_commit.message, '[no run]') && (!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only probes]')) }}
+    if: ${{ !contains(github.event.head_commit.message, '[no run]') && (!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only probes]') || contains(github.event.head_commit.message, '[only again]')) }}
     name: ${{ matrix.probe }} (${{ matrix.kind }})
     strategy:
       fail-fast: false
       max-parallel: 11
       matrix:
         kind: [managed, super]
-        probe: ['d1-delete 1,3,5', 'd1-delete 2', 'd1-delete 4', 'd2-locks 1', 'd2-locks 2,3,4', 'd3-retire 1,2', 'd3-retire 3', 'd3-retire 4', 'd4-notify', 'd5-pooler', 'd7-login']
+        # [only again]: the parts written or corrected after the first full run
+        probe: ${{ fromJSON(contains(github.event.head_commit.message, '[only again]') && '["d1-delete 4", "d1-delete 6", "d4-notify", "d7-login"]' || '["d1-delete 1,3,5", "d1-delete 2", "d1-delete 4", "d1-delete 6", "d2-locks 1", "d2-locks 2,3,4", "d3-retire 1,2", "d3-retire 3", "d3-retire 4", "d4-notify", "d5-pooler", "d7-login"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -110,14 +111,15 @@ jobs:
   # result here, not a broken run: what fails with public closed is held against what fails with it open. The job
   # fails when the script itself did not reach its end.
   suite:
-    if: ${{ !contains(github.event.head_commit.message, '[no run]') && (!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only suite]')) }}
-    name: suite, public ${{ matrix.how }} (${{ matrix.shard }}/10)
+    if: ${{ !contains(github.event.head_commit.message, '[no run]') && (!contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only suite]') || contains(github.event.head_commit.message, '[only again]')) }}
+    name: suite, public ${{ matrix.how }} (${{ matrix.shard }})
     strategy:
       fail-fast: false
       max-parallel: 10
       matrix:
         how: [open, closed]
-        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        # again-<n>: the files that failed in one arm or the other (suite-again.txt), each run alone in both arms
+        shard: ${{ fromJSON(contains(github.event.head_commit.message, '[only again]') && '["again-0", "again-1", "again-2", "again-3"]' || '["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "again-0", "again-1", "again-2", "again-3"]') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -129,7 +131,7 @@ jobs:
       - name: Run
         working-directory: docs/research/app-database-confinement/remedies-2
         run: |
-          PRODUCT_DIR="$GITHUB_WORKSPACE/product" ./suite.sh '${{ matrix.how }}' '${{ matrix.shard }}' 10
+          PRODUCT_DIR="$GITHUB_WORKSPACE/product" ./suite.sh '${{ matrix.how }}' '${{ matrix.shard }}' ${{ startsWith(matrix.shard, 'again') && 4 || 10 }}
           sleep 1
           grep -qx done "out/suite-${{ matrix.how }}-${{ matrix.shard }}.txt"
       - *name

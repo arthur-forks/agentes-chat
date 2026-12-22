@@ -86,15 +86,18 @@ if (part(1)) {
 
   section("2. One notification through PostgreSQL, sent by one server and heard by another");
   row("payload", "check", "sent to heard", "10,000 at once, all heard after");
-  const plain = [await replica(null), await replica(null)];
-  const signed = [await replica(KEY), await replica(KEY)];
+  // PostgreSQL wakes the listeners of a channel one after another, so where a connection stands among them counts. So
+  // each turn opens the two servers it needs and no others, in another order each time, and one arm is there twice.
   for (const size of [150, 1000]) {
-    const one: Record<string, number[]> = { without: [], with: [] };
-    const many: Record<string, number[]> = { without: [], with: [] };
+    const one: Record<string, number[]> = { without: [], with: [], "without, once more": [] };
+    const many: Record<string, number[]> = { without: [], with: [], "without, once more": [] };
     const N = SMALL ? 500 : 9000; // the pub/sub queues at most 10,000
     for (let rep = 0; rep < REPS; rep++)
-      for (const [name, pair, topic] of [["without", plain, "one:plain"], ["with", signed, "one:signed"]] as const) {
-        const [a, b] = pair;
+      for (let turn = 0; turn < 3; turn++) {
+        const name = ["without", "with", "without, once more"][(turn + rep) % 3]!;
+        const topic = "one:topic";
+        const a = await replica(name === "with" ? KEY : null), b = await replica(name === "with" ? KEY : null);
+        await sleep(100);
         for (let i = 0; i < (SMALL ? 20 : 300); i++) {
           const t = performance.now();
           await new Promise<void>((r) => {
@@ -110,10 +113,11 @@ if (part(1)) {
           for (let i = 0; i < N; i++) void a!.pubsub.publish(topic, { ...event(size), n: i });
         });
         many[name]!.push(((performance.now() - t) / N) * 10000);
+        await a.close();
+        await b.close();
       }
-    for (const name of ["without", "with"]) row(`${size} bytes`, name, dist(one[name]!), stat(many[name]!));
+    for (const name of ["without", "with", "without, once more"]) row(`${size} bytes`, name, dist(one[name]!), stat(many[name]!));
   }
-  for (const r of [...plain, ...signed]) await r.close();
 }
 
 if (part(2)) {

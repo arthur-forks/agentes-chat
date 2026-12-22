@@ -123,12 +123,13 @@ if (part(2)) {
   await sleep(500);
   const lines = () => host(`docker logs ${container} 2>&1`).out.split("\n");
   for (const way of ["text", "random salt", "derived salt"] as Way[]) {
-    const from = lines().length;
+    const from = lines().length - 1; // the text ends with a line end, so its last piece is empty
     const c = await open();
     await c.exec(passwordSql(way));
     await c.close();
     await sleep(500);
     const log = lines().slice(from).join("\n");
+    if (!log.includes(`alter role ${APPS_ROLE}`)) throw new Error("the statement itself is not in the log: this check sees nothing");
     const [stored] = await boot.q("select rolpassword as p from pg_authid where rolname = $1", [APPS_ROLE]);
     row(`set as: ${way === "text" ? "the password" : `its stored form, ${way}`}`, `the password itself in the server's log where statements are logged: ${log.includes(passwordOf(SECRET)) ? "YES" : "no"}`, await canLogin(loginUrl()), `the stored form after two starts: ${await (async () => {
       await db.exec(passwordSql(way));

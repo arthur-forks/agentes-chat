@@ -34,6 +34,7 @@ run() { # kind, locks
 case "$1" in
   start)
     net
+    docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
     docker rm -f -v "${P}pg-$2" >/dev/null 2>&1 || true
     docker volume rm "${P}data-$2" >/dev/null 2>&1 || true
     # PG_TMPFS=6g keeps the data in memory: only the product's suite asks for it, which makes thousands of databases
