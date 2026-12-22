@@ -39,13 +39,17 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.pick.outputs.groups) }}
     name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.on || 'ubuntu-24.04' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, sparse-checkout: docs/research/app-files }
-      - run: docs/research/app-files/ci-setup.sh
-      - name: ${{ matrix.name }}
+      - if: matrix.frame
+        run: docs/research/app-files/frame/ci.sh "${{ matrix.name }}"
+      - if: '!matrix.frame'
+        run: docs/research/app-files/ci-setup.sh
+      - if: '!matrix.frame'
+        name: ${{ matrix.name }}
         env:
           RUN: ${{ matrix.run }}
           BOXES: ${{ matrix.boxes }}

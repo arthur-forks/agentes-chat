@@ -1,0 +1,89 @@
+# 2026-12-22T07:31:10Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 7763 64-Core Processor, 15 GB, 82G ext4 free
+# bash -c STORES=bucket bun 1b-shapes.ts
+
+## bucket, copy: one side slow (64 MiB a second), 256 MiB, 5 runs
+write, the store slow                                              4042 (4039 to 4055) ms
+    app                                                            peak 146 (144 to 146) MB; grew by 1 (0 to 71) MB; at rest 144
+    supervisor                                                     peak 42 (40 to 46) MB; grew by 7 (5 to 26) MB; at rest 35
+    server                                                         peak 120 (119 to 133) MB; grew by 27 (22 to 47) MB; at rest 93
+read, the code slow                                                4004 (4003 to 4004) ms
+    app                                                            peak 130 (128 to 162) MB; grew by 1 (0 to 16) MB; at rest 129
+    supervisor                                                     peak 51 (48 to 53) MB; grew by 12 (5 to 20) MB; at rest 39
+    server                                                         peak 78 (78 to 96) MB; grew by 2 (1 to 3) MB; at rest 77
+
+## bucket, http: one side slow (64 MiB a second), 256 MiB, 5 runs
+write, the store slow                                              4043 (4036 to 4050) ms
+    app                                                            peak 146 (144 to 146) MB; grew by 2 (0 to 71) MB; at rest 144
+    supervisor                                                     peak 39 (39 to 44) MB; grew by 6 (4 to 7) MB; at rest 34
+    server                                                         peak 123 (121 to 131) MB; grew by 33 (18 to 46) MB; at rest 94
+read, the code slow                                                4004 (4003 to 4006) ms
+    app                                                            peak 129 (128 to 160) MB; grew by 1 (0 to 17) MB; at rest 129
+    supervisor                                                     peak 34 (33 to 36) MB; grew by 1 (1 to 7) MB; at rest 31
+    server                                                         peak 77 (77 to 104) MB; grew by 2 (2 to 3) MB; at rest 75
+
+## bucket: other shapes, 5 runs
+write 256 MiB, length not told                                     1550 (1525 to 1564) ms, 165 MiB/s
+    app                                                            peak 152 (150 to 152) MB; grew by 1 (0 to 71) MB; at rest 151
+    supervisor                                                     peak 51 (50 to 54) MB; grew by 14 (10 to 18) MB; at rest 37
+    server                                                         peak 128 (122 to 136) MB; grew by 41 (33 to 53) MB; at rest 89
+write 256 MiB from an ordinary ReadableStream                      1533 (1526 to 1567) ms, 167 MiB/s
+    app                                                            peak 152 (152 to 153) MB; grew by 0 (0 to 0) MB; at rest 152
+    supervisor                                                     peak 54 (52 to 56) MB; grew by 13 (13 to 18) MB; at rest 40
+    server                                                         peak 128 (123 to 135) MB; grew by 38 (22 to 39) MB; at rest 98
+write 256 MiB, the body an outside answer                          1632 (1618 to 1704) ms, 157 MiB/s
+    app                                                            peak 135 (115 to 153) MB; grew by 0 (0 to 0) MB; at rest 135
+    supervisor                                                     peak 66 (63 to 69) MB; grew by 25 (16 to 29) MB; at rest 40
+    server                                                         peak 173 (163 to 186) MB; grew by 59 (47 to 82) MB; at rest 118
+read 256 MiB, handed on by the runtime (pipeTo)                    1432 (1410 to 1478) ms, 179 MiB/s
+    app                                                            peak 155 (142 to 159) MB; grew by 6 (0 to 29) MB; at rest 144
+    supervisor                                                     peak 44 (43 to 48) MB; grew by 8 (4 to 9) MB; at rest 36
+    server                                                         peak 100 (97 to 120) MB; grew by 3 (0 to 3) MB; at rest 97
+read 256 MiB into a buffer of 64 KiB (byob)                        531 (527 to 536) ms, 482 MiB/s
+    app                                                            peak 191 (161 to 221) MB; grew by 15 (3 to 15) MB; at rest 176
+    supervisor                                                     peak 40 (40 to 44) MB; grew by 1 (0 to 8) MB; at rest 39
+    server                                                         peak 82 (81 to 83) MB; grew by 3 (1 to 4) MB; at rest 79
+write 256 MiB in parts of 8 MiB, 4 at once                         768 (756 to 819) ms, 333 MiB/s
+    app                                                            peak 278 (277 to 278) MB; grew by 1 (0 to 55) MB; at rest 277
+    supervisor                                                     peak 50 (49 to 56) MB; grew by 10 (8 to 16) MB; at rest 40
+    server                                                         peak 209 (180 to 229) MB; grew by 96 (82 to 100) MB; at rest 112
+write 256 MiB in parts of 16 MiB, 1 at once                        1394 (1378 to 1410) ms, 184 MiB/s
+    app                                                            peak 278 (249 to 278) MB; grew by 0 (0 to 0) MB; at rest 278
+    supervisor                                                     peak 48 (46 to 57) MB; grew by 16 (9 to 25) MB; at rest 33
+    server                                                         peak 162 (149 to 177) MB; grew by 65 (52 to 66) MB; at rest 97
+write 256 MiB in parts of 5 MiB, 1 at once                         1502 (1490 to 1526) ms, 170 MiB/s
+    app                                                            peak 249 (217 to 249) MB; grew by 0 (0 to 0) MB; at rest 249
+    supervisor                                                     peak 51 (49 to 52) MB; grew by 16 (12 to 17) MB; at rest 35
+    server                                                         peak 126 (118 to 145) MB; grew by 33 (22 to 42) MB; at rest 96
+four writes of 100 MiB at once                                     1133 (1127 to 1157) ms, 353 MiB/s
+    app                                                            peak 221 (221 to 221) MB; grew by 0 (0 to 4) MB; at rest 221
+    supervisor                                                     peak 58 (55 to 59) MB; grew by 16 (15 to 21) MB; at rest 41
+    server                                                         peak 217 (194 to 238) MB; grew by 98 (93 to 102) MB; at rest 124
+
+## bucket: the file held whole by the code (V8's heap at 192 MB, no watch running), one run each
+write-bytes 50 MiB                                                 402 (402 to 402) ms
+    app                                                            peak 196 (196 to 196) MB; grew by 116 (116 to 116) MB; at rest 80
+    server                                                         peak 170 (170 to 170) MB; grew by 46 (46 to 46) MB; at rest 123
+    answered                                                       200
+write-bytes 100 MiB                                                749 (749 to 749) ms
+    app                                                            peak 316 (316 to 316) MB; grew by 237 (237 to 237) MB; at rest 79
+    server                                                         peak 183 (183 to 183) MB; grew by 38 (38 to 38) MB; at rest 145
+    answered                                                       200
+write-bytes 256 MiB                                                1797 (1797 to 1797) ms
+    app                                                            peak 657 (657 to 657) MB; grew by 578 (578 to 578) MB; at rest 79
+    server                                                         peak 121 (121 to 121) MB; grew by 32 (32 to 32) MB; at rest 90
+    answered                                                       200
+read-bytes 50 MiB                                                  198 (198 to 198) ms
+    app                                                            peak 230 (230 to 230) MB; grew by 150 (150 to 150) MB; at rest 79
+    server                                                         peak 104 (104 to 104) MB; grew by 3 (3 to 3) MB; at rest 101
+    answered                                                       200
+read-bytes 100 MiB                                                 368 (368 to 368) ms
+    app                                                            peak 353 (353 to 353) MB; grew by 273 (273 to 273) MB; at rest 80
+    server                                                         peak 104 (104 to 104) MB; grew by 0 (0 to 0) MB; at rest 104
+    answered                                                       200
+read-bytes 256 MiB                                                 1000 (1000 to 1000) ms
+    app                                                            peak 702 (702 to 702) MB; grew by 622 (622 to 622) MB; at rest 80
+    server                                                         peak 113 (113 to 113) MB; grew by 4 (4 to 4) MB; at rest 108
+    answered                                                       200
+
+every check held
+[exit 0]
