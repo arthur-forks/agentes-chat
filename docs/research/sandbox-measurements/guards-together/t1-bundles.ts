@@ -5,7 +5,7 @@
 //   what=mixed    the honest load of ../guards/g6-long.ts for `secs`: 4 calls at a time of ten kinds, and one socket kept open
 import { args, raw, now, sleep, pct, med, mem } from "./lib";
 import { Sup, type Proc } from "./sup";
-const APPS = (args.apps ?? "wa,g16").split(","), ROUNDS = +(args.rounds ?? 5), rules = { cap: +(args.cap ?? 384), heap: +(args.heap ?? 160) }, s = new Sup({ ...rules, back: 500 }); let n = 0;
+const APPS = (args.apps ?? "wa,g16").split(","), ROUNDS = +(args.rounds ?? 5), rules = { cap: +(args.cap ?? 384), heap: +(args.heap ?? 160), early: args.early === "1" }, s = new Sup({ ...rules, back: 500 }); let n = 0;
 const see = setInterval(() => { for (const p of s.live()) p.peak = Math.max(p.peak, mem(p.app.pid)[0]); }, 5);
 export const OPS: Record<string, string[]> = { hello: ["hello?id=1"], read: ["read?kb=77&ms=5"], big: ["read?kb=1024&ms=5"], kit: ["kit"], socket: ["socket?n=20"], upload: ["upload?kb=300"], steps: ["steps?n=200000&times=3"], fill: ["fill?shape=typed&step=10&mb=20", "drop"], wait: ["wait?ms=100"] };
 const more = (app: string): Record<string, string[]> => (app.startsWith("wa") ? { client: ["clients?n=1&ms=400", "leave"] } : app.startsWith("g") || app === "tight" ? { drive: ["drive?id=1"] } : {});

@@ -43,3 +43,52 @@ all-5 | ubuntu-24.04 | builds 2048 | all 1
 arm64-bundle-g16 | ubuntu-24.04-arm | script | t1-bundles.ts apps=g16 what=idle,bombs,honest,churn
 arm64-mixed-g16 | ubuntu-24.04-arm | script | t1-bundles.ts apps=g16 what=mixed secs=150
 arm64-ceiling-1024 | ubuntu-24.04-arm | cases 1024 | ceiling-arm
+# the second round: the drivers' faults mended, and the named changes
+2-climb-bare-hello | ubuntu-24.04 | script | t0-climb.ts app=bare path=hello?id=1 secs=180 cap=384 rounds=5
+2-climb-bare-rows | ubuntu-24.04 | script | t0-climb.ts app=bare path=read?kb=1024&ms=5 secs=180 cap=384 rounds=5
+2-climb-bare-early | ubuntu-24.04 | script | t0-climb.ts app=bare path=read?kb=1024&ms=5 secs=120 cap=384 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+2-climb-wa-hello | ubuntu-24.04 | script | t0-climb.ts app=wa path=hello?id=1 secs=180 cap=384 rounds=5
+2-climb-wa-rows | ubuntu-24.04 | script | t0-climb.ts app=wa path=read?kb=1024&ms=5 secs=180 cap=384 rounds=5
+2-climb-wa-early | ubuntu-24.04 | script | t0-climb.ts app=wa path=read?kb=1024&ms=5 secs=120 cap=384 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+2-climb-g16-hello | ubuntu-24.04 | script | t0-climb.ts app=g16 path=hello?id=1 secs=180 cap=384 rounds=5
+2-climb-g16-rows | ubuntu-24.04 | script | t0-climb.ts app=g16 path=read?kb=1024&ms=5 secs=180 cap=384 rounds=5
+2-climb-g16-early | ubuntu-24.04 | script | t0-climb.ts app=g16 path=read?kb=1024&ms=5 secs=120 cap=384 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+2-climb-slow | ubuntu-24.04 | script | t0-climb.ts app=wa path=read?kb=1024&ms=5 at=4 gap=50 secs=600 cap=384 rounds=2
+2-bundle-wa | ubuntu-24.04 | script | t1-bundles.ts apps=wa early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-wa | ubuntu-24.04 | script | t1-bundles.ts apps=wa early=1 what=mixed secs=150
+2-bundle-g12 | ubuntu-24.04 | script | t1-bundles.ts apps=g12 early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-g12 | ubuntu-24.04 | script | t1-bundles.ts apps=g12 early=1 what=mixed secs=150
+2-bundle-g14 | ubuntu-24.04 | script | t1-bundles.ts apps=g14 early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-g14 | ubuntu-24.04 | script | t1-bundles.ts apps=g14 early=1 what=mixed secs=150
+2-bundle-g16 | ubuntu-24.04 | script | t1-bundles.ts apps=g16 early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-g16 | ubuntu-24.04 | script | t1-bundles.ts apps=g16 early=1 what=mixed secs=150
+2-bundle-g18 | ubuntu-24.04 | script | t1-bundles.ts apps=g18 early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-g18 | ubuntu-24.04 | script | t1-bundles.ts apps=g18 early=1 what=mixed secs=150
+2-bundle-g20 | ubuntu-24.04 | script | t1-bundles.ts apps=g20 early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-g20 | ubuntu-24.04 | script | t1-bundles.ts apps=g20 early=1 what=mixed secs=150
+2-bundle-g16-ascii | ubuntu-24.04 | script | t1-bundles.ts apps=g16-ascii early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-g16-ascii | ubuntu-24.04 | script | t1-bundles.ts apps=g16-ascii early=1 what=mixed secs=150
+2-bundle-g20-ascii | ubuntu-24.04 | script | t1-bundles.ts apps=g20-ascii early=1 what=idle,bombs,honest,churn secs=30
+2-mixed-g20-ascii | ubuntu-24.04 | script | t1-bundles.ts apps=g20-ascii early=1 what=mixed secs=150
+2-bundle-tight | ubuntu-24.04 | script | t1-bundles.ts apps=tight early=1 what=idle,bombs,honest,churn secs=30
+2-calls-bare | ubuntu-24.04 | script | t5-calls.ts apps=bare early=1 ns=100 secs=0,10
+2-calls-wa | ubuntu-24.04 | script | t5-calls.ts apps=wa early=1 ns=100 secs=0,10
+2-calls-g16 | ubuntu-24.04 | script | t5-calls.ts apps=g16 early=1 ns=100 secs=0,10
+2-calls-25 | ubuntu-24.04 | script | t5-calls.ts apps=wa,g16 early=1 bytes=25 kinds=rows1024,echo1024,pages ns=100 secs=0,10
+2-calls-25-alone | ubuntu-24.04 | script | t5-calls.ts apps=wa,g16 bytes=25 kinds=rows1024,echo1024 ns=100 secs=0,10
+2-ceiling-small-1024 | ubuntu-24.04 | cases 1024 | again-ceiling-small
+2-ceiling-wa-1024 | ubuntu-24.04 | cases 1024 | again-ceiling-wa
+2-builds-1024 | ubuntu-24.04 | builds 1024 | again-builds-1024
+2-ceiling-small-2048 | ubuntu-24.04 | cases 2048 | again-ceiling-small
+2-ceiling-wa-2048 | ubuntu-24.04 | cases 2048 | again-ceiling-wa
+2-builds-2048 | ubuntu-24.04 | builds 2048 | again-builds-2048
+2-all-early-1 | ubuntu-24.04 | builds 2048 | all-early 1
+2-all-early-2 | ubuntu-24.04 | builds 2048 | all-early 1
+2-all-early-3 | ubuntu-24.04 | builds 2048 | all-early 1
+2-all-early-4 | ubuntu-24.04 | builds 2048 | all-early 1
+2-all-early-5 | ubuntu-24.04 | builds 2048 | all-early 1
+2-all-changed-1 | ubuntu-24.04 | builds 2048 | all-changed 1
+2-all-changed-2 | ubuntu-24.04 | builds 2048 | all-changed 1
+2-all-changed-3 | ubuntu-24.04 | builds 2048 | all-changed 1
+2-arm64-bundle-g16 | ubuntu-24.04-arm | script | t1-bundles.ts apps=g16 early=1 what=idle,bombs,honest,churn secs=30
+2-arm64-climb-g16 | ubuntu-24.04-arm | script | t0-climb.ts app=g16 path=read?kb=1024&ms=5 secs=60 cap=384 rounds=5

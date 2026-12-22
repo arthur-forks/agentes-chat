@@ -7,7 +7,7 @@
 import { args, raw, count, kernelKills, LIMIT, now, sleep, pct, med } from "./lib";
 import { Sup, refused, LISTENER, type Proc } from "./sup";
 import { build, prepare } from "./stages";
-prepare(); const T0 = now(), END = T0 + +(args.minutes ?? 25) * 60_000, o = { reserve: args.reserve === "1", wait: +(args.wait ?? 0), last: +(args.last ?? 0), weigh: args.weigh === "1", cap: +(args.cap ?? 384) }, s = new Sup(o), on = () => now() < END, at = () => +((now() - T0) / 1000).toFixed(1), kills0 = kernelKills();
+prepare(); const T0 = now(), END = T0 + +(args.minutes ?? 25) * 60_000, o = { reserve: args.reserve === "1", wait: +(args.wait ?? 0), last: +(args.last ?? 0), weigh: args.weigh === "1", cap: +(args.cap ?? 384), early: args.early === "1" }, s = new Sup(o), on = () => now() < END, at = () => +((now() - T0) / 1000).toFixed(1), kills0 = kernelKills();
 const big = args.large ?? "g16", OPS: Record<string, string[]> = { hello: ["hello?id=1"], read: ["read?kb=77&ms=5"], big: ["read?kb=1024&ms=5"], kit: ["kit"], socket: ["socket?n=20"], upload: ["upload?kb=300"], steps: ["steps?n=200000&times=3"], fill: ["fill?shape=typed&step=10&mb=20", "drop"], wait: ["wait?ms=100"] };
 type Tally = { calls: number; lost: number; lostTo: Record<string, number>; limited: number; noStart: number; lat: number[]; ends: Record<string, number>; listenersLost: number; most: number };
 const T: Record<string, Tally> = {}, tally = (n: string) => (T[n] ??= { calls: 0, lost: 0, lostTo: {}, limited: 0, noStart: 0, lat: [], ends: {}, listenersLost: 0, most: 0 }), seen = new Set<Proc>();

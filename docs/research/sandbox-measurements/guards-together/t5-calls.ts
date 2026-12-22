@@ -5,7 +5,7 @@
 import { args, raw, now, sleep, med, pct, mem } from "./lib";
 import { Sup, refused } from "./sup";
 import { RULE5 } from "./gate";
-const check = (args.check ?? "turn") as "turn", s = new Sup({ gate: args.gate === "off" ? null : { ...RULE5, check, bytes: +(args.bytes ?? 50) * 2 ** 20 } }), MIB = new Uint8Array(2 ** 20).fill(7), see = setInterval(() => { for (const p of s.live()) p.peak = Math.max(p.peak, mem(p.app.pid)[0]); }, 5); let id = 0;
+const check = (args.check ?? "turn") as "turn", early = args.early === "1", s = new Sup({ early, gate: args.gate === "off" ? null : { ...RULE5, check, bytes: +(args.bytes ?? 50) * 2 ** 20 } }), MIB = new Uint8Array(2 ** 20).fill(7), see = setInterval(() => { for (const p of s.live()) p.peak = Math.max(p.peak, mem(p.app.pid)[0]); }, 5); let id = 0;
 const KINDS: Record<string, { path: string; body?: Uint8Array }> = { rows77: { path: "read?kb=77&ms=1000" }, rows256: { path: "read?kb=256&ms=1000" }, rows1024: { path: "read?kb=1024&ms=1000" }, echo1024: { path: "echo", body: MIB }, pages: { path: "pages?n=4&kb=1024&ms=1000" } };
 // what=listeners: fifty Listeners' calls and a hundred others, then one more
 if (args.what === "listeners") for (let round = 1; round <= +(args.rounds ?? 5); round++) {
@@ -17,6 +17,6 @@ if (args.what === "listeners") for (let round = 1; round <= +(args.rounds ?? 5);
   const ok: number[] = [], no: number[] = []; const t0 = now(), said: Record<string, number> = {}; let bad = 0;
   await Promise.all(Array.from({ length: n }, async () => { do { const t = now(), r = await s.call(p, k.path, { body: k.body, t: 30_000 }), ms = now() - t; if (r.startsWith("200")) ok.push(ms); else { said[r.slice(0, 40)] = (said[r.slice(0, 40)] ?? 0) + 1; if (refused(r)) { no.push(ms); if (secs) await sleep(100); } else bad++; } } while (now() - t0 < secs * 1000 && !p.app.dead()); }));
   const lived = now() - t0; await sleep(120); const again = p.app.dead() ? "dead" : (await s.call(p, k.path, { body: k.body })).slice(0, 3);
-  raw({ what: "calls", round, app, kind, n, secs, check: args.gate === "off" ? "off" : check, bytes: +(args.bytes ?? 50), by: s.why(p), peak: p.peak, answered: ok.length, limited: no.length, failed: bad, okP50: med(ok), okMax: pct(ok, 100), noP50: med(no), noMax: pct(no, 100), lived, said, mostMb: (p.gate?.most.bytes ?? 0) / 2 ** 20, mostStatements: p.gate?.most.running, mostLine: p.gate?.most.line, refused: p.gate?.refused, again }); await s.drop(p);
+  raw({ what: "calls", round, early, app, kind, n, secs, check: args.gate === "off" ? "off" : check, bytes: +(args.bytes ?? 50), by: s.why(p), peak: p.peak, answered: ok.length, limited: no.length, failed: bad, okP50: med(ok), okMax: pct(ok, 100), noP50: med(no), noMax: pct(no, 100), lived, said, mostMb: (p.gate?.most.bytes ?? 0) / 2 ** 20, mostStatements: p.gate?.most.running, mostLine: p.gate?.most.line, refused: p.gate?.refused, again }); await s.drop(p);
 }
 clearInterval(see); await s.close(); console.log("DONE"); process.exit(0);

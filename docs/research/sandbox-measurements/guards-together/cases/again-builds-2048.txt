@@ -1,0 +1,6 @@
+t4-builds.ts apps=busy builds=1
+t4-builds.ts apps=busy builds=2
+t4-builds.ts apps=busy builds=2 reserve=1 wait=15000
+t4-builds.ts apps=wa many=12 builds=1
+t4-builds.ts apps=wa many=15 builds=1
+t4-builds.ts apps=wa many=4 builds=2

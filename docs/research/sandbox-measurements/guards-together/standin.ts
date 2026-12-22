@@ -7,10 +7,10 @@ const sleep = (n: number) => new Promise((r) => setTimeout(r, n)), DB_MS = 5;
 const row = (i: number) => Object.fromEntries(Array.from({ length: 30 }, (_, c) => ["c" + c, c % 4 === 0 ? i * 31 + c : c % 4 === 1 ? `text ${i} of column ${c}, about forty characters` : c % 4 === 2 ? new Date(17e11 + i * 1e6).toISOString() : i % 2 === 0]));
 const made = new Map<number, Uint8Array>();
 function rows(kb: number) { let b = made.get(kb); if (!b) { const parts: string[] = []; let n = 0; for (let i = 0; n < kb * 1024; i++) { const s = JSON.stringify(row(i)); parts.push(s); n += s.length + 1; } made.set(kb, (b = new TextEncoder().encode("[" + parts.join(",") + "]"))); } return b; }
-export function stand(socket: string, key: string, gate?: Gate) {
+export function stand(socket: string, key: string | null, gate?: Gate) {
   rmSync(socket, { force: true });
   return Bun.serve({ unix: socket, idleTimeout: 0, maxRequestBodySize: 2 ** 28, fetch: async (req: Request, srv: any) => {
-    if (req.headers.get("x-key") !== key) return new Response("refused: no key", { status: 403 });
+    if (key && req.headers.get("x-key") !== key) return new Response("refused: no key", { status: 403 });
     const u = new URL(req.url), q = u.searchParams;
     if (req.headers.get("upgrade")?.toLowerCase() === "websocket") return srv.upgrade(req, { data: { echo: u.pathname === "/ws" } }) ? (undefined as never) : new Response("no", { status: 400 });
     if (u.pathname === "/rows") {

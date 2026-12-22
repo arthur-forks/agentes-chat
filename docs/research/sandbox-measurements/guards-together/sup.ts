@@ -9,15 +9,17 @@
 //   calls    rule 5, gate.ts
 // Changes, each off unless a case names it, none part of the accepted set:
 //   last=<MB>    a last line: with nothing idle left and less than this much free under the limit, the process that holds the
-//                most is ended, before the kernel chooses
+//                most is ended, before the kernel chooses. What a process already ended still holds is not counted
+//   early=1      V8 starts from a heap of 8 MB with a young part of 2 MB, so that it begins whole collections early (t0-climb.ts)
 //   reserve=1    while a build runs it counts as its 900 MB, not as what it holds, for starts and stops, against the limit
 //   wait=<ms>    a start that would be refused while a build runs waits this long for the build to end
 //   weigh=1      a start is taken to need what the app's last process held (15 MB is the accepted set's guess for every app)
 import { start, call, mem, count, LIMIT, now, sleep, type App } from "./lib";
 import { Gate, RULE5, type GateRules } from "./gate";
-export type Rules = { cap?: number; heap?: number; back?: number; gate?: GateRules | null; last?: number; reserve?: boolean; wait?: number; weigh?: boolean; room?: number };
+export type Rules = { cap?: number; heap?: number; back?: number; gate?: GateRules | null; last?: number; reserve?: boolean; wait?: number; weigh?: boolean; room?: number; early?: boolean };
 export type Proc = { app: App; name: string; kind: string; ws: string; gate: Gate | null; last: number; flying: number; paths: Map<number, string>; mb: number; own: number; peak: number; ended: "" | "cap" | "stopped" | "last"; at: number; during: string[]; born: number };
 export const NEW = 15, ROOM = 900, LISTENER = "wait?ms=86400000";
+export const EARLY = ["--initial-heap-size=8", "--max-semi-space-size=2"];
 export const refused = (r: string) => r.startsWith("429 ");
 export class Sup {
   procs: Proc[] = []; stopped: Proc[] = []; capped: Proc[] = []; lasted: Proc[] = []; late: number[] = []; tickMs: number[] = []; top = 0; topRss = 0;
@@ -26,6 +28,8 @@ export class Sup {
   constructor(public o: Rules = {}) { this.ceiling = Math.min(LIMIT * 0.75, LIMIT - (o.back ?? 500)); this.loop = this.run(); }
   live = () => this.procs.filter((p) => !p.ended && !p.app.dead());
   idle = () => this.live().filter((p) => !p.flying);
+  // what processes that were ended a moment ago still hold: the kernel takes some ms to give it back
+  private leaving = () => this.procs.reduce((x, p) => x + (p.ended && !p.app.dead() ? mem(p.app.pid)[1] : 0), 0);
   buildsHold = () => [...this.buildPids].reduce((s, pid) => s + mem(pid)[1], 0);
   // what is held against `line`: as accepted, or with each build at its reserve
   private over(more = 0) { const held = count.held(); this.top = Math.max(this.top, held); return this.o.reserve && this.building ? held - this.buildsHold() + this.building * (this.o.room ?? ROOM) + more - LIMIT : held + more - this.ceiling; }
@@ -35,7 +39,7 @@ export class Sup {
       await sleep(Math.max(0, due - now())); this.late.push(now() - due); const t = now();
       for (const p of this.live()) { [p.mb, p.own] = mem(p.app.pid); p.peak = Math.max(p.peak, p.mb); p.during = [...p.paths.values()]; if (p.mb > (this.o.cap ?? 384)) { this.capped.push(p); this.end(p, "cap"); } }
       let over = this.over(); while (over > 0) { const f = this.stopOne(); if (!f) break; over -= f; }
-      if (this.o.last && over > 0 && LIMIT - count.held() < this.o.last) { const p = this.live().sort((a, b) => b.own - a.own)[0]; if (p) { this.lasted.push(p); this.end(p, "last"); } }
+      if (this.o.last && over > 0 && LIMIT - count.held() + this.leaving() < this.o.last) { const p = this.live().sort((a, b) => b.own - a.own)[0]; if (p) { this.lasted.push(p); this.end(p, "last"); } }
       this.builds(); this.tickMs.push(now() - t); due = Math.max(due + 50, now());
     }
   }
@@ -68,7 +72,7 @@ export class Sup {
       if (ok) break; if (!this.building || now() > until) return "rate_limited"; await sleep(50);
     }
     this.starting++; this.startingMb += need;
-    try { const gate = this.o.gate === null ? null : new Gate(this.o.gate ?? RULE5), app = await start(`${name}-${++this.n}`, { app: kind, heap: this.o.heap, gate: gate ?? undefined }), [mb, own] = mem(app.pid); const p: Proc = { app, name, kind, ws, gate, last: now(), flying: 0, paths: new Map(), mb, own, peak: mb, ended: "", at: 0, during: [], born: now() }; this.procs.push(p); return p; } finally { this.starting--; this.startingMb -= need; }
+    try { const gate = this.o.gate === null ? null : new Gate(this.o.gate ?? RULE5), app = await start(`${name}-${++this.n}`, { app: kind, heap: this.o.heap, gate: gate ?? undefined, flags: this.o.early ? EARLY : undefined }), [mb, own] = mem(app.pid); const p: Proc = { app, name, kind, ws, gate, last: now(), flying: 0, paths: new Map(), mb, own, peak: mb, ended: "", at: 0, during: [], born: now() }; this.procs.push(p); return p; } finally { this.starting--; this.startingMb -= need; }
   }
   // the app's process, started if it has none; several who ask at once share one start
   wake(name: string, ws: string, kind: string): Promise<Proc | "rate_limited"> {

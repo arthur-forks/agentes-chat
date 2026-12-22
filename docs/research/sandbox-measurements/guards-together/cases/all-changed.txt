@@ -1,0 +1,1 @@
+t6-all.ts minutes=25 early=1 last=250 reserve=1 wait=15000
