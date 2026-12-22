@@ -13,7 +13,7 @@ const family = (p) => { const kids = {}; for (const d of readdirSync("/proc")) i
 async function watch(f) { if (mac) return { v: await f() }; const all = () => family(process.pid).reduce((s, p) => s + pss(p), 0), r = { s0: pss(srv.pid), b0: all() }; let s = r.s0, b = r.b0, on = true; const eye = (async () => { while (on) { s = Math.max(s, pss(srv.pid)); b = Math.max(b, all()); await sleep(40); } })(); const v = await f(); on = false; await eye; return { v, server: s - r.s0, browser: b - r.b0, serverPeak: s, browserRest: r.b0 }; }
 
 const [kind, channel] = { chromium: ["chromium"], firefox: ["firefox"], webkit: ["webkit"], chrome: ["chromium", "chrome"], edge: ["chromium", "msedge"] }[which];
-const browser = await pw[kind].launch({ headless: false, channel }); const ctx = await browser.newContext({ acceptDownloads: true }); let page = await ctx.newPage(); page.setDefaultTimeout(20000);
+const browser = await pw[kind].launch({ headless: false, channel, ...(kind === "chromium" ? { args: ["--use-fake-device-for-media-stream"] } : kind === "firefox" ? { firefoxUserPrefs: { "media.navigator.streams.fake": true } } : {}) }); const ctx = await browser.newContext({ acceptDownloads: true }); let page = await ctx.newPage(); page.setDefaultTimeout(20000);
 const open = async () => { await page.goto(base); await page.waitForFunction(() => window.ready); }, inside = (s) => page.frameLocator("iframe").locator(s), until = async (f, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { const v = await page.evaluate(f); if (v) return v; await sleep(50); } return null; };
 say("browser", `${which} ${browser.version()}`); await open();
 

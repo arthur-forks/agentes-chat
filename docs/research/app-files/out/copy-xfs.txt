@@ -1,0 +1,29 @@
+# 2026-12-22T07:37:33Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, INTEL(R) XEON(R) PLATINUM 8573C, 15 GB, 82G ext4 free
+# bash -c ONLY_FOLDER=1 bun 4-copy.ts
+
+## folder on xfs, 100 MiB, 7 runs
+copy                                                               1 (1 to 1) ms, 133870 MiB/s
+    server                                                         peak 96 (95 to 96) MB; grew by 0 (0 to 0) MB; at rest 96
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+copy that shares blocks where the file system can                  1 (1 to 1) ms, 133394 MiB/s
+    server                                                         peak 96 (96 to 96) MB; grew by 0 (0 to 0) MB; at rest 96
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+can this file system share blocks?                                 yes
+a second name for the same file (hard link)                        1 (1 to 1) ms, 153352 MiB/s
+    server                                                         peak 96 (96 to 96) MB; grew by 0 (0 to 0) MB; at rest 96
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+
+## folder on xfs, 256 MiB, 7 runs
+copy                                                               1 (1 to 2) ms, 366920 MiB/s
+    server                                                         peak 101 (101 to 101) MB; grew by 0 (0 to 0) MB; at rest 101
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+copy that shares blocks where the file system can                  1 (1 to 1) ms, 360719 MiB/s
+    server                                                         peak 101 (101 to 101) MB; grew by 0 (0 to 0) MB; at rest 101
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+can this file system share blocks?                                 yes
+a second name for the same file (hard link)                        1 (1 to 1) ms, 415138 MiB/s
+    server                                                         peak 88 (88 to 101) MB; grew by 0 (0 to 0) MB; at rest 88
+    added to the disk; through the server's network                0.0 MiB; 0.0 MiB
+
+every check held
+[exit 0]

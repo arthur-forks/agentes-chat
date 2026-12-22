@@ -1,8 +1,8 @@
-# 2026-12-22T07:29:29Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, INTEL(R) XEON(R) PLATINUM 8573C, 15 GB, 82G ext4 free
+# 2026-12-22T07:38:11Z Linux 7.0.0-1018-aws x86_64, 4 CPUs, Intel(R) Xeon(R) 6975P-C, 15 GB, 85G ext4 free
 # bash -c PART=today bun 2-cut.ts
 
 ## today's put, whole and in place: the server killed while it writes
-after the restart                                                  10: the whole file
+after the restart                                                  10: half a file: stream() gives it, get() says there is none
 
 every check held
 [exit 0]
