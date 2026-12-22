@@ -1,0 +1,309 @@
+# 0406. Schedules, App webhooks and messages start an app's code unattended; what arrives while it is stopped is kept
+
+- Status: Proposed
+- Date: 2026-12-21
+- Builds on: ADR 0401 (Workspace apps, Reach, Paused), ADR 0005 (the outbox), ADR 0053 (how routines fire), ADR 0106
+  (the routines' webhook), ADR 0251 (how an Integration app is given a message), ADR 0190 (confidential threads), ADR
+  0060 (native mode)
+- Code: none is written yet. Where the decision already names a place: the keys `schedules`, `webhooks` and `on` of
+  an app's definition in the Authoring package (ADR 0403); the outbox (`packages/engine/src/outbox.ts`) and the
+  workers' ticks (`apps/server/src/workers.ts`); a public route beside the routines' `POST /api/hooks/{token}`
+  (`apps/server/src/routes/webhooks.ts`), which counts its own bytes and so gets a line in
+  `apps/server/src/http/body-limit.ts`. The numbers are named constants of ADR 0413.
+
+## Context
+
+An app has to work when nobody is calling it. An inbox for a WhatsApp number on Meta's Cloud API receives everything
+by webhook, and Meta offers no way to fetch a past message. Meta's documentation asks three things of the address. It
+echoes `hub.challenge` on a `GET`. It answers every `POST` with 200 fast, a median of 250 ms, before the work is
+done. And it takes bodies of up to 3 MB that carry up to 1,000 updates, signed in `X-Hub-Signature-256` with an
+HMAC-SHA256 of the raw body under the Meta app's secret. Any other answer is retried for up to 7 days, so repeats and
+calls out of order are normal. A regulatory process starts on a schedule and fans out to hundreds of pieces of work.
+A second brain is called for each new message in the channels it reads.
+
+What the server has today starts agents, not an app's code:
+
+- A routine (ADR 0053) fires on a schedule and starts an agent's run. ADR 0317, proposed, lets a scheduled firing end
+  as a script inside the server, and it is still one agent's routine that reports as that agent.
+- The routines' webhook (ADR 0106) answers 202, takes a `GET` only as an event and never as a challenge, limits a body
+  at 256 KB, knows a repeat only by headers Meta does not send, and gives the calls to a model as outside text.
+- An Integration app (ADR 0251) is an outside program that the server calls with agents' messages.
+- An outbox job that used up its attempts is marked failed and nothing more happens to it (ADR 0005).
+
+An app's code holds a Stand-in in place of a secret (ADR 0408), so it cannot check an inbound signature with one. The
+question this ADR answers is what starts an app's code with nobody behind it, how each start is made safe to repeat,
+and what is kept while the code cannot run.
+
+## Decision
+
+### 1. Three starts, one kind of handler
+
+- An app's code starts unattended in three ways: a **schedule** fires, an outside service calls an **App webhook**,
+  or a **message** arrives in a place the app reads.
+- Each is a handler declared in the app's definition, under `schedules`, `webhooks` and `on`, and fixed when a
+  Version is built (ADR 0403):
+
+  ```ts
+  schedules: {
+    nightly: schedule({ cron: "0 3 * * *", timezone: "America/Sao_Paulo" },     // or { every: "15 minutes" }
+      async (ctx, firing) => { /* firing = { slot, missed } */ }),
+  },
+  webhooks: {
+    meta: webhook({
+      methods: ["GET", "POST"],
+      signature: hmac({ header: "X-Hub-Signature-256", prefix: "sha256=", secret: "meta.appSecret" }),
+      deliveryId: { header: "X-Delivery" }, maxBody: "1 MiB",
+      respond: { GET: async (ctx, call) => ({ status: 200, body: call.query["hub.challenge"] }) },
+      handle: async (ctx, call) => { /* call = { method, path, query, headers, body, receivedAt, deliveryId } */ },
+    }),
+  },
+  on: {
+    message: async (ctx, message) => {},
+  },
+  ```
+
+- **A handler runs as the app and asks nobody.** It acts within the app's approved Reach (ADR 0401). Every outbound
+  call it makes goes only to approved hosts (ADR 0408).
+- **It runs on the live Version**, as a short call into the App sandbox, started on demand (ADR 0402). Its time
+  limit is 60 s. Work that outlasts it belongs in a Durable execution, which the handler starts with a start key so
+  that a repeat starts nothing twice (ADR 0405). One call can start many. A webhook's handler is also how an outside
+  answer reaches a waiting Durable execution: it sends it a named event.
+- **A handler may run more than once.** One that throws or runs out of time is tried again: 5 attempts in all,
+  waiting 10 s, 1 minute, 5 minutes and 15 minutes between them. What follows the last attempt depends on the kind
+  (§2, §5, §6).
+- A schedule's handler, a webhook's `handle` and `on.message` return nothing.
+- Where a rate would refuse a call with `rate_limited`, a schedule's, a webhook's or an event's start waits in its
+  queue instead (ADR 0413).
+- The platform calls two more handlers unattended, under the same time limit: `on.takenBack`, when a place or a Lent
+  view is taken back (ADR 0409), and an App account's `onChange` (ADR 0408).
+- Every number in this ADR is a starting value. ADR 0413 holds the tables and what happens at each limit.
+
+### 2. Schedules
+
+- **Timing is written only in source**: a five-field cron in a named timezone, UTC unless named, or an interval. The
+  shortest interval is 1 minute. An app declares at most 50 schedules.
+- **The handler is given the slot's time**, to use as a start key, and how many slots were missed.
+- **A schedule fires only for the live Version.** A new schedule starts on when its Version goes live, and the
+  go-live dialog lists it.
+- **The owner or whoever holds `manage_apps` turns a schedule off and on** from the app's manage page, and resumes a
+  schedule or an App webhook the platform paused. The setting is kept across Versions by the schedule's name.
+- **Each schedule gets a small fixed offset**, so that every workspace's hourly schedule does not fire in the same
+  second, as routines are spread over their minute (ADR 0053, addendum of 2026-11-09). The handler is still given the
+  nominal slot.
+- **Missed slots become one firing.** Slots missed while the server or the App sandbox was down, or while the app or
+  the schedule was paused, become one firing when it is back. A schedule a person switched off skips the slots it
+  missed and fires next at its next slot.
+- **One firing of a schedule runs at a time.** A slot that comes due meanwhile is skipped and counted.
+- **A firing that still fails after its attempts is recorded as failed.** The owner is told, grouped as for Halted
+  executions (ADR 0405).
+- **Five firings in a row that failed, or whose executions all Halted, pause the schedule**, and only the schedule.
+  The app goes on (ADR 0401).
+- A schedule is never a piece of a request for Reach (ADR 0401).
+
+### 3. An App webhook's address
+
+- Each declared webhook gets **one public address per workspace's copy of the app**. It carries an unguessable
+  token, as a routine's address does (ADR 0106). Source holds no workspace ids, so the address is never in the source
+  or in an App package.
+- **It is live only after `manage_apps` approved it**, and answers 404 before.
+- **It stays the same for that webhook's name for the life of the app.** A person who holds `manage_apps` can make a
+  new one, and the old one then stops answering at once.
+- **Whatever follows the token in the path, and the query, are handed to the handler.** So an app can give each of
+  its clients a distinct address by a key of its own.
+- **Code can read the address**, with `ctx.webhooks.<name>.url(path)`, to register it with a service itself. The
+  platform manages no subscriptions at outside services.
+- An app declares at most 20 webhooks.
+
+### 4. A call to an App webhook
+
+- **Two ways to answer.**
+  - By default the platform checks the call, keeps it, answers 2xx at once and runs `handle` afterwards from the
+    outbox.
+  - A method listed under `respond` is answered by the app's code inside the request instead. The code has 5 s, its
+    start included, and the caller gets 503 if the code is not reached in time. `respond` returns a status, up to 10
+    headers and a body of up to 64 KB.
+- **The platform verifies the signature before any code runs**, for the declared common schemes: an HMAC of the raw
+  body in a named header (`hmac`), and Standard Webhooks (`standardWebhooks`).
+  - The secret is a field of an App account, or one the platform generates for that webhook (`generated()`) and
+    shows a person once.
+  - A bad signature gets 401 and is counted. Bad signatures are limited to 30 a minute per caller's address.
+  - For any other scheme the app's code checks the call itself, with an account field declared readable (ADR 0408).
+  - A webhook can declare no signature (`none()`). The request for Reach says so plainly.
+  - A signature is checked on every method but `GET` and `HEAD`, which carry no body to sign. Meta's challenge is such
+    a `GET`, with a token the code compares. The request for Reach says that these run code for anyone who has the
+    address.
+- **What the code is given:** the method, the rest of the path, the query, the headers without cookies, the raw body
+  bytes, the time received, and the delivery id if the webhook declares one.
+- **The body.** A webhook declares its limit, up to 8 MiB, and has 1 MiB if it declares none. A kept call's body is
+  dropped once the call is handled or discarded.
+- **The record of a call** (outcome, status, bytes, time) is kept 30 days and never holds the body.
+- **Repeats.** A webhook can declare which header carries the delivery id. A repeat within 24 hours is then answered
+  2xx and not handled again. Without that, refusing repeats is the app's job, with start keys.
+- **Rates.** Calls are accepted up to 1,200 a minute per address, 3,000 per app and 6,000 per workspace, then 429.
+  There is no limit per caller's address on good calls.
+
+### 5. A call whose handler keeps failing
+
+- After its attempts a kept call is **Halted**, not dropped.
+- The owner is told, grouped. The owner or whoever holds `manage_apps` retries it or discards it. A retry runs on the
+  live Version, which may be newer than the one that failed.
+- A Halted call nobody decides on is dropped after 30 days, and they are told.
+- **Five calls in a row that failed, or whose executions all Halted, pause the webhook**, and only the webhook.
+
+### 6. The message handler
+
+- `on.message` is called for a new message in a channel the app reads, a person's or an agent's, and for replies
+  under the app's own posts where it may post. Through a Lent view given "also when I'm away" it is also called for
+  new messages in that person's channels. What an app may read is ADR 0409's.
+- **It is called once for a message**, however many ways the message reaches the app. The same one can come through a
+  channel the app reads and through several people's Lent views.
+- **What it is given:** the message as an Integration app is given one (id, channel, thread, the author with type
+  and name, text, what it replies to, time) and the list of every way it came: each Need, and each person whose Lent
+  view it came through. Attachments are named, and code fetches
+  them through its reading Reach.
+- **Delivery goes through the outbox with the message's id as its key.** The handler may run more than once, and no
+  order is promised.
+- **It is never called** for the app's own posts, any app's posts, notices, confidential threads or empty messages.
+- **It is also called when a message in a place the app reads is edited or deleted**, marked as such, so an app that
+  kept a copy can correct or remove it.
+- **Messages are the only thing it hears of.** Nothing is called when a file, a wiki page or a task changes. An app
+  asks for what changed, usually from a schedule (ADR 0409).
+- **A message whose handler keeps failing is skipped and counted**, and the owner is told. Five in a row pause
+  delivery, with the place kept.
+- An app is delivered at most 600 messages a minute. The rest wait.
+
+### 7. While it cannot run
+
+- **The app Paused, one schedule or one webhook paused, or the workspace on hold.** A workspace on hold is treated
+  as every app Paused for its unattended starts.
+  - Schedules do not fire, and become one firing afterwards.
+  - App webhooks still accept and keep the calls of the default way, up to 10,000 calls or 256 MiB per app. They are
+    handled on resume. Past the limit the answer is 503 with `Retry-After`. `respond` methods answer 503.
+  - The platform keeps no copy of a message. For each place it keeps the id of the last message delivered, and on
+    resume it delivers what came after, up to 7 days back. The edits and deletions of older messages made while the
+    app was stopped are delivered too, within the same 7 days. Past that the handler is told there is a gap, and can
+    read the history itself.
+- **The App sandbox down.** Schedules fire once when it is back. App webhooks accept and keep as above, and
+  `respond` methods answer 503. Messages, edits and deletions are delivered when it is back, as after a pause.
+- **The app Archived or deleted, or the workspace suspended or being deleted.** An App webhook answers 404 and
+  nothing is kept. Nothing fires and nothing is delivered. What else those states mean for an app is ADR 0414's.
+- **An App hold.** The same: 404, and new calls are not kept.
+- **Calls already kept** come back Halted when an Archived app is restored, as its executions do (ADR 0405). After a
+  suspension or an App hold they are handled when it lifts.
+
+### 8. Across Versions
+
+- A kept call is handled by the Version that is live when its handler runs.
+- When the live Version no longer declares a webhook, its address answers 404 and its calls still waiting become
+  Halted. Going back to a Version that declares it brings back the same address.
+- A schedule's on-or-off setting and a webhook's address follow the name, not the Version.
+
+### 9. The Declaration and Reach
+
+- The Declaration (ADR 0403) records each schedule (name, timing), each webhook (name, methods, which are
+  `respond`, the signature scheme and where its secret comes from, the delivery-id header, the body limit) and which
+  Needs the message handler listens on.
+- **These need `manage_apps`:** a new webhook, an added method, and a signature removed or changed to none.
+- **Schedules never do.** A change of timing is the owner's click, like any other change inside approved Reach (ADR
+  0401).
+
+### 10. What people see and do
+
+- An app's Activity tab opens with the counts of executions by state, then lists what needs a person, across kinds
+  (ADR 0405): Halted executions, a webhook with Halted calls, a Halted Listener key, a schedule the platform paused. A
+  section "Schedules and webhooks" follows the executions and Listeners. Each row opens a page of its own.
+- **A webhook's page** shows its address, hidden until the person asks for it, with a way to copy it and to make a
+  new one behind a confirmation. It says how the call is checked. It lists Halted calls grouped by what went wrong,
+  with retry and discard on each group and on the lot. And it holds the record of calls: when, the outcome (handled,
+  Halted, refused), the answer, the size, the time it took and one line of why. Never a body.
+- **A schedule's page** shows how often it fires, the next firing, and the firings with their outcome and time, each
+  with a link to the execution it started. One the platform paused says so, says what happens to the missed slots,
+  and can be resumed.
+- **The go-live dialog** lists the schedules that start and the webhook addresses that go live.
+- **The phone** has a twin for all of it except making a new webhook address.
+- The Activity tab keeps the live app's firings and calls apart from those of Test runs. A Test run is also how a
+  builder fires a schedule out of its slot, or sends a made-up call or message to a handler, never through the public
+  address (ADR 0412).
+- A schedule or a webhook paused, a webhook's secret replaced and a Halted call discarded are audit entries. A
+  firing and a call are not: they are the Activity tab's. The operator reads webhook calls as counts by outcome (ADR
+  0414).
+
+### 11. Native mode
+
+In the first version there are no Workspace apps in native mode (ADR 0401, ADR 0060). So there no schedule fires, no
+App webhook address answers, and no message is delivered to a handler.
+
+## Consequences
+
+- An inbox on Meta's Cloud API fits. The challenge is a `respond` method, the signature is checked by the platform
+  with a secret the code never reads, the `POST` is answered at once, and the updates are handled afterwards.
+- An author writes every handler to be repeatable. A call can be handled twice, messages can arrive out of order,
+  and Meta sends no delivery id header, so its repeats are refused by the app's own start keys.
+- An App webhook is one more public address on the server. Good calls are bounded per address, per app and per
+  workspace and not per caller, because a service such as Meta sends everything from a few addresses. Only bad
+  signatures are counted per caller.
+- A stopped app costs the server kept calls, bodies included, up to the limit. It costs nothing for messages, which
+  are read again from the kept place.
+- A call is never lost without a person being told: it is handled, Halted and then decided on, or dropped after its
+  30 days with a notice. The cost is a pile that waits on a person when a handler is broken.
+- A webhook the platform paused still accepts calls up to the limit. Past it the outside service gets 503 with
+  `Retry-After`, and whether it sends again is its own to decide.
+- A slow schedule skips its own slots. They are counted and shown, never queued.
+- A person approves that an address exists, once. What the handler does behind it is not reviewed, as for all code
+  inside approved Reach (ADR 0401).
+
+What was measured: nothing here was run against an outside service. Meta's requirements come from its documentation,
+read, and no call from Meta has reached an address. An app's process that is not running starts in 26 to 28 ms (ADR
+0402), which the 5 s of a `respond` method have to cover. The webhook's page was drawn with
+1,000 Halted calls, and grouped by what went wrong they are three rows. Not yet measured: every number in this ADR
+is a chosen value that nothing has tried. That is the 60 s of a handler, the 5 attempts and their waits, the 5 s of
+`respond`, the body limits, the rates, the 10,000 kept calls and their 256 MiB, the 30 days, the 600 messages a minute
+and the 7 days of catch-up. Meta's documentation also left open a deadline in seconds for an answer, the exact bytes
+it signs, and whether an address set for one number is signed with the same secret.
+
+## Alternatives turned down
+
+- **The routines' webhook for apps.** It cannot be registered at Meta as it is: it never answers the challenge, it
+  answers 202 where Meta wants 200, its 256 KB is below Meta's 3 MB, and it knows a repeat only by headers Meta does
+  not send. It also turns each call into text for a model's run, where an inbox needs each one stored by code
+  whether or not any agent runs.
+- **A routine as an app's schedule.** A routine fires an agent's run. An app's schedule runs the app's code, which
+  never calls a model (ADR 0401). Routines stay as they are.
+- **The app's code checking every signature.** Code holds a Stand-in, which the server swaps only on the way out, so
+  it cannot check an inbound call with one. A secret declared readable is in the app's hands. So the platform checks
+  the common schemes, and a readable field is left for the rest.
+- **Doing the work before answering.** Meta retries whatever is not answered fast, and one call can carry 1,000
+  updates and files to fetch. The default is to keep, answer and handle afterwards.
+- **Dropping a call after its attempts**, as an outbox job that failed is left. A service that only calls has no way
+  to be asked again, so the call waits for a person as Halted.
+- **Keeping copies of messages for a stopped app.** The messages are still in the workspace, so only the place is
+  kept and they are read again from it.
+- **A handler for files, wiki pages and tasks.** Each would need a kept place and a catch-up of its own. A read that
+  answers what changed since a moment does the same job from a schedule (ADR 0409).
+- **A limit per caller's address on good calls.** A service such as Meta sends everything from a few addresses.
+- **An address in the source, or one per Version.** Source holds no workspace ids (ADR 0403), and the service that
+  calls was given the address once.
+- **Pausing the whole app when a schedule or a webhook keeps failing.** ADR 0401 turned it down: one failing
+  schedule would stop an inbox people are using.
+
+## Not in the first version
+
+- A schedule per person, and timing a person sets on screen. Timing is written only in source.
+- The platform registering an address at an outside service, or keeping a subscription there.
+- A signature scheme checked by the platform beyond an HMAC of the raw body in a header and Standard Webhooks.
+- A handler called when a file, a wiki page or a task changes.
+- A button to fire a live schedule by hand. An app that wants one offers a tool on its page.
+
+## Not decided here
+
+- The path of an App webhook's address, the host it is on, and how its token is kept. A routine's token is derived
+  from the server's secret with only its hash stored, so a new secret changes every address (ADR 0106).
+- Where a kept call's body is stored. An outbox job that failed keeps its payload 30 days (ADR 0005), and a kept
+  call's body is dropped as soon as it is handled or discarded.
+- Which of the outbox's two lanes (ADR 0053, addendum of 2026-11-09) a firing, a kept call and a message delivery
+  take.
+- Whether an App webhook's calls also count in the server's own limit for a workspace's incoming webhooks
+  (`WEBHOOK_LIMIT_PER_WORKSPACE`, 1,200 a minute by default).
+- What happens to a place's last delivered message when the app is Archived, or the workspace is suspended.
+- How often `on.takenBack` is tried, and what happens when it keeps failing.
+- The words of the pages and notices above. They are written with the screens, under the rules of ADR 0416.
