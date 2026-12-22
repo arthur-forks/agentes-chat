@@ -42,3 +42,7 @@ p3-pool cpu-5s 5
 p3-pool batch 1
 p3-pool batch 2
 p3-pool batch 3
+p3-pool batch-10 1
+p3-pool batch-10 2
+p3-pool batch-10 3
+p3-pool 5s-wait

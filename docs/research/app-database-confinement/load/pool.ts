@@ -8,7 +8,7 @@
 //
 // `reserve`: the last so many free connections go only to an app that holds none. `waitMs`: a call that waited so long
 // is refused.
-import { type Db, open, resetCall } from "../remedies-2/lib";
+import { type Db, errOf, open, resetCall } from "../remedies-2/lib";
 
 export type Order = "line" | "gate" | "turn";
 export type Rules = { size: number; perApp: number; retire: number; order: Order; reserve?: number; waitMs?: number };
@@ -67,6 +67,12 @@ export class Pool {
     this.queue.push(e);
     this.serve();
   }
+  /** One of the app's calls left the common line or ended: the next at its gate joins. */
+  private leave(app: string) {
+    this.lined.set(app, (this.lined.get(app) ?? 1) - 1);
+    const next = this.gates.get(app)?.shift();
+    if (next) this.join(next);
+  }
   /** One call on a connection. `onStart` hears how long it waited for one. */
   async use<T>(app: string, work: (c: Db) => Promise<T>, onStart?: (waitedMs: number) => void): Promise<T> {
     const t = performance.now();
@@ -75,16 +81,29 @@ export class Pool {
       if (this.rules.waitMs)
         e.timer = setTimeout(() => {
           const i = this.queue.indexOf(e);
-          if (i >= 0) this.queue.splice(i, 1);
+          if (i >= 0) {
+            this.queue.splice(i, 1);
+            this.leave(app);
+          } else {
+            const g = this.gates.get(app)!;
+            g.splice(g.indexOf(e), 1);
+          }
           refuse(new WaitedTooLong("waited too long for a connection"));
         }, this.rules.waitMs);
       this.join(e);
     });
     onStart?.(performance.now() - t);
+    let ended = false;
     try {
       return await work(slot.c);
+    } catch (e) {
+      // PostgreSQL ended the session (a transaction's time limit does): there is nothing to reset, and the driver would
+      // try for ten seconds. It is replaced at once.
+      ended = /transaction timeout|CONNECTION_/.test(errOf(e));
+      throw e;
     } finally {
       try {
+        if (ended) throw new Error("the session is gone");
         await resetCall(slot.c);
         slot.calls++;
         if (this.rules.retire && slot.calls >= this.rules.retire) {
@@ -98,9 +117,7 @@ export class Pool {
       }
       this.held.set(app, this.holds(app) - 1);
       this.free.push(slot);
-      this.lined.set(app, (this.lined.get(app) ?? 1) - 1);
-      const next = this.gates.get(app)?.shift();
-      if (next) this.join(next);
+      this.leave(app);
       this.serve();
     }
   }

@@ -1,7 +1,7 @@
 // Throwaway probe: how long a quiet app waits for a connection of the apps' pool while busy ones fill their share.
 // Ten connections, each call reset and each connection retired after 500 calls, as decided; the calls are SQL through the
 // apps' functions, on PostgreSQL. Who is served next is the setting under test (pool.ts).
-// Usage: ./run.sh p3-pool <5ms|500ms|5s|batch|cpu-500ms|cpu-5s>
+// Usage: ./run.sh p3-pool <5ms|500ms|5s|batch|cpu-500ms|cpu-5s|batch-10|5s-wait>
 import { app, appCall, appsUrl, complete, done, errOf, fresh, GROUP, header, machineCpu, median, numbers, open, repeats, result, round, row, section, setup, shuffled, sleep, SMALL } from "./lib";
 import { fn } from "../remedies/design";
 import { Pool, type Rules, WaitedTooLong } from "./pool";
@@ -15,8 +15,11 @@ const RULES: Record<string, { rules: Rules; txLimit?: number }> = {
   "a line per app, in turn": { rules: { ...base, order: "turn" } },
   "in turn, and 2 connections kept for an app that holds none": { rules: { ...base, order: "turn", reserve: 2 } },
   "as decided, a whole call held to 5 s": { rules: base, txLimit: 5000 },
+  "in turn, 2 kept, a whole call held to 5 s": { rules: { ...base, order: "turn", reserve: 2 }, txLimit: 5000 },
+  "as decided, refused after waiting 5 s": { rules: { ...base, waitMs: 5000 } },
+  "in turn, 2 kept, refused after waiting 6 s": { rules: { ...base, order: "turn", reserve: 2, waitMs: 6000 } },
 };
-const [gate, line, two, turn, kept, txLimit] = Object.keys(RULES) as [string, string, string, string, string, string];
+const [gate, line, two, turn, kept, txLimit, keptTx, gateWait, keptWait] = Object.keys(RULES) as [string, string, string, string, string, string, string, string, string];
 type Group = { stmtMs: number; how: "sleep" | "cpu" | "batch"; busy: number[]; rules: string[]; forMs: number; reps: number };
 const GROUPS: Record<string, Group> = {
   "5ms": { stmtMs: 5, how: "sleep", busy: [0, 2, 3, 10], rules: [gate, line, two, turn, kept], forMs: 8_000, reps: 5 },
@@ -26,6 +29,9 @@ const GROUPS: Record<string, Group> = {
   "cpu-5s": { stmtMs: 5000, how: "cpu", busy: [3, 10], rules: [gate, kept], forMs: 110_000, reps: 5 },
   // A batch is up to 50 statements in one transaction, and each has the 5 s to itself: one call can hold a connection 250 s.
   batch: { stmtMs: 4900, how: "batch", busy: [3], rules: [gate, kept, txLimit], forMs: 560_000, reps: 3 },
+  "batch-10": { stmtMs: 4900, how: "batch", busy: [10], rules: [kept, keptTx], forMs: 560_000, reps: 3 },
+  // A time limit on the wait itself: who is refused, and what the others wait.
+  "5s-wait": { stmtMs: 5000, how: "sleep", busy: [3, 10], rules: [gateWait, keptWait], forMs: 110_000, reps: 5 },
 };
 const g = GROUPS[GROUP];
 if (!g) throw new Error(`no group ${GROUP}`);
@@ -87,7 +93,7 @@ async function one(rule: string, busy: number, rep: number) {
           busyDone++;
         } catch (e) {
           said(e);
-          busyDone++;
+          if (!(e instanceof WaitedTooLong)) busyDone++;
         }
       }
     }),
@@ -99,6 +105,7 @@ async function one(rule: string, busy: number, rep: number) {
   const totals: number[] = [];
   const fives: number[] = [];
   let refused = 0;
+  let fivesRefused = 0;
   const read = "select v from t order by id desc limit 5";
   const pause = Math.min(400, Math.max(20, g!.stmtMs / 3));
   // Asked for until the time is up; a call still waiting then is waited for, so a long wait is not lost from the figures.
@@ -120,8 +127,13 @@ async function one(rule: string, busy: number, rep: number) {
       while (performance.now() - t0 < g!.forMs) {
         await sleep(Math.random() * 2 * pause);
         const t = performance.now();
-        for (let i = 0; i < 5; i++) await pool.use(FIVE, (c) => appCall(c, FIVE, read, "jrows"));
-        fives.push(performance.now() - t);
+        try {
+          for (let i = 0; i < 5; i++) await pool.use(FIVE, (c) => appCall(c, FIVE, read, "jrows"));
+          fives.push(performance.now() - t);
+        } catch (e) {
+          if (e instanceof WaitedTooLong) fivesRefused++;
+          else throw e;
+        }
       }
     })(),
   ];
@@ -135,7 +147,7 @@ async function one(rule: string, busy: number, rep: number) {
   clearInterval(cut);
   await pool.close();
   const over = (s: number) => round(waits.filter((w) => w > s * 1000).length / Math.max(1, waits.length), 3);
-  const r = { group: GROUP, rule, busy, rep, wait: numbers(waits), total: numbers(totals), five: numbers(fives), over2s: over(2), over5s: over(5), over10s: over(10), refused, busyPerS: round(doneThen / (took / 1000)), machine: machine(), errors };
+  const r = { group: GROUP, rule, busy, rep, wait: numbers(waits), total: numbers(totals), five: numbers(fives), over2s: over(2), over5s: over(5), over10s: over(10), refused, refusedShare: round(refused / Math.max(1, refused + totals.length), 3), fivesRefused, busyPerS: round(doneThen / (took / 1000)), machine: machine(), errors };
   result(r);
   row(`${busy} busy`, rule, `run ${rep}`, `waited ${JSON.stringify(r.wait)}`, `the whole call ${JSON.stringify(r.total)}`, `five in a row ${JSON.stringify(r.five)}`, `busy calls ended ${r.busyPerS}/s`, `machine ${r.machine}`, JSON.stringify(errors));
 }

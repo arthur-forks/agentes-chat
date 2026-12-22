@@ -36,7 +36,7 @@ export function keptTables() {
 }
 export function poolTables() {
   table(`A quiet app's wait for a connection, ms: median of the runs (the lowest and highest run)`, (r) => `${r.busy} busy | ${r.rule}`, {
-    "median wait": (r) => r.wait.median, "90th": (r) => r.wait.p90, "longest wait": (r) => r.wait.max, "five statements in a row, median": (r) => r.five.median, "five, longest": (r) => r.five.max, "share over 2 s": (r) => r.over2s, "over 5 s": (r) => r.over5s, "over 10 s": (r) => r.over10s, "busy calls ended a second": (r) => r.busyPerS, "machine busy": (r) => r.machine,
+    "median wait": (r) => r.wait.median, "90th": (r) => r.wait.p90, "longest wait": (r) => r.wait.max, "five statements in a row, median": (r) => r.five.median, "five, longest": (r) => r.five.max, "share over 2 s": (r) => r.over2s, "over 5 s": (r) => r.over5s, "over 10 s": (r) => r.over10s, "share refused": (r) => r.refusedShare, "busy calls ended a second": (r) => r.busyPerS, "machine busy": (r) => r.machine,
   });
 }
 
