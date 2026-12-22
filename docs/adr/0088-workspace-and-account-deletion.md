@@ -228,3 +228,18 @@ mailbox, then reset the password from there.
 - **A server that sends no email** changes the address at once, as before, and tells nobody, since nothing can be
   sent: Better Auth changes an unconfirmed address, refuses one a sign-in provider confirmed (409 `email.no_mail`), and
   answers 409 `email.taken` when another account has it.
+
+## Addendum (2026-12-21): Workspace apps in a deletion
+
+Proposed with ADR 0414, and not built. A Workspace app (ADR 0401) keeps its rows in a schema and under a role of its
+own (ADR 0404), which the workspace's cascade does not reach, and it runs code with nobody watching.
+
+1. **The 7 days (§1, §3).** In a workspace being deleted, people's reads on an app's page still answer, as under a
+   pause, and nothing else of an app runs. An App webhook answers 404 and keeps nothing (ADR 0406). What stays open
+   gains the tables download, the download of an app's files as a zip (ADR 0415) and the export of an App package.
+2. **Restore (§4).** Apps come back as from a pause.
+3. **The purge (§6)** drops each app as deleting one app does (ADR 0414 §6), step by step, its schema and its role
+   before the workspace's rows go. A failed step is tried again.
+4. **A purge runs no app code.** An app's own log-out, which deleting one app runs first, is left out. Destroying the
+   secrets ends any use of them, and what an outside service still lists is left to expire there.
+5. **Deleting one app** is ADR 0414 §6's: at once and for good, with no 7 days and no restore.
