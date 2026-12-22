@@ -1,0 +1,53 @@
+# 2026-12-22T07:58:22Z Darwin 24.6.0 arm64 15.8.3
+frame server up
+browser                                                            Safari 27.2, macOS 
+
+## What the sealed frame refuses
+asked from inside                                                  {"mic":"NotAllowedError","fetch":"TypeError","clipboard":"object","read":"NotAllowedError","origin":"null","recorder":"function"}
+
+## A picture handed into the frame
+the host's own blob: address, handed as text                       does not show
+the picture's own address on the server                            does not show
+96 wide, webp                                                      96x72, 1272 bytes; ms to decoded: a Blob 10.0; its bytes 6.0; a data: address 3.0
+96 wide, jpeg                                                      96x72, 2136 bytes; ms to decoded: a Blob 4.0; its bytes 3.0; a data: address 1.0
+96 wide, png                                                       96x72, 12396 bytes; ms to decoded: a Blob 4.0; its bytes 3.0; a data: address 2.0
+480 wide, webp                                                     480x360, 11714 bytes; ms to decoded: a Blob 17.0; its bytes 22.0; a data: address 7.0
+480 wide, jpeg                                                     480x360, 18634 bytes; ms to decoded: a Blob 5.0; its bytes 5.0; a data: address 1.0
+480 wide, png                                                      480x360, 277496 bytes; ms to decoded: a Blob 13.0; its bytes 14.0; a data: address 10.0
+960 wide, webp                                                     960x720, 33142 bytes; ms to decoded: a Blob 24.0; its bytes 32.0; a data: address 4.0
+960 wide, jpeg                                                     960x720, 56755 bytes; ms to decoded: a Blob 9.0; its bytes 23.0; a data: address 2.0
+960 wide, png                                                      960x720, 1186318 bytes; ms to decoded: a Blob 32.0; its bytes 34.0; a data: address 21.0
+30 at once at 96                                                   shows
+
+## Open
+Open                                                               {"width":960,"open":true}
+the host is told of the click (user activation)                    true
+
+## The picker's upload
+50 MiB, 5 times                                                    30, 5, 6, 6, 5 ms; stored NOT WHOLE
+256 MiB, 5 times                                                   4, 4, 6, 8, 5 ms; stored NOT WHOLE
+
+## Sounds, played by the host
+audio context                                                      running
+    aac-in-mp4.m4a                                                 played to the end at 2.98 s of 2.975328798185941, its length known before it plays: 2.975328798185941; canPlayType "probably"; decoded: {"seconds":3,"loudest":0.13}
+    mp3.mp3                                                        played to the end at 3.03 s of 3.030204081632653, its length known before it plays: 3.030204081632653; canPlayType "maybe"; decoded: {"seconds":3.03,"loudest":0.12}
+    opus-in-mp4.mp4                                                played to the end at 3 s of 3, its length known before it plays: 3; canPlayType ""; decoded: {"seconds":3,"loudest":0.13}
+    opus-in-ogg.ogg                                                played to the end at 3 s of 3, its length known before it plays: 3.08; canPlayType "probably"; decoded: {"seconds":3,"loudest":0.13}
+    opus-in-webm.webm                                              played to the end at 3.01 s of 3.0135, its length known before it plays: 3.008; canPlayType "probably"; decoded: {"seconds":3,"loudest":0.13}
+
+## What it records
+    audio/webm;codecs=opus                                         true
+    audio/mp4;codecs=opus                                          true
+    audio/wav                                                      false
+    audio/aac                                                      false
+    audio/webm;codecs=pcm                                          false
+    audio/mp4                                                      true
+    audio/mp4;codecs=mp4a.40.2                                     true
+    audio/mpeg                                                     false
+    audio/ogg;codecs=opus                                          false
+    asked: nothing asked                                           audio/mp4; codecs=mp4a.40.2, 9421 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.41}
+    asked: audio/webm;codecs=opus                                  audio/webm; codecs=opus, 51534 bytes, is WebM; played back: played to the end at 2 s of 1.995, its length known before it plays: endless; decoded {"seconds":2,"loudest":0.41}
+    asked: audio/mp4                                               audio/mp4; codecs=mp4a.40.2, 9280 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.4}
+    asked: audio/mp4;codecs=mp4a.40.2                              audio/mp4; codecs=mp4a.40.2, 9267 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2.0033333333333334, its length known before it plays: 2.0033333333333334; decoded {"seconds":1.96,"loudest":0.41}
+    asked: audio/mp4;codecs=opus                                   audio/mp4; codecs=opus, 50417 bytes, is MP4 (iso5); played back: played to the end at 2 s of 2, its length known before it plays: 2; decoded {"seconds":2,"loudest":0.42}
+[exit 0]
