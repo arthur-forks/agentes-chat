@@ -84,6 +84,7 @@
   var b = document.createElement("button");
   b.textContent = "Dialog";
   b.className = "ap-sm";
+  b.setAttribute("data-dialog", "");
   b.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);top:2px;z-index:9;min-height:24px;opacity:.7";
   b.onclick = function () {
     var s = document.createElement("div");

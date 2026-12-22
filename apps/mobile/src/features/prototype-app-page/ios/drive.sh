@@ -3,6 +3,9 @@
 #   drive.sh <plain .app> <made-up workspace .app> <out folder>
 set -uo pipefail
 PLAIN=$1; PICTURES=$2; OUT=$3
+# What this commit asks for: the whole run took place at c2d1a9e25d, and this is what it left open.
+TESTS=${TESTS-"test04cObserverOff test04dObserverOff16 test04ePageFollows test08bBarLost test15DimScrim test16DimSystemBar test19PickFile"}
+SKIP_TIMES=${SKIP_TIMES-1}; SKIP_VIEWER=${SKIP_VIEWER-1}
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
 WORK=$(mktemp -d) # what is still being written, never in the folder that is uploaded
@@ -55,7 +58,7 @@ for p in "$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Containers/Sh
   fi
 done
 # Minutes on a simulator that just started, and only the last test needs it.
-xcrun simctl addmedia "$UDID" "$HERE/../samples/picture.jpg" &
+[ -n "$TESTS" ] || xcrun simctl addmedia "$UDID" "$HERE/../samples/picture.jpg" > /dev/null 2>&1 &
 
 cd "$HERE" && xcodegen generate --quiet
 drive() { # <name> <only-testing...>
@@ -75,6 +78,10 @@ drive() { # <name> <only-testing...>
   cp "$(docs)/apppage.txt" "$OUT/$name-log.txt"; echo "::group::$name log"; cut -c1-500 "$OUT/$name-log.txt"; echo "::endgroup::"; rm -f "$(docs)/apppage.txt"
 }
 echo "== plain build"
+# Dark and light, when a test asks: XCUITest's own switch did not reach the app.
+( while :; do if [ -f "$OUT/look" ]; then xcrun simctl ui "$UDID" appearance "$(cat "$OUT/look")"; rm -f "$OUT/look"; fi; sleep 0.5; done ) &
+LOOK=$!
+trap 'kill "$LOOK" 2> /dev/null' EXIT
 only=(); for t in ${TESTS:-}; do only+=("-only-testing:DriveTests/AppPageTests/$t"); done
 if [ "${#only[@]}" = 0 ]; then only=("-skip-testing:DriveTests/AppPageTests/test30Viewer"); fi
 LIMIT=1500 drive page "${only[@]}"

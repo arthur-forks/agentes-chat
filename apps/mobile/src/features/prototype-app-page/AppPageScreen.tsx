@@ -109,6 +109,10 @@ type Asked = {
   lab?: string;
   /** Against iOS's zoom on a field: `max` a scale limit in the viewport, `16` a field of 16px. */
   fit?: string;
+  /** `off`: the web view stops minding the keyboard by itself (iOS). */
+  obs?: string;
+  /** The page keeps to the part of itself in sight, with the host doing nothing. */
+  vv?: string;
   /** How many times the page is shown one after another, to time it. */
   runs?: string;
 };
@@ -313,6 +317,9 @@ function AppPage({ q, run, onRows }: { q: Asked; run: number; onRows: () => void
     const head =
       STORAGE_STANDINS +
       `<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover${q.fit === "max" ? ",maximum-scale=1" : ""}">` +
+      // Under the system's own bar the page starts at the screen's top, so its content is moved below the bar.
+      (q.bar === "system" ? `<style>body{padding-top:${insets.top + 54}px!important}.ap{height:calc(100vh - ${insets.top + 54}px)}[data-dialog]{top:${insets.top + 56}px!important}</style>` : "") +
+      (q.vv ? "<style>.ap{height:var(--seen,100vh)}</style><script>visualViewport.addEventListener('resize',function(){document.documentElement.style.setProperty('--seen',visualViewport.height*visualViewport.scale+'px');scrollTo(0,0)})</script>" : "") +
       (q.fit === "16" ? "<style>textarea,input{font-size:16px!important}</style>" : "") +
       "<script>window.__t={h:performance.now(),o:performance.timeOrigin}</script>" +
       `<style>${BUILD.css}${kit === "real" ? BUILD.cssReal : ""}</style>` +
@@ -528,6 +535,7 @@ function AppPage({ q, run, onRows }: { q: Asked; run: number; onRows: () => void
       ref={web}
       source={{ html: page }}
       {...ISOLATED_WEB_VIEW}
+      removeIosKeyboardObserver={q.obs === "off"}
       overScrollMode="never"
       bounces={false}
       style={{ flex: 1, backgroundColor: colors.bg }}
@@ -574,7 +582,7 @@ function AppPage({ q, run, onRows }: { q: Asked; run: number; onRows: () => void
           <Pressable
             accessibilityLabel="Dimmed bar"
             onPress={() => undim("a press on the dimmed bar")}
-            style={{ position: "absolute", left: 0, right: 0, top: 0, height: barFoot, backgroundColor: "rgba(0,0,0,0.4)" }}
+            style={{ position: "absolute", left: 0, right: 0, top: 0, height: q.bar === "system" ? insets.top + 54 : barFoot, backgroundColor: "rgba(0,0,0,0.4)" }}
           />
         </FullWindowOverlay>
       ) : null}

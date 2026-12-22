@@ -193,8 +193,12 @@ final class AppPageTests: XCTestCase {
   /// The same, with a scale limit in the page's viewport, then with a field of 16px.
   func test04aScaleLimit() { room("max") }
   func test04bField16() { room("16") }
-  private func room(_ fit: String) {
-    open("kit=small&kb=avoid&inset=tell&back=none&start=/c/c1&fit=" + fit)
+  /// The web view told to leave the keyboard to the host, then the page keeping to what is in sight on its own.
+  func test04cObserverOff() { room("off14", "&kb=avoid&obs=off") }
+  func test04dObserverOff16() { room("off16", "&kb=avoid&obs=off&fit=16") }
+  func test04ePageFollows() { room("follows", "&kb=none&vv=1&fit=16") }
+  private func room(_ fit: String, _ how: String? = nil) {
+    open("kit=small&inset=tell&back=none&start=/c/c1" + (how ?? "&kb=avoid&fit=" + fit))
     focusReply("04-fit-\(fit)-keyboard")
     app.typeText("Hello")
     Thread.sleep(forTimeInterval: 0.5)
@@ -227,6 +231,16 @@ final class AppPageTests: XCTestCase {
     Thread.sleep(forTimeInterval: 1.5)
     shot("07-refused-after-first-swipe")
     swipe(from: 1, "07-refused-after-second-swipe")
+  }
+
+  /// How often the bar is lost with a refused swipe: one route under each time, from the edge and from the middle.
+  func test08bBarLost() {
+    for (i, x) in [1, 150, 1, 150, 1, 150].enumerated() {
+      open("kit=small&kb=avoid&inset=tell&back=prevent&start=/c/c1&n=lost\(i)")
+      swipe(from: CGFloat(x), "08b-\(i)-from-\(x)")
+      Thread.sleep(forTimeInterval: 2)
+      shot("08b-\(i)-from-\(x)-later")
+    }
   }
 
   func test08BackRefusedBar() {
@@ -308,13 +322,19 @@ final class AppPageTests: XCTestCase {
     at(36, 84).tap()
     Thread.sleep(forTimeInterval: 0.9)
     shot("15-dim-scrim-pressed")
-    XCUIDevice.shared.appearance = .dark
-    Thread.sleep(forTimeInterval: 1.5)
+    look("dark")
     shot("15-dark")
     press("Dialog")
     shot("15-dim-scrim-dark")
-    XCUIDevice.shared.appearance = .light
-    Thread.sleep(forTimeInterval: 1)
+    press("Got it")
+    look("light")
+  }
+
+  /// The Mac turns the simulator dark or light when it finds this file.
+  private func look(_ to: String) {
+    try? to.write(to: out.appendingPathComponent("look"), atomically: true, encoding: .utf8)
+    Thread.sleep(forTimeInterval: 5)
+    mark("look " + to)
   }
 
   func test16DimSystemBar() {
@@ -322,6 +342,9 @@ final class AppPageTests: XCTestCase {
     shot("16-system-bar")
     press("Dialog")
     shot("16-system-bar-dim-scrim")
+    look("dark")
+    shot("16-system-bar-dim-scrim-dark")
+    look("light")
   }
 
   // MARK: Files, sound, copying
@@ -367,19 +390,22 @@ final class AppPageTests: XCTestCase {
     press("Pick a file", 3)
     shot("19-file-picker")
     tree("19-file-picker")
-    let file = app.cells.matching(NSPredicate(format: "label CONTAINS 'Price list'")).firstMatch
-    if !file.exists {
-      for step in ["Browse", "On My iPhone"] {
-        let found = [app.buttons[step], app.cells[step], app.staticTexts[step]].first { $0.exists && $0.isHittable }
-        found?.tap()
-        mark("\(step): \(found != nil)")
-        Thread.sleep(forTimeInterval: 1.5)
+    // The picker is another process's, and slow here: each step waits, and touches the middle of what it finds.
+    for step in ["Browse", "On My iPhone", "Price list"] {
+      let kind = step == "Browse" ? app.buttons : app.descendants(matching: .any)
+      let found = kind.matching(NSPredicate(format: "label CONTAINS %@", step)).firstMatch
+      let there = found.waitForExistence(timeout: 20)
+      if there {
+        let f = found.frame
+        at(f.midX, f.midY).tap()
+        mark("\(step) at \(f)")
+      } else {
+        mark("NOT FOUND: " + step)
+        tree("19-missing-" + step.replacingOccurrences(of: " ", with: "-"))
       }
-      shot("19-file-picker-on-my-iphone")
-      tree("19-file-picker-on-my-iphone")
+      Thread.sleep(forTimeInterval: 3)
+      shot("19-after-" + step.replacingOccurrences(of: " ", with: "-"))
     }
-    let named = [file, app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Price list'")).firstMatch].first { $0.exists }
-    if let named { named.tap(); mark("picked a file") } else { mark("NOT FOUND: Price list") }
     Thread.sleep(forTimeInterval: 1.2)
     let openIt = app.buttons["Open"].firstMatch
     if openIt.exists { openIt.tap(); mark("tap Open") }
