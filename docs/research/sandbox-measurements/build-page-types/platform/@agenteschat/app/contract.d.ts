@@ -129,7 +129,7 @@ export type ToolOptions<C, I extends z.ZodType, O extends z.ZodType> = {
   approval?: "ask" | "never" | ((ctx: C, input: z.output<I>) => "approved" | "ask" | "denied" | Promise<"approved" | "ask" | "denied">);
   agents?: false;
 };
-/** `R` is what the handler returned; `O` is `z.ZodNever` when the tool declares no output. */
+/** `R` is what the handler returned; With no output declared `O` is `z.ZodType`; the forms that were turned down say `z.ZodNever`, which makes a misspelt option read as a wrong `output`. */
 export type Tool<K extends "read" | "change", I, O, R> = { kind: K; input: I; output: O; returns: R };
 export type AnyTool = Tool<"read" | "change", z.ZodType, z.ZodType, unknown>;
 export type ToolTree = { [name: string]: AnyTool | ToolTree };

@@ -27,6 +27,7 @@ const TRIES: Try[] = [
   // ---- hooks
   { name: "a name that is there or null: useWatch(x ? name : null, …)", edits: [[P, COUNT, '  const count = useWatch(clientId ? "statements.count" : null, { clientId });']] },
   { name: "the same with a wrong field", edits: [[P, COUNT, '  const count = useWatch(clientId ? "statements.count" : null, { client: clientId });']] },
+  { name: "a read that needs nothing, watched with no input and with one", edits: [extra('{ description: "x", input: z.object({ page: z.number().optional() }), output: z.object({ n: z.number() }) }, async () => ({ n: 1 })'), [P, COUNT, COUNT + '\n  const x = useWatch("extra"), y = useWatch("extra", { page: 2 }); console.log((x.data?.n ?? 0) + (y.data?.n ?? 0));']] },
   { name: "useWatch(null)", edits: [[P, COUNT, COUNT + "\n  const none = useWatch(null); console.log(none.data);"]] },
   { name: "a name that is only a string", edits: [[P, COUNT, '  const name: string = "statements.count"; const count = useWatch(name, { clientId });']] },
   { name: "one of two names, with an input that suits both", edits: [[P, COUNT, COUNT + '\n  const two = useWatch(clientId ? "statements.list" : "statements.count", { clientId, month: "1" }); console.log(two.status);']] },

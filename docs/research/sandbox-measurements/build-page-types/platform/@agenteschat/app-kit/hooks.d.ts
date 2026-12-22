@@ -17,7 +17,11 @@ type ToCall<P extends string> = P extends OfKind<"change"> ? P : P extends Names
 type InOf<P extends string, K> = P extends OfKind<K> & Names ? (PageTools[P] extends { input: infer I } ? (input: I) => void : never) : (input: any) => void;
 type In<P extends string, K> = InOf<P, K> extends (input: infer I) => void ? I : never;
 type Out<P extends string, K> = string extends P ? unknown : P extends OfKind<K> & Names ? (PageTools[P] extends { answer: infer O } ? O : never) : any;
+export interface ThisToolNeedsItsInput<Asked extends string, Input> { asked: Asked; input: Input }
+type WithNoInput<P extends string> = P extends OfKind<"read"> ? ({} extends In<P, "read"> ? P : ThisToolNeedsItsInput<P, In<P, "read">>) : ToWatch<P>;
 type Args<P, I> = string extends P ? [input?: unknown] : {} extends I ? [input?: I] : [input: I];
 type Lay = <const P extends string>(tool: ToWatch<P>, input: In<P, "read">, change: (data: Out<P, "read">) => Out<P, "read">) => void;
-export declare function useWatch<const P extends string>(tool: ToWatch<P> | null, ...input: Args<P, In<P, "read">>): WatchResult<Out<P, "read">>;
+/** Two signatures, so that a watch with its input forgotten is told which input, and not "Expected 2 arguments". */
+export declare function useWatch<const P extends string>(tool: ToWatch<P> | null, input: In<P, "read">): WatchResult<Out<P, "read">>;
+export declare function useWatch<const P extends string>(tool: WithNoInput<P> | null): WatchResult<Out<P, "read">>;
 export declare function useCall<const P extends string>(tool: ToCall<P>, options?: { update?: (input: In<P, "change">, lay: Lay) => void }): CallResult<Args<P, In<P, "change">>, Out<P, "change">>;

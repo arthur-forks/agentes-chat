@@ -4,8 +4,8 @@ import type { AccountDef, AccountOptions, AnyNeed, AnyTool, Ctx, Declared, Durab
 import { z } from "zod";
 export { z };
 export * from "./contract";
-export declare function query<I extends z.ZodType, O extends z.ZodType = z.ZodNever, R extends Returns<O> = Returns<O>>(options: ToolOptions<Ctx, I, O>, handler: (ctx: Ctx, input: z.output<I>) => Promise<R> | R): Tool<"read", I, NoInfer<O>, R>;
-export declare function mutation<I extends z.ZodType, O extends z.ZodType = z.ZodNever, R extends Returns<O> = Returns<O>>(options: ToolOptions<Ctx, I, O>, handler: (ctx: Ctx, input: z.output<I>) => Promise<R> | R): Tool<"change", I, NoInfer<O>, R>;
+export declare function query<I extends z.ZodType, O extends z.ZodType = z.ZodType, R extends Returns<O> = Returns<O>>(options: ToolOptions<Ctx, I, O>, handler: (ctx: Ctx, input: z.output<I>) => Promise<R> | R): Tool<"read", I, NoInfer<O>, R>;
+export declare function mutation<I extends z.ZodType, O extends z.ZodType = z.ZodType, R extends Returns<O> = Returns<O>>(options: ToolOptions<Ctx, I, O>, handler: (ctx: Ctx, input: z.output<I>) => Promise<R> | R): Tool<"change", I, NoInfer<O>, R>;
 export declare function router<const T extends ToolTree>(tools: T): T;
 export declare function account<const S extends "app" | "person", F extends Fields, const M extends boolean = false>(options: AccountOptions<Ctx, S, M, F>): AccountDef<S, M, F>;
 export declare function durable<I extends z.ZodType>(options: DurableOptions<Declared, I>, body: (step: Step<Declared>, input: z.output<I>) => Promise<unknown>): DurableDef<I>;
