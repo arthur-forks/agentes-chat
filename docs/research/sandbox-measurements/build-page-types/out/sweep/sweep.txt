@@ -1,0 +1,40 @@
+
+## machine
+kernel, CPUs, Bun                                          7.0.0-1018-aws x86_64, 4, 1.4.4
+processor                                                  Intel(R) Xeon(R) 6975P-C
+the compiler the image carries                             Version 7.0.2
+load                                                       1.04 0.27 0.09 4/323 36
+
+## sweep
+1 MiB                                                      256 files, 1007635 bytes; bundling peaked at 86 MB
+  check, the app's code, 1 MiB                             795 (784 to 829) ms, CPU 1395 (1294 to 1505) ms, peak 274 MB (middle 270 MB), 5 runs; 531 files, 134192 lines, 109621 types, 186956 instantiations
+2 MiB                                                      512 files, 2009363 bytes; bundling peaked at 124 MB
+  check, the app's code, 2 MiB                             1346 (1334 to 1424) ms, CPU 2287 (2208 to 2401) ms, peak 418 MB (middle 408 MB), 5 runs; 787 files, 146736 lines, 182325 types, 269644 instantiations
+4 MiB                                                      1024 files, 4013446 bytes; bundling peaked at 199 MB
+  check, the app's code, 4 MiB                             2449 (2442 to 2484) ms, CPU 4096 (3913 to 4317) ms, peak 704 MB (middle 680 MB), 5 runs; 1299 files, 171824 lines, 327733 types, 435020 instantiations
+6 MiB                                                      1536 files, 6033798 bytes; bundling peaked at 272 MB
+  check, the app's code, 6 MiB                             3767 (3735 to 3827) ms, CPU 6614 (6483 to 6914) ms, peak 981 MB (middle 946 MB), 5 runs; 1811 files, 196912 lines, 473141 types, 600396 instantiations
+8 MiB                                                      2048 files, 8054150 bytes; bundling peaked at 346 MB
+  check, the app's code, 8 MiB                             4889 (4868 to 5134) ms, CPU 8339 (8088 to 9304) ms, peak 1281 MB (middle 1223 MB), 5 runs; 2323 files, 222000 lines, 618549 types, 765772 instantiations
+12 MiB                                                     3072 files, 12094854 bytes; bundling peaked at 494 MB
+  check, the app's code, 12 MiB                            7572 (7549 to 7742) ms, CPU 13118 (13069 to 14064) ms, peak 1810 MB (middle 1793 MB), 5 runs; 3347 files, 272176 lines, 909365 types, 1096524 instantiations
+16 MiB                                                     4096 files, 16135558 bytes; bundling peaked at 642 MB
+  check, the app's code, 16 MiB                            9933 (9861 to 10333) ms, CPU 16475 (16081 to 18812) ms, peak 2417 MB (middle 2367 MB), 5 runs; 4371 files, 322352 lines, 1200181 types, 1427276 instantiations
+done                                                       every measurement ended
+
+## sweep-data
+1 MiB                                                      256 files, 1032973 bytes; bundling peaked at 76 MB
+  check, the app's code, 1 MiB                             476 (468 to 479) ms, CPU 900 (870 to 906) ms, peak 199 MB (middle 194 MB), 5 runs; 531 files, 133288 lines, 80952 types, 116166 instantiations
+2 MiB                                                      512 files, 2052109 bytes; bundling peaked at 102 MB
+  check, the app's code, 2 MiB                             661 (637 to 680) ms, CPU 1151 (1090 to 1273) ms, peak 271 MB (middle 268 MB), 5 runs; 787 files, 144808 lines, 123960 types, 126662 instantiations
+4 MiB                                                      1024 files, 4178536 bytes; bundling peaked at 156 MB
+  check, the app's code, 4 MiB                             1011 (1006 to 1029) ms, CPU 1796 (1735 to 1834) ms, peak 406 MB (middle 396 MB), 5 runs; 1299 files, 168748 lines, 212676 types, 147654 instantiations
+6 MiB                                                      1536 files, 6239848 bytes; bundling peaked at 208 MB
+  check, the app's code, 6 MiB                             1458 (1448 to 1490) ms, CPU 2769 (2733 to 2801) ms, peak 562 MB (middle 559 MB), 5 runs; 1811 files, 191788 lines, 298692 types, 168646 instantiations
+8 MiB                                                      2048 files, 8301160 bytes; bundling peaked at 259 MB
+  check, the app's code, 8 MiB                             1775 (1766 to 1817) ms, CPU 3194 (3171 to 3406) ms, peak 651 MB (middle 643 MB), 5 runs; 2323 files, 214828 lines, 384708 types, 189638 instantiations
+12 MiB                                                     3072 files, 12424724 bytes; bundling peaked at 365 MB
+  check, the app's code, 12 MiB                            2576 (2573 to 2652) ms, CPU 4469 (4412 to 5067) ms, peak 993 MB (middle 990 MB), 5 runs; 3347 files, 260918 lines, 556774 types, 231622 instantiations
+16 MiB                                                     4096 files, 16547348 bytes; bundling peaked at 468 MB
+  check, the app's code, 16 MiB                            3392 (3386 to 3433) ms, CPU 6219 (6028 to 6559) ms, peak 1184 MB (middle 1167 MB), 5 runs; 4371 files, 306998 lines, 728806 types, 273606 instantiations
+done                                                       every measurement ended

@@ -1,0 +1,233 @@
+## a mistake in the written file, kept as .d.ts: a type that does not exist
+   | index.ts(74,48): error TS18046: 'outcome.answer' is of type 'unknown'.
+   → any in the source: 4 (index.ts(69,15) asked; index.ts(69,65) ctx.needs.analyst; index.ts(70,44) asked; index.ts(74,48) outcome.answer.ok)
+
+## the same mistake, kept as .ts
+   | declared.ts(13,18): error TS2724: '"@agenteschat/app/index"' has no exported member named 'AgentHandel'. Did you mean 'AgentHandle'?
+   | index.ts(74,48): error TS18046: 'outcome.answer' is of type 'unknown'.
+   → any in the source: 4 (index.ts(69,15) asked; index.ts(69,65) ctx.needs.analyst; index.ts(70,44) asked; index.ts(74,48) outcome.answer.ok)
+
+## the written file missing (an editor before the first build)
+   | index.ts(25,70): error TS2339: Property 'portal' does not exist on type 'DeclaredAccounts'.
+   | index.ts(29,97): error TS2339: Property 'whatsapp' does not exist on type 'DeclaredListeners'.
+   | index.ts(46,30): error TS2339: Property 'collect' does not exist on type 'DeclaredDurable'.
+   | index.ts(51,58): error TS2339: Property 'statements' does not exist on type 'DeclaredTools'.
+   | index.ts(51,113): error TS7006: Parameter 's' implicitly has an 'any' type.
+   | index.ts(57,169): error TS2339: Property 'portal' does not exist on type 'DeclaredNeeds'.
+   | … 16 more lines
+   → any in the source: 39 (page.tsx(12,37) count.data; page.tsx(12,150) r; page.tsx(12,156) r; page.tsx(15,11) rows; …)
+
+## // @ts-nocheck on a page with a wrong tool name
+   | NO ERROR
+   → any in the source: 1 (page.tsx(13,37) count.data)
+
+## // @ts-ignore over a wrong tool name
+   | NO ERROR
+   → any in the source: 1 (page.tsx(13,37) count.data)
+
+## a mistake in a .d.ts of the app's own
+   | NO ERROR
+   → any in the source: 1 (page.tsx(2,33) r.id)
+
+## a tool's name as any
+   | page.tsx(12,49): error TS2339: Property 'count' does not exist on type '{}'.
+   → any in the source: 2 (page.tsx(9,26) "statements.count" as any; page.tsx(12,37) count.data?.count)
+
+## JSON.parse and response.json() in a handler
+   | NO ERROR
+   → any in the source: 1 (index.ts(51,119) JSON.parse(s.id))
+
+## an npm package with no types
+   | index.ts(3,19): error TS7016: Could not find a declaration file for module 'untyped-thing'. 'pit-8/w/untyped-thing/index.js' implicitly has an 'any' type.
+   → any in the source: 0
+
+## a parameter with no type in a helper
+   | page.tsx(5,16): error TS7006: Parameter 'row' implicitly has an 'any' type.
+   → any in the source: 2 (page.tsx(5,16) row; page.tsx(5,30) row)
+
+## a column read from rows nobody typed
+   | index.ts(85,43): error TS2345: Argument of type '{ input: { clientId: unknown; }; key: string; }[]' is not assignable to parameter of type '(StartOptions & { input: { clientId: string; }; })[]'.
+   |   Type '{ input: { clientId: unknown; }; key: string; }' is not assignable to type 'StartOptions & { input: { clientId: string; }; }'.
+   |     Type '{ input: { clientId: unknown; }; key: string; }' is not assignable to type '{ input: { clientId: string; }; }'.
+   |       The types of 'input.clientId' are incompatible between these types.
+   |         Type 'unknown' is not assignable to type 'string'.
+   → any in the source: 0
+
+## a name that is there or null: useWatch(x ? name : null, …)
+   | NO ERROR
+   → any in the source: 0
+
+## the same with a wrong field
+   | page.tsx(9,66): error TS2561: Object literal may only specify known properties, but 'client' does not exist in type '{ clientId: string; month?: string | undefined; }'. Did you mean to write 'clientId'?
+   → any in the source: 0
+
+## a read that needs nothing, watched with no input and with one
+   | NO ERROR
+   → any in the source: 0
+
+## useWatch(null)
+   | NO ERROR
+   → any in the source: 0
+
+## a name that is only a string
+   | page.tsx(9,67): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ThisAppHasNoTool<string, OfKind<"read">>'.
+   | page.tsx(12,49): error TS2339: Property 'count' does not exist on type '{}'.
+   → any in the source: 1 (page.tsx(12,37) count.data?.count)
+
+## one of two names, with an input that suits both
+   | NO ERROR
+   → any in the source: 0
+
+## one of two names, with the input of only one
+   | page.tsx(10,65): error TS2345: Argument of type '{ clientId: string; }' is not assignable to parameter of type '{ other: string; } & { clientId: string; month?: string | undefined; }'.
+   |   Property 'other' is missing in type '{ clientId: string; }' but required in type '{ other: string; }'.
+   → any in the source: 0
+
+## the first of a list read without looking (rows[0].id)
+   | NO ERROR
+   → any in the source: 0
+
+## the same with noUncheckedIndexedAccess
+   | page.tsx(10,15): error TS2532: Object is possibly 'undefined'.
+   → any in the source: 0
+
+## the kit's open() used with its import forgotten
+   | NO ERROR
+   → any in the source: 0
+
+## window, document and localStorage in index.ts
+   | NO ERROR
+   → any in the source: 0
+
+## the same, index.ts checked without the browser's names
+   | index.ts(102,18): error TS2584: Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'.
+   | index.ts(102,57): error TS2304: Cannot find name 'window'.
+   → any in the source: 2 (index.ts(102,18) document; index.ts(102,57) window)
+
+## process and Buffer in the page
+   | NO ERROR
+   → any in the source: 0
+
+## a relative import with its extension (./rows.ts)
+   | page.tsx(1,22): error TS5097: An import path can only end with a '.ts' extension when 'allowImportingTsExtensions' is enabled.
+   → any in the source: 0
+
+## the same with allowImportingTsExtensions
+   | NO ERROR
+   → any in the source: 0
+
+## a recursive schema (written)
+   | page.tsx(10,67): error TS2322: Type 'number' is not assignable to type 'string'.
+   | page.tsx(10,147): error TS2551: Property 'nme' does not exist on type 'T1Self'. Did you mean 'name'?
+   → any in the source: 1 (page.tsx(10,110) tree.data?.children[0]?.children[0]?.nme)
+
+## a date in an output (written)
+   | the Declaration of extra: Date cannot be represented in JSON Schema
+   | page.tsx(10,54): error TS2339: Property 'at' does not exist on type '{}'.
+   → any in the source: 1 (page.tsx(10,45) at.data?.at)
+
+## a default and a transform in an input (written)
+   | NO ERROR
+   → any in the source: 0
+
+## no output declared, the answer read on the page (written)
+   | page.tsx(10,52): error TS2339: Property 'n' does not exist on type 'NoOutput<"extra">'.
+   → any in the source: 1 (page.tsx(10,44) x.data?.n)
+
+## a tool calling itself through ctx.tools, no output (written)
+   | NO ERROR
+   → any in the source: 0
+
+## an output 40 objects deep (written)
+   | page.tsx(10,177): error TS2339: Property 'nope' does not exist on type 'string'.
+   → any in the source: 1 (page.tsx(10,47) deep.data?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.)
+
+## a union of 300 kinds (written)
+   | page.tsx(10,89): error TS2339: Property 'v8' does not exist on type '{ kind: "k7"; v7: string; }'.
+   → any in the source: 1 (page.tsx(10,82) u.data.v8)
+
+## rebuild: a tool's input gained a needed field (written)
+   | page.tsx(9,46): error TS2741: Property 'year' is missing in type '{ clientId: string; }' but required in type '{ clientId: string; year: number; month?: string | undefined; }'.
+   → any in the source: 0
+
+## rebuild: a tool's input field was renamed (written)
+   | page.tsx(9,48): error TS2561: Object literal may only specify known properties, but 'clientId' does not exist in type '{ client: string; month?: string | undefined; }'. Did you mean to write 'client'?
+   → any in the source: 0
+
+## rebuild: a tool's input field changed type (written)
+   | page.tsx(9,48): error TS2322: Type 'string' is not assignable to type 'number'.
+   → any in the source: 0
+
+## rebuild: a tool's input gained an optional field (written)
+   | NO ERROR
+   → any in the source: 0
+
+## rebuild: a tool's input got a stricter rule, same type (written)
+   | NO ERROR
+   → any in the source: 0
+
+## rebuild: a tool was renamed (written)
+   | page.tsx(9,26): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ThisAppHasNoTool<"statements.count", "statements.howMany" | "statements.list">'.
+   → any in the source: 1 (page.tsx(12,37) count.data)
+
+## rebuild: an answer lost a field (written)
+   | page.tsx(12,49): error TS2339: Property 'count' does not exist on type '{ total: number; }'.
+   → any in the source: 1 (page.tsx(12,37) count.data?.count)
+
+## a recursive schema (inferred)
+   | page.tsx(10,147): error TS2551: Property 'nme' does not exist on type '{ name: string; children: ...[]; }'. Did you mean 'name'?
+   → any in the source: 1 (page.tsx(10,110) tree.data?.children[0]?.children[0]?.nme)
+
+## a date in an output (inferred)
+   | the Declaration of extra: Date cannot be represented in JSON Schema
+   | page.tsx(10,57): error TS2339: Property 'getTime' does not exist on type 'string'.
+   → any in the source: 1 (page.tsx(10,45) at.data?.at.getTime)
+
+## a default and a transform in an input (inferred)
+   | NO ERROR
+   → any in the source: 0
+
+## no output declared, the answer read on the page (inferred)
+   | page.tsx(10,52): error TS2339: Property 'n' does not exist on type '{}'.
+   → any in the source: 1 (page.tsx(10,44) x.data?.n)
+
+## a tool calling itself through ctx.tools, no output (inferred)
+   | NO ERROR
+   → any in the source: 0
+
+## an output 40 objects deep (inferred)
+   | page.tsx(10,177): error TS2339: Property 'nope' does not exist on type 'string'.
+   → any in the source: 1 (page.tsx(10,47) deep.data?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.a?.)
+
+## a union of 300 kinds (inferred)
+   | page.tsx(10,89): error TS2339: Property 'v8' does not exist on type '{ kind: "k7"; v7: string; }'.
+   → any in the source: 1 (page.tsx(10,82) u.data.v8)
+
+## rebuild: a tool's input gained a needed field (inferred)
+   | page.tsx(9,46): error TS2741: Property 'year' is missing in type '{ clientId: string; }' but required in type '{ clientId: string; year: number; month?: string | undefined; }'.
+   → any in the source: 0
+
+## rebuild: a tool's input field was renamed (inferred)
+   | page.tsx(9,48): error TS2561: Object literal may only specify known properties, but 'clientId' does not exist in type '{ client: string; month?: string | undefined; }'. Did you mean to write 'client'?
+   → any in the source: 0
+
+## rebuild: a tool's input field changed type (inferred)
+   | page.tsx(9,48): error TS2322: Type 'string' is not assignable to type 'number'.
+   → any in the source: 0
+
+## rebuild: a tool's input gained an optional field (inferred)
+   | NO ERROR
+   → any in the source: 0
+
+## rebuild: a tool's input got a stricter rule, same type (inferred)
+   | NO ERROR
+   → any in the source: 0
+
+## rebuild: a tool was renamed (inferred)
+   | page.tsx(9,26): error TS2345: Argument of type 'string' is not assignable to parameter of type 'ThisAppHasNoTool<"statements.count", "statements.howMany" | "statements.list">'.
+   → any in the source: 1 (page.tsx(12,37) count.data)
+
+## rebuild: an answer lost a field (inferred)
+   | page.tsx(12,49): error TS2339: Property 'count' does not exist on type '{ total: number; }'.
+   → any in the source: 1 (page.tsx(12,37) count.data?.count)
+

@@ -1,0 +1,13 @@
+
+## machine
+kernel, CPUs, Bun                                          7.0.0-1020-azure x86_64, 4, 1.4.4
+processor                                                  AMD EPYC 9V45 96-Core Processor
+the compiler the image carries                             Version 7.0.2
+load                                                       1.94 0.60 0.21 2/292 36
+forms.txt: plain-mistakes.ts(10,118): error TS7006: Parameter 'input' implicitly has an 'any' type.
+messages-written-first-hooks.txt: 38 mistakes: 38 caught, 0 not; 31 of the first messages name what is wrong and what it should be
+messages-written.txt: 38 mistakes: 38 caught, 0 not; 35 of the first messages name what is wrong and what it should be
+messages-written-pretty.txt: 38 mistakes: 38 caught, 0 not; 37 of the first messages name what is wrong and what it should be
+messages-inferred.txt: 38 mistakes: 38 caught, 0 not; 35 of the first messages name what is wrong and what it should be
+pitfalls.txt: 
+retired-names.txt: index.ts(5,123): '(params?: string | { abort?: boolean | undefined; pattern?: RegExp | undefined; error?: string | $ZodErrorMap<$ZodIssueInvalidStringFormat> | undefined; message?: string | undefined;

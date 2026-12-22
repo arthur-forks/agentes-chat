@@ -1,0 +1,8 @@
+tsc alone: exit 0, says nothing of them
+errors through the API: 0
+page.tsx(2,10): 'usePath' is deprecated. Use `useRoute` instead: `const { route, go } = useRoute()`.   [TS6385, declared in @agenteschat/app-kit/parts.d.ts]
+page.tsx(8,22): The signature '(): [string, (path: string) => void]' of 'usePath' is deprecated. Use `useRoute` instead: `const { route, go } = useRoute()`.   [TS6387, declared in @agenteschat/app-kit/parts.d.ts]
+page.tsx(16,15): 'kind' is deprecated. Use `variant` instead.   [TS6385, declared in @agenteschat/app-kit/parts.d.ts]
+page.tsx(16,27): 'busy' is deprecated. Use `loading` instead.   [TS6385, declared in @agenteschat/app-kit/parts.d.ts]
+page.tsx(16,94): 'small' is deprecated. Use `size="sm"` instead.   [TS6385, declared in @agenteschat/app-kit/parts.d.ts]
+index.ts(5,123): '(params?: string | { abort?: boolean | undefined; pattern?: RegExp | undefined; error?: string | $ZodErrorMap<$ZodIssueInvalidStringFormat> | undefined; message?: string | undefined; } | undefined): ZodString' is deprecated. Use `z.email()` instead.   [TS6385, declared in zod/v4/classic/schemas.d.cts]

@@ -1,0 +1,388 @@
+[
+ {
+  "app": "limit-files",
+  "what": "bundle, server and page",
+  "ms": [
+   409,
+   431,
+   406,
+   405,
+   405
+  ],
+  "cpu": [
+   1200,
+   1191,
+   1200,
+   1195,
+   1200
+  ],
+  "peak": [
+   553504768,
+   554827776,
+   548794368,
+   560865280,
+   556400640
+  ],
+  "stopped": [
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "run once",
+  "ms": [
+   629,
+   620,
+   613,
+   620,
+   626
+  ],
+  "peak": [
+   219373568,
+   218677248,
+   212303872,
+   219140096,
+   219131904
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "check, types written, one program, one thread",
+  "ms": [
+   5204,
+   5268,
+   4441,
+   4617,
+   5228,
+   4481,
+   5160
+  ],
+  "cpu": [
+   7488,
+   7690,
+   5886,
+   6228,
+   7757,
+   6066,
+   7751
+  ],
+  "peak": [
+   1611681792,
+   1611251712,
+   1613991936,
+   1610629120,
+   1611046912,
+   1611407360,
+   1610944512
+  ],
+  "stopped": [
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory"
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "check, types written, the app's code alone",
+  "ms": [
+   4940,
+   5520,
+   5330,
+   5068,
+   5664,
+   5299,
+   5459
+  ],
+  "cpu": [
+   6295,
+   7576,
+   6976,
+   6529,
+   7853,
+   6887,
+   7359
+  ],
+  "peak": [
+   1610113024,
+   1612169216,
+   1613438976,
+   1613033472,
+   1611333632,
+   1612439552,
+   1613561856
+  ],
+  "stopped": [
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory"
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "check, types written, the page alone",
+  "ms": [
+   2562,
+   2637,
+   2549,
+   2601,
+   2551,
+   2582,
+   2605
+  ],
+  "cpu": [
+   3641,
+   3892,
+   3663,
+   3917,
+   3836,
+   3799,
+   3865
+  ],
+  "peak": [
+   469663744,
+   452562944,
+   454004736,
+   464683008,
+   462524416,
+   448761856,
+   458657792
+  ],
+  "stopped": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "  both at once (peaks added)",
+  "ms": [
+   5981,
+   6320,
+   6209,
+   5484,
+   5603,
+   6231,
+   5756
+  ],
+  "cpu": [
+   11865,
+   12777,
+   12346,
+   10886,
+   11817,
+   12776,
+   11316
+  ],
+  "peak": [
+   2070900736,
+   2056372224,
+   2056982528,
+   2060533760,
+   2088914944,
+   2092126208,
+   2094649344
+  ],
+  "stopped": [
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory"
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "check, types written, one program, all cores",
+  "ms": [
+   2538,
+   2429,
+   2591,
+   2509,
+   2485,
+   2497,
+   2408
+  ],
+  "cpu": [
+   9766,
+   9335,
+   9952,
+   9691,
+   9581,
+   9520,
+   9234
+  ],
+  "peak": [
+   1613656064,
+   1615937536,
+   1611145216,
+   1611866112,
+   1615712256,
+   1616527360,
+   1620004864
+  ],
+  "stopped": [
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory"
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "errors and retired names, one process, the API",
+  "ms": [
+   12156,
+   12396,
+   12478,
+   12328,
+   12770,
+   12387,
+   12454
+  ],
+  "cpu": [
+   18080,
+   19080,
+   19020,
+   19010,
+   21210,
+   18320,
+   18550
+  ],
+  "peak": [
+   2717290496,
+   2620317696,
+   2637508608,
+   2617962496,
+   2636492800,
+   2727591936,
+   2706522112
+  ],
+  "stopped": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "check, one program, the compiler told to hold 1024MiB",
+  "ms": [
+   12935,
+   12342,
+   12975,
+   12292,
+   12613
+  ],
+  "cpu": [
+   45789,
+   43417,
+   45738,
+   43277,
+   44742
+  ],
+  "peak": [
+   1611845632,
+   1610412032,
+   1610862592,
+   1611128832,
+   1610846208
+  ],
+  "stopped": [
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory"
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "check, one program, the limit lifted to 5 GiB",
+  "ms": [
+   14086,
+   14126,
+   14010
+  ],
+  "cpu": [
+   23416,
+   23435,
+   22792
+  ],
+  "peak": [
+   2544246784,
+   2543431680,
+   2586583040
+  ],
+  "stopped": [
+   null,
+   null,
+   null
+  ]
+ },
+ {
+  "app": "limit-files",
+  "what": "check, types inferred from the source, one program",
+  "ms": [
+   5250,
+   4437,
+   4464,
+   5079,
+   5342,
+   5063,
+   5005
+  ],
+  "cpu": [
+   7694,
+   5816,
+   5794,
+   7175,
+   7849,
+   7226,
+   7247
+  ],
+  "peak": [
+   1611235328,
+   1611862016,
+   1613537280,
+   1610690560,
+   1611280384,
+   1611296768,
+   1610158080
+  ],
+  "stopped": [
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory",
+   "memory"
+  ]
+ }
+]

@@ -1,0 +1,77 @@
+== one-inferred
+one-inferred.ts(7,124): error TS2345: Argument of type 'string' is not assignable to parameter of type 'string & { person: string; }'.
+  Type 'string' is not assignable to type '{ person: string; }'.
+one-inferred.ts(8,174): error TS2339: Property 'assign' does not exist on type 'AgentHandle | BrowserHandle | ChannelHandle | DirectoryHandle | FolderHandle | PersonHandle'.
+  Property 'assign' does not exist on type 'BrowserHandle'.
+one-inferred.ts(10,179): error TS2345: Argument of type 'string' is not assignable to parameter of type 'string & { person: string; }'.
+  Type 'string' is not assignable to type '{ person: string; }'.
+one-inferred.ts(11,210): error TS2339: Property 'list' does not exist on type 'ToolCalls<unknown>'.
+one-inferred.ts(11,271): error TS2339: Property 'assign' does not exist on type 'AgentHandle | BrowserHandle | ChannelHandle | DirectoryHandle | FolderHandle | PersonHandle'.
+  Property 'assign' does not exist on type 'BrowserHandle'.
+== one-inferred-tools-first
+one-inferred-tools-first.ts(6,179): error TS2345: Argument of type 'string' is not assignable to parameter of type 'string & { person: string; }'.
+  Type 'string' is not assignable to type '{ person: string; }'.
+one-inferred-tools-first.ts(7,210): error TS2339: Property 'list' does not exist on type 'ToolCalls<unknown>'.
+one-inferred-tools-first.ts(7,271): error TS2339: Property 'assign' does not exist on type 'AgentHandle | BrowserHandle | ChannelHandle | DirectoryHandle | FolderHandle | PersonHandle'.
+  Property 'assign' does not exist on type 'BrowserHandle'.
+one-inferred-tools-first.ts(9,174): error TS2339: Property 'assign' does not exist on type 'AgentHandle | BrowserHandle | ChannelHandle | DirectoryHandle | FolderHandle | PersonHandle'.
+  Property 'assign' does not exist on type 'BrowserHandle'.
+one-inferred-tools-first.ts(10,124): error TS2345: Argument of type 'string' is not assignable to parameter of type 'string & { person: string; }'.
+  Type 'string' is not assignable to type '{ person: string; }'.
+== one-inferred-no-router
+one-inferred-no-router.ts(7,124): error TS2345: Argument of type 'string' is not assignable to parameter of type 'string & { person: string; }'.
+  Type 'string' is not assignable to type '{ person: string; }'.
+one-inferred-no-router.ts(8,174): error TS2339: Property 'assign' does not exist on type 'AgentHandle | BrowserHandle | ChannelHandle | DirectoryHandle | FolderHandle | PersonHandle'.
+  Property 'assign' does not exist on type 'BrowserHandle'.
+one-inferred-no-router.ts(10,179): error TS2345: Argument of type 'string' is not assignable to parameter of type 'string & { person: string; }'.
+  Type 'string' is not assignable to type '{ person: string; }'.
+one-inferred-no-router.ts(11,210): error TS2349: This expression is not callable.
+  Not all constituents of type 'ToolCalls<any> | ((input?: unknown) => Promise<unknown>)' are callable.
+    Type 'ToolCalls<any>' has no call signatures.
+one-inferred-no-router.ts(11,271): error TS2339: Property 'assign' does not exist on type 'AgentHandle | BrowserHandle | ChannelHandle | DirectoryHandle | FolderHandle | PersonHandle'.
+  Property 'assign' does not exist on type 'BrowserHandle'.
+== one-itself
+one-itself.ts(3,7): error TS7022: 'app' implicitly has type 'any' because it does not have a type annotation and is referenced directly or indirectly in its own initializer.
+one-itself.ts(8,97): error TS7024: Function implicitly has return type 'any' because it does not have a return type annotation and is referenced directly or indirectly in one of its return expressions.
+one-itself.ts(8,136): error TS2339: Property 'list' does not exist on type 'DeclaredTools'.
+one-itself.ts(8,136): error TS2349: This expression is not callable.
+  Not all constituents of type 'ToolCalls<any> | ((input?: unknown) => Promise<unknown>)' are callable.
+    Type 'ToolCalls<any>' has no call signatures.
+one-itself.ts(12,47): error TS2310: Type 'DeclaredTools' recursively references itself as a base type.
+== one-written
+no error
+== two
+two.ts(13,140): error TS2339: Property 'collect' does not exist on type '{}'.
+two.ts(13,210): error TS2339: Property 'list' does not exist on type '{}'.
+== two-router
+two-router.ts(11,3): error TS2322: Type '{ list: ToolFor<AnyShape, ZodObject<{ id: ZodString; }, $strip>, ZodArray<ZodString>, never[]>; save: ToolFor<...>; } & For<...>' is not assignable to type 'TreeFor<From<{ analyst: AgentNeed; }, { portal: AccountDef<"app", true, { password: SecretField<false>; cert: CertificateField; }>; }>> | undefined'.
+  Type '{ list: ToolFor<AnyShape, ZodObject<{ id: ZodString; }, $strip>, ZodArray<ZodString>, never[]>; save: ToolFor<...>; } & For<...>' is not assignable to type 'TreeFor<From<{ analyst: AgentNeed; }, { portal: AccountDef<"app", true, { password: SecretField<false>; cert: CertificateField; }>; }>>'.
+    Property 'for' is incompatible with index signature.
+      Type '(d: AnyShape) => void' is not assignable to type 'TreeFor<From<{ analyst: AgentNeed; }, { portal: AccountDef<"app", true, { password: SecretField<false>; cert: CertificateField; }>; }>> | ToolFor<...>'.
+two-router.ts(12,155): error TS2345: Argument of type 'any' is not assignable to parameter of type 'never'.
+two-router.ts(13,128): error TS2345: Argument of type 'any' is not assignable to parameter of type 'never'.
+two-router.ts(13,200): error TS2345: Argument of type 'any' is not assignable to parameter of type 'never'.
+two-router.ts(13,253): error TS2345: Argument of type 'any' is not assignable to parameter of type 'never'.
+== two-router-identity
+two-router-identity.ts(12,179): error TS2345: Argument of type 'string' is not assignable to parameter of type 'string & { person: string; }'.
+  Type 'string' is not assignable to type '{ person: string; }'.
+two-router-identity.ts(13,140): error TS2339: Property 'collect' does not exist on type '{}'.
+two-router-identity.ts(13,210): error TS2339: Property 'list' does not exist on type '{}'.
+two-router-identity.ts(13,271): error TS2339: Property 'assign' does not exist on type 'AgentHandle | BrowserHandle | ChannelHandle | DirectoryHandle | FolderHandle | PersonHandle'.
+  Property 'assign' does not exist on type 'BrowserHandle'.
+== two-nested
+two-nested.ts(6,112): error TS2339: Property 'group' does not exist on type '{}'.
+== builder
+builder.ts(13,216): error TS2339: Property 'list' does not exist on type '{}'.
+== plain
+no error
+== plain-mistakes
+plain-mistakes.ts(4,155): error TS2551: Property 'analist' does not exist on type '{ analyst: AgentHandle; }'. Did you mean 'analyst'?
+plain-mistakes.ts(6,135): error TS2322: Type 'Promise<number[]>' is not assignable to type 'Promise<string[]>'.
+  Type 'number[]' is not assignable to type 'string[]'.
+    Type 'number' is not assignable to type 'string'.
+plain-mistakes.ts(8,20): error TS2353: Object literal may only specify known properties, and 'kind' does not exist in type '{ output: ZodArray<ZodString>; }'.
+plain-mistakes.ts(8,129): error TS7006: Parameter '_ctx' implicitly has an 'any' type.
+plain-mistakes.ts(8,135): error TS7006: Parameter 'input' implicitly has an 'any' type.
+plain-mistakes.ts(10,113): error TS7006: Parameter 'ctx' implicitly has an 'any' type.
+plain-mistakes.ts(10,118): error TS7006: Parameter 'input' implicitly has an 'any' type.

@@ -1,0 +1,20 @@
+
+## machine
+kernel, CPUs, Bun                                          7.0.0-1020-azure x86_64, 4, 1.4.4
+processor                                                  AMD EPYC 7763 64-Core Processor
+the compiler the image carries                             Version 7.0.2
+load                                                       1.82 0.60 0.21 2/300 35
+
+## small
+bundle, server and page                                    41 (38 to 50) ms, CPU 63 (59 to 68) ms, peak 50 MB (middle 49 MB), 5 runs
+  server bundle, page script                               190268 and 1791 bytes
+run once, start to the Declaration read                    44 (43 to 55) ms, peak 72 MB, 5 runs; the Declaration is 2982 bytes
+write the types, in the supervisor                         0.3 (0.3 to 2.1) ms, 1998 bytes
+check, types written, one program, one thread              453 (450 to 462) ms, CPU 794 (769 to 801) ms, peak 132 MB (middle 129 MB), 7 runs; 282 files, 151502 lines, 34270 types, 83510 instantiations
+check, types written, the app's code alone                 423 (406 to 438) ms, CPU 770 (705 to 780) ms, peak 121 MB (middle 116 MB), 7 runs; 278 files, 121909 lines, 33207 types, 81768 instantiations
+check, types written, the page alone                       123 (123 to 127) ms, CPU 205 (202 to 238) ms, peak 53 MB (middle 53 MB), 7 runs; 73 files, 85698 lines, 1578 types, 1887 instantiations
+  both at once (peaks added)                               457 (451 to 480) ms, CPU 1006 (982 to 1031) ms, peak 172 MB (middle 167 MB), 7 runs
+check, types written, one program, all cores               380 (372 to 389) ms, CPU 934 (903 to 959) ms, peak 137 MB (middle 134 MB), 7 runs; 282 files, 151502 lines, 34963 types, 83660 instantiations
+errors and retired names, one process, the API             306 (297 to 327) ms, CPU 640 (630 to 680) ms, peak 135 MB (middle 135 MB), 7 runs
+check, types inferred from the source, one program         450 (443 to 453) ms, CPU 802 (780 to 812) ms, peak 130 MB (middle 127 MB), 7 runs; 283 files, 151508 lines, 34700 types, 87816 instantiations
+done                                                       every measurement ended as expected

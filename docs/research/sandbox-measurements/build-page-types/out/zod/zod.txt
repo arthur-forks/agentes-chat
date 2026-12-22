@@ -1,0 +1,228 @@
+
+## machine
+kernel, CPUs, Bun                                          7.0.0-1020-azure x86_64, 4, 1.4.4
+processor                                                  AMD EPYC 9V74 80-Core Processor
+the compiler the image carries                             Version 7.0.2
+load                                                       1.87 0.64 0.23 4/304 35
+
+## The weight of Zod in a server bundle
+
+nothing (a worker of one line)                           165 bytes, 150 gzipped; minified 93, 108 gzipped
+z, one schema                                            167,365 bytes, 33,741 gzipped; minified 87,145, 24,921 gzipped
+z kept whole, as a module shared by apps would           675,765 bytes, 112,475 gzipped; minified 392,181, 91,591 gzipped
+the same, the messages in other languages left out       382,997 bytes, 71,750 gzipped; minified 196,292, 53,681 gzipped
+zod/mini kept whole                                      632,647 bytes, 103,731 gzipped; minified 370,043, 85,194 gzipped
+the schemas of schemas.ts                                234,090 bytes, 44,698 gzipped; minified 120,555, 33,185 gzipped
+
+## In workerd, confined, 21 starts each, taken in turns
+
+nothing (a worker of one line)                           first answer 28 (28 to 30) ms, peak 65 MB (59 MB to 66 MB)
+z, one schema                                            first answer 34 (33 to 37) ms, peak 85 MB (79 MB to 85 MB), 100,000 parses 29 (28 to 32) ms
+z kept whole, as a module shared by apps would           first answer 45 (44 to 47) ms, peak 88 MB (82 MB to 89 MB), 100,000 parses 28 (27 to 30) ms
+the same, the messages in other languages left out       first answer 42 (41 to 46) ms, peak 86 MB (80 MB to 86 MB), 100,000 parses 28 (27 to 33) ms
+zod/mini kept whole                                      first answer 43 (41 to 44) ms, peak 87 MB (81 MB to 88 MB), 100,000 parses 28 (27 to 30) ms
+the schemas of schemas.ts                                first answer 34 (34 to 35) ms, peak 69 MB (68 MB to 70 MB)
+
+## z.toJSONSchema, asked inside workerd and inside Bun
+
+62 schemas; 1 answered otherwise in workerd: z.object({ d: default(() => now) })
+
+z.string()
+   input   {"type":"string"}
+   output  the same
+z.string().min(1).max(200)
+   input   {"type":"string","minLength":1,"maxLength":200}
+   output  the same
+z.string().regex(/^[a-z]+$/i)
+   input   {"type":"string","pattern":"^[a-z]+$"}
+   output  the same
+z.email()
+   input   {"type":"string","format":"email","pattern":"^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"}
+   output  the same
+z.url()
+   input   {"type":"string","format":"uri"}
+   output  the same
+z.uuid()
+   input   {"type":"string","format":"uuid","pattern":"^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"}
+   output  the same
+z.iso.date()
+   input   {"type":"string","format":"date","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"}
+   output  the same
+z.iso.datetime()
+   input   {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}
+   output  the same
+z.date()
+   input   THROWS Date cannot be represented in JSON Schema
+   output  the same
+z.coerce.date()
+   input   THROWS Date cannot be represented in JSON Schema
+   output  the same
+z.coerce.number()
+   input   {"type":"number"}
+   output  the same
+z.codec(iso string → Date)
+   input   {"type":"string","format":"date-time","pattern":"^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"}
+   output  THROWS Date cannot be represented in JSON Schema
+z.number().int().min(1).max(100)
+   input   {"type":"integer","minimum":1,"maximum":100}
+   output  the same
+z.int()
+   input   {"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}
+   output  the same
+z.bigint()
+   input   THROWS BigInt cannot be represented in JSON Schema
+   output  the same
+z.boolean()
+   input   {"type":"boolean"}
+   output  the same
+z.stringbool()
+   input   {"type":"string"}
+   output  {"type":"boolean"}
+z.null()
+   input   {"type":"null"}
+   output  the same
+z.undefined()
+   input   THROWS Undefined cannot be represented in JSON Schema
+   output  the same
+z.any()
+   input   {}
+   output  the same
+z.unknown()
+   input   {}
+   output  the same
+z.literal('a')
+   input   {"type":"string","const":"a"}
+   output  the same
+z.enum(['a','b'])
+   input   {"type":"string","enum":["a","b"]}
+   output  the same
+z.object({ a, b? })
+   input   {"type":"object","properties":{"a":{"type":"string"},"b":{"type":"number"}},"required":["a"]}
+   output  {"type":"object","properties":{"a":{"type":"string"},"b":{"type":"number"}},"required":["a"],"additionalProperties":false}
+z.strictObject({ a })
+   input   {"type":"object","properties":{"a":{"type":"string"}},"required":["a"],"additionalProperties":false}
+   output  the same
+z.looseObject({ a })
+   input   {"type":"object","properties":{"a":{"type":"string"}},"required":["a"],"additionalProperties":{}}
+   output  the same
+z.object({ a: nullable })
+   input   {"type":"object","properties":{"a":{"type":["string","null"]}},"required":["a"]}
+   output  {"type":"object","properties":{"a":{"type":["string","null"]}},"required":["a"],"additionalProperties":false}
+z.object({ a: nullish })
+   input   {"type":"object","properties":{"a":{"type":["string","null"]}}}
+   output  {"type":"object","properties":{"a":{"type":["string","null"]}},"additionalProperties":false}
+z.object({ n: default(20) })
+   input   {"type":"object","properties":{"n":{"default":20,"type":"number"}}}
+   output  {"type":"object","properties":{"n":{"default":20,"type":"number"}},"required":["n"],"additionalProperties":false}
+z.object({ n: prefault(20) })
+   input   {"type":"object","properties":{"n":{"default":20,"type":"number"}}}
+   output  {"type":"object","properties":{"n":{"type":"number"}},"required":["n"],"additionalProperties":false}
+z.object({ n: catch(20) })
+   input   {"type":"object","properties":{"n":{"default":20,"type":"number"}},"required":["n"]}
+   output  {"type":"object","properties":{"n":{"default":20,"type":"number"}},"required":["n"],"additionalProperties":false}
+z.object({ d: default(() => now) })
+   input   {"type":"object","properties":{"d":{"default":"1797925905822","type":"string"}}}
+   output  {"type":"object","properties":{"d":{"default":"1797925905822","type":"string"}},"required":["d"],"additionalProperties":false}
+z.array(z.string()).min(1)
+   input   {"minItems":1,"type":"array","items":{"type":"string"}}
+   output  the same
+z.tuple([string, number])
+   input   {"type":"array","prefixItems":[{"type":"string"},{"type":"number"}],"items":false,"minItems":2,"maxItems":2}
+   output  the same
+z.union([string, number])
+   input   {"type":["string","number"]}
+   output  the same
+z.discriminatedUnion('kind', …)
+   input   {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"a"},"x":{"type":"string"}},"required":["kind","x"]},{"type":"object","properties":{"kind":{"type":"string","const":"b"},"y":{"type":"number"}},"required":["kind","y"]}]}
+   output  {"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"a"},"x":{"type":"string"}},"required":["kind","x"],"additionalProperties":false},{"type":"object","properties":{"kind":{"type":"string","const":"b"},"y":{"type":"number"}},"required":["kind","y"],"additionalProperties":false}]}
+z.intersection(a, b)
+   input   {"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"}},"required":["a","b"]}
+   output  {"type":"object","properties":{"a":{"type":"string"},"b":{"type":"string"}},"required":["a","b"],"additionalProperties":false}
+z.record(string, number)
+   input   {"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"type":"number"}}
+   output  the same
+z.record(enum, number)
+   input   {"type":"object","propertyNames":{"type":"string","enum":["a","b"]},"additionalProperties":{"type":"number"},"required":["a","b"]}
+   output  the same
+z.partialRecord(enum, number)
+   input   {"type":"object","propertyNames":{"type":"string","enum":["a","b"]},"additionalProperties":{"type":"number"}}
+   output  the same
+z.map(string, number)
+   input   THROWS Map cannot be represented in JSON Schema
+   output  the same
+z.set(string)
+   input   THROWS Set cannot be represented in JSON Schema
+   output  the same
+z.file()
+   input   {"type":"string","format":"binary","contentEncoding":"binary"}
+   output  the same
+z.instanceof(Uint8Array)
+   input   THROWS Custom types cannot be represented in JSON Schema
+   output  the same
+z.custom()
+   input   THROWS Custom types cannot be represented in JSON Schema
+   output  the same
+z.string().refine(f)
+   input   {"type":"string"}
+   output  the same
+z.object().refine(from < to)
+   input   {"type":"object","properties":{"from":{"type":"number"},"to":{"type":"number"}},"required":["from","to"]}
+   output  {"type":"object","properties":{"from":{"type":"number"},"to":{"type":"number"}},"required":["from","to"],"additionalProperties":false}
+z.string().transform(length)
+   input   {"type":"string"}
+   output  THROWS Transforms cannot be represented in JSON Schema
+z.string().transform().pipe(number)
+   input   {"type":"string"}
+   output  {"type":"number"}
+z.string().trim().toLowerCase()
+   input   {"type":"string"}
+   output  the same
+z.preprocess(f, number)
+   input   {"type":"number"}
+   output  the same
+z.string().brand('Id')
+   input   {"type":"string"}
+   output  the same
+z.string().describe('…')
+   input   {"type":"string","description":"The client's id"}
+   output  the same
+z.string().meta({ title, examples })
+   input   {"type":"string","title":"Client","examples":["7"]}
+   output  the same
+z.lazy (a tree)
+   input   {"type":"object","properties":{"name":{"type":"string"},"children":{"type":"array","items":{"$ref":"#"}}},"required":["name","children"]}
+   output  {"type":"object","properties":{"name":{"type":"string"},"children":{"type":"array","items":{"$ref":"#"}}},"required":["name","children"],"additionalProperties":false}
+a getter (a tree)
+   input   {"type":"object","properties":{"name":{"type":"string"},"children":{"type":"array","items":{"$ref":"#"}}},"required":["name","children"]}
+   output  {"type":"object","properties":{"name":{"type":"string"},"children":{"type":"array","items":{"$ref":"#"}}},"required":["name","children"],"additionalProperties":false}
+one schema used twice
+   input   {"type":"object","properties":{"home":{"type":"object","properties":{"street":{"type":"string"}},"required":["street"]},"work":{"type":"object","properties":{"street":{"type":"string"}},"required":["street"]}},"required":["home","work"]}
+   output  {"type":"object","properties":{"home":{"type":"object","properties":{"street":{"type":"string"}},"required":["street"],"additionalProperties":false},"work":{"type":"object","properties":{"street":{"type":"string"}},"required":["street"],"additionalProperties":false}},"required":["home","work"],"additionalProperties":false}
+z.json()
+   input   {"anyOf":[{"type":"string"},{"type":"number"},{"type":"boolean"},{"type":"null"},{"type":"array","items":{"$ref":"#"}},{"type":"object","propertyNames":{"type":"string"},"additionalProperties":{"$ref":"#"}}]}
+   output  the same
+z.function()
+   input   THROWS Function types cannot be represented in JSON Schema
+   output  the same
+z.promise(string)
+   input   {"type":"string"}
+   output  the same
+z.readonly()
+   input   {"readOnly":true,"type":"object","properties":{"a":{"type":"string"}},"required":["a"]}
+   output  {"readOnly":true,"type":"object","properties":{"a":{"type":"string"}},"required":["a"],"additionalProperties":false}
+z.templateLiteral(['id-', number])
+   input   {"type":"string","pattern":"^id--?\\d+(?:\\.\\d+)?$"}
+   output  the same
+
+## An app that brings its own Zod (4.1.13) beside the package's (4.6.7)
+
+server bundle 190,268 bytes with one copy, 160,164 with two; the check: exit 0 with one, exit 1 with two
+the Declaration read from the two copies is not the same
+  with one copy   …[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"},{"type":"null"}]}},"required":["id","clientId","month","total","filedAt"],"additionalProperties":false}}},{"path":["statements","…
+  with two copies …[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z))$"},{"type":"null"}]}},"required":["id","clientId","month","total","filedAt"],"additionalProperties":false}}},{"path":["statemen…
+../w/index.ts(37,50): error TS2740: Type 'ZodObject<{ clientId: ZodString; }, $strip>' is missing the following properties from type 'ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>': toJSONSchema, with, validate, validateAsync, and 2 more.
+../w/index.ts(37,93): error TS2740: Type 'ZodArray<ZodObject<{ id: ZodString; clientId: ZodString; month: ZodString; total: ZodNumber; filedAt: ZodNullable<ZodISODateTime>; }, $strip>>' is missing the following properties from type 'ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>': toJSONSchema, with, validate, validateAsync, and 2 more.
+../w/index.ts(40,107): error TS18046: 'input' is of type 'unknown'.
+../w/index.ts(44,59): error TS2740: Type 'ZodObject<{ clientId: ZodString; }, $strip>' is missing the following properties from type 'ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>': toJSONSchema, with, validate, validateAsync, and 2 more.
+../w/index.ts(44,102): error TS2740: Type 'ZodObject<{ id: ZodString; started: ZodBoolean; }, $strip>' is missing the following properties from type 'ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>': toJSONSchema, with, validate, validateAsync, and 2 more.
+done every start answered

@@ -1,0 +1,21 @@
+
+## machine
+kernel, CPUs, Bun                                          7.0.0-1020-azure x86_64, 4, 1.4.4
+processor                                                  AMD EPYC 7763 64-Core Processor
+the compiler the image carries                             Version 7.0.2
+load                                                       1.20 0.36 0.13 3/307 35
+
+## form-written
+made                                                       {"files":12,"bytes":105248,"tools":100,"views":0,"fields":4,"form":"written","added":"none"}
+check, the form "written"                                  1099 (1078 to 1193) ms, CPU 1824 (1740 to 1953) ms, peak 226 MB (middle 222 MB), 7 runs; 289 files, 152310 lines, 106860 types, 388840 instantiations
+done                                                       every measurement ended as expected
+
+## form-plain
+made                                                       {"files":2,"bytes":105534,"tools":100,"views":0,"fields":4,"form":"plain","added":"none"}
+check, the form "plain"                                    1120 (1103 to 1165) ms, CPU 1856 (1786 to 1986) ms, peak 232 MB (middle 225 MB), 7 runs; 272 files, 123156 lines, 117697 types, 418308 instantiations
+done                                                       every measurement ended as expected
+
+## form-builder
+made                                                       {"files":13,"bytes":94872,"tools":100,"views":0,"fields":4,"form":"builder","added":"none"}
+check, the form "builder"                                  1052 (1032 to 1075) ms, CPU 1743 (1701 to 1877) ms, peak 222 MB (middle 214 MB), 7 runs; 283 files, 123207 lines, 105755 types, 395444 instantiations
+done                                                       every measurement ended as expected

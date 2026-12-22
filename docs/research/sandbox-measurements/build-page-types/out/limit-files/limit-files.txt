@@ -1,0 +1,23 @@
+
+## machine
+kernel, CPUs, Bun                                          7.0.0-1020-azure x86_64, 4, 1.4.4
+processor                                                  INTEL(R) XEON(R) PLATINUM 8573C
+the compiler the image carries                             Version 7.0.2
+load                                                       1.34 0.48 0.21 3/287 35
+
+## limit-files
+made                                                       {"files":4096,"bytes":15823501,"tools":200,"views":1535,"fields":12,"form":"written","added":"code"}
+bundle, server and page                                    406 (405 to 431) ms, CPU 1200 (1191 to 1200) ms, peak 535 MB (middle 529 MB), 5 runs
+  server bundle, page script                               11154301 and 2090144 bytes
+run once, start to the Declaration read                    620 (613 to 629) ms, peak 209 MB, 5 runs; the Declaration is 449940 bytes
+write the types, in the supervisor                         5.1 (4.0 to 10.6) ms, 192731 bytes
+check, types written, one program, one thread              5160 (4441 to 5268) ms, CPU 7488 (5886 to 7757) ms, peak 1539 MB (middle 1537 MB), 7 runs  ENDED FOR MEMORY in 7 of 7
+check, types written, the app's code alone                 5330 (4940 to 5664) ms, CPU 6976 (6295 to 7853) ms, peak 1539 MB (middle 1538 MB), 7 runs  ENDED FOR MEMORY in 7 of 7
+check, types written, the page alone                       2582 (2549 to 2637) ms, CPU 3836 (3641 to 3917) ms, peak 448 MB (middle 437 MB), 7 runs; 89 files, 133763 lines, 323135 types, 201049 instantiations
+  both at once (peaks added)                               5981 (5484 to 6320) ms, CPU 11865 (10886 to 12777) ms, peak 1998 MB (middle 1975 MB), 7 runs  ENDED FOR MEMORY in 7 of 7
+check, types written, one program, all cores               2497 (2408 to 2591) ms, CPU 9581 (9234 to 9952) ms, peak 1545 MB (middle 1541 MB), 7 runs  ENDED FOR MEMORY in 7 of 7
+errors and retired names, one process, the API             12396 (12156 to 12770) ms, CPU 19010 (18080 to 21210) ms, peak 2601 MB (middle 2515 MB), 7 runs
+check, one program, the compiler told to hold 1024MiB      12613 (12292 to 12975) ms, CPU 44742 (43277 to 45789) ms, peak 1537 MB (middle 1536 MB), 5 runs  ENDED FOR MEMORY in 5 of 5
+check, one program, the limit lifted to 5 GiB              14086 (14010 to 14126) ms, CPU 23416 (22792 to 23435) ms, peak 2467 MB (middle 2426 MB), 3 runs; 4375 files, 359165 lines, 1425091 types, 2147791 instantiations
+check, types inferred from the source, one program         5063 (4437 to 5342) ms, CPU 7226 (5794 to 7849) ms, peak 1539 MB (middle 1537 MB), 7 runs  ENDED FOR MEMORY in 7 of 7
+done                                                       every measurement ended as expected

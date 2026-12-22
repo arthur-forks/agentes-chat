@@ -1,0 +1,216 @@
+The page's types written, the hooks plain, the compiler's one-line form. Without a mistake: exit 0
+
+## page: a tool that does not exist, watched
+   useWatch("statements.cuont", { clientId })
+   | page.tsx(9,26): error TS2345: Argument of type '"statements.cuont"' is not assignable to parameter of type 'Named<"read"> | null'.
+   | page.tsx(12,49): error TS2339: Property 'count' does not exist on type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[] | { count: number; }'.
+   |   Property 'count' does not exist on type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[]'.
+   → 2 errors, 130 characters in the first; the first does not say statements.count
+
+## page: a tool that does not exist, called
+   useCall("statements.colect")
+   | page.tsx(10,27): error TS2345: Argument of type '"statements.colect"' is not assignable to parameter of type '"statements.collect"'.
+   → 1 error, 132 characters in the first; names what is wrong
+
+## page: a change watched
+   useWatch("statements.collect", { clientId })
+   | page.tsx(9,26): error TS2345: Argument of type '"statements.collect"' is not assignable to parameter of type 'Named<"read"> | null'.
+   | page.tsx(12,49): error TS2339: Property 'count' does not exist on type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[] | { count: number; }'.
+   |   Property 'count' does not exist on type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[]'.
+   → 2 errors, 132 characters in the first; the first does not say UseCall
+
+## page: a read called
+   useCall("statements.list")
+   | page.tsx(10,27): error TS2345: Argument of type '"statements.list"' is not assignable to parameter of type '"statements.collect"'.
+   → 1 error, 130 characters in the first; the first does not say UseWatch
+
+## page: a wrong field in a watch
+   useWatch("statements.count", { client: clientId })
+   | page.tsx(9,48): error TS2561: Object literal may only specify known properties, but 'client' does not exist in type '{ clientId: string; month?: string | undefined; }'. Did you mean to write 'clientId'?
+   → 1 error, 202 characters in the first; names what is wrong
+
+## page: a misspelt optional field
+   useWatch("statements.count", { clientId, mnth: "1" })
+   | page.tsx(9,58): error TS2561: Object literal may only specify known properties, but 'mnth' does not exist in type '{ clientId: string; month?: string | undefined; }'. Did you mean to write 'month'?
+   → 1 error, 197 characters in the first; names what is wrong
+
+## page: a missing field in a watch
+   useWatch("statements.count", { month: "1" })
+   | page.tsx(9,46): error TS2741: Property 'clientId' is missing in type '{ month: string; }' but required in type '{ clientId: string; month?: string | undefined; }'.
+   → 1 error, 163 characters in the first; names what is wrong
+
+## page: no input where one is needed
+   useWatch("statements.count")
+   | page.tsx(9,17): error TS2554: Expected 2 arguments, but got 1.
+   → 1 error, 62 characters in the first; the first does not say clientId
+
+## page: a field of the wrong type
+   useWatch("statements.count", { clientId: 7 })
+   | page.tsx(9,48): error TS2322: Type 'number' is not assignable to type 'string'.
+   → 1 error, 79 characters in the first; the first does not say clientId
+
+## page: a wrong field in a call
+   collect.run({ client: clientId })
+   | page.tsx(12,132): error TS2561: Object literal may only specify known properties, but 'client' does not exist in type '{ clientId: string; }'. Did you mean to write 'clientId'?
+   → 1 error, 176 characters in the first; names what is wrong
+
+## page: a missing field in a call
+   collect.run({})
+   | page.tsx(12,130): error TS2741: Property 'clientId' is missing in type '{}' but required in type '{ clientId: string; }'.
+   → 1 error, 121 characters in the first; names what is wrong
+
+## page: no input in a call
+   collect.run()
+   | page.tsx(12,126): error TS2554: Expected 1 arguments, but got 0.
+   → 1 error, 64 characters in the first; the first does not say clientId
+
+## page: a field the answer does not have
+   count.data?.total
+   | page.tsx(12,49): error TS2339: Property 'total' does not exist on type '{ count: number; }'.
+   → 1 error, 92 characters in the first; names what is wrong
+
+## page: a field a row does not have
+   number(r.totl)
+   | page.tsx(18,83): error TS2551: Property 'totl' does not exist on type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }'. Did you mean 'total'?
+   → 1 error, 182 characters in the first; names what is wrong
+
+## page: an answer read before it is there
+   count.data.count
+   | page.tsx(12,37): error TS18048: 'count.data' is possibly 'undefined'.
+   → 1 error, 69 characters in the first; names what is wrong
+
+## page: an answer used as another type
+   number(r.month)
+   | page.tsx(18,81): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.
+   → 1 error, 105 characters in the first; names what is wrong
+
+## page: a nullable field used as if it were there
+   date(r.filedAt)
+   | page.tsx(19,67): error TS2345: Argument of type 'string | null' is not assignable to parameter of type 'string | number | Date'.
+   |   Type 'null' is not assignable to type 'string | number | Date'.
+   → 1 error, 194 characters in the first; names what is wrong
+
+## page: the answer of a call misused
+   r.begun
+   | page.tsx(12,158): error TS2339: Property 'begun' does not exist on type '{ id: string; started: boolean; }'.
+   → 1 error, 108 characters in the first; names what is wrong
+
+## code: a Need that is not declared
+   ctx.needs.analist.assign
+   | index.ts(69,75): error TS2551: Property 'analist' does not exist on type 'DeclaredNeeds'. Did you mean 'analyst'?
+   | index.ts(74,48): error TS18046: 'outcome.answer' is of type 'unknown'.
+   → 2 errors, 113 characters in the first; names what is wrong
+
+## code: an account that is not declared
+   ctx.accounts.portals.get(key)
+   | index.ts(25,70): error TS2551: Property 'portals' does not exist on type 'DeclaredAccounts'. Did you mean 'portal'?
+   → 1 error, 115 characters in the first; names what is wrong
+
+## code: a Listener that is not declared
+   ctx.listeners.whatsap.start
+   | index.ts(29,97): error TS2551: Property 'whatsap' does not exist on type 'DeclaredListeners'. Did you mean 'whatsapp'?
+   → 1 error, 118 characters in the first; names what is wrong
+
+## code: a Durable function that is not declared
+   ctx.durable.colect.startMany
+   | index.ts(85,25): error TS2551: Property 'colect' does not exist on type 'DeclaredDurable'. Did you mean 'collect'?
+   → 1 error, 114 characters in the first; names what is wrong
+
+## code: a tool that does not exist
+   (await ctx.tools.statements.lst({ clientId: input.clientId }))
+   | index.ts(51,69): error TS2551: Property 'lst' does not exist on type 'ToolsOf_1_statements'. Did you mean 'list'?
+   | index.ts(51,112): error TS7006: Parameter 's' implicitly has an 'any' type.
+   → 2 errors, 113 characters in the first; names what is wrong
+
+## code: a wrong field to the app's own tool
+   (await ctx.tools.statements.list({ client: input.clientId }))
+   | index.ts(51,76): error TS2561: Object literal may only specify known properties, but 'client' does not exist in type '{ clientId: string; }'. Did you mean to write 'clientId'?
+   → 1 error, 175 characters in the first; names what is wrong
+
+## code: a missing field to the app's own tool
+   (await ctx.tools.statements.list({}))
+   | index.ts(51,74): error TS2741: Property 'clientId' is missing in type '{}' but required in type '{ clientId: string; }'.
+   → 1 error, 120 characters in the first; names what is wrong
+
+## code: a field of a tool's answer that is not there
+   s.mnth === input.month
+   | index.ts(51,137): error TS2551: Property 'mnth' does not exist on type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }'. Did you mean 'month'?
+   → 1 error, 183 characters in the first; names what is wrong
+
+## code: a field of the input that is not there
+   `collect:${input.client}`, title
+   | index.ts(46,75): error TS2551: Property 'client' does not exist on type '{ clientId: string; }'. Did you mean 'clientId'?
+   → 1 error, 121 characters in the first; names what is wrong
+
+## code: a wrong field into a Durable function
+   input: { client: c.id }
+   | index.ts(85,43): error TS2345: Argument of type '{ input: { client: string; }; key: string; }[]' is not assignable to parameter of type '(StartOptions & { input: { clientId: string; }; })[]'.
+   |   Type '{ input: { client: string; }; key: string; }' is not assignable to type 'StartOptions & { input: { clientId: string; }; }'.
+   |     Type '{ input: { client: string; }; key: string; }' is not assignable to type '{ input: { clientId: string; }; }'.
+   |       Types of property 'input' are incompatible.
+   |         Property 'clientId' is missing in type '{ client: string; }' but required in type '{ clientId: string; }'.
+   → 1 error, 607 characters in the first; names what is wrong
+
+## code: a Durable function started with no key
+   start(input, { title
+   | index.ts(46,51): error TS2741: Property 'key' is missing in type '{ title: string; link: string; }' but required in type 'StartOptions'.
+   → 1 error, 136 characters in the first; names what is wrong
+
+## code: an account's field that is not there
+   fields.usr);
+   | index.ts(63,44): error TS2551: Property 'usr' does not exist on type '{ user: string; password: StandIn; cert: CertificateHandle; }'. Did you mean 'user'?
+   → 1 error, 154 characters in the first; names what is wrong
+
+## code: the key of a many account left out
+   ctx.accounts.portal.get()
+   | index.ts(60,52): error TS2554: Expected 1 arguments, but got 0.
+   → 1 error, 63 characters in the first; the first does not say key
+
+## code: a handler's answer without a declared field
+   => ({ cuont: (await
+   | index.ts(51,31): error TS2322: Type 'Promise<{ cuont: number; }>' is not assignable to type 'Promise<{ count: number; }> | { count: number; }'.
+   |   Type 'Promise<{ cuont: number; }>' is not assignable to type 'Promise<{ count: number; }>'.
+   |     Property 'count' is missing in type '{ cuont: number; }' but required in type '{ count: number; }'.
+   → 1 error, 341 characters in the first; names what is wrong
+
+## code: rows with no type into a declared output
+   ctx.sql.exec(
+   | index.ts(39,11): error TS2322: Type 'Promise<UntypedRow[]>' is not assignable to type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[] | Promise<{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[]>'.
+   |   Type 'Promise<UntypedRow[]>' is not assignable to type 'Promise<{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[]>'.
+   |     Type 'UntypedRow[]' is not assignable to type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }[]'.
+   |       Type 'UntypedRow' is missing the following properties from type '{ id: string; clientId: string; month: string; total: number; filedAt: string | null; }': id, clientId, month, total, filedAt
+   → 1 error, 778 characters in the first; names what is wrong
+
+## code: a column with no type into an input
+   ctx.sql.exec(
+   | index.ts(85,43): error TS2345: Argument of type '{ input: { clientId: unknown; }; key: string; }[]' is not assignable to parameter of type '(StartOptions & { input: { clientId: string; }; })[]'.
+   |   Type '{ input: { clientId: unknown; }; key: string; }' is not assignable to type 'StartOptions & { input: { clientId: string; }; }'.
+   |     Type '{ input: { clientId: unknown; }; key: string; }' is not assignable to type '{ input: { clientId: string; }; }'.
+   |       The types of 'input.clientId' are incompatible between these types.
+   |         Type 'unknown' is not assignable to type 'string'.
+   → 1 error, 584 characters in the first; names what is wrong
+
+## code: an outcome read before its status
+   outcome.answer.fine ?
+   | index.ts(74,63): error TS2339: Property 'fine' does not exist on type '{ ok: boolean; }'.
+   → 1 error, 89 characters in the first; names what is wrong
+
+## code: a wrong option of a tool
+   { descripton: "How many statements a client has.", input
+   | index.ts(50,11): error TS2561: Object literal may only specify known properties, but 'descripton' does not exist in type 'ToolOptions<Ctx<Declared>, ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>, ZodType<unknown, unknown, $ZodTypeInternals<unknown, unknown>>>'. Did you mean to write 'description'?
+   | index.ts(51,86): error TS18046: 'input' is of type 'unknown'.
+   | index.ts(51,120): error TS18046: 'input' is of type 'unknown'.
+   | index.ts(51,147): error TS18046: 'input' is of type 'unknown'.
+   → 4 errors, 315 characters in the first; names what is wrong
+
+## code: a wrong value of an option
+   { description: "How many statements a client has.", approval: "aks", input
+   | index.ts(50,61): error TS2322: Type '"aks"' is not assignable to type '"ask" | "never" | ((ctx: Ctx<Declared>, input: { clientId: string; month?: string | undefined; }) => "approved" | "ask" | "denied" | Promise<"approved" | "ask" | "denied">) | undefined'.
+   → 1 error, 257 characters in the first; names what is wrong
+
+## code: a wrong key of defineApp
+   schedule: {
+   | index.ts(81,3): error TS2561: Object literal may only specify known properties, but 'schedule' does not exist in type 'Definition<{ readonly statements: { readonly list: Tool<"read", ZodObject<{ clientId: ZodString; }, $strip>, NoInfer<ZodArray<ZodObject<{ id: ZodString; clientId: ZodString; month: ZodString; total: ZodNumber; filedAt: ZodNullable<...>; }, $strip>>>, { ...; }[]>; readonly collect: Tool<...>; readonly count: Tool<......'. Did you mean to write 'schedules'?
+   → 1 error, 476 characters in the first; names what is wrong
+
+38 mistakes: 38 caught, 0 not; 31 of the first messages name what is wrong and what it should be
