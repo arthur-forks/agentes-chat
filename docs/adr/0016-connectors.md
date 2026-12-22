@@ -154,3 +154,30 @@ exact letters typed, anywhere in a service's English text: "automacao" found not
 
 The phone's store ranks its search with the same function, services and plugins in one list; its search stays the
 system's field, so it has no suggestions under it: its results are the page as soon as something is typed.
+
+## Addendum (2026-12-21): a Workspace app's accounts and Sign-in clients are apart from connections
+
+Proposed with ADR 0408, and not built. A Workspace app (ADR 0401) holds credentials for outside services and signs
+in at them. It does so with an App account and a Sign-in client of its own, and nothing in the tables above changes.
+
+1. **An App account is not a connection.** It belongs to one app, is sealed the same way, and is renewed under the
+   same lease (`refreshOnce`). It has no row in `connector_connections`, and no agent is granted it by scope.
+2. **A Sign-in client is not the workspace's own OAuth app** (the addendum of 2026-11-21). It has its own list,
+   under `manage_apps` and not `manage_connectors`, and each saved client has its own return address, not the one
+   callback. A workspace that uses one service both ways pastes the same client ID and secret twice. Removing one
+   never breaks the other.
+3. **Removal is allowed there.** Here another client ID, or removal, is refused while an account signs in with it
+   (409 `connector.oauth_client_in_use`). A Sign-in client is removed after a confirmation that counts the accounts
+   and names the apps, and those accounts go to "needs reconnect". A person's own App account is theirs alone to
+   disconnect, so a refusal would leave a manager with a client that could never be removed.
+4. **The provider OAuth apps of this server** (the `CONNECTOR_*` env vars) are never lent to a Workspace app, and
+   no Sign-in client is kept for a whole server.
+5. **The phone** has this addendum's form and has none for a Sign-in client: it says to add one on the web.
+6. **An app with tools and no page is listed on this screen**, under a heading of its own, "Made in this
+   workspace", below what is connected: its mark, its description, its counts and its owner, with "Manage" for
+   those who hold `manage_apps`. Agents get a subset of its tools in the same per-agent control (ADR 0409). It is
+   not a connection row. This screen is "Apps" on screen since the addendum of 2026-12-13. The sidebar's
+   section is "Workspace apps", which holds the two apart (ADR 0416).
+
+A Workspace app's sign-in takes the issuer check of ADR 0297 (its point 6). It takes neither a client ID metadata
+document nor the return through a person's computer (ADR 0299) in the first version.
