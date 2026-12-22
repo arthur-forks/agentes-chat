@@ -9,7 +9,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { Stack, useLocalSearchParams, usePreventRemove } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform, Pressable, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { KeyboardEvents, useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -143,7 +143,7 @@ function AppPage({ q, run, onRows }: { q: Asked; run: number; onRows: () => void
   // How many routes the host keeps, in state: what the swipe does follows it.
   const [depth, setDepth] = useState(routes.current.length);
   const [barFoot, setBarFoot] = useState(0);
-  const frame = useRef<View>(null);
+  const frame = useRef<ComponentRef<typeof View>>(null);
   const picked = useRef<{ id: string; uri: string; name: string } | null>(null);
   const mountAt = useRef(Date.now());
   const [dim, setDim] = useState(false);
@@ -403,7 +403,7 @@ function AppPage({ q, run, onRows }: { q: Asked; run: number; onRows: () => void
         ? []
         : res.assets.map((a) => ({
             name: ("name" in a ? a.name : a.fileName) ?? "picture",
-            size: "size" in a ? a.size : a.fileSize,
+            size: (a as { size?: number; fileSize?: number }).size ?? (a as { fileSize?: number }).fileSize,
             type: a.mimeType,
           }));
       say("picked", { from, canceled: res.canceled, files, openMs: Date.now() - at });
