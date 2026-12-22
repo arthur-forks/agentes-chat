@@ -44,3 +44,14 @@ imports, so that source and its App package contain and import only MIT code.
 
 The rest of §5 stands. The server, the engine and the App kit itself stay AGPL-3.0-only, and a built app runs in
 the App sandbox, never in the server process (ADR 0402).
+
+## Addendum (2026-12-21): `org_id` and the tables a Workspace app makes
+
+Proposed with ADR 0404, and not built. A Workspace app keeps its data in an App database: a PostgreSQL schema of its
+own in the server's database, whose tables the app's own App migrations make.
+
+- Point 6 now reads: every tenant-owned table **of the server's own schema** has `org_id`. The test that asserts it
+  reads the `public` schema alone, so it stands as it is.
+- An app's tables carry no `org_id` column. The app's row in the server's own tables carries it.
+- A second test holds the other side: every app schema belongs to a registered app, and nothing an app owns lives
+  outside its schema.
