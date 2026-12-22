@@ -30,9 +30,9 @@ export function keptTables() {
   table("Live calls meanwhile, from received to handled, ms", name, {
     "the same app, median": (r) => (r.liveSame.n ? r.liveSame.median : undefined), "longest": (r) => (r.liveSame.n ? r.liveSame.max : undefined), "another app, same workspace, median": (r) => r.liveNear.median, "its longest": (r) => r.liveNear.max, "another workspace's app, median": (r) => r.liveOther.median, "the longest": (r) => r.liveOther.max,
   });
-  for (const phase of ["alone", "whileKeeping", "whileCatching"] as const)
+  for (const phase of ["alone", "whileKeeping", "whileDumping", "whileCatching"] as const)
     for (const at of ["median", "p99", "max"] as const)
-      table(`Everyone else, ${{ alone: "before", whileKeeping: "while calls are kept", whileCatching: "during the catch-up" }[phase]}: the ${at} of each run, ms`, name, Object.fromEntries((["post", "read", "query", "jobs", "routines", "nearApp", "otherApp"] as const).map((k) => [{ post: "a person posts", read: "a person reads", query: "a plain query", jobs: "the outbox's quick jobs", routines: "routines' jobs", nearApp: "another app's executions, same workspace", otherApp: "another workspace's app's" }[k], (r: any) => (r[phase][k].n ? r[phase][k][at] : undefined)])));
+      table(`Everyone else, ${{ alone: "before", whileKeeping: "while calls are kept", whileDumping: "during a dump with them", whileCatching: "during the catch-up" }[phase]}: the ${at} of each run, ms`, name, Object.fromEntries((["post", "read", "query", "jobs", "routines", "nearApp", "otherApp"] as const).map((k) => [{ post: "a person posts", read: "a person reads", query: "a plain query", jobs: "the outbox's quick jobs", routines: "routines' jobs", nearApp: "another app's executions, same workspace", otherApp: "another workspace's app's" }[k], (r: any) => (r[phase][k].n ? r[phase][k][at] : undefined)])));
 }
 export function poolTables() {
   table(`A quiet app's wait for a connection, ms: median of the runs (the lowest and highest run)`, (r) => `${r.busy} busy | ${r.rule}`, {

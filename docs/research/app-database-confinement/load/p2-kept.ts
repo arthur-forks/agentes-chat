@@ -2,12 +2,13 @@
 // the database, how long the catch-up takes when the app is resumed, and what live calls and everyone else wait.
 // Usage: PRODUCT_DIR=… ./run.sh p2-kept <group>
 import { createHmac, randomBytes } from "node:crypto";
-import { complete, done, errOf, GROUP, host, machineCpu, numbers, PG, pgCpu, pgMemory, proc, repeats, result, round, row, section, shuffled, sleep, SMALL } from "./lib";
+import { complete, done, errOf, GROUP, machineCpu, numbers, PG, pgCpu, pgMemory, proc, repeats, result, round, row, section, shuffled, sleep, SMALL } from "./lib";
 import { header, lanes, neighbours, sizes, walOf, watch, type World, world } from "./world";
 import { keptTables } from "./tables";
 
 const SHAPES: Record<string, Record<string, string>> = {
   "every kept call a job at the resume": { SHAPE: "outbox" },
+  "every kept call a job at the resume, at most 10 an app": { SHAPE: "outbox", APP_CAP: "10" },
   "a line of its own, 10 in the outbox": { SHAPE: "line", AT_ONCE: "10" },
 };
 type Group = { n: number; bytes: number; body: "text" | "random"; handlerMs: number; reps: number; watchS: number };
@@ -42,10 +43,13 @@ function body(bytes: number, how: "text" | "random"): Uint8Array {
 }
 const sign = (b: Uint8Array) => `sha256=${createHmac("sha256", "a-made-up-webhook-secret").update(b).digest("hex")}`;
 const send = (w: World, app: string, org: string, b: Uint8Array, ms: number) => w.post(`/api/webhooks/research/${app}/${org}?ms=${ms}`, b, { "Content-Type": "application/json", "X-Hub-Signature-256": sign(b) });
-const dump = () => {
-  const r = host(`docker exec -e PGPASSWORD=made-up-password ${PG} sh -c 'pg_dump -h 127.0.0.1 -U agentes -d agentes -Fc -f /tmp/d.dump && stat -c %s /tmp/d.dump && rm /tmp/d.dump'`);
-  if (r.code !== 0) throw new Error(r.err || r.out);
-  return { ms: r.ms, bytes: Number(r.out.trim()) };
+/** Not waited for with the process standing still: everyone else's traffic goes on from this same process. */
+const dump = async () => {
+  const t = performance.now();
+  const p = Bun.spawn(["sh", "-c", `docker exec -e PGPASSWORD=made-up-password ${PG} sh -c 'pg_dump -h 127.0.0.1 -U agentes -d agentes -Fc -f /tmp/d.dump && stat -c %s /tmp/d.dump && rm /tmp/d.dump'`], { stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
+  if (code !== 0) throw new Error(err || out);
+  return { ms: Math.round(performance.now() - t), bytes: Number(out.trim()) };
 };
 
 async function one(shape: string, rep: number, first: boolean) {
@@ -64,7 +68,7 @@ async function one(shape: string, rep: number, first: boolean) {
   const s = (performance.now() - from.t) / 1000;
   const base = { pg: (pgCpu() - from.pg) / s, server: (proc(w.pid).cpu - from.server) / s, wal: ((await walOf(w.db)) - from.wal) / s, rss: proc(w.pid).rss, anon: pgMemory().anon };
   const before = await sizes(w.db, TABLES);
-  const dumpBefore = dump();
+  const dumpBefore = await dump();
   await others.look();
 
   // Paused: calls come as fast as eight senders can.
@@ -92,10 +96,10 @@ async function one(shape: string, rep: number, first: boolean) {
   const oneMore = await send(w, "burst", w.orgs.burst, bodies[0]!, 1).then(() => "taken", (e) => errOf(e).slice(0, 40));
   const kept = await sizes(w.db, TABLES);
   await others.look();
-  const dumpKept = dump();
+  const dumpKept = await dump();
+  const whileDumping = await others.look();
 
   // Resumed: the kept calls, and one live call a second to the same app, to one beside it and to one elsewhere.
-  await others.look();
   seen = watch(w, TABLES);
   const machine = machineCpu();
   from = { t: performance.now(), pg: pgCpu(), server: proc(w.pid).cpu, wal: await walOf(w.db) };
@@ -139,7 +143,7 @@ async function one(shape: string, rep: number, first: boolean) {
     group: GROUP, shape, rep, n: g!.n, kept: k.n, keptMB: MB(k.b), oneMore, accept: numbers(accept), keeping, tableMB: MB(kept.app_webhook_calls! - before.app_webhook_calls!),
     dumpBefore: { ms: dumpBefore.ms, MB: MB(dumpBefore.bytes) }, dumpKept: { ms: dumpKept.ms, MB: MB(dumpKept.bytes) }, baseRssMB: MB(base.rss), basePgAnonMB: MB(base.anon),
     resumeMs: round(resume.ms), catchUpS: round(catchUpS), undone, perS: round((g!.n - undone) / catchUpS), catching: cpu, liveSame, liveNear, liveOther, refused,
-    afterMB: MB(after.app_webhook_calls!), vacuumedMB: MB(vacuumed.app_webhook_calls!), vacuumMs: round(vacuumMs), alone, whileKeeping, whileCatching, lanes: lanes(w),
+    afterMB: MB(after.app_webhook_calls!), vacuumedMB: MB(vacuumed.app_webhook_calls!), vacuumMs: round(vacuumMs), alone, whileKeeping, whileDumping, whileCatching, lanes: lanes(w),
   };
   result(r);
   section(`${shape}, run ${rep}`);

@@ -72,7 +72,10 @@ export async function world(env: Record<string, string>): Promise<World> {
     orgs[name] = r.organization?.id ?? r.id ?? r.organizationId;
     if (name === "person") channel = r.generalChannelId;
     if (!orgs[name]) throw new Error(`no workspace: ${JSON.stringify(r).slice(0, 200)}`);
+    // Its first screens done: until then the server gives the same person this workspace again instead of a new one.
+    await db.q("update organizations set onboarded_at = now() where id = $1", [orgs[name]]);
   }
+  if (new Set(Object.values(orgs)).size !== 4) throw new Error(`not four workspaces: ${JSON.stringify(orgs)}`);
   await call("POST", "/api/research/setup");
   for (const a of ["burst", "near", "other"]) await app(db, a, ["create table msgs (id text primary key, chat text not null, body text not null, at timestamptz not null default now())", "create index on msgs (chat, at)"]);
   const w: World = {
