@@ -74,3 +74,20 @@ outside contribution would stay AGPL-only.
   so it doesn't allow a commercial license.
 - **Copyright assignment.** It gives Codari the copyright itself, more than a commercial license needs, and puts
   off contributors.
+
+## Addendum (2026-12-21): two more MIT packages, for what a Workspace app imports
+
+Proposed with ADR 0403, and not built. §1 keeps "MIT for the packages that say so", and `CONTRIBUTING.md` names one:
+the setup CLI, `packages/setup`. A Workspace app's source imports two packages, and an App package carries that
+source to other workspaces and servers.
+
+1. **`@agenteschat/app`, the Authoring package,** is new code under MIT: the builders and types an app's code is
+   written against, the runtime part every built Version carries, and the Building guide's Markdown under its
+   `skills/`.
+2. **`@agenteschat/app-kit`** is a types-only package under MIT that describes the App kit. The kit itself stays
+   AGPL-3.0-only, and the platform supplies it when an app's page loads.
+3. So an app's source and its App package contain and import only MIT code.
+4. Each of the two says so in its own `LICENSE`, and contributions to it are MIT, as `CONTRIBUTING.md` already says
+   of the setup CLI.
+5. `CLAUDE.md` and `CONTRIBUTING.md` name three MIT packages once the two are added, and the license check
+   (`scripts/check-licenses.ts`) changes with them.

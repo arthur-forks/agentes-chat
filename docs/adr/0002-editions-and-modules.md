@@ -34,3 +34,13 @@ agentes.chat ships as open source (AGPL-3.0, self-hosted) and as agentes.chat Cl
 
 - The core knows no plans: e.g. the search backend per org is decided by whatever `SearchIndexResolver` is registered.
 - The job queue is not an adapter: the outbox contract stays in Postgres in both editions (ADR 0005).
+
+## Addendum (2026-12-21): the MIT packages a Workspace app is written against
+
+Proposed with ADR 0403, and not built. §5 says public code under `apps/` and `packages/` is AGPL-3.0-only.
+`packages/setup` is already MIT, and two packages join it: the Authoring package, `@agenteschat/app`, and the App
+kit's types, `@agenteschat/app-kit` (ADR 0180, addendum of this date). They are what a Workspace app's source
+imports, so that source and its App package contain and import only MIT code.
+
+The rest of §5 stands. The server, the engine and the App kit itself stay AGPL-3.0-only, and a built app runs in
+the App sandbox, never in the server process (ADR 0402).
