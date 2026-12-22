@@ -106,3 +106,104 @@ jobs:
         with:
           name: ceiling-${{ matrix.part }}-${{ matrix.memory }}-${{ matrix.runtime }}
           path: docs/research/sandbox-measurements/guards/out
+  # The relay's sum: one workspace that doesn't read, another beside it, in the three containers of the relay's own folder.
+  relay:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only relay]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - { name: relay-down1, cases: 'base,down1:off,down1:services' }
+          - { name: relay-down8, cases: 'base,down8:off,down8:services' }
+          - { name: relay-partial, cases: 'base,partial:services' }
+          - { name: relay-up, cases: 'base,up1:services,up1:both' }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            docs/research/sandbox-measurements
+            packages/engine/src
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 9e6d8c8ad7f294cd419f9b16e414e27226ba7477 # the relay's folder
+          path: other
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the helpers, the apps
+        run: docker pull -q "$IMAGE" && ./setup.sh
+      - name: Run
+        env: { CASES: '${{ matrix.run.cases }}', ROUNDS: '5' }
+        run: |
+          mkdir -p out; f="out/${{ matrix.run.name }}.txt"
+          { uname -sr; lscpu | grep -E 'Model name|^CPU\(s\)'; echo "$CASES, $(date -u +%FT%TZ)"; } > "$f"
+          relay/run.sh "$GITHUB_WORKSPACE/other/docs/research/sandbox-measurements/outbound-relay-amended" 2>&1 | tee -a "$f"
+          grep -q '^DONE' "$f"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.run.name }}
+          path: docs/research/sandbox-measurements/guards/out
+  # Two builds at once of the largest app tried, each stage watched at 1.5 GiB.
+  builds:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only builds]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [alone, idle, busy, bomb]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: 24a5cb640eb9ebde86fac8cf62fe2e41fed6629d # the build's folder
+          path: other
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the helpers, the apps
+        run: docker pull -q "$IMAGE" && ./setup.sh
+      - name: Run
+        run: |
+          o="$GITHUB_WORKSPACE/other/docs/research/sandbox-measurements"; f="out/builds-${{ matrix.part }}.txt"
+          ./builds.sh "builds-${{ matrix.part }}" 5 "$o/build" "$o/build-preset/apps/huge" < "cases/builds-${{ matrix.part }}.txt"
+          cat "$f"; ! grep '^HARNESS' "$f"; grep -q '^FINISHED' "$f"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: builds-${{ matrix.part }}
+          path: docs/research/sandbox-measurements/guards/out
+  # Three apps under load for 25 minutes, each under the decided filter and under the stricter one, whose refusals the
+  # machine's kernel logs.
+  long:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only long]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the helpers, the apps
+        run: docker pull -q "$IMAGE" && ./setup.sh
+      - name: Run
+        run: |
+          mkdir -p out; f=out/long.txt; { uname -sr; lscpu | grep -E 'Model name|^CPU\(s\)'; date -u +%FT%TZ; } > "$f"
+          sudo sysctl -w kernel.seccomp.actions_logged="kill_process kill_thread trap errno user_notif trace log" kernel.printk_ratelimit=0
+          sudo dmesg -C; sudo dmesg -w > /tmp/refused.txt & sleep 1
+          ./run.sh 6000 g6-long.ts minutes=25 2>&1 | tee -a "$f"
+          sleep 2; sudo pkill dmesg || true
+          { echo "REFUSED, how many times, program and system call number (x86_64), from the kernel's log"
+            grep -a 'type=1326' /tmp/refused.txt | grep -oE 'comm="[^"]*"|syscall=[0-9]+' | paste - - | sort | uniq -c | sort -rn
+            echo "lines the kernel's log lost: $(grep -acE 'audit.*(lost|suppressed)|callbacks suppressed' /tmp/refused.txt || true)"; } | tee -a "$f"
+          grep -q '^DONE' "$f"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: long
+          path: docs/research/sandbox-measurements/guards/out

@@ -1,0 +1,8 @@
+2048 builds=1 apps=busy files=/disk/b act=start back=300
+2048 builds=1 apps=busy files=/disk/b act=start back=500
+2048 builds=1 apps=busy files=/disk/b act=grow back=500
+2048 builds=1 apps=busy files=/disk/b act=grow back=500 room=900
+2048 builds=2 apps=busy files=/disk/b act=start back=300
+2048 builds=2 apps=busy files=/disk/b act=start back=500
+2048 builds=2 apps=busy files=/disk/b act=grow back=500
+2048 builds=2 apps=busy files=/disk/b act=grow back=500 room=1800

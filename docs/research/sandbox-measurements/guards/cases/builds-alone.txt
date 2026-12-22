@@ -1,0 +1,10 @@
+8000 builds=1 files=/disk/b
+8000 builds=2 files=/disk/b
+8000 builds=1 files=/tmp/b
+8000 builds=2 files=/tmp/b
+2048 builds=1 files=/disk/b
+2048 builds=2 files=/disk/b
+2048 builds=1 files=/tmp/b
+2048 builds=2 files=/tmp/b
+1024 builds=1 files=/disk/b
+1024 builds=2 files=/disk/b

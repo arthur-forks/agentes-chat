@@ -1,0 +1,6 @@
+1024 builds=1 bomb=1 apps=idle files=/disk/b act=start back=300
+1024 builds=1 bomb=1 apps=idle files=/disk/b act=grow back=500
+2048 builds=1 bomb=1 apps=idle files=/disk/b act=start back=300
+2048 builds=1 bomb=1 apps=idle files=/disk/b act=grow back=500
+2048 builds=2 bomb=1 apps=none files=/disk/b
+8000 builds=2 bomb=1 apps=none files=/disk/b

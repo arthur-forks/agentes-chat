@@ -34,12 +34,12 @@ const calls = {
   // a WebSocket: n messages there and back, then a clean close
   async socket(q) {
     const ws = new WebSocket("wss://service.example/ws"); await new Promise((ok, no) => { ws.addEventListener("open", ok); ws.addEventListener("error", () => no(new Error("the socket did not open"))); });
-    for (let i = 0; i < +(q.n ?? 20); i++) { const back = new Promise((ok, no) => { ws.addEventListener("message", (e) => ok(e.data), { once: true }); ws.addEventListener("close", (e) => no(new Error("closed " + e.code)), { once: true }); }); const m = "m" + i + "x".repeat(i * 100); ws.send(m); same(await back, m, "socket"); }
+    for (let i = 0; i < +(q.n ?? 20); i++) { const back = new Promise((ok, no) => { ws.addEventListener("message", (e) => ok(e.data), { once: true }); ws.addEventListener("close", (e) => no(new Error("closed " + e.code)), { once: true }); }); const m = "m" + i + "x".repeat((i % 50) * 100); ws.send(m); same(await back, m, "socket"); if (q.gap) await new Promise((r) => setTimeout(r, +q.gap)); }
     ws.close(1000); return "socket done";
   },
   // what a real app leans on, each checked against itself
   async kit(q) {
-    const a = randomBytes(+(q.bytes ?? 100_000)), hash = (x) => createHash("sha256").update(x).digest("hex");
+    const a = randomBytes(+(q.bytes ?? 60_000)), hash = (x) => createHash("sha256").update(x).digest("hex");
     same(hash(gunzipSync(gzipSync(a))), hash(a), "gzip"); same(hash(brotliDecompressSync(brotliCompressSync(a.subarray(0, 20_000)))), hash(a.subarray(0, 20_000)), "brotli");
     const key = scryptSync("made-up", "salt", 32), iv = randomBytes(12), c = createCipheriv("aes-256-gcm", key, iv), sealed = Buffer.concat([c.update(a), c.final()]), d = createDecipheriv("aes-256-gcm", key, iv); d.setAuthTag(c.getAuthTag()); same(hash(Buffer.concat([d.update(sealed), d.final()])), hash(a), "aes");
     const pair = generateKeyPairSync("ed25519"); same(verify(null, a, pair.publicKey, sign(null, a, pair.privateKey)), true, "sign");
