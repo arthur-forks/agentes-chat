@@ -27,7 +27,7 @@ const grower = async (path: string) => { const p = await g.start("grower" + Math
 const dead0 = new Set(g.procs.filter((p) => p.app.dead())), st0 = g.stopped.length; let top = 0; const see = setInterval(() => { top = Math.max(top, count.own()); }, 4);
 growing = true; const t0 = now();
 const end = o.grow === "file" ? [await grower("fill?shape=typed&step=10&mb=250&stay=1500")] : o.grow === "two" ? await Promise.all([grower("fill?shape=typed"), grower("fill?shape=typed")])
-  : o.grow === "cache" ? [await (async () => { const f = Bun.file("/disk/big"); let n = 0; for await (const c of f.stream()) n += c.length; await sleep(1500); return { r: "200 read " + (n / MB).toFixed(0), p: null }; })()] : [await grower(`fill?shape=${o.grow}`)];
+  : o.grow === "cache" ? [await (async () => { Bun.spawnSync(["dd", "if=/disk/big", "iflag=nocache", "count=0"]); const c = Bun.spawn(["cat", "/disk/big"], { stdout: Bun.file("/dev/null") }); await c.exited; await sleep(1500); return { r: "200 read, exit " + c.exitCode, p: null }; })()] : [await grower(`fill?shape=${o.grow}`)];
 const ms = now() - t0; await sleep(300); clearInterval(see);
 const who = (p: Proc | null, r: string) => (!p ? r : r.startsWith("200") ? "answered" : p.ended === "cap" ? "watch" : p.ended === "stopped" ? "stopped" : /heap out of memory/i.test(p.app.err()) ? "V8" : p.app.dead() === "SIGKILL" ? "kernel" : "" + (p.app.dead() ?? r));
 const growers = new Set(end.map((e) => e.p)), others = g.procs.filter((p) => p.app.dead() && !p.ended && !dead0.has(p) && !growers.has(p)).length;

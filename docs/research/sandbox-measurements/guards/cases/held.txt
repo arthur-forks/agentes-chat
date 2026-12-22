@@ -1,0 +1,11 @@
+mix=idle back=300 act=grow by=held grow=typed
+mix=idle back=300 act=grow by=held grow=two
+mix=idle back=300 act=grow by=held grow=file
+mix=idle back=300 act=grow by=held grow=cache
+mix=busy back=300 act=grow by=held grow=typed
+mix=busy back=300 act=grow by=held grow=two
+mix=busy back=300 act=grow by=held grow=file
+mix=busy back=300 act=grow by=held grow=cache
+mix=idle back=300 act=grow by=own grow=cache
+mix=idle back=400 act=grow by=held grow=two
+mix=busy back=400 act=grow by=held grow=two

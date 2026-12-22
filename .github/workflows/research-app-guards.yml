@@ -62,13 +62,13 @@ jobs:
           path: docs/research/sandbox-measurements/guards/out
   # The ceiling and which workspace pays: a container a case, the cases of a round taking turns.
   ceiling:
-    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only ceiling]') }}
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only ceiling]') || contains(github.event.head_commit.message, '[only held]') }}
     strategy:
       fail-fast: false
       matrix:
         memory: [1024, 2048]
         runtime: [runc, runsc]
-        part: [idle, busy, count, workspaces]
+        part: ${{ fromJSON(contains(github.event.head_commit.message, '[only held]') && '["held"]' || '["idle","busy","count","workspaces","held"]') }}
         exclude:
           - { runtime: runsc, part: workspaces }
     runs-on: ubuntu-24.04
@@ -105,6 +105,61 @@ jobs:
         if: always()
         with:
           name: ceiling-${{ matrix.part }}-${{ matrix.memory }}-${{ matrix.runtime }}
+          path: docs/research/sandbox-measurements/guards/out
+  # A second look: the cap under gVisor, a higher cap for the largest bundle, and calls between 50 and 100.
+  again:
+    if: ${{ !contains(github.event.head_commit.message, '[only') || contains(github.event.head_commit.message, '[only again]') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - { name: gvisor-cap-bombs-bare, args: "g1-cap.ts what=bombs apps=bare heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-honest-bare, args: "g1-cap.ts what=honest apps=bare heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-churn-bare, args: "g1-cap.ts what=churn apps=bare heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-bombs-wa, args: "g1-cap.ts what=bombs apps=wa heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-honest-wa, args: "g1-cap.ts what=honest apps=wa heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-churn-wa, args: "g1-cap.ts what=churn apps=wa heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-bombs-google, args: "g1-cap.ts what=bombs apps=google heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-honest-google, args: "g1-cap.ts what=honest apps=google heaps=192,160", runtime: runsc }
+          - { name: gvisor-cap-churn-google, args: "g1-cap.ts what=churn apps=google heaps=192,160", runtime: runsc }
+          - { name: cap-512-churn-google, args: "g1-cap.ts what=churn apps=google heaps=192 cap=512", runtime: runc }
+          - { name: cap-640-churn-google, args: "g1-cap.ts what=churn apps=google heaps=192 cap=640", runtime: runc }
+          - { name: cap-512-honest-google, args: "g1-cap.ts what=honest apps=google heaps=192 cap=512", runtime: runc }
+          - { name: calls-between, args: "g5-calls.ts what=many apps=bare heaps=192 ns=60,70,80,90", runtime: runc }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      RUNTIME: ${{ matrix.run.runtime == 'runsc' && 'runsc' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: docs/research/sandbox-measurements
+      - name: The image, the helpers, the apps
+        run: docker pull -q "$IMAGE" && ./setup.sh
+      - name: gVisor
+        if: matrix.run.runtime == 'runsc'
+        run: |
+          here=$PWD; cd "$(mktemp -d)"
+          URL=https://storage.googleapis.com/gvisor/releases/release/latest/$(uname -m)
+          wget -q ${URL}/gvisor.tar.bz2 ${URL}/gvisor.tar.bz2.sha512
+          sha512sum -c gvisor.tar.bz2.sha512
+          tar xjf gvisor.tar.bz2
+          chmod a+rx runsc containerd-shim-runsc-v1
+          sudo cp -r runsc containerd-shim-runsc-v1 gvisor-bin /usr/local/bin/
+          sudo /usr/local/bin/runsc install
+          sudo systemctl restart docker
+          mkdir -p "$here/out"; runsc --version | tee "$here/out/gvisor-version.txt"
+      - name: Run
+        run: |
+          mkdir -p out; f="out/${{ matrix.run.name }}.txt"
+          { uname -sr; lscpu | grep -E 'Model name|^CPU\(s\)'; echo "${{ matrix.run.args }}, 6000 MB, $(date -u +%FT%TZ)"; } > "$f"
+          ./run.sh 6000 ${{ matrix.run.args }} 2>&1 | tee -a "$f"
+          grep -q '^DONE' "$f"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.run.name }}
           path: docs/research/sandbox-measurements/guards/out
   # The relay's sum: one workspace that doesn't read, another beside it, in the three containers of the relay's own folder.
   relay:
