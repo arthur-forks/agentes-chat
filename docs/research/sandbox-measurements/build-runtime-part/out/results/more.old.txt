@@ -1,0 +1,10 @@
+ws, its client: new WebSocket(url, { headers }) => on construction: THREW Error: ws does not work in the browser. Browser clients must use the native WebSocket object
+undici, its fetch => THREW TypeError: fetch failed
+undici, request() => THREW CompileError: WebAssembly.Module(): Wasm code generation disallowed by embedder
+got, over node:http => THREW TypeError: Cannot read properties of undefined (reading 'constructor')
+node:http, a header given as a list, no body => 200
+node:http, a header given as a list and a body => 200
+node:http, a header given as a list, write() and then end() => THREW TypeError: Cannot read properties of null (reading 'has')
+node:http, plain headers, write() and then end() => 200
+https.globalAgent => object, function; http.globalAgent object
+axios, its http adapter => THREW AxiosError ERR_NOT_SUPPORT: There is no suitable adapter to dispatch the request  - adapter http is not available in the build

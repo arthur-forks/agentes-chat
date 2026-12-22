@@ -1,0 +1,14 @@
+list, first page: status 200, but the answer came back as a string, not read as JSON; headers the library saw: 0
+list, second page: status 200, , more: false
+download as a stream: status 200, 18000 bytes in several chunks
+a file that is not there: error GaxiosError, status 404, "{"error":{"code":404,"message":"File not found: missing.","errors":[{"reason":"notFound"}]}}"
+upload: status 200, id undefined, name undefined
+node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+what the stand-in saw: 
+  token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  drive: GET /drive/v3/files?pageSize=2 authorization=the token agent=gdcl/8.0.3
+  drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true

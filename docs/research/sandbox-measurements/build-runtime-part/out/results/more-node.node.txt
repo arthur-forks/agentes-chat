@@ -1,0 +1,10 @@
+ws, its client: new WebSocket(url, { headers }) => message {"hello":{"cookie":"a=1","route":null}}
+undici, its fetch => {"ok":true}
+undici, request() => {"ok":true}
+got, over node:http => {"ok":true}
+node:http, a header given as a list, no body => 200
+node:http, a header given as a list and a body => 200
+node:http, a header given as a list, write() and then end() => 200
+node:http, plain headers, write() and then end() => 200
+https.globalAgent => object, function; http.globalAgent object
+axios, its http adapter => {"ok":true}

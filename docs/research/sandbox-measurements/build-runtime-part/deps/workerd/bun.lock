@@ -1,0 +1,25 @@
+{
+  "lockfileVersion": 2,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "preset-build-workerd",
+      "dependencies": {
+        "workerd": "1.20261209.1",
+      },
+    },
+  },
+  "packages": {
+    "@cloudflare/workerd-darwin-64": ["@cloudflare/workerd-darwin-64@1.20261209.1", "", { "os": "darwin", "cpu": "x64" }, "sha512-AsGj0NQftyzQbOWQfkfI7J3LVk9hJ1ttDXikaiCMzeTPTQrrlFKPg12jbBeKZZcA4Dogzvodrv3NJcnXngf3nw=="],
+
+    "@cloudflare/workerd-darwin-arm64": ["@cloudflare/workerd-darwin-arm64@1.20261209.1", "", { "os": "darwin", "cpu": "arm64" }, "sha512-Ibe6oNbxNVbT2W26M3zdS2otFFnEXuWSJmGA60uesWQ7XvB3ZAqjsyQdQyPK+We/uIG+QM9zUVgu0UAMTuwwEA=="],
+
+    "@cloudflare/workerd-linux-64": ["@cloudflare/workerd-linux-64@1.20261209.1", "", { "os": "linux", "cpu": "x64" }, "sha512-P0NAc6qca2qC+JRpmr7GsMlgIROyPZ412dphvDL59kwrKZKNY2+GhelZjzGSvkHnqdfjKJK7ETa+F9/AEODd4Q=="],
+
+    "@cloudflare/workerd-linux-arm64": ["@cloudflare/workerd-linux-arm64@1.20261209.1", "", { "os": "linux", "cpu": "arm64" }, "sha512-go05pRswW6gf8ddRYKm2A6+yQ/7SRLPpJv/q2zm82ibUwv/yr7goTtvliHM/tc1RQ177hebOorn6UHvu3XkD0w=="],
+
+    "@cloudflare/workerd-windows-64": ["@cloudflare/workerd-windows-64@1.20261209.1", "", { "os": "win32", "cpu": "x64" }, "sha512-2LygE3x7L1qwf8Et77/XpLo6/pFwZtZ516srxxxeQQNe86m7T74PQYL7/A3TaQJDbdNHpFNPefsWBzaddPEi/w=="],
+
+    "workerd": ["workerd@1.20261209.1", "", { "optionalDependencies": { "@cloudflare/workerd-darwin-64": "1.20261209.1", "@cloudflare/workerd-darwin-arm64": "1.20261209.1", "@cloudflare/workerd-linux-64": "1.20261209.1", "@cloudflare/workerd-linux-arm64": "1.20261209.1", "@cloudflare/workerd-windows-64": "1.20261209.1" }, "hasInstallScript": true, "bin": { "workerd": "bin/workerd" } }, "sha512-wq8GE25XkBN+wC0aWPsFcfkAiSaCJiNVrQYnIIPFp/2vlnIu7g5YNMcrs+CJuKNYDM2izsmzmu58hUK02Fc/tQ=="],
+  }
+}

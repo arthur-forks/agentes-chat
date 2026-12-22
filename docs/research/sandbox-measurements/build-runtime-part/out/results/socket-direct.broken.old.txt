@@ -1,0 +1,4 @@
+a frame that is not one: ctx.openSocket => 10x error [on…: error]
+a frame that is not one: fetch alone => 10x error [on…: error]
+a frame that is not one: new WebSocket(url) => 10x error [on…: error]
+a frame that is not one: new WebSocket(url, { headers }) => 10x error [on…: error]

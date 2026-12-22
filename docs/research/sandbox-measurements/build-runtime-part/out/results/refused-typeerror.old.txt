@@ -1,0 +1,18 @@
+refused: fetch => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+refused: the alias of node-fetch => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+refused: axios => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is its cause (host_not_approved); calls the server saw 1
+refused: axios, its fetch adapter => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is its cause (host_not_approved); calls the server saw 1
+refused: ky => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 3
+refused: ofetch => throws FetchError "[GET] "http://127.0.0.1:8789/refused?tag=ofetch": <no response> This app may not"; the platform's error is its cause (host_not_approved); calls the server saw 3
+refused: openai => throws Error "Connection error."; the platform's error is its cause (host_not_approved); calls the server saw 3
+refused: p-retry => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+refused: is-network-error => false
+not answered: fetch => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 1
+not answered: the alias of node-fetch => throws FetchError ECONNREFUSED "request to http://127.0.0.1:8789/failed?tag=the-alias-of-node-fetch failed, reas"; the platform's error is nowhere; calls the server saw 1
+not answered: axios => throws AxiosError ERR_NETWORK "Network Error"; the platform's error is nowhere; calls the server saw 1
+not answered: axios, its fetch adapter => throws AxiosError ERR_NETWORK "Network Error"; the platform's error is nowhere; calls the server saw 1
+not answered: ky => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 3
+not answered: ofetch => throws FetchError "[GET] "http://127.0.0.1:8789/failed?tag=ofetch": <no response> fetch failed"; the platform's error is nowhere; calls the server saw 3
+not answered: openai => throws Error "Connection error."; the platform's error is nowhere; calls the server saw 3
+not answered: p-retry => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 3
+not answered: is-network-error => true

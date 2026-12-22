@@ -1,0 +1,3 @@
+download, data.on('data') => THREW TypeError: d.on is not a function
+download, data.pipe(…) => THREW TypeError: (intermediate value).pipe is not a function
+download, for await => 18000 bytes

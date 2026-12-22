@@ -1,0 +1,3 @@
+download, data.on('data') => 18000 bytes
+download, data.pipe(…) => 18000 bytes
+download, for await => 18000 bytes

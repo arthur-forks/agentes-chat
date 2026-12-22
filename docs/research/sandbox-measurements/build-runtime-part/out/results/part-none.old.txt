@@ -1,0 +1,23 @@
+copies of the runtime part evaluated => 0
+the app's own file of the same name => the app's own file
+which fixes acted => none
+ctx.openSocket, accepted => instanceof WebSocket true, protocol "v2.chat", url ws://127.0.0.1:8789/ws, first message {"hello":{"cookie":"route=7","route":null}}
+a package's new WebSocket(url, { headers }), accepted => THREW SyntaxError 12: WebSocket Constructor: The protocol header token is invalid.
+ctx.openSocket, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code handshake_failed, what 127.0.0.1:8789, retryable false
+a package's new WebSocket(url, { headers }), refused => THREW SyntaxError 12: WebSocket Constructor: The protocol header token is invalid.
+new WebSocket(url) with no headers, refused => error "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead." > close 1006
+fetch, refused => no throw
+fetch, refused, a Request object => no throw
+fetch kept by a package while it loaded, refused => instanceof PlatformError false, TypeError true, Error true; name TypeError, code undefined, what undefined, retryable undefined
+fetch, a text cut in the middle of an emoji => 78eda0bd
+fetch, refused: the message => undefined
+fetch, the server's call to the service failed => {}
+fetch, nothing listens (the runtime's own failure) => THREW Error: Network connection lost.; TypeError false
+fetch, aborted => THREW TimeoutError 23: The operation was aborted due to timeout
+fetch, an address that is not one => THREW TypeError: Invalid URL: not an address
+fetch, answered => 200 {"ok":true}, instanceof Response true
+fetch, its name, length and type => fetch 0 function [object Function]
+fetch, called as another object's method => THREW TypeError: Illegal invocation: function called with incorrect `this` reference. See https://developers.cloudflare.com/wor
+node:http, refused => an answer, status 403
+node:http, the server's call to the service failed => an answer, status 502
+EventSource, refused => an error event: , state 2

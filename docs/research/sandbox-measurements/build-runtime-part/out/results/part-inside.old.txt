@@ -1,0 +1,23 @@
+copies of the runtime part evaluated => 1
+the app's own file of the same name => the app's own file
+which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":0,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}
+ctx.openSocket, accepted => instanceof WebSocket true, protocol "v2.chat", url ws://127.0.0.1:8789/ws, first message {"hello":{"cookie":"route=7","route":null}}
+a package's new WebSocket(url, { headers }), accepted => open, protocol v2.chat > message {"hello":{"cookie":"route=8","route":null}} > close 1000
+ctx.openSocket, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+a package's new WebSocket(url, { headers }), refused => error > close 1006; the event's error: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+new WebSocket(url) with no headers, refused => error "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead." > close 1006
+fetch, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+fetch, refused, a Request object => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+fetch kept by a package while it loaded, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+fetch, a text cut in the middle of an emoji => 78eda0bd
+fetch, refused: the message => "This app may not call refused.example" and as text "PlatformError: This app may not call refused.example"
+fetch, the server's call to the service failed => THREW TypeError: fetch failed; cause ECONNREFUSED
+fetch, nothing listens (the runtime's own failure) => THREW Error: Network connection lost.; TypeError false
+fetch, aborted => THREW TimeoutError 23: The operation was aborted due to timeout
+fetch, an address that is not one => THREW TypeError: Invalid URL: not an address
+fetch, answered => 200 {"ok":true}, instanceof Response true
+fetch, its name, length and type => fetch 0 function [object Function]
+fetch, called as another object's method => 200
+node:http, refused => an error event: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+node:http, the server's call to the service failed => an error event: THREW TypeError: fetch failed
+EventSource, refused => an error event: , state 2

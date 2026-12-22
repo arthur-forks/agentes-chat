@@ -1,0 +1,94 @@
+15: what it exports => URL URLSearchParams basicURLParse cannotHaveAUsernamePasswordPort hasAnOpaquePath parseURL percentDecodeBytes percentDecodeString serializeHost serializeInteger serializePath serializeURL serializeURLOrigin setThePassword setTheUsername
+15: new URL("https://example.com/a/../b?x=1#y") => https://example.com/b?x=1#y https://example.com example.com /b ?x=1 #y
+15: new URL("HTTP://EXAMPLE.com:80/") => http://example.com/ http://example.com example.com /  
+15: new URL("https://user:pa%20ss@example.com:8443/p?q") => https://user:pa%20ss@example.com:8443/p?q https://example.com:8443 example.com:8443 /p ?q 
+15: new URL("https://bücher.example/straße?ü=ö") => https://xn--bcher-kva.example/stra%C3%9Fe?%C3%BC=%C3%B6 https://xn--bcher-kva.example xn--bcher-kva.example /stra%C3%9Fe ?%C3%BC=%C3%B6 
+15: new URL("https://xn--bcher-kva.example/") => https://xn--bcher-kva.example/ https://xn--bcher-kva.example xn--bcher-kva.example /  
+15: new URL("https://例え.テスト/") => https://xn--r8jz45g.xn--zckzah/ https://xn--r8jz45g.xn--zckzah xn--r8jz45g.xn--zckzah /  
+15: new URL("https://faß.example/") => https://xn--fa-hia.example/ https://xn--fa-hia.example xn--fa-hia.example /  
+15: new URL("http://192.168.0.257/") => THREW TypeError: Invalid URL: http://192.168.0.257/
+15: new URL("http://0x7f.1/") => http://127.0.0.1/ http://127.0.0.1 127.0.0.1 /  
+15: new URL("http://[2001:db8::1]:8080/") => http://[2001:db8::1]:8080/ http://[2001:db8::1]:8080 [2001:db8::1]:8080 /  
+15: new URL("http://[::ffff:1.2.3.4]/") => http://[::ffff:102:304]/ http://[::ffff:102:304] [::ffff:102:304] /  
+15: new URL("file:///C:/a/./b") => file:///C:/a/b null  /C:/a/b  
+15: new URL("mailto:someone@example.com") => mailto:someone@example.com null  someone@example.com  
+15: new URL("data:text/plain,hi there") => data:text/plain,hi there null  text/plain,hi there  
+15: new URL("https://example.com:99999/") => THREW TypeError: Invalid URL: https://example.com:99999/
+15: new URL("https:///x") => https://x/ https://x x /  
+15: new URL("not an address") => THREW TypeError: Invalid URL: not an address
+15: new URL("http://a b/") => THREW TypeError: Invalid URL: http://a b/
+15: new URL("https://example.com/%zz?%") => https://example.com/%zz?% https://example.com example.com /%zz ?% 
+15: new URL("blob:https://example.com/1") => blob:https://example.com/1 https://example.com  https://example.com/1  
+15: new URL("ws://example.com/x#f") => ws://example.com/x#f ws://example.com example.com /x  #f
+15: new URL("javascript:alert(1)") => javascript:alert(1) null  alert(1)  
+15: new URL("https://exa\tmple.com/") => https://example.com/ https://example.com example.com /  
+15: new URL("http://1.2.3/") => http://1.2.0.3/ http://1.2.0.3 1.2.0.3 /  
+15: new URL("https://a.-b.example/") => https://a.-b.example/ https://a.-b.example a.-b.example /  
+15: relative to a base => https://example.com/a/c?d
+15: setters => http://other.example:1/a%20b#z
+15: URLSearchParams => a=1&a=3&b=2&c=%C3%BC+%26 [["a","1"],["a","3"],["b","2"],["c","ü &"]]
+15: parseURL and serializeURL => https 444 https://example.com:444/x?y
+15: serializeHost of an address in numbers => [2001:db8::1]
+15: percentDecodeString => a b
+14: what it exports => URL URLSearchParams basicURLParse cannotHaveAUsernamePasswordPort hasAnOpaquePath parseURL percentDecodeBytes percentDecodeString serializeHost serializeInteger serializePath serializeURL serializeURLOrigin setThePassword setTheUsername
+14: new URL("https://example.com/a/../b?x=1#y") => https://example.com/b?x=1#y https://example.com example.com /b ?x=1 #y
+14: new URL("HTTP://EXAMPLE.com:80/") => http://example.com/ http://example.com example.com /  
+14: new URL("https://user:pa%20ss@example.com:8443/p?q") => https://user:pa%20ss@example.com:8443/p?q https://example.com:8443 example.com:8443 /p ?q 
+14: new URL("https://bücher.example/straße?ü=ö") => https://xn--bcher-kva.example/stra%C3%9Fe?%C3%BC=%C3%B6 https://xn--bcher-kva.example xn--bcher-kva.example /stra%C3%9Fe ?%C3%BC=%C3%B6 
+14: new URL("https://xn--bcher-kva.example/") => https://xn--bcher-kva.example/ https://xn--bcher-kva.example xn--bcher-kva.example /  
+14: new URL("https://例え.テスト/") => https://xn--r8jz45g.xn--zckzah/ https://xn--r8jz45g.xn--zckzah xn--r8jz45g.xn--zckzah /  
+14: new URL("https://faß.example/") => https://xn--fa-hia.example/ https://xn--fa-hia.example xn--fa-hia.example /  
+14: new URL("http://192.168.0.257/") => THREW TypeError: Invalid URL: http://192.168.0.257/
+14: new URL("http://0x7f.1/") => http://127.0.0.1/ http://127.0.0.1 127.0.0.1 /  
+14: new URL("http://[2001:db8::1]:8080/") => http://[2001:db8::1]:8080/ http://[2001:db8::1]:8080 [2001:db8::1]:8080 /  
+14: new URL("http://[::ffff:1.2.3.4]/") => http://[::ffff:102:304]/ http://[::ffff:102:304] [::ffff:102:304] /  
+14: new URL("file:///C:/a/./b") => file:///C:/a/b null  /C:/a/b  
+14: new URL("mailto:someone@example.com") => mailto:someone@example.com null  someone@example.com  
+14: new URL("data:text/plain,hi there") => data:text/plain,hi there null  text/plain,hi there  
+14: new URL("https://example.com:99999/") => THREW TypeError: Invalid URL: https://example.com:99999/
+14: new URL("https:///x") => https://x/ https://x x /  
+14: new URL("not an address") => THREW TypeError: Invalid URL: not an address
+14: new URL("http://a b/") => THREW TypeError: Invalid URL: http://a b/
+14: new URL("https://example.com/%zz?%") => https://example.com/%zz?% https://example.com example.com /%zz ?% 
+14: new URL("blob:https://example.com/1") => blob:https://example.com/1 https://example.com  https://example.com/1  
+14: new URL("ws://example.com/x#f") => ws://example.com/x#f ws://example.com example.com /x  #f
+14: new URL("javascript:alert(1)") => javascript:alert(1) null  alert(1)  
+14: new URL("https://exa\tmple.com/") => https://example.com/ https://example.com example.com /  
+14: new URL("http://1.2.3/") => http://1.2.0.3/ http://1.2.0.3 1.2.0.3 /  
+14: new URL("https://a.-b.example/") => https://a.-b.example/ https://a.-b.example a.-b.example /  
+14: relative to a base => https://example.com/a/c?d
+14: setters => http://other.example:1/a%20b#z
+14: URLSearchParams => a=1&a=3&b=2&c=%C3%BC+%26 [["a","1"],["a","3"],["b","2"],["c","ü &"]]
+14: parseURL and serializeURL => https 444 https://example.com:444/x?y
+14: serializeHost of an address in numbers => [2001:db8::1]
+14: percentDecodeString => a b
+5: what it exports => URL basicURLParse parseURL serializeHost serializeInteger serializeURL serializeURLOrigin setThePassword setTheUsername
+5: new URL("https://example.com/a/../b?x=1#y") => https://example.com/b?x=1#y https://example.com example.com /b ?x=1 #y
+5: new URL("HTTP://EXAMPLE.com:80/") => http://example.com/ http://example.com example.com /  
+5: new URL("https://user:pa%20ss@example.com:8443/p?q") => https://user:pa%20ss@example.com:8443/p?q https://example.com:8443 example.com:8443 /p ?q 
+5: new URL("https://bücher.example/straße?ü=ö") => https://xn--bcher-kva.example/stra%C3%9Fe?%C3%BC=%C3%B6 https://xn--bcher-kva.example xn--bcher-kva.example /stra%C3%9Fe ?%C3%BC=%C3%B6 
+5: new URL("https://xn--bcher-kva.example/") => https://xn--bcher-kva.example/ https://xn--bcher-kva.example xn--bcher-kva.example /  
+5: new URL("https://例え.テスト/") => https://xn--r8jz45g.xn--zckzah/ https://xn--r8jz45g.xn--zckzah xn--r8jz45g.xn--zckzah /  
+5: new URL("https://faß.example/") => https://xn--fa-hia.example/ https://xn--fa-hia.example xn--fa-hia.example /  
+5: new URL("http://192.168.0.257/") => THREW TypeError: Invalid URL
+5: new URL("http://0x7f.1/") => http://127.0.0.1/ http://127.0.0.1 127.0.0.1 /  
+5: new URL("http://[2001:db8::1]:8080/") => http://[2001:db8::1]:8080/ http://[2001:db8::1]:8080 [2001:db8::1]:8080 /  
+5: new URL("http://[::ffff:1.2.3.4]/") => http://[::ffff:102:304]/ http://[::ffff:102:304] [::ffff:102:304] /  
+5: new URL("file:///C:/a/./b") => file:///C:/a/b file://  /C:/a/b  
+5: new URL("mailto:someone@example.com") => mailto:someone@example.com null  someone@example.com  
+5: new URL("data:text/plain,hi there") => data:text/plain,hi there null  text/plain,hi there  
+5: new URL("https://example.com:99999/") => THREW TypeError: Invalid URL
+5: new URL("https:///x") => https://x/ https://x x /  
+5: new URL("not an address") => THREW TypeError: Invalid URL
+5: new URL("http://a b/") => THREW TypeError: Invalid URL
+5: new URL("https://example.com/%zz?%") => https://example.com/%zz?% https://example.com example.com /%zz ?% 
+5: new URL("blob:https://example.com/1") => blob:https://example.com/1 https://example.com  https://example.com/1  
+5: new URL("ws://example.com/x#f") => ws://example.com/x#f ws://example.com example.com /x  #f
+5: new URL("javascript:alert(1)") => javascript:alert(1) null  alert(1)  
+5: new URL("https://exa\tmple.com/") => https://example.com/ https://example.com example.com /  
+5: new URL("http://1.2.3/") => http://1.2.0.3/ http://1.2.0.3 1.2.0.3 /  
+5: new URL("https://a.-b.example/") => THREW TypeError: Invalid URL
+5: relative to a base => https://example.com/a/c?d
+5: setters => http://other.example:1/a%20b#z
+5: parseURL and serializeURL => https 444 https://example.com:444/x?y
+5: serializeHost of an address in numbers => [2001:db8::1]

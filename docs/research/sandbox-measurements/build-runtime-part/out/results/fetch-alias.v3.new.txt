@@ -1,0 +1,31 @@
+node-fetch: JSON => 200 true {"ok":true} yes
+node-fetch: a 404 does not throw => 404 false {"error":"no such thing"}
+node-fetch: POST, a text => {"method":"POST","type":"text/plain","body":"hello"}
+node-fetch: POST, URLSearchParams => {"method":"POST","type":"application/x-www-form-urlencoded;charset=UTF-8","body":"a=1"}
+node-fetch: POST, a Buffer => {"method":"POST","type":"none","body":"bytes"}
+node-fetch: POST, a Node stream => {"method":"POST","type":"none","body":"one two"}
+node-fetch: POST, the npm package form-data => {"method":"POST","type":"multipart/form-data; boundary=…","body":"[object FormData]"}
+node-fetch: POST, the npm package form-data, no headers given => {"method":"POST","type":"text/plain;charset=UTF-8","body":"[object FormData]"}
+node-fetch: POST, its own FormData => {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…"}
+node-fetch: its Request, given headers => {"agent":"mine","accept":null,"encoding":null,"made":"yes"}
+node-fetch: what it says of itself when told nothing => user-agent none, accept null
+node-fetch: gzip is undone => squeezed text
+node-fetch: a redirect is followed => 200 true http://127.0.0.1:8789/json
+node-fetch: redirect: manual => 302 /json
+node-fetch: redirect: error => THREW TypeError: Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibilit; FetchError false
+node-fetch: the body is a Node stream: on('data') => THREW TypeError: r.body.on is not a function
+node-fetch: the body is a Node stream: pipe() => THREW TypeError: r.body.pipe is not a function
+node-fetch: the body with for await => 180000 bytes
+node-fetch: arrayBuffer() => 180000
+node-fetch: buffer() => THREW TypeError: (intermediate value).buffer is not a function
+node-fetch: headers.raw() => THREW TypeError: (intermediate value).headers.raw is not a function
+node-fetch: headers.get of a repeated one => one, two / a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly
+node-fetch: nothing answers => instanceof its FetchError true, name FetchError, type system, code undefined
+node-fetch: aborted => timeout signal: instanceof its AbortError true, name AbortError, type aborted
+node-fetch: aborted by a controller => instanceof its AbortError true, name AbortError, type aborted
+node-fetch: a body that is not JSON => SyntaxError, type undefined
+node-fetch: an address that is not one => TypeError true
+node-fetch: option size, passed => read 180000
+node-fetch: option timeout (version 2) => answered late
+node-fetch: option agent => 200, the agent was asked false
+node-fetch: isRedirect => true false

@@ -1,0 +1,22 @@
+raw: a plain answer => content-length: 11 | content-type: application/json;charset=utf-8 | x-made-up: yes
+raw: mixed case, repeats, an empty one => content-length: 14 | content-type: application/json; charset=utf-8 | empty:  | set-cookie: a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly | vary: accept, origin | x-made-up: one, two | x-zebra: 1
+raw: it is an even list of texts => true, true, true
+raw: read by a second listener and through res => true, the same list true
+raw: the first listener, added with prependListener => true
+raw: request() with a body => true, {"method":"POST","type":"text/plain","body":"text"}
+raw: a redirect is not followed => 302, content-length: 0 | location: /mixed
+headers: an answer with none of its own => 204, 0
+headers: names, lower-case => content-length content-type empty set-cookie vary x-made-up x-zebra
+headers: a repeated one => one, two
+headers: set-cookie sent twice => "a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly"
+headers: set-cookie in headersDistinct => ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly"]
+headers: x-made-up in headersDistinct => ["one, two"]
+fetch: getSetCookie, for comparison => ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+events: response, then end, then close => response > end > close
+events: once(), and emit's own answer => 1, emit of an unheard event false, of a heard one true
+events: nothing listens for the answer => closed
+events: the listener throws => closed
+events: a failed call => error event
+class: emit called with another object => true, 7
+class: a subclass with an emit of its own => mine true
+class: node:https makes requests of the same class => true

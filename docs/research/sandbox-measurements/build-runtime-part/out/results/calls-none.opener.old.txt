@@ -1,0 +1,5 @@
+opener: opens with headers => instanceof WebSocket true, protocol "chat", first message {"cookie":"route=7","made":null,"offered":["chat"]}
+opener: the server refuses => WebSocketRefused, status 403
+opener: nothing listens there => THREW Error, status undefined
+constructor, the server refuses: what its caller can learn => THREW SyntaxError 12
+which fixes acted => "no record"

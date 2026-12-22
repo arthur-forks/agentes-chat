@@ -1,0 +1,8 @@
+protocol, two offered: ctx.openSocket => "v2.chat"
+protocol, none offered: ctx.openSocket => ""
+protocol, two offered: fetch alone => ""
+protocol, none offered: fetch alone => ""
+protocol, two offered: new WebSocket(url) => "v2.chat"
+protocol, none offered: new WebSocket(url) => "null"
+protocol, two offered: new WebSocket(url, { headers }) => "v2.chat"
+protocol, none offered: new WebSocket(url, { headers }) => ""

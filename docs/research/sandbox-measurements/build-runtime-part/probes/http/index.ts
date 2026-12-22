@@ -1,0 +1,32 @@
+// Calls of `node:http` around the empty `rawHeaders`: the gap, and callers that never needed the fix.
+import http, { get, request, type IncomingMessage } from "node:http";
+import https from "node:https";
+import { answer, RAW, S, t } from "../t";
+const got = (make: (heard: (r: IncomingMessage) => void) => http.ClientRequest, read: (r: IncomingMessage, q: http.ClientRequest) => unknown) => new Promise((ok, no) => { const q = make((r) => { Promise.resolve(read(r, q)).then(ok, no); r.resume(); }); q.on("error", no); });
+const pairs = (r: IncomingMessage) => { const out: string[] = []; for (let i = 0; i < r.rawHeaders.length; i += 2) out.push(`${r.rawHeaders[i]}: ${r.rawHeaders[i + 1]}`); return out.filter((l) => !/^(connection|date)/i.test(l)).join(" | ") || "EMPTY"; };
+const body = async (r: IncomingMessage) => { let s = ""; for await (const c of r) s += c; return s; };
+export default { async fetch() {
+  await t("raw: a plain answer", () => got((h) => get(`${S}/json`, h), pairs));
+  await t("raw: mixed case, repeats, an empty one", () => got((h) => get(`${RAW}/mixed`, h), pairs));
+  await t("raw: it is an even list of texts", () => got((h) => get(`${RAW}/mixed`, h), (r) => `${Array.isArray(r.rawHeaders)}, ${r.rawHeaders.length % 2 === 0}, ${r.rawHeaders.every((x) => typeof x === "string")}`));
+  await t("raw: read by a second listener and through res", () => got((h) => get(`${S}/json`, h), (r, q) => `${r.rawHeaders.length > 0}, the same list ${(q as any).res?.rawHeaders === r.rawHeaders}`));
+  await t("raw: the first listener, added with prependListener", () => new Promise((ok) => { const q = get(`${S}/json`); q.prependListener("response", (r) => { r.resume(); ok(String(r.rawHeaders.length > 0)); }); }));
+  await t("raw: request() with a body", () => got((h) => { const q = request(`${S}/post`, { method: "POST", headers: { "content-type": "text/plain" } }, h); q.end("text"); return q; }, async (r) => `${r.rawHeaders.length > 0}, ${await body(r)}`));
+  await t("raw: a redirect is not followed", () => got((h) => get(`${RAW}/moved`, h), (r) => `${r.statusCode}, ${pairs(r)}`));
+  await t("headers: an answer with none of its own", () => got((h) => get(`${RAW}/none`, h), (r) => `${r.statusCode}, ${Object.keys(r.headers).filter((k) => k !== "connection").length}`));
+  await t("headers: names, lower-case", () => got((h) => get(`${RAW}/mixed`, h), (r) => Object.keys(r.headers).filter((k) => k !== "connection").sort().join(" ")));
+  await t("headers: a repeated one", () => got((h) => get(`${RAW}/mixed`, h), (r) => String(r.headers["x-made-up"])));
+  await t("headers: set-cookie sent twice", () => got((h) => get(`${RAW}/mixed`, h), (r) => JSON.stringify(r.headers["set-cookie"])));
+  await t("headers: set-cookie in headersDistinct", () => got((h) => get(`${RAW}/mixed`, h), (r) => JSON.stringify(r.headersDistinct["set-cookie"])));
+  await t("headers: x-made-up in headersDistinct", () => got((h) => get(`${RAW}/mixed`, h), (r) => JSON.stringify(r.headersDistinct["x-made-up"])));
+  await t("fetch: getSetCookie, for comparison", async () => JSON.stringify((await fetch(`${RAW}/mixed`)).headers.getSetCookie()));
+  await t("events: response, then end, then close", () => new Promise((ok) => { const seen: string[] = []; const q = get(`${S}/json`); q.on("response", (r) => { seen.push("response"); r.on("end", () => seen.push("end")); r.resume(); }); q.on("close", () => { seen.push("close"); ok(seen.join(" > ")); }); }));
+  await t("events: once(), and emit's own answer", () => new Promise((ok) => { let n = 0; const q = get(`${S}/json`); q.once("response", (r) => { n++; r.resume(); }); q.on("close", () => ok(`${n}, emit of an unheard event ${q.emit("made-up", 1, 2)}, of a heard one ${(q.on("heard", () => {}), q.emit("heard"))}`)); }));
+  await t("events: nothing listens for the answer", () => new Promise((ok) => { const q = get(`${S}/json`); q.on("close", () => ok("closed")); }));
+  await t("events: the listener throws", () => new Promise((ok) => { const q = get(`${S}/json`); q.on("error", (e) => ok(`error event ${e.message}`)); q.on("close", () => setTimeout(() => ok("closed"), 50)); q.on("response", (r) => { r.resume(); }); }));
+  await t("events: a failed call", () => new Promise((ok) => { get("http://127.0.0.1:9/").on("error", (e: any) => ok("error event")); }));
+  await t("class: emit called with another object", () => { const q = new http.ClientRequest(`${S}/json`); q.on("error", () => {}); let n = 0; q.on("response", (x: any) => { n = x; }); const r = q.emit("response", 7 as any); q.destroy(); return `${r}, ${n}`; });
+  await t("class: a subclass with an emit of its own", () => new Promise((ok) => { const seen: string[] = []; class Mine extends http.ClientRequest { emit(name: string, ...a: any[]) { if (name === "response") seen.push("mine"); return super.emit(name as never, ...(a as never[])); } } const q = new Mine(`${S}/json`); q.on("response", (r) => { seen.push(String(r.rawHeaders.length > 0)); r.resume(); ok(seen.join(" ")); }); q.end(); }));
+  await t("class: node:https makes requests of the same class", () => { const q = https.request("https://127.0.0.1:9/"); q.on("error", () => {}); const r = q instanceof http.ClientRequest; q.destroy(); return String(r); });
+  return answer();
+} };

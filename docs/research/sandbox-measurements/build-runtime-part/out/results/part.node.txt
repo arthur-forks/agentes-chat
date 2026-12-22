@@ -1,0 +1,23 @@
+copies of the runtime part evaluated => 1
+the app's own file of the same name => the app's own file
+which fixes acted => {"buffer-write":[],"generate-key-pair":false,"websocket-headers":{"headers":0,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}
+ctx.openSocket, accepted => THREW TypeError: fetch failed
+a package's new WebSocket(url, { headers }), accepted => open, protocol v2.chat > message {"hello":{"cookie":"route=8","route":null}} > close 1000
+ctx.openSocket, refused => instanceof PlatformError false, TypeError true, Error true; name TypeError, code undefined, what undefined, retryable undefined
+a package's new WebSocket(url, { headers }), refused => error > close 1006; the event's error: instanceof PlatformError false, TypeError true, Error true; name TypeError, code undefined, what undefined, retryable undefined
+new WebSocket(url) with no headers, refused => error "" > close 1006
+fetch, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+fetch, refused, a Request object => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+fetch kept by a package while it loaded, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+fetch, a text cut in the middle of an emoji => 78efbfbd
+fetch, refused: the message => "This app may not call refused.example" and as text "PlatformError: This app may not call refused.example"
+fetch, the server's call to the service failed => THREW TypeError: fetch failed; cause ECONNREFUSED
+fetch, nothing listens (the runtime's own failure) => THREW TypeError: fetch failed; TypeError true
+fetch, aborted => THREW TimeoutError 23: The operation was aborted due to timeout
+fetch, an address that is not one => THREW TypeError: Failed to parse URL from not an address
+fetch, answered => 200 {"ok":true}, instanceof Response true
+fetch, its name, length and type => fetch 1 function [object Function]
+fetch, called as another object's method => 200
+node:http, refused => an answer, status 403
+node:http, the server's call to the service failed => an answer, status 502
+EventSource, refused => no EventSource

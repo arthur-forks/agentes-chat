@@ -1,0 +1,6 @@
+gap 1, import.meta.url => a text, file:
+gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+gap 4, buffer.utf8Write(text, 8) => 40
+gap 5, require() of a built-in in a CommonJS package => heard
+which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":1,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}

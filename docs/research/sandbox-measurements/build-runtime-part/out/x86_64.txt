@@ -1,0 +1,924 @@
+
+## Where this ran
+kernel 7.3.7, x64, 3 CPUs, Bun 1.4.4, workerd 1.20261209.1 and 1.20261214.1
+node-fetch 3.3.2, nf2 2.7.0, node-fetch-native 1.6.7, cross-fetch 4.1.0, isomorphic-fetch 3.0.0, inherits 2.0.4, form-data 4.0.7, whatwg-url 15.1.0, whatwg-url-14 14.2.0, whatwg-url-5 5.0.0, axios 1.22.0, ky 1.14.3, ofetch 1.5.1, p-retry 7.1.1, is-network-error 1.3.2, openai 6.49.0, got 14.6.6, ws 8.23.4, undici 7.30.5, chokidar 3.6.0
+32 builds in 4.9 s
+
+## The module beside the bundle
+part: runtime part 12432 bytes, 3927 gzipped, built in 9 ms; the bundle 9131 bytes, it asks for the module at character 2120 of 9131
+part-minified: runtime part 7266 bytes, 3036 gzipped, built in 8 ms; the bundle 6518 bytes, it asks for the module at character 1194 of 6518
+the googleapis app asks for the module at character 27606601 of 27611053
+
+## The build report's lines
+google-alias
+  node-fetch 3.3.2 was replaced by the platform's fetch, with node-fetch's error classes. Asked for by gaxios 7.1.3.
+  left out: none
+fetch-alias
+  node-fetch 3.3.2 was replaced by the platform's fetch, with node-fetch's error classes. Asked for by the app.
+  nf2 2.7.0 was replaced by the platform's fetch, with node-fetch's error classes. Asked for by the app.
+  cross-fetch 4.1.0 was replaced by the platform's fetch. Asked for by the app.
+  isomorphic-fetch 3.0.0 was replaced by the platform's fetch. Asked for by the app.
+  node-fetch-native 1.6.7 was replaced by the platform's fetch, with node-fetch's error classes. Asked for by the app.
+  cross-fetch/polyfill 4.1.0 was replaced by nothing: the runtime has fetch. Asked for by the app.
+  node-fetch-native/polyfill 1.6.7 was replaced by nothing: the runtime has fetch. Asked for by the app.
+  inherits 2.0.4 was replaced by the runtime's util.inherits. Asked for by the app.
+  fsevents (not installed) was replaced by a watch that never hears anything. Asked for by chokidar 3.6.0.
+  left out: none
+
+102 runs in workerd in 40.3 s
+Node v24.24.0
+fetch-node.v3.node: 31 lines
+fetch-node.v2.node: 30 lines
+fetch-node.others.node: 13 lines
+url-node.node: 94 lines
+more-node.node: 10 lines
+calls.calls.node: 142 lines
+calls-none.calls.node: 142 lines
+calls.gaps.node: 6 lines
+http.node: 22 lines
+http-none.node: 22 lines
+part.node: 23 lines
+
+## The runtime part: one copy, and a refusal wherever a call is made from
+
+part.new
+  | copies of the runtime part evaluated => 1
+  | the app's own file of the same name => the app's own file
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":0,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}
+  | ctx.openSocket, accepted => instanceof WebSocket true, protocol "v2.chat", url ws://127.0.0.1:8789/ws, first message {"hello":{"cookie":"route=7","route":null}}
+  | a package's new WebSocket(url, { headers }), accepted => open, protocol v2.chat > message {"hello":{"cookie":"route=8","route":null}} > close 1000
+  | ctx.openSocket, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | a package's new WebSocket(url, { headers }), refused => error > close 1006; the event's error: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | new WebSocket(url) with no headers, refused => error "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead." > close 1006
+  | fetch, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | fetch, refused, a Request object => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | fetch kept by a package while it loaded, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | fetch, a text cut in the middle of an emoji => 78eda0bd
+  | fetch, refused: the message => "This app may not call refused.example" and as text "PlatformError: This app may not call refused.example"
+  | fetch, the server's call to the service failed => THREW TypeError: fetch failed; cause ECONNREFUSED
+  | fetch, nothing listens (the runtime's own failure) => THREW Error: Network connection lost.; TypeError false
+  | fetch, aborted => THREW TimeoutError 23: The operation was aborted due to timeout
+  | fetch, an address that is not one => THREW TypeError: Invalid URL: not an address
+  | fetch, answered => 200 {"ok":true}, instanceof Response true
+  | fetch, its name, length and type => fetch 0 function [object Function]
+  | fetch, called as another object's method => 200
+  | node:http, refused => an error event: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | node:http, the server's call to the service failed => an error event: THREW TypeError: fetch failed
+  | EventSource, refused => an error event: , state 2
+
+part-twice.new
+  | copies of the runtime part evaluated => 2
+  | the app's own file of the same name => the app's own file
+  | which fixes acted => {"buffer-write":[],"generate-key-pair":false,"websocket-headers":{"headers":0,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}
+  | ctx.openSocket, accepted => instanceof WebSocket true, protocol "v2.chat", url ws://127.0.0.1:8789/ws, first message {"hello":{"cookie":"route=7","route":null}}
+  | a package's new WebSocket(url, { headers }), accepted => open, protocol v2.chat > message {"hello":{"cookie":"route=8","route":null}} > close 1000
+  | ctx.openSocket, refused => instanceof PlatformError false, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | a package's new WebSocket(url, { headers }), refused => error > close 1006; the event's error: instanceof PlatformError false, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | new WebSocket(url) with no headers, refused => error "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead." > close 1006
+  | fetch, refused => instanceof PlatformError false, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | fetch, refused, a Request object => instanceof PlatformError false, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | fetch kept by a package while it loaded, refused => instanceof PlatformError false, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | fetch, a text cut in the middle of an emoji => 78eda0bd
+  | fetch, refused: the message => "This app may not call refused.example" and as text "PlatformError: This app may not call refused.example"
+  | fetch, the server's call to the service failed => THREW TypeError: fetch failed; cause ECONNREFUSED
+  | fetch, nothing listens (the runtime's own failure) => THREW Error: Network connection lost.; TypeError false
+  | fetch, aborted => THREW TimeoutError 23: The operation was aborted due to timeout
+  | fetch, an address that is not one => THREW TypeError: Invalid URL: not an address
+  | fetch, answered => 200 {"ok":true}, instanceof Response true
+  | fetch, its name, length and type => fetch 0 function [object Function]
+  | fetch, called as another object's method => 200
+  | node:http, refused => an error event: instanceof PlatformError false, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+  | node:http, the server's call to the service failed => an error event: THREW TypeError: fetch failed
+  | EventSource, refused => an error event: , state 2
+
+part-none.new
+  | copies of the runtime part evaluated => 0
+  | the app's own file of the same name => the app's own file
+  | which fixes acted => none
+  | ctx.openSocket, accepted => instanceof WebSocket true, protocol "v2.chat", url ws://127.0.0.1:8789/ws, first message {"hello":{"cookie":"route=7","route":null}}
+  | a package's new WebSocket(url, { headers }), accepted => THREW SyntaxError 12: WebSocket Constructor: The protocol header token is invalid.
+  | ctx.openSocket, refused => instanceof PlatformError true, TypeError false, Error true; name PlatformError, code handshake_failed, what 127.0.0.1:8789, retryable false
+  | a package's new WebSocket(url, { headers }), refused => THREW SyntaxError 12: WebSocket Constructor: The protocol header token is invalid.
+  | new WebSocket(url) with no headers, refused => error "Uncaught TypeError: Failed to establish the WebSocket connection: expected server to reply with HTTP status code 101 (switching protocols), but received 403 instead." > close 1006
+  | fetch, refused => no throw
+  | fetch, refused, a Request object => no throw
+  | fetch kept by a package while it loaded, refused => instanceof PlatformError false, TypeError true, Error true; name TypeError, code undefined, what undefined, retryable undefined
+  | fetch, a text cut in the middle of an emoji => 78eda0bd
+  | fetch, refused: the message => undefined
+  | fetch, the server's call to the service failed => {}
+  | fetch, nothing listens (the runtime's own failure) => THREW Error: Network connection lost.; TypeError false
+  | fetch, aborted => THREW TimeoutError 23: The operation was aborted due to timeout
+  | fetch, an address that is not one => THREW TypeError: Invalid URL: not an address
+  | fetch, answered => 200 {"ok":true}, instanceof Response true
+  | fetch, its name, length and type => fetch 0 function [object Function]
+  | fetch, called as another object's method => THREW TypeError: Illegal invocation: function called with incorrect `this` reference. See https://developers.cloudflare.com/wor
+  | node:http, refused => an answer, status 403
+  | node:http, the server's call to the service failed => an answer, status 502
+  | EventSource, refused => an error event: , state 2
+part.old against part.new: 21 of 21 as the reference
+part-inside.new against part.new: 21 of 21 as the reference
+part-minified.new against part.new: 21 of 21 as the reference
+part-typeerror.new against part.new: 15 of 21 as the reference
+    ctx.openSocket, refused
+        instanceof PlatformError true, TypeError true, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+        reference: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+    a package's new WebSocket(url, { headers }), refused
+        error > close 1006; the event's error: instanceof PlatformError true, TypeError true, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+        reference: error > close 1006; the event's error: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+    fetch, refused
+        instanceof PlatformError true, TypeError true, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+        reference: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+    fetch, refused, a Request object
+        instanceof PlatformError true, TypeError true, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+        reference: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+    fetch kept by a package while it loaded, refused
+        instanceof PlatformError true, TypeError true, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+        reference: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+    node:http, refused
+        an error event: instanceof PlatformError true, TypeError true, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+        reference: an error event: instanceof PlatformError true, TypeError false, Error true; name PlatformError, code host_not_approved, what refused.example, retryable false
+
+## The earlier harness's calls, with and without the runtime part
+workerd old: 141 calls; 41 now as Node, 0 right and no longer, 33 still differ (0 of them answered another way than before)
+workerd new: 141 calls; 40 now as Node, 0 right and no longer, 32 still differ (0 of them answered another way than before)
+Node, the runtime part against none: 141 of 141 as the reference
+
+calls.gaps.old
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":true,"websocket-headers":{"headers":1,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}
+
+calls.gaps.new
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => instanceof WebSocket true, state 0 > open, protocol "" > message {"cookie":"route=7","made":"yes","offered":[]} > close 1000, clean true
+  | gap 4, buffer.utf8Write(text, 8) => 40
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":1,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}
+
+calls-none.gaps.new
+  | gap 1, import.meta.url => a text, file:
+  | gap 2, promisify(generateKeyPair)('x25519') => privateKey+publicKey of type x25519
+  | gap 3, new WebSocket(url, { headers }) => THREW SyntaxError 12
+  | gap 4, buffer.utf8Write(text, 8) => THREW RangeError ERR_OUT_OF_RANGE
+  | gap 5, require() of a built-in in a CommonJS package => heard
+  | which fixes acted => "no record"
+
+calls.opener.new
+  | opener: opens with headers => instanceof WebSocket true, protocol "chat", first message {"cookie":"route=7","made":null,"offered":["chat"]}
+  | opener: the server refuses => WebSocketRefused, status 403
+  | opener: nothing listens there => THREW Error, status undefined
+  | constructor, the server refuses: what its caller can learn => an error event, status 403
+  | which fixes acted => {"buffer-write":["utf8Write","latin1Write","asciiWrite","ucs2Write","hexWrite","base64Write","base64urlWrite"],"generate-key-pair":false,"websocket-headers":{"headers":1,"protocolsOnly":0},"raw-headers":{"answers":0},"set-cookie":{"answers":0}}
+
+## node:http and rawHeaders
+workerd old, with the fix for set-cookie as well: 22 calls; 6 now as Node, 0 right and no longer, 4 still differ (3 of them answered another way than before)
+workerd old, rawHeaders alone: 22 calls; 4 now as Node, 0 right and no longer, 6 still differ (3 of them answered another way than before)
+workerd new, with the fix for set-cookie as well: 22 calls; 6 now as Node, 0 right and no longer, 4 still differ (3 of them answered another way than before)
+workerd new, rawHeaders alone: 22 calls; 4 now as Node, 0 right and no longer, 6 still differ (3 of them answered another way than before)
+    raw: a plain answer
+        content-length: 11 | content-type: application/json;charset=utf-8 | x-made-up: yes
+        Node: Content-Type: application/json;charset=utf-8 | x-made-up: yes | Content-Length: 11
+    raw: mixed case, repeats, an empty one
+        content-length: 14 | content-type: application/json; charset=utf-8 | empty:  | set-cookie: a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly | vary: accept, origin | x-made-up: one, two | x-zebra: 1
+        Node: X-Zebra: 1 | Content-Type: application/json; charset=utf-8 | X-Made-UP: one | x-made-up: two | Set-Cookie: a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT | Set-Cookie: b=2; HttpOnly | Empty:  | Vary: accept, origin | Content-Length: 14
+    raw: a redirect is not followed
+        302, content-length: 0 | location: /mixed
+        Node: 302, Location: /mixed | Content-Length: 0
+    headers: set-cookie sent twice
+        "a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly"
+        Node: ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    headers: set-cookie in headersDistinct
+        ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly"]
+        Node: ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    headers: x-made-up in headersDistinct
+        ["one, two"]
+        Node: ["one","two"]
+Node, the runtime part against none: 22 of 22 as the reference
+
+## node-fetch and its family, against the real packages in Node
+fetch-alias v3 old: 19 of 31 as the reference
+fetch-fuller v3 old: 24 of 31 as the reference
+fetch-preset v3 old: 16 of 31 as the reference
+fetch-real v3 old: 21 of 31 as the reference
+fetch-real-fixed v3 old: 26 of 31 as the reference
+fetch-alias v3 new: 19 of 31 as the reference
+    node-fetch: POST, the npm package form-data
+        {"method":"POST","type":"multipart/form-data; boundary=…","body":"[object FormData]"}
+        reference: {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"~Content-Type: text/plain~~file body~--…~"}
+    node-fetch: POST, the npm package form-data, no headers given
+        {"method":"POST","type":"text/plain;charset=UTF-8","body":"[object FormData]"}
+        reference: {"method":"POST","type":"multipart/form-data;boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~"}
+    node-fetch: its Request, given headers
+        {"agent":"mine","accept":null,"encoding":null,"made":"yes"}
+        reference: {"agent":"mine","accept":"*/*","encoding":"gzip, deflate, br","made":"yes"}
+    node-fetch: what it says of itself when told nothing
+        user-agent none, accept null
+        reference: user-agent node-fetch, accept */*
+    node-fetch: redirect: error
+        THREW TypeError: Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibilit; FetchError false
+        reference: THREW FetchError type no-redirect: uri requested responds with a redirect, redirect mode is set to error: http://127.0.0.1:8789/moved; FetchError true
+    node-fetch: the body is a Node stream: on('data')
+        THREW TypeError: r.body.on is not a function
+        reference: 180000 bytes
+    node-fetch: the body is a Node stream: pipe()
+        THREW TypeError: r.body.pipe is not a function
+        reference: 180000 bytes
+    node-fetch: buffer()
+        THREW TypeError: (intermediate value).buffer is not a function
+        reference: 180000
+    node-fetch: headers.raw()
+        THREW TypeError: (intermediate value).headers.raw is not a function
+        reference: x-made-up ["one","two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    node-fetch: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch: option size, passed
+        read 180000
+        reference: FetchError, type max-size
+    node-fetch: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-fuller v3 new: 24 of 31 as the reference
+    node-fetch: its Request, given headers
+        {"agent":"mine","accept":null,"encoding":null,"made":"yes"}
+        reference: {"agent":"mine","accept":"*/*","encoding":"gzip, deflate, br","made":"yes"}
+    node-fetch: what it says of itself when told nothing
+        user-agent none, accept null
+        reference: user-agent node-fetch, accept */*
+    node-fetch: redirect: error
+        THREW TypeError: Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibilit; FetchError false
+        reference: THREW FetchError type no-redirect: uri requested responds with a redirect, redirect mode is set to error: http://127.0.0.1:8789/moved; FetchError true
+    node-fetch: headers.raw()
+        x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+        reference: x-made-up ["one","two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    node-fetch: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch: option size, passed
+        read 180000
+        reference: FetchError, type max-size
+    node-fetch: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-preset v3 new: 16 of 31 as the reference
+fetch-real v3 new: 21 of 31 as the reference
+    node-fetch: JSON
+        200 true {"ok":true} null
+        reference: 200 true {"ok":true} yes
+    node-fetch: POST, the npm package form-data
+        NOTHING after 6 s
+        reference: {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"~Content-Type: text/plain~~file body~--…~"}
+    node-fetch: POST, the npm package form-data, no headers given
+        NOTHING after 6 s
+        reference: {"method":"POST","type":"multipart/form-data;boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~"}
+    node-fetch: gzip is undone
+        ·+.,MM·JMQ(I·(·
+        reference: squeezed text
+    node-fetch: a redirect is followed
+        302 false http://127.0.0.1:8789/moved
+        reference: 200 true http://127.0.0.1:8789/json
+    node-fetch: redirect: manual
+        302 undefined
+        reference: 302 /json
+    node-fetch: headers.raw()
+        x-made-up undefined, set-cookie undefined
+        reference: x-made-up ["one","two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    node-fetch: headers.get of a repeated one
+        null / null
+        reference: one, two / a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly
+    node-fetch: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-real-fixed v3 new: 26 of 31 as the reference
+    node-fetch: POST, the npm package form-data
+        NOTHING after 6 s
+        reference: {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"~Content-Type: text/plain~~file body~--…~"}
+    node-fetch: POST, the npm package form-data, no headers given
+        NOTHING after 6 s
+        reference: {"method":"POST","type":"multipart/form-data;boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~"}
+    node-fetch: headers.raw()
+        x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly"]
+        reference: x-made-up ["one","two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    node-fetch: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-alias v2 old: 16 of 30 as the reference
+fetch-fuller v2 old: 22 of 30 as the reference
+fetch-preset v2 old: 14 of 30 as the reference
+fetch-real v2 old: 21 of 30 as the reference
+fetch-real-fixed v2 old: 21 of 30 as the reference
+fetch-alias v2 new: 16 of 30 as the reference
+    node-fetch 2: POST, the npm package form-data
+        {"method":"POST","type":"multipart/form-data; boundary=…","body":"[object FormData]"}
+        reference: {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"~Content-Type: text/plain~~file body~--…~"}
+    node-fetch 2: POST, the npm package form-data, no headers given
+        {"method":"POST","type":"text/plain;charset=UTF-8","body":"[object FormData]"}
+        reference: {"method":"POST","type":"multipart/form-data;boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~"}
+    node-fetch 2: its Request, given headers
+        {"agent":"mine","accept":null,"encoding":null,"made":"yes"}
+        reference: {"agent":"mine","accept":"*/*","encoding":"gzip,deflate","made":"yes"}
+    node-fetch 2: what it says of itself when told nothing
+        user-agent none, accept null
+        reference: user-agent node-fetch, accept */*
+    node-fetch 2: redirect: error
+        THREW TypeError: Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibilit; FetchError false
+        reference: THREW FetchError type no-redirect: uri requested responds with a redirect, redirect mode is set to error: http://127.0.0.1:8789/moved; FetchError true
+    node-fetch 2: the body is a Node stream: on('data')
+        THREW TypeError: r.body.on is not a function
+        reference: 180000 bytes
+    node-fetch 2: the body is a Node stream: pipe()
+        THREW TypeError: r.body.pipe is not a function
+        reference: 180000 bytes
+    node-fetch 2: buffer()
+        THREW TypeError: (intermediate value).buffer is not a function
+        reference: 180000
+    node-fetch 2: headers.raw()
+        THREW TypeError: (intermediate value).headers.raw is not a function
+        reference: x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    node-fetch 2: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch 2: a body that is not JSON
+        SyntaxError, type undefined
+        reference: FetchError, type invalid-json
+    node-fetch 2: option size, passed
+        read 180000
+        reference: FetchError, type max-size
+    node-fetch 2: option timeout (version 2)
+        answered late
+        reference: FetchError, type request-timeout
+    node-fetch 2: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-fuller v2 new: 22 of 30 as the reference
+    node-fetch 2: its Request, given headers
+        {"agent":"mine","accept":null,"encoding":null,"made":"yes"}
+        reference: {"agent":"mine","accept":"*/*","encoding":"gzip,deflate","made":"yes"}
+    node-fetch 2: what it says of itself when told nothing
+        user-agent none, accept null
+        reference: user-agent node-fetch, accept */*
+    node-fetch 2: redirect: error
+        THREW TypeError: Invalid redirect value. Use "follow" or "manual". To use "error", enable the fetch_redirect_error compatibilit; FetchError false
+        reference: THREW FetchError type no-redirect: uri requested responds with a redirect, redirect mode is set to error: http://127.0.0.1:8789/moved; FetchError true
+    node-fetch 2: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch 2: a body that is not JSON
+        SyntaxError, type undefined
+        reference: FetchError, type invalid-json
+    node-fetch 2: option size, passed
+        read 180000
+        reference: FetchError, type max-size
+    node-fetch 2: option timeout (version 2)
+        answered late
+        reference: FetchError, type request-timeout
+    node-fetch 2: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-preset v2 new: 14 of 30 as the reference
+fetch-real v2 new: 21 of 30 as the reference
+    node-fetch 2: POST, a text
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"text/plain","body":"hello"}
+    node-fetch 2: POST, URLSearchParams
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"application/x-www-form-urlencoded;charset=UTF-8","body":"a=1"}
+    node-fetch 2: POST, a Buffer
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"none","body":"bytes"}
+    node-fetch 2: POST, the npm package form-data
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"~Content-Type: text/plain~~file body~--…~"}
+    node-fetch 2: POST, the npm package form-data, no headers given
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"multipart/form-data;boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~"}
+    node-fetch 2: headers.raw()
+        x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly"]
+        reference: x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    node-fetch 2: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch 2: option timeout (version 2)
+        answered late
+        reference: FetchError, type request-timeout
+    node-fetch 2: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-real-fixed v2 new: 21 of 30 as the reference
+    node-fetch 2: POST, a text
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"text/plain","body":"hello"}
+    node-fetch 2: POST, URLSearchParams
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"application/x-www-form-urlencoded;charset=UTF-8","body":"a=1"}
+    node-fetch 2: POST, a Buffer
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"none","body":"bytes"}
+    node-fetch 2: POST, the npm package form-data
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"~Content-Type: text/plain~~file body~--…~"}
+    node-fetch 2: POST, the npm package form-data, no headers given
+        THREW TypeError: Cannot read properties of null (reading 'has')
+        reference: {"method":"POST","type":"multipart/form-data;boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~"}
+    node-fetch 2: headers.raw()
+        x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly"]
+        reference: x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+    node-fetch 2: nothing answers
+        instanceof its FetchError true, name FetchError, type system, code undefined
+        reference: instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+    node-fetch 2: option timeout (version 2)
+        answered late
+        reference: FetchError, type request-timeout
+    node-fetch 2: option agent
+        200, the agent was asked false
+        reference: 200, the agent was asked true
+fetch-alias others old: 10 of 13 as the reference
+fetch-fuller others old: 10 of 13 as the reference
+fetch-preset others old: 7 of 13 as the reference
+fetch-real others old: 12 of 13 as the reference
+fetch-real-fixed others old: 12 of 13 as the reference
+fetch-alias others new: 10 of 13 as the reference
+    require() of node-fetch
+        function, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+        reference: object, default function, Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+    require() of isomorphic-fetch
+        function, default function, fetch Headers Request Response; {"ok":true}
+        reference: function, default undefined, ; {"ok":true}
+    require() of node-fetch-native
+        function, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+        reference: object, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+fetch-fuller others new: 10 of 13 as the reference
+    require() of node-fetch
+        function, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+        reference: object, default function, Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+    require() of isomorphic-fetch
+        function, default function, fetch Headers Request Response; {"ok":true}
+        reference: function, default undefined, ; {"ok":true}
+    require() of node-fetch-native
+        function, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+        reference: object, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+fetch-preset others new: 7 of 13 as the reference
+fetch-real others new: 12 of 13 as the reference
+    require() of node-fetch-native
+        object, default function, fetch Headers Request Response; {"ok":true}
+        reference: object, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+fetch-real-fixed others new: 12 of 13 as the reference
+    require() of node-fetch-native
+        object, default function, fetch Headers Request Response; {"ok":true}
+        reference: object, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+
+## whatwg-url, against itself in Node
+workerd old: 94 of 94 as the reference
+workerd new: 94 of 94 as the reference
+
+## googleapis
+
+google-alias.new, the same on the older workerd: true
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 3
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+google-fuller.new, the same on the older workerd: true
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 3
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+google-real.new, the same on the older workerd: true
+  | list, first page: status 200, but the answer came back as a string, not read as JSON; headers the library saw: 0
+  | list, second page: status 200, , more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "{"error":{"code":404,"message":"File not found: missing.","errors":[{"reason":"notFound"}]}}"
+  | upload: status 200, id undefined, name undefined
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 0
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+google-real-fixed.new, the same on the older workerd: true
+  | list, first page: status 200, Budget.xlsx | Notes with a long name that goes past forty characters.txt, more: true
+  | list, second page: status 200, Plano.pdf, more: false
+  | download as a stream: status 200, 18000 bytes in several chunks
+  | a file that is not there: error GaxiosError, status 404, "File not found: missing."
+  | upload: status 200, id f9, name made-up.txt
+  | node:http, an answer's headers: headers has 3 names, rawHeaders has 3
+  | what the stand-in saw: 
+  |   token: assertion signed by robot@made-up-project.example verified, scope https://www.googleapis.com/auth/drive
+  |   drive: GET /drive/v3/files?q=%27made-up-folder%27%20in%20parents&pageSize=2&fields=nextPageToken%2C%20files%28id%2C%20name%2C%20mimeType%29 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files?pageSize=2&pageToken=2 authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/f2?alt=media authorization=the token agent=gdcl/8.0.3
+  |   drive: GET /drive/v3/files/missing authorization=the token agent=gdcl/8.0.3
+  |   drive: POST /upload/drive/v3/files?fields=id%2C%20name&uploadType=multipart authorization=the token agent=gdcl/8.0.3
+  |   drive: upload type=multipart/related parts=2 bytes=1158 holds the text=true
+
+pipe-alias.new, the same on the older workerd: true
+  | download, data.on('data') => THREW TypeError: d.on is not a function
+  | download, data.pipe(…) => THREW TypeError: (intermediate value).pipe is not a function
+  | download, for await => 18000 bytes
+
+pipe-fuller.new, the same on the older workerd: true
+  | download, data.on('data') => 18000 bytes
+  | download, data.pipe(…) => 18000 bytes
+  | download, for await => 18000 bytes
+
+pipe-real-fixed.new, the same on the older workerd: true
+  | download, data.on('data') => 18000 bytes
+  | download, data.pipe(…) => 18000 bytes
+  | download, for await => 18000 bytes
+
+google-refused.new, the same on the older workerd: true
+  | googleapis, its host refused => throws GaxiosError code host_not_approved "This app may not call refused.example"; the platform's error is 1 cause(s) down (host_not_approved)
+  | calls the server saw => 3
+
+## A refused fetch under libraries: PlatformError extends Error, then TypeError
+
+refused.new
+  | refused: fetch => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+  | refused: the alias of node-fetch => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+  | refused: axios => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is its cause (host_not_approved); calls the server saw 1
+  | refused: axios, its fetch adapter => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is its cause (host_not_approved); calls the server saw 1
+  | refused: ky => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 3
+  | refused: ofetch => throws FetchError "[GET] "http://127.0.0.1:8789/refused?tag=ofetch": <no response> This app may not"; the platform's error is its cause (host_not_approved); calls the server saw 3
+  | refused: openai => throws Error "Connection error."; the platform's error is its cause (host_not_approved); calls the server saw 3
+  | refused: p-retry => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 3
+  | refused: is-network-error => false
+  | not answered: fetch => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 1
+  | not answered: the alias of node-fetch => throws FetchError ECONNREFUSED "request to http://127.0.0.1:8789/failed?tag=the-alias-of-node-fetch failed, reas"; the platform's error is nowhere; calls the server saw 1
+  | not answered: axios => throws AxiosError ERR_NETWORK "Network Error"; the platform's error is nowhere; calls the server saw 1
+  | not answered: axios, its fetch adapter => throws AxiosError ERR_NETWORK "Network Error"; the platform's error is nowhere; calls the server saw 1
+  | not answered: ky => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 3
+  | not answered: ofetch => throws FetchError "[GET] "http://127.0.0.1:8789/failed?tag=ofetch": <no response> fetch failed"; the platform's error is nowhere; calls the server saw 3
+  | not answered: openai => throws Error "Connection error."; the platform's error is nowhere; calls the server saw 3
+  | not answered: p-retry => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 3
+  | not answered: is-network-error => true
+
+refused-typeerror.new
+  | refused: fetch => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+  | refused: the alias of node-fetch => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+  | refused: axios => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is its cause (host_not_approved); calls the server saw 1
+  | refused: axios, its fetch adapter => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is its cause (host_not_approved); calls the server saw 1
+  | refused: ky => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 3
+  | refused: ofetch => throws FetchError "[GET] "http://127.0.0.1:8789/refused?tag=ofetch": <no response> This app may not"; the platform's error is its cause (host_not_approved); calls the server saw 3
+  | refused: openai => throws Error "Connection error."; the platform's error is its cause (host_not_approved); calls the server saw 3
+  | refused: p-retry => throws PlatformError host_not_approved "This app may not call refused.example"; the platform's error is the error itself (host_not_approved); calls the server saw 1
+  | refused: is-network-error => false
+  | not answered: fetch => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 1
+  | not answered: the alias of node-fetch => throws FetchError ECONNREFUSED "request to http://127.0.0.1:8789/failed?tag=the-alias-of-node-fetch failed, reas"; the platform's error is nowhere; calls the server saw 1
+  | not answered: axios => throws AxiosError ERR_NETWORK "Network Error"; the platform's error is nowhere; calls the server saw 1
+  | not answered: axios, its fetch adapter => throws AxiosError ERR_NETWORK "Network Error"; the platform's error is nowhere; calls the server saw 1
+  | not answered: ky => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 3
+  | not answered: ofetch => throws FetchError "[GET] "http://127.0.0.1:8789/failed?tag=ofetch": <no response> fetch failed"; the platform's error is nowhere; calls the server saw 3
+  | not answered: openai => throws Error "Connection error."; the platform's error is nowhere; calls the server saw 3
+  | not answered: p-retry => throws TypeError "fetch failed"; the platform's error is nowhere; calls the server saw 3
+  | not answered: is-network-error => true
+refused.old against refused.new: 18 of 18 as the reference
+
+## Packages with a way out of their own
+
+more.new
+  | ws, its client: new WebSocket(url, { headers }) => on construction: THREW Error: ws does not work in the browser. Browser clients must use the native WebSocket object
+  | undici, its fetch => THREW TypeError: fetch failed
+  | undici, request() => THREW CompileError: WebAssembly.Module(): Wasm code generation disallowed by embedder
+  | got, over node:http => THREW TypeError: Cannot read properties of undefined (reading 'constructor')
+  | node:http, a header given as a list, no body => 200
+  | node:http, a header given as a list and a body => 200
+  | node:http, a header given as a list, write() and then end() => THREW TypeError: Cannot read properties of null (reading 'has')
+  | node:http, plain headers, write() and then end() => 200
+  | https.globalAgent => object, function; http.globalAgent object
+  | axios, its http adapter => THREW AxiosError ERR_NOT_SUPPORT: There is no suitable adapter to dispatch the request  - adapter http is not available in the build
+
+more.old
+  | ws, its client: new WebSocket(url, { headers }) => on construction: THREW Error: ws does not work in the browser. Browser clients must use the native WebSocket object
+  | undici, its fetch => THREW TypeError: fetch failed
+  | undici, request() => THREW CompileError: WebAssembly.Module(): Wasm code generation disallowed by embedder
+  | got, over node:http => THREW TypeError: Cannot read properties of undefined (reading 'constructor')
+  | node:http, a header given as a list, no body => 200
+  | node:http, a header given as a list and a body => 200
+  | node:http, a header given as a list, write() and then end() => THREW TypeError: Cannot read properties of null (reading 'has')
+  | node:http, plain headers, write() and then end() => 200
+  | https.globalAgent => object, function; http.globalAgent object
+  | axios, its http adapter => THREW AxiosError ERR_NOT_SUPPORT: There is no suitable adapter to dispatch the request  - adapter http is not available in the build
+
+more-node.node
+  | ws, its client: new WebSocket(url, { headers }) => message {"hello":{"cookie":"a=1","route":null}}
+  | undici, its fetch => {"ok":true}
+  | undici, request() => {"ok":true}
+  | got, over node:http => {"ok":true}
+  | node:http, a header given as a list, no body => 200
+  | node:http, a header given as a list and a body => 200
+  | node:http, a header given as a list, write() and then end() => 200
+  | node:http, plain headers, write() and then end() => 200
+  | https.globalAgent => object, function; http.globalAgent object
+  | axios, its http adapter => {"ok":true}
+
+## The socket ctx.openSocket returns
+
+protocol, workerd old
+  | protocol, two offered: ctx.openSocket => "v2.chat"
+  | protocol, none offered: ctx.openSocket => ""
+  | protocol, two offered: fetch alone => ""
+  | protocol, none offered: fetch alone => ""
+  | protocol, two offered: new WebSocket(url) => "v2.chat"
+  | protocol, none offered: new WebSocket(url) => "null"
+  | protocol, two offered: new WebSocket(url, { headers }) => "v2.chat"
+  | protocol, none offered: new WebSocket(url, { headers }) => ""
+
+protocol, workerd new
+  | protocol, two offered: ctx.openSocket => "v2.chat"
+  | protocol, none offered: ctx.openSocket => ""
+  | protocol, two offered: fetch alone => ""
+  | protocol, none offered: fetch alone => ""
+  | protocol, two offered: new WebSocket(url) => "v2.chat"
+  | protocol, none offered: new WebSocket(url) => "null"
+  | protocol, two offered: new WebSocket(url, { headers }) => "v2.chat"
+  | protocol, none offered: new WebSocket(url, { headers }) => ""
+
+ending, workerd old
+  | the server closes with 4403: ctx.openSocket => 20x close 4403 host_removed [on…: close]
+  | closes and cuts at once: ctx.openSocket => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: ctx.openSocket => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: ctx.openSocket => 20x close 1000 done [on…: close]
+  | cut with no close: ctx.openSocket => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: ctx.openSocket => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: fetch alone => 20x close 4403 host_removed > error [on…: close > error]
+  | closes and cuts at once: fetch alone => 20x close 1012 restarting > error [on…: close > error]
+  | closes, cuts 5 ms later: fetch alone => 20x close 1012 restarting > error [on…: close > error]
+  | 20 messages, then closes with 1000: fetch alone => 20x close 1000 done > error [on…: close > error]
+  | cut with no close: fetch alone => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: fetch alone => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url) => 20x close 4403 host_removed > error [on…: close > error]
+  | closes and cuts at once: new WebSocket(url) => 20x close 1012 restarting > error [on…: close > error]
+  | closes, cuts 5 ms later: new WebSocket(url) => 20x close 1012 restarting > error [on…: close > error]
+  | 20 messages, then closes with 1000: new WebSocket(url) => 20x close 1000 done > error [on…: close > error]
+  | cut with no close: new WebSocket(url) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url) => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url, { headers }) => 20x close 4403 host_removed [on…: close]
+  | closes and cuts at once: new WebSocket(url, { headers }) => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: new WebSocket(url, { headers }) => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: new WebSocket(url, { headers }) => 20x close 1000 done [on…: close]
+  | cut with no close: new WebSocket(url, { headers }) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url, { headers }) => 20x close 1000 mine [on…: close]
+
+ending, workerd new
+  | the server closes with 4403: ctx.openSocket => 20x close 4403 host_removed [on…: close]
+  | closes and cuts at once: ctx.openSocket => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: ctx.openSocket => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: ctx.openSocket => 20x close 1000 done [on…: close]
+  | cut with no close: ctx.openSocket => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: ctx.openSocket => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: fetch alone => 20x close 4403 host_removed [on…: close]
+  | closes and cuts at once: fetch alone => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: fetch alone => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: fetch alone => 20x close 1000 done [on…: close]
+  | cut with no close: fetch alone => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: fetch alone => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url) => 20x close 4403 host_removed [on…: close]
+  | closes and cuts at once: new WebSocket(url) => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: new WebSocket(url) => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: new WebSocket(url) => 20x close 1000 done [on…: close]
+  | cut with no close: new WebSocket(url) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url) => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url, { headers }) => 20x close 4403 host_removed [on…: close]
+  | closes and cuts at once: new WebSocket(url, { headers }) => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: new WebSocket(url, { headers }) => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: new WebSocket(url, { headers }) => 20x close 1000 done [on…: close]
+  | cut with no close: new WebSocket(url, { headers }) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url, { headers }) => 20x close 1000 mine [on…: close]
+
+dropped, workerd old
+  | the server closes with 4403: ctx.openSocket => 14x close 4403 host_removed [on…: close]; 6x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | closes and cuts at once: ctx.openSocket => 12x close 1012 restarting [on…: close]; 8x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | closes, cuts 5 ms later: ctx.openSocket => 16x close 1012 restarting [on…: close]; 4x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | 20 messages, then closes with 1000: ctx.openSocket => 13x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 7x close 1000 done [on…: close]
+  | cut with no close: ctx.openSocket => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: ctx.openSocket => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: fetch alone => 13x close 4403 host_removed > error [on…: close > error]; 5x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 2x close 4403 host_removed [on…: close]
+  | closes and cuts at once: fetch alone => 10x close 1012 restarting > error [on…: close > error]; 9x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 1x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: fetch alone => 11x close 1012 restarting > error [on…: close > error]; 5x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 4x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: fetch alone => 11x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 9x close 1000 done > error [on…: close > error]
+  | cut with no close: fetch alone => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: fetch alone => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url) => 11x close 4403 host_removed > error [on…: close > error]; 6x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 3x close 4403 host_removed [on…: close]
+  | closes and cuts at once: new WebSocket(url) => 9x close 1012 restarting > error [on…: close > error]; 9x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 2x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: new WebSocket(url) => 9x close 1012 restarting > error [on…: close > error]; 9x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 2x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: new WebSocket(url) => 11x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 9x close 1000 done > error [on…: close > error]
+  | cut with no close: new WebSocket(url) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url) => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url, { headers }) => 19x close 4403 host_removed [on…: close]; 1x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | closes and cuts at once: new WebSocket(url, { headers }) => 19x close 1012 restarting [on…: close]; 1x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | closes, cuts 5 ms later: new WebSocket(url, { headers }) => 10x close 1012 restarting [on…: close]; 10x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | 20 messages, then closes with 1000: new WebSocket(url, { headers }) => 16x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 4x close 1000 done [on…: close]
+  | cut with no close: new WebSocket(url, { headers }) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url, { headers }) => 20x close 1000 mine [on…: close]
+
+dropped, workerd new
+  | the server closes with 4403: ctx.openSocket => 10x close 4403 host_removed [on…: close]; 10x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | closes and cuts at once: ctx.openSocket => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: ctx.openSocket => 10x close 1012 restarting [on…: close]; 10x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | 20 messages, then closes with 1000: ctx.openSocket => 13x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 7x close 1000 done [on…: close]
+  | cut with no close: ctx.openSocket => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: ctx.openSocket => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: fetch alone => 11x close 4403 host_removed [on…: close]; 7x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 2x close 4403 host_removed > error [on…: close > error]
+  | closes and cuts at once: fetch alone => 15x close 1012 restarting [on…: close]; 3x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 2x close 1012 restarting > error [on…: close > error]
+  | closes, cuts 5 ms later: fetch alone => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: fetch alone => 13x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 7x close 1000 done > error [on…: close > error]
+  | cut with no close: fetch alone => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: fetch alone => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url) => 10x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 8x close 4403 host_removed [on…: close]; 2x close 4403 host_removed > error [on…: close > error]
+  | closes and cuts at once: new WebSocket(url) => 8x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 6x close 1012 restarting [on…: close]; 6x close 1012 restarting > error [on…: close > error]
+  | closes, cuts 5 ms later: new WebSocket(url) => 20x close 1012 restarting [on…: close]
+  | 20 messages, then closes with 1000: new WebSocket(url) => 13x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 7x close 1000 done > error [on…: close > error]
+  | cut with no close: new WebSocket(url) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url) => 20x close 1000 mine [on…: close]
+  | the server closes with 4403: new WebSocket(url, { headers }) => 18x close 4403 host_removed [on…: close]; 2x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | closes and cuts at once: new WebSocket(url, { headers }) => 20x close 1012 restarting [on…: close]
+  | closes, cuts 5 ms later: new WebSocket(url, { headers }) => 11x close 1012 restarting [on…: close]; 9x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | 20 messages, then closes with 1000: new WebSocket(url, { headers }) => 16x close 1006 WebSocket disconnected without sending Close frame. [on…: close]; 4x close 1000 done [on…: close]
+  | cut with no close: new WebSocket(url, { headers }) => 20x close 1006 WebSocket disconnected without sending Close frame. [on…: close]
+  | the app closes: new WebSocket(url, { headers }) => 20x close 1000 mine [on…: close]
+
+send, workerd old
+  | exactly 8 MiB: ctx.openSocket => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: ctx.openSocket => before: sent; text of 8 MiB + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | one byte over, bytes: ctx.openSocket => before: sent; Uint8Array: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); ArrayBuffer: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); DataView: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | exactly 8 MiB: fetch alone => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: fetch alone => before: sent; text of 8 MiB + 1: sent; after: sent. 1 of 3 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | one byte over, bytes: fetch alone => before: sent; Uint8Array: sent; ArrayBuffer: sent; DataView: sent; after: sent. 1 of 5 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | exactly 8 MiB: new WebSocket(url) => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: new WebSocket(url) => before: sent; text of 8 MiB + 1: sent; after: sent. 1 of 3 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | one byte over, bytes: new WebSocket(url) => before: sent; Uint8Array: sent; ArrayBuffer: sent; DataView: sent; after: sent. 1 of 5 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | exactly 8 MiB: new WebSocket(url, { headers }) => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: new WebSocket(url, { headers }) => before: sent; text of 8 MiB + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | one byte over, bytes: new WebSocket(url, { headers }) => before: sent; Uint8Array: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); ArrayBuffer: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); DataView: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | text shorter than the limit, longer in bytes => é × 4 Mi (8 MiB): sent; é × 4 Mi + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); 😀 × 2 Mi (8 MiB): sent; 😀 × 2 Mi + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 3 of 3 arrived (text 8388608 be824c66, text 8388608 cc172343, text 200 94218caa); still open, state 1
+  | half a pair of surrogates, sent as three bytes each => \ud800 × 2.6 Mi: sent; \ud800 × 2.8 Mi: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 8388606 fe67d481, text 200 94218caa); still open, state 1
+  | a text cut in the middle of an emoji: ctx.openSocket => 200 + half an emoji: sent; after: sent. 2 of 2 arrived (text 203 b2c3acce, text 200 94218caa); still open, state 1
+  | a text cut in the middle of an emoji: fetch alone => 200 + half an emoji: sent; after: sent. 0 of 2 arrived (none); close 1007 Received invalid UTF-8
+  | a text cut in the middle of an emoji: new WebSocket(url) => 200 + half an emoji: sent; after: sent. 0 of 2 arrived (none); close 1007 Received invalid UTF-8
+  | a text cut in the middle of an emoji: new WebSocket(url, { headers }) => 200 + half an emoji: sent; after: sent. 2 of 2 arrived (text 203 b2c3acce, text 200 94218caa); still open, state 1
+  | a Blob: ctx.openSocket => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a Blob: fetch alone => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a Blob: new WebSocket(url) => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a Blob: new WebSocket(url, { headers }) => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a small view of a large buffer => 200 bytes of 8 MiB + 16: sent; after: sent. 2 of 2 arrived (bytes 200 c45d01b1, text 200 94218caa); still open, state 1
+  | 40 messages of 1 MiB, one over the limit in the middle => 40 of 40 arrived, THREW PlatformError message_too_large: one message may hold 8388608 bytes, state 1
+  | over the limit on a socket already closed => THREW PlatformError message_too_large: one message may hold 8388608 bytes
+  | a small message on a socket already closed => THREW TypeError: Can't call WebSocket send() after close().
+  | the socket's own things => instanceof WebSocket true, bufferedAmount number, binaryType blob, send.length 1, keys none
+
+send, workerd new
+  | exactly 8 MiB: ctx.openSocket => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: ctx.openSocket => before: sent; text of 8 MiB + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | one byte over, bytes: ctx.openSocket => before: sent; Uint8Array: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); ArrayBuffer: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); DataView: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | exactly 8 MiB: fetch alone => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: fetch alone => before: sent; text of 8 MiB + 1: sent; after: sent. 1 of 3 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | one byte over, bytes: fetch alone => before: sent; Uint8Array: sent; ArrayBuffer: sent; DataView: sent; after: sent. 1 of 5 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | exactly 8 MiB: new WebSocket(url) => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: new WebSocket(url) => before: sent; text of 8 MiB + 1: sent; after: sent. 1 of 3 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | one byte over, bytes: new WebSocket(url) => before: sent; Uint8Array: sent; ArrayBuffer: sent; DataView: sent; after: sent. 1 of 5 arrived (text 200 e3b5368d); close 1009 Received too big message
+  | exactly 8 MiB: new WebSocket(url, { headers }) => text of 8 MiB: sent; bytes of 8 MiB: sent; after: sent. 3 of 3 arrived (text 8388608 7e947283, bytes 8388608 5fde1cce, text 200 94218caa); still open, state 1
+  | one byte over, text: new WebSocket(url, { headers }) => before: sent; text of 8 MiB + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | one byte over, bytes: new WebSocket(url, { headers }) => before: sent; Uint8Array: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); ArrayBuffer: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); DataView: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 200 e3b5368d, text 200 94218caa); still open, state 1
+  | text shorter than the limit, longer in bytes => é × 4 Mi (8 MiB): sent; é × 4 Mi + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); 😀 × 2 Mi (8 MiB): sent; 😀 × 2 Mi + 1: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 3 of 3 arrived (text 8388608 be824c66, text 8388608 cc172343, text 200 94218caa); still open, state 1
+  | half a pair of surrogates, sent as three bytes each => \ud800 × 2.6 Mi: sent; \ud800 × 2.8 Mi: THREW PlatformError message_too_large: one message may hold 8388608 bytes (PlatformError); after: sent. 2 of 2 arrived (text 8388606 fe67d481, text 200 94218caa); still open, state 1
+  | a text cut in the middle of an emoji: ctx.openSocket => 200 + half an emoji: sent; after: sent. 2 of 2 arrived (text 203 b2c3acce, text 200 94218caa); still open, state 1
+  | a text cut in the middle of an emoji: fetch alone => 200 + half an emoji: sent; after: sent. 0 of 2 arrived (none); close 1007 Received invalid UTF-8
+  | a text cut in the middle of an emoji: new WebSocket(url) => 200 + half an emoji: sent; after: sent. 0 of 2 arrived (none); close 1007 Received invalid UTF-8
+  | a text cut in the middle of an emoji: new WebSocket(url, { headers }) => 200 + half an emoji: sent; after: sent. 2 of 2 arrived (text 203 b2c3acce, text 200 94218caa); still open, state 1
+  | a Blob: ctx.openSocket => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a Blob: fetch alone => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a Blob: new WebSocket(url) => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a Blob: new WebSocket(url, { headers }) => Blob of 200: sent; after: sent. 2 of 2 arrived (bytes 200 94218caa, text 200 94218caa); still open, state 1
+  | a small view of a large buffer => 200 bytes of 8 MiB + 16: sent; after: sent. 2 of 2 arrived (bytes 200 c45d01b1, text 200 94218caa); still open, state 1
+  | 40 messages of 1 MiB, one over the limit in the middle => 40 of 40 arrived, THREW PlatformError message_too_large: one message may hold 8388608 bytes, state 1
+  | over the limit on a socket already closed => THREW PlatformError message_too_large: one message may hold 8388608 bytes
+  | a small message on a socket already closed => THREW TypeError: Can't call WebSocket send() after close().
+  | the socket's own things => instanceof WebSocket true, bufferedAmount number, binaryType blob, send.length 1, keys none
+
+late, workerd old
+  | listener added at once after the await => hears the service's first message
+  | listener added after waiting on something else first => MISSED the service's first message, and nothing said so
+
+late, workerd new
+  | listener added at once after the await => hears the service's first message
+  | listener added after waiting on something else first => MISSED the service's first message, and nothing said so
+
+cost?0, workerd old
+  | 0 messages measured => 0 refused
+  | from start to answer => 58 ms
+
+cost?0, workerd new
+  | 0 messages measured => 0 refused
+  | from start to answer => 60 ms
+
+cost?200, workerd old
+  | 200 messages measured => 200 refused
+  | from start to answer => 514 ms
+
+cost?200, workerd new
+  | 200 messages measured => 200 refused
+  | from start to answer => 666 ms
+
+protocol, straight to the service with no program between, workerd old
+  | protocol, two offered: ctx.openSocket => "v2.chat"
+  | protocol, none offered: ctx.openSocket => ""
+  | protocol, two offered: fetch alone => ""
+  | protocol, none offered: fetch alone => ""
+  | protocol, two offered: new WebSocket(url) => "v2.chat"
+  | protocol, none offered: new WebSocket(url) => "null"
+  | protocol, two offered: new WebSocket(url, { headers }) => "v2.chat"
+  | protocol, none offered: new WebSocket(url, { headers }) => ""
+
+protocol, straight to the service with no program between, workerd new
+  | protocol, two offered: ctx.openSocket => "v2.chat"
+  | protocol, none offered: ctx.openSocket => ""
+  | protocol, two offered: fetch alone => ""
+  | protocol, none offered: fetch alone => ""
+  | protocol, two offered: new WebSocket(url) => "v2.chat"
+  | protocol, none offered: new WebSocket(url) => "null"
+  | protocol, two offered: new WebSocket(url, { headers }) => "v2.chat"
+  | protocol, none offered: new WebSocket(url, { headers }) => ""
+
+broken, straight to the service with no program between, workerd old
+  | a frame that is not one: ctx.openSocket => 10x error [on…: error]
+  | a frame that is not one: fetch alone => 10x error [on…: error]
+  | a frame that is not one: new WebSocket(url) => 10x error [on…: error]
+  | a frame that is not one: new WebSocket(url, { headers }) => 10x error [on…: error]
+
+broken, straight to the service with no program between, workerd new
+  | a frame that is not one: ctx.openSocket => 10x error [on…: error]
+  | a frame that is not one: fetch alone => 10x error [on…: error]
+  | a frame that is not one: new WebSocket(url) => 10x error [on…: error]
+  | a frame that is not one: new WebSocket(url, { headers }) => 10x error [on…: error]
+
+error after a close (ending), workerd old: ctx.openSocket 0 of 120; fetch alone 80 of 120; new WebSocket(url) 80 of 120; new WebSocket(url, { headers }) 0 of 120
+
+error after a close (ending), workerd new: ctx.openSocket 0 of 120; fetch alone 0 of 120; new WebSocket(url) 0 of 120; new WebSocket(url, { headers }) 0 of 120
+
+error after a close (dropped), workerd old: ctx.openSocket 0 of 120; fetch alone 43 of 120; new WebSocket(url) 38 of 120; new WebSocket(url, { headers }) 0 of 120
+
+error after a close (dropped), workerd new: ctx.openSocket 0 of 120; fetch alone 11 of 120; new WebSocket(url) 15 of 120; new WebSocket(url, { headers }) 0 of 120
+
+## Start of workerd to the declaration: 21 starts of the small app each way, 8 of the googleapis app
+
+the small app, workerd 1.20261209.1
+  no runtime part                            bundle 4828 bytes, module none; processor ms 25 (22 to 39); clock ms 30 (27 to 43); peak 60 MB
+  beside the bundle                          bundle 1935 bytes, module 12432; processor ms 34 (31 to 62); clock ms 39 (35 to 68); peak 64 MB
+  beside, minified                           bundle 1371 bytes, module 7266; processor ms 35 (31 to 58); clock ms 40 (35 to 61); peak 64 MB
+  inside the bundle                          bundle 14143 bytes, module none; processor ms 35 (32 to 49); clock ms 39 (36 to 53); peak 64 MB
+  beside, without the two fixes of node:http bundle 1935 bytes, module 10838; processor ms 32 (29 to 62); clock ms 37 (34 to 71); peak 63 MB
+  beside, with no fix at all                 bundle 1935 bytes, module 3989; processor ms 24 (21 to 46); clock ms 28 (26 to 50); peak 60 MB
+
+the small app, workerd 1.20261214.1
+  no runtime part                            bundle 4828 bytes, module none; processor ms 43 (23 to 50); clock ms 59 (28 to 137); peak 59 MB
+  beside the bundle                          bundle 1935 bytes, module 12432; processor ms 59 (34 to 69); clock ms 86 (38 to 179); peak 63 MB
+  beside, minified                           bundle 1371 bytes, module 7266; processor ms 59 (34 to 69); clock ms 79 (38 to 168); peak 63 MB
+  inside the bundle                          bundle 14143 bytes, module none; processor ms 58 (36 to 72); clock ms 74 (39 to 148); peak 64 MB
+  beside, without the two fixes of node:http bundle 1935 bytes, module 10838; processor ms 55 (33 to 64); clock ms 64 (38 to 139); peak 62 MB
+  beside, with no fix at all                 bundle 1935 bytes, module 3989; processor ms 42 (26 to 64); clock ms 55 (30 to 112); peak 59 MB
+
+the googleapis app, workerd 1.20261209.1
+  no runtime part                            bundle 27779441 bytes, module none; processor ms 884 (690 to 1182); clock ms 838 (643 to 1343); peak 280 MB
+  beside the bundle                          bundle 27776216 bytes, module 12432; processor ms 881 (738 to 1017); clock ms 845 (682 to 1186); peak 305 MB
+  inside the bundle                          bundle 27789798 bytes, module none; processor ms 1042 (824 to 1297); clock ms 1003 (784 to 1301); peak 283 MB
+
+the googleapis app, workerd 1.20261214.1
+  no runtime part                            bundle 27779441 bytes, module none; processor ms 954 (677 to 1145); clock ms 899 (616 to 1212); peak 279 MB
+  beside the bundle                          bundle 27776216 bytes, module 12432; processor ms 986 (777 to 1177); clock ms 991 (723 to 1575); peak 303 MB
+  inside the bundle                          bundle 27789798 bytes, module none; processor ms 1241 (810 to 1508); clock ms 1221 (767 to 1834); peak 282 MB

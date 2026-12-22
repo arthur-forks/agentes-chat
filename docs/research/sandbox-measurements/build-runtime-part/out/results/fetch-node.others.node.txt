@@ -1,0 +1,13 @@
+import of node-fetch => function, {"ok":true}
+import of cross-fetch => function, {"ok":true}, the named one {"ok":true}, Headers 1
+import of isomorphic-fetch => function, {"ok":true}
+import of node-fetch-native => function, {"ok":true}
+require() of node-fetch => object, default function, Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+require() of cross-fetch => function, default function, fetch Headers Request Response; {"ok":true}
+require() of isomorphic-fetch => function, default undefined, ; {"ok":true}
+require() of node-fetch-native => object, default function, fetch Headers Request Response FetchError AbortError isRedirect; {"ok":true}
+require().default of cross-fetch => {"ok":true}
+the two polyfill entries, required => function
+inherits, required => hi, super_ true
+chokidar, which asks for fsevents, loads => function
+fetch is still the global after the polyfills => {"ok":true}

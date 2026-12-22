@@ -1,0 +1,30 @@
+node-fetch 2: JSON => 200 true {"ok":true} yes
+node-fetch 2: a 404 does not throw => 404 false {"error":"no such thing"}
+node-fetch 2: POST, a text => {"method":"POST","type":"text/plain","body":"hello"}
+node-fetch 2: POST, URLSearchParams => {"method":"POST","type":"application/x-www-form-urlencoded;charset=UTF-8","body":"a=1"}
+node-fetch 2: POST, a Buffer => {"method":"POST","type":"none","body":"bytes"}
+node-fetch 2: POST, a Node stream => {"method":"POST","type":"none","body":"one two"}
+node-fetch 2: POST, the npm package form-data => {"method":"POST","type":"multipart/form-data; boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~Content-Disposition: form-data; name=\"file\"; filename=\"a.txt\"~Content-Type: text/plain~~file body~--…~"}
+node-fetch 2: POST, the npm package form-data, no headers given => {"method":"POST","type":"multipart/form-data;boundary=…","body":"--…~Content-Disposition: form-data; name=\"name\"~~value~--…~"}
+node-fetch 2: its Request, given headers => {"agent":"mine","accept":"*/*","encoding":"gzip,deflate","made":"yes"}
+node-fetch 2: what it says of itself when told nothing => user-agent node-fetch, accept */*
+node-fetch 2: gzip is undone => squeezed text
+node-fetch 2: a redirect is followed => 200 true http://127.0.0.1:8789/json
+node-fetch 2: redirect: manual => 302 /json
+node-fetch 2: redirect: error => THREW FetchError type no-redirect: uri requested responds with a redirect, redirect mode is set to error: http://127.0.0.1:8789/moved; FetchError true
+node-fetch 2: the body is a Node stream: on('data') => 180000 bytes
+node-fetch 2: the body is a Node stream: pipe() => 180000 bytes
+node-fetch 2: the body with for await => 180000 bytes
+node-fetch 2: arrayBuffer() => 180000
+node-fetch 2: buffer() => 180000
+node-fetch 2: headers.raw() => x-made-up ["one, two"], set-cookie ["a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT","b=2; HttpOnly"]
+node-fetch 2: headers.get of a repeated one => one, two / a=1; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT, b=2; HttpOnly
+node-fetch 2: nothing answers => instanceof its FetchError true, name FetchError, type system, code ECONNREFUSED
+node-fetch 2: aborted => timeout signal: instanceof its AbortError true, name AbortError, type aborted
+node-fetch 2: aborted by a controller => instanceof its AbortError true, name AbortError, type aborted
+node-fetch 2: a body that is not JSON => FetchError, type invalid-json
+node-fetch 2: an address that is not one => TypeError true
+node-fetch 2: option size, passed => FetchError, type max-size
+node-fetch 2: option timeout (version 2) => FetchError, type request-timeout
+node-fetch 2: option agent => 200, the agent was asked true
+node-fetch 2: isRedirect => true false
