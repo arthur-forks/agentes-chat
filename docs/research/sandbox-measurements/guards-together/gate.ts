@@ -5,8 +5,9 @@
 //   statements  at most 4 run at once, the rest wait in line
 //   a Listener's long call counts toward neither number; its statements stand in the same line and meet the same limit
 // `check` says when a statement that waited is held against the bytes: when its turn comes ("turn"), or only as it
-// arrives ("arrival", the other way to read the sentence).
-export type GateRules = { calls: number; bytes: number; statements: number; check: "turn" | "arrival" };
+// arrives ("arrival", the other way to read the sentence). `count: "all"` is a changed rule: a call counts every answer it
+// was handed, not only the largest.
+export type GateRules = { calls: number; bytes: number; statements: number; check: "turn" | "arrival"; count?: "all" };
 export const RULE5: GateRules = { calls: 100, bytes: 50 * 2 ** 20, statements: 4, check: "turn" };
 export class Gate {
   private held = new Map<string, { input: number; most: number; listener: boolean }>(); private running = 0; private line: (() => void)[] = []; private n = 0;
@@ -29,7 +30,7 @@ export class Gate {
     if (full()) return null;
     if (this.running >= this.r.statements) { this.most.line = Math.max(this.most.line, this.line.length + 1); await new Promise<void>((ok) => this.line.push(ok)); if (this.r.check === "turn" && full()) { this.line.shift()?.(); return null; } }
     this.running++; this.most.running = Math.max(this.most.running, this.running);
-    try { const b = await run(); const c = this.held.get(id); if (c) c.most = Math.max(c.most, b.byteLength); this.most.bytes = Math.max(this.most.bytes, this.bytes()); return b; }
+    try { const b = await run(); const c = this.held.get(id); if (c) c.most = this.r.count === "all" ? c.most + b.byteLength : Math.max(c.most, b.byteLength); this.most.bytes = Math.max(this.most.bytes, this.bytes()); return b; }
     finally { this.running--; this.line.shift()?.(); }
   }
 }

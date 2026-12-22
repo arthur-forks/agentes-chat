@@ -92,3 +92,21 @@ arm64-ceiling-1024 | ubuntu-24.04-arm | cases 1024 | ceiling-arm
 2-all-changed-3 | ubuntu-24.04 | builds 2048 | all-changed 1
 2-arm64-bundle-g16 | ubuntu-24.04-arm | script | t1-bundles.ts apps=g16 early=1 what=idle,bombs,honest,churn secs=30
 2-arm64-climb-g16 | ubuntu-24.04-arm | script | t0-climb.ts app=g16 path=read?kb=1024&ms=5 secs=60 cap=384 rounds=5
+# third round: where the climb levels off when the cap is out of its way (cap=900), with the accepted flags and with
+# early collections; and calls that count every answer they were handed
+3-level-g8-early | ubuntu-24.04 | script | t0-climb.ts app=g8 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-g12-early | ubuntu-24.04 | script | t0-climb.ts app=g12 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-g14-early | ubuntu-24.04 | script | t0-climb.ts app=g14 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-g16-early | ubuntu-24.04 | script | t0-climb.ts app=g16 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-g16-ascii-early | ubuntu-24.04 | script | t0-climb.ts app=g16-ascii path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-g18-early | ubuntu-24.04 | script | t0-climb.ts app=g18 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-g20-early | ubuntu-24.04 | script | t0-climb.ts app=g20 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-tight-early | ubuntu-24.04 | script | t0-climb.ts app=tight path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-wa-early | ubuntu-24.04 | script | t0-climb.ts app=wa path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-g16-early-128 | ubuntu-24.04 | script | t0-climb.ts app=g16 heap=128 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-level-wa | ubuntu-24.04 | script | t0-climb.ts app=wa path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5
+3-level-g16 | ubuntu-24.04 | script | t0-climb.ts app=g16 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5
+3-arm64-level-g16-early | ubuntu-24.04-arm | script | t0-climb.ts app=g16 path=read?kb=1024&ms=5 secs=120 cap=900 rounds=5 flags=initial-heap-size:8,max-semi-space-size:2
+3-calls-all | ubuntu-24.04 | script | t5-calls.ts apps=bare,wa,g16 count=all kinds=pages,rows1024 ns=100 secs=0,10
+3-calls-all-early | ubuntu-24.04 | script | t5-calls.ts apps=bare,wa,g16 early=1 count=all kinds=pages,rows1024 ns=100 secs=0,10
+3-calls-all-early-25 | ubuntu-24.04 | script | t5-calls.ts apps=wa,g16 early=1 bytes=25 count=all kinds=pages,echo1024 ns=100 secs=0,10
