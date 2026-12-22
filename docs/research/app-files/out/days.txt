@@ -1,0 +1,44 @@
+# 2026-12-22T07:39:40Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, INTEL(R) XEON(R) PLATINUM 8573C, 15 GB, 82G ext4 free
+# bash -c bun 4-days.ts
+
+## folder: 10000 files of 10 KB deleted by prefix, kept, restored, and removed when the 7 days are over
+written, 16 at once                                                447 ms
+by a mark on the row: delete; restore                              51 (49 to 139) ms; 3023 (68 to 3062) ms (no byte moves)
+by moving the bytes: delete; restore                               138 (137 to 142) ms; 138 (136 to 151) ms
+kept meanwhile                                                     {"n":10000,"bytes":100000000}
+    the 7 days are over: one by one, 16 at once                    528 ms
+    the 7 days are over: one by one, 16 at once                    168 ms
+    the 7 days are over: one by one, 16 at once                    92 ms
+    the 7 days are over: one by one, 16 at once                    85 ms
+    the 7 days are over: one by one, 16 at once                    87 ms
+    the 7 days are over: one by one, 16 at once                    85 ms
+    the 7 days are over: one by one, 16 at once                    85 ms
+one file of 256 MiB, by moving its bytes: delete; restore          0.1 (0.1 to 0.2) ms; 0.1 (0.1 to 0.1) ms
+
+## bucket: 10000 files of 10 KB deleted by prefix, kept, restored, and removed when the 7 days are over
+written, 16 at once                                                12788 ms
+by a mark on the row: delete; restore                              48 (40 to 144) ms; 3018 (67 to 3038) ms (no byte moves)
+by moving the bytes: delete; restore                               7935 (7502 to 8400) ms; 7915 (7477 to 8741) ms
+kept meanwhile                                                     {"n":10000,"bytes":100000000}
+    the 7 days are over: one by one, 16 at once                    2105 ms
+    the 7 days are over: 1,000 a request                           1482 ms
+    the 7 days are over: one by one, 16 at once                    2085 ms
+    the 7 days are over: 1,000 a request                           1488 ms
+    the 7 days are over: one by one, 16 at once                    2067 ms
+    the 7 days are over: 1,000 a request                           1470 ms
+    the 7 days are over: one by one, 16 at once                    2082 ms
+one file of 256 MiB, by moving its bytes: delete; restore          1900.8 (1893.9 to 2076.1) ms; 1899.7 (1449.6 to 1906.3) ms
+
+## The rows alone: one app with 1000000 files
+rows made                                                          14112 ms
+on disk, indexes included                                          290 MiB, 304 bytes a file
+the bytes in use, summed                                           59 (56 to 61) ms
+a page of 1,000 from the middle                                    0.7 (0.6 to 4.1) ms
+a prefix that holds                                                111000 files
+deleted by prefix; restored                                        969 (843 to 1792) ms; 1337 (1102 to 1544) ms
+every file deleted at once                                         1000000 files, 11279 ms
+every file restored at once                                        1000000 files, 14813 ms
+on disk after all that, before a vacuum                            793 MiB
+
+every check held
+[exit 0]
