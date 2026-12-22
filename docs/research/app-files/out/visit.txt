@@ -1,10 +1,54 @@
-# 2026-12-22T07:47:56Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
+# 2026-12-22T07:54:18Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 7763 64-Core Processor, 15 GB, 82G ext4 free
 # bash -c bun visit/run.ts
 browser                                                            Chrome/158.0.8127.88
 
 ## Refused from its size: 400 MiB, the limit 256 MiB, 5 times each
-the site tells the length                                          refused, 10 (8 to 105) ms after the click
-    Chrome had received; the site had sent; left on the disk       0.0 (0.0 to 0.0) MiB; 3.0 (2.0 to 5.0) MiB; nothing
-the site does not                                                  refused, 2254 (426 to 2355) ms after the click
-    Chrome had received; the site had sent; left on the disk       400.0 (400.0 to 400.0) MiB; 400.0 (400.0 to 400.0) MiB; [[419430400],[419430400],[419430400],[419430400],[419430400,15830893]]
-CHECK FAILED: the site does not
+the site tells the length                                          refused, 37 (11 to 109) ms after the click
+    Chrome had received; the site had sent; left on the disk       0.0 (0.0 to 0.0) MiB; 4.0 (3.0 to 7.0) MiB; nothing
+the site does not, as fast as it can                               refused, 1262 (679 to 1287) ms after the click
+    Chrome had received; the site had sent; left on the disk       400.0 (400.0 to 400.0) MiB; 400.0 (400.0 to 400.0) MiB; ["400.0 MiB","400.0 MiB","400.0 MiB","400.0 MiB","400.0 MiB"], for the runner to remove
+the site does not, at most 100 MiB a second                        refused, 3122 (2736 to 3327) ms after the click
+    Chrome had received; the site had sent; left on the disk       290.0 (260.0 to 304.0) MiB; 290.0 (260.0 to 304.0) MiB; ["290.0 MiB","303.0 MiB","269.0 MiB","260.0 MiB","304.0 MiB"], for the runner to remove
+300 MiB made by the page's own script                              no end after 15 s, no end after 15 s, no end after 15 s, no end after 15 s, no end after 15 s, 0 (0 to 0) ms after the click
+    the last one's events: none
+    Chrome had received; the site had sent; left on the disk       0.0 (0.0 to 0.0) MiB; -; nothing
+CHECK FAILED: 300 MiB made by the page's own script
+stopped at the answer's headers instead, the length told           8 (7 to 18) ms after the click; the site had sent 2.0 (2.0 to 2.0) MiB; 0 downloads began
+
+## Downloaded, then sent into the app's files as a stream, 5 times each
+folder, 100 MiB: the download; sent on                             270 (263 to 271) ms; 177 (164 to 260) ms
+    the sender's peak; the server more than at rest                11 (11 to 11) MB; 40 (23 to 47) MB
+folder, 256 MiB: the download; sent on                             961 (813 to 1077) ms; 392 (375 to 647) ms
+    the sender's peak; the server more than at rest                11 (11 to 12) MB; 44 (31 to 57) MB
+    the computer's sender killed in the middle of 256 MiB          5: the old file kept, nothing left
+bucket, 100 MiB: the download; sent on                             264 (263 to 278) ms; 563 (552 to 563) ms
+    the sender's peak; the server more than at rest                11 (11 to 12) MB; 41 (37 to 41) MB
+bucket, 256 MiB: the download; sent on                             796 (788 to 816) ms; 1401 (1387 to 1417) ms
+    the sender's peak; the server more than at rest                12 (12 to 12) MB; 45 (37 to 49) MB
+    the computer's sender killed in the middle of 256 MiB          5: the old file kept, nothing left
+
+## A screenshot and a PDF written as files, 7 times each
+the window, 1280 by 800                                            61 (58 to 145) ms, 1280x713, 182 KB (243 KB as text on the way); to the store 3 (2 to 3) ms
+the whole page, 100 lines                                          267 (259 to 284) ms, 1280x3208, 835 KB (1113 KB as text on the way); to the store 4 (4 to 5) ms
+the whole page, 400 lines                                          974 (961 to 1002) ms, 1280x12808, 3306 KB (4407 KB as text on the way); to the store 11 (9 to 12) ms
+a PDF of 400 lines, whole                                          71 (68 to 400) ms, 119 KB, 14 pages; to the store 3 ms
+a PDF of 400 lines, as a stream                                    73 (68 to 77) ms, 119 KB, 14 pages; to the store 2 ms
+a PDF of 8000 lines, whole                                         1841 (1772 to 1913) ms, 2277 KB, 267 pages; to the store 8 ms
+a PDF of 8000 lines, as a stream                                   1814 (1787 to 1857) ms, 2277 KB, 267 pages; to the store 7 ms
+
+1 checks failed
+--- the last of server
+server up
+--- the last of bucket
+INFO: Formatting 1st pool, 1 set(s), 1 drives per set.
+INFO: WARNING: Host local has more than 0 drives of set. A host failure will result in data becoming unavailable.
+MinIO Object Storage Server
+Copyright: 2015-2026 MinIO, Inc.
+License: GNU AGPLv3 - https://www.gnu.org/licenses/agpl-3.0.html
+Version: RELEASE.2026-08-04T00-00-00Z (go1.26.5 linux/amd64)
+
+API: http://172.18.0.3:9000  http://127.0.0.1:9000 
+WebUI: http://172.18.0.3:46149 http://127.0.0.1:46149  
+
+Docs: https://silo.pgsty.com/docs/
+[exit 1]

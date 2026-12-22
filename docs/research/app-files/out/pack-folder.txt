@@ -1,38 +1,37 @@
-# 2026-12-22T07:40:59Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V74 80-Core Processor, 15 GB, 82G ext4 free
+# 2026-12-22T07:50:11Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V74 80-Core Processor, 15 GB, 82G ext4 free
 # bash -c STORE=folder bun 4-pack.ts
 30 files                                                           30000000 bytes each, 858 MiB in all
 
 ## folder: 30 files of 30 MB, 5 runs each
-stored as they are, checksums known from the write                 2474 (2023 to 3613) ms, 347 MiB/s
-    server                                                         peak 138 (134 to 141) MB; grew by 29 (19 to 38) MB; at rest 108
-    size; the server's longest pause                               900003742 bytes; 2 ms
-    opened by Python; by unzip                                     Status: Downloaded newer image for python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e; exit 0:
-CHECK FAILED: stored as they are, checksums known from the write does not open
-stored, checksums made on the way                                  2698 (1265 to 3371) ms, 318 MiB/s
-    server                                                         peak 130 (129 to 141) MB; grew by 26 (19 to 51) MB; at rest 104
-    size; the server's longest pause                               900004222 bytes; 3 ms
+stored as they are, checksums known from the write                 2665 (2013 to 3580) ms, 322 MiB/s
+    server                                                         peak 129 (125 to 148) MB; grew by 21 (8 to 37) MB; at rest 121
+    size; the server's longest pause                               900003742 bytes; 4 ms
     opened by Python; by unzip                                     30 entries, every checksum right; exit 0:
-deflated, level 1                                                  10810 (10559 to 11033) ms, 79 MiB/s
-    server                                                         peak 135 (131 to 139) MB; grew by 38 (7 to 44) MB; at rest 100
-    size; the server's longest pause                               949212976 bytes; 8 ms
+stored, checksums made on the way                                  2334 (1277 to 3271) ms, 368 MiB/s
+    server                                                         peak 132 (128 to 132) MB; grew by 29 (5 to 45) MB; at rest 103
+    size; the server's longest pause                               900004222 bytes; 2 ms
     opened by Python; by unzip                                     30 entries, every checksum right; exit 0:
-deflated, level 6                                                  21140 (20817 to 21358) ms, 41 MiB/s
-    server                                                         peak 129 (126 to 131) MB; grew by 34 (27 to 35) MB; at rest 97
+deflated, level 1                                                  10755 (10651 to 11695) ms, 80 MiB/s
+    server                                                         peak 133 (127 to 136) MB; grew by 31 (18 to 39) MB; at rest 99
+    size; the server's longest pause                               949212976 bytes; 5 ms
+    opened by Python; by unzip                                     30 entries, every checksum right; exit 0:
+deflated, level 6                                                  21123 (20942 to 21203) ms, 41 MiB/s
+    server                                                         peak 125 (125 to 128) MB; grew by 27 (17 to 36) MB; at rest 98
     size; the server's longest pause                               900279022 bytes; 4 ms
     opened by Python; by unzip                                     30 entries, every checksum right; exit 0:
 
 ## The limits
-a pack past 1 GiB                                                  Error
+a pack past 1 GiB                                                  Error: over the limit
 
 ## Just over the 4 GB line, with the large-archive form
-145 entries, 4.35 GB                                               13471 (10080 to 14156) ms, 308 MiB/s
-    server                                                         peak 141 (141 to 141) MB; grew by 25 (8 to 39) MB; at rest 115
+145 entries, 4.35 GB                                               13396 (10149 to 14083) ms, 310 MiB/s
+    server                                                         peak 135 (131 to 135) MB; grew by 33 (13 to 33) MB; at rest 102
     size                                                           4350018090
     opened by Python; by unzip                                     145 entries, every checksum right; exit 0:
 
 ## Just over the 4 GB line, without the large-archive form
-145 entries, 4.35 GB                                               12680 (12680 to 12680) ms, 327 MiB/s
-    server                                                         peak 140 (140 to 140) MB; grew by 50 (50 to 50) MB; at rest 90
+145 entries, 4.35 GB                                               12759 (12759 to 12759) ms, 325 MiB/s
+    server                                                         peak 133 (133 to 133) MB; grew by 45 (45 to 45) MB; at rest 88
     size                                                           4350018002
     opened by Python; by unzip                                     145 entries, bad: docs/document 000000.bin; exit 4: error: not enough memory for bomb detection
 
@@ -46,19 +45,5 @@ size                                                               8657802 bytes
     opened by Python; by unzip                                     70000 entries, every checksum right; exit 0:
     whole                                                          yes
 
-1 checks failed
---- the last of server
-server up
---- the last of bucket
-INFO: Formatting 1st pool, 1 set(s), 1 drives per set.
-INFO: WARNING: Host local has more than 0 drives of set. A host failure will result in data becoming unavailable.
-MinIO Object Storage Server
-Copyright: 2015-2026 MinIO, Inc.
-License: GNU AGPLv3 - https://www.gnu.org/licenses/agpl-3.0.html
-Version: RELEASE.2026-08-04T00-00-00Z (go1.26.5 linux/amd64)
-
-API: http://172.18.0.3:9000  http://127.0.0.1:9000 
-WebUI: http://172.18.0.3:45603 http://127.0.0.1:45603  
-
-Docs: https://silo.pgsty.com/docs/
-[exit 1]
+every check held
+[exit 0]

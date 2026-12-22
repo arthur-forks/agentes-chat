@@ -1,5 +1,5 @@
 // The app's page inside the sealed frame. It only answers the host and reports what a person does in it.
-const tell = (m, t) => parent.postMessage(m, "*", t ?? []), show = (src) => new Promise((done) => { const i = new Image(), t = performance.now(); const end = (ok) => done({ ok, w: i.naturalWidth, h: i.naturalHeight, ms: performance.now() - t }); i.onload = () => i.decode().then(() => end(true), () => end(false)); i.onerror = () => end(false); setTimeout(() => end(false), 4000); i.src = src; document.getElementById("pics").append(i); });
+const tell = (m, t) => parent.postMessage(m, "*", t ?? []), show = (src) => new Promise((done) => { const i = new Image(), t = performance.now(); let loaded = 0; const end = (ok, why) => done({ ok, why, loaded, w: i.naturalWidth, h: i.naturalHeight, ms: performance.now() - t }); i.onload = () => { loaded = performance.now() - t; i.decode().then(() => end(true), (e) => end(false, "decode: " + e.name)); }; i.onerror = () => end(false, "did not load"); setTimeout(() => end(false, loaded ? "loaded, and decode never answered" : "nothing in 4 s"), 4000); i.src = src; document.getElementById("pics").append(i); });
 addEventListener("message", async (e) => { const m = e.data; let r;
   try {
     if (m.do === "url") r = await show(m.url);

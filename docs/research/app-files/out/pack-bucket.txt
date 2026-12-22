@@ -1,44 +1,40 @@
-# 2026-12-22T07:38:15Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 7763 64-Core Processor, 15 GB, 82G ext4 free
+# 2026-12-22T07:47:40Z Linux 7.0.0-1020-azure x86_64, 4 CPUs, AMD EPYC 9V45 96-Core Processor, 15 GB, 82G ext4 free
 # bash -c STORE=bucket BIG=1 bun 4-pack.ts
 30 files                                                           30000000 bytes each, 858 MiB in all
 
 ## bucket: 30 files of 30 MB, 5 runs each
-stored as they are, checksums known from the write                 4781 (4745 to 4834) ms, 180 MiB/s
-    server                                                         peak 166 (162 to 170) MB; grew by 52 (34 to 60) MB; at rest 119
-    bucket                                                         peak 205 (163 to 240) MB; grew by 20 (14 to 20) MB; at rest 185
+stored as they are, checksums known from the write                 7339 (7194 to 7884) ms, 117 MiB/s
+    server                                                         peak 154 (146 to 180) MB; grew by 45 (41 to 52) MB; at rest 109
+    bucket                                                         peak 201 (162 to 241) MB; grew by 20 (17 to 20) MB; at rest 182
+    size; the server's longest pause                               900003742 bytes; 11 ms
+    opened by Python; by unzip                                     30 entries, every checksum right; exit 0:
+stored, checksums made on the way                                  7286 (7266 to 7319) ms, 118 MiB/s
+    server                                                         peak 149 (146 to 156) MB; grew by 39 (32 to 56) MB; at rest 113
+    bucket                                                         peak 249 (249 to 249) MB; grew by 0 (0 to 6) MB; at rest 249
+    size; the server's longest pause                               900004222 bytes; 20 ms
+    opened by Python; by unzip                                     30 entries, every checksum right; exit 0:
+stored, checksums known, 4 parts at once                           4928 (4851 to 5043) ms, 174 MiB/s
+    server                                                         peak 220 (214 to 227) MB; grew by 95 (89 to 129) MB; at rest 127
+    bucket                                                         peak 275 (256 to 275) MB; grew by 0 (0 to 17) MB; at rest 275
     size; the server's longest pause                               900003742 bytes; 15 ms
-    opened by Python; by unzip                                     Status: Downloaded newer image for python@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e; exit 9: unzip:  cannot find or open /var/lib/docker/volumes/appfiles-files/_data/files/zip/a.zip, /var/lib/docker/volu
-CHECK FAILED: stored as they are, checksums known from the write does not open
-stored, checksums made on the way                                  4841 (4797 to 4856) ms, 177 MiB/s
-    server                                                         peak 161 (156 to 167) MB; grew by 48 (44 to 51) MB; at rest 116
-    bucket                                                         peak 242 (242 to 242) MB; grew by 0 (0 to 2) MB; at rest 242
-    size; the server's longest pause                               900004222 bytes; 15 ms
-    opened by Python; by unzip                                     refused: FileNotFoundError [Errno 2] No such file or directory: '/data/files/zip/a.zip'; exit 9: unzip:  cannot find or open /var/lib/docker/volumes/appfiles-files/_data/files/zip/a.zip, /var/lib/docker/volu
-CHECK FAILED: stored, checksums made on the way does not open
-stored, checksums known, 4 parts at once                           2488 (2374 to 2818) ms, 345 MiB/s
-    server                                                         peak 232 (223 to 242) MB; grew by 96 (84 to 126) MB; at rest 135
-    bucket                                                         peak 259 (248 to 259) MB; grew by 0 (0 to 11) MB; at rest 259
-    size; the server's longest pause                               900003742 bytes; 21 ms
-    opened by Python; by unzip                                     refused: FileNotFoundError [Errno 2] No such file or directory: '/data/files/zip/a.zip'; exit 9: unzip:  cannot find or open /var/lib/docker/volumes/appfiles-files/_data/files/zip/a.zip, /var/lib/docker/volu
-CHECK FAILED: stored, checksums known, 4 parts at once does not open
+    opened by Python; by unzip                                     30 entries, every checksum right; exit 0:
 
 ## The limits
-a pack past 1 GiB                                                  Error
+a pack past 1 GiB                                                  Error: over the limit
 
 ## Just over the 4 GB line, with the large-archive form
-145 entries, 4.35 GB                                               23383 (23383 to 23383) ms, 177 MiB/s
-    server                                                         peak 168 (168 to 168) MB; grew by 49 (49 to 49) MB; at rest 118
-    bucket                                                         peak 281 (281 to 281) MB; grew by 22 (22 to 22) MB; at rest 259
+145 entries, 4.35 GB                                               35104 (35104 to 35104) ms, 118 MiB/s
+    server                                                         peak 160 (160 to 160) MB; grew by 35 (35 to 35) MB; at rest 139
+    bucket                                                         peak 316 (316 to 316) MB; grew by 41 (41 to 41) MB; at rest 275
     size                                                           4350018090
-    opened by Python; by unzip                                     refused: FileNotFoundError [Errno 2] No such file or directory: '/data/files/zip/big.zip'; exit 9: unzip:  cannot find or open /var/lib/docker/volumes/appfiles-files/_data/files/zip/big.zip, /var/lib/docker/vo
-CHECK FAILED: auto: opened false
+    opened by Python; by unzip                                     145 entries, every checksum right; exit 0:
 
 ## Just over the 4 GB line, without the large-archive form
-145 entries, 4.35 GB                                               23290 (23290 to 23290) ms, 178 MiB/s
-    server                                                         peak 170 (170 to 170) MB; grew by 58 (58 to 58) MB; at rest 111
-    bucket                                                         peak 282 (282 to 282) MB; grew by 1 (1 to 1) MB; at rest 281
+145 entries, 4.35 GB                                               34569 (34569 to 34569) ms, 120 MiB/s
+    server                                                         peak 165 (165 to 165) MB; grew by 77 (77 to 77) MB; at rest 88
+    bucket                                                         peak 317 (317 to 317) MB; grew by 0 (0 to 0) MB; at rest 316
     size                                                           4350018002
-    opened by Python; by unzip                                     refused: FileNotFoundError [Errno 2] No such file or directory: '/data/files/zip/big.zip'; exit 9: unzip:  cannot find or open /var/lib/docker/volumes/appfiles-files/_data/files/zip/big.zip, /var/lib/docker/vo
+    opened by Python; by unzip                                     145 entries, bad: docs/document 000000.bin; exit 4: error: not enough memory for bomb detection
 
 ## 70,000 tiny files, with the large-archive form
 size                                                               8657878 bytes
@@ -50,19 +46,5 @@ size                                                               8657802 bytes
     opened by Python; by unzip                                     70000 entries, every checksum right; exit 0:
     whole                                                          yes
 
-4 checks failed
---- the last of server
-server up
---- the last of bucket
-INFO: Formatting 1st pool, 1 set(s), 1 drives per set.
-INFO: WARNING: Host local has more than 0 drives of set. A host failure will result in data becoming unavailable.
-MinIO Object Storage Server
-Copyright: 2015-2026 MinIO, Inc.
-License: GNU AGPLv3 - https://www.gnu.org/licenses/agpl-3.0.html
-Version: RELEASE.2026-08-04T00-00-00Z (go1.26.5 linux/amd64)
-
-API: http://172.18.0.3:9000  http://127.0.0.1:9000 
-WebUI: http://172.18.0.3:45009 http://127.0.0.1:45009  
-
-Docs: https://silo.pgsty.com/docs/
-[exit 1]
+every check held
+[exit 0]
