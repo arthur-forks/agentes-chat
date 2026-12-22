@@ -1,0 +1,20 @@
+# 2026-12-22T03:39:01Z load average: 17,90, 13,37, 15,85
+# docker run --cpus 4 --memory 4g, no pinned CPUs: b2-kill.ts reads
+RAW {"case":"reads","killedAfter":4961.639,"gone":14.527,"answersAgain":67.057,"socketClosed":1006,"own":0.926,"others":9.038,"throttled":0,"of":52,"avg":17.69}
+RAW {"case":"reads","killedAfter":4999.871,"gone":4.236,"answersAgain":35.448,"socketClosed":1006,"own":0.815,"others":10.061,"throttled":0,"of":51,"avg":19.12}
+RAW {"case":"reads","killedAfter":5049.809,"gone":6.838,"answersAgain":47.184,"socketClosed":1006,"own":0.947,"others":5.913,"throttled":0,"of":52,"avg":17.73}
+RAW {"case":"reads","killedAfter":5049.486,"gone":3.893,"answersAgain":36.796,"socketClosed":1006,"own":0.945,"others":6.001,"throttled":0,"of":51,"avg":15.63}
+RAW {"case":"reads","killedAfter":5049.233,"gone":4.113,"answersAgain":34.472,"socketClosed":1006,"own":0.947,"others":6.055,"throttled":0,"of":52,"avg":14.71}
+an answer under way                                            5 x "CLIENT status 200, then TypeError ECONNRESET ECONNRESET: The socket connection was closed unexpectedly. For more information,"
+16 calls of 1 s of work                                        80 x "CLIENT TypeError ECONNRESET ECONNRESET: The socket connection was closed unexpectedly. For more information,"
+a call that waits, sent with keepalive off                     5 x "CLIENT TypeError ECONNRESET ECONNRESET: The socket connection was closed unexpectedly. For more information,"
+a call that waits, sent on a connection used before            5 x "CLIENT TypeError ECONNRESET ECONNRESET: The socket connection was closed unexpectedly. For more information,"
+a Listener's call                                              5 x "CLIENT TypeError ECONNREFUSED ECONNREFUSED: Was there a typo in the url or port?"
+a call sent at once after the kill, to the old socket          5 x "CLIENT TypeError ECONNRESET ECONNRESET: The socket connection was closed unexpectedly. For more information,"
+a call held by the first of two processes at one path, keepalive on (the default) 5 x "answered by the second process: hi "
+a call held by the first of two processes at one path, keepalive off 5 x "CLIENT TypeError ECONNRESET"
+the other end of the Listener's WebSocket saw it close with    5 x "1006"
+ms from the kill to: the caller's error / the process gone / a new process answering 4.0 (3.4 to 14.5) of 100 calls / 4.2 (3.9 to 14.5) / 36.8 (34.5 to 67.1)
+container's memory at its highest, MB                          96
+[exit 0]
+# after: load average: 15,21, 13,51, 15,75

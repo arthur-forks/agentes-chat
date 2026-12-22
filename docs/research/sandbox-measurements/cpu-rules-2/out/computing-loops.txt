@@ -1,0 +1,71 @@
+# 2026-12-22T02:34:22Z load average: 9,38, 9,86, 10,72
+# docker run --cpus 4 --memory 4g, no pinned CPUs: b1-computing.ts loops
+CPUs (quota)                                                   4
+RAW {"case":"a loop with its call in flight, alone","wall":4577.326,"free":4577.326,"gone":4577.359,"onCpu":0.995,"shown":0.902,"own":1.01,"others":3.23,"throttled":0,"of":46,"avg":8.49}
+RAW {"case":"a loop begun 50 ms after its call was answered, alone","wall":5002.609,"free":5002.609,"gone":5002.641,"onCpu":0.996,"shown":0.986,"own":0.998,"others":2.583,"throttled":0,"of":50,"avg":7.89}
+RAW {"case":"a loop begun after its answer, 8 busy apps, no sharing","wall":5083.042,"free":5083.042,"gone":5083.058,"onCpu":0.438,"shown":0.995,"own":3.989,"others":3.133,"throttled":51,"of":51,"avg":8.46}
+RAW {"case":"a loop begun after its answer, 20 busy apps, sharing on","wall":5027.904,"free":35426.933,"gone":35426.94,"onCpu":0.137,"shown":1.002,"own":3.091,"others":4.206,"throttled":4,"of":354,"avg":8.53}
+RAW {"case":"8 loops at once, both rules on","wall":4829.163,"free":11379.273,"gone":11379.296,"onCpu":0.367,"shown":0.996,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"8 loops at once, both rules on","wall":4829.198,"free":11379.314,"gone":11379.318,"onCpu":0.365,"shown":1.002,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"8 loops at once, both rules on","wall":4829.209,"free":11379.325,"gone":11379.329,"onCpu":0.37,"shown":0.995,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"8 loops at once, both rules on","wall":4829.211,"free":11278.911,"gone":11278.93,"onCpu":0.369,"shown":1.008,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"8 loops at once, both rules on","wall":4829.213,"free":11379.34,"gone":11379.348,"onCpu":0.363,"shown":1.012,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"8 loops at once, both rules on","wall":4829.216,"free":11379.358,"gone":11379.362,"onCpu":0.367,"shown":1.021,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"8 loops at once, both rules on","wall":4829.218,"free":11379.372,"gone":11379.375,"onCpu":0.368,"shown":1.016,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"8 loops at once, both rules on","wall":4829.222,"free":11429.465,"gone":11429.505,"onCpu":0.36,"shown":1.015,"own":2.988,"others":5.283,"throttled":5,"of":114,"avg":9.13}
+RAW {"case":"a loop with its call in flight, alone","wall":4612.579,"free":4612.579,"gone":4612.599,"onCpu":0.986,"shown":0.902,"own":1.002,"others":5.432,"throttled":0,"of":46,"avg":9.12}
+RAW {"case":"a loop begun 50 ms after its call was answered, alone","wall":5068.196,"free":5068.196,"gone":5068.22,"onCpu":0.986,"shown":0.982,"own":0.989,"others":6.908,"throttled":0,"of":51,"avg":10.39}
+RAW {"case":"a loop begun after its answer, 8 busy apps, no sharing","wall":5067.558,"free":5067.558,"gone":5067.562,"onCpu":0.464,"shown":1.002,"own":3.98,"others":7.293,"throttled":51,"of":51,"avg":13.76}
+RAW {"case":"a loop begun after its answer, 20 busy apps, sharing on","wall":5021.869,"free":24271.632,"gone":24271.636,"onCpu":0.126,"shown":1.042,"own":2.808,"others":8.42,"throttled":13,"of":243,"avg":14.69}
+RAW {"case":"8 loops at once, both rules on","wall":4832.185,"free":11032.3,"gone":11032.321,"onCpu":0.319,"shown":1.006,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"8 loops at once, both rules on","wall":4832.208,"free":11232.43,"gone":11232.456,"onCpu":0.329,"shown":1.007,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"8 loops at once, both rules on","wall":4832.221,"free":11182.182,"gone":11182.187,"onCpu":0.329,"shown":1.017,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"8 loops at once, both rules on","wall":4832.224,"free":11282.623,"gone":11282.646,"onCpu":0.328,"shown":0.998,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"8 loops at once, both rules on","wall":4832.228,"free":11232.475,"gone":11232.48,"onCpu":0.32,"shown":1.001,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"8 loops at once, both rules on","wall":4832.231,"free":11082.536,"gone":11082.541,"onCpu":0.321,"shown":1.006,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"8 loops at once, both rules on","wall":4832.234,"free":11282.701,"gone":11282.706,"onCpu":0.331,"shown":0.998,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"8 loops at once, both rules on","wall":4832.237,"free":11283.298,"gone":11283.309,"onCpu":0.322,"shown":1.009,"own":2.664,"others":8.498,"throttled":4,"of":113,"avg":13.74}
+RAW {"case":"a loop with its call in flight, alone","wall":4574.275,"free":4574.275,"gone":4574.289,"onCpu":0.98,"shown":0.907,"own":0.999,"others":5.997,"throttled":0,"of":46,"avg":13.36}
+RAW {"case":"a loop begun 50 ms after its call was answered, alone","wall":5052.943,"free":5052.943,"gone":5052.965,"onCpu":0.993,"shown":0.984,"own":0.989,"others":5.207,"throttled":0,"of":50,"avg":12.77}
+RAW {"case":"a loop begun after its answer, 8 busy apps, no sharing","wall":5099.124,"free":5099.124,"gone":5099.127,"onCpu":0.474,"shown":0.997,"own":4.008,"others":5.411,"throttled":51,"of":51,"avg":12.31}
+RAW {"case":"a loop begun after its answer, 20 busy apps, sharing on","wall":5083.234,"free":33933.143,"gone":33933.146,"onCpu":0.135,"shown":1.007,"own":3.137,"others":6.028,"throttled":24,"of":339,"avg":13.65}
+RAW {"case":"8 loops at once, both rules on","wall":4785.997,"free":11485.539,"gone":11485.56,"onCpu":0.37,"shown":1.026,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"8 loops at once, both rules on","wall":4786.014,"free":11485.57,"gone":11485.574,"onCpu":0.367,"shown":1.023,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"8 loops at once, both rules on","wall":4786.017,"free":11485.579,"gone":11485.583,"onCpu":0.368,"shown":1.031,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"8 loops at once, both rules on","wall":4786.019,"free":11485.599,"gone":11485.604,"onCpu":0.362,"shown":1.016,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"8 loops at once, both rules on","wall":4786.023,"free":11435.323,"gone":11435.325,"onCpu":0.364,"shown":1.016,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"8 loops at once, both rules on","wall":4786.025,"free":11386.226,"gone":11386.229,"onCpu":0.366,"shown":1.013,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"8 loops at once, both rules on","wall":4786.028,"free":11435.34,"gone":11435.35,"onCpu":0.363,"shown":1.014,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"8 loops at once, both rules on","wall":4836.15,"free":11435.361,"gone":11435.366,"onCpu":0.361,"shown":1.014,"own":2.983,"others":6.391,"throttled":5,"of":114,"avg":13.86}
+RAW {"case":"a loop with its call in flight, alone","wall":4580.241,"free":4580.241,"gone":4580.266,"onCpu":0.99,"shown":0.907,"own":0.997,"others":7.064,"throttled":0,"of":46,"avg":12.66}
+RAW {"case":"a loop begun 50 ms after its call was answered, alone","wall":5061.85,"free":5061.85,"gone":5061.869,"onCpu":0.991,"shown":0.984,"own":0.995,"others":7.666,"throttled":0,"of":50,"avg":12.69}
+RAW {"case":"a loop begun after its answer, 8 busy apps, no sharing","wall":5100.092,"free":5100.092,"gone":5100.097,"onCpu":0.463,"shown":0.996,"own":4.005,"others":6.231,"throttled":51,"of":51,"avg":14.07}
+RAW {"case":"a loop begun after its answer, 20 busy apps, sharing on","wall":5086.802,"free":30436.839,"gone":30436.843,"onCpu":0.147,"shown":1.011,"own":3.27,"others":6.294,"throttled":38,"of":304,"avg":13.98}
+RAW {"case":"8 loops at once, both rules on","wall":4844.049,"free":11494.345,"gone":11494.362,"onCpu":0.37,"shown":0.995,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"8 loops at once, both rules on","wall":4844.068,"free":11544.497,"gone":11544.525,"onCpu":0.371,"shown":0.996,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"8 loops at once, both rules on","wall":4844.072,"free":11294.57,"gone":11294.574,"onCpu":0.368,"shown":0.996,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"8 loops at once, both rules on","wall":4844.076,"free":11494.38,"gone":11494.387,"onCpu":0.364,"shown":0.996,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"8 loops at once, both rules on","wall":4844.079,"free":11545.261,"gone":11545.282,"onCpu":0.37,"shown":0.995,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"8 loops at once, both rules on","wall":4844.081,"free":11494.401,"gone":11494.404,"onCpu":0.366,"shown":0.997,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"8 loops at once, both rules on","wall":4844.084,"free":11594.499,"gone":11594.524,"onCpu":0.367,"shown":0.998,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"8 loops at once, both rules on","wall":4844.087,"free":11595.577,"gone":11595.596,"onCpu":0.368,"shown":0.996,"own":2.989,"others":6.303,"throttled":4,"of":116,"avg":13.67}
+RAW {"case":"a loop with its call in flight, alone","wall":4593.602,"free":4593.602,"gone":4593.617,"onCpu":0.984,"shown":0.909,"own":1.003,"others":8.295,"throttled":0,"of":46,"avg":13.62}
+RAW {"case":"a loop begun 50 ms after its call was answered, alone","wall":5079.06,"free":5079.06,"gone":5079.078,"onCpu":0.991,"shown":0.987,"own":0.988,"others":7.107,"throttled":0,"of":51,"avg":13.33}
+RAW {"case":"a loop begun after its answer, 8 busy apps, no sharing","wall":5083.964,"free":5083.964,"gone":5083.968,"onCpu":0.453,"shown":0.995,"own":3.989,"others":5.851,"throttled":52,"of":52,"avg":13.8}
+RAW {"case":"a loop begun after its answer, 20 busy apps, sharing on","wall":5084.02,"free":33531.101,"gone":33531.104,"onCpu":0.139,"shown":1.004,"own":3.069,"others":5.484,"throttled":5,"of":335,"avg":13.66}
+RAW {"case":"8 loops at once, both rules on","wall":4814.412,"free":11514.118,"gone":11514.136,"onCpu":0.371,"shown":1.005,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+RAW {"case":"8 loops at once, both rules on","wall":4814.429,"free":11564.242,"gone":11564.259,"onCpu":0.373,"shown":1.005,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+RAW {"case":"8 loops at once, both rules on","wall":4814.433,"free":11463.942,"gone":11463.945,"onCpu":0.373,"shown":1.006,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+RAW {"case":"8 loops at once, both rules on","wall":4814.436,"free":11614.407,"gone":11614.428,"onCpu":0.368,"shown":1.005,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+RAW {"case":"8 loops at once, both rules on","wall":4814.438,"free":11614.987,"gone":11615,"onCpu":0.374,"shown":1.018,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+RAW {"case":"8 loops at once, both rules on","wall":4814.441,"free":11564.28,"gone":11564.283,"onCpu":0.373,"shown":1.008,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+RAW {"case":"8 loops at once, both rules on","wall":4814.443,"free":11615.005,"gone":11615.009,"onCpu":0.366,"shown":1.01,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+RAW {"case":"8 loops at once, both rules on","wall":4814.446,"free":11615.019,"gone":11615.023,"onCpu":0.372,"shown":1.019,"own":3.025,"others":4.627,"throttled":4,"of":116,"avg":13.26}
+a loop with its call in flight, alone                          the rule was true, 5 s read by the clock: 5 of 5, after ms 4580 (4574 to 4613) | 5 s read as time let run: 5 of 5, after ms 4580 (4574 to 4613) | gone after ms 4580 (4574 to 4613) | others on the machine used 6.00 (3.23 to 8.30) CPUs, load 13 (8 to 14)
+a loop begun 50 ms after its call was answered, alone          the rule was true, 5 s read by the clock: 5 of 5, after ms 5062 (5003 to 5079) | 5 s read as time let run: 5 of 5, after ms 5062 (5003 to 5079) | gone after ms 5062 (5003 to 5079) | others on the machine used 6.91 (2.58 to 7.67) CPUs, load 13 (8 to 13)
+a loop begun after its answer, 8 busy apps, no sharing         the rule was true, 5 s read by the clock: 5 of 5, after ms 5084 (5068 to 5100) | 5 s read as time let run: 5 of 5, after ms 5084 (5068 to 5100) | gone after ms 5084 (5068 to 5100) | others on the machine used 5.85 (3.13 to 7.29) CPUs, load 14 (8 to 14)
+a loop begun after its answer, 20 busy apps, sharing on        the rule was true, 5 s read by the clock: 5 of 5, after ms 5083 (5022 to 5087) | 5 s read as time let run: 5 of 5, after ms 33531 (24272 to 35427) | gone after ms 33531 (24272 to 35427) | others on the machine used 6.03 (4.21 to 8.42) CPUs, load 14 (9 to 15)
+8 loops at once, both rules on                                 the rule was true, 5 s read by the clock: 40 of 40, after ms 4829 (4786 to 4844) | 5 s read as time let run: 40 of 40, after ms 11435 (11032 to 11615) | gone after ms 11435 (11032 to 11615) | others on the machine used 6.30 (4.63 to 8.50) CPUs, load 14 (9 to 14)
+container's memory at its highest, MB                          304
+[exit 0]
+# after: load average: 12,68, 12,20, 11,48
