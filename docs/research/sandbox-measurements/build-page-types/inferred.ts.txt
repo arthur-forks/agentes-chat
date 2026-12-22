@@ -1,0 +1,12 @@
+// The same five lines for every app: the page's tools read from the source by the type checker.
+import type app from "../w/index";
+import type { AnswerOf, Tool, z } from "@agenteschat/app";
+import type {} from "@agenteschat/app-kit";
+type Any = Tool<"read" | "change", z.ZodType, z.ZodType, unknown>;
+type Paths<T, P extends string = ""> = { [K in keyof T & string]: T[K] extends { kind: "read" | "change"; returns: unknown } ? `${P}${K}` : Paths<T[K], `${P}${K}.`> }[keyof T & string];
+type At<T, P extends string> = P extends `${infer H}.${infer R}` ? (H extends keyof T ? At<T[H], R> : never) : P extends keyof T ? T[P] : never;
+type Flat<T> = { [P in Paths<T>]: At<T, P> extends Tool<infer K, infer I extends z.ZodType, infer _O, infer _R> ? { kind: K; input: z.input<I>; answer: AnswerOf<At<T, P>> } : never };
+declare module "@agenteschat/app-kit" {
+  interface PageTools extends Flat<(typeof app)["tools"]> {}
+}
+export type { Any };

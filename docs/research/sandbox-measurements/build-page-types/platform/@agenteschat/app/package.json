@@ -1,0 +1,34 @@
+{
+ "name": "@agenteschat/app",
+ "version": "0.0.0",
+ "type": "module",
+ "exports": {
+  ".": {
+   "types": "./index.d.ts",
+   "default": "./main.ts"
+  },
+  "./contract": {
+   "types": "./contract.d.ts"
+  },
+  "./two": {
+   "types": "./two.d.ts",
+   "default": "./main.ts"
+  },
+  "./builder": {
+   "types": "./builder.d.ts",
+   "default": "./main.ts"
+  },
+  "./plain": {
+   "types": "./plain.d.ts",
+   "default": "./main.ts"
+  },
+  "./pure": {
+   "types": "./pure.d.ts",
+   "default": "./main.ts"
+  },
+  "./two-identity": {
+   "types": "./two-identity.d.ts",
+   "default": "./main.ts"
+  }
+ }
+}

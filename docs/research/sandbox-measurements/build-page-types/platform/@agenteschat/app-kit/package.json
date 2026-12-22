@@ -1,0 +1,1 @@
+{ "name": "@agenteschat/app-kit", "version": "0.0.0", "type": "module", "exports": { ".": { "types": "./index.d.ts" }, "./table": { "types": "./table.d.ts" }, "./hooks-plain": { "types": "./hooks-plain.d.ts" } } }
