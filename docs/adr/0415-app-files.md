@@ -1,0 +1,317 @@
+# 0415. App files: a store of the app's own, named by paths and moved as streams
+
+- Status: Proposed
+- Date: 2026-12-21
+- Builds on: ADR 0401 (Workspace apps), ADR 0019 (the file store and a workspace's own bucket), ADR 0079 (stored
+  bytes and uploads a day), ADR 0111 (a trash outside the storage count), ADR 0060 (native mode)
+- Code: none is written yet. Where the decision already names a place: `ctx.files` in the Authoring package (ADR
+  0403); a streaming write on `BlobStore` (`packages/adapters/src/blob.ts`), whose `put` takes a file's bytes whole
+  today; the count in `storedBytes` (`packages/engine/src/storage.ts`) and `assertStorageRoom`
+  (`packages/engine/src/limits.ts`); the server's three widths (`THUMB_WIDTHS` in
+  `apps/server/src/http/thumbnail.ts`); a route from a connected computer into an app's files, beside
+  `PUT /api/machines/uploads/{uploadId}` (`apps/server/src/routes/machines.ts`); five parts of the App kit on the web
+  and the phone (ADR 0410); a line in `SELF_HOSTING.md`.
+
+## Context
+
+The apps a team would ask for handle files. An inbox for a WhatsApp number receives and sends media of up to 100 MB.
+A regulatory process handles tens of documents of tens of megabytes in one piece of work, packs them, and keeps them
+for years. An Assignment's brief carries files to an agent and its answer carries files back. A post attaches files.
+A Visit downloads files and uploads them.
+
+Nothing an app has today fits them. The Drive is where people browse, share and version files, and who sees one
+comes from where it lives. The file store behind it writes a file from bytes held whole in memory. An app's code
+runs in the App sandbox under a memory limit (ADR 0402), and it has no picture, audio or video tooling. An app's page
+is a sealed frame with no network, which shows a picture only from a `data:` or `blob:` address (ADR 0410).
+
+The questions this ADR answers: where an app's files live, what a file is to code, how the bytes move without
+passing through code, how a person sees and opens a file on a page, how a file is handed to a post, an agent and a
+Visit, and what bounds all of it.
+
+## Decision
+
+### 1. A store of the app's own
+
+- **App files** are a store of the app's own, apart from the Drive. Nobody browses them in the Drive. A person opens
+  one only through the app, and the app's code decides who sees which file.
+- They are kept in the workspace's file store (ADR 0019), its own bucket included where it has one.
+- They count in the workspace's stored bytes and in its uploads a day, two Workspace limits that exist (ADR 0079).
+  On a workspace's own bucket they count against neither, as its other files do today.
+- They move with the workspace when it changes its store (`storage.migrate`, ADR 0019).
+- They are not in the workspace's search (ADR 0401).
+- An App package holds no files (ADR 0403).
+
+### 2. A file is a path
+
+- A file is named by a path the app chooses, such as `clients/42/contract.pdf`.
+- A path is at most 512 bytes, split by `/`, with no `.` or `..` part, no leading slash and no control characters.
+  Case is kept and counts.
+- **Writing to an existing path replaces the file, at once.** A Step that runs again leaves no second copy.
+- Code lists and deletes by prefix.
+- A file the platform makes (a Visit's download, an answer's file, a picked upload) gets the path the code names, or
+  a default one.
+- Calls, Steps and events carry the path alone, never the bytes.
+- A **file value** is `{ path, name, type, size, width, height, sha256 }`, wherever a download, a picked upload, an
+  Assignment's answer or a `stat` hands one over.
+
+### 3. Bytes move as streams, and `ctx.files`
+
+Bytes move as streams: between code and the store, between the store and an outside service, and between a connected
+computer and the store. The names below are part of the Authoring package (ADR 0403).
+
+| Call | What it does |
+| --- | --- |
+| `write(path, body)` | Writes a file, replacing one already at the path |
+| `read(path)` | A stream, with `bytes()` and `text()` for a file of up to 50 MiB |
+| `stat(path)` | The file value |
+| `list(prefix)` | The files under a prefix, a page at a time |
+| `delete(path)`, `deletePrefix(prefix)` | Deletes one file, or every file under a prefix |
+| `move(from, to)` | Moves a file to another path |
+| `thumbnail(path, width)` | A picture's thumbnail (§4) |
+| `pack({ to, from })` | Makes a zip in the store from a list of paths |
+| `words(path)` | What is said in a recording, as text (§4) |
+
+- **The body of a `write`** is bytes, text, a stream, an outside response, another of the app's files, or a workspace
+  file or a message's attachment within the app's reading Reach (ADR 0409). So a copy never passes through code.
+- **A body whose source breaks writes nothing**, and the old file stays. The platform's `write` tells the server that
+  the source ended well, and the server stores the file only then. Without that mark a source that broke left half a
+  file and told the code it had worked, every time. A length is not enough, since often there is none.
+- **`bytes()` and `text()` refuse a file over 50 MiB** with `message_too_large`, because its bytes count against the
+  process's memory (ADR 0402). A larger file is read as a stream.
+- **Sending a file to an outside service.** Code names the file, alone or inside a form, and the server puts its bytes
+  in as it sends (ADR 0408). A stream through code works too. A form that holds the file whole does not: 99 MiB took the
+  process past its memory limit. A Step killed while the server sends may have sent the whole file.
+- An app's file becomes a Drive file made by the app the same way. Creating a Drive file is a piece of Reach (ADR
+  0409).
+- **`pack`** makes the zip in the store, without the bytes passing through code. The zip is at most 1 GiB, a starting
+  value, past the limit on one file, so thirty documents of 30 MB fit. The files are stored as they are, not compressed,
+  and a pack holds at most 65,535 of them.
+- **There is no unpack.** It invites zip bombs, and a small archive can be opened in code.
+
+### 4. Thumbnails, facts and a recording's words
+
+- Code gets a picture's thumbnail at the server's three widths, 96, 480 and 960, for JPEG, PNG and WebP.
+- Code gets a file's facts: type, size, width, height and checksum.
+- **Code gets the words of a recording**, from the speech engines the server already has for voice messages (ADR
+  0100). The server makes the call, and the app holds no key and picks no engine.
+  - It answers with the text, or that the words are unavailable and why: no engine on this server, the workspace's
+    voice minutes are used up, the recording is too large, or no engine could make it out. It is an answer and not a
+    refusal, so an app goes on without the words.
+  - It counts in the workspace's voice minutes where the server sets them, and in no person's.
+  - The words are kept with the file, so asking again costs nothing.
+  - They are outside text to any agent the app hands them to, as the rest of a brief is (ADR 0409).
+- There is no transcoding, and no thumbnail of a video or a PDF, in the first version.
+
+### 5. A file on a page: five App kit parts
+
+A page shows a file only from a reference the app's code handed that person in an answer. A reference lasts 1 hour,
+a starting value. After it the page asks again.
+
+Five parts join the App kit's first version, on the web and on the phone (ADR 0410):
+
+- **Image.** The host hands a thumbnail's bytes into the frame, and the frame makes its own address for them. An address
+  the host made does not load there.
+- **File.** A row with "Open", in the product's own viewer outside the frame, and "Download", done by the host.
+- **File picker.** Drawn by the host. The bytes go straight to the app's files, and the page gets the paths. It also
+  takes what a person pastes or drops on it, a screenshot for one, held to the picker's own limits and not to those of a
+  page's message.
+- **Sound.** Plays a recording in its place on the page: play, pause, the position and the length. The host plays it,
+  one at a time.
+- **Recorder.** Drawn by the host, which asks for the microphone as the chat does. The recording goes straight to the
+  app's files as the browser or the phone made it, and the page gets the path. The page never hears the microphone. The
+  Recorder asks for a kind of recording by name, because one browser names none by itself, and takes the length while
+  recording, because two browsers cannot read it from the file afterwards. On the iPhone it makes AAC in an `.m4a` file
+  and never Opus.
+
+One of the app's files never enters the frame whole. What a person pastes or drops passes through it once, on its way
+to the host. The Bridge gains the messages these parts need (ADR 0410).
+
+### 6. Opening a file
+
+- An app's file is served as the product serves uploads: as a download, never run in the browser.
+- The viewer shows pictures, video, audio and PDFs. Other kinds only download.
+
+### 7. A post's files are copies
+
+- Each file on a post is copied at posting into an ordinary workspace file in that channel, shown as made by the app
+  (ADR 0409).
+- Whoever reads the channel can open it.
+- It stays when the app is deleted. Such a post shows its files as any other post does (ADR 0414).
+- The bytes are stored twice.
+
+### 8. Assignments, Visits and workspace files
+
+- **A brief lends its files** to the agent for that Assignment only. The agent reads them with its ordinary tools
+  and sees none of the app's other files. An answer's files are copied into the app's files (ADR 0409).
+- **A Visit's `download`, `screenshot` and `pdf`** each write a file and return its file value. Each takes the path
+  to write, or a default one under `visits/`. `upload` takes a path (ADR 0411).
+- **An app never edits a workspace file.** "Can view" stays the only level a file's access dialog offers an app (ADR
+  0409). An app that wants to change a file makes a new one.
+- **Reading a workspace file is a stream** with no limit of its own (ADR 0409).
+
+### 9. No public links
+
+**A Drive file an app made** follows the Drive's own rule: a person who may change its sharing may publish it at a
+public address (ADR 0302, ADR 0309). An app never publishes one itself.
+
+An app's file has no public address. An outside service gets an app's file only when the app sends the bytes to an
+approved host (ADR 0408).
+
+### 10. Deleting, and the 7 days
+
+- A deleted file is kept 7 days, a starting value. While kept it is outside the storage count, as the product's trash is
+  (ADR 0111). The delete is a mark on the file's record: no bytes move until the 7 days are over.
+- The owner, or anyone who holds `manage_apps`, restores it from the app's manage page, and that is an
+  audit entry (ADR 0414).
+- It is the only net under a bad `deletePrefix`: nothing of the product backs up a folder or a bucket.
+- Deleting the app removes all of its files at once, kept deletes included (ADR 0414).
+
+### 11. Taking files out
+
+- The owner, and anyone who holds `manage_apps`, in the audience or not (ADR 0401), can download an app's files as a
+  zip, whole or one folder, beside the download of its tables. Each download is an audit entry (ADR 0414). Past 4 GB or
+  65,535 files the zip is in the large-archive form (zip64), without which it is written broken and says nothing.
+- It stays open during a hold, an App hold included, and in the 7 days before a workspace is purged (ADR 0414).
+- **The manage page's Data tab** holds the tables and the files, the downloads of both and the list of deleted files.
+
+### 12. Test runs
+
+A test has a file store of its own beside its Test database, dropped with it. A Test run of a Version that is not
+live never reads or writes the app's live files (ADR 0412).
+
+### 13. The limits, and what happens at each
+
+Each number is a Guard and a starting value. ADR 0413 holds them with every other limit, and says who is told.
+
+| Limit | Starting value |
+| --- | --- |
+| One file | 256 MiB, as a file of the Drive |
+| A zip `pack` makes | 1 GiB, 65,535 files |
+| A file read whole with `bytes()` or `text()` | 50 MiB |
+| An app's files in all | no limit of its own: the workspace's stored bytes bound it |
+| Bytes one app writes | 20 GiB a day |
+| Files per app | 1,000,000 |
+| A page of `list` | 1,000 |
+| A path | 512 bytes |
+| The File picker | 10 files, 256 MiB each |
+| One recording made with the Recorder | 5 minutes, a voice message's own |
+| A recording given to `words` | 25 MiB, a voice message's own, and the workspace's voice minutes |
+| A post | 10 files, 256 MiB each |
+| A brief | 10 files, 50 MiB each |
+| A reference handed to a page | 1 hour |
+| A deleted file | kept 7 days |
+| One file on a server that keeps files in PostgreSQL | 8 MiB |
+
+- **A full store, or the workspace's uploads a day reached,** refuses writes while reads and deletes go on, as the
+  App database does (ADR 0404). The codes are `store_full`, which says whether the workspace or the app is full, and
+  `limit_reached` for the day.
+- **A file over 256 MiB** answers `message_too_large`. It is refused from its size, before any bytes move, wherever
+  the size is known.
+- **The 20 GiB a day** answers `rate_limited`. It is what stops a runaway loop on a server with no Workspace limit.
+- **The 256 MiB is also the limit on a Visit's download and upload** (ADR 0411). One outbound request carries at most
+  101 MiB (ADR 0408), so a file of 100 MiB fits with the form around it. A larger one goes out only to a service that
+  takes it in parts.
+- **The 8 MiB** is for a server that keeps files in PostgreSQL, which is one with neither a folder nor a bucket set
+  (ADR 0019). The self-hosting guide says that files over 8 MiB need a folder or a bucket.
+
+### 14. Native mode
+
+In the first version there are no Workspace apps in native mode (the server as Bun with the built-in database, ADR
+0060), so there are no App files there (ADR 0401). Native mode's own file storage is unchanged.
+
+## Consequences
+
+- An app can hold media and documents far larger than its code could hold in memory. The bytes pass through code
+  only when code asks to read them.
+- The build needs five things that do not exist: a streaming write in the file store, on a folder and on a bucket (in
+  parts); a route from a connected computer into an app's files (today's reads a file whole and ends as a Drive file);
+  an outbound guard that passes a body on as it comes; a sweep of the parts and unfinished uploads a killed server
+  leaves; and the five kit parts on the web and on the phone.
+- The platform checks that a reference was handed to the person who uses it. Which person is handed which file is
+  the app's code's to decide, and nobody reviews that.
+- A file on a post is stored twice, and the copy lives by the channel's rules, not the app's. Deleting the app's
+  file does not take the copy away.
+- With paths, a mistaken write replaces a file for good. The 7 days cover a delete, not a replace.
+- A server that keeps files in PostgreSQL gives its apps files of 8 MiB at most. The default compose file keeps
+  files in a folder, so a server on it is not held to that.
+- Recordings hold people's voices, and `words` sends them to the speech engine the server uses, as a voice message is
+  sent. A server of one's own keeps them in (ADR 0100).
+- With no transcoding, a recording is sent as the browser made it. A browser that records only WebM makes one that a
+  WhatsApp number does not take, and whether one takes an iPhone's AAC as a voice message is not known, and a browser
+  that cannot play a format leaves the person with "Download".
+- With no transcoding, an app shows media as it arrived. A picture sent to a WhatsApp number with no thumbnail and
+  no dimensions was accepted and opened whole on the phone.
+- The Building guide tells an author to pass paths, never bytes, through calls, Steps and events, and to pack with
+  `ctx.files.pack` (ADR 0409).
+- The product's words for files (the parts' labels, the picker's refusals, the list of deleted files, the
+  downloads) are ADR 0416's.
+
+What was measured. Files of 100 and 256 MiB went between an app's code and the store through the App sandbox, on a
+folder and on a bucket: 256 MiB were written in 1.6 and 2.2 s and read in 1.2 and 1.0 s, with the app's process at most
+46 MB larger, the supervisor 21 and the server 53.
+
+- **Cut in the middle**, by the app, the supervisor or the server killed, no write left half a file. A source that broke
+  did, every time, until the end mark of §3.
+- **Sent to an outside service**, 99 MiB named by code took 0.27 s and cost the app's process nothing. As a stream
+  through code it took 0.37 s.
+- **A pack** of 30 files of 30 MB took 2.0 to 3.6 s on a folder and 7.2 to 7.9 s on a bucket. Compressing them took 4 to
+  8 times as long and saved nothing.
+- **A copy inside the store** of 256 MiB took 64 ms on ext4, 1 ms on a file system that shares blocks and 1.8 s on a
+  bucket, none of it through the server.
+- **10,000 deletes** took 44 ms as marks, and 7.2 s on a bucket by moving the bytes. A million files are 290 MiB of
+  rows.
+- **In the sealed frame**, in Chrome, Edge, Chromium, Firefox and WebKit on Linux, a thumbnail handed over as bytes
+  showed in 1 to 20 ms, "Open", "Download" and the picker worked after a click inside, and a pasted screenshot of 978 KB
+  was stored whole. In Safari on a Mac only some of it was tried.
+- **Sounds.** Every one of those browsers and Safari played Opus in Ogg, AAC, MP3 and WebM to the end. Chrome and Edge
+  record WebM or MP4 with Opus, Firefox Ogg or WebM, Safari MP4 with AAC. An iPhone simulator played both and records
+  AAC.
+- **8 MiB in PostgreSQL** took 166 ms to write and 106 MB of the server's memory. In rows of 1 MiB it would take 3 MB,
+  which is left for later.
+
+Not yet measured: which recordings a WhatsApp number takes; Opus on an Android phone and on a real iPhone; the picker, a
+paste and a download in Safari; a power cut; a real bucket over a real network; `words`, the copies of a post and an
+Assignment's files; and a drop from the desktop, which was made by a script. The numbers of §13 that no line here names
+are chosen values that nothing has tried.
+
+## Alternatives turned down
+
+- **An app's files as Drive files.** The Drive is browsed, and who sees a file there comes from where it lives. An
+  app's file is opened only through the app, whose code decides who sees it.
+- **A file as an id the platform gives.** With a path the app chooses, a Step that runs again writes over its own
+  file instead of leaving a second one, and code lists and deletes by prefix.
+- **A post that points at the app's file.** A reader of the channel could not open a file that only the app's
+  audience reaches, and the post would lose its files when the app is deleted.
+- **Public links.** An app's file would leave by an address nobody approved. Sending the bytes to an approved host
+  keeps every way out inside the app's Reach.
+- **Unpack.** It invites zip bombs, and a small archive can be opened in code.
+- **A recorder inside the frame.** The sealed frame has no microphone, and a page that could open one would be the
+  app listening.
+- **A recording's words by an Assignment for each one.** It is an agent's whole run, and its budget, for what a speech
+  engine does in seconds.
+- **"Can edit" for an app on a workspace file.** An app never changes what a person or an agent made (ADR 0409). It
+  makes a new file.
+- **A limit on an app's files in all.** The workspace's stored bytes already bound them. The bytes written a day are
+  capped instead, which is what stops a loop.
+- **A limit on reading one workspace file.** The working number was 32 MiB. A read is a stream, so it has no limit of
+  its own.
+
+## Not in the first version
+
+- Unpacking an archive in the store.
+- Transcoding, and thumbnails of a video or a PDF.
+- An app's files in the workspace's search (ADR 0401).
+
+## Not decided here
+
+- **The name of the call** by which code puts one of its files into a request (§3).
+- **How a recording's length is known** before its minutes are counted. The server has no decoder (ADR 0100), and a
+  file that came from outside brings no length with it.
+- **How code makes a reference for a page, and the Bridge's messages for the five parts.** `ctx.files` names no
+  call for it. Which width the Image part is handed is open with it (ADR 0410).
+- **The default paths** other than a Visit's `visits/`: an answer's file and a picked upload.
+- **The edges of paths.** What `move` does onto an existing path, what a restore does when the path was written
+  again, whether a restore checks for room as the Drive's does (ADR 0111), and whether kept deletes count among the
+  1,000,000 files.
+- **What the 20 GiB a day counts:** code's own writes alone, or also picked uploads, a Visit's downloads, answers'
+  files and copies made inside the store.
