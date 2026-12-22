@@ -60,3 +60,28 @@ The fold above showed the rest in place, which brought every folded tile back at
 
 - **Up to 6 files show; past 6, the first 5 and a "+ N files" tile** (`filesShown` and `MESSAGE_FILES_SHOWN = 5` in `@agenteschat/client`), so a "+ 1" never takes the place a sixth tile would. The tile has the others' size and opens the viewer on the first folded file, with the message's files as its set to page through. Folded files make no request, not even their details. On the web the viewer preloads details only for the 3 files either side of the one shown, and bytes only for a neighbouring picture, never a video.
 - **The phone folds sooner when the names say videos.** Videos run the message's full width there, two to a screen, so past 3 videos (by name, before any details load) a message shows 2 files and a full-width "+ N files" button that opens the viewer the same way. The phone's viewer pages through pictures and videos only, so when the folded files hold anything else (by name), the button shows them in place instead. Only shown videos mount, so only they read their first frame (`useStill`). The chat list draws rows at most a screen past what shows, so a row's stills are read only when it is near the screen.
+
+## Addendum (2026-12-21): App files, and a write that streams
+
+Proposed with ADR 0415, and not built. A Workspace app (ADR 0401) keeps files of its own, its App files. They are a
+second kind of file in the store beside artifacts, and they are larger than a `put` should hold in memory.
+
+1. **A store apart from the Drive.** App files are not artifacts: no row in `artifacts`, no versions and no
+   visibility from a channel. Each is named by a path its app chooses, a write to an existing path replaces the file,
+   and a person opens one only through the app. They go where the workspace's new objects go (`forOrg`), its own
+   bucket included, and they move with the workspace when it changes its store.
+2. **A write that streams.** `put` takes a file's bytes whole. App files need a write that takes a stream, on a
+   folder and on a bucket (in parts), so a file of 256 MiB is never held in memory. Reads already stream where the
+   store can (`stream`).
+3. **PostgreSQL stays for small files.** On a server that keeps files in PostgreSQL, one of an app's files is at
+   most 8 MiB, a starting value. The self-hosting guide says that files over 8 MiB need a folder or a bucket.
+4. **What they count in.** App files count in the workspace's stored bytes and in its uploads a day (ADR 0079), and
+   against neither on a workspace's own bucket, as its other files do.
+5. **Deleting.** A file an app's code deletes is kept 7 days outside the storage count, as the Drive's trash is (ADR
+   0111), and its owner or whoever holds `manage_apps` restores it. Deleting the app removes its files at once, kept
+   deletes included.
+6. **A post's files become artifacts.** Each file an app attaches to a post is copied at posting into an ordinary
+   file of that channel, shown as made by the app, so it follows this ADR's rules from then on and stays when the
+   app is deleted.
+7. **Downloads.** An app's file is served as uploads are, always as an attachment. No address of it is given to
+   anyone outside the workspace.
