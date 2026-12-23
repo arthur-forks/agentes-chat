@@ -134,17 +134,15 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
 
   test("closed as an app's process is, it does none of it, and its own things still work", async () => {
     const { said, signal } = await attack(closed);
-    const worked = Object.entries(said).flatMap(([name, how]) => (how === "worked" ? [name] : []));
     // Without the right over Unix sockets a connection opens and carries nothing: calling the other app is refused all
     // the same, and app-sandbox-outbound.test.ts sends a way out what lacks its key. Abstract sockets open too, and the
     // next test holds the container to having none.
-    expect(worked).toEqual([
-      ...(keyed ? ["reach the other app's way out"] : []),
-      ...(scoped ? [] : ["reach an abstract socket"]),
-      "own: reach its way out",
+    expect(worked(said)).toEqual([
+      ...(keyed ? [] : ["own: reach its way out"]),
       "own: write in its folder",
       "own: signal its own thread",
     ]);
+    if (keyed) expect(said["own: reach its way out"]).toBe("worked");
     // A 32-bit program's system calls have other numbers, so the filter ends whoever makes one (and a kernel that has
     // none of them ends it itself).
     if (process.arch === "x64") expect(["SIGSYS", "SIGSEGV"]).toContain(signal as string);

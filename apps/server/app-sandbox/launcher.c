@@ -186,6 +186,17 @@ static void only_unix_and_tcp(void) {
   answer(REFUSE);
   load_number();
 }
+/*
+ * Refuses `nr` when its flags ask to connect with the first bytes sent (TCP Fast Open): no Landlock rule on a port is
+ * asked about that.
+ */
+static void refuse_fast_open(int nr, int arg) {
+  when((uint32_t)nr, 0, 4);
+  load(ARG(arg));
+  put(BPF_JMP | BPF_JSET | BPF_K, 0x20000000 /* MSG_FASTOPEN */, 0, 1);
+  answer(REFUSE);
+  load_number();
+}
 
 static void filter(int tcp) {
   load(offsetof(struct seccomp_data, arch));
@@ -198,8 +209,12 @@ static void filter(int tcp) {
 #endif
 
   /* Every socket family but Unix. */
-  if (tcp) only_unix_and_tcp();
-  else only(SYS_socket, 0, 1 /* AF_UNIX */);
+  if (tcp) {
+    only_unix_and_tcp();
+    refuse_fast_open(SYS_sendto, 3);
+    refuse_fast_open(SYS_sendmsg, 2);
+    refuse_fast_open(SYS_sendmmsg, 3);
+  } else only(SYS_socket, 0, 1 /* AF_UNIX */);
 
   /* Signals, and the calls that reach into another process. A process may signal its own threads. */
   refuse(SYS_kill);

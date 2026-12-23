@@ -4,18 +4,20 @@
  * with nothing around them. Everything a stage left is read as an app's own words.
  */
 import { closeSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { readFile, rename, writeFile } from "node:fs/promises";
+import { lstat, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { PROTOCOL } from "@agenteschat/app/serve";
-import { APP_BUILD_WORDS, APP_BUNDLE_BYTES, APP_MAP_BYTES, APP_PAGE_SCRIPT_BYTES } from "../../app-guards";
+import { APP_BUILD_WORDS, APP_TYPESCRIPT_BYTES } from "../../app-guards";
 import { appProgram } from "../program";
 import type { AppAnswer, AppBuildProblem, AppProgram, BuildFacts } from "../protocol";
 import { isAscii } from "./ascii";
 import { BUNDLE_FILES, type BundleJob, type BundleReport } from "./bundle";
-import { checkDeclaration } from "./declaration";
-import { askedPackages, installedProblems, withoutAddress } from "./packages";
-import { appTypes } from "./types";
+import { type AppDeclaration, checkDeclaration } from "./declaration";
+import { askedPackages, installedProblems, readInstalled, withoutAddress } from "./packages";
+import { megabytes } from "./source";
+import { appTypes, TypesTooLarge } from "./types";
+import { BUNDLE_LIMITS } from "./wire";
 
 /** One program of a build, and all it is let do. */
 export interface Stage {
@@ -107,7 +109,6 @@ function toolchain() {
 let found: ReturnType<typeof toolchain> | undefined;
 
 const limitProblem = (limit: string, text: string): AppBuildProblem => ({ kind: "limit", limit, text });
-const megabytes = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
 export interface BuildInput {
   /** The folder the source was written to. Taken: the build moves it. */
@@ -125,7 +126,7 @@ export async function buildApp(
 ): Promise<{ facts: Omit<BuildFacts, "peakBytes">; files: { name: string; path: string }[] }> {
   found ??= toolchain();
   const tools = found;
-  const [work, out] = [join(place.dir, "work"), join(place.dir, "out")];
+  const [install, work, out] = [join(place.dir, "install"), join(place.dir, "work"), join(place.dir, "out")];
   const source = join(work, "source");
   for (const dir of [work, out]) mkdirSync(dir);
   const read = (file: string) => (files.has(file) ? readFile(join(from, file), "utf8") : undefined);
@@ -155,44 +156,46 @@ export async function buildApp(
       : words || `it ended with ${code}`;
   };
 
-  // 1. Install. The source is not there yet: nothing the installer unpacks can change it.
+  // 1. Install, in a folder that is its alone: of what it leaves there, only the lockfile and the packages go on.
   const packages = askedPackages(await read("package.json"), await read("bun.lock"));
   if ("problems" in packages) throw new BuildRefused(packages.problems);
   if (packages.asked) {
     const { manifest, lockfile } = packages.asked;
-    writeFileSync(join(work, "package.json"), manifest);
-    if (lockfile !== null) writeFileSync(join(work, "bun.lock"), lockfile);
+    mkdirSync(install);
+    writeFileSync(join(install, "package.json"), manifest);
+    if (lockfile !== null) writeFileSync(join(install, "bun.lock"), lockfile);
     writeFileSync(
-      join(work, "bunfig.toml"),
+      join(install, "bunfig.toml"),
       `[install]\nregistry = ${JSON.stringify(registry.href)}\nlinker = "hoisted"\n`,
     );
-    const cache = join(work, ".cache");
     const failed = await run({
       name: "install",
       command: [process.execPath, "install", "--ignore-scripts", "--no-progress", "--no-summary"],
-      cwd: work,
-      env: { HOME: work, TMPDIR: work, BUN_INSTALL_CACHE_DIR: cache, DO_NOT_TRACK: "1" },
+      cwd: install,
+      env: { HOME: install, TMPDIR: install, BUN_INSTALL_CACHE_DIR: join(install, ".cache"), DO_NOT_TRACK: "1" },
       reads: [],
-      fills: work,
+      fills: install,
       port: Number(registry.port || 80),
     });
     if (failed !== null) {
       const text = failed.replaceAll(registry.href, "");
       throw new BuildRefused([{ kind: "packages", file: "package.json", text }]);
     }
-    rmSync(cache, { recursive: true, force: true });
-    const problems = await installedProblems(join(work, "node_modules"));
+    const modules = join(install, "node_modules");
+    if (!(await lstat(modules)).isDirectory()) throw new Error("the install left no folder of packages");
+    const problems = await installedProblems(modules);
     if (problems.length > 0) throw new BuildRefused(problems);
-    const locked = withoutAddress(await readFile(join(work, "bun.lock"), "utf8"), registry.href);
+    const locked = withoutAddress(await readInstalled(join(install, "bun.lock")), registry.href);
     await writeFile(join(out, "bun.lock"), locked);
     made.push({ name: "bun.lock", path: join(out, "bun.lock") });
-    for (const file of ["bunfig.toml", "package.json", "bun.lock"]) rmSync(join(work, file));
+    await rename(modules, join(work, "node_modules"));
+    rmSync(install, { recursive: true, force: true });
   }
   await rename(from, source);
 
   // 2. Bundle.
   const page = files.has("page.tsx");
-  const job: BundleJob = { source, page, app: tools.app };
+  const job: BundleJob = { source, page, app: tools.app, limits: BUNDLE_LIMITS };
   const bundled = await run({
     name: "bundle",
     command: [process.execPath, tools.bundler, JSON.stringify(job)],
@@ -202,23 +205,29 @@ export async function buildApp(
   });
   if (bundled !== null) throw new BuildRefused([{ kind: "bundle", text: bundled }]);
   // The bundler wrote these, and whatever of the app's ran inside it.
-  const { size: reported } = statSync(join(out, "report.json"));
-  const report = JSON.parse(reported < 64 * 1024 ? await readFile(join(out, "report.json"), "utf8") : "null");
-  if (!isReport(report))
-    throw new BuildRefused([{ kind: "bundle", text: "The bundler gave no account of the bundle." }]);
-  for (const [file, most, what, of] of [
-    ["app.js", APP_BUNDLE_BYTES, "server bundle", report.packages.app],
-    ["page.js", APP_PAGE_SCRIPT_BYTES, "page's script", report.packages.page],
+  const report = await readReport(join(out, "report.json"));
+  if (!report)
+    throw new BuildRefused([
+      { kind: "bundle", text: "The bundler was ended before it was done. A macro may not end the process it runs in." },
+    ]);
+  // It writes no file it says is over a limit, and what it says is not taken for the size of one it wrote.
+  const sizeOf = (file: keyof typeof BUNDLE_LIMITS) => Math.max(report.sizes[file], statSync(join(out, file)).size);
+  for (const [file, what, of] of [
+    ["app.js", "server bundle", report.packages.app],
+    ["page.js", "page's script", report.packages.page],
   ] as const) {
-    const { size } = statSync(join(out, file));
+    const [size, most] = [sizeOf(file), BUNDLE_LIMITS[file]];
     if (size <= most) continue;
     const largest = of.map(([name, bytes]) => `${name} (${megabytes(bytes)})`).join(", ");
     const why = largest ? `The largest npm packages in it: ${largest}.` : "None of it is an npm package's.";
     const text = `The ${what} is ${megabytes(size)}. It may be ${megabytes(most)}. ${why}`;
     throw new BuildRefused([limitProblem(file === "app.js" ? "bundle_bytes" : "page_bytes", text)]);
   }
-  if (["app.js.map", "page.js.map"].some((file) => statSync(join(out, file)).size > APP_MAP_BYTES))
-    throw new BuildRefused([limitProblem("map_bytes", `A source map is over ${megabytes(APP_MAP_BYTES)}.`)]);
+  for (const file of ["app.js.map", "page.js.map"] as const)
+    if (sizeOf(file) > BUNDLE_LIMITS[file]) {
+      const text = `A source map is ${megabytes(sizeOf(file))}. It may be ${megabytes(BUNDLE_LIMITS[file])}.`;
+      throw new BuildRefused([limitProblem("map_bytes", text)]);
+    }
   const bundle = await readFile(join(out, "app.js"));
   if (!isAscii(bundle))
     throw new BuildRefused([{ kind: "bundle", text: "The bundle holds letters that are not ASCII." }]);
@@ -246,7 +255,7 @@ export async function buildApp(
   const { declaration } = checked;
 
   // 4. The type check: the app's code and its page apart, each with the names of the place it runs in.
-  const types = appTypes(declaration);
+  const types = typesOf(declaration);
   const paths = { "@agenteschat/app": [tools.app.entry], "@agenteschat/app-kit": [join(tools.kit, "index.d.ts")] };
   const checks: [name: string, text: string, entry: string, options: object][] = [
     ["code", types.code, "index.ts", { lib: ["es2023", "webworker"], paths }],
@@ -301,11 +310,33 @@ export async function buildApp(
   return { facts: { declaration, pieces: report.pieces, madeWith }, files: made };
 }
 
+function typesOf(declaration: AppDeclaration) {
+  try {
+    return appTypes(declaration);
+  } catch (error) {
+    if (!(error instanceof TypesTooLarge)) throw error;
+    const text = `The schemas of the app's tools and Durable functions come to more than ${megabytes(APP_TYPESCRIPT_BYTES)} of types: make them smaller, or take z.unknown() where the shape doesn't matter.`;
+    throw new BuildRefused([limitProblem("typescript_bytes", text)]);
+  }
+}
+
+/** Null: the bundler never got to it, or something else of the app's wrote there. */
+async function readReport(path: string): Promise<BundleReport | null> {
+  if (statSync(path).size > 64 * 1024) return null;
+  try {
+    const report: unknown = JSON.parse(await readFile(path, "utf8"));
+    return isReport(report) ? report : null;
+  } catch {
+    return null;
+  }
+}
+
 const isReport = (given: unknown): given is BundleReport => {
-  const { pieces, packages } = (given ?? {}) as Partial<BundleReport>;
+  const { sizes, pieces, packages } = (given ?? {}) as Partial<BundleReport>;
   const isList = (list: unknown) =>
     Array.isArray(list) && list.every((one) => typeof one?.[0] === "string" && typeof one[1] === "number");
   return (
+    Object.keys(BUNDLE_LIMITS).every((file) => typeof sizes?.[file as keyof typeof BUNDLE_LIMITS] === "number") &&
     Array.isArray(pieces) &&
     pieces.every((piece) => ["table", "chart", "date"].includes(piece)) &&
     isList(packages?.app) &&

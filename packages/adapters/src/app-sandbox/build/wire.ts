@@ -1,4 +1,13 @@
 /** A line of JSON and then files, one after the other: how a build's source and what it makes cross between services. */
+import { APP_BUNDLE_BYTES, APP_MAP_BYTES, APP_PAGE_SCRIPT_BYTES } from "../../app-guards";
+
+/** The most of each file the bundler makes. Where one is over, it writes its report alone. */
+export const BUNDLE_LIMITS = {
+  "app.js": APP_BUNDLE_BYTES,
+  "app.js.map": APP_MAP_BYTES,
+  "page.js": APP_PAGE_SCRIPT_BYTES,
+  "page.js.map": APP_MAP_BYTES,
+} as const;
 
 /** The most of the line that is read. A Declaration is 1 MiB at most, and 4,096 long paths another two. */
 const HEAD_BYTES = 8 * 1024 * 1024;
@@ -7,9 +16,8 @@ export interface NamedFile {
   name: string;
   data: Uint8Array;
 }
-export const listed = (files: readonly NamedFile[]) => files.map(({ name, data }) => ({ name, size: data.byteLength }));
 
-/** `head`'s line and the files' bytes. `head.files` has to be theirs (`listed`). */
+/** `head`'s line and the files' bytes, whose names and sizes `head.files` has to give in the same order. */
 export function written(head: unknown, files: readonly { data: Uint8Array }[]): Blob {
   return new Blob([`${JSON.stringify(head)}\n`, ...files.map(({ data }) => data as Uint8Array<ArrayBuffer>)]);
 }
@@ -23,13 +31,11 @@ export async function* writtenFrom(head: unknown, paths: readonly string[]): Asy
 /** Reads what `written` wrote, one file at a time and never more than its head says. */
 export class Incoming {
   private readonly read: () => Promise<{ done: boolean; value?: Uint8Array }>;
-  readonly cancel: () => Promise<void>;
   private held: Uint8Array = new Uint8Array();
 
   constructor(body: ReadableStream<Uint8Array>) {
     const reader = body.getReader();
     this.read = () => reader.read();
-    this.cancel = () => reader.cancel().catch(() => {});
   }
 
   async head<T>(): Promise<T> {

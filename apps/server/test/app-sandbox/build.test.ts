@@ -76,6 +76,14 @@ describe.skipIf(!url)("code that runs inside a build", () => {
   });
 });
 
+describe.skipIf(!url)("a build's time", () => {
+  test("is 120 seconds, and past them it is ended and says so", async () => {
+    const answer = await build(during(`await new Promise(() => setInterval(() => {}, 1000)); return "";`), "org-4");
+    expect(refused(answer)).toEqual({ kinds: ["time"], text: "The build took longer than 120 seconds." });
+    expect((await seen()).builds).toEqual([]);
+  }, 150_000);
+});
+
 describe.skipIf(!url)("a build's turn", () => {
   const slow = (ms: number) => during(`await new Promise((done) => setTimeout(done, ${ms})); return "slept";`);
 

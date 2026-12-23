@@ -182,6 +182,14 @@ async function receive({ files }: BuildMessage, incoming: Incoming, dir: string)
   }
 }
 
+/** Fails as a call past its time does, once `over` fires. */
+const timedOut = (over: AbortSignal) =>
+  new Promise<never>((_, fail) => {
+    const tell = () => fail(new CallStopped({ code: "timed_out", retryable: true }));
+    if (over.aborted) tell();
+    over.addEventListener("abort", tell, { once: true });
+  });
+
 /** One of a build's processes. */
 interface Watched {
   pid: number;
@@ -247,15 +255,17 @@ class BuildWatch {
     const process = new AppProcess(version, program, join(this.dir, "run"), this.confinement, onEnd);
     const watched = { pid: process.pid, most: APP_MEMORY_BYTES, kill: () => void process.end("memory") };
     this.watch(watched);
+    // Its start counts too: an app may loop as it loads, and never come to be asked.
+    const over = AbortSignal.any([this.over, AbortSignal.timeout(APP_CALL_MS.declaration)]);
     try {
-      await process.ready;
+      await Promise.race([process.ready, timedOut(over)]);
       const request = { kind: "declaration", name: "", input: null, caller: { via: "execution" } } satisfies AppRequest;
       const { reply } = await process.call({
         ticket: crypto.randomUUID(),
         listener: false,
         callback: null,
         request: JSON.stringify(request),
-        over: AbortSignal.any([this.over, AbortSignal.timeout(APP_CALL_MS.declaration)]),
+        over,
       });
       return processReply(new TextDecoder().decode(reply), new Map());
     } catch (error) {

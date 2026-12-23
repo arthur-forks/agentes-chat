@@ -7,6 +7,7 @@ import type { AppBuildAnswer, AppCaller, AppSandbox, BuiltApp } from "../src/app
 import { AppRefusal } from "../src/app-sandbox";
 import type { StandInPackage } from "./npm-registry";
 
+const MiB = 1024 * 1024;
 /** The packages the registry of these tests has. */
 export const PACKAGES: StandInPackage[] = [
   {
@@ -29,7 +30,11 @@ export const PACKAGES: StandInPackage[] = [
   {
     name: "heavy",
     files: {
-      "index.js": `exports.text = "${"x".repeat(13 * 1024 * 1024)}";`,
+      // A bundle larger than any file a build may write, of files that are not.
+      "index.js": 'exports.text = require("./a") + require("./b") + require("./c");',
+      ...Object.fromEntries(
+        ["a", "b", "c"].map((name) => [`${name}.js`, `module.exports = "${name.repeat(24 * MiB)}";`]),
+      ),
       "index.d.ts": "export const text: string;",
     },
     more: { types: "index.d.ts" },
@@ -217,9 +222,38 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
       const { kinds, text } = refused(await build(files));
       expect(kinds).toEqual(["bundle_bytes"]);
       expect(text).toMatch(
-        /server bundle is 13\.\d MiB\. It may be 12\.0 MiB\. The largest npm packages in it: heavy \(13\.0 MiB\), zod/,
+        /server bundle is 72\.\d MiB\. It may be 12 MiB\. The largest npm packages in it: heavy \(72\.\d MiB\), zod/,
       );
     });
+
+    test("a page's script over its limit is refused, and so is a tool too many", async () => {
+      const long = `export default function Page() { return <p>{${JSON.stringify("x".repeat(1_100_000))}}</p>; }`;
+      const page = `import { a } from "./a";\nimport { b } from "./b";\nexport default function Page() { return <p>{a + b}</p>; }`;
+      const half = (name: string) => `export const ${name} = ${JSON.stringify(name.repeat(1_100_000))};`;
+      const big = refused(await build({ ...APP, "page.tsx": page, "a.ts": half("a"), "b.ts": half("b") }));
+      expect(big.kinds).toEqual(["page_bytes"]);
+      expect(big.text).toBe("The page's script is 2.1 MiB. It may be 2 MiB. None of it is an npm package's.");
+      expect(built(await build({ ...APP, "page.tsx": long })).page?.byteLength).toBeGreaterThan(1_100_000);
+      const tools = running("").replace(
+        /tools: \{ run: (.*) \} \}\);/,
+        'tools: Object.fromEntries(Array.from({ length: 201 }, (_, i) => ["run" + i, $1])) });',
+      );
+      const many = refused(await build({ "index.ts": tools }));
+      expect(many).toEqual({ kinds: ["tools"], text: "The app declares 201 tools. An app may have 200." });
+    });
+
+    test("an app that never stops loading is refused for its time, and one that asks for something is read", async () => {
+      // The runtime's clock stands still while code runs, so there it never ends.
+      const loops = running("", "const start = Date.now();\nwhile (Date.now() - start < 8000) {}");
+      const { kinds, text } = refused(await build({ "index.ts": loops }));
+      expect(kinds).toEqual(["declaration_time"]);
+      expect(text).toContain("5 seconds");
+      const asks = running(
+        "return said;",
+        'const said = await fetch("http://example.com").then(() => "came", () => "refused");',
+      );
+      expect(await call(built(await build({ "index.ts": asks })), "run")).toBe("refused");
+    }, 30_000);
 
     test("a macro in the source runs, and finds none of the server's settings", async () => {
       const files = {
@@ -230,6 +264,40 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
 `,
       };
       expect(await call(built(await build(files)), "run")).toEqual({ env: "" });
+    });
+
+    test("a macro that ends the bundler refuses the build, and is no fault of the server's", async () => {
+      const files = {
+        "index.ts": running("return tried();", 'import { tried } from "./macro" with { type: "macro" };'),
+        "macro.ts": "export function tried(): string { return process.exit(0); }\n",
+      };
+      const { kinds, text } = refused(await build(files));
+      expect(kinds).toEqual(["bundle"]);
+      expect(text).toContain("A macro may not end the process it runs in");
+    });
+
+    test("a tool refuses in the app's own words, or by its approval, whoever calls", async () => {
+      const tool = (options: string, code: string) =>
+        `mutation({ description: "Runs", input: z.object({ n: z.number().default(0) }), ${options} }, async (ctx, { n }) => { ${code} })`;
+      const index = `import { AppError, defineApp, mutation, z } from "@agenteschat/app";
+const guarded = ${tool('approval: (_ctx, { n }) => (n > 1 ? "denied" : "ask")', "return n;")};
+export default defineApp({ name: "One", description: "Runs", language: "en", tools: {
+  guarded,
+  through: ${tool("", "return ctx.tools.guarded({ n });")},
+  closes: ${tool("", 'throw new AppError("window_closed", "The 24-hour window closed");')},
+} });
+`;
+      const app = built(await build({ "index.ts": index }));
+      expect(await call(app, "guarded", { n: 1 })).toBe(1);
+      expect(await call(app, "guarded", { n: 2 })).toMatchObject({ code: "failed" });
+      expect(await call(app, "through", { n: 2 })).toMatchObject({ code: "failed" });
+      expect(await call(app, "closes")).toEqual({
+        code: "app_error",
+        appCode: "window_closed",
+        message: "The 24-hour window closed",
+        retryable: false,
+        logs: [],
+      });
     });
 
     test("a build given up throws its reason", async () => {

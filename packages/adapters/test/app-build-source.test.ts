@@ -1,8 +1,13 @@
 /** What a source is refused for before anything of it is built, and what the npm mirror refuses (ADR 0403 §7, §8, §14). */
 import { expect, test } from "bun:test";
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { checkDeclaration } from "../src/app-sandbox/build/declaration";
 import { NpmMirror } from "../src/app-sandbox/build/npm";
-import { askedPackages } from "../src/app-sandbox/build/packages";
+import { askedPackages, readInstalled } from "../src/app-sandbox/build/packages";
 import { sourceProblems } from "../src/app-sandbox/build/source";
+import { appTypes, TypesTooLarge } from "../src/app-sandbox/build/types";
 import { npmRegistry } from "./npm-registry";
 
 const MiB = 1024 * 1024;
@@ -103,4 +108,59 @@ test("the mirror gives an install the registry's own files and nothing else, up 
   } finally {
     await registry.stop();
   }
+}, 20_000);
+
+test("a package that can't be unpacked is refused, for nothing of it was counted", async () => {
+  const whole = await new Bun.Archive({ "package/a.js": "x".repeat(MiB) }, { compress: "gzip" }).bytes();
+  const registry = Bun.serve({ port: 0, fetch: () => new Response(whole.slice(0, -20)) });
+  try {
+    const mirror = new NpmMirror(`http://127.0.0.1:${registry.port}`, new AbortController().signal);
+    expect((await mirror.answer("cut/-/cut-1.0.0.tgz", "http://here/", null)).status).toBe(403);
+    expect(mirror.problem).toMatchObject({ kind: "packages", text: expect.stringContaining("cut/-/cut-1.0.0.tgz") });
+    expect(mirror.packages).toEqual([]);
+  } finally {
+    await registry.stop(true);
+  }
+});
+
+test("a link that an install leaves in a file's place is not followed", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "agentes-install-"));
+  try {
+    writeFileSync(join(dir, "secret"), "the supervisor's own");
+    symlinkSync("secret", join(dir, "bun.lock"));
+    expect(await readInstalled(join(dir, "secret"))).toBe("the supervisor's own");
+    expect(readInstalled(join(dir, "bun.lock"))).rejects.toThrow("is no file");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a small schema that comes to types without end is stopped, and not written out", () => {
+  const typesOf = (input: Record<string, unknown>) => {
+    const tool = {
+      path: ["run"],
+      kind: "read",
+      description: "Runs",
+      input,
+      output: null,
+      approval: null,
+      agents: true,
+    };
+    const none = { needs: {}, accounts: {}, hosts: [], durable: {}, schedules: {}, webhooks: {}, listeners: {} };
+    const app = { name: "One", description: "Runs", language: "en", mark: null, messages: [], takenBack: false };
+    const checked = checkDeclaration({ ...app, ...none, tools: [tool] });
+    if ("problems" in checked) throw new Error(JSON.stringify(checked.problems));
+    return appTypes(checked.declaration).code;
+  };
+  let twice: Record<string, unknown> = { type: "string" };
+  for (let i = 0; i < 40; i++) twice = { type: ["array", "array"], items: twice };
+  expect(typesOf(twice)).toContain(`${"(".repeat(40)}string${")[]".repeat(40)}`);
+
+  const $defs: Record<string, unknown> = { last: { type: "string" } };
+  const names = Array.from({ length: 5000 }, (_, i) => `n${i}`);
+  $defs.wide = { type: "object", properties: Object.fromEntries(names.map((name) => [name, { type: "string" }])) };
+  // Each name is another way to the same wide type.
+  for (const name of names) $defs[name] = { type: "array", items: $defs.wide };
+  const all = { type: "object", properties: Object.fromEntries(names.map((n) => [n, { $ref: `#/$defs/${n}` }])) };
+  expect(() => typesOf({ ...all, $defs })).toThrow(TypesTooLarge);
 });

@@ -104,7 +104,10 @@ export const APP_ROOM_WAIT_MS = 15 * SECOND;
 /** What an app that never ran here is taken to need for its start: a process of a small one, with its key. */
 export const APP_START_BYTES = 15 * MiB;
 
-/** What a build is promised of the container's limit, however many run (the largest tried took 822 MB). */
+/**
+ * What a build is promised of the container's limit, however many run. All of googleapis' types took 822 MB, and 4 MiB of
+ * TypeScript 1,040 MB: that one finishes only where there is more free (ADR 0402 §11).
+ */
 export const APP_BUILD_BYTES = 900 * MiB;
 /** Builds at once per instance. Two of the largest took 1.6 GB together. */
 export const APP_BUILDS = 2;
@@ -139,7 +142,7 @@ export const APP_LASTING_MS = 5 * MINUTE;
 export const APP_SOURCE_FILES = 4096;
 export const APP_SOURCE_BYTES = 16 * MiB;
 export const APP_SOURCE_FILE_BYTES = 2_000_000;
-/** TypeScript among them. 16 MiB of it needs 2.4 GB to check and never passed; 4 MiB took up to 704 MB. */
+/** TypeScript among them. 16 MiB of it needs 2.4 GB to check and never passed; 4 MiB took 704 to 1,040 MB. */
 export const APP_TYPESCRIPT_BYTES = 4 * MiB;
 /** The npm packages an app brings, and what they unpack to. The largest tried brought 89, of 199 MB. */
 export const APP_PACKAGES = 100;

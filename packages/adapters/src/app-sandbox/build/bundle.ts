@@ -10,6 +10,7 @@ import { isBuiltin } from "node:module";
 import { join, relative } from "node:path";
 import type { BuildArtifact, BunPlugin } from "bun";
 import { toAscii } from "./ascii";
+import type { BUNDLE_LIMITS } from "./wire";
 
 export interface BundleJob {
   /** The app's source, its npm packages in a `node_modules` above it. */
@@ -17,10 +18,14 @@ export interface BundleJob {
   page: boolean;
   /** The Authoring package's own files, by what a source imports them as. */
   app: { entry: string; serve: string; runtime: string };
+  /** The most of each file: this process may read no module outside its own folder, where they are. */
+  limits: typeof BUNDLE_LIMITS;
 }
 /** The files this program is handed open, in this order. */
 export const BUNDLE_FILES = ["report.json", "app.js", "app.js.map", "page.js", "page.js.map"] as const;
 export interface BundleReport {
+  /** The bytes of each. */
+  sizes: Record<keyof typeof BUNDLE_LIMITS, number>;
   /** The opt-in pieces of the App kit the page imports. */
   pieces: string[];
   /** The npm packages in the server bundle, or the page's script, by the bytes they take there. */
@@ -153,20 +158,21 @@ if (import.meta.main) {
       )
     : null;
 
+  const made = {
+    "app.js": toAscii(server.text),
+    "app.js.map": server.map,
+    // Written into a page between script tags: nothing in it may close them.
+    "page.js": page?.text.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--") ?? "",
+    "page.js.map": page?.map ?? "",
+  };
+  const names = Object.keys(made) as (keyof typeof made)[];
+  const files = names.map((name) => Buffer.from(made[name]));
   const report: BundleReport = {
+    sizes: Object.fromEntries(names.map((name, i) => [name, files[i]?.byteLength])) as BundleReport["sizes"],
     pieces: [...pieces].sort(),
     packages: { app: server.packages, page: page?.packages ?? [] },
   };
-  const made = [
-    JSON.stringify(report),
-    toAscii(server.text),
-    server.map,
-    // Written into a page between script tags: nothing in it may close them.
-    page?.text.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--") ?? "",
-    page?.map ?? "",
-  ];
-  for (const [i, text] of made.entries()) {
-    const data = Buffer.from(text);
+  const isOver = names.some((name) => report.sizes[name] > job.limits[name]);
+  for (const [i, data] of [Buffer.from(JSON.stringify(report)), ...(isOver ? [] : files)].entries())
     for (let done = 0; done < data.byteLength; ) done += writeSync(3 + i, data, done);
-  }
 }

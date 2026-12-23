@@ -61,7 +61,7 @@ test("names, keys, regular expressions, classes, tags, JSX and escapes mean what
   expect(values).toContainEqual("[本]".replace("[", "日[").replace("]", "]語"));
 });
 
-test("only the exceptions the Building guide names see the difference", async () => {
+test("only the exceptions ADR 0403 §7 names see the difference", async () => {
   const { printed, ascii } = await both(
     'export default [String.raw`é`, /é/.source, (() => "é").toString().includes("é")];',
   );

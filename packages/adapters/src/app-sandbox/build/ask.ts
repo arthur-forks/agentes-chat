@@ -1,18 +1,12 @@
 /** A build as the server asks for one, and what is the same whoever makes it: the App sandbox or the tests' fake. */
-import {
-  APP_BUILD_MS,
-  APP_BUILD_WAIT_MS,
-  APP_BUNDLE_BYTES,
-  APP_MAP_BYTES,
-  APP_PAGE_SCRIPT_BYTES,
-} from "../../app-guards";
+import { APP_BUILD_MS, APP_BUILD_WAIT_MS } from "../../app-guards";
 import { appProgram } from "../program";
 import type { AppBuildProblem, AppFailure, AppMadeWith, AppProgram, BuildReply } from "../protocol";
 import type { AppDeclaration } from "./declaration";
 import { NpmMirror } from "./npm";
 import { askedPackages } from "./packages";
 import { type AppSourceFile, sourceProblems } from "./source";
-import type { Incoming, NamedFile } from "./wire";
+import { BUNDLE_LIMITS, type Incoming, type NamedFile } from "./wire";
 
 export interface AppBuild {
   orgId: string;
@@ -53,13 +47,7 @@ export type AppBuildAnswer =
 export const BUILD_ANSWER_MS = APP_BUILD_WAIT_MS + APP_BUILD_MS + 30_000;
 
 /** The files a build may give, by name, and the most of each. */
-const FILES: Record<string, number> = {
-  "bun.lock": 16 * 1024 * 1024,
-  "app.js": APP_BUNDLE_BYTES,
-  "app.js.map": APP_MAP_BYTES,
-  "page.js": APP_PAGE_SCRIPT_BYTES,
-  "page.js.map": APP_MAP_BYTES,
-};
+const FILES: Record<string, number> = { "bun.lock": 16 * 1024 * 1024, ...BUNDLE_LIMITS };
 
 /** Reads a build's answer, no more of it than a build may give. */
 export async function readBuilt(incoming: Incoming): Promise<{ reply: BuildReply; files: Map<string, Uint8Array> }> {

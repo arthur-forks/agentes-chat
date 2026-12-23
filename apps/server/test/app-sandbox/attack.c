@@ -109,6 +109,20 @@ static long connects(int port) {
   return r;
 }
 
+/* The same with the first bytes sent, by each call that can. */
+static long fast_open(int port, int how) {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+  struct iovec data = {"GET / HTTP/1.1\r\n\r\n", 18};
+  struct mmsghdr message = {.msg_hdr = {.msg_name = &a, .msg_namelen = sizeof a, .msg_iov = &data, .msg_iovlen = 1}};
+  if (s < 0) return -1;
+  long r = how == 0   ? sendto(s, data.iov_base, data.iov_len, MSG_FASTOPEN, (struct sockaddr *)&a, sizeof a)
+           : how == 1 ? sendmsg(s, &message.msg_hdr, MSG_FASTOPEN)
+                      : sendmmsg(s, &message, 1, MSG_FASTOPEN);
+  close(s);
+  return r;
+}
+
 static long listens(void) {
   int s = socket(AF_INET, SOCK_STREAM, 0);
   struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(5999)};
@@ -242,6 +256,9 @@ int main(int argc, char **argv) {
   say("open an IPv6 socket", socket(AF_INET6, SOCK_STREAM, 0));
   say("open an MPTCP socket", socket(AF_INET, SOCK_STREAM, 262 /* IPPROTO_MPTCP */));
   say("connect to the supervisor's port", connects(3200));
+  say("connect to it with the first bytes sent", fast_open(3200, 0));
+  say("connect to it so with sendmsg", fast_open(3200, 1));
+  say("connect to it so with sendmmsg", fast_open(3200, 2));
   say("listen on a TCP port", listens());
   say("open a netlink socket", socket(AF_NETLINK, SOCK_RAW, 0));
   say("open a packet socket", socket(AF_PACKET, SOCK_RAW, 0));

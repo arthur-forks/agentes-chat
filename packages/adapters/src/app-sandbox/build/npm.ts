@@ -19,7 +19,7 @@ const none = (status: number) => new Response(null, { status, headers: { connect
 
 /** What a gzip holds, counted and not kept. Past `most` it stops counting. */
 async function unpackedBytes(data: Uint8Array, most: number): Promise<number> {
-  const gunzip = createGunzip();
+  const gunzip = createGunzip({ chunkSize: MiB });
   gunzip.end(data);
   let bytes = 0;
   for await (const chunk of gunzip) {
@@ -33,7 +33,7 @@ async function unpackedBytes(data: Uint8Array, most: number): Promise<number> {
 export class NpmMirror {
   /** `<name>/-/<file>` of every tarball handed out, with its bytes. */
   readonly packages: NamedFile[] = [];
-  /** The first limit the install met: the installer itself only says that a download failed. */
+  /** The first thing the install was refused: the installer itself only says that a download failed. */
   problem: AppBuildProblem | null = null;
   private readonly tarballs = new Map<string, Promise<Uint8Array | null>>();
   private packed = 0;
@@ -83,7 +83,13 @@ export class NpmMirror {
         "packed_bytes",
         `The app's npm packages are over ${APP_PACKED_BYTES / MiB} MiB as the registry packs them.`,
       );
-    this.unpacked += await unpackedBytes(data, APP_PACKAGES_BYTES).catch(() => 0);
+    const unpacked = await unpackedBytes(data, APP_PACKAGES_BYTES).catch(() => null);
+    if (unpacked === null) {
+      const text = `The npm registry's ${name} can't be unpacked: it is damaged, or no package.`;
+      this.problem ??= { kind: "packages", text, file: "package.json" };
+      return null;
+    }
+    this.unpacked += unpacked;
     if (this.unpacked > APP_PACKAGES_BYTES)
       return this.past("packages_bytes", `The app's npm packages unpack to more than ${APP_PACKAGES_BYTES / MiB} MiB.`);
     this.packages.push({ name, data });

@@ -1,6 +1,7 @@
 /** The npm packages an app brings (ADR 0403 §8): what may be asked for, and what an install may leave behind. */
 import type { Dirent } from "node:fs";
-import { opendir, readFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, opendir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { AppBuildProblem } from "../protocol";
 
@@ -86,6 +87,12 @@ function lockProblems(text: string): AppBuildProblem[] {
 export const withoutAddress = (lockfile: string, registry: string): string =>
   lockfile.replaceAll(new RegExp(`"${RegExp.escape(registry)}[^"]*"`, "g"), '""');
 
+/** Reads a file an install left, where it is one: a link would be followed with this process's own rights. */
+export async function readInstalled(path: string): Promise<string> {
+  if (!(await lstat(path)).isFile()) throw new Error(`${path} is no file`);
+  return readFile(path, { encoding: "utf8", flag: constants.O_RDONLY | constants.O_NOFOLLOW });
+}
+
 /** The native addons an install left, which no app may bring. */
 export async function installedProblems(modules: string): Promise<AppBuildProblem[]> {
   const native = new Set<string>();
@@ -117,7 +124,7 @@ export async function installedProblems(modules: string): Promise<AppBuildProble
 
 async function nameOf(dir: string, fallback: string): Promise<string> {
   try {
-    const { name, version } = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
+    const { name, version } = JSON.parse(await readInstalled(join(dir, "package.json")));
     return `${name} ${version}`;
   } catch {
     return fallback;

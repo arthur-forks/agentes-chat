@@ -33,7 +33,8 @@ export function pathProblem(path: string): string | null {
   return null;
 }
 
-const megabytes = (bytes: number) => `${Math.ceil((bytes / 1024 / 1024) * 10) / 10} MiB`;
+/** Rounded up, so that what is over a limit never reads as the limit. */
+export const megabytes = (bytes: number) => `${Math.ceil((bytes / 1024 / 1024) * 10) / 10} MiB`;
 const lineOf = (text: string, at: number) => text.slice(0, at).split("\n").length;
 
 /** Everything the source is refused for by its files alone. */

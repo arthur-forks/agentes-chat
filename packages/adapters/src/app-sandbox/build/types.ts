@@ -2,6 +2,7 @@
  * The types of one app's own names, written from its Declaration (ADR 0403 §2, §7): what `ctx` holds, and the tools its
  * page may call. A `.ts` file and no `.d.ts`: the compiler checks no mistake in one of those, and takes it as `any`.
  */
+import { APP_TYPESCRIPT_BYTES } from "../../app-guards";
 import type { AppDeclaration } from "./declaration";
 
 type Json = Record<string, unknown>;
@@ -11,10 +12,15 @@ const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.str
 const literal = (value: unknown) => (typeof value === "object" && value !== null ? "unknown" : JSON.stringify(value));
 const lines = (of: string[]) => of.map((line) => `    ${line}\n`).join("");
 
+/** An app whose schemas come to more TypeScript than an app may have. */
+export class TypesTooLarge extends Error {}
+
 /** JSON Schemas as TypeScript. What one names (`$defs`) or repeats within itself becomes a type of its own. */
 class Schemas {
   readonly named = new Map<string, string>();
   private count = 0;
+  /** The app wrote the schemas, and a small one may come to types without end: this runs where nothing confines it. */
+  private written = 0;
 
   type(schema: Json): string {
     const prefix = `T${this.count++}`;
@@ -22,6 +28,15 @@ class Schemas {
   }
 
   private of(schema: unknown, root: Json, prefix: string): string {
+    const before = this.written;
+    const text = this.write(schema, root, prefix);
+    // What it holds counted itself already.
+    this.written = Math.max(this.written, before + text.length + 1);
+    if (this.written > APP_TYPESCRIPT_BYTES) throw new TypesTooLarge();
+    return text;
+  }
+
+  private write(schema: unknown, root: Json, prefix: string): string {
     if (schema === false) return "never";
     if (!isObject(schema)) return "unknown";
     const each = (list: unknown) => (Array.isArray(list) ? list.map((one) => this.of(one, root, prefix)) : []);
@@ -38,7 +53,7 @@ class Schemas {
         .map((one) => `(${one})`)
         .join(" & ");
     if (Array.isArray(schema.type))
-      return schema.type.map((type) => this.of({ ...schema, type }, root, prefix)).join(" | ");
+      return [...new Set(schema.type)].map((type) => this.of({ ...schema, type }, root, prefix)).join(" | ");
     switch (schema.type) {
       case "string":
       case "boolean":
