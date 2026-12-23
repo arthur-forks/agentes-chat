@@ -1076,6 +1076,15 @@
   "permissions.manage_connectors.short": {
     "value": "connect apps"
   },
+  "permissions.manage_apps.title": {
+    "value": "Manage Workspace apps"
+  },
+  "permissions.manage_apps.desc": {
+    "value": "Which of an app's tools agents get, and any app's data."
+  },
+  "permissions.manage_apps.short": {
+    "value": "manage Workspace apps"
+  },
   "permissions.manage_credentials.title": {
     "value": "AI keys"
   },
@@ -45293,6 +45302,12 @@
   "errors.workspaceApps.notOpen": {
     "value": "This app isn't open to you. Ask its owner to share it with you."
   },
+  "errors.workspaceApps.notManager": {
+    "value": "Your roles don't let you manage Workspace apps. Ask someone who manages apps."
+  },
+  "errors.workspaceApps.toolChanged": {
+    "value": "The app has a new Version, and this tool changed. Look at it again before you decide."
+  },
   "errors.workspaceApps.off": {
     "value": "Workspace apps are off"
   },
@@ -49299,6 +49314,24 @@
   },
   "audit.change.workspaceAppData": {
     "value": "Asked for a file with all the data of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppTool.offered": {
+    "value": "Offered {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppTool.withdrawn": {
+    "value": "Stopped offering {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppTool.changed": {
+    "value": "Made a new Version of the Workspace app {{app}}, so {{tool}} is no longer offered to agents"
+  },
+  "audit.change.workspaceAppTool.ask": {
+    "value": "Set {{tool}} of the Workspace app {{app}} to ask every time"
+  },
+  "audit.change.workspaceAppTool.app": {
+    "value": "Let the Workspace app {{app}} decide when {{tool}} asks"
+  },
+  "audit.change.workspaceAppTool.never": {
+    "value": "Set {{tool}} of the Workspace app {{app}} to never ask"
   },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
@@ -66981,6 +67014,9 @@
   "workspaceApps.refusals.notARead": {
     "value": "Only a read can be kept fresh."
   },
+  "workspaceApps.refusals.denied": {
+    "value": "The app doesn't allow this."
+  },
   "workspaceApps.refusals.tooManyWatches": {
     "value": "A page can keep at most 20 reads fresh."
   },
@@ -67022,6 +67058,69 @@
   },
   "workspaceApps.limits.other": {
     "value": "what one app may use"
+  },
+  "workspaceApps.oneOf": {
+    "value": "Workspace app"
+  },
+  "workspaceApps.made": {
+    "value": "Made in this workspace"
+  },
+  "workspaceApps.tools.title": {
+    "value": "Tools for agents"
+  },
+  "workspaceApps.tools.hint": {
+    "value": "Whoever manages an agent can give it the tools offered here."
+  },
+  "workspaceApps.tools.offeredOf": {
+    "value": "Offered to agents: {{offered}} of {{total}}"
+  },
+  "workspaceApps.tools.offer": {
+    "value": "Offer {{tool}} to agents"
+  },
+  "workspaceApps.tools.off": {
+    "value": "Not offered"
+  },
+  "workspaceApps.tools.agents_one": {
+    "value": "{{count}} agent has it"
+  },
+  "workspaceApps.tools.agents_other": {
+    "value": "{{count}} agents have it"
+  },
+  "workspaceApps.tools.moreAgents_one": {
+    "value": "{{count}} more that isn't shown to you"
+  },
+  "workspaceApps.tools.moreAgents_other": {
+    "value": "{{count}} more that aren't shown to you"
+  },
+  "workspaceApps.tools.none": {
+    "value": "No tools for agents yet"
+  },
+  "workspaceApps.tools.pageOnly": {
+    "value": "Only for its page"
+  },
+  "workspaceApps.tools.ask": {
+    "value": "You can stop offering a tool. To offer one, ask someone who manages apps."
+  },
+  "workspaceApps.tools.kind.read": {
+    "value": "Only reads"
+  },
+  "workspaceApps.tools.kind.internal": {
+    "value": "Changes the app's own data"
+  },
+  "workspaceApps.tools.kind.external": {
+    "value": "Acts outside the workspace"
+  },
+  "workspaceApps.tools.choice.label": {
+    "value": "Before an agent uses {{tool}}"
+  },
+  "workspaceApps.tools.choice.ask": {
+    "value": "Ask every time"
+  },
+  "workspaceApps.tools.choice.app": {
+    "value": "The app decides"
+  },
+  "workspaceApps.tools.choice.never": {
+    "value": "Never ask"
   },
   "appKit.choose": {
     "value": "Choose"

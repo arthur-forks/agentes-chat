@@ -13,7 +13,7 @@
   `packages/adapters/src/app-database.ts`, `ctx.sql` is `packages/app/src/sql.ts`, and `answerApp` in
   `packages/engine/src/workspace-apps/ask.ts` answers it. Whether this server can keep apps is told by
   `apps/server/src/app-database.ts`. The download (§12) is `packages/engine/src/workspace-apps/download.ts`, for now in
-  Settings, Import and export, and administrators stand in for whoever holds `manage_apps`. Tried on a real PostgreSQL
+  Settings, Import and export. Tried on a real PostgreSQL
   by `scripts/app-database-test.sh`. Not written yet: Test
   databases (§8), revisions (§9), the deletion in stages and its turn with a backup (§13: an app's tables go in one
   transaction today) and the operator's reads of apps' sizes. The guide's restore has no step for the apps' login role:

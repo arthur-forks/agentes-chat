@@ -28,6 +28,7 @@ export type RolePermission =
   | "control_browsers"
   | "control_computers"
   | "manage_connectors"
+  | "manage_apps"
   | "manage_credentials"
   | "edit_wiki"
   | "upload_files"

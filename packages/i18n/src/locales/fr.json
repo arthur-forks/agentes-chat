@@ -468,6 +468,11 @@
       "desc": "GitHub, Gmail, Linear… pour tout l'espace de travail.",
       "short": "connecter des applications"
     },
+    "manage_apps": {
+      "title": "Gérer les apps de l'espace de travail",
+      "desc": "Les outils d'une app que les agents reçoivent, et les données de n'importe quelle app.",
+      "short": "gérer les apps de l'espace de travail"
+    },
     "manage_credentials": {
       "title": "Clés d'IA",
       "desc": "Les clés API avec lesquelles les agents réfléchissent.",
@@ -19194,6 +19199,8 @@
       "notBuilding": "Le serveur ne construit pas d'apps pour le moment. L'app n'a aucun problème : renvoyez-la plus tard.",
       "staleBase": "L'app a une Version plus récente. Faites la modification sur celle-ci et renvoyez-la.",
       "notOpen": "Cette app ne vous est pas ouverte. Demandez à la personne à qui elle appartient de la partager avec vous.",
+      "notManager": "Vos rôles ne vous permettent pas de gérer les apps de l'espace de travail. Demandez à une personne qui gère les apps.",
+      "toolChanged": "L'app a une nouvelle Version et cet outil a changé. Regardez-le de nouveau avant de décider.",
       "off": "Les apps de l'espace de travail sont désactivées"
     }
   },
@@ -20819,6 +20826,14 @@
         "left": "A quitté l'espace de travail, collaborateur externe pour {{outsideOf}}"
       },
       "workspaceAppData": "A demandé un fichier avec toutes les données de l'app de l'espace de travail {{app}}",
+      "workspaceAppTool": {
+        "offered": "A proposé aux agents {{tool}} de l'app de l'espace de travail {{app}}",
+        "withdrawn": "Ne propose plus aux agents {{tool}} de l'app de l'espace de travail {{app}}",
+        "changed": "A créé une nouvelle Version de l'app de l'espace de travail {{app}}, donc {{tool}} n'est plus proposé aux agents",
+        "ask": "A réglé {{tool}} de l'app de l'espace de travail {{app}} pour demander à chaque fois",
+        "app": "A laissé l'app de l'espace de travail {{app}} décider quand {{tool}} demande",
+        "never": "A réglé {{tool}} de l'app de l'espace de travail {{app}} pour ne jamais demander"
+      },
       "role": {
         "permission_set": "A modifié qui peut {{short}}",
         "permission_set_computers": "A modifié qui utilise les ordinateurs des agents"
@@ -28422,6 +28437,7 @@
       "unknownTool": "Cette app n'a pas cet outil.",
       "invalidInput": "Ce qui a été envoyé n'est pas ce que cet outil accepte.",
       "notARead": "Seule une lecture peut être tenue à jour.",
+      "denied": "L'app ne permet pas cela.",
       "tooManyWatches": "Une page peut tenir à jour au plus 20 lectures.",
       "messageTooLarge": "C'est plus grand que ce que l'app accepte en une fois.",
       "answerTooLarge": "La réponse était trop grande pour être affichée.",
@@ -28438,6 +28454,35 @@
       "calls": "trop d'appels en même temps",
       "bytes": "trop de données en transit en même temps",
       "other": "ce qu'une app peut utiliser"
+    },
+    "oneOf": "App de l'espace de travail",
+    "made": "Créées dans cet espace de travail",
+    "tools": {
+      "title": "Outils pour les agents",
+      "hint": "La personne qui gère un agent peut lui donner les outils proposés ici.",
+      "offeredOf": "Proposés aux agents : {{offered}} sur {{total}}",
+      "offer": "Proposer {{tool}} aux agents",
+      "off": "Non proposé",
+      "agents_one": "{{count}} agent l'a",
+      "agents_many": "{{count}} agents l'ont",
+      "agents_other": "{{count}} agents l'ont",
+      "moreAgents_one": "{{count}} autre qui ne vous est pas montré",
+      "moreAgents_many": "{{count}} autres qui ne vous sont pas montrés",
+      "moreAgents_other": "{{count}} autres qui ne vous sont pas montrés",
+      "none": "Pas encore d'outils pour les agents",
+      "pageOnly": "Seulement pour sa page",
+      "ask": "Vous pouvez cesser de proposer un outil. Pour en proposer un, demandez à une personne qui gère les apps.",
+      "kind": {
+        "read": "Lecture seule",
+        "internal": "Modifie les données de l'app",
+        "external": "Agit en dehors de l'espace de travail"
+      },
+      "choice": {
+        "label": "Avant qu'un agent utilise {{tool}}",
+        "ask": "Demander à chaque fois",
+        "app": "L'app décide",
+        "never": "Ne jamais demander"
+      }
     }
   },
   "appKit": {

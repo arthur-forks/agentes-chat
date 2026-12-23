@@ -9,7 +9,8 @@ import { type SQL, sql } from "@agenteschat/db";
  * people and agents; administrators and owners hold it, `everyone` doesn't, so no migration backfills it.
  * `dm_agents`: writing to an agent in a DM (ADR 0085 addendum of 2026-12-02). Without it a person calls agents in
  * channels and still reads what agents send them; their right hand is never kept out.
- * `build_apps`: asking an agent for a Workspace app, which is then theirs (ADR 0401 §2). Keys no
+ * `build_apps`: asking an agent for a Workspace app, which is then theirs (ADR 0401 §2). `manage_apps`: what any app may
+ * do and give to agents (ADR 0401 §3), administrators' until a role is given it, so no migration backfills it. Keys no
  * longer listed here (`use_others_plans`, retired when plans began serving the whole workspace, ADR 0059 §3) may still
  * sit in stored roles: every reader skips them (`isRolePermission`).
  */
@@ -44,6 +45,7 @@ export const PERMISSION_AREAS = [
       "control_browsers",
       "control_computers",
       "manage_connectors",
+      "manage_apps",
       "manage_credentials",
     ],
   },

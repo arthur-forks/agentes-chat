@@ -146,7 +146,48 @@ export type AppPageAnswer =
       };
     };
 
-/** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and for an administrator any. */
+/** A Workspace app that has tools, for whoever may look at them (`GET …/workspace-app-tools`, ADR 0409). */
+export interface WorkspaceAppWithTools {
+  id: string;
+  handle: string;
+  name: string;
+  ownerName: string | null;
+  tools: number;
+  /** How many of them agents may be given. */
+  offered: number;
+}
+export interface WorkspaceAppTool {
+  /** As the app's code names it: `orders.list`. */
+  tool: string;
+  /** In the app's own words, never translated. */
+  title: string;
+  description: string;
+  /** It only reads, changes the app's own data, or acts outside the workspace. */
+  kind: "read" | "internal" | "external";
+  /** Whether an agent's call asks a person first. `app`: its own code says at each call, where it `decides`. */
+  choice: "ask" | "app" | "never";
+  decides: boolean;
+  offered: boolean;
+  /** The agents that have it: how many, and those among them I may see. */
+  agents: { count: number; ids: string[] };
+}
+/** An app's tools and what agents may be given of them (`GET …/workspace-apps/{app}/tools`). */
+export interface WorkspaceAppTools {
+  app: { id: string; handle: string; name: string };
+  /** Whether I decide any of it. The app's owner only reads. */
+  manages: boolean;
+  tools: WorkspaceAppTool[];
+  /** The ones the app keeps for its own page. */
+  pageOnly: { tool: string; title: string }[];
+}
+/** `kind`: what the tool did when I looked. `approval` left out: as it stands. */
+export interface WorkspaceAppToolDecision {
+  kind: WorkspaceAppTool["kind"];
+  offered: boolean;
+  approval?: WorkspaceAppTool["choice"];
+}
+
+/** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and any for whoever manages the apps. */
 export interface WorkspaceAppData {
   id: string;
   name: string;
@@ -3005,6 +3046,8 @@ export interface ApprovalRule {
   id: string;
   /** Null: a command on the agent's computer (`tool` is `command`, `action` its kind: `gh issue create`). */
   connectionId: string | null;
+  /** Its service, `WORKSPACE_APP` for one of the workspace's own apps; null for a command, absent from an older server. */
+  connector?: string | null;
   /** The connection's name ("Composio"); null for a command. */
   server: string | null;
   /** The server's own tool name. */

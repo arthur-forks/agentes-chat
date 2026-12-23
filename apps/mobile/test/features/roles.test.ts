@@ -86,6 +86,7 @@ const AREAS: OrgRoles["areas"] = [
       "control_browsers",
       "control_computers",
       "manage_connectors",
+      "manage_apps",
       "manage_credentials",
     ],
   },
@@ -236,6 +237,7 @@ describe("Permissões: the Todos trap is gone", () => {
       "pair_computers",
       COMPUTERS_ROW,
       "manage_connectors",
+      "manage_apps",
       "manage_credentials",
     ]);
     expect(groups.at(-1)?.rows.map((r) => r.row)).toEqual(["administrator"]);

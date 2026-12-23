@@ -2,6 +2,7 @@ import type { Approval, ApprovalEmail, ApprovalsLevel } from "../api/types";
 import { serviceKey } from "./activity";
 import { escapeRegExp } from "./format";
 import type { Words } from "./routine-view";
+import { WORKSPACE_APP } from "./workspace-app-tools";
 
 /**
  * What an approval would do, the same on the web and the phone: its verb (the
@@ -83,6 +84,8 @@ const prefixOf = (label: string) =>
  * → `supabase_read_only`, "Slack (Acme)" (a later account) → `slack`, `slack_2`.
  */
 export function ownToolName(approval: Pick<Approval, "tool"> & Partial<Pick<Approval, "title" | "connector">>) {
+  // A Workspace app's start with its handle, which holds no underscore.
+  if (approval.connector === WORKSPACE_APP) return approval.tool.slice(approval.tool.indexOf("_") + 1);
   const label = approval.title?.split(": ")[0] ?? "";
   const prefix =
     approval.connector && !approval.connector.startsWith("custom")

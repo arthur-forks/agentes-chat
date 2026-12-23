@@ -169,13 +169,19 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
   const nobody = (): never => {
     throw new AppRefusal({ code: "host_not_approved", retryable: false });
   };
-  const call = async ({ program }: BuiltApp, tool: string, input: unknown = {}, ask: AppCall["ask"] = nobody) => {
+  const call = async (
+    { program }: BuiltApp,
+    tool: string,
+    input: unknown = {},
+    ask: AppCall["ask"] = nobody,
+    kind: AppCall["kind"] = "tool",
+  ) => {
     const id = `built-${process.pid}-${++versions}`;
     const caller: AppCaller = { via: "agent" };
     const answer = await sandbox().call({
       version: { id, appId: id, orgId: "org-1" },
       program: () => program,
-      kind: "tool",
+      kind,
       name: tool,
       input,
       caller,
@@ -446,8 +452,8 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
 `;
       const app = built(await build({ "index.ts": index }));
       expect(await call(app, "guarded", { n: 1 })).toBe(1);
-      expect(await call(app, "guarded", { n: 2 })).toMatchObject({ code: "failed" });
-      expect(await call(app, "through", { n: 2 })).toMatchObject({ code: "failed" });
+      for (const refusing of ["guarded", "through"])
+        expect(await call(app, refusing, { n: 2 })).toEqual({ code: "denied", retryable: false, logs: [] });
       expect(await call(app, "closes")).toEqual({
         code: "app_error",
         appCode: "window_closed",
@@ -455,6 +461,26 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
         retryable: false,
         logs: [],
       });
+    });
+
+    test("an app is asked whether a call of a tool asks, without the tool running", async () => {
+      const tool = (approval: string) =>
+        `mutation({ description: "Runs", input: z.object({ n: z.number().default(0) }), ${approval} }, async () => { ran++; })`;
+      const index = `import { defineApp, mutation, z } from "@agenteschat/app";
+let ran = 0;
+export default defineApp({ name: "One", description: "Runs", language: "en", tools: {
+  code: ${tool('approval: (ctx, { n }) => (n > 2 ? "denied" : n > 1 && ctx.caller.via === "agent" ? "ask" : "approved")')},
+  says: ${tool('approval: "ask"')},
+  silent: ${tool("")},
+  ran: mutation({ description: "Says", input: z.object({}) }, async () => ran),
+} });
+`;
+      const app = built(await build({ "index.ts": index }));
+      const asked = (name: string, input: unknown = {}) => call(app, name, input, nobody, "approval");
+      expect(await Promise.all([1, 2, 3].map((n) => asked("code", { n })))).toEqual(["approved", "ask", "denied"]);
+      expect([await asked("says"), await asked("silent")]).toEqual(["ask", "approved"]);
+      expect(await asked("code", { n: "two" })).toMatchObject({ code: "invalid_input" });
+      expect(await call(app, "ran")).toBe(0);
     });
 
     test("a build given up throws its reason", async () => {

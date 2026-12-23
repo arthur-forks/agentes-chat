@@ -193,6 +193,8 @@ export const keys = {
     ["org", orgId, "artifacts", "blob", id, version] as const,
   skills: (orgId: string) => ["org", orgId, "skills"] as const,
   skill: (orgId: string, id: string) => ["org", orgId, "skills", "one", id] as const,
+  workspaceAppsWithTools: (orgId: string) => ["org", orgId, "workspace-app-tools"] as const,
+  workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "workspace-app-tools", app] as const,
   workspaceAppPage: (orgId: string, app: string) => ["org", orgId, "workspace-apps", app, "page"] as const,
   buildingGuide: (orgId: string) => ["org", orgId, "skills", "guide"] as const,
   skillSettings: (orgId: string) => ["org", orgId, "skills", "settings"] as const,
@@ -201,6 +203,7 @@ export const keys = {
   skillSuggestions: (orgId: string, agentId: string) => ["org", orgId, "skills", "suggest", agentId] as const,
   agentLearnsSkills: (orgId: string, agentId: string) => ["org", orgId, "skills", "learns", agentId] as const,
   access: (orgId: string) => ["org", orgId, "access"] as const,
+  agentAccesses: (orgId: string) => ["org", orgId, "access", "agent"] as const,
   agentAccess: (orgId: string, agentId: string) => ["org", orgId, "access", "agent", agentId] as const,
   issues: (orgId: string) => ["org", orgId, "issues"] as const,
   /** `project`: a project's id, `none`, or "" for every task. */

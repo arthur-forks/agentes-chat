@@ -46,7 +46,9 @@ const OUTSIDE_BY_NAME = new Set(["open_pull_request", "gitlab_open_pull_request"
  * `external`) or a built-in that leaves it. A mailbox counts only when it sends: moving, labelling or
  * deleting mail touches nobody outside.
  */
-export function isOutsideTool(tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "sensitive">): boolean {
+export function isOutsideTool(
+  tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "sensitive" | "workspaceApp">,
+): boolean {
   if (OUTSIDE_BY_NAME.has(tool.name) || opensPullRequest(tool)) return true;
   if (tool.scope.startsWith("mail:")) return tool.scope === "mail:send";
   return toolKind(tool).kind === "external";

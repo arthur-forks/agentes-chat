@@ -20,7 +20,7 @@ import { activeService } from "./connectors/transport";
 import { sha256 } from "./crypto";
 import { APPS_TOOLS } from "./desktop/person-apps";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
-import { requirePermission } from "./organizations";
+import { can, type Membership, requirePermission } from "./organizations";
 import { isRightHand, isRightHandId, RIGHT_HAND_COMPUTER_GRANTS, RIGHT_HAND_GRANTS } from "./right-hand";
 import { isSensitive } from "./tools/gateway";
 import {
@@ -47,6 +47,15 @@ import {
   toolDenyScope,
 } from "./tools/scopes";
 import type { UnlistedWhy } from "./tools/types";
+import {
+  APP_READ_SCOPE,
+  APP_WRITE_SCOPE,
+  appOfferings,
+  appToolChoice,
+  appToolScope,
+  WORKSPACE_APP,
+  workspaceAppIds,
+} from "./workspace-apps/offers";
 
 const { agentScopes, connectorConnections, agents } = schema;
 
@@ -509,6 +518,35 @@ export interface AccessTree {
   }[];
 }
 
+/** Whether an entry of the catalog is a Workspace app, whose tools "all tools" never covers (ADR 0409 §2). */
+const isWorkspaceApp = (c: { connector: string }) => c.connector === WORKSPACE_APP;
+
+/** The Workspace apps with tools offered to agents, each as a connector of the catalog. None where apps are off. */
+async function offeredApps(db: Database, orgId: string): Promise<Awaited<ReturnType<typeof orgToolCatalog>>> {
+  return (await appOfferings(db, orgId)).map(({ app, tools }) => ({
+    connectionId: app.id,
+    connector: WORKSPACE_APP,
+    label: app.name,
+    custom: false,
+    ownerUserId: null,
+    scopes: [APP_READ_SCOPE, APP_WRITE_SCOPE].flatMap((scope) => {
+      const of = tools.filter(({ kind }) => appToolScope(kind) === scope);
+      if (of.length === 0) return [];
+      return {
+        scope,
+        label: scope === APP_READ_SCOPE ? "Read" : "Write",
+        tools: of.map(({ name, tool, kind, approval }) => ({
+          name,
+          label: tool.title ?? humanize(tool.path.join(" ")),
+          description: tool.description,
+          sensitive: appToolChoice(tool, kind, approval) === "ask",
+          readOnly: kind === "read",
+        })),
+      };
+    }),
+  }));
+}
+
 /**
  * Every tool the org offers, from the catalogs (no network): built-ins, catalog connectors, classified custom tools.
  * Without `viewer`, the team's connections alone. With it, also the viewer's own personal ones, and everyone else's
@@ -653,12 +691,12 @@ function treeFor(
         state: toolAccess(granted, { name, scope, connectionId: null }),
       })),
     }));
-  // "All tools" never covers someone's personal connection: only grants of its own on it count.
+  // "All tools" never covers someone's personal connection or a Workspace app: only grants of its own on it count.
   const own = new Set([...granted].filter((k) => k !== grantKey(null, ALL_TOOLS)));
   return {
     all: granted.has(grantKey(null, ALL_TOOLS)),
     builtins,
-    connectors: catalog.map((c) => connectorTree(c, c.ownerUserId ? own : granted)),
+    connectors: catalog.map((c) => connectorTree(c, c.ownerUserId || isWorkspaceApp(c) ? own : granted)),
   };
 }
 
@@ -691,20 +729,24 @@ function connectorTree(c: Awaited<ReturnType<typeof orgToolCatalog>>[number], gr
 
 /**
  * The agent's tree as `actorId` may see it: someone else's personal connection only while the agent holds some of
- * it, so who manages agents or owns the agent can take it off.
+ * it, so who manages agents or owns the agent can take it off. A Workspace app the agent holds nothing of shows only
+ * to whoever could give it one, or decides what agents are offered: an app may be somebody's Draft.
  */
 async function treeAs(
   db: Database,
   actorId: string,
   orgId: string,
-  agent: { id: string; builtin?: string | null },
+  agent: NonNullable<Awaited<ReturnType<typeof getAgent>>>,
+  membership: Membership,
   others: boolean,
 ) {
   const granted = await freshGrantedKeys(db, orgId, agent.id);
   const catalog = (await orgToolCatalog(db, orgId, { viewer: actorId })).filter(
     (c) => !othersPersonal(c, actorId) || (others && holdsConnection(granted, c.connectionId)),
   );
-  return treeFor(granted, catalog, isRightHand(agent));
+  const givesApps = managesAgent(agent, actorId, membership) || can(membership, "manage_apps");
+  const apps = (await offeredApps(db, orgId)).filter((c) => givesApps || holdsConnection(granted, c.connectionId));
+  return treeFor(granted, [...catalog, ...apps], isRightHand(agent));
 }
 
 /** `GET …/agents/{id}/access`: the effective access as a tree. */
@@ -719,13 +761,14 @@ export async function getAgentAccess(
   const membership = await requirePermission(db, actorId, orgId, "read");
   const agent = await getAgent(db, orgId, agentId);
   if (!agent) throw new NotFoundError("Agent not found");
-  return treeAs(db, actorId, orgId, agent, options.others === true && seesOthersOnAgent(membership, agent, actorId));
+  const others = options.others === true && seesOthersOnAgent(membership, agent, actorId);
+  return treeAs(db, actorId, orgId, agent, membership, others);
 }
 
 /** The agent's grants on active connections and built-ins as a `setAgentAccess` body that keeps them all. */
 async function heldInput(db: Database, orgId: string, agentId: string): Promise<AccessInput> {
   const live = await db.select({ id: connectorConnections.id }).from(connectorConnections).where(activeService(orgId));
-  const active = new Set(live.map((r) => r.id));
+  const active = new Set([...live.map((r) => r.id), ...(await workspaceAppIds(db, orgId))]);
   const input: AccessInput = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
   for (const key of await freshGrantedKeys(db, orgId, agentId)) {
     const at = key.indexOf("|");
@@ -814,7 +857,8 @@ export async function setConnectionLevel(
   if (input.all && level !== "write") {
     input.all = false;
     for (const other of tree.connectors)
-      if (!other.ownerUserId && other.connectionId !== connectionId) input.connectors[other.connectionId] = true;
+      if (!other.ownerUserId && !isWorkspaceApp(other) && other.connectionId !== connectionId)
+        input.connectors[other.connectionId] = true;
     for (const s of tree.builtins)
       if (s.scope && !NOT_IN_ALL.has(s.scope) && !input.scopes.some((g) => !g.connectionId && g.scope === s.scope))
         input.scopes.push({ connectionId: null, scope: s.scope });
@@ -853,7 +897,11 @@ export async function setAgentAccess(
     .select({ id: connectorConnections.id, ownerUserId: connectorConnections.ownerUserId })
     .from(connectorConnections)
     .where(activeService(orgId));
-  const active = new Set(live.map((r) => r.id));
+  const apps = new Set(await workspaceAppIds(db, orgId));
+  const offered = new Map(
+    (await appOfferings(db, orgId)).map(({ app, tools }) => [app.id, new Set(tools.map((t) => t.name))]),
+  );
+  const active = new Set([...live.map((r) => r.id), ...apps]);
   const current = await freshGrantedKeys(db, orgId, agentId);
   const rows: ScopeGrant[] = [];
   if (input.all) rows.push({ connectionId: null, scope: ALL_TOOLS });
@@ -881,7 +929,14 @@ export async function setAgentAccess(
     }
     return { connectionId: ref.connectionId ?? null, scope: deny ? toolDenyScope(name) : toolAllowScope(name) };
   };
-  for (const ref of input.tools?.allow ?? []) rows.push(toolRow(ref, false));
+  for (const ref of input.tools?.allow ?? []) {
+    const row = toolRow(ref, false);
+    // An app's tool that isn't offered now, as one withdrawn while the page was open: kept, it would come back by
+    // itself the day it is offered again.
+    if (ref.connectionId && apps.has(ref.connectionId) && !offered.get(ref.connectionId)?.has(ref.name.trim()))
+      continue;
+    rows.push(row);
+  }
   for (const ref of input.tools?.deny ?? []) rows.push(toolRow(ref, true));
   // The right hand holds its built-in scopes whatever its rows say (`RIGHT_HAND_GRANTS`): one this save leaves out is
   // turned off tool by tool, and a later save that names the scope again lifts it.
@@ -907,6 +962,12 @@ export async function setAgentAccess(
     if (!theirs.has(connectionId) || input.connectors?.[connectionId] === false) continue;
     const scope = key.slice(key.indexOf("|") + 1);
     unique.set(key, { connectionId, scope });
+  }
+  // An app that offers nothing now has no row on the page either, so a save only speaks of it to turn it off.
+  for (const key of current) {
+    const connectionId = key.slice(0, key.indexOf("|"));
+    if (!apps.has(connectionId) || offered.has(connectionId) || input.connectors?.[connectionId] === false) continue;
+    unique.set(key, { connectionId, scope: key.slice(key.indexOf("|") + 1) });
   }
   // Where apps are off the page has no row for building them, so no save speaks of it: what the agent holds stays.
   if (!areAppsOn())
@@ -971,7 +1032,8 @@ export async function setAgentAccess(
     });
   });
   caches.scopes.deletePrefix(`${orgId}:${agentId}`);
-  return treeAs(db, actorId, orgId, agent, options.others === true && seesOthersOnAgent(membership, agent, actorId));
+  const others = options.others === true && seesOthersOnAgent(membership, agent, actorId);
+  return treeAs(db, actorId, orgId, agent, membership, others);
 }
 
 /**
@@ -1196,25 +1258,31 @@ export const accessLevelNote = (line: Pick<AccessLine, "on" | "level" | "tools">
 export const readScopesOf = (c: Awaited<ReturnType<typeof orgToolCatalog>>[number]) =>
   c.custom
     ? [customScope(c.connectionId, "read")]
-    : c.scopes.filter((s) => /[.:]read$/.test(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
+    : isWorkspaceApp(c)
+      ? [APP_READ_SCOPE]
+      : c.scopes.filter((s) => /[.:]read$/.test(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
 
 /**
- * The team's connected apps and the built-in areas an agent has, each at its level as the Access tab shows it:
+ * The team's connected apps, the Workspace apps and the built-in areas an agent has, each at its level as the Access tab shows it:
  * "write" (the whole connection, every tool on, or an area's writes), "read" (only its read scopes) or "some" (tools
  * picked one by one); `off` names the tools turned off one by one. Apps it lacks are left out.
  */
 export async function agentAppLevels(db: Database, orgId: string, agentId: string) {
-  const [grants, catalog] = await Promise.all([replaceableGrants(db, orgId, agentId), orgToolCatalog(db, orgId)]);
+  const [grants, connections, apps] = await Promise.all([
+    replaceableGrants(db, orgId, agentId),
+    orgToolCatalog(db, orgId),
+    offeredApps(db, orgId),
+  ]);
   const keys = new Set(grants.map((g) => grantKey(g.connectionId, g.scope)));
   const all = keys.has(grantKey(null, ALL_TOOLS));
   const deny = toolDenyScope("");
   const out: { label: string; level: "read" | "write" | "some"; off: string[]; area?: true }[] = [];
-  for (const c of catalog) {
+  for (const c of [...connections, ...apps]) {
     const own = connectionScopes(grants, c.connectionId);
     const off = grants
       .filter((g) => g.connectionId === c.connectionId && g.scope.startsWith(deny))
       .map((g) => g.scope.slice(deny.length));
-    if (all || own.includes(CONNECTOR_ALL)) out.push({ label: c.label, level: "write", off });
+    if ((all && !isWorkspaceApp(c)) || own.includes(CONNECTOR_ALL)) out.push({ label: c.label, level: "write", off });
     else if (own.length > 0) {
       const read = new Set(readScopesOf(c));
       out.push({ label: c.label, level: own.every((s) => read.has(s)) ? "read" : "some", off });
@@ -1403,7 +1471,7 @@ export async function resolveApps(db: Executor, orgId: string, names: string[], 
  */
 export async function accessMatrix(db: Database, actorId: string, orgId: string) {
   const membership = await requirePermission(db, actorId, orgId, "manage_agents");
-  const catalog = await orgToolCatalog(db, orgId);
+  const catalog = [...(await orgToolCatalog(db, orgId)), ...(await offeredApps(db, orgId))];
   const tools: (Omit<AccessTool, "state"> & { group: string; key: string })[] = [
     ...listedBuiltins().flatMap(([scope, names]) =>
       names.map((name) => ({ ...builtinInfo(name, scope), group: "agentes", key: `builtin|${name}` })),

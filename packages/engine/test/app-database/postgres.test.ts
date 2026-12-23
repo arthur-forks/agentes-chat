@@ -19,9 +19,12 @@ import {
   appDownloadFile,
   askAppDownload,
   callFromPage,
+  createAppAgentToolSource,
   dropAppDatabases,
   openAppDatabases,
+  setAppsOn,
   submitAppVersion,
+  type ToolContext,
   writeAppDownload,
 } from "../../src/index";
 import { appsLogin } from "../../src/workspace-apps/database/open";
@@ -362,11 +365,13 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
 });
 
 describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
-  const { build, close } = builtOnce();
+  const { build, seen, close } = builtOnce();
   afterAll(close);
   const holds: (() => Promise<void>)[] = [];
   afterEach(async () => {
     for (const end of holds.splice(0)) await end();
+    seen.tools = (tools) => tools;
+    setAppsOn(false);
   });
   const FIRST = { "0001_orders.sql": "create table orders (id int primary key); insert into orders values (1)" };
   const SECOND = { ...FIRST, "0002_size.sql": "create table sizes (id int); alter table orders add column size text" };
@@ -393,23 +398,43 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
         { ...shared, appSandbox: { build }, appDatabases: by },
         { orgId: app.orgId, appId: app.id, base, files: sourceWith(migrations), message: "Orders", by: { userId } },
       );
+    const calling: Omit<Parameters<typeof callFromPage>[0], "db"> & typeof shared = {
+      ...shared,
+      appDatabases: databases,
+      appSandbox: {
+        call: async ({ version, kind }) => {
+          const [row] = await world.db
+            .select({ number: schema.workspaceAppVersions.number })
+            .from(schema.workspaceAppVersions)
+            .where(eq(schema.workspaceAppVersions.id, version.id));
+          if (kind === "approval") return { ok: true, value: row?.number === 1 ? "approved" : "ask", logs: [] };
+          const { names } = await write(databases, app, "select * from orders");
+          return { ok: true, value: [row?.number, names.join()], logs: [] };
+        },
+      },
+    };
+    /** `run` as an agent that is given it has it now. */
+    const listed = async (kind: "read" | "internal" = "read") => {
+      setAppsOn(true);
+      const { orgId } = app;
+      const [agent] = await world.db
+        .insert(schema.agents)
+        .values({ orgId, handle: `a-${app.id.slice(-12)}`, name: "Dev", model: "fake" })
+        .returning({ id: schema.agents.id });
+      const agentId = agent?.id as string;
+      await world.db.insert(schema.agentScopes).values({ orgId, agentId, connectionId: app.id, scope: "connector:*" });
+      await world.db
+        .insert(schema.workspaceAppTools)
+        .values({ orgId, appId: app.id, tool: "run", kind, approval: "app" });
+      const ctx = { db: world.db, orgId, agentId, runId: "", triggerMessageId: null } as unknown as ToolContext;
+      const [tool] = await createAppAgentToolSource(calling).tools(ctx);
+      if (!tool) throw new Error("the agent has no tool of the app");
+      return { run: () => tool.execute({}, ctx), asks: () => tool.asksWhen?.({}, ctx) };
+    };
     /** What a person's page gets of the app: the columns its table has, for the code of the Version that ran. */
     const call = async () => {
       const answer = await callFromPage(
-        {
-          ...shared,
-          appDatabases: databases,
-          appSandbox: {
-            call: async ({ version }) => {
-              const [row] = await world.db
-                .select({ number: schema.workspaceAppVersions.number })
-                .from(schema.workspaceAppVersions)
-                .where(eq(schema.workspaceAppVersions.id, version.id));
-              const { names } = await write(databases, app, "select * from orders");
-              return { ok: true, value: [row?.number, names.join()], logs: [] };
-            },
-          },
-        },
+        calling,
         { orgId: app.orgId, userId, app: app.id },
         { tool: "run", input: {}, watch: false },
       );
@@ -445,7 +470,7 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
       }
       throw new Error("no migration waits for the table");
     };
-    return { world, processes, databases, app, name, submit, call, hold, waiting };
+    return { world, processes, databases, app, name, submit, call, listed, hold, waiting };
   }
 
   test("keeps a call that comes meanwhile waiting, which then runs on the new Version", async () => {
@@ -478,6 +503,40 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     expect(await refused(write(databases, app, "select 1 as one from sizes"))).toMatchObject({ code: "sql_error" });
     expect(await submit(2, SECOND)).toMatchObject({ live: true });
     expect(await call()).toEqual([3, "id,size"]);
+  }, 60_000);
+
+  test("keeps an agent's call waiting too, and its question whether to ask, which the new Version then answers", async () => {
+    seen.tools = (tools) => tools.map((one) => ({ ...one, kind: "change", approval: "code" }));
+    const { submit, listed, hold, waiting } = await shaped();
+    const tool = await listed("internal");
+    expect(await tool.asks()).toBe("approved");
+    expect(await tool.run()).toEqual({ content: '[1,"id"]' });
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    const [asks, runs] = [tool.asks(), tool.run()];
+    await Bun.sleep(700);
+    await release();
+    expect(await second).toMatchObject({ live: true });
+    expect(await asks).toBe("ask");
+    // The first Version's code had said that this call needs nobody.
+    expect(await runs).toMatchObject({ isError: true, data: { code: "workspace_app.tool_changed" } });
+  }, 60_000);
+
+  test("tells an agent that the app is updating where it takes long, and runs nothing", async () => {
+    const { submit, listed, hold, waiting } = await shaped();
+    const tool = await listed();
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    expect(await tool.run()).toEqual({
+      content: "The app is being updated to a new Version. Nothing ran. (updating) It may work if you call it again.",
+      isError: true,
+      data: { code: "workspace_app.updating" },
+    });
+    await release();
+    await second;
+    expect(await tool.run()).toMatchObject({ content: expect.stringContaining('"id') });
   }, 60_000);
 
   test("applies nothing where its connection ends in the middle, and leaves no app updating", async () => {

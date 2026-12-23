@@ -330,13 +330,14 @@ export function toolAccess(
   const writeScope = impliedByWrite(tool.scope);
   if (!conn && writeScope && granted.has(grantKey(null, writeScope))) return "inherited";
   // "All tools" never includes running code (ADR 0021), the agent's screens (ADR 0040), anyone's mailbox (ADR 0038)
-  // nor a database (ADR 0039), nor building Workspace apps (ADR 0401):
+  // nor a database (ADR 0039), nor building Workspace apps (ADR 0401) or using one's tools (ADR 0409):
   // always separate, explicit grants.
   if (
     granted.has(grantKey(null, ALL_TOOLS)) &&
     !NOT_IN_ALL.has(tool.scope) &&
     !tool.scope.startsWith("mail:") &&
-    !tool.scope.startsWith("database:")
+    !tool.scope.startsWith("database:") &&
+    !tool.scope.startsWith("app:")
   )
     return "inherited";
   return "off";

@@ -21,8 +21,7 @@
   0404), which each ADR that owns a part of it adds with a protocol of its own (a call to one is refused by name);
   making a Version live by a person's hand (§6; a Draft's goes live as it is built, `submitAppVersion`), and letting go
   of the output of all but the live one and the 5 newest (§14); the build's report of deprecated names (§7); the
-  server's asking where a tool's approval answers `"ask"` to an agent, and a code of its own for `"denied"`, which is
-  `failed` until ADR 0410's list has one (§2, §3); taking an app's stored files along when a workspace changes its
+  caller's language on `ctx` (§2); taking an app's stored files along when a workspace changes its
   storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
   package (§11), which has `packages/engine/src/zip.ts` to read and write with; a Version's page (§13).
 
@@ -109,7 +108,7 @@ through its building tools (ADR 0412), and the Building guide does not restate t
 - **A tool's options** are `description`, `input`, `output`, `approval`, `title` (its name for people) and
   `agents: false` (a tool for the app's own page, never among those agents can be offered). There are no MCP hints.
 - **Approval** is `"ask"`, `"never"`, or `(ctx, input) => "approved" | "ask" | "denied"`. The function runs for
-  every caller: `"denied"` refuses everyone, and `"ask"` matters only when an agent calls. Left out, a tool never
+  every caller: `"denied"` refuses everyone with the code `denied`, and `"ask"` matters only when an agent calls. Left out, a tool never
   asks by itself, and the Tool Gateway's own ask for an outside action still applies (ADR 0409).
 - **Context first, everywhere:** a tool is `(ctx, input)`, a schedule `(ctx, firing)`, an App webhook
   `(ctx, call)`, a Listener `(ctx, run)`, a Step `(ctx)`. A Durable function's body is `(step, input)` and gets no
@@ -125,7 +124,8 @@ through its building tools (ADR 0412), and the Building guide does not restate t
   one of `"page"`, `"agent"`, `"schedule"`, `"webhook"`, `"execution"`, `"listener"` and `"event"`. `level` is
   present only on a page. `ctx.signal` fires when the call must stop.
 - **The caller's language** is given to code, as the viewer's is given to a page (ADR 0410). Its name on `ctx` is
-  not chosen yet.
+  not chosen yet. Recommended: `ctx.caller.language`, since it is the caller's and not the app's (`defineApp`'s
+  `language`).
 - **An app's own tools** are called as `ctx.tools.<path>(input)`. One runs in the same call, as the same caller, so
   its `"denied"` and its input schema still apply. Another app's tools stay out of reach.
 - **What comes back:** a schedule's handler, an App webhook's `handle` and the two `on` handlers return nothing.
@@ -541,7 +541,8 @@ chosen values that nothing has tried.
 
 ## Not decided here
 
-- The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen.
+- The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen:
+  `ctx.caller.language` is recommended (§2), and it isn't built.
 - The name of the App package's one added file and of its fields, how the origin id is made, and what origin a
   separate copy keeps.
 - Whether a page may bring npm packages of its own. It was not measured.

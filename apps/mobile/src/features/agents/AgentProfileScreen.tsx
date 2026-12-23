@@ -53,6 +53,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { apiModelName, autoMakerOf, isAuto } from "@agenteschat/client/lib/providers";
 import { isRightHand, tellsNameStory } from "@agenteschat/client/lib/right-hand";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { HeaderHeightContext } from "expo-router/react-navigation";
@@ -115,7 +116,7 @@ import { AgentNoDm, LetMeTalkButton } from "../chat/ReachLines";
 import { LandRow } from "../chats/HomeSection";
 import { AgentComputerCard } from "../computer/AgentComputerRow";
 import { KeptRunningList } from "../computer/KeptRunning";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { ConnectorIcon, UsedAppIcon } from "../connectors/ConnectorIcon";
 import { openFile } from "../files/open";
 import { chatHref } from "../links/logic";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
@@ -704,9 +705,10 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                 <GroupedRow
                   key={u.key}
                   leading={
-                    <ConnectorIcon
-                      def={(u.connectionId ? connected.get(u.connectionId)?.def : null) ?? null}
-                      image={u.connectionId ? connected.get(u.connectionId)?.image : null}
+                    <UsedAppIcon
+                      made={u.made}
+                      connectionId={u.connectionId}
+                      item={u.connectionId ? connected.get(u.connectionId) : undefined}
                       label={rowName}
                       size={ROW_TILE}
                     />
@@ -1293,9 +1295,10 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
             <GroupedRow
               key={rule.id}
               leading={
-                <ConnectorIcon
-                  def={(rule.connectionId && connected.get(rule.connectionId)?.def) || null}
-                  image={rule.connectionId ? connected.get(rule.connectionId)?.image : null}
+                <UsedAppIcon
+                  made={rule.connector === WORKSPACE_APP}
+                  connectionId={rule.connectionId}
+                  item={rule.connectionId ? connected.get(rule.connectionId) : undefined}
                   label={approvalRuleServer(t, rule)}
                   size={30}
                 />

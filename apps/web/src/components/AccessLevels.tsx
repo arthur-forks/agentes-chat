@@ -15,8 +15,11 @@ import { addsConnectors } from "@agenteschat/client/lib/permissions";
 import { builtinToolText } from "@agenteschat/client/lib/scopes";
 import { labelIsName } from "@agenteschat/client/lib/tool-labels";
 import { partsOf, toolName } from "@agenteschat/client/lib/tool-review";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   type AgentAppearance,
+  AppMark,
   Button,
   Chip,
   CountChip,
@@ -86,10 +89,12 @@ export function ResourceIcon({
   items,
   name,
 }: {
-  resource: Pick<AccessResource, "connectionId" | "area">;
+  resource: Pick<AccessResource, "connectionId" | "area"> & Partial<Pick<AccessResource, "connector">>;
   items: Map<string, ConnectedItem>;
   name: string;
 }) {
+  if (resource.connector === WORKSPACE_APP)
+    return <AppMark color={workspaceAppColor(resource.connectionId)} name={name} />;
   if (resource.connectionId) {
     const item = items.get(resource.connectionId);
     return <ConnectorIcon def={item?.def ?? null} image={item?.image} label={name} />;
@@ -107,6 +112,8 @@ export function ResourceIcon({
  */
 export function toolLabel(t: TFunction, r: AccessResource, tool: AccessTool) {
   if (r.kind === "builtin") return builtinToolText(t, tool).label;
+  // A Workspace app's title is shown as the app wrote it (ADR 0416).
+  if (r.connector === WORKSPACE_APP) return tool.label;
   if (r.custom && !labelIsName(tool.label, tool.name)) return tool.label;
   const prefix = r.connector && !r.custom ? `${r.connector}_` : "";
   // A numbered connection's tools (`linear_2_create_issue`) lose the number too.

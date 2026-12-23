@@ -142,6 +142,8 @@ export function serve(app, { logBytes, lineBytes }) {
           }
           if (error instanceof Error && error.name === "InvalidInput")
             return `{"ok":false,"error":${JSON.stringify({ code: "invalid_input", what: error.what, retryable: false })}`;
+          if (error instanceof Error && error.name === "Denied")
+            return `{"ok":false,"error":{"code":"denied","retryable":false}`;
           log("error", error instanceof Error ? (error.stack ?? String(error)) : format(error));
           return `{"ok":false,"error":{"code":"failed","retryable":false}`;
         } finally {

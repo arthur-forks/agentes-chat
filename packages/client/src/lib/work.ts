@@ -18,6 +18,7 @@ import { capitalize, joinNames, lowerFirst, shortTarget } from "./format";
 import { workDuration } from "./long-work";
 import { MAIL_BRANDS } from "./mail";
 import { catalogLabel, connectorToolWords, toolKey } from "./tool-labels";
+import { isAppService } from "./workspace-app-tools";
 
 /**
  * Whether a finished reply shows what the agent did ("Usou 4 ferramentas"): only for a person who turned it on in this
@@ -84,13 +85,14 @@ export function autoApprovedWords(t: TFunction, a: AutoApproved): string {
 
 /**
  * A line's hint in words: a connector tool's name by the catalog's words where it has them ("Buscar issues", not
- * "search issues"), else by the words written for the workspace in the reader's language (`connectorToolWords`).
+ * "search issues"), else by the words written for the workspace in the reader's language (`connectorToolWords`). A
+ * Workspace app's as its builder wrote it (ADR 0416 §1).
  */
-export const hintWords = (t: TFunction, l: Pick<ToolLine, "hint" | "kind">) =>
-  l.kind === "consulting" && l.hint ? connectorToolWords(t, l.hint) : l.hint;
+export const hintWords = (t: TFunction, l: Pick<ToolLine, "hint" | "kind" | "service">) =>
+  l.kind === "consulting" && l.hint && !isAppService(l.service) ? connectorToolWords(t, l.hint) : l.hint;
 
 /** A line's grey words: none beside code, who approved it for good where a rule did, else its hint (`hintWords`). */
-export const toolLineHint = (t: TFunction, l: Pick<ToolLine, "code" | "hint" | "autoApproved" | "kind">) =>
+export const toolLineHint = (t: TFunction, l: Pick<ToolLine, "code" | "hint" | "autoApproved" | "kind" | "service">) =>
   l.code ? null : l.autoApproved ? autoApprovedWords(t, l.autoApproved) : hintWords(t, l);
 
 /** What the agent said before a model call's tools (`model_call` step: `narration`, `turn`). */

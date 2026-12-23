@@ -151,6 +151,38 @@ export const workspaceAppVersionFiles = pgTable(
 );
 
 /**
+ * What a tool of an app may do, narrowest first: only read, change the app's own data, or act outside the workspace (ADR
+ * 0409 §1).
+ */
+export type WorkspaceAppToolKind = "read" | "internal" | "external";
+/** Whether an agent's call of it asks a person: as the app's code says (`app`), every time, or never. */
+export type WorkspaceAppToolApproval = "app" | "ask" | "never";
+
+/**
+ * A tool of an app that may be given to agents (ADR 0409 §2), as someone who manages the workspace's apps decided. No row:
+ * it isn't offered. Which agents have it is `agent_scopes`' to say, under the app's id.
+ */
+export const workspaceAppTools = pgTable(
+  "workspace_app_tools",
+  {
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** Its name in the app's code: `orders.list`. */
+    tool: text().notNull(),
+    /** What it was offered as: one that comes to do more is not offered any longer. */
+    kind: text().$type<WorkspaceAppToolKind>().notNull(),
+    approval: text().$type<WorkspaceAppToolApproval>().notNull(),
+    offeredByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    offeredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.appId, t.tool] }), index().on(t.orgId)],
+);
+
+/**
  * An app's own database (ADR 0404): a schema, a role and two functions, named after this row's id. Its tables hold no
  * `org_id`: this row does. Made when the app first needs one.
  */

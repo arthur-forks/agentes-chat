@@ -49,6 +49,7 @@ import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReache
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { type AgentRun, KEPT_ON_HOLD, NO_AI } from "./runs";
 import { billingHold, OrgDeletingError, standingRefusal } from "./standing";
+import { grantedApp } from "./workspace-apps/offers";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -64,6 +65,7 @@ const {
   routingDecisions,
   organizationSettings,
   organizationMembers,
+  workspaceApps,
 } = schema;
 
 /** An agent the router may pick: already filtered by code (channel member, active, auto-reply on). */
@@ -1003,7 +1005,11 @@ export async function routeMessage(
   // connection is never named: the router's reason is read by the whole conversation.
   const [granted, connections] = await Promise.all([
     db
-      .select({ agentId: agentScopes.agentId, scope: agentScopes.scope, connectionLabel: connectorConnections.label })
+      .select({
+        agentId: agentScopes.agentId,
+        scope: agentScopes.scope,
+        connectionLabel: sql<string | null>`coalesce(${connectorConnections.label}, ${workspaceApps.name})`,
+      })
       .from(agentScopes)
       .leftJoin(
         connectorConnections,
@@ -1013,6 +1019,7 @@ export async function routeMessage(
           isNull(connectorConnections.ownerUserId),
         ),
       )
+      .leftJoin(workspaceApps, grantedApp())
       .where(
         and(
           eq(agentScopes.orgId, message.orgId),

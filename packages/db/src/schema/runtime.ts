@@ -21,7 +21,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { agents, providerCredentials } from "./agents";
 import { users } from "./auth";
-import { connectorConnections } from "./connectors";
 import { machines } from "./machines";
 import { missions } from "./missions";
 import { organizationMembers, organizations } from "./tenancy";
@@ -923,7 +922,8 @@ export const rightHandDecisions = pgTable(
  * someone who decides its approvals. The kind is the connection, the server's own tool name and, for a tool that
  * runs other actions (Composio's executor), one wrapped action (`''`: the tool itself). Params are never part of
  * it. The Tool Gateway reads it fresh before every request it would make; it never grants access. A command on
- * the agent's computer has no connection: `tool` is `command` and `action` its kind (`gh issue create`).
+ * the agent's computer has no connection: `tool` is `command` and `action` its kind (`gh issue create`). A Workspace
+ * app's tool has the app's id for a connection (ADR 0409), so the column refers to no one table.
  */
 export const approvalRules = pgTable(
   "approval_rules",
@@ -933,7 +933,7 @@ export const approvalRules = pgTable(
       .$defaultFn(() => Bun.randomUUIDv7()),
     orgId: uuid().notNull(),
     agentId: uuid().notNull(),
-    connectionId: uuid().references(() => connectorConnections.id, { onDelete: "cascade" }),
+    connectionId: uuid(),
     tool: text().notNull(),
     action: text().notNull().default(""),
     createdByUserId: text(),

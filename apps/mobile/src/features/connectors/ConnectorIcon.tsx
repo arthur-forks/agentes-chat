@@ -1,10 +1,11 @@
 import type { ConnectorDef } from "@agenteschat/client";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { appHeaders, lastCookie } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
-import { Icon, type IconName } from "@/ui";
+import { AppMark, Icon, type IconName } from "@/ui";
 import { useColors } from "../shared/hooks";
 import { brandOf, iconUri, ownMarkUri, serverIconUri } from "./logic";
 
@@ -94,6 +95,24 @@ export function ConnectorIcon({
       ) : null}
     </View>
   );
+}
+
+/** The mark of an app an agent uses: one of the workspace's own by its color and initial, any other by its service's. */
+export function UsedAppIcon({
+  made = false,
+  connectionId,
+  item,
+  label,
+  size,
+}: {
+  made?: boolean | undefined;
+  connectionId: string | null;
+  item: { def: Pick<ConnectorDef, "iconUrl" | "brandColor"> | null; image?: string | null } | undefined;
+  label: string;
+  size: number;
+}) {
+  if (made) return <AppMark color={workspaceAppColor(connectionId)} name={label} size={size} />;
+  return <ConnectorIcon def={item?.def ?? null} image={item?.image} label={label} size={size} />;
 }
 
 /** One of our own icons on the same tile (a built-in tool, a mailbox), where a service would show its mark. */

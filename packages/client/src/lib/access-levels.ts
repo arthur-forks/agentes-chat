@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { ApiClient } from "../api/client";
 import type { AccessInput, AccessScope, AccessState, AccessTool, AgentAccess, ScopeGrant, ToolRef } from "../api/types";
+import { WORKSPACE_APP } from "./workspace-app-tools";
 
 /**
  * One access model for everything an agent can use: per connector (and per
@@ -26,7 +27,10 @@ export interface AccessResource {
   id: string;
   kind: "connector" | "builtin";
   connectionId: string | null;
-  /** Catalog id of a connection ("github"), `custom:{id}` for a server by address; null for built-ins. */
+  /**
+   * Catalog id of a connection ("github"), `custom:{id}` for a server by address, `workspace_app` for one of the
+   * workspace's own apps; null for built-ins.
+   */
   connector: string | null;
   /** Built-in area ("drive", "issues"…); null for connectors. */
   area: string | null;
@@ -44,7 +48,7 @@ export interface AccessResource {
   tools: AccessTool[];
   /** The connection itself is granted (`connector:*`) or inherited ("all tools"). */
   whole: boolean;
-  /** Not covered by "all tools" (running code). */
+  /** Not covered by "all tools" (running code, a Workspace app). */
   notInAll: boolean;
   /** A person's own connection (whoever reads the tree): it works only when they ask, and "all tools" never covers it. */
   personal: boolean;
@@ -98,7 +102,9 @@ function connectorResource(c: AgentAccess["connectors"][number]): AccessResource
   const tools = c.scopes.flatMap((s) => s.tools);
   const readScopes = c.custom
     ? [`custom:${c.connectionId}:read`]
-    : c.scopes.filter((s) => isReadScope(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
+    : c.connector === WORKSPACE_APP
+      ? ["app:read"]
+      : c.scopes.filter((s) => isReadScope(s.scope) && !s.tools.some((t) => t.sensitive)).map((s) => s.scope);
   // "Ler" on a connector with no read tool (PostHog's one `exec`) would save nothing and read back as "Sem acesso":
   // it isn't offered. A server not reviewed yet (no tools) keeps every level.
   const readable = tools.length === 0 || tools.some((t) => readScopes.includes(t.scope));
@@ -116,7 +122,7 @@ function connectorResource(c: AgentAccess["connectors"][number]): AccessResource
     scopes: c.scopes.map((s) => s.scope),
     tools,
     whole: on(c.state),
-    notInAll: false,
+    notInAll: c.connector === WORKSPACE_APP,
     personal: Boolean(c.ownerUserId),
   };
 }

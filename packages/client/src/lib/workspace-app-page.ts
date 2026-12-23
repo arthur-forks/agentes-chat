@@ -140,6 +140,7 @@ const SENTENCES = {
   unknown_tool: "unknownTool",
   invalid_input: "invalidInput",
   not_a_read: "notARead",
+  denied: "denied",
   too_many_watches: "tooManyWatches",
   message_too_large: "messageTooLarge",
   answer_too_large: "answerTooLarge",

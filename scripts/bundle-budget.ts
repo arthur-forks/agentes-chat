@@ -56,9 +56,10 @@ export const BUDGET = {
    * 0298; 396: a Workspace app's card in the chat with every way its build can end, and why a server has no apps, ADR
    * 0412 and 0402; 397: an app's page, what stands in its place, why a call of it was refused, and the App kit's own
    * words, ADR 0410 and 0416; 398: those beside AI usage as one page with its pictures to share, and a call that says
-   * why an agent isn't answering.
+   * why an agent isn't answering; 399: what a Workspace app's tools do, which of them agents can be given and whether a
+   * call asks, with its lines in the audit, ADR 0409.
    */
-  locale: 398,
+  locale: 399,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

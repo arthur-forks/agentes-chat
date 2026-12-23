@@ -5,7 +5,9 @@ import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema } from "@agenteschat/db";
 import { APP } from "../../adapters/test/app-build-contract";
 import { npmRegistry } from "../../adapters/test/npm-registry";
+import { freeToolPrefix } from "../src/connectors/connections";
 import {
+  BUILTIN_TOOL_INFO,
   bridgeToolsFor,
   createAgentRuns,
   createAppDatabases,
@@ -22,6 +24,7 @@ import {
   type ToolContext,
   takeBridgeResult,
 } from "../src/index";
+import { isReservedHandle } from "../src/workspace-apps/handles";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 
 const registry = await npmRegistry([
@@ -227,6 +230,43 @@ describe("someone asks for an app", () => {
     const moved = await call(ctx, "change_app", { app: "orders-2", handle: "sales" });
     expect(moved.isError).toBeFalsy();
     expect((await call(ctx, "read_app")).content).toContain("- sales: orders!");
+  });
+
+  test("no handle starts the names of other tools: ours, a connector's, or a connection's of the workspace", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await f.db.insert(schema.connectorConnections).values(
+      ["billing", "stock_2"].map((toolPrefix) => ({
+        orgId: f.org.id,
+        connector: `custom:${toolPrefix}`,
+        label: toolPrefix,
+        toolPrefix,
+        serverUrl: `https://${toolPrefix}.example.com/mcp`,
+        authType: "none" as const,
+      })),
+    );
+    // Read, github and stock name tools that are there already. Reads is a word like any other.
+    const given: unknown[] = [];
+    for (const name of ["Read", "Stock", "Reads"]) {
+      const { data } = await call(ctx, "create_app", { name });
+      given.push((data as { app: { handle: string } }).app.handle);
+    }
+    expect(given).toEqual(["read-app", "stock-2", "reads"]);
+    for (const handle of ["read", "github", "meta-ads", "billing", "stock"]) {
+      expect(codeOf(await call(ctx, "create_app", { name: "Mine", handle }))).toBe("workspace_app.handle_taken");
+      expect(codeOf(await call(ctx, "change_app", { app: "reads", handle }))).toBe("workspace_app.handle_taken");
+    }
+    for (const name of Object.keys(BUILTIN_TOOL_INFO))
+      expect([name, isReservedHandle(name.split("_")[0] ?? "")]).toEqual([name, true]);
+  });
+
+  test("a connection made after an app starts its tools with another name", async () => {
+    await call(await askedBy(f.owner.id), "create_app", { name: "Orders" });
+    const prefix = (base: string) => f.db.transaction((tx) => freeToolPrefix(tx, f.org.id, base));
+    expect([await prefix("orders"), await prefix("orders_brasil"), await prefix("ordering")]).toEqual([
+      "mcp_orders",
+      "mcp_orders_brasil",
+      "ordering",
+    ]);
   });
 
   test("a sixth Draft is refused, whoever asks for one still has their own five", async () => {

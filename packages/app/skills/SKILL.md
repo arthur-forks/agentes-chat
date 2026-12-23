@@ -22,7 +22,9 @@ the server, not on your computer: you read it with `read_app` and change it with
 The types show the whole product. This server serves a part of it so far:
 
 - It checks an app, builds it and keeps every Version. The app's owner can open its page, on the web and on the phone,
-  and the page calls the app's tools as them. Nobody else can open it, and no agent can call its tools yet.
+  and the page calls the app's tools as them. Nobody else can open it.
+- An agent calls the app's tools once a person who manages the workspace's apps offered them and the agent was given
+  them. You can't do either, and building an app doesn't give you its tools (`tools.md`).
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools` and `ctx.sql`. What the app has to remember goes in
   tables of its own, which its migrations make (`data.md`).
 - Anything else on `ctx` (`files`, `needs`, `accounts`, `durable`, `webhooks`, `listeners`, `workspace`,

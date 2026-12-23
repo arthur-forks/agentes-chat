@@ -18,6 +18,7 @@ import { agentGrammar } from "./grammar";
 import { sentLine, sentText } from "./text";
 import { catalogLabel, labelIsName, toolKey } from "./tool-labels";
 import { firstVerb, nameWords, partsOf, toolName } from "./tool-review";
+import { WORKSPACE_APP } from "./workspace-app-tools";
 
 /**
  * An approval in the person's words, the same on the web and the phone: its title, what the agent wants
@@ -223,6 +224,8 @@ function wordedTitle(t: TFunction, approval: TitledApproval): string | null {
           owner: plan.ownerName,
           defaultValue: approval.title,
         });
+  // An app's own title for its tool, which the server's title holds (ADR 0416 §1).
+  if (approval.connector === WORKSPACE_APP) return null;
   const inner = innerTool(approval);
   if (inner) return toolName(t, doneParts(inner, false) ?? AS_WRITTEN, inner);
   const p = approval.params ?? {};
@@ -391,6 +394,8 @@ export function approvalDoing(
     Partial<Pick<Approval, "why">>,
   locale: string,
 ) {
+  if (approval.connector === WORKSPACE_APP)
+    return lowerFirst(sentLine(approval.title.slice(approval.title.indexOf(": ") + 2)), locale);
   const worded = wordedTitle(t, approval);
   const carried = namesAction(t, worded ?? approval.title) ? null : carriedTitle(t, approval, false);
   // "Ver …" → "ver …"; an acronym ("PR #42") stays.
@@ -402,6 +407,8 @@ export function approvalReadsOnly(
   approval: Pick<Approval, "tool" | "scope" | "params" | "connector"> & Partial<Pick<Approval, "title">>,
 ) {
   if (READ_SCOPE.test(approval.scope) || isPgQuery(approval)) return true;
+  // What an app calls its tool says nothing of what it does: its scope does.
+  if (approval.connector === WORKSPACE_APP) return false;
   const inner = innerTool(approval);
   if (inner) return readsByName(inner);
   // A connection renamed since: its tools still start with its old name, which says nothing about what they do.

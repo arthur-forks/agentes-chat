@@ -16,6 +16,7 @@ import {
   settleShape,
   versionMigrations,
 } from "./migrations";
+import { forgetAppGrants } from "./offers";
 import { type AppVersion, type AppVersionDeps, putLive } from "./versions";
 
 const { workspaceApps, workspaceAppVersions } = schema;
@@ -88,8 +89,8 @@ async function isOvertaken(db: Database, { orgId, appId, number }: AppVersion): 
 }
 
 /** Puts a Version live whose migrations were all applied, if the tables still stand as in `shape`. */
-const goLive = (db: Database, version: AppVersion, shape: AppShape) =>
-  db.transaction(async (tx) => {
+async function goLive(db: Database, version: AppVersion, shape: AppShape): Promise<boolean> {
+  const live = await db.transaction(async (tx) => {
     const app = { id: version.appId, orgId: version.orgId };
     await tx
       .select({ id: workspaceApps.id })
@@ -100,6 +101,9 @@ const goLive = (db: Database, version: AppVersion, shape: AppShape) =>
     const [row] = await tx.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, version.id));
     return row !== undefined && (await putLive(tx, row));
   });
+  if (live) forgetAppGrants(version.orgId);
+  return live;
+}
 
 /** What the database said to a migration, for whoever wrote it. */
 export function migrationProblem({ failure, file, line }: MigrationFailure): AppBuildProblem {

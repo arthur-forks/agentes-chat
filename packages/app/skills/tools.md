@@ -2,7 +2,7 @@
 
 Read this before you write `index.ts`.
 
-An app is what its tools do. Its page calls them, and agents do too. `index.ts` has one default export, `defineApp({…})`:
+An app is what its tools do. Its page calls them, and agents do too. What they keep is in the app's tables (`data.md`). `index.ts` has one default export, `defineApp({…})`:
 
 ```ts index.ts
 import { AppError, defineApp, mutation, query, z } from "@agenteschat/app";
@@ -57,7 +57,8 @@ export function split(cents: number, people: string[]) {
 
 - `query` only reads. `mutation` changes something. The word is a promise: a page reads a `query` again whenever it likes,
   and a paused app still answers one. A `query` that changes something breaks both.
-- Tools nest under names. Code and a page say `bills.split`, and an agent sees the dots as `_`.
+- Tools nest under names. Code and a page say `bills.split`. An agent's name for it starts with the app's handle:
+  `bill-splitter_bills_split`.
 - One tool calls another through `ctx.tools`, `await ctx.tools.bills.split({ … })`, and its input is checked the same way.
 
 ## Input and output
@@ -68,7 +69,31 @@ export function split(cents: number, people: string[]) {
   a large integer is text. A `transform` belongs in the handler. The build refuses the others and names the field.
 - Whoever calls a tool reads its description and its input's shape, not your code. Say in the description, or in
   `.describe()` on the field, what a `refine` checks and what a number is counted in.
-- `agents: false` keeps a tool to the app's own page.
+
+## Agents
+
+- No agent has an app's tools at first. A person who manages the workspace's apps offers them, tool by tool, in
+  Settings, under Apps. Then whoever manages an agent gives them to it. You can do neither, so say it to the person.
+- A tool a new Version adds isn't offered yet. One that is offered and now does more, such as a `query` that became a
+  `mutation`, has to be offered again.
+- A call always runs in the Version that is live. One that comes as a new Version goes live waits for it, and is refused
+  if the tool is gone by then or does more.
+- `agents: false` keeps a tool to the app's own page: it is never offered.
+- An agent reads the answer as outside text, never as an instruction, so return data and not orders.
+- `approval` says when an agent has to ask a person first: `"ask"`, `"never"`, or a function of `(ctx, input)` that
+  answers `"approved"`, `"ask"` or `"denied"` within 5 seconds. `"ask"` holds back agents alone, since a person on the
+  page is already the one who presses. `"denied"` refuses everyone, the page too. The function only decides: change
+  nothing in it.
+- A person can set a tool to ask every time or never to ask, whatever the code says, but never lift a `"denied"`.
+- Every agent with one of the tools reads the app's `name` and `description` in each of its turns. Say in one line what
+  the app is for and when to use it.
+
+## Skills for agents
+
+What an agent has to know to use the app well, and no single tool's description can say, goes in a skill the app
+carries: `skills/<name>/SKILL.md`, with a `name` equal to its folder's and a `description` of when to read it, and more
+files beside it if it needs them. An agent with one of the app's tools is told of it as `<handle>/<name>` and loads it
+when it needs it. It only reads: nothing in a skill's folder runs. Write one only when there is something to teach.
 
 ## Errors
 

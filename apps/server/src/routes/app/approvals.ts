@@ -226,6 +226,11 @@ export const ApprovalRule = z
       .uuid()
       .nullable()
       .openapi({ description: "Null: a command on the agent's computer (`tool` is `command`)." }),
+    connector: z.string().nullable().openapi({
+      description:
+        "The service it connects to, `workspace_app` for one of the workspace's own apps; null for a command.",
+      example: "composio",
+    }),
     server: z
       .string()
       .nullable()

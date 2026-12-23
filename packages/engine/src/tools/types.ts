@@ -219,11 +219,31 @@ export interface ToolDefinition {
   /**
    * The service it works in, for its logo in the chat: a catalog connector's or one-click preset's id (`github`),
    * a mailbox's provider (`gmail`, `outlook`) or IMAP preset (`icloud`; `custom` for a server of its own), or
-   * `postgres`.
+   * `postgres`; `workspace_app:<handle>` for one of the workspace's own apps.
    */
   service?: string;
   /** A server connected by address: its own icon (`/api/app/connector-icons/…`). */
   serviceIcon?: string;
+  /**
+   * A tool of one of the workspace's own apps (ADR 0409): `connectionId` is the app's. The app says its kind and whether
+   * a call asks, so no word of its name does.
+   */
+  workspaceApp?: {
+    handle: string;
+    name: string;
+    description: string;
+    /** The app's one language (ADR 0416). */
+    language: string;
+    /** As the app's code names it: `orders.list`. */
+    tool: string;
+    /** As the app writes it for people, who read it in no other words (ADR 0416 §1). */
+    title: string;
+    kind: "read" | "internal" | "external";
+    /** Someone who manages the workspace's apps set it to never ask. */
+    neverAsks: boolean;
+    /** The App skills that come with the app's tools (ADR 0409 §4). */
+    skills: readonly { name: string; description: string }[];
+  };
   /** What a connection's tool names start with (`stripe_2`): a big connector's directory is named with it. */
   toolPrefix?: string;
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
@@ -362,6 +382,11 @@ export interface ToolDefinition {
    * Connector-wide rules (GitHub repositories) live in `tools/checks.ts`.
    */
   checkCall?(input: Record<string, unknown>, ctx: ToolContext): Promise<CallCheck>;
+  /**
+   * A tool whose own code says at each call whether it asks (a Workspace app's, ADR 0403 §2), read after every other
+   * check: `ask` opens a card with the call's `why`, and a refusal ends the call. Not read where nothing asks.
+   */
+  asksWhen?(input: Record<string, unknown>, ctx: ToolContext): Promise<"approved" | "ask" | ToolOutput>;
   execute(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutput>;
 }
 

@@ -713,7 +713,7 @@ export async function invokeWithChip(
       ? givenTool
       : use.name);
   const connector = def?.connectorLabel;
-  // A short label for the UI (skill, issue, file); built-in tools only, never connector inputs.
+  // A short label for the UI (skill, issue, file, the title a Workspace app gave its tool), never connector inputs.
   const builtIn = scope.turnTools !== null && !(connector || def?.connectionId);
   // Taken before anything awaits: of reads started side by side, the first one called carries the words.
   const words = takeStepWords(where.runId);
@@ -729,7 +729,7 @@ export async function invokeWithChip(
       : builtIn
         ? (toolDetail(use.name, input) ??
           (await artifactToolDetail(deps.db, ctx.orgId, ctx.channelId, use.name, input).catch(() => undefined)))
-        : undefined;
+        : def?.workspaceApp?.title;
   const code = builtIn ? toolCode(use.name, input) : undefined;
   const command = toolCommand(use.name, input);
   // The agent's line follows what it does now (ADR 0084 §10), beside the call, never in its way.

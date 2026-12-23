@@ -41,7 +41,7 @@ const downloadOf = ({
 });
 
 /**
- * Taking a Workspace app's data out (ADR 0404 §12): its owner, or an administrator, asks for a zip of all its tables and
+ * Taking a Workspace app's data out (ADR 0404 §12): its owner, or who manages the workspace's apps, asks for a zip of all its tables and
  * fetches it once it is written. Open on a hold and while the workspace waits to be deleted (`OPEN_WHILE_DELETING`).
  */
 export function workspaceAppDataRoutes(deps: AppDeps) {
@@ -61,7 +61,8 @@ export function workspaceAppDataRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "The apps whose data I may take out",
-      description: "Those that have tables: my own, and for an administrator every app of the workspace.",
+      description:
+        "Those that have tables: my own, and for who manages the workspace's apps every one of the workspace.",
       request: { params: OrgParams },
       responses: { 200: json(Apps), ...errors },
     }),

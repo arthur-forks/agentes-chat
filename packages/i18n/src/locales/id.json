@@ -438,6 +438,11 @@
       "desc": "GitHub, Gmail, Linear… untuk seluruh ruang kerja.",
       "short": "hubungkan aplikasi"
     },
+    "manage_apps": {
+      "title": "Mengelola aplikasi ruang kerja",
+      "desc": "Alat aplikasi mana yang didapat agen, dan data aplikasi mana pun.",
+      "short": "mengelola aplikasi ruang kerja"
+    },
     "manage_credentials": {
       "title": "Kunci AI",
       "desc": "Kunci API yang dipakai agen untuk berpikir.",
@@ -17987,6 +17992,8 @@
       "notBuilding": "Server sedang tidak membangun aplikasi. Tidak ada yang salah dengan aplikasinya: kirim lagi nanti.",
       "staleBase": "Aplikasi ini punya Versi yang lebih baru. Buat perubahannya di versi itu, lalu kirim lagi.",
       "notOpen": "Aplikasi ini tidak dibuka untukmu. Minta pemiliknya membagikannya kepadamu.",
+      "notManager": "Peranmu tidak mengizinkanmu mengelola aplikasi ruang kerja. Minta seseorang yang mengelola aplikasi.",
+      "toolChanged": "Aplikasi ini punya Versi baru, dan alat ini berubah. Lihat lagi sebelum memutuskan.",
       "off": "Aplikasi ruang kerja mati"
     }
   },
@@ -19564,6 +19571,14 @@
         "left": "Keluar dari ruang kerja, kolaborator eksternal untuk {{outsideOf}}"
       },
       "workspaceAppData": "Meminta file berisi semua data aplikasi ruang kerja {{app}}",
+      "workspaceAppTool": {
+        "offered": "Menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
+        "withdrawn": "Berhenti menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
+        "changed": "Membuat Versi baru aplikasi ruang kerja {{app}}, jadi {{tool}} tidak lagi ditawarkan ke agen",
+        "ask": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar bertanya setiap kali",
+        "app": "Membiarkan aplikasi ruang kerja {{app}} memutuskan kapan {{tool}} bertanya",
+        "never": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar tidak pernah bertanya"
+      },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
         "permission_set_computers": "Mengubah siapa yang memakai komputer agen"
@@ -26867,6 +26882,7 @@
       "unknownTool": "Aplikasi ini tidak punya alat itu.",
       "invalidInput": "Yang dikirim bukan yang diterima alat ini.",
       "notARead": "Hanya pembacaan yang bisa terus diperbarui.",
+      "denied": "Aplikasi tidak mengizinkan ini.",
       "tooManyWatches": "Satu halaman bisa terus memperbarui paling banyak 20 pembacaan.",
       "messageTooLarge": "Ini lebih besar dari yang diterima aplikasi sekaligus.",
       "answerTooLarge": "Jawabannya terlalu besar untuk ditampilkan.",
@@ -26883,6 +26899,31 @@
       "calls": "terlalu banyak panggilan bersamaan",
       "bytes": "terlalu banyak data yang dikirim bersamaan",
       "other": "yang boleh dipakai satu aplikasi"
+    },
+    "oneOf": "Aplikasi ruang kerja",
+    "made": "Dibuat di ruang kerja ini",
+    "tools": {
+      "title": "Alat untuk agen",
+      "hint": "Siapa pun yang mengelola agen dapat memberinya alat yang ditawarkan di sini.",
+      "offeredOf": "Ditawarkan ke agen: {{offered}} dari {{total}}",
+      "offer": "Tawarkan {{tool}} ke agen",
+      "off": "Tidak ditawarkan",
+      "agents_other": "{{count}} agen memilikinya",
+      "moreAgents_other": "{{count}} lagi yang tidak ditampilkan kepadamu",
+      "none": "Belum ada alat untuk agen",
+      "pageOnly": "Hanya untuk halamannya",
+      "ask": "Kamu bisa berhenti menawarkan alat. Untuk menawarkannya, minta seseorang yang mengelola aplikasi.",
+      "kind": {
+        "read": "Hanya membaca",
+        "internal": "Mengubah data aplikasi itu sendiri",
+        "external": "Bertindak di luar ruang kerja"
+      },
+      "choice": {
+        "label": "Sebelum agen memakai {{tool}}",
+        "ask": "Tanya setiap kali",
+        "app": "Aplikasi yang memutuskan",
+        "never": "Jangan pernah tanya"
+      }
     }
   },
   "appKit": {

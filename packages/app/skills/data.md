@@ -37,8 +37,8 @@ leaves the tables as they are, and its code then runs on them.
 To rename a column, add the new name and drop the old one in the same two steps. Before you drop anything that holds
 people's data, tell the person what goes and wait for their yes.
 
-While the tables change, calls wait a few seconds and then answer `updating`. The kit tries a read again by itself. So
-keep a migration short, and split a copy of very many rows over several Versions.
+While the tables change, calls wait a few seconds and then answer `updating`, a page's and an agent's alike. The kit
+tries a read again by itself, and an agent is told to call again. So keep a migration short, and split a copy of very many rows over several Versions.
 
 ### When one fails
 

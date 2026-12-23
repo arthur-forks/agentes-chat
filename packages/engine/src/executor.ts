@@ -515,6 +515,7 @@ import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
 import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
 import { secretResult } from "./secrets";
+import { FOR_APPS_ALONE } from "./skill-tools";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
 import {
@@ -555,6 +556,7 @@ import {
   LIVE_FILE_TOOLS,
   LIVE_FILES_GROUP,
   listsEveryTool,
+  loadedApps,
   ON_DEMAND_FIND,
   ON_DEMAND_USE,
   presentTools,
@@ -564,7 +566,7 @@ import {
 } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
 import { toolKind } from "./tools/run-policy";
-import { APPS_BUILD_SCOPE, grantedScopeKeys, grantKey } from "./tools/scopes";
+import { grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
 import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
@@ -638,6 +640,7 @@ import {
 } from "./works";
 import type { AppCardState } from "./workspace-apps/card";
 import { guideForAgent } from "./workspace-apps/guide";
+import { appSkillLines } from "./workspace-apps/told";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -3363,12 +3366,12 @@ async function executeRunInner(
         : ([] as { label: string; reason: string }[]),
       // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
       // The Building guide is among them for an agent that may build apps, and alone for one that has `load_skill`
-      // only for that (ADR 0409 §5).
+      // only for that or for an app's own skills (ADR 0409 §4, §5).
       Promise.all(
         tools
           .filter((t) => t.name === "load_skill")
           .flatMap((t) => [
-            t.scope === APPS_BUILD_SCOPE ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
+            t.scope === FOR_APPS_ALONE ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
             guideForAgent(db, run.orgId, agent.id).then((guide) => (guide ? [guide] : [])),
           ]),
       ).then((lists) => lists.flat()),
@@ -3439,7 +3442,11 @@ async function executeRunInner(
             const noSeat = (await seat)?.state === "none";
             const can = describeCapabilities(tools, pending, noSeat);
             const capabilities = [can, browsers, repositories, serverNotes].filter(Boolean).join("\n\n");
-            return { capabilities, skills, work, choices, sayNow, voice };
+            // The apps' skills follow the loaded tools too.
+            const appSkills = tools.some((t) => t.name === "load_skill")
+              ? loadedApps(tools).flatMap(appSkillLines)
+              : [];
+            return { capabilities, skills, appSkills, work, choices, sayNow, voice };
           },
         ),
         seat,

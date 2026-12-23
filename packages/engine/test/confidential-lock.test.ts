@@ -29,6 +29,7 @@ import {
 import type { RunAuthority } from "../src/authority";
 import { onlySafetyRefusals, SAFETY_TAG, triedCalls } from "../src/continuation";
 import { asksOutside, confidentialLockAllows } from "../src/tools/confidential-lock";
+import { isReservedHandle } from "../src/workspace-apps/handles";
 import { closeWorlds } from "./autonomy/harness";
 import { CANARY, type VaultWorld, vaultWorld } from "./confidential-fixtures";
 import { SECRET } from "./fixtures";
@@ -182,6 +183,10 @@ describe("the list", () => {
       .map((t) => t.name)
       .sort();
     expect(kept).toEqual([...KEPT].sort());
+    // Every tool of ours is listed here, so this is where a new one is held to it (ADR 0409 §3): a Workspace app whose
+    // handle is the first word of its name would name its own tools like it.
+    const free = names.filter((name) => name !== "brand_new_tool" && !name.startsWith("vault_"));
+    expect(free.filter((name) => !isReservedHandle(name.split("_")[0] ?? ""))).toEqual([]);
   });
 
   const tool = (name: string, scope = "", more: Partial<ToolDefinition> = {}): ToolDefinition => ({

@@ -453,6 +453,11 @@
       "desc": "GitHub, Gmail, Linear… tüm çalışma alanı için.",
       "short": "uygulama bağlama"
     },
+    "manage_apps": {
+      "title": "Çalışma alanı uygulamalarını yönetme",
+      "desc": "Ajanların bir uygulamanın hangi araçlarını alacağı ve her uygulamanın verileri.",
+      "short": "çalışma alanı uygulamalarını yönetme"
+    },
     "manage_credentials": {
       "title": "Yapay zeka anahtarları",
       "desc": "Ajanların düşünmek için kullandığı API anahtarları.",
@@ -18518,6 +18523,8 @@
       "notBuilding": "Sunucu şu anda uygulama derlemiyor. Uygulamada bir sorun yok: daha sonra yeniden gönderin.",
       "staleBase": "Uygulamanın daha yeni bir Sürümü var. Değişikliği onda yapıp yeniden gönderin.",
       "notOpen": "Bu uygulama size açık değil. Sahibinden sizinle paylaşmasını isteyin.",
+      "notManager": "Rollerin çalışma alanı uygulamalarını yönetmene izin vermiyor. Uygulamaları yöneten birinden isteyin.",
+      "toolChanged": "Uygulamanın yeni bir Sürümü var ve bu araç değişti. Karar vermeden önce yeniden bakın.",
       "off": "Çalışma alanı uygulamaları kapalı"
     }
   },
@@ -20119,6 +20126,14 @@
         "left": "Çalışma alanından ayrıldı, {{outsideOf}} adına harici çalışan"
       },
       "workspaceAppData": "{{app}} çalışma alanı uygulamasının tüm verilerini içeren bir dosya istedi",
+      "workspaceAppTool": {
+        "offered": "{{app}} çalışma alanı uygulamasının {{tool}} aracını ajanlara sundu",
+        "withdrawn": "{{app}} çalışma alanı uygulamasının {{tool}} aracını ajanlara sunmayı bıraktı",
+        "changed": "{{app}} çalışma alanı uygulamasının yeni bir Sürümünü yaptı, bu yüzden {{tool}} artık ajanlara sunulmuyor",
+        "ask": "{{app}} çalışma alanı uygulamasının {{tool}} aracını her seferinde soracak şekilde ayarladı",
+        "app": "{{tool}} aracının ne zaman soracağına {{app}} çalışma alanı uygulamasının karar vermesine izin verdi",
+        "never": "{{app}} çalışma alanı uygulamasının {{tool}} aracını hiç sormayacak şekilde ayarladı"
+      },
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
         "permission_set_computers": "Ajanların bilgisayarlarını kimin kullandığını değiştirdi"
@@ -27486,6 +27501,7 @@
       "unknownTool": "Bu uygulamada böyle bir araç yok.",
       "invalidInput": "Gönderilen, bu aracın kabul ettiği şey değil.",
       "notARead": "Yalnızca bir okuma güncel tutulabilir.",
+      "denied": "Uygulama buna izin vermiyor.",
       "tooManyWatches": "Bir sayfa en fazla 20 okumayı güncel tutabilir.",
       "messageTooLarge": "Bu, uygulamanın bir kerede kabul ettiğinden büyük.",
       "answerTooLarge": "Yanıt gösterilemeyecek kadar büyüktü.",
@@ -27502,6 +27518,33 @@
       "calls": "aynı anda çok fazla çağrı",
       "bytes": "aynı anda aktarılan çok fazla veri",
       "other": "bir uygulamanın kullanabileceği miktar"
+    },
+    "oneOf": "Çalışma alanı uygulaması",
+    "made": "Bu çalışma alanında yapılanlar",
+    "tools": {
+      "title": "Ajanlar için araçlar",
+      "hint": "Bir ajanı yöneten kişi, burada sunulan araçları ona verebilir.",
+      "offeredOf": "Ajanlara sunulan: {{offered}}/{{total}}",
+      "offer": "{{tool}} aracını ajanlara sun",
+      "off": "Sunulmuyor",
+      "agents_one": "{{count}} ajanda var",
+      "agents_other": "{{count}} ajanda var",
+      "moreAgents_one": "Size gösterilmeyen {{count}} tane daha",
+      "moreAgents_other": "Size gösterilmeyen {{count}} tane daha",
+      "none": "Ajanlar için henüz araç yok",
+      "pageOnly": "Yalnızca kendi sayfası için",
+      "ask": "Bir aracı sunmayı bırakabilirsiniz. Bir araç sunmak için uygulamaları yöneten birinden isteyin.",
+      "kind": {
+        "read": "Yalnızca okur",
+        "internal": "Uygulamanın kendi verilerini değiştirir",
+        "external": "Çalışma alanının dışında işlem yapar"
+      },
+      "choice": {
+        "label": "Bir ajan {{tool}} aracını kullanmadan önce",
+        "ask": "Her seferinde sor",
+        "app": "Uygulama karar verir",
+        "never": "Hiç sorma"
+      }
     }
   },
   "appKit": {

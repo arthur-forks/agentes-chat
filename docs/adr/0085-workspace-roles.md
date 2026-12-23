@@ -152,7 +152,7 @@ help everyone, and not in DMs. `talk_to_agents` covered both, so the only way to
 
 ## Addendum (2026-12-21): two keys for Workspace apps, and the scope to build one
 
-Proposed with ADR 0401, and not built. A Workspace app is code an agent wrote that the workspace keeps and its people
+Proposed with ADR 0401. The two keys and the scope are built, an app's audience (4) and its heir (5) are not. A Workspace app is code an agent wrote that the workspace keeps and its people
 use. None of the keys above says who may ask for one or who lets one grow.
 
 1. **`build_apps`.** A person who holds it asks an agent for a Workspace app, or imports an App package. `everyone` holds

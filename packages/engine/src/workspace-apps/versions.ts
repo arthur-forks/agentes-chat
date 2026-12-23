@@ -48,6 +48,7 @@ import {
   pendingMigrations,
   settleShape,
 } from "./migrations";
+import { forgetAppGrants, settleAppOffers } from "./offers";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
 
@@ -241,11 +242,12 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 
 /**
  * Makes a Version live, unless a person has to approve something in it first or one made after it is live. Its App
- * migrations have run.
+ * migrations have run. The one place that does, so what it no longer offers agents ends with it: the caller forgets the
+ * workspace's grants once `tx` is kept (`forgetAppGrants`).
  */
 export async function putLive(
   tx: Transaction,
-  { id, appId, orgId, number, declaration }: typeof workspaceAppVersions.$inferSelect,
+  { id, appId, orgId, number, declaration, userId, agentId }: typeof workspaceAppVersions.$inferSelect,
 ): Promise<boolean> {
   const of = declaration as unknown as AppVersion["declaration"];
   if (waitsFor(of).length > 0) return false;
@@ -262,8 +264,10 @@ export async function putLive(
         ),
       ),
     )
-    .returning({ id: workspaceApps.id });
-  return live !== undefined;
+    .returning();
+  if (!live) return false;
+  await settleAppOffers(tx, live, of, { userId, agentId });
+  return true;
 }
 
 /** All a Version holds, by its role and its path there. */
@@ -391,6 +395,7 @@ async function keep(
       const ready = shape !== null && (await holdShape(tx, { id: appId, orgId }, shape));
       return { row: version, live: ready && (await putLive(tx, version)) };
     });
+    if (live) forgetAppGrants(orgId);
     return { version: versionOf(row), live, sizes: sizesOf(files) };
   } catch (error) {
     // Not after a commit whose answer was lost, nor where that can't be asked: a Version's files are never deleted.
@@ -429,17 +434,25 @@ interface VersionRef {
   id: string;
 }
 
-/** The files of one role in a Version, by their paths: its source, or its page's script. */
-export async function appVersionFiles(
-  { db, blobs }: ReadDeps,
+/** A file of a Version, where the storage keeps it. */
+export interface StoredAppFile {
+  path: string;
+  size: number;
+  blobKey: string;
+  storageConfigId: string | null;
+}
+
+/** The files of one role in a Version, by their paths, without reading them. `folder`: only what is in it. */
+export async function storedAppFiles(
+  db: Executor,
   { orgId, id }: VersionRef,
   role: Role,
-  /** Only the ones in this folder: `migrations/`. */
   folder = "",
-): Promise<AppSourceFile[]> {
-  const rows = await db
+): Promise<StoredAppFile[]> {
+  return db
     .select({
       path: workspaceAppVersionFiles.path,
+      size: workspaceAppFiles.size,
       blobKey: workspaceAppFiles.blobKey,
       storageConfigId: workspaceAppFiles.storageConfigId,
     })
@@ -454,11 +467,31 @@ export async function appVersionFiles(
       ),
     )
     .orderBy(workspaceAppVersionFiles.path);
-  return mapInBatches(rows, AT_A_TIME, async ({ path, blobKey, storageConfigId }) => {
-    const found = await (await blobs.forConfig(orgId, storageConfigId)).get(blobKey);
-    if (!found) throw new Error(`the storage has no ${role} file of the Version ${id}`);
-    return { path, data: found.body };
-  });
+}
+
+export async function readAppFile(
+  { blobs }: Pick<ReadDeps, "blobs">,
+  orgId: string,
+  { blobKey, storageConfigId }: Pick<StoredAppFile, "blobKey" | "storageConfigId">,
+): Promise<Uint8Array> {
+  const found = await (await blobs.forConfig(orgId, storageConfigId)).get(blobKey);
+  // By its place there: a path is the app's own words, and this may end in the server's log.
+  if (!found) throw new Error(`the storage no longer has an app's file, ${blobKey}`);
+  return found.body;
+}
+
+/** The files of one role in a Version, by their paths: its source, or its page's script. `folder`: `migrations/` alone. */
+export async function appVersionFiles(
+  deps: ReadDeps,
+  version: VersionRef,
+  role: Role,
+  folder = "",
+): Promise<AppSourceFile[]> {
+  const rows = await storedAppFiles(deps.db, version, role, folder);
+  return mapInBatches(rows, AT_A_TIME, async (file) => ({
+    path: file.path,
+    data: await readAppFile(deps, version.orgId, file),
+  }));
 }
 
 /** What a process of the Version runs: `AppCall.program`. */

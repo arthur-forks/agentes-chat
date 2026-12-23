@@ -30,6 +30,7 @@ import {
 } from "@agenteschat/db";
 import type { AppRef } from "./database/records";
 import { schemaNameOf } from "./database/shape";
+import { forgetAppGrants } from "./offers";
 import { appVersionFiles, putLive } from "./versions";
 
 const { workspaceAppDatabases, workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } =
@@ -303,5 +304,6 @@ async function settle(db: Database, { id, orgId, appId, versionId, mark }: Marke
     // None: someone else settled it meanwhile, and made it live.
     if (now) await putLive(tx, version);
   });
+  forgetAppGrants(orgId);
   return { mark, versionId: named };
 }

@@ -284,9 +284,14 @@ export function processReply(text: string, refusals: Refusals): AppAnswer {
     const own = { appCode: appCode.slice(0, APP_NAME_CHARS), message: message.slice(0, APP_DESCRIPTION_CHARS) };
     return { ok: false, error: { code, ...own, retryable: false }, logs };
   }
-  // The app's own schema refused what was sent (`packages/app/src/serve.ts`): whoever says it, it is no word on the platform.
+  // The app's own schema or approval refused the call (`packages/app/src/serve.ts`): whoever says it, it is no word on
+  // the platform.
   const refused =
-    code === "invalid_input" ? { code, retryable: false } : typeof code === "string" ? refusals.get(code) : undefined;
+    code === "invalid_input" || code === "denied"
+      ? { code, retryable: false }
+      : typeof code === "string"
+        ? refusals.get(code)
+        : undefined;
   if (!refused) return { ...appFailed("failed", false), logs };
   // Which of several refusals by the same code it was, only the app can tell.
   return { ok: false, error: { ...refused, ...(typeof what === "string" && { what: what.slice(0, 200) }) }, logs };

@@ -4,11 +4,11 @@
  */
 import { createHash } from "node:crypto";
 import {
+  APP_INPUT_DEPTH,
   APP_PAGE_CALLS_A_MINUTE,
   APP_PAGE_ERROR_CHARS,
   APP_PAGE_ERROR_DAYS,
   APP_PAGE_ERRORS,
-  APP_PAGE_INPUT_DEPTH,
   APP_PAGE_MESSAGE_BYTES,
   APP_PAGE_REPORTS_A_MINUTE,
   APP_PAGE_STACK_CHARS,
@@ -20,10 +20,9 @@ import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sq
 import { UUID } from "../authority";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { requireActiveMembership } from "../organizations";
-import { appsPause, orgStanding } from "../standing";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
-import { type AppCallDeps, appToolName, callAppTool } from "./call";
+import { type AppCallDeps, type AppStanding, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
 import { isUpdating, onceUpdated } from "./migrations";
 import { appVersionFiles, versionOf } from "./versions";
 
@@ -39,18 +38,6 @@ interface Asking {
   userId: string;
   /** Its handle, as its address has it, or its id. */
   app: string;
-}
-
-/** Why an app is Paused: one of ADR 0414's reasons. `deleting`: the notice is the workspace's own line. */
-export type AppPauseReason = NonNullable<ReturnType<typeof appsPause>>;
-export interface AppStanding {
-  state: "live" | "paused";
-  reason?: AppPauseReason;
-}
-
-async function appStanding(db: Database, orgId: string): Promise<AppStanding> {
-  const reason = appsPause(await orgStanding(db, orgId));
-  return reason ? { state: "paused", reason } : { state: "live" };
 }
 
 /** What the host needs to write an app's page and stand around it. */
@@ -130,16 +117,6 @@ const refused = (code: string, more: Partial<AppFailure> = {}): AppPageAnswer =>
   error: { code, retryable: false, ...more },
 });
 
-/** Whether a value nests lists and objects past `most`, without going down into it by calls of its own. */
-function valueNestsPast(value: unknown, most: number): boolean {
-  let level: unknown[] = [value];
-  for (let depth = 0; level.length > 0; depth++) {
-    level = level.flatMap((one) => (typeof one === "object" && one !== null ? [Object.values(one)] : [])).flat();
-    if (level.length > 0 && depth >= most) return true;
-  }
-  return false;
-}
-
 /**
  * Runs a tool of the app's live Version for the person whose page asks. A refusal is an answer; only an app that isn't
  * theirs, or a workspace they can't use, throws. `watch`: the page keeps the answer fresh, which only a read can be.
@@ -163,7 +140,7 @@ export async function callFromPage(
   if (!version || !tool) return refused("unknown_tool");
   if (call.watch && tool.kind !== "read") return refused("not_a_read");
   // Looked at before anything goes down into it: writing or checking what nests too deep can hold the server.
-  if (valueNestsPast(call.input, APP_PAGE_INPUT_DEPTH)) return refused("message_too_large", { reason: "depth" });
+  if (valueNestsPast(call.input, APP_INPUT_DEPTH)) return refused("message_too_large", { reason: "depth" });
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return refused("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return refused("invalid_input");

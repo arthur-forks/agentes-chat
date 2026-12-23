@@ -468,6 +468,11 @@
       "desc": "GitHub, Gmail, Linear… para todo el espacio de trabajo.",
       "short": "conectar apps"
     },
+    "manage_apps": {
+      "title": "Gestionar apps del espacio de trabajo",
+      "desc": "Qué herramientas de una app reciben los agentes y los datos de cualquier app.",
+      "short": "gestionar apps del espacio de trabajo"
+    },
     "manage_credentials": {
       "title": "Claves de IA",
       "desc": "Las claves de API con las que piensan los agentes.",
@@ -19119,6 +19124,8 @@
       "notBuilding": "El servidor no está compilando apps en este momento. La app no tiene ningún problema: vuelve a enviarla más tarde.",
       "staleBase": "La app tiene una Versión más nueva. Haz el cambio en esa y vuelve a enviarlo.",
       "notOpen": "Esta app no está abierta para ti. Pide a quien es su propietario que la comparta contigo.",
+      "notManager": "Tus roles no te permiten gestionar apps del espacio de trabajo. Pídeselo a alguien que gestione apps.",
+      "toolChanged": "La app tiene una Versión nueva y esta herramienta cambió. Vuelve a mirarla antes de decidir.",
       "off": "Las apps del espacio de trabajo están desactivadas"
     }
   },
@@ -20744,6 +20751,14 @@
         "left": "Salió del espacio de trabajo, colaborador externo de {{outsideOf}}"
       },
       "workspaceAppData": "Pidió un archivo con todos los datos de la app del espacio de trabajo {{app}}",
+      "workspaceAppTool": {
+        "offered": "Ofreció a los agentes {{tool}}, de la app del espacio de trabajo {{app}}",
+        "withdrawn": "Dejó de ofrecer a los agentes {{tool}}, de la app del espacio de trabajo {{app}}",
+        "changed": "Hizo una Versión nueva de la app del espacio de trabajo {{app}}, así que {{tool}} ya no se ofrece a los agentes",
+        "ask": "Definió que {{tool}}, de la app del espacio de trabajo {{app}}, pregunte cada vez",
+        "app": "Dejó que la app del espacio de trabajo {{app}} decida cuándo pregunta {{tool}}",
+        "never": "Definió que {{tool}}, de la app del espacio de trabajo {{app}}, no pregunte nunca"
+      },
       "role": {
         "permission_set": "Cambió quién puede {{short}}",
         "permission_set_computers": "Cambió quién usa las computadoras de los agentes"
@@ -28271,6 +28286,7 @@
       "unknownTool": "Esta app no tiene esa herramienta.",
       "invalidInput": "Lo que se envió no es lo que acepta esta herramienta.",
       "notARead": "Solo una lectura se puede mantener actualizada.",
+      "denied": "La app no permite esto.",
       "tooManyWatches": "Una página puede mantener como máximo 20 lecturas actualizadas.",
       "messageTooLarge": "Esto es más grande de lo que la app acepta de una vez.",
       "answerTooLarge": "La respuesta era demasiado grande para mostrarla.",
@@ -28287,6 +28303,35 @@
       "calls": "demasiadas llamadas al mismo tiempo",
       "bytes": "demasiados datos en camino al mismo tiempo",
       "other": "lo que puede usar una app"
+    },
+    "oneOf": "App del espacio de trabajo",
+    "made": "Creadas en este espacio de trabajo",
+    "tools": {
+      "title": "Herramientas para agentes",
+      "hint": "Quien gestiona un agente puede darle las herramientas que se ofrecen aquí.",
+      "offeredOf": "Ofrecidas a los agentes: {{offered}} de {{total}}",
+      "offer": "Ofrecer {{tool}} a los agentes",
+      "off": "No se ofrece",
+      "agents_one": "{{count}} agente la tiene",
+      "agents_many": "{{count}} agentes la tienen",
+      "agents_other": "{{count}} agentes la tienen",
+      "moreAgents_one": "{{count}} más que no se te muestra",
+      "moreAgents_many": "{{count}} más que no se te muestran",
+      "moreAgents_other": "{{count}} más que no se te muestran",
+      "none": "Aún no hay herramientas para agentes",
+      "pageOnly": "Solo para su página",
+      "ask": "Puedes dejar de ofrecer una herramienta. Para ofrecer una, pídelo a alguien que gestione apps.",
+      "kind": {
+        "read": "Solo lee",
+        "internal": "Cambia los datos de la propia app",
+        "external": "Actúa fuera del espacio de trabajo"
+      },
+      "choice": {
+        "label": "Antes de que un agente use {{tool}}",
+        "ask": "Preguntar cada vez",
+        "app": "Decide la app",
+        "never": "No preguntar nunca"
+      }
     }
   },
   "appKit": {

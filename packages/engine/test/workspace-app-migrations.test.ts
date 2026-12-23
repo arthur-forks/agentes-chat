@@ -11,7 +11,15 @@ import {
 } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { eq, schema } from "@agenteschat/db";
-import { type AppDatabases, type AppSubmissionAnswer, createAppDatabases, submitAppVersion } from "../src/index";
+import {
+  type AppDatabases,
+  type AppSubmissionAnswer,
+  createAppDatabases,
+  freshGrantedKeys,
+  grantKey,
+  submitAppVersion,
+  toolAllowScope,
+} from "../src/index";
 import { builtOnce, sourceWith } from "./app-database/versions";
 import { type Fixture, setup } from "./fixtures";
 
@@ -29,7 +37,7 @@ async function serve(connections: AppConnections = real()) {
   expect(await databases.start()).toEqual({ state: "on" });
 }
 beforeEach(async () => {
-  Object.assign(seen, { builds: 0, hosts: [] });
+  Object.assign(seen, { builds: 0, hosts: [], tools: (tools: unknown) => tools });
   f = await setup();
   store = createMemoryBlobStore();
   const [row] = await f.db
@@ -248,24 +256,24 @@ describe("before anything is built", () => {
   });
 });
 
-describe("a server that ends as a Version goes live", () => {
-  /** `when`: just before the migrations are kept, or just after. What it was doing next never happens. */
-  const dies = (when: "before" | "after", how: () => Error = () => new Error("the process is gone")) => {
-    const connections = real();
-    return serve({
-      ...connections,
-      trip: async (trip, work) => {
-        // Only the migrations' own trip.
-        if (trip.limits.tripMs <= APP_SQL_TRIP_MS) return connections.trip(trip, work);
-        await connections.trip(trip, async (query) => {
-          await work(query);
-          if (when === "before") throw how();
-        });
-        throw how();
-      },
-    });
-  };
+/** `when`: just before the migrations are kept, or just after. What it was doing next never happens. */
+const dies = (when: "before" | "after", how: () => Error = () => new Error("the process is gone")) => {
+  const connections = real();
+  return serve({
+    ...connections,
+    trip: async (trip, work) => {
+      // Only the migrations' own trip.
+      if (trip.limits.tripMs <= APP_SQL_TRIP_MS) return connections.trip(trip, work);
+      await connections.trip(trip, async (query) => {
+        await work(query);
+        if (when === "before") throw how();
+      });
+      throw how();
+    },
+  });
+};
 
+describe("a server that ends as a Version goes live", () => {
   test("before they are kept leaves nothing of them, and the next Version applies them", async () => {
     await submit(null, FIRST);
     await dies("before");
@@ -303,6 +311,49 @@ describe("a server that ends as a Version goes live", () => {
     await dies("after", () => new AppDatabaseError("unreachable", "the connection has ended", "08006", true));
     expect(await submit(1, SECOND)).toMatchObject({ ok: true, live: true });
     expect(await live()).toBe(2);
+  });
+});
+
+describe("a tool offered to agents that a Version with App migrations takes away", () => {
+  const offers = () => f.db.select().from(schema.workspaceAppTools);
+  const given = async () =>
+    (await freshGrantedKeys(f.db, f.org.id, f.agent.id)).has(grantKey(app.id, toolAllowScope("orders_run")));
+  beforeEach(async () => {
+    await submit(null, FIRST);
+    await f.db
+      .insert(schema.workspaceAppTools)
+      .values({ orgId: app.orgId, appId: app.id, tool: "run", kind: "read", approval: "app" });
+    await f.db.insert(schema.agentScopes).values({
+      orgId: app.orgId,
+      agentId: f.agent.id,
+      connectionId: app.id,
+      scope: toolAllowScope("orders_run"),
+    });
+    seen.tools = () => [];
+  });
+  const withdrawn = async () => {
+    expect([await offers(), await given()]).toEqual([[], false]);
+    const entries = await f.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, "workspace_app.tool_withdrawn"));
+    expect(entries).toMatchObject([{ actorId: f.owner.id, details: { tool: "run", reason: "version" } }]);
+  };
+
+  test("is offered no longer once that is live, and until then it is", async () => {
+    expect(await submit(1, { ...FIRST, "0002_bad.sql": "drop table gone" })).toMatchObject({ live: false });
+    expect([await offers(), await given()]).toMatchObject([[{ tool: "run" }], true]);
+    expect(await submit(2, SECOND)).toMatchObject({ live: true });
+    await withdrawn();
+  });
+
+  test("nor where the next start is what makes it live", async () => {
+    await dies("after");
+    await expect(submit(1, SECOND)).rejects.toThrow("the process is gone");
+    expect(await offers()).toHaveLength(1);
+    await serve();
+    expect(await live()).toBe(2);
+    await withdrawn();
   });
 });
 

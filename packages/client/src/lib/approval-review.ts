@@ -6,6 +6,7 @@ import { approvalAction, approvalTraits } from "./approval-kind";
 import { approvalLetter, approvalReadsOnly } from "./approval-words";
 import { sentLine } from "./text";
 import { toolKey } from "./tool-labels";
+import { WORKSPACE_APP } from "./workspace-app-tools";
 
 /**
  * A request as the review on the Approvals page reads it: where it acts, the text it will publish, what it does
@@ -68,8 +69,8 @@ export function approvalEffects(
         ? "unsent"
         : approvalReadsOnly(a)
           ? "readsOnly"
-          : // A connector's write lands in a service outside the app.
-            a.connector && approvalAction(a) === "other"
+          : // A connector's write lands in a service outside the app, and a Workspace app's may stay in its own data.
+            a.connector && a.connector !== WORKSPACE_APP && approvalAction(a) === "other"
             ? "external"
             : null;
   const undo: ApprovalUndo | null = traits.includes("irreversible")

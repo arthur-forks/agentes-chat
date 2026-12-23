@@ -122,6 +122,11 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   // An app's data taken out (ADR 0404): the app's name as it was then.
   if (row.action === "workspace_app.data_downloaded")
     return t("audit.change.workspaceAppData", { app: auditStr(row.details.app) ?? "" });
+  const appTool = appToolChange(row);
+  if (appTool) {
+    const { app, tool } = row.details;
+    return t(`audit.change.workspaceAppTool.${appTool}`, { app: auditStr(app) ?? "", tool: auditStr(tool) ?? "" });
+  }
   // AI apps (ADR 0119): the app's or the token's name, as it was shown when it happened.
   if (area === "apps") {
     const what = (
@@ -222,6 +227,14 @@ const OUTSIDE_ACTIONS: Record<string, "approved" | "removed" | "left"> = {
   "member.removed": "removed",
   "member.left": "left",
 };
+
+/** What changed of a tool an app offers to agents (ADR 0409): one a new Version changed was taken back by itself. */
+function appToolChange({ action, details }: AuditRow) {
+  if (action === "workspace_app.tool_offered") return "offered";
+  if (action === "workspace_app.tool_withdrawn") return details.reason === "version" ? "changed" : "withdrawn";
+  if (action !== "workspace_app.tool_approval_set") return null;
+  return (["ask", "app", "never"] as const).find((choice) => choice === details.approval) ?? null;
+}
 
 /** The Vault's actions (ADR 0144), each with a sentence of its own. */
 const VAULT_ACTIONS = [

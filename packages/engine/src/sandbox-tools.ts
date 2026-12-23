@@ -178,6 +178,7 @@ import {
   vaultRefusalOutput,
 } from "./vault";
 import { voiceRecording } from "./voice";
+import { APP_SKILL_FIXED, isAppSkill } from "./workspace-apps/told";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -1827,6 +1828,7 @@ export function createSandboxToolSource(
         detail: Array.isArray(input.args) ? input.args.map(String).join(" ").slice(0, 500) : undefined,
       }),
       async execute(input, ctx) {
+        if (isAppSkill(str(input.skill))) return { content: APP_SKILL_FIXED, isError: true };
         try {
           const skill = await agentSkillByName(ctx.db, ctx.orgId, ctx.agentId, str(input.skill), ctx.runId);
           if (!skill) return { content: `No skill named ${str(input.skill)} is enabled for you.`, isError: true };
