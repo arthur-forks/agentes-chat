@@ -20540,6 +20540,22 @@
       "toTeam": "Zu Team wechseln",
       "toPersonal": "Zu persönlich wechseln"
     },
+    "workspaceApps": {
+      "title": "Workspace-Apps",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Aus",
+        "on": "An",
+        "unreachable": "Antwortet nicht",
+        "unsupported": "Läuft hier nicht"
+      },
+      "line": {
+        "off": "Workspace-Apps bleiben aus, bis die Person, die diesen Server betreibt, die App sandbox startet (siehe `SELF_HOSTING.md`).",
+        "on": "Der Code von Workspace-Apps läuft in der App sandbox, getrennt von diesem Server.",
+        "unreachable": "Workspace-Apps laufen nicht, solange die App sandbox nicht antwortet, und kommen von selbst zurück, sobald sie es tut.",
+        "unsupported": "Workspace-Apps brauchen Linux 6.7 oder neuer mit Landlock, und die App sandbox läuft auf Linux {{kernel}}."
+      }
+    },
     "telemetry": {
       "title": "Nutzungsstatistiken",
       "label": "Anonyme Nutzungsstatistiken an agentes.chat senden",

@@ -17,6 +17,7 @@ import type { VaultSources } from "./vault/source";
 import type { VoiceService } from "./voice-service";
 import type { WebPushSender } from "./web-push";
 
+export * from "./app-sandbox";
 export * from "./blob";
 export * from "./blob-disk";
 export * from "./blob-postgres";

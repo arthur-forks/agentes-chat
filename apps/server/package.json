@@ -38,6 +38,10 @@
     "yjs": "13.6.33",
     "zod": "^4.6.5"
   },
+  "optionalDependencies": {
+    "@cloudflare/workerd-linux-64": "1.20261209.1",
+    "@cloudflare/workerd-linux-arm64": "1.20261209.1"
+  },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
     "@modelcontextprotocol/sdk": "^1.32.1"

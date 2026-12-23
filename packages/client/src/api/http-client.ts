@@ -279,6 +279,7 @@ import type {
   SearchHit,
   SecretRequest,
   ServerTelemetry,
+  ServerWorkspaceApps,
   SidebarItem,
   SidebarItems,
   SidebarSection,
@@ -719,6 +720,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       instance: () => request<Instance>("/api/instance"),
       serverRelease: () => fetchServerRelease(options.fetch ?? ((input, init) => fetch(input, init))),
       telemetry: () => nullOn(404, () => request<ServerTelemetry>("/api/app/telemetry")),
+      workspaceApps: () => nullOn(404, () => request<ServerWorkspaceApps>("/api/app/workspace-apps")),
       setTelemetry: (enabled) => request<ServerTelemetry>("/api/app/telemetry", { method: "PUT", json: { enabled } }),
       reportVitals: (report) => request<void>("/api/app/client-vitals", { json: report }),
       previewProblemReport: (input) =>

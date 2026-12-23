@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# The App sandbox's real service, attacked and stopped (ADR 0402): what the unit suite's fake cannot prove. Starts the
+# service as docker-compose.yml does, on that file's own networks, with stand-ins for the app and Postgres
+# (apps/server/test/app-sandbox/compose.yml), and leaves nothing behind. Linux with Docker, after `bun install`.
+#
+#   scripts/app-sandbox-test.sh        as this kernel has it
+#   scripts/app-sandbox-test.sh 4      with no more of Landlock than its version 4, as on Linux 6.7
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+tests=apps/server/test/app-sandbox
+base=$(sed -n 's/^FROM \(oven\/bun:[^ ]*\).*/\1/p' Dockerfile)
+built=$(mktemp -d)
+builder="agentes-app-launcher:test-$$"
+
+files=(-f docker-compose.yml -f "$tests/compose.yml")
+export LANDLOCK_ABI=${1:-99}
+if [ $# -gt 0 ]; then files+=(-f "$tests/older-kernel.yml"); fi
+# docker-compose.yml asks for these; the canary is what the App sandbox must not get from the server's .env.
+printf 'POSTGRES_PASSWORD=stand-in\nCANARY=of-the-server\n' > "$built/.env"
+export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
+compose() { docker compose --project-directory "$built" -p "${APP_SANDBOX_TEST_PROJECT:-agentes-app-sandbox-$$}" "${files[@]}" "$@"; }
+
+finish() {
+  status=$?
+  if [ $status -ne 0 ]; then compose logs --no-color --tail 60 app-sandbox || true; fi
+  compose down --volumes --timeout 2 > /dev/null 2>&1 || true
+  docker image rm "$builder" > /dev/null 2>&1 || true
+  rm -rf "$built"
+}
+trap finish EXIT
+
+# The launcher as the image has it, and the attacker, by the same compiler.
+docker build --quiet --target app-launcher -t "$builder" . > /dev/null
+docker run --rm --memory 512m --user "$(id -u):$(id -g)" -v "$PWD/$tests:/tests:ro" -v "$built:/built" "$builder" \
+  sh -c 'cp /agentes-app-launcher /built/ && gcc -static -O2 -Wall -Wextra -Werror -o /built/attack /tests/attack.c'
+
+compose up --detach --wait app-sandbox agentes postgres
+address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(compose ps --quiet postgres)")
+in_server() { compose exec -T -e APP_SANDBOX_TEST_URL=http://app-sandbox:3200 -e POSTGRES_ADDRESS="$address" agentes "$@"; }
+
+compose exec -T agentes bun -e 'process.exit(process.env.CANARY === "of-the-server" ? 0 : 1)'
+in_server bun -e 'console.log(await (await fetch("http://app-sandbox:3200/status")).text())'
+
+# First the server's side, whose apps are then the ones attacked.
+in_server bun test "./$tests/service.test.ts"
+compose exec -T -e APP_SANDBOX_ATTACK="$LANDLOCK_ABI" -e POSTGRES_ADDRESS="$address" -w /app app-sandbox bun test "./$tests/attack.test.ts"
+
+# An outage under a server that stays up.
+in_server bun "$tests/outage.ts" > "$built/outage" 2>&1 &
+caller=$!
+asks() { for _ in $(seq 300); do grep -q "$1" "$built/outage" && return; sleep 0.2; done; cat "$built/outage"; return 1; }
+asks "STOP IT"
+compose stop --timeout 2 app-sandbox
+asks "START IT"
+compose start app-sandbox
+wait "$caller" || { cat "$built/outage"; exit 1; }
+cat "$built/outage"

@@ -19850,6 +19850,22 @@
       "toTeam": "チームに切り替え",
       "toPersonal": "個人に切り替え"
     },
+    "workspaceApps": {
+      "title": "ワークスペースのアプリ",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "オフ",
+        "on": "オン",
+        "unreachable": "応答なし",
+        "unsupported": "ここでは動きません"
+      },
+      "line": {
+        "off": "ワークスペースのアプリは、このサーバーの運用者がApp sandboxを起動するまでオフです（`SELF_HOSTING.md`を参照）。",
+        "on": "ワークスペースのアプリのコードは、このサーバーとは別のApp sandboxで動きます。",
+        "unreachable": "App sandboxが応答しない間、ワークスペースのアプリは動かず、応答が戻れば自動で再開します。",
+        "unsupported": "ワークスペースのアプリにはLandlockを備えたLinux 6.7以降が必要ですが、App sandboxはLinux {{kernel}}で動いています。"
+      }
+    },
     "telemetry": {
       "title": "利用統計",
       "label": "匿名の利用統計をagentes.chatに送信する",

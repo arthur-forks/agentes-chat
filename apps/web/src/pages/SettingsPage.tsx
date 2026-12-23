@@ -1,4 +1,4 @@
-import type { Credential, OrgSettings } from "@agenteschat/client";
+import type { Credential, OrgSettings, ServerWorkspaceApps } from "@agenteschat/client";
 import {
   useAddCredential,
   useAuthConfig,
@@ -10,6 +10,7 @@ import {
   useRemoveCredentialCopies,
   useRotateCredential,
   useServerTelemetry,
+  useServerWorkspaceApps,
   useSetServerTelemetry,
   useSettings,
   useSurfaceLinks,
@@ -49,12 +50,15 @@ import {
   Card,
   CardHeader,
   Chip,
+  type ChipTone,
+  codeAndBold,
   Dialog,
   DialogBody,
   DialogFooter,
   Field,
   GroupHeading,
   Icon,
+  type IconName,
   Input,
   List,
   Locked,
@@ -655,6 +659,7 @@ function GeneralSection() {
 
       <TeamMemoryCard />
 
+      <WorkspaceAppsCard />
       <UsageStatisticsCard />
       <ProblemReportCard />
       {org.role === "owner" && !org.deletion && <WorkspaceDangerCard org={org} />}
@@ -742,6 +747,40 @@ function UsageStatisticsCard() {
           </pre>
         </DialogBody>
       </Dialog>
+    </Card>
+  );
+}
+
+const WORKSPACE_APPS_CHIP: Record<ServerWorkspaceApps["state"], { icon?: IconName; tone?: ChipTone }> = {
+  off: {},
+  on: { icon: "check", tone: "done" },
+  unreachable: { icon: "alert", tone: "waiting" },
+  unsupported: { icon: "alert", tone: "waiting" },
+};
+
+/**
+ * Whether this server runs Workspace apps, and what to do when it doesn't (ADR 0402 §1, §14). Only the installation's
+ * owner gets it (the API answers `null` to everyone else, and on agentes.chat itself).
+ */
+function WorkspaceAppsCard() {
+  const { t } = useTranslation();
+  const apps = useServerWorkspaceApps().data;
+  if (!apps) return null;
+  return (
+    <Card aria-labelledby="sec-workspace-apps">
+      <CardHeader
+        id="sec-workspace-apps"
+        title={t("settings.workspaceApps.title")}
+        action={
+          <Chip {...WORKSPACE_APPS_CHIP[apps.state]}>{t(`settings.workspaceApps.state.${apps.state}` as const)}</Chip>
+        }
+      />
+      <SettingRows>
+        <SettingRow
+          title={t("settings.workspaceApps.sandbox")}
+          status={codeAndBold(t(`settings.workspaceApps.line.${apps.state}` as const, { kernel: apps.kernel ?? "" }))}
+        />
+      </SettingRows>
     </Card>
   );
 }

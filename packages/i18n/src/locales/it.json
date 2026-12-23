@@ -21190,6 +21190,22 @@
       "toTeam": "Passa a team",
       "toPersonal": "Passa a personale"
     },
+    "workspaceApps": {
+      "title": "App dello spazio di lavoro",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Disattivate",
+        "on": "Attivate",
+        "unreachable": "Non risponde",
+        "unsupported": "Qui non funzionano"
+      },
+      "line": {
+        "off": "Le app dello spazio di lavoro restano disattivate finché chi gestisce questo server non avvia App sandbox (vedi `SELF_HOSTING.md`).",
+        "on": "Il codice delle app dello spazio di lavoro gira in App sandbox, separato da questo server.",
+        "unreachable": "Le app dello spazio di lavoro non funzionano finché App sandbox non risponde, e tornano da sole appena risponde.",
+        "unsupported": "Le app dello spazio di lavoro richiedono Linux 6.7 o successivo con Landlock, e App sandbox è su Linux {{kernel}}."
+      }
+    },
     "telemetry": {
       "title": "Statistiche di utilizzo",
       "label": "Invia statistiche di utilizzo anonime ad agentes.chat",

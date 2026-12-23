@@ -1,0 +1,81 @@
+import { connect, createServer, type Server, type Socket } from "node:net";
+import { APP_REQUEST_HEAD_BYTES } from "@agenteschat/adapters/app-guards";
+import { type AppFailure, KEY_HEADER, REFUSED_HEADER, TICKET_HEADER } from "@agenteschat/adapters/app-sandbox/protocol";
+
+/** Where one call's requests go, and what it has open. */
+export interface OutboundCall {
+  callback: URL;
+  open: Set<Socket>;
+  /** What was refused here for want of a server to ask: the server never saw that request. */
+  refused?: AppFailure;
+}
+
+const NO_SERVER: AppFailure = { code: "unreachable", reason: "server", retryable: true };
+
+const refusal = (failure: AppFailure) =>
+  `HTTP/1.1 403 Forbidden\r\n${REFUSED_HEADER}: ${JSON.stringify(failure)}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n`;
+
+/** The named header's one value, null when it is missing or there twice. */
+function header(head: string, name: string): string | null {
+  const values = head
+    .split("\r\n")
+    .slice(1)
+    .filter((line) => line.slice(0, line.indexOf(":")).toLowerCase() === name);
+  return values.length === 1 ? (values[0] as string).slice(name.length + 1).trim() : null;
+}
+
+/**
+ * A process's way out (ADR 0402 §6): its own socket at `path`. Each connection carries one request, which is let through
+ * only with the ticket of a call in flight in this very process, and with its key where it has one. It is then copied to
+ * the server process that made the call, byte for byte both ways: a body of any size, and a WebSocket, pass as they come.
+ */
+export function serveOutbound(path: string, key: string | null, callOf: (ticket: string) => OutboundCall | undefined) {
+  const server: Server = createServer({ allowHalfOpen: true }, (app) => {
+    let head = Buffer.alloc(0);
+    app.on("error", () => app.destroy());
+    const refuse = (failure: AppFailure) => app.end(refusal(failure));
+    const onData = (chunk: Buffer) => {
+      head = Buffer.concat([head, chunk]);
+      const end = head.indexOf("\r\n\r\n");
+      if (end < 0 && head.length < APP_REQUEST_HEAD_BYTES) return;
+      app.off("data", onData);
+      app.pause();
+      const text = head.subarray(0, Math.max(end, 0)).toString("latin1");
+      const call = callOf(header(text, TICKET_HEADER) ?? "");
+      if (!call || (key !== null && header(text, KEY_HEADER) !== key))
+        return refuse({ code: "failed", reason: "no_call", retryable: false });
+      const { hostname, port } = call.callback;
+      const toServer = connect({
+        host: hostname.replace(/^\[|\]$/g, ""),
+        port: Number(port || 80),
+        allowHalfOpen: true,
+      });
+      const close = () => {
+        app.destroy();
+        toServer.destroy();
+        call.open.delete(app);
+        call.open.delete(toServer);
+      };
+      let connected = false;
+      call.open.add(app).add(toServer);
+      app.on("close", close);
+      toServer.on("connect", () => {
+        connected = true;
+        toServer.write(head);
+        app.pipe(toServer);
+        toServer.pipe(app);
+      });
+      toServer.on("close", close);
+      toServer.on("error", () => {
+        if (connected) return close();
+        call.open.delete(app);
+        app.off("close", close);
+        call.refused = NO_SERVER;
+        refuse(NO_SERVER);
+      });
+    };
+    app.on("data", onData);
+  });
+  server.listen(path);
+  return server;
+}

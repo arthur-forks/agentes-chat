@@ -1,6 +1,7 @@
 {
   "app": {
     "pt-BR": [
+      "settings.workspaceApps.sandbox",
       "connectors.store.apps",
       "call.page.chat",
       "agentPage.voice.looks.natural",
@@ -390,6 +391,7 @@
       "widgets.look.voices.mono"
     ],
     "es": [
+      "settings.workspaceApps.sandbox",
       "approval.planAsk.no",
       "call.page.chat",
       "agentPage.voice.looks.natural",
@@ -720,6 +722,7 @@
       "widgets.look.voices.mono"
     ],
     "fr": [
+      "settings.workspaceApps.sandbox",
       "call.voice.noise.standard",
       "connectors.store.suggestions",
       "call.page.chat",
@@ -1312,6 +1315,7 @@
       "devices.browser.agentCount"
     ],
     "de": [
+      "settings.workspaceApps.sandbox",
       "connectors.store.apps",
       "call.page.chat",
       "call.page.agent",
@@ -1887,6 +1891,7 @@
       "widgets.look.voices.mono"
     ],
     "it": [
+      "settings.workspaceApps.sandbox",
       "call.voice.noise.standard",
       "approval.planAsk.no",
       "call.page.chat",
@@ -2345,6 +2350,7 @@
       "widgets.look.voices.mono"
     ],
     "nl": [
+      "settings.workspaceApps.sandbox",
       "call.voice.camera",
       "call.camera.device",
       "call.camera.numbered",
@@ -3105,6 +3111,7 @@
       "devices.browser.agentCount"
     ],
     "ja": [
+      "settings.workspaceApps.sandbox",
       "artifacts.versionShort",
       "live.sheet.args.k",
       "live.sheet.args.x",
@@ -3301,6 +3308,7 @@
       "format.tokensBillions"
     ],
     "ko": [
+      "settings.workspaceApps.sandbox",
       "artifacts.versionShort",
       "live.sheet.args.k",
       "live.sheet.args.x",
@@ -3491,6 +3499,7 @@
       "format.tokensBillions"
     ],
     "zh-Hans": [
+      "settings.workspaceApps.sandbox",
       "artifacts.versionShort",
       "channel.tooLong.fileName",
       "devices.system.android",
@@ -3671,6 +3680,7 @@
       "format.tokensBillions"
     ],
     "id": [
+      "settings.workspaceApps.sandbox",
       "call.page.chat",
       "artifacts.versionShort",
       "coding.branch",
@@ -4044,6 +4054,7 @@
       "widgets.look.voices.mono"
     ],
     "tr": [
+      "settings.workspaceApps.sandbox",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
       "live.canvas.inspector.model",
@@ -4282,6 +4293,7 @@
       "widgets.look.voices.mono"
     ],
     "pl": [
+      "settings.workspaceApps.sandbox",
       "call.page.agent",
       "artifacts.versionShort",
       "surface.approval.pullRequest",
@@ -4649,6 +4661,7 @@
       "devices.browser.agentCount"
     ],
     "ru": [
+      "settings.workspaceApps.sandbox",
       "artifacts.versionShort",
       "live.canvas.sizes.short.s",
       "live.canvas.sizes.short.m",

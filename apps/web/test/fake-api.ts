@@ -105,6 +105,7 @@ import type {
   SearchHit,
   SecretRequest,
   ServerTelemetry,
+  ServerWorkspaceApps,
   SidebarItem,
   SidebarItems,
   SidebarSection,
@@ -875,6 +876,8 @@ export interface FakeState {
   setupResults?: Record<string, Omit<AgentSetupResult, "agentId">>;
   /** `system.telemetry`: the usage report's switch; unset = I'm not the installation's owner (null). */
   telemetry?: ServerTelemetry;
+  /** `system.workspaceApps`: whether the server runs Workspace apps; unset = I'm not the installation's owner. */
+  workspaceApps?: ServerWorkspaceApps;
   /** `system.previewProblemReport`: the report shown; unset = a small one with sending on. A function may wait or throw. */
   problemReport?: ProblemReportPreview | (() => Promise<ProblemReportPreview>);
   /** `system.sendProblemReport`: its code, or what it throws; unset = `R-7K3QXM`. */
@@ -2039,6 +2042,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         ...state.instance,
       }),
       telemetry: async () => state.telemetry ?? null,
+      workspaceApps: async () => state.workspaceApps ?? null,
       setTelemetry: async (enabled) => {
         log("system.setTelemetry", enabled);
         if (!state.telemetry) throw new ApiError(404, "not_found", "Not found");

@@ -19907,6 +19907,22 @@
       "toTeam": "Beralih ke tim",
       "toPersonal": "Beralih ke pribadi"
     },
+    "workspaceApps": {
+      "title": "Aplikasi ruang kerja",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Mati",
+        "on": "Aktif",
+        "unreachable": "Tidak menjawab",
+        "unsupported": "Tidak bisa di sini"
+      },
+      "line": {
+        "off": "Aplikasi ruang kerja mati sampai pengelola server ini menjalankan App sandbox (lihat `SELF_HOSTING.md`).",
+        "on": "Kode aplikasi ruang kerja berjalan di App sandbox, terpisah dari server ini.",
+        "unreachable": "Aplikasi ruang kerja tidak berjalan selama App sandbox tidak menjawab, dan kembali sendiri begitu App sandbox menjawab.",
+        "unsupported": "Aplikasi ruang kerja membutuhkan Linux 6.7 atau lebih baru dengan Landlock, dan App sandbox berjalan di Linux {{kernel}}."
+      }
+    },
     "telemetry": {
       "title": "Statistik pemakaian",
       "label": "Kirim statistik pemakaian anonim ke agentes.chat",

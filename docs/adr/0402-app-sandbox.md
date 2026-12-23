@@ -4,12 +4,22 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps), ADR 0005 (PostgreSQL as the only required dependency), ADR 0002 (optional
   services behind adapters), ADR 0060 (native mode), ADR 0066 (the desktop app's own server)
-- Code: none is written yet. Where the decision already names a place: one more service in `docker-compose.yml` that
-  runs the server's image in another role, one env var for its address in `packages/config/src/schema.ts`, an adapter
-  with a fake in `packages/adapters/src`, workerd in the image (`Dockerfile`), a launcher and a supervisor that are
-  the server's own code, the runtime part of the Authoring package (ADR 0403), a topic of the Building guide (ADR
-  0409) and a CPU quota for the service in `SELF_HOSTING.md`. Every number below is a named constant in one file
-  (ADR 0413).
+- Code: the service is `apps/server/app-sandbox/`: `main.ts` starts it, `supervisor.ts` answers the server (`POST /call`,
+  `GET /status`), `process.ts` holds one Version's process, `workerd-config.ts` its config with the key's two workers,
+  `outbound.ts` its way out, `confine.ts` its command line and `launcher.c` the launcher, built in a stage of the
+  `Dockerfile`. The server's side is `createAppSandbox` in `packages/adapters/src/app-sandbox.ts` (tickets, the way back,
+  limits), with the protocol and the runtime part beside it in `packages/adapters/src/app-sandbox/` and the fake in
+  `app-sandbox-fake.ts`; `apps/server/src/app-sandbox.ts` watches it for the log and the operator, and
+  `routes/app/workspace-apps.ts` tells the installation's owner whether apps run (web `SettingsPage.tsx`, phone
+  `GeneralScreen.tsx`). Config `APP_SANDBOX_URL` and `APP_SANDBOX_CALLBACK_URL`; the service `app-sandbox` in
+  `docker-compose.yml`, off until the `apps` profile is on. Numbers: `packages/adapters/src/app-guards.ts` (ADR 0413).
+  Tests: `packages/adapters/test/app-sandbox*`, and on the real service `scripts/app-sandbox-test.sh` with
+  `apps/server/test/app-sandbox/`, CI's job "App sandbox".
+- Built: §1 to §6 and §13 to §15, and of §8 a call's own time and size limits and the count of processes that vanish.
+  Not built yet: the limits on calls and bytes in flight, the idle stop, the replacement and the kills (§7, §8), ending
+  an old Version's process once a new one is live and an app's at a deletion, a hold or a suspension (§7), memory (§9),
+  CPU (§10), the build (§11), the Node fixes (§12), and the WebSocket on the server's side (§6), whose bytes the
+  supervisor already copies.
 
 ## Context
 
@@ -82,7 +92,11 @@ The isolate is the first layer. The second is the kernel's, applied to each app'
 - **A seccomp filter** that refuses every socket family but Unix and every call that sends a signal. A thread may signal
   only itself. It also refuses making another process the owner of a socket (`F_SETOWN`, `F_SETOWN_EX`, `F_SETSIG`,
   `FIOSETOWN`, `SIOCSPGRP`), because the kernel then sends that process a signal, and `io_uring_setup`, because what
-  goes through such a ring does not pass the filter.
+  goes through such a ring does not pass the filter. It refuses what changes another process by its number (a limit on
+  its processor time, by which the kernel then kills it, its priority, its processors), a file's mode and owner, which
+  Landlock has no right for, and the memory, queues, semaphores and keys that one container's processes share. Every
+  app's process runs as one user, so the kernel alone would allow each of these. And it refuses a second process: an
+  app's process starts threads and no program of its own, so ending the one the supervisor started ends the app.
 - **No `/proc` at all.**
 - **The smallest file rules workerd starts under**: execute on itself and the system's libraries, read on
   `/dev/urandom` and the certificates in `/etc/ssl`, read and write on its own folder. Each process has a folder of
@@ -111,7 +125,7 @@ needs (§11). What keeps apps off each other's sockets depends on the kernel:
 | --- | --- |
 | 7.1 and later | Landlock's right over Unix sockets |
 | 6.7 to 7.0 | a key per app, which every call into the process and everything it sends out must carry |
-| below 6.7, or no Landlock | the App sandbox refuses to start; apps are off and the screens say so |
+| below 6.7, or no Landlock | the App sandbox runs no app; apps are off and the screens say so |
 
 - The key is checked by two small workers of the platform in each process's config. One refuses any call that does not
   carry the key. The other adds it to everything outbound. The key sits in the process's own folder, which the file
@@ -119,6 +133,8 @@ needs (§11). What keeps apps off each other's sockets depends on the kernel:
   29 to 45 ms.
 - Below 6.12 Landlock has no scopes. Signals are then closed by the filter alone, which is why it also refuses the owner
   of a socket (§3), and nothing in the container listens on an abstract socket.
+- Below the floor the service stays up and only answers what it runs under. Had it ended, the server could not tell an
+  old kernel from an App sandbox that is down.
 - The App sandbox reports which of these cases it runs under, to the server's log and to what the operator reads
   (ADR 0414).
 
@@ -128,7 +144,7 @@ needs (§11). What keeps apps off each other's sockets depends on the kernel:
   that holds no secrets.
 - **The third layer an operator is advised to add is separate machines**: the App sandbox on a host or a VM of its
   own. That works because the server finds it by an address.
-- **Not gVisor around the App sandbox.** Inside gVisor there is no Landlock, so the App sandbox refuses to start there.
+- **Not gVisor around the App sandbox.** Inside gVisor there is no Landlock, so the App sandbox runs no app there.
   Measured inside it: two apps of one user could read each other's memory, files and sockets with only the filter
   between them, a data limit did nothing, and an app filling the container's memory ended the whole container and not
   one app. A process also reads about 70 MB more there.
@@ -213,6 +229,11 @@ are not measured.
 - **A process is killed** when it passes the memory limit (§9) or the limit on computing (§10). Every call it held fails
   with an error that can be retried. An answer already under way has a status of 200 and breaks in its body. Measured:
   the callers read the error 4 ms after the kill, and a new process answered after 37 ms.
+- **A reply is the app's word, not the platform's.** Code that escaped the isolate, and code that only replaced the
+  runtime part, writes the whole reply. The supervisor says on each answer whether it or the process wrote it. From a
+  process the server takes a value nested no deeper than a Guard allows, a log within its limit, and an error under one
+  of the platform's codes only where the platform did refuse that call with it. Else an app could answer `unreachable`
+  and be run again for ever (§14), or have its call sent twice.
 - **The supervisor never sends a call again by itself.** Its HTTP client must not either: Bun's `fetch` sent a `GET`
   twice in 5 of 5 runs when the first connection broke, and `keepalive: false` stops it.
 - **The App sandbox cannot tell which call was at fault.** Tool calls and page reads fail and can be tried again.
@@ -434,6 +455,8 @@ answer: a gap fixed in the newer one, where its probe stopped acting.
 ### 14. When the App sandbox is down
 
 - Tool calls and page reads fail at once with an error that can be retried.
+  The server first asks the App sandbox's address for a connection, for 2 s at most. A stopped container and a computer
+  that is off refuse nothing, and without it a page read waited 15 s and a tool call 65 s.
 - Steps stay queued and are tried again without counting as failures (ADR 0405).
 - A schedule fires once when it is back, and what an App webhook keeps meanwhile is ADR 0406's.
 - The server reports it.
@@ -561,10 +584,8 @@ and the supervisor as part of the real server. Every run used throwaway scripts.
 
 - When the process of a Paused or Archived app is stopped once its work in flight is over. The idle rule of §7
   leaves out an app that has a Listener, and says nothing of one whose copies are all stopped.
-- The name of the env var that holds the App sandbox's address, and how the image is told to start in the
-  sandbox's role. Today the image's roles are `all` and `worker`, chosen by `SERVER_ROLE`.
 - What proves to the App sandbox that a caller is the server when the two are on separate machines. In the compose file
-  the network does it.
+  the network does it, and the self-hosting guide asks for a private one wherever it runs.
 - What a start counts as before its memory is read. In the measurements it was 15 MB, where an app with a WhatsApp
   client takes about 70 and one with the largest bundle about 100. What the app's last new process held is the likely
   answer.

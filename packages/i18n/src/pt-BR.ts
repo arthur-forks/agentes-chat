@@ -21472,6 +21472,19 @@ export const ptBR = {
       toTeam: "Mudar para time",
       toPersonal: "Mudar para pessoal",
     },
+    workspaceApps: {
+      title: "Apps do workspace",
+      sandbox: "App sandbox",
+      state: { off: "Desligados", on: "Ligados", unreachable: "Sem resposta", unsupported: "Não rodam aqui" },
+      line: {
+        off: "Os apps do workspace ficam desligados até quem cuida deste servidor iniciar o App sandbox (veja o `SELF_HOSTING.md`).",
+        on: "O código dos apps do workspace roda no App sandbox, separado deste servidor.",
+        unreachable:
+          "Os apps do workspace não rodam enquanto o App sandbox não responde, e voltam sozinhos quando ele voltar.",
+        unsupported:
+          "Os apps do workspace precisam do Linux 6.7 ou mais novo com Landlock, e o App sandbox está no Linux {{kernel}}.",
+      },
+    },
     telemetry: {
       title: "Estatísticas de uso",
       label: "Enviar estatísticas de uso anônimas ao agentes.chat",

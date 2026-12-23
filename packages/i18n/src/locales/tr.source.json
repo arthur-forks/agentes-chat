@@ -50212,6 +50212,36 @@
   "settings.mode.toPersonal": {
     "value": "Switch to personal"
   },
+  "settings.workspaceApps.title": {
+    "value": "Workspace apps"
+  },
+  "settings.workspaceApps.sandbox": {
+    "value": "App sandbox"
+  },
+  "settings.workspaceApps.state.off": {
+    "value": "Off"
+  },
+  "settings.workspaceApps.state.on": {
+    "value": "On"
+  },
+  "settings.workspaceApps.state.unreachable": {
+    "value": "Not answering"
+  },
+  "settings.workspaceApps.state.unsupported": {
+    "value": "Can't run here"
+  },
+  "settings.workspaceApps.line.off": {
+    "value": "Workspace apps are off until whoever runs this server starts the App sandbox (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.line.on": {
+    "value": "The code of Workspace apps runs in the App sandbox, apart from this server."
+  },
+  "settings.workspaceApps.line.unreachable": {
+    "value": "Workspace apps don't run while the App sandbox isn't answering, and come back by themselves when it does."
+  },
+  "settings.workspaceApps.line.unsupported": {
+    "value": "Workspace apps need Linux 6.7 or later with Landlock, and the App sandbox is on Linux {{kernel}}."
+  },
   "settings.telemetry.title": {
     "value": "Usage statistics"
   },

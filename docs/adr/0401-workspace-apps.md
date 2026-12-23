@@ -5,7 +5,8 @@
 - Builds on: ADR 0085 (keys, roles and who manages an agent), ADR 0015 (the Tool Gateway and agents' scopes), ADR 0137
   (the settings proposal's card), ADR 0260 (the sidebar's list), ADR 0251 (the app mark), ADR 0079 (Workspace
   limits), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: the two keys in
+- Code: whether apps run on this server is told to the installation's owner (`GET /api/app/workspace-apps`, ADR 0402).
+  None of the rest is written yet. Where the decision already names a place: the two keys in
   `packages/engine/src/permissions.ts`, the scope in `packages/engine/src/tools/scopes.ts` (beside `NOT_IN_ALL`), the
   audience in the kit's `AccessDialog`, the section in `apps/web/src/components/Sidebar.tsx` and a row on the phone's
   home. ADRs 0402 to 0416 name the rest.

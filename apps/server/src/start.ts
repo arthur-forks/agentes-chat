@@ -44,6 +44,7 @@ import {
   postgresJsNotifier,
   type WebPushSender,
 } from "@agenteschat/adapters";
+import { createAppSandbox } from "@agenteschat/adapters/app-sandbox";
 import {
   type Config,
   ConfigError,
@@ -126,6 +127,7 @@ import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters }
 import { createModelProviders, enableModelFeeds, enableOpenRouterModels } from "@agenteschat/providers";
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { createApp } from "./app";
+import { watchAppSandbox } from "./app-sandbox";
 import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
 import { clientVitals } from "./client-vitals";
@@ -772,6 +774,11 @@ async function boot(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
+  // Where Workspace apps' code runs (ADR 0402): in a worker too, whose jobs call apps.
+  const appSandbox = config.APP_SANDBOX_URL
+    ? createAppSandbox({ url: config.APP_SANDBOX_URL, callbackUrl: config.APP_SANDBOX_CALLBACK_URL })
+    : null;
+  const appSandboxWatch = appSandbox ? watchAppSandbox(appSandbox, log) : undefined;
   let stopping = false;
   const load = worker
     ? null
@@ -799,6 +806,7 @@ async function boot(
       artifacts: engine.artifacts,
       context: engine.context,
       sandbox: engine.sandbox,
+      appSandbox,
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
@@ -937,6 +945,7 @@ async function boot(
         emails: adapters.email.delivers,
         humanCheck: adapters.humanCheck,
         eventLoopLag,
+        appSandbox: appSandboxWatch,
         rateLimiter: adapters.rateLimiter,
         sessions: engine.sessions,
         surface: services,
@@ -971,6 +980,7 @@ async function boot(
     load?.stop();
     poolWatch?.stop();
     processHealth.stop();
+    appSandboxWatch?.stop();
     void server?.stop();
     void operator?.stop();
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
@@ -1005,6 +1015,7 @@ async function boot(
     // Their close frames get a moment to leave before the forced stop cuts the sockets.
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
+    await appSandbox?.close();
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();
     await database.close();

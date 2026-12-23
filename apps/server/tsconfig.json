@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "scripts", "test", "runner", "*.ts"]
+  "include": ["src", "scripts", "test", "runner", "app-sandbox", "*.ts"]
 }
