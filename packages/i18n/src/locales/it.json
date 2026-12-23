@@ -9524,7 +9524,7 @@
     },
     "gitlab_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "gitlab_pr_write": {
       "label": "Aprire merge request",
@@ -9536,7 +9536,7 @@
     },
     "bitbucket_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "bitbucket_pr_write": {
       "label": "Aprire pull request",
@@ -9548,7 +9548,7 @@
     },
     "git_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Fare push sul branch di qualcun altro chiede prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "github_git_read": {
       "label": "Clonare repository (git)",
@@ -9556,7 +9556,7 @@
     },
     "github_git_write": {
       "label": "Fare push di branch (git push)",
-      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione."
+      "description": "Fare push di commit sui branch agentes/{agent}/…: mai sul branch predefinito, niente force push, niente tag. Eliminare branch e fare push sul branch di qualcun altro chiedono prima l'approvazione, a meno che l'agente non chieda mai."
     },
     "telegram_messages_read": {
       "label": "Leggere i messaggi",
@@ -19224,7 +19224,8 @@
       "staleBase": "L'app ha una Versione più recente. Fai la modifica su quella e inviala di nuovo.",
       "notOpen": "Questa app non è aperta a te. Chiedi a chi la possiede di condividerla con te.",
       "notManager": "I tuoi ruoli non ti permettono di gestire le app dello spazio di lavoro. Chiedi a chi gestisce le app.",
-      "toolChanged": "L'app ha una nuova Versione e questo strumento è cambiato. Riguardalo prima di decidere."
+      "toolChanged": "L'app ha una nuova Versione e questo strumento è cambiato. Riguardalo prima di decidere.",
+      "off": "Le app dello spazio di lavoro sono disattivate"
     }
   },
   "agentProxy": {
@@ -21575,10 +21576,8 @@
       "renews": "si rinnova {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Altri account",
     "parts": "Chi l'ha usato finora",
     "otherAgents": "altri agenti",
-    "idle": "Nessun agente ora",
     "usedBy": "usato da {{names}}",
     "usedByCount_one": "usato da {{count}} agente",
     "usedByCount_many": "usato da {{count}} agenti",
@@ -21588,12 +21587,6 @@
     "apiSpent": "{{spent}} su {{budget}}",
     "apiPace": "~{{value}} a fine mese",
     "apiPaceShort": "supera il budget {{day}}",
-    "total": {
-      "month": "token a {{month}}",
-      "last7": "token negli ultimi 7 giorni",
-      "last30": "token negli ultimi 30 giorni",
-      "lastMonth": "token a {{month}}"
-    },
     "responses_one": "{{n}} risposta",
     "responses_many": "{{n}} risposte",
     "responses_other": "{{n}} risposte",
@@ -21608,16 +21601,10 @@
       "last30": "rispetto ai 30 giorni prima",
       "lastMonth": "rispetto a {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} a prezzi API: {{billed}} pagati con la chiave, il resto è già nei piani.",
-      "billed": "{{billed}} addebitati sulla chiave API.",
-      "plans": "{{total}} a prezzi API, coperti dai piani."
-    },
     "days": {
       "label": "Token per giorno e per modello",
       "byAccount": "Token per giorno e per account",
-      "average": "media dei giorni feriali · {{value}}",
-      "ahead": "i giorni che mancano, al ritmo di oggi",
+      "byAgent": "Token per giorno e per agente",
       "today": "oggi",
       "soFar": "finora"
     },
@@ -21634,15 +21621,105 @@
     "kinds": {
       "label": "Token per tipo",
       "input": "In entrata",
-      "inputHint": "ciò che i modelli hanno letto per la prima volta",
       "cacheRead": "Letto dalla cache",
-      "cacheReadHint": "{{percent}} di tutto ciò che hanno letto",
       "cacheWrite": "Scritto nella cache",
-      "cacheWriteHint": "da riusare dopo",
-      "output": "In uscita",
-      "outputHint": "ciò che i modelli hanno scritto"
+      "output": "In uscita"
+    },
+    "soFar": "{{month}} finora",
+    "tokensIn": "token in {{responses}}",
+    "tokensOnly": "token",
+    "shareOf": "{{percent}} dell'uso del team",
+    "shareOfAccount": "{{percent}} dell'uso di questo account",
+    "renewsOnly": "Si azzera solo {{day}}.",
+    "by": {
+      "label": "Vedi per",
+      "agents": "Agenti",
+      "models": "Modelli",
+      "accounts": "Account"
+    },
+    "first": {
+      "title": "Primo giorno",
+      "note": "Ogni quadrato vale {{tokens}} token. Ogni giorno il mese guadagna una colonna."
+    },
+    "facts": {
+      "label": "In numeri",
+      "record": "Giorno record",
+      "night": "Da mezzanotte alle 7",
+      "each": "Per risposta",
+      "tokens": "{{n}} token",
+      "price": "Prezzo API",
+      "billed": "Addebitato dall'API",
+      "keys": "{{billed}} pagati con la chiave"
+    },
+    "when": {
+      "title": "Quando lavora il team",
+      "titleOf": "Quando lavora {{name}}",
+      "line": "Picco: {{peak}}. {{percent}} delle risposte arriva fuori dall'orario d'ufficio.",
+      "label": "Risposte per giorno della settimana e ora"
+    },
+    "inside": {
+      "title": "Dentro i token",
+      "saved": "Al prezzo dell'API, la cache ha fatto risparmiare circa {{usd}}.",
+      "cached": "{{percent}} di ciò che i modelli hanno letto veniva dalla cache."
     },
     "empty": "Nessun uso dell'IA in questo periodo."
+  },
+  "usageShare": {
+    "title": "Condividi",
+    "picture": "Immagine",
+    "pictures": {
+      "city": "Città",
+      "team": "Team",
+      "night": "Notte fonda",
+      "receipt": "Scontrino"
+    },
+    "format": "Formato",
+    "formats": {
+      "post": "Post",
+      "story": "Storia",
+      "wide": "Orizzontale"
+    },
+    "light": "Luce",
+    "day": "Giorno",
+    "dark": "Notte",
+    "workspace": "Nome dello spazio di lavoro",
+    "names": "Nomi degli agenti",
+    "cost": "Importo in dollari",
+    "toChat": "Invia in una conversazione",
+    "search": "Cerca conversazioni",
+    "sent": "Immagine inviata.",
+    "failed": "Non è stato possibile creare l'immagine. Riprova.",
+    "recap": "Retrospettiva",
+    "shareThis": "Condividi questa",
+    "previous": "Precedente",
+    "next": "Successiva",
+    "pause": "Pausa",
+    "play": "Riproduci"
+  },
+  "usagePoster": {
+    "unit": "token sul conto del nostro team di IA",
+    "line_one": "{{responses}} in {{count}} giorno",
+    "line_many": "{{responses}} in {{count}} giorni",
+    "line_other": "{{responses}} in {{count}} giorni",
+    "lead": "{{name}} ha trascinato il team.",
+    "leadAnonymous": "Un agente ha trascinato il team.",
+    "leadLine": "{{n}} delle {{total}} risposte del team",
+    "agent": "Agente {{n}}",
+    "others": "Altri",
+    "night_one": "risposta mentre dormivamo.",
+    "night_many": "risposte mentre dormivamo.",
+    "night_other": "risposte mentre dormivamo.",
+    "receipt": {
+      "title": "SCONTRINO",
+      "bill": "Il conto del nostro team di IA.",
+      "agent": "AGENTE",
+      "responses": "RISP.",
+      "tokens": "TOKEN",
+      "night": "Di notte",
+      "sleep": "Ore di sonno",
+      "total": "TOTALE",
+      "thanks": "grazie e a presto"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -22482,7 +22559,7 @@
         "testingOnPhone": "Ha testato su un telefono",
         "waitingForDevice": "Ha atteso un dispositivo",
         "readingDashboards": "Ha guardato le dashboard",
-        "pushingBranch": "Ha chiesto di inviare codice",
+        "pushingBranch": "Ha preparato l'invio di codice",
         "deletingBranches": "Ha eliminato dei branch",
         "postingMessage": "Ha pubblicato un messaggio",
         "sendingDm": "Ha inviato un messaggio diretto",
@@ -22624,7 +22701,7 @@
       "testingOnPhone": "testando su un telefono",
       "waitingForDevice": "aspettando un dispositivo",
       "readingDashboards": "guardando le dashboard",
-      "pushingBranch": "chiedendo di inviare codice",
+      "pushingBranch": "preparando l'invio di codice",
       "deletingBranches": "eliminando dei branch",
       "postingMessage": "pubblicando un messaggio",
       "sendingDm": "inviando un messaggio diretto",
@@ -22688,11 +22765,13 @@
       "live": "Versione {{version}}, attiva",
       "waiting": "Versione {{version}}, non ancora attiva",
       "notBuilt": "Non compilata",
+      "notLive": "Non attivata",
       "notMade": "Non creata",
       "onlyYou": "Solo tu puoi usarla.",
       "onlyThem": "Solo {{name}} può usarla.",
       "needsApproval": "Chiede qualcosa che va approvato prima che diventi attiva.",
       "codeErrors": "Ci sono errori nel suo codice.",
+      "dataUnchanged": "La modifica ai suoi dati non è riuscita, quindi non è cambiato nulla.",
       "stopped": "La compilazione si è fermata: {{limit}}.",
       "stillLive": "La Versione {{version}} resta attiva.",
       "drafts": "Hai {{max}} Bozze. Condividi, archivia o elimina una Bozza per iniziarne un'altra.",
@@ -24894,6 +24973,13 @@
     },
     "failure": {
       "resolve": "Risolvi",
+      "allow": {
+        "action": "Consenti",
+        "title": "Lasciare che {{name}} lo usi senza chiedere?",
+        "body": "Questo widget si aggiorna da solo, senza nessuno che possa approvare. Se lo consenti, {{name}} smette di chiederlo, anche nelle conversazioni.",
+        "tool": "«{{tool}}» in {{app}}",
+        "changes": "{{app}} non lo segna come di sola lettura, quindi può anche modificare qualcosa lì."
+      },
       "said": "Non sono riuscito ad aggiornarlo",
       "saidNoAi": "Mi serve un'IA per aggiornarlo",
       "agent_reported": "{{detail}}",
@@ -25306,7 +25392,8 @@
       "needsAi": "{{agentName}} non può ancora aggiornare questo widget. Il widget dice perché.",
       "invalidLook": "Questo aspetto non è tra quelli di un widget.",
       "pressInvalid": "Questo widget è cambiato nel frattempo. Riprova.",
-      "pressNotReady": "Aspetta che il widget sia pronto, poi premi di nuovo."
+      "pressNotReady": "Aspetta che il widget sia pronto, poi premi di nuovo.",
+      "allowChanged": "Quello che serve a questo widget è cambiato. Controlla di nuovo."
     }
   },
   "teamPlan": {
@@ -28087,6 +28174,16 @@
       "cameraStuck": "Gli altri non vedono la tua fotocamera",
       "remove": "Togli dalla chiamata"
     },
+    "ai": {
+      "notYou": "Non può risponderti",
+      "gettingReady": "In preparazione",
+      "failing": "L'IA non risponde",
+      "gettingReadyLine": "Il computer di {{name}} si sta preparando. Chiedi di nuovo tra un momento.",
+      "failingLine": "L'IA di {{name}} non ha risposto in tempo. Chiedi di nuovo tra un momento.",
+      "fixOwner": "{{owner}} o un admin può risolvere.",
+      "fixAdmins": "Solo un admin può risolvere.",
+      "details": "{{status}}. Perché {{name}} non risponde"
+    },
     "joiningSoon": "{{name}} si unirà tra un attimo",
     "capped": "Il tempo di voce di questo mese è finito. {{name}} continua ad ascoltare, prende appunti e risponde in chat. La voce torna il {{date}}.",
     "micOff": "Microfono spento",
@@ -28162,6 +28259,14 @@
         "computer": "Il mio computer non è disponibile al momento. Lo farò appena torna.",
         "provider": "L'IA che uso non risponde al momento. Lo farò appena torna."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Mi sto preparando. Chiedimelo di nuovo tra un momento.",
+      "failing": "Non sono riuscito a rispondere in tempo. Chiedimelo di nuovo.",
+      "outside": "Ora non posso rispondere.",
+      "budget": "Ora non posso rispondere: il mio budget del mese è esaurito.",
+      "personLimit": "Ora non posso risponderti: hai raggiunto il tuo limite di utilizzo di questo mese.",
+      "notYours": "Non posso risponderti: qui rispondo solo ad alcune persone."
     },
     "outside": {
       "hello": "Ciao, sono {{name}}, un'IA, e sono qui per {{sender}}. Ascolto questa riunione e ne scrivo un riassunto per {{sender}}. Resto in silenzio a meno che non mi chiamiate: dite «{{name}}» e chiedete. Per mandarmi via, dite «{{name}}, esci dalla riunione».",
@@ -28321,7 +28426,6 @@
     "onHold": "{{workspace}} è in attesa, quindi tutte le app sono in pausa. Questa si può leggere. Non si può modificare nulla.",
     "states": {
       "off": {
-        "title": "Le app dello spazio di lavoro sono disattivate",
         "line": "Nessuno può aprire un'app finché non vengono attivate."
       },
       "gone": {

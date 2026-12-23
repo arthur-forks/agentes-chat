@@ -1,6 +1,6 @@
 /** An app's own database (ADR 0404) on PGlite. What a real server adds is in `app-database/postgres.test.ts`. */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
-import { type AppProgram, AppRefusal } from "@agenteschat/adapters";
+import { type AppProgram, AppRefusal, appDatabaseError } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { sent } from "@agenteschat/app/sql";
@@ -98,6 +98,143 @@ describe("an app's statements", () => {
       if (failure && failure.code !== "ambiguous_columns") failed.push([statement, failure]);
     }
     expect(failed).toEqual([]);
+  });
+});
+
+describe("an error of PostgreSQL's", () => {
+  const refusedWith = async (error: { code: string; message: string; file?: string }, readOnly = false) => {
+    const app = await appOf("crm");
+    await run(app, [["select 1 as one"]]);
+    const real = createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>);
+    const logged: unknown[] = [];
+    const log = { info: () => {}, warn: (...line: unknown[]) => void logged.push(line), error: () => {} };
+    databases = createAppDatabases({
+      db: f.db,
+      connections: {
+        ...real,
+        trip: (trip, work) =>
+          real.trip(trip, (query) =>
+            work((text, params) => (params ? Promise.reject(appDatabaseError(error)) : query(text, params))),
+          ),
+      },
+      login: null,
+      log,
+    });
+    await databases.start();
+    const failure = await refused(run(app, [["select 1 as one"]], readOnly));
+    return { failure, logged: JSON.stringify(logged) };
+  };
+
+  /** One of each class that says what is wrong with the statement: its words are the author's to read. */
+  const STATEMENT: [string, string, string?][] = [
+    ["0A000", "FOR UPDATE is not allowed with DISTINCT clause"],
+    ["10608", "invalid XPath expression"],
+    ["21000", "more than one row returned by a subquery used as an expression"],
+    ["22012", "division by zero"],
+    ["23505", 'duplicate key value violates unique constraint "t_pkey"'],
+    ["25001", "CREATE INDEX CONCURRENTLY cannot run inside a transaction block"],
+    ["27000", "tuple to be updated was already modified by an operation triggered by the current command"],
+    ["2BP01", "cannot drop table t because other objects depend on it"],
+    ["42703", 'column "no_such" does not exist'],
+    ["44000", 'new row violates check option for view "v"'],
+    ["54000", 'index row size 2832 exceeds btree version 4 maximum 2704 for index "t_v"', "nbtutils.c"],
+    ["54001", "stack depth limit exceeded", "stack_depth.c"],
+    ["54011", "target lists can have at most 1664 entries", "parse_target.c"],
+    ["55000", 'cannot insert into view "v"', "rewriteHandler.c"],
+    ["55006", 'cannot ALTER TABLE "t" because it has pending trigger events', "tablecmds.c"],
+    ["55P04", 'unsafe use of new value "glad" of enum type "mood"', "enum.c"],
+  ];
+  test.each(STATEMENT)("%s says what is wrong with the statement: %s", async (code, message, file) => {
+    const { failure, logged } = await refusedWith({ code, message, file });
+    expect(failure).toEqual({ code: "sql_error", what: message, reason: code, retryable: false });
+    expect(logged).toBe("[]");
+  });
+
+  /** One of each class that speaks of the server, of its own functions or of its trip: only its log says what it was. */
+  const SERVER: [string, string, string?][] = [
+    ["01000", "a warning"],
+    ["02000", "no data"],
+    ["03000", "SQL statement not yet complete"],
+    ["08006", "could not receive data from client: Connection reset by peer"],
+    ["09000", "triggered action exception"],
+    ["0B000", "invalid transaction initiation"],
+    ["0F000", "locator exception"],
+    ["0LP01", 'role "app_owner" cannot grant'],
+    ["0P000", 'role "app_owner" is a member of role "app_1"'],
+    ["0Z002", "GET STACKED DIAGNOSTICS cannot be used outside an exception handler"],
+    ["20000", "case not found"],
+    ["24000", 'cursor "<unnamed portal 1>" already in use'],
+    ["25006", "cannot execute INSERT during recovery"],
+    ["25P02", "current transaction is aborted, commands ignored until end of transaction block"],
+    ["25P03", "terminating connection due to idle-in-transaction timeout"],
+    ["26000", 'prepared statement "~q" does not exist'],
+    ["28P01", 'password authentication failed for user "agentes_apps_1"'],
+    ["2D000", "invalid transaction termination"],
+    ["2F005", "control reached end of function without RETURN"],
+    ["34000", 'cursor "c" does not exist'],
+    ["38000", "external routine exception"],
+    ["39P01", "trigger protocol violated"],
+    ["3B001", 'savepoint "s" does not exist'],
+    ["3D000", 'database "agentes" does not exist'],
+    ["3F000", 'schema "app_1" does not exist'],
+    ["40003", "statement completion unknown"],
+    ["53000", "insufficient resources"],
+    ["53100", 'could not extend file "base/16384/17001": No space left on device', "md.c"],
+    ["53200", "out of memory"],
+    ["53200", "out of shared memory", "dynahash.c"],
+    ["53300", "remaining connection slots are reserved for roles with the SUPERUSER attribute"],
+    ["53400", "all replication slots are in use", "slot.c"],
+    ["54000", 'database is not accepting commands that assign new transaction IDs in database "agentes"', "varsup.c"],
+    ["55000", "recovery is in progress", "xlogfuncs.c"],
+    ["55006", 'database "agentes" is being accessed by other users', "dbcommands.c"],
+    ["55P02", 'parameter "shared_buffers" cannot be changed without restarting the server'],
+    ["57000", "operator intervention"],
+    ["57P01", "terminating connection due to administrator command"],
+    ["58030", 'could not read blocks 0..0 in file "base/16384/17001": Input/output error'],
+    ["58P01", 'could not open file "base/16384/17001": No such file or directory'],
+    ["F0000", 'configuration file "/etc/postgresql/postgresql.conf" contains errors'],
+    ["HV000", "foreign data wrapper error"],
+    ["P0001", "raised by a function of the server's"],
+    ["XX000", "could not open relation with OID 17001"],
+    ["XX001", 'invalid page in block 3 of relation "base/16384/17001"'],
+    ["XX002", 'index "t_pkey" contains unexpected zero page at block 3'],
+    ["ZZ999", "a class PostgreSQL has yet to add"],
+    ["EPIPE", "write EPIPE 10.0.0.3:5432"],
+  ];
+  test.each(SERVER)("%s is the server's to read: %s", async (code, message, file) => {
+    const { failure, logged } = await refusedWith({ code, message, file });
+    expect(failure).toEqual({ code: "unreachable", reason: "database", retryable: true });
+    expect(logged).toContain(JSON.stringify(message));
+  });
+
+  test.each([
+    ["25P04", "terminating connection due to transaction timeout"],
+    ["40001", "could not serialize access due to concurrent update"],
+    ["40P01", "deadlock detected"],
+    ["55P03", "canceling statement due to lock timeout"],
+    ["57014", "canceling statement due to statement timeout"],
+  ])("%s ended at a limit of time or at others' locks: %s", async (code, message) => {
+    expect((await refusedWith({ code, message })).failure).toEqual({ code: "timed_out", retryable: true });
+  });
+
+  test.each([
+    ["53100", 'could not write to file "base/pgsql_tmp/pgsql_tmp137.7": No space left on device', "buffile.c"],
+    ["53100", 'could not resize shared memory segment "/PostgreSQL.1" to 8 bytes: No space left', "dsm_impl.c"],
+    ["53400", "temporary file size exceeds temp_file_limit (1024kB)", "fd.c"],
+  ])("%s from the room a statement works in says what to do, and no path: %s", async (code, message, file) => {
+    const { failure, logged } = await refusedWith({ code, message, file });
+    expect(failure).toEqual({
+      code: "sql_error",
+      what: "it needs more room to sort or gather rows than the server has: ask for less, or for a part at a time",
+      reason: code,
+      retryable: false,
+    });
+    expect(logged).toContain(JSON.stringify(message));
+  });
+
+  test("a write refused as one in a read is the call's only where the call is a read", async () => {
+    const error = { code: "25006", message: "cannot execute INSERT in a read-only transaction" };
+    expect((await refusedWith(error, true)).failure).toEqual({ code: "read_only", retryable: false });
   });
 });
 

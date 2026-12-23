@@ -13,7 +13,7 @@
   any of them, `packages.ts` and `npm.ts` the npm packages and the mirror, `bundle.ts` and `ascii.ts` the bundle,
   `replaced.ts` the packages the platform replaces, `declaration.ts` the Declaration's shape, `types.ts` the types written from it, `ask.ts` what the server gets. Where it
   runs is ADR 0402's (`AppSandbox.build`). Versions are `packages/engine/src/workspace-apps/`: `submitAppVersion`,
-  `appVersionFiles`, `appVersionProgram`, `secrets.ts` and `skills.ts`; tables `workspace_app_versions`,
+  `appVersionFiles`, `appVersionProgram`, `secrets.ts`, `skills.ts` and `makeLive` (`live.ts`); tables `workspace_app_versions`,
   `workspace_app_version_files` and `workspace_app_files`, in the blob store under `workspace-apps/<app>/`. Config
   `APPS_NPM_REGISTRY`. Tests: `packages/adapters/test/app-build-*`, `packages/engine/test/workspace-app-versions.test.ts`,
   and on the real service `scripts/app-sandbox-test.sh build 2g`.
@@ -124,7 +124,8 @@ through its building tools (ADR 0412), and the Building guide does not restate t
   one of `"page"`, `"agent"`, `"schedule"`, `"webhook"`, `"execution"`, `"listener"` and `"event"`. `level` is
   present only on a page. `ctx.signal` fires when the call must stop.
 - **The caller's language** is given to code, as the viewer's is given to a page (ADR 0410). Its name on `ctx` is
-  not chosen yet.
+  not chosen yet. Recommended: `ctx.caller.language`, since it is the caller's and not the app's (`defineApp`'s
+  `language`).
 - **An app's own tools** are called as `ctx.tools.<path>(input)`. One runs in the same call, as the same caller, so
   its `"denied"` and its input schema still apply. Another app's tools stay out of reach.
 - **What comes back:** a schedule's handler, an App webhook's `handle` and the two `on` handlers return nothing.
@@ -540,7 +541,8 @@ chosen values that nothing has tried.
 
 ## Not decided here
 
-- The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen.
+- The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen:
+  `ctx.caller.language` is recommended (§2), and it isn't built.
 - The name of the App package's one added file and of its fields, how the origin id is made, and what origin a
   separate copy keeps.
 - Whether a page may bring npm packages of its own. It was not measured.

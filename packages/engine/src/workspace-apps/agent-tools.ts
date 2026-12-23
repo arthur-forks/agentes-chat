@@ -15,18 +15,20 @@ import { eq, schema } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { cutText } from "../format";
 import { personBehindCall } from "../requester";
-import { orgStanding } from "../standing";
 import type { JsonSchema } from "../tools/json-schema";
 import { areAppsOn, grantedScopeKeys } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
-import { type AppCallDeps, appToolName, callAppTool, standingOf, valueNestsPast } from "./call";
+import { type AppCallDeps, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
+import { onceUpdated } from "./migrations";
 import {
   type AppOffering,
+  appOfferingNow,
   appOfferings,
-  appToolChoice,
   appToolScope,
+  choiceOf,
   heldConnections,
   type OfferedAppTool,
+  outgrew,
   WORKSPACE_APP,
 } from "./offers";
 
@@ -36,6 +38,11 @@ export type AppAgentDeps = Omit<AppCallDeps, "db">;
 const REFUSED: Record<string, string> = {
   denied: "The app doesn't allow this call. Nobody can approve it from here: say so, and don't try another way.",
   paused: "The app is paused, so it does nothing now. Say so: trying again won't help until it goes on.",
+  updating: "The app is being updated to a new Version. Nothing ran.",
+  unknown_tool:
+    "The app has this tool no longer, or it isn't offered to agents any more. Nothing ran. Look at which of the app's tools you have now. If none does it, say so.",
+  tool_changed:
+    "The app changed while you called, and this tool does more or asks more than it did. Nothing ran. Read its description again, and call it again if it is still what you need.",
   invalid_input: "The app doesn't take this input. Nothing ran.",
   message_too_large: "The input is too large for the app. Nothing ran.",
   answer_too_large: "The app's answer is too large to return. Ask it for less.",
@@ -56,8 +63,8 @@ function refusal(app: string, { code, what, reason, appCode, message, seconds, r
       : `${REFUSED[code] ?? "The app failed. Say so: whoever builds it has to look into it."} (${[code, what, reason].filter(Boolean).join(", ")})`;
   return { content: `${words}${again}`, isError: true, data: { code: `workspace_app.${code}` } };
 }
-const platformRefuses = (app: string, code: string, reason?: string) =>
-  refusal(app, { code, retryable: false, ...(reason ? { reason } : {}) });
+const platformRefuses = (app: string, code: string, more: Partial<AppFailure> = {}) =>
+  refusal(app, { code, retryable: false, ...more });
 
 const said = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
 
@@ -76,28 +83,41 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     return { via: "agent", agent: { id: ctx.agentId, name: agent?.name ?? "" }, ...(person ? { person } : {}) };
   }
 
-  /** Runs the tool, or only asks its approval function. An answer, or the refusal the agent reads. */
+  /**
+   * Runs the tool, or only asks its approval function, in the Version that is live once the app isn't updating: `listed`
+   * is what the call was judged by, and a tool that outgrew it isn't called. An answer, or the refusal the agent reads.
+   */
   async function ask(
     ctx: ToolContext,
-    { app, version }: AppOffering,
-    { tool }: OfferedAppTool,
+    { app }: AppOffering,
+    listed: OfferedAppTool,
     kind: "tool" | "approval",
     input: Record<string, unknown>,
-  ): Promise<Extract<AppAnswer, { ok: true }> | ToolOutput> {
-    const { state, reason } = standingOf(await orgStanding(ctx.db, ctx.orgId));
-    if (state === "paused") return platformRefuses(app.name, "paused", reason);
+    decidedBy?: string,
+  ): Promise<(Extract<AppAnswer, { ok: true }> & { versionId: string }) | ToolOutput> {
     // Looked at before anything goes down into it: writing what nests too deep can hold the server.
-    if (valueNestsPast(input, APP_INPUT_DEPTH)) return platformRefuses(app.name, "message_too_large", "depth");
+    if (valueNestsPast(input, APP_INPUT_DEPTH))
+      return platformRefuses(app.name, "message_too_large", { reason: "depth" });
     if (Buffer.byteLength(JSON.stringify(input)) > APP_INPUT_BYTES)
       return platformRefuses(app.name, "message_too_large");
+    const { offering, updating } = await onceUpdated(() => appOfferingNow(ctx.db, app), ctx.signal);
+    if (updating) return platformRefuses(app.name, "updating", { retryable: true });
+    const now = offering?.tools.find(({ tool }) => appToolName(tool) === appToolName(listed.tool));
+    if (!offering || !now) return platformRefuses(app.name, "unknown_tool");
+    const { version } = offering;
+    // What one Version's code decided of a call says nothing of the next one's.
+    const undecided = decidedBy !== undefined && decidedBy !== version.id && choiceOf(now) === "app";
+    if (outgrew(now, listed) || undecided) return platformRefuses(app.name, "tool_changed");
+    const { state, reason } = await appStanding(ctx.db, ctx.orgId);
+    if (state === "paused") return platformRefuses(app.name, "paused", { reason });
     const caller = await callerOf(ctx);
-    const answer = await callAppTool({ ...deps, db: ctx.db }, version, tool, {
+    const answer = await callAppTool({ ...deps, db: ctx.db }, version, now.tool, {
       kind,
       input,
       caller,
       signal: ctx.signal,
     });
-    return answer.ok ? answer : refusal(app.name, answer.error);
+    return answer.ok ? { ...answer, versionId: version.id } : refusal(app.name, answer.error);
   }
 
   function definition(offering: AppOffering, offered: OfferedAppTool): ToolDefinition {
@@ -106,6 +126,8 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     const { language, skills, description } = version.declaration;
     const path = appToolName(tool);
     const title = tool.title ?? path;
+    /** The Version whose code decided whether this call asks. */
+    let decidedBy: string | undefined;
     return {
       name,
       description: cutText(`[${app.name}] ${tool.description}`, APP_DESCRIPTION_CHARS),
@@ -126,7 +148,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
         neverAsks: approval === "never",
         skills,
       },
-      sensitive: appToolChoice(tool, kind, approval) === "ask",
+      sensitive: choiceOf(offered) === "ask",
       rememberAs: path,
       // Whatever the app returns is somebody's words, a visitor's of its App webhook among them.
       external: true,
@@ -136,13 +158,14 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
             asksWhen: async (input: Record<string, unknown>, ctx: ToolContext) => {
               const answer = await ask(ctx, offering, offered, "approval", input);
               if (!("ok" in answer)) return answer;
+              decidedBy = answer.versionId;
               if (answer.value === "denied") return platformRefuses(app.name, "denied");
               return answer.value === "approved" ? "approved" : "ask";
             },
           }
         : {}),
       execute: async (input, ctx) => {
-        const answer = await ask(ctx, offering, offered, "tool", input);
+        const answer = await ask(ctx, offering, offered, "tool", input, decidedBy);
         if (!("ok" in answer)) return answer;
         return { content: said(answer.value) ?? "Done." };
       },

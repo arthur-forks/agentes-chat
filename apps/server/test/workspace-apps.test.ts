@@ -318,6 +318,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const frame = await anyone(page.kit.frame);
     expect(frame.headers.get("content-type")).toStartWith("text/html");
     expect(frame.headers.get("connection-allowlist")).toBe("()");
+    expect(frame.headers.get("permissions-policy")).toBe("focus-without-user-activation=()");
     expect(frame.headers.get("x-frame-options")).toBe("SAMEORIGIN");
     const policy = frame.headers.get("content-security-policy")?.split("; ") ?? [];
     for (const rule of ["default-src 'none'", "sandbox allow-scripts allow-forms", "frame-ancestors 'self'"])

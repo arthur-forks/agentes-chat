@@ -63,7 +63,7 @@ const sandbox = createFakeAppSandbox();
 afterAll(() => sandbox.close());
 
 let f: Fixture;
-let deps: AppVersionDeps & { appSandbox: typeof sandbox };
+let deps: Omit<AppVersionDeps, "appDatabases"> & { appSandbox: typeof sandbox };
 let gateway: ReturnType<typeof createToolGateway>;
 /** What the model answers to each request with tools; with none, it only says ok. */
 let model: { name: string; input: Record<string, unknown> }[] = [];
@@ -240,6 +240,66 @@ describe("an agent given an app's tools", () => {
     await given(["list"]);
     await f.db.update(schema.organizations).set({ standing: "hold" }).where(eq(schema.organizations.id, f.org.id));
     expect((await call("orders_orders_list")).data?.code).toBe("workspace_app.paused");
+  });
+});
+
+describe("a Version that goes live while an agent calls", () => {
+  /** A tool as the call's gateway has it, before what comes next. */
+  const listed = async (name: string) => {
+    const ctx = await run();
+    const found = (await createAppAgentToolSource(deps).tools(ctx)).find((one) => one.name === `orders_orders_${name}`);
+    if (!found) throw new Error(`${name} isn't listed`);
+    return {
+      run: (input: Record<string, unknown> = {}) => found.execute(input, ctx),
+      asks: (input: Record<string, unknown> = {}) => found.asksWhen?.(input, ctx),
+    };
+  };
+
+  test("is the one the call runs in", async () => {
+    await given(["add"]);
+    const add = await listed("add");
+    await submit({ tools: { add: tool("mutation", '"new: " + input.what', "", "what: z.string()") } });
+    expect(await add.run({ what: "A chair" })).toEqual({ content: "new: A chair" });
+  });
+
+  test("refuses the call where the tool is gone, no longer offered, or does or asks more than it did", async () => {
+    await given(["list", "add", "cancel", "refund"]);
+    const calls = await Promise.all(["list", "add", "cancel", "refund"].map(listed));
+    const [list, add, cancel, refund] = calls as [(typeof calls)[number], ...typeof calls];
+    await decideAppTool(f.db, asking(), { tool: "orders.cancel", kind: "internal", offered: false });
+    await submit({
+      tools: {
+        // It came to change things, and somebody offers that too.
+        list: tool("mutation", '"changed"'),
+        add: tool("mutation", '"added"', ', approval: "ask"'),
+        cancel: TOOLS.cancel,
+      },
+    });
+    await offer("list");
+    const code = async (answer: ReturnType<typeof list.run> | undefined) => {
+      const { isError, data, content } = (await answer) ?? { content: "" };
+      expect(content).toContain("Nothing ran.");
+      return isError && data?.code;
+    };
+    expect(await code(list.run())).toBe("workspace_app.tool_changed");
+    expect(await code(add?.run({ what: "x" }))).toBe("workspace_app.tool_changed");
+    expect(await code(cancel?.run())).toBe("workspace_app.unknown_tool");
+    expect(await code(refund?.run({ euros: 1 }))).toBe("workspace_app.unknown_tool");
+    expect(await refund?.asks({ euros: 1 })).toMatchObject({ data: { code: "workspace_app.unknown_tool" } });
+    // Called again, it is read as it is now.
+    expect((await call("orders_orders_list")).content).toContain("changed");
+    expect((await invoke("orders_orders_add", { why: WHY })).type).toBe("approval");
+  });
+
+  test("decides by its own code whether the call asks: what the one before it said doesn't count", async () => {
+    await given(["refund"]);
+    const refund = await listed("refund");
+    expect(await refund.asks({ euros: 50 })).toBe("approved");
+    await submit({
+      tools: { refund: tool("mutation", '"refunded"', ', approval: () => "ask"', "euros: z.number()") },
+    });
+    expect(await refund.run({ euros: 50 })).toMatchObject({ data: { code: "workspace_app.tool_changed" } });
+    expect((await invoke("orders_orders_refund", { euros: 50, why: WHY })).type).toBe("approval");
   });
 });
 

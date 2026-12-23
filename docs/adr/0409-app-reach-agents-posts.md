@@ -83,6 +83,9 @@ directly. The promise has to be made when the Reach is approved.
   "Aprovar sempre" on a card keeps working beside it, per agent (ADR 0173). "Never ask" lifts the tool's own ask and
   the gateway's ask for an external call. It does not lift a `"denied"` from the tool's own code, the protection for
   runs fed by outside text, or the confidential lock.
+- **As built, "Never ask" doesn't reach an agent set to always ask.** That one still asks for every change it makes
+  through an app: its level is about the agent, and the stricter of the two holds. A recommendation, still to be
+  confirmed.
 - A card that is asked behaves like any other: the reason, the agent's approvals level, the 24-hour expiry.
 - **What comes back is outside text.** Everything an app's tool returns to an agent is wrapped as outside text,
   always, and cut at the 50,000 characters of every tool. An agent's call has 60 s, a starting value (ADR 0413).
@@ -96,6 +99,10 @@ directly. The promise has to be made when the Reach is approved.
 - The app's manage page has a Tools tab (ADR 0401). It lists the app's tools under "Tools for agents", a row a tool.
 - **A row holds** the tool's name, its kind in the three phrases above, a switch that says whether the tool is
   offered to agents, and the choice "Ask every time" or "Never ask".
+- **As built, a third choice, "The app decides",** is on the row of a tool whose approval is a function, and there it
+  is what stands until a person picks another. Neither of the two says that some of its calls ask and some don't. A
+  tool that acts outside never has it, since the gateway asks for every such call. A recommendation, still to be
+  confirmed.
 - **The switch is the first layer.** A holder of `manage_apps` offers the app's tools one by one, there or on the
   request, whose piece "tools offered to agents" lists each tool with the same kind and the same choice.
 - **"Never ask" is set on that choice**, on the tab or on the request. Setting it is an audit entry (ADR 0414).
@@ -110,7 +117,10 @@ directly. The promise has to be made when the Reach is approved.
 - **Its tools arrive as a connector's do.** The app's name stands in front of each description. Descriptions are cut
   at 1,024 characters and names at 64. The tools are found on demand with `find_tools` and called with `use_tool`,
   and past 40 tools the app gets a find-and-use pair of its own. A new live Version changes them the way a
-  connector's tools change today. Nothing new is invented for apps. The sizes are a connector's, as the code has
+  connector's tools change today. A call runs in the Version that is live when it runs: while the app is updating it
+  waits as a page's does (ADR 0404 §7) and then answers `updating`, and it is refused if the tool is gone by then, is no
+  longer offered, or does more or asks more than when the call was judged. The same holds for asking a tool's approval
+  function, whose answer counts only for the Version that gave it. Nothing new is invented for apps. The sizes are a connector's, as the code has
   them, and starting values for an app (ADR 0413).
 - **The app's line in "What you can do" is its name and its description**, 300 characters at most, a starting value
   (ADR 0413). A connector is listed by its label alone, and an app's name says too little.

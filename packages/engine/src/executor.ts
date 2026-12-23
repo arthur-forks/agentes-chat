@@ -73,7 +73,15 @@ import { heldBehind, markNotRun, notRunAfter, notRunText, wakeLine } from "./app
 import { decidedByLine, deciderName, publishApproval } from "./approvals";
 import { oncePerContent, readersSee, withFileFacts } from "./artifacts";
 import { judgeAskKind, recordAskKind } from "./asks";
-import { accountablePerson, fedByRoutine, fedByWebhook, fromApp, personOfMessage, runAuthority } from "./authority";
+import {
+  accountablePerson,
+  fedByRoutine,
+  fedByWebhook,
+  fromApp,
+  noteRunTrigger,
+  personOfMessage,
+  runAuthority,
+} from "./authority";
 import {
   type AutoChoice,
   type AutoLine,
@@ -112,13 +120,12 @@ import {
   NO_AI_CODES,
   NO_INTERNET_CODES,
   noteAnswered,
-  noteModelLimit,
   notePlanLimit,
+  notePlanRefusal,
   offRefusal,
   paidUsageOpen,
   reachUnavailable,
   recordRunBrain,
-  refusalScope,
   regionRefusal,
   resolveBrain,
   storedPlanLimit,
@@ -358,6 +365,7 @@ import {
 } from "./machine-accounts";
 import { computerBackSoon, type MachineCaller } from "./machine-hub";
 import { TASK_OFFLINE_GRACE_MS } from "./machine-tasks";
+import { wakeForRuns } from "./machine-wake";
 import { getMachine, platformRecovering, reconnectEnds, reconnectedWithin } from "./machines";
 import { ownTypedSql } from "./message-origin";
 import { PLACE_KEPT_MS } from "./message-place";
@@ -366,6 +374,7 @@ import {
   insertMessage,
   MAX_MESSAGE_LENGTH,
   type Message,
+  mentionedHere,
   messageView,
   parseMentionHandles,
   unreachedAgents,
@@ -416,7 +425,7 @@ import {
   thinkingAgent,
   withPersonalBrain,
 } from "./right-hand";
-import { seatState } from "./right-hand-seats";
+import { seatPlace } from "./right-hand-seats";
 import { createPlanJudge, PLAN_CHECK_BUDGET_MS, withPlanCheck } from "./router-plan";
 import { routineBriefOf } from "./routine-brief";
 import { missStaleRoutineRun, routineRunWaitingForComputer, routineRunWaitingForPlan } from "./routine-firing";
@@ -1841,6 +1850,7 @@ async function executeRunInner(
   }
   // status is `running` here.
   prof.mark("claim");
+  noteRunTrigger(run);
   if (fresh && options.routerMs !== undefined) prof.before("router", options.routerMs);
   // Each refusal for room ends its claim: this one profiles the wait since the last refusal, so a run's waits add up.
   if (waitedOn === "busy" && waitedAt !== undefined) prof.before("room_wait", prof.startedAt - waitedAt);
@@ -2329,6 +2339,10 @@ async function executeRunInner(
       (await getMessage(db, run.orgId, run.triggerMessageId))?.authorType === "person";
     return kept ? failNoAi("plan_hold") : fail(refusal.message);
   }
+  // Its computer, asleep, wakes while the context is built: a run from an agent's message, a task or a routine asks for
+  // it here first, a person's asked as it was written. One picked up again has its context, and may only park again (its
+  // plan's limit): it asks where it lines up.
+  if (!run.transcript) void wakeForRuns(db, run.orgId, run.triggerMessageId, [run]);
 
   const ctx: ToolContext = {
     db,
@@ -3341,59 +3355,62 @@ async function executeRunInner(
         )
       : undefined;
     const queryEmbedding = embedQuery ? () => embedQuery.then((embed) => embed()) : undefined;
-    const [pending, skillList, repositories, browsers, workApplies, choicesApply, sayNowHere, voiceNow] =
-      await Promise.all([
-        deps.tools
-          ? pendingConnectors(db, run.orgId, new Set(granted.map((t) => t.name)), {
-              agentId: run.agentId,
-              heldBack,
-              unlisted,
-            }).catch(() => [])
-          : ([] as { label: string; reason: string }[]),
-        // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
-        // The Building guide is among them for an agent that may build apps, and alone for one that has `load_skill`
-        // only for that or for an app's own skills (ADR 0409 §4, §5).
-        Promise.all(
-          tools
-            .filter((t) => t.name === "load_skill")
-            .flatMap((t) => [
-              t.scope === FOR_APPS_ALONE ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
-              guideForAgent(db, run.orgId, agent.id).then((guide) => (guide ? [guide] : [])),
-            ]),
-        ).then((lists) => lists.flat()),
-        // Limited to some GitHub repositories: which ones, and where to start.
-        granted.some((t) => t.scope.startsWith("github:"))
-          ? agentRepositoryList(db, run.orgId, agent.id)
-              .catch(() => [])
-              .then(repositoriesPrompt)
+    // Only the prompt's text needs these: the context, memory, the wiki and the rules are read beside them.
+    const facts = Promise.all([
+      deps.tools
+        ? pendingConnectors(db, run.orgId, new Set(granted.map((t) => t.name)), {
+            agentId: run.agentId,
+            heldBack,
+            unlisted,
+          }).catch(() => [])
+        : ([] as { label: string; reason: string }[]),
+      // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
+      // The Building guide is among them for an agent that may build apps, and alone for one that has `load_skill`
+      // only for that or for an app's own skills (ADR 0409 §4, §5).
+      Promise.all(
+        tools
+          .filter((t) => t.name === "load_skill")
+          .flatMap((t) => [
+            t.scope === FOR_APPS_ALONE ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
+            guideForAgent(db, run.orgId, agent.id).then((guide) => (guide ? [guide] : [])),
+          ]),
+      ).then((lists) => lists.flat()),
+      // Limited to some GitHub repositories: which ones, and where to start.
+      granted.some((t) => t.scope.startsWith("github:"))
+        ? agentRepositoryList(db, run.orgId, agent.id)
+            .catch(() => [])
+            .then(repositoriesPrompt)
+        : "",
+      // Its shared browser profiles (ADR 0110), by name. Granted, not listed: on demand (ADR 0043) the tool is one
+      // `use_tool` away, and `promptKey` must not follow tool groups. Then the country sites place its browser in.
+      Promise.all([
+        granted.some((t) => t.name === "browser_profile")
+          ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
           : "",
-        // Its shared browser profiles (ADR 0110), by name. Granted, not listed: on demand (ADR 0043) the tool is one
-        // `use_tool` away, and `promptKey` must not follow tool groups. Then the country sites place its browser in.
-        Promise.all([
-          granted.some((t) => t.name === "browser_profile")
-            ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
-            : "",
-          granted.some((t) => t.name === "browser_open")
-            ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
-            : "",
-          // A person's own message in their DM with it, and none of their browsers is its to use.
-          granted.some((t) => t.name === "browser_open") &&
-          !granted.some((t) => t.name === PERSONAL_BROWSER) &&
-          triggerMessage?.authorType === "person" &&
-          channelRow?.kind === "dm" &&
-          channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
-            ? PERSONAL_BROWSER_HINT
-            : "",
-        ]).then((parts) => parts.filter(Boolean).join(" ")),
-        // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
-        every ? workMayStart(ctx, run) : true,
-        every ? someoneAnswers(ctx, authority()) : true,
-        // Listed in every run with an id: the line before slow work is spoken of only where people read it as it goes.
-        tools.some((t) => t.name === SAY_NOW_TOOL)
-          ? sayNowApplies(db, run, sealedAtClaim, triggerMessage?.meta ?? null).catch(() => false)
-          : false,
-        deps.voiceStatus ? deps.voiceStatus(run.orgId).catch(() => null) : null,
-      ]);
+        granted.some((t) => t.name === "browser_open")
+          ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+          : "",
+        // A person's own message in their DM with it, and none of their browsers is its to use.
+        granted.some((t) => t.name === "browser_open") &&
+        !granted.some((t) => t.name === PERSONAL_BROWSER) &&
+        triggerMessage?.authorType === "person" &&
+        channelRow?.kind === "dm" &&
+        channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
+          ? PERSONAL_BROWSER_HINT
+          : "",
+      ]).then((parts) => parts.filter(Boolean).join(" ")),
+      // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
+      every ? workMayStart(ctx, run) : true,
+      every ? someoneAnswers(ctx, authority()) : true,
+      // Listed in every run with an id: the line before slow work is spoken of only where people read it as it goes.
+      tools.some((t) => t.name === SAY_NOW_TOOL)
+        ? sayNowApplies(db, run, sealedAtClaim, triggerMessage?.meta ?? null).catch(() => false)
+        : false,
+      deps.voiceStatus ? deps.voiceStatus(run.orgId).catch(() => null) : null,
+    ]);
+    facts.catch(() => {});
+    const seat = isRightHand(agent) ? seatPlace(db, run) : undefined;
+    seat?.catch(() => {});
     // What its servers connected by address say on using their tools: granted, like the repositories above.
     const serverNotes = serverInstructionsPrompt(granted);
     const [context, memory, wikiPages, rules] = await Promise.all([
@@ -3403,8 +3420,6 @@ async function executeRunInner(
         askUser: tools.some((t) => t.name === ASK_USER_TOOL),
         react: tools.some((t) => t.name === REACT_TOOL),
         followUp: tools.some((t) => t.name === FOLLOW_UP_TOOL),
-        work: workApplies && tools.some((t) => t.name === WORK_IN_BACKGROUND_TOOL),
-        sayNow: sayNowHere,
         blocks: tools.some((t) => t.name === SHOW_BLOCK_TOOL),
         // Granted is enough: on demand their group is one `use_tool` away (ADR 0196 §6). `image_search` is every
         // agent's (no scope), so it says nothing about the Drive's.
@@ -3417,21 +3432,24 @@ async function executeRunInner(
             }
           : {}),
         ...(deps.blockSpec ? { blockSpec: deps.blockSpec } : {}),
-        choices: choicesApply && tools.some((t) => t.name === ASK_CHOICES_TOOL),
-        // "What you can do" names the loaded groups: it waits for the judge.
-        capabilities: Promise.resolve(judging).then(async () =>
-          [
+        late: facts.then(
+          async ([pending, skills, repositories, browsers, workApplies, choicesApply, sayNow, voice]) => {
+            const work = workApplies && tools.some((t) => t.name === WORK_IN_BACKGROUND_TOOL);
+            const choices = choicesApply && tools.some((t) => t.name === ASK_CHOICES_TOOL);
+            // "What you can do" names the loaded groups: it waits for the judge.
+            await judging;
             // The right hand has a computer only as a seat on the workspace's own (ADR 0175).
-            describeCapabilities(tools, pending, isRightHand(agent) && (await seatState(db, run)) === "none"),
-            browsers,
-            repositories,
-            serverNotes,
-          ]
-            .filter(Boolean)
-            .join("\n\n"),
+            const noSeat = (await seat)?.state === "none";
+            const can = describeCapabilities(tools, pending, noSeat);
+            const capabilities = [can, browsers, repositories, serverNotes].filter(Boolean).join("\n\n");
+            // The apps' skills follow the loaded tools too.
+            const appSkills = tools.some((t) => t.name === "load_skill")
+              ? loadedApps(tools).flatMap(appSkillLines)
+              : [];
+            return { capabilities, skills, appSkills, work, choices, sayNow, voice };
+          },
         ),
-        skills: skillList,
-        appSkills: tools.some((t) => t.name === "load_skill") ? loadedApps(tools).flatMap(appSkillLines) : [],
+        seat,
         // Granted: `find_agent` is on demand (token-trim B3), and "# Your team" stays.
         team: granted.some((t) => t.name === FIND_AGENT_TOOL),
         expand: tools.some((t) => t.name === EXPAND_TOOL),
@@ -3443,7 +3461,6 @@ async function executeRunInner(
         machines: deps.machines,
         ai: { gateway: deps.gateway, machines: deps.machines },
         workspaceComputer: deps.workspaceComputer,
-        voice: voiceNow,
         unseal: brainOf(agent.brain) === "model",
       }),
       contextDeps && !appRun
@@ -3496,6 +3513,7 @@ async function executeRunInner(
         : Promise.resolve({ text: "", pageIds: [] as string[], held: false }),
       rulesForRun(db, run, agent).catch(() => ({ text: "", itemIds: [] as string[] })),
     ]);
+    const [, , repositories, browsers] = await facts;
     prof.part("build");
     contextBuilt();
     if (judging) {
@@ -6104,43 +6122,16 @@ async function executeRunInner(
   };
 
   /**
-   * The plan refused this turn (`plan_limit`): whose limit it is (`refusalScope`), kept where the next turns look (the
-   * account's in this process's cache, a model's own on its account, which the pages show too).
+   * The plan refused this turn (`plan_limit`): whose limit it is, kept where the next turns look (`notePlanRefusal`),
+   * and on the pages when it is a model's own.
    */
   const refusalOf = async (
     machineId: string,
     error: BrainFailure,
   ): Promise<Pick<BrainUnavailability, "scope" | "resetsAt">> => {
-    const account = plan.account;
-    const ownModel = ownLimitsModel(account?.provider, plan.model);
-    if (!account || !ownModel) return error.resetsAt ? { resetsAt: error.resetsAt } : {};
-    const stored = await storedPlanUsage(db, run.orgId, machineId, plan.kind, account.id).catch(() => null);
-    const found = refusalScope(account.provider, plan.model, error.message, stored);
-    const resetsAt = error.resetsAt ?? (found.scope === "account" ? undefined : found.resetsAt);
-    if (found.scope === "account") {
-      notePlanLimit(machineId, plan.kind, resetsAt, Date.now(), account.id);
-      return resetsAt ? { resetsAt } : {};
-    }
-    // The region a model needs, the model switched off for the key, or no subscription: nothing resets them.
-    const fixed = found.scope === "region" || found.scope === "off" || found.scope === "inactive";
-    await noteModelLimit(
-      db,
-      run.orgId,
-      account.id,
-      ownModel.id,
-      found.scope === "region"
-        ? { region: true }
-        : found.scope === "off"
-          ? { off: true }
-          : found.scope === "inactive"
-            ? { inactive: true }
-            : resetsAt
-              ? { until: resetsAt }
-              : {},
-    )
-      .then(() => publishAccountsChanged(deps.pubsub, run.orgId, machineId))
-      .catch(() => {});
-    return { scope: found.scope, ...(!fixed && resetsAt ? { resetsAt } : {}) };
+    const refusal = await notePlanRefusal(db, run.orgId, machineId, plan, error);
+    if (refusal.scope) await publishAccountsChanged(deps.pubsub, run.orgId, machineId).catch(() => {});
+    return refusal;
   };
 
   /**
@@ -8547,6 +8538,21 @@ async function executeRunInner(
       // On its way to asking a person, by the verdict `ask` or by repeating a promise (`continue`), yet asking them for
       // nothing it needs (a status note, an optional offer, a question it already asked): it is its answer, never a
       // nudge to ask nor a question card the run would wait on. On a judge error the rule stands.
+      // The same for one it puts to an agent it mentions earlier in the message, with no @ in the question itself: the
+      // agent reads the whole message and answers, so no person is asked.
+      const endWords = text || judged;
+      const mentioned =
+        checker &&
+        !betweenAgents &&
+        endWords.includes("@") &&
+        (decision.outcome === "ask_card" || decision.rule === "ask" || LIFTS_QUESTION.has(decision.rule))
+          ? await mentionedHere(db, {
+              orgId: run.orgId,
+              channelId: run.channelId,
+              authorAgentId: run.agentId,
+              body: endWords,
+            }).catch(() => [])
+          : [];
       const askedFor = async (
         judge: NonNullable<typeof checker>,
         question = judged,
@@ -8562,21 +8568,31 @@ async function executeRunInner(
               question,
               request,
               ...(reply ? { reply } : {}),
+              agents: mentioned,
               ...judging.evidence,
             }).catch(() => onError ?? (saysNeedsNothing(question) ? ("none" as const) : ("person" as const)));
       let asks: Awaited<ReturnType<typeof askedFor>> | null = null;
+      let closingRead = false;
       if (checker && (decision.rule === "ask" || decision.rule === "ask_card")) {
         asks = await askedFor(checker);
+        // A long reply may hand an agent work at the top and still close with a question for the person, which the check
+        // may not even see (it keeps only the start): it is the agent's only when its closing question, read by itself,
+        // is too. With none to read, the decision stands.
+        if (asks === "agent" && endWords.length > QUESTION_MAX_CHARS) {
+          const closing = splitLastQuestion(endWords);
+          asks = closing ? await askedFor(checker, closing.question, closing.lead) : "person";
+          closingRead = true;
+        }
         if (asks === "none") decision = { outcome: "done", rule: "asks_nothing", verdict: "done" };
+        if (asks === "agent") decision = { outcome: "done", rule: "asks_agent", verdict: "done" };
       }
       // A card holds one short question: a longer reply is never one (its closing question may be, below).
-      if (decision.outcome === "ask_card" && (text || judged).length > QUESTION_MAX_CHARS)
+      if (decision.outcome === "ask_card" && endWords.length > QUESTION_MAX_CHARS)
         decision = { outcome: "done", rule: "ask_long", verdict: decision.verdict };
       // A long reply that ends asking a person for what only they can give (a decision, a go), judged done or too long
       // for a card, still waits on them where they look: its last question becomes the card (inbox, the waiting mark, a
       // push) and the rest is posted above it. Otherwise the run reads as done and the question, under all that text,
       // is tracked by nothing. A short reply is its question already; one for someone it names is a hand-off.
-      const endWords = text || judged;
       const lifted =
         checker &&
         decision.outcome === "done" &&
@@ -8593,8 +8609,10 @@ async function executeRunInner(
           ? lifted
           : null;
       // The ask check reads the lifted question itself (it keeps only the start of a long text) with the rest as what
-      // led to it; a judge error leaves the turn done.
-      if (lift && checker && (asks ?? (await askedFor(checker, lift.question, lift.lead, "none"))) === "person")
+      // led to it; a judge error leaves the turn done. Read whole already, it is read again when the message mentions
+      // agents, unless it was read by itself above: who the question is for shows only in the question itself.
+      const known = closingRead || mentioned.length === 0 ? asks : null;
+      if (lift && checker && (known ?? (await askedFor(checker, lift.question, lift.lead, "none"))) === "person")
         decision = { outcome: "ask_card", rule: "ask_lifted", verdict: decision.verdict };
       turnEnd = decision;
       // From the model's answer to the turn's decision (its judgments included): where a run's end waits shows apart.
@@ -9935,7 +9953,8 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (textOnly) meta.filesTextOnly = true;
   if (toolOff) meta.toolOff = toolOff;
   if (updates.length > 0) meta.memoryUpdates = updates;
-  if (files.length > 0) meta.artifacts = files.map(({ waitsForChoice: _, ...file }) => file);
+  if (files.length > 0) meta.artifacts = files.map(({ waitsForChoice: _, waitsForVotes: __, ...file }) => file);
+  if (files.some((file) => file.waitsForChoice || file.waitsForVotes)) meta.asksOnCard = true;
   if (link) meta.missionLink = link;
   if (suggestion) meta.codeSuggestion = suggestion;
   if (consulted.length > 0) meta.consulted = consulted;

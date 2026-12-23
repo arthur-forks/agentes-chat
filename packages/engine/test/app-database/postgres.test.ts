@@ -2,12 +2,14 @@
  * Apps' databases on a real PostgreSQL (ADR 0404): what PGlite, one session of a superuser's, can't show. Run by
  * `scripts/app-database-test.sh`, which starts the servers; skipped without them.
  */
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import {
+  APP_UPDATING_WAIT_MS,
   type AppDatabaseError,
   AppRefusal,
   createAppConnections,
   createMemoryBlobStore,
+  createMemoryRateLimiter,
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { sent } from "@agenteschat/app/sql";
@@ -16,8 +18,13 @@ import {
   type AppDatabases,
   appDownloadFile,
   askAppDownload,
+  callFromPage,
+  createAppAgentToolSource,
   dropAppDatabases,
   openAppDatabases,
+  setAppsOn,
+  submitAppVersion,
+  type ToolContext,
   writeAppDownload,
 } from "../../src/index";
 import { appsLogin } from "../../src/workspace-apps/database/open";
@@ -25,6 +32,7 @@ import { namesOf } from "../../src/workspace-apps/database/shape";
 import { readZip } from "../../src/zip";
 import { ESCAPES, HIDDEN } from "./escapes";
 import { ORDINARY } from "./ordinary";
+import { builtOnce, sourceWith } from "./versions";
 
 const SERVER = process.env.APP_DATABASE_TEST_URL;
 const POOLER = process.env.APP_DATABASE_TEST_POOLER;
@@ -54,8 +62,9 @@ interface World {
 }
 const worlds = {} as Record<Kind, World>;
 const open: AppDatabases[] = [];
-/** Every line the server would log as an error. */
+/** Every line the server would log as an error, and as a warning. */
 const errors: unknown[][] = [];
+const warnings: unknown[][] = [];
 
 async function make(kind: Kind): Promise<World> {
   const root = connect(SERVER as string);
@@ -79,7 +88,11 @@ async function serve(world: World, more: { url?: string; size?: number; db?: Dat
     masterSecret: SECRET,
     url: more.url ?? urlOf(databaseOf(world.kind)),
     size: more.size ?? 10,
-    log: { info: () => {}, warn: () => {}, error: (...line: unknown[]) => void errors.push(line) },
+    log: {
+      info: () => {},
+      warn: (...line: unknown[]) => void warnings.push(line),
+      error: (...line: unknown[]) => void errors.push(line),
+    },
   });
   open.push(databases);
   return databases;
@@ -186,7 +199,8 @@ describe.skipIf(!SERVER)("PostgreSQL alone, with no list in front of a statement
       const attempt = async (name: string, statement: string) => {
         for (const fn of ["rows($1, 1000, 1000000)", "run($1)"]) {
           const answer = await call(statement, fn).catch((error: AppDatabaseError) => {
-            if (error.kind === "unreachable") throw error;
+            // It has to be PostgreSQL that refused it, on a connection that is still there.
+            if (!error.state || /^(08|57P)/.test(error.state)) throw error;
             return null;
           });
           if (answer) ran++;
@@ -273,7 +287,8 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
     for (const app of [slow, locked, long]) await databases.changeTables(app, ["create table t (id int primary key)"]);
     await write(databases, locked, "insert into t values (1)");
     const name = await nameOf(world, locked);
-    const heavy = "select count(*) as n from generate_series(1, 100000000)";
+    // Counted as they are made: `from generate_series(…)` would write them all to the disk first.
+    const heavy = "select count(*) as n from (select generate_series(1, 1000000000)) s";
     const late = { code: "timed_out", retryable: true };
     const before = performance.now();
     await Promise.all([
@@ -286,7 +301,7 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
       }),
       // Each of a batch is under a statement's limit, and together they are one trip: none of it is kept.
       (async () => {
-        const some = { text: "insert into t select max(i) from generate_series(1, 4000000) i", values: [] };
+        const some = { text: "insert into t select max(i) from (select generate_series(1, 4000000) i) s", values: [] };
         const batch = Array.from({ length: 50 }, (_, i) => ({ ...some, text: `${some.text} having ${i} = ${i}` }));
         batch.unshift({ text: "insert into t values (0)", values: [] });
         batch.length = 50;
@@ -299,6 +314,36 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
     expect(await write(databases, long, "select count(*) as n from t")).toMatchObject({ rows: [["0"]] });
     expect(await write(databases, slow, "select 1 as one")).toMatchObject({ rows: [["1"]] });
   }, 60_000);
+
+  test("by the disk it works in says what to do about it, and nothing of the server's files", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world, { size: 2 });
+    await databases.start();
+    const app = await appOf(world);
+    await write(databases, app, "select 1 as one");
+    // The script has PostgreSQL write what a statement sorts and gathers here, on 64 MB of its own.
+    await world.admin.unsafe("create tablespace small location '/small'");
+    await world.admin.unsafe("grant create on tablespace small to public");
+    try {
+      const rows = "select repeat(i::text, 100000) as x from generate_series(100000, 100400) i";
+      for (const text of [
+        `with w as materialized (${rows}) select sum(length(x)) as n from w`,
+        `with w as materialized (${rows}) select sum(length(a.x)) as n from w a join w b using (x)`,
+      ]) {
+        warnings.length = 0;
+        expect(await refused(write(databases, app, text))).toEqual({
+          code: "sql_error",
+          what: "it needs more room to sort or gather rows than the server has: ask for less, or for a part at a time",
+          reason: "53100",
+          retryable: false,
+        });
+        expect(JSON.stringify(warnings)).toContain("No space left on device");
+        expect(await write(databases, app, "select 1 as one")).toMatchObject({ rows: [["1"]] });
+      }
+    } finally {
+      await world.admin.unsafe("drop tablespace small");
+    }
+  }, 30_000);
 
   test("in size too, before the server holds the rest", async () => {
     const databases = await serve(worlds.owner, { size: 2 });
@@ -317,6 +362,241 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
       reason: "bytes",
     });
   });
+});
+
+describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
+  const { build, seen, close } = builtOnce();
+  afterAll(close);
+  const holds: (() => Promise<void>)[] = [];
+  afterEach(async () => {
+    for (const end of holds.splice(0)) await end();
+    seen.tools = (tools) => tools;
+    setAppsOn(false);
+  });
+  const FIRST = { "0001_orders.sql": "create table orders (id int primary key); insert into orders values (1)" };
+  const SECOND = { ...FIRST, "0002_size.sql": "create table sizes (id int); alter table orders add column size text" };
+  const THIRD = { ...SECOND, "0003_note.sql": "alter table orders add column note text" };
+
+  /** An app with its first Version live, on `count` processes of the server's. */
+  async function shaped(count = 1) {
+    const world = worlds.owner;
+    const processes = await Promise.all(Array.from({ length: count }, () => serve(world)));
+    for (const one of processes) await one.start();
+    const [databases] = processes as [AppDatabases];
+    const app = await appOf(world);
+    const userId = `user_${app.id}`;
+    await world.db.insert(schema.users).values({ id: userId, name: "Ana", email: `${app.id}@example.com` });
+    await world.db.insert(schema.organizationMembers).values({ orgId: world.orgId, userId, role: "member" });
+    await world.db.update(schema.workspaceApps).set({ ownerUserId: userId }).where(eq(schema.workspaceApps.id, app.id));
+    const shared = {
+      db: world.db,
+      blobs: singleStoreResolver(createMemoryBlobStore()),
+      rateLimiter: createMemoryRateLimiter(),
+    };
+    const submit = (base: number | null, migrations: Record<string, string>, by = databases) =>
+      submitAppVersion(
+        { ...shared, appSandbox: { build }, appDatabases: by },
+        { orgId: app.orgId, appId: app.id, base, files: sourceWith(migrations), message: "Orders", by: { userId } },
+      );
+    const calling: Omit<Parameters<typeof callFromPage>[0], "db"> & typeof shared = {
+      ...shared,
+      appDatabases: databases,
+      appSandbox: {
+        call: async ({ version, kind }) => {
+          const [row] = await world.db
+            .select({ number: schema.workspaceAppVersions.number })
+            .from(schema.workspaceAppVersions)
+            .where(eq(schema.workspaceAppVersions.id, version.id));
+          if (kind === "approval") return { ok: true, value: row?.number === 1 ? "approved" : "ask", logs: [] };
+          const { names } = await write(databases, app, "select * from orders");
+          return { ok: true, value: [row?.number, names.join()], logs: [] };
+        },
+      },
+    };
+    /** `run` as an agent that is given it has it now. */
+    const listed = async (kind: "read" | "internal" = "read") => {
+      setAppsOn(true);
+      const { orgId } = app;
+      const [agent] = await world.db
+        .insert(schema.agents)
+        .values({ orgId, handle: `a-${app.id.slice(-12)}`, name: "Dev", model: "fake" })
+        .returning({ id: schema.agents.id });
+      const agentId = agent?.id as string;
+      await world.db.insert(schema.agentScopes).values({ orgId, agentId, connectionId: app.id, scope: "connector:*" });
+      await world.db
+        .insert(schema.workspaceAppTools)
+        .values({ orgId, appId: app.id, tool: "run", kind, approval: "app" });
+      const ctx = { db: world.db, orgId, agentId, runId: "", triggerMessageId: null } as unknown as ToolContext;
+      const [tool] = await createAppAgentToolSource(calling).tools(ctx);
+      if (!tool) throw new Error("the agent has no tool of the app");
+      return { run: () => tool.execute({}, ctx), asks: () => tool.asksWhen?.({}, ctx) };
+    };
+    /** What a person's page gets of the app: the columns its table has, for the code of the Version that ran. */
+    const call = async () => {
+      const answer = await callFromPage(
+        calling,
+        { orgId: app.orgId, userId, app: app.id },
+        { tool: "run", input: {}, watch: false },
+      );
+      return answer.ok ? answer.value : answer.error;
+    };
+    expect(await submit(null, FIRST)).toMatchObject({ live: true });
+    const name = await nameOf(world, app);
+    /** Someone else uses the table, so that what changes it waits until `release`. */
+    const hold = async () => {
+      const { promise: until, resolve: release } = Promise.withResolvers<void>();
+      const { promise: held, resolve: taken } = Promise.withResolvers<void>();
+      const over = world.admin.begin(async (tx) => {
+        await tx.unsafe(`lock table ${name}.orders in access share mode`);
+        taken();
+        await until;
+      });
+      await held;
+      const end = async () => {
+        release();
+        await over;
+      };
+      holds.push(end);
+      return end;
+    };
+    /** Until a migration of this app's waits for the table; the backend it runs on. */
+    const waiting = async (): Promise<number> => {
+      for (let tries = 0; tries < 400; tries++) {
+        const [row] = await world.admin.unsafe(
+          `select pid from pg_locks where not granted and relation = '${name}.orders'::regclass`,
+        );
+        if (row) return row.pid;
+        await Bun.sleep(25);
+      }
+      throw new Error("no migration waits for the table");
+    };
+    return { world, processes, databases, app, name, submit, call, listed, hold, waiting };
+  }
+
+  test("keeps a call that comes meanwhile waiting, which then runs on the new Version", async () => {
+    const { submit, call, hold, waiting } = await shaped();
+    expect(await call()).toEqual([1, "id"]);
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    const during = call();
+    await Bun.sleep(700);
+    await release();
+    expect(await second).toMatchObject({ live: true });
+    expect(await during).toEqual([2, "id,size"]);
+  }, 60_000);
+
+  test("has a call told that the app is updating where it takes long, and one that waits too long applies nothing", async () => {
+    const { submit, call, hold, waiting, databases, app } = await shaped();
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    const asked = performance.now();
+    expect(await call()).toEqual({ code: "updating", retryable: true });
+    expect(performance.now() - asked).toBeGreaterThan(APP_UPDATING_WAIT_MS - 100);
+    expect(await second).toMatchObject({
+      live: false,
+      heldBack: { why: "server", file: "migrations/0002_size.sql", text: expect.stringContaining("took too long") },
+    });
+    await release();
+    expect(await call()).toEqual([1, "id"]);
+    expect(await refused(write(databases, app, "select 1 as one from sizes"))).toMatchObject({ code: "sql_error" });
+    expect(await submit(2, SECOND)).toMatchObject({ live: true });
+    expect(await call()).toEqual([3, "id,size"]);
+  }, 60_000);
+
+  test("keeps an agent's call waiting too, and its question whether to ask, which the new Version then answers", async () => {
+    seen.tools = (tools) => tools.map((one) => ({ ...one, kind: "change", approval: "code" }));
+    const { submit, listed, hold, waiting } = await shaped();
+    const tool = await listed("internal");
+    expect(await tool.asks()).toBe("approved");
+    expect(await tool.run()).toEqual({ content: '[1,"id"]' });
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    const [asks, runs] = [tool.asks(), tool.run()];
+    await Bun.sleep(700);
+    await release();
+    expect(await second).toMatchObject({ live: true });
+    expect(await asks).toBe("ask");
+    // The first Version's code had said that this call needs nobody.
+    expect(await runs).toMatchObject({ isError: true, data: { code: "workspace_app.tool_changed" } });
+  }, 60_000);
+
+  test("tells an agent that the app is updating where it takes long, and runs nothing", async () => {
+    const { submit, listed, hold, waiting } = await shaped();
+    const tool = await listed();
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    expect(await tool.run()).toEqual({
+      content: "The app is being updated to a new Version. Nothing ran. (updating) It may work if you call it again.",
+      isError: true,
+      data: { code: "workspace_app.updating" },
+    });
+    await release();
+    await second;
+    expect(await tool.run()).toMatchObject({ content: expect.stringContaining('"id') });
+  }, 60_000);
+
+  test("applies nothing where its connection ends in the middle, and leaves no app updating", async () => {
+    const { world, submit, call, hold, waiting, databases, app } = await shaped();
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await world.admin.unsafe(`select pg_terminate_backend(${await waiting()})`);
+    expect(await second).toMatchObject({ live: false, heldBack: { why: "server" } });
+    const asked = performance.now();
+    expect(await call()).toEqual([1, "id"]);
+    expect(performance.now() - asked).toBeLessThan(2000);
+    await release();
+    expect(await refused(write(databases, app, "select 1 as one from sizes"))).toMatchObject({ code: "sql_error" });
+    expect(await submit(2, SECOND)).toMatchObject({ live: true });
+  }, 60_000);
+
+  test("goes one after the other with the next one, which another process of the server's makes live", async () => {
+    const { submit, call, hold, waiting, processes } = await shaped(2);
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    const third = submit(2, THIRD, processes[1]);
+    await Bun.sleep(700);
+    await release();
+    expect((await third).ok && (await third)).toMatchObject({ live: true, version: { number: 3 } });
+    // The one that went first was live for a moment, or for none.
+    const first = await second;
+    expect(first.ok && (first.live ? "live" : first.heldBack?.why)).toBeOneOf(["live", "overtaken"]);
+    expect(await call()).toEqual([3, "id,size,note"]);
+  }, 60_000);
+
+  test("is what the next one has to go on from, also where that was built without its files", async () => {
+    const { submit, call, hold, waiting } = await shaped();
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    // Nothing is applied of the file yet, so nothing says before the build that it can't be left out.
+    const third = submit(2, FIRST);
+    await Bun.sleep(700);
+    await release();
+    expect(await second).toMatchObject({ live: true });
+    expect(await third).toMatchObject({
+      live: false,
+      heldBack: { why: "source", text: expect.stringContaining("0002_size.sql was applied already and is gone") },
+    });
+    expect(await call()).toEqual([2, "id,size"]);
+  }, 60_000);
+
+  test("ends before an app that is deleted meanwhile goes, with everything of it", async () => {
+    const { world, submit, hold, waiting, app, name } = await shaped();
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    const gone = world.db.transaction((tx) => dropAppDatabases(tx, { orgId: world.orgId, appId: app.id }));
+    await Bun.sleep(300);
+    await release();
+    await Promise.all([gone, second.catch(() => {})]);
+    const [left] = await world.admin.unsafe(`select count(*)::int as n from pg_namespace where nspname = '${name}'`);
+    expect(left?.n).toBe(0);
+  }, 60_000);
 });
 
 describe.skipIf(!SERVER)("the standing check", () => {

@@ -101,6 +101,8 @@ export const phone = {
   copied: [] as (string | { secret: string })[],
   /** The scripts run in a web page inside the app. */
   ran: [] as string[],
+  /** What went to the system's share sheet, by address. */
+  shared: [] as string[],
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
@@ -199,6 +201,7 @@ export function resetPhone() {
     links: [],
     copied: [],
     ran: [],
+    shared: [],
     refusesCopy: false,
     said: [],
     vibrating: false,
@@ -1580,7 +1583,11 @@ class File {
 standIn("expo-file-system", () => ({
   Directory,
   File,
-  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" } }),
+  Paths: only("Paths", { cache: { uri: "cache" }, document: { uri: "documents" }, bundle: { uri: "app" } }),
+}));
+standIn("expo-sharing", () => ({
+  isAvailableAsync: async () => true,
+  shareAsync: async (uri: string) => void phone.shared.push(uri),
 }));
 standIn("expo-document-picker", () => ({
   getDocumentAsync: async () => ({ canceled: phone.picks.length === 0, assets: phone.picks }),

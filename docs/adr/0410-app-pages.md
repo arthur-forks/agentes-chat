@@ -176,11 +176,14 @@ ways, is `{agentes: 1, type, …}`.
   load is then always the page's doing: the host takes the frame down, hears nothing more from it, and shows the panel of
   a page that failed, with a way to open it again. The phone refuses such a move once the page is open, and closes the
   page if one happens all the same.
-- **A page that takes the focus is stopped.** No browser keeps a frame from taking the focus by itself, and what a person
-  types then goes to it. On the web the host tells it from a person's press, gives the focus back to the field that had
-  it, and closes the page the third time. A key pressed in the moment between is the page's: a few at most. Two cases look
-  the same from outside and pass for a press: a page that takes the focus just as the pointer moves over it from a field
-  the person was typing in, and any page on a touch screen within 5 seconds of a press elsewhere.
+- **A page that takes the focus is stopped.** What a person types goes to the frame that has the focus. The frame's
+  answer asks the browser to let a page take it only after a press in it (`focus-without-user-activation`). Chrome 153
+  did not hold a page to that and Chrome 159 did. Not every browser has it, and a page a person just pressed may still
+  take the focus in one that does. So on the web the host tells it from a person's press, gives the focus back to the
+  field that had it, and closes the page the second time with no press in it between. What is typed until the app has
+  given the field back is the page's: a key or two each time, more on a slow computer. Two cases look the same from
+  outside and pass for a press: a page that takes the focus just as the pointer moves over it from a field the person
+  was typing in, and any page on a touch screen within 5 seconds of a press elsewhere.
 - **A page that moves in a loop fills no history.** Past 20 moves in 10 seconds a move takes the last one's place. A page
   can still add steps of its own frame's to the browser's history without asking, and no host can stop that. Chrome's
   Back passes over the steps a page added with no press in it, and the product's sidebar is always there to leave by.

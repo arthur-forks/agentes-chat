@@ -9190,7 +9190,7 @@
     },
     "gitlab_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "gitlab_pr_write": {
       "label": "Merge requests öffnen",
@@ -9202,7 +9202,7 @@
     },
     "bitbucket_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "bitbucket_pr_write": {
       "label": "Pull Requests öffnen",
@@ -9214,7 +9214,7 @@
     },
     "git_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "github_git_read": {
       "label": "Repositorys klonen (git)",
@@ -9222,7 +9222,7 @@
     },
     "github_git_write": {
       "label": "Branches pushen (git push)",
-      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe."
+      "description": "Commits auf Branches agentes/{agent}/… pushen: nie auf den Standard-Branch, kein Force-Push, keine Tags. Branches löschen und auf den Branch einer anderen Person pushen fragt zuerst nach Freigabe, außer der Agent fragt nie."
     },
     "telegram_messages_read": {
       "label": "Nachrichten lesen",
@@ -18601,7 +18601,8 @@
       "staleBase": "Die App hat eine neuere Version. Nimm die Änderung an dieser vor und reiche sie noch einmal ein.",
       "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen.",
       "notManager": "Deine Rollen erlauben dir nicht, Workspace-Apps zu verwalten. Bitte jemanden, der Apps verwaltet.",
-      "toolChanged": "Die App hat eine neue Version, und dieses Tool hat sich geändert. Sieh es dir noch einmal an, bevor du entscheidest."
+      "toolChanged": "Die App hat eine neue Version, und dieses Tool hat sich geändert. Sieh es dir noch einmal an, bevor du entscheidest.",
+      "off": "Workspace-Apps sind aus"
     }
   },
   "agentProxy": {
@@ -20916,10 +20917,8 @@
       "renews": "erneuert sich {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Weitere Konten",
     "parts": "Wer es bisher genutzt hat",
     "otherAgents": "andere Agenten",
-    "idle": "Derzeit ohne Agenten",
     "usedBy": "genutzt von {{names}}",
     "usedByCount_one": "genutzt von {{count}} Agent",
     "usedByCount_other": "genutzt von {{count}} Agenten",
@@ -20928,12 +20927,6 @@
     "apiSpent": "{{spent}} von {{budget}}",
     "apiPace": "~{{value}} am Monatsende",
     "apiPaceShort": "überschreitet das Budget {{day}}",
-    "total": {
-      "month": "Tokens im {{month}}",
-      "last7": "Tokens in den letzten 7 Tagen",
-      "last30": "Tokens in den letzten 30 Tagen",
-      "lastMonth": "Tokens im {{month}}"
-    },
     "responses_one": "{{n}} Antwort",
     "responses_other": "{{n}} Antworten",
     "change": {
@@ -20947,16 +20940,10 @@
       "last30": "als in den 30 Tagen davor",
       "lastMonth": "als im {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} zu API-Preisen: {{billed}} über den Schlüssel bezahlt, den Rest decken die Abos ab.",
-      "billed": "{{billed}} über den API-Schlüssel abgerechnet.",
-      "plans": "{{total}} zu API-Preisen, durch die Abos abgedeckt."
-    },
     "days": {
       "label": "Tokens nach Tag und Modell",
       "byAccount": "Tokens nach Tag und Konto",
-      "average": "Schnitt an Werktagen · {{value}}",
-      "ahead": "die restlichen Tage, im heutigen Tempo",
+      "byAgent": "Tokens nach Tag und Agent",
       "today": "heute",
       "soFar": "bisher"
     },
@@ -20971,15 +20958,103 @@
     "kinds": {
       "label": "Tokens nach Art",
       "input": "Eingabe",
-      "inputHint": "was die Modelle neu gelesen haben",
       "cacheRead": "Aus dem Cache gelesen",
-      "cacheReadHint": "{{percent}} von allem, was sie gelesen haben",
       "cacheWrite": "In den Cache geschrieben",
-      "cacheWriteHint": "zum späteren Wiederverwenden",
-      "output": "Ausgabe",
-      "outputHint": "was die Modelle geschrieben haben"
+      "output": "Ausgabe"
+    },
+    "soFar": "{{month}} bisher",
+    "tokensIn": "Tokens in {{responses}}",
+    "tokensOnly": "Tokens",
+    "shareOf": "{{percent}} der Nutzung des Teams",
+    "shareOfAccount": "{{percent}} der Nutzung dieses Kontos",
+    "renewsOnly": "Es setzt sich erst {{day}} zurück.",
+    "by": {
+      "label": "Ansicht nach",
+      "agents": "Agenten",
+      "models": "Modelle",
+      "accounts": "Konten"
+    },
+    "first": {
+      "title": "Erster Tag",
+      "note": "Jedes Quadrat steht für {{tokens}} Tokens. Der Monat bekommt jeden Tag eine Spalte dazu."
+    },
+    "facts": {
+      "label": "In Zahlen",
+      "record": "Rekordtag",
+      "night": "Mitternacht bis 7 Uhr",
+      "each": "Pro Antwort",
+      "tokens": "{{n}} Tokens",
+      "price": "API-Preis",
+      "billed": "Von der API berechnet",
+      "keys": "{{billed}} über den Schlüssel bezahlt"
+    },
+    "when": {
+      "title": "Wann das Team arbeitet",
+      "titleOf": "Wann {{name}} arbeitet",
+      "line": "Spitze: {{peak}}. {{percent}} der Antworten kommen außerhalb der Bürozeiten.",
+      "label": "Antworten nach Wochentag und Uhrzeit"
+    },
+    "inside": {
+      "title": "In den Tokens",
+      "saved": "Zum API-Preis hat der Cache etwa {{usd}} gespart.",
+      "cached": "{{percent}} von dem, was die Modelle gelesen haben, kam aus dem Cache."
     },
     "empty": "Keine KI-Nutzung in diesem Zeitraum."
+  },
+  "usageShare": {
+    "title": "Teilen",
+    "picture": "Bild",
+    "pictures": {
+      "city": "Stadt",
+      "team": "Team",
+      "night": "Nachtschicht",
+      "receipt": "Kassenbon"
+    },
+    "format": "Format",
+    "formats": {
+      "post": "Beitrag",
+      "story": "Story",
+      "wide": "Querformat"
+    },
+    "light": "Licht",
+    "day": "Tag",
+    "dark": "Nacht",
+    "workspace": "Name des Workspace",
+    "names": "Namen der Agenten",
+    "cost": "Dollarbetrag",
+    "toChat": "In einer Unterhaltung senden",
+    "search": "Unterhaltungen suchen",
+    "sent": "Bild gesendet.",
+    "failed": "Das Bild konnte nicht erstellt werden. Versuch es noch einmal.",
+    "recap": "Rückblick",
+    "shareThis": "Dieses teilen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pause": "Pausieren",
+    "play": "Abspielen"
+  },
+  "usagePoster": {
+    "unit": "Tokens gehen auf unser KI-Team",
+    "line_one": "{{responses}} an {{count}} Tag",
+    "line_other": "{{responses}} an {{count}} Tagen",
+    "lead": "{{name}} hat das Team getragen.",
+    "leadAnonymous": "Ein Agent hat das Team getragen.",
+    "leadLine": "{{n}} von {{total}} Antworten des Teams",
+    "agent": "Agent {{n}}",
+    "others": "Andere",
+    "night_one": "Antwort, während wir schliefen.",
+    "night_other": "Antworten, während wir schliefen.",
+    "receipt": {
+      "title": "QUITTUNG",
+      "bill": "Die Rechnung unseres KI-Teams.",
+      "agent": "AGENT",
+      "responses": "ANTW.",
+      "tokens": "TOKENS",
+      "night": "In der Nacht",
+      "sleep": "Stunden Schlaf",
+      "total": "SUMME",
+      "thanks": "danke, bis bald"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -21797,7 +21872,7 @@
         "testingOnPhone": "Auf einem Handy getestet",
         "waitingForDevice": "Auf ein Gerät gewartet",
         "readingDashboards": "Die Dashboards angesehen",
-        "pushingBranch": "Um das Senden von Code gebeten",
+        "pushingBranch": "Das Senden von Code vorbereitet",
         "deletingBranches": "Branches gelöscht",
         "postingMessage": "Eine Nachricht gepostet",
         "sendingDm": "Eine Direktnachricht gesendet",
@@ -21939,7 +22014,7 @@
       "testingOnPhone": "Testen auf einem Handy",
       "waitingForDevice": "Warten auf ein Gerät",
       "readingDashboards": "Ansehen der Dashboards",
-      "pushingBranch": "Bitten um das Senden von Code",
+      "pushingBranch": "Vorbereiten des Sendens von Code",
       "deletingBranches": "Löschen von Branches",
       "postingMessage": "Posten einer Nachricht",
       "sendingDm": "Senden einer Direktnachricht",
@@ -22002,11 +22077,13 @@
       "live": "Version {{version}}, live",
       "waiting": "Version {{version}}, noch nicht live",
       "notBuilt": "Nicht gebaut",
+      "notLive": "Nicht live gegangen",
       "notMade": "Nicht erstellt",
       "onlyYou": "Nur du kannst sie nutzen.",
       "onlyThem": "Nur {{name}} kann sie nutzen.",
       "needsApproval": "Sie braucht etwas, das genehmigt werden muss, bevor sie live geht.",
       "codeErrors": "Ihr Code enthält Fehler.",
+      "dataUnchanged": "Die Änderung an ihren Daten ist fehlgeschlagen, daher wurde nichts geändert.",
       "stopped": "Der Build wurde gestoppt: {{limit}}.",
       "stillLive": "Version {{version}} bleibt live.",
       "drafts": "Du hast {{max}} Entwürfe. Teile, archiviere oder lösche einen, um einen neuen zu beginnen.",
@@ -24062,6 +24139,13 @@
     },
     "failure": {
       "resolve": "Beheben",
+      "allow": {
+        "action": "Erlauben",
+        "title": "{{name}} das ohne Nachfrage nutzen lassen?",
+        "body": "Dieses Widget aktualisiert sich von selbst, ohne dass jemand zustimmen kann. Wenn du es erlaubst, fragt {{name}} danach nicht mehr, auch nicht in Unterhaltungen.",
+        "tool": "„{{tool}}“ in {{app}}",
+        "changes": "{{app}} kennzeichnet das nicht als schreibgeschützt. Es kann dort also auch etwas ändern."
+      },
       "said": "Ich konnte das nicht aktualisieren",
       "saidNoAi": "Ich brauche eine KI, um das zu aktualisieren",
       "agent_reported": "{{detail}}",
@@ -24469,7 +24553,8 @@
       "needsAi": "{{agentName}} kann dieses Widget noch nicht aktualisieren. Das Widget sagt, warum.",
       "invalidLook": "Dieses Aussehen gibt es für Widgets nicht.",
       "pressInvalid": "Dieses Widget hat sich inzwischen geändert. Versuch es noch einmal.",
-      "pressNotReady": "Warte, bis das Widget fertig ist, und drück dann noch einmal."
+      "pressNotReady": "Warte, bis das Widget fertig ist, und drück dann noch einmal.",
+      "allowChanged": "Was dieses Widget braucht, hat sich geändert. Sieh noch einmal nach."
     }
   },
   "teamPlan": {
@@ -27221,6 +27306,16 @@
       "cameraStuck": "Andere sehen deine Kamera nicht",
       "remove": "Aus dem Anruf nehmen"
     },
+    "ai": {
+      "notYou": "Antwortet dir nicht",
+      "gettingReady": "Wird vorbereitet",
+      "failing": "KI antwortet nicht",
+      "gettingReadyLine": "Der Computer von {{name}} wird vorbereitet. Frag gleich noch einmal.",
+      "failingLine": "Die KI von {{name}} hat nicht rechtzeitig geantwortet. Frag gleich noch einmal.",
+      "fixOwner": "{{owner}} oder ein Admin kann das beheben.",
+      "fixAdmins": "Nur ein Admin kann das beheben.",
+      "details": "{{status}}. Warum {{name}} nicht antwortet"
+    },
     "joiningSoon": "{{name}} kommt gleich dazu",
     "capped": "Die Sprechzeit für diesen Monat ist aufgebraucht. {{name}} hört weiter zu, macht Notizen und antwortet im Chat. Die Stimme ist am {{date}} wieder da.",
     "micOff": "Mikrofon aus",
@@ -27296,6 +27391,14 @@
         "computer": "Mein Computer ist gerade nicht verfügbar. Ich mache das, sobald er wieder da ist.",
         "provider": "Die KI, mit der ich arbeite, antwortet gerade nicht. Ich mache das, sobald sie wieder da ist."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Ich mache mich gerade bereit. Frag mich gleich noch einmal.",
+      "failing": "Ich konnte nicht rechtzeitig antworten. Frag mich noch einmal.",
+      "outside": "Ich kann gerade nicht antworten.",
+      "budget": "Ich kann gerade nicht antworten: Mein Monatsbudget ist aufgebraucht.",
+      "personLimit": "Ich kann dir gerade nicht antworten: Du hast dein Nutzungslimit für diesen Monat erreicht.",
+      "notYours": "Ich kann dir nicht antworten: Ich antworte hier nur bestimmten Personen."
     },
     "outside": {
       "hello": "Hallo, ich bin {{name}}, eine KI, und bin für {{sender}} hier. Ich höre dieses Meeting und schreibe {{sender}} eine Zusammenfassung. Ich bleibe still, außer ihr ruft mich: Sagt „{{name}}“ und fragt. Um mich wegzuschicken, sagt „{{name}}, verlass das Meeting“.",
@@ -27452,7 +27555,6 @@
     "onHold": "{{workspace}} ist angehalten, daher sind alle Apps pausiert. Diese kann gelesen werden. Nichts kann geändert werden.",
     "states": {
       "off": {
-        "title": "Workspace-Apps sind aus",
         "line": "Niemand kann eine App öffnen, bis sie eingeschaltet werden."
       },
       "gone": {

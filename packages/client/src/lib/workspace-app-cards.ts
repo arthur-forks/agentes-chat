@@ -89,11 +89,15 @@ const LIMITS = {
 
 const limitOf = (limit: string) => (Object.hasOwn(LIMITS, limit) ? LIMITS[limit as keyof typeof LIMITS] : "other");
 
-/** Why a build kept nothing. */
+/** It was built, and what it changes of the app's data failed: nothing was changed, and it isn't live. */
+const DATA_UNCHANGED = "workspace_app.data_unchanged";
+
+/** Why a build kept nothing, or what it kept isn't live. */
 function notBuilt(t: TFunction, locale: string, { code, limit, max }: WorkspaceAppCard): string {
   const storage = limitRefusalText(t, locale, code, { limitBytes: max });
   if (storage) return storage;
   if (code === "workspace_app.no_memory") return t("errors.workspaceApps.noMemory");
+  if (code === DATA_UNCHANGED) return t("chat.workspaceApp.dataUnchanged");
   if (code) return t("errors.workspaceApps.notBuilding");
   if (limit) return t("chat.workspaceApp.stopped", { limit: t(`chat.workspaceApp.limits.${limitOf(limit)}`) });
   return t("chat.workspaceApp.codeErrors");
@@ -123,7 +127,7 @@ export function workspaceAppCardWords(
       };
     case "failed":
       return {
-        chip: t("chat.workspaceApp.notBuilt"),
+        chip: t(card.code === DATA_UNCHANGED ? "chat.workspaceApp.notLive" : "chat.workspaceApp.notBuilt"),
         lines: [
           notBuilt(t, locale, card),
           ...(version === undefined ? [] : [t("chat.workspaceApp.stillLive", { version })]),

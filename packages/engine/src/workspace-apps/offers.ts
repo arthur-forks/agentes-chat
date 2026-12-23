@@ -14,6 +14,7 @@ import { can, type Membership, requireActiveMembership } from "../organizations"
 import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenyScope } from "../tools/scopes";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
+import { isUpdating } from "./migrations";
 import { type AppVersion, versionOf } from "./versions";
 
 const {
@@ -44,6 +45,7 @@ export function appToolKind(tool: Pick<AppTool, "kind">, declaration: Declaratio
   return reachesOutside(declaration) ? "external" : "internal";
 }
 const WIDTH: Record<AppToolKind, number> = { read: 0, internal: 1, external: 2 };
+const ASKS: Record<AppToolApproval, number> = { never: 0, app: 1, ask: 2 };
 
 /** What an agent holds to call them, beside the whole app (`connector:*`) and one by its name. */
 export const APP_READ_SCOPE = "app:read";
@@ -107,13 +109,38 @@ export interface AppOffering {
  */
 export async function appOfferings(db: Executor, orgId: string, ids?: readonly string[]): Promise<AppOffering[]> {
   if (!areAppsOn() || ids?.length === 0) return [];
-  const rows = await db
-    .select({ app: workspaceApps, version: workspaceAppVersions, offer: workspaceAppTools })
+  return offeringsOf(await offersIn(db, orgId, ids));
+}
+
+/**
+ * One of them as it is now, for a call: null where agents are offered nothing of it any more. `updating`: its tables are
+ * being changed for its next Version, so what is read here is about to go (`onceUpdated`).
+ */
+export async function appOfferingNow(
+  db: Executor,
+  { orgId, id }: Pick<WorkspaceApp, "id" | "orgId">,
+): Promise<{ offering: AppOffering | null; updating: boolean }> {
+  const rows = areAppsOn() ? await offersIn(db, orgId, [id], { updating: isUpdating }) : [];
+  return { offering: offeringsOf(rows)[0] ?? null, updating: rows.some(({ updating }) => updating) };
+}
+
+const offersIn = <T extends { updating?: typeof isUpdating }>(
+  db: Executor,
+  orgId: string,
+  ids?: readonly string[],
+  more = {} as T,
+) =>
+  db
+    .select({ app: workspaceApps, version: workspaceAppVersions, offer: workspaceAppTools, ...more })
     .from(workspaceAppTools)
     .innerJoin(workspaceApps, eq(workspaceApps.id, workspaceAppTools.appId))
     .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .where(and(eq(workspaceAppTools.orgId, orgId), ids && inArray(workspaceAppTools.appId, [...ids])))
     .orderBy(asc(workspaceApps.name), asc(workspaceApps.handle));
+
+function offeringsOf(
+  rows: readonly { app: WorkspaceApp; version: typeof workspaceAppVersions.$inferSelect; offer: Offer }[],
+): AppOffering[] {
   const byApp = new Map<string, { app: AppOffering["app"]; version: AppVersion; offers: Offer[] }>();
   for (const { app, version, offer } of rows) {
     const found = byApp.get(app.id);
@@ -394,6 +421,11 @@ export function appToolChoice(
   if (tool.approval === "ask" || kind === "external") return "ask";
   return decides(tool, kind) ? "app" : "never";
 }
+
+/** Whether a tool does more than when an agent was given it for a call, or would ask where that call didn't. */
+export const outgrew = (now: OfferedAppTool, listed: OfferedAppTool): boolean =>
+  WIDTH[now.kind] > WIDTH[listed.kind] || ASKS[choiceOf(now)] > ASKS[choiceOf(listed)];
+export const choiceOf = ({ tool, kind, approval }: OfferedAppTool) => appToolChoice(tool, kind, approval);
 
 /** An app's tools with what was decided of each, and which agents have it. */
 export async function appTools(db: Database, asking: Asking): Promise<AppTools> {

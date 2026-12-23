@@ -4,8 +4,9 @@
  * way out: whatever reaches the listener outside, the app around the frame or this browser's storage fails the check.
  *
  *   bun run --filter @agenteschat/web build
- *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222] [--only /hostile/sends]
+ *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222] [--only /hostile/sends] [--slow 6]
  *
+ * `--slow`: the page and the app around it on a processor that many times slower.
  * `--cdp`: a Chrome that already runs, in a context of its own that is dropped at the end.
  */
 import assert from "node:assert/strict";
@@ -20,6 +21,7 @@ const flag = (name: string) => {
   return at < 0 ? undefined : process.argv[at + 1];
 };
 const [shots, cdp, only] = [flag("--shots"), flag("--cdp"), flag("--only")];
+const slow = { rate: Number(flag("--slow") ?? 1) };
 const web = join(import.meta.dir, "../apps/web/dist");
 assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web before running check:app-page");
 
@@ -129,20 +131,26 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
       await s("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
   };
   /** The frame's own window, to look at from here: its code can't tell. Chrome gives a sealed frame a process of its own. */
-  const inside = async <T>(expression: string): Promise<T | undefined> => {
+  const frameSession = async () => {
     const { targetInfos } = await send<{ targetInfos: { targetId: string; type: string; parentFrameId?: string }[] }>(
       "Target.getTargets",
     );
     const frame = targetInfos.find((one) => one.type === "iframe" && one.parentFrameId === targetId);
     if (!frame) return undefined;
-    const own = await send<{ sessionId: string }>("Target.attachToTarget", { targetId: frame.targetId, flatten: true });
+    return (await send<{ sessionId: string }>("Target.attachToTarget", { targetId: frame.targetId, flatten: true }))
+      .sessionId;
+  };
+  const inside = async <T>(expression: string): Promise<T | undefined> => {
+    const own = await frameSession();
+    if (!own) return undefined;
     const { result } = await send<{ result: { value: T } }>(
       "Runtime.evaluate",
       { expression, returnByValue: true },
-      own.sessionId,
+      own,
     );
     return result.value;
   };
+  await s("Emulation.setCPUThrottlingRate", slow);
   await s("Page.navigate", { url: `${origin}/org/${orgId}/apps${path}` });
   return {
     s,
@@ -161,7 +169,11 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
         await Bun.sleep(50);
       }
     },
-    ready: () => until("the page", "document.querySelector('.app-page__frame[data-ready] iframe') && true"),
+    ready: async () => {
+      await until("the page", "document.querySelector('.app-page__frame[data-ready] iframe') && true");
+      const own = slow.rate > 1 && (await frameSession());
+      if (own) await send("Emulation.setCPUThrottlingRate", slow, own);
+    },
     /** The page opened, or was taken down before it could. */
     settled: () =>
       until("the page or its end", `!!document.querySelector('.app-page__frame[data-ready] iframe') || ${DOWN}`),
@@ -279,25 +291,48 @@ try {
     await Bun.sleep(700);
     assert.equal(await tab.at(), "/hostile/press-top");
   });
-  await check("one that keeps taking the keyboard from a field is closed", "/hostile/focus", async (tab) => {
-    await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
-    await tab.ready();
-    await tab.run("document.body.prepend(Object.assign(document.createElement('input'), { id: 'field' }))");
+  /** Someone types in a field beside a page that takes the focus every 40 ms. Whether it ever got it: a browser may refuse. */
+  const typeBeside = async (tab: Tab) => {
+    await tab.run(`(() => {
+      window.__taken = false;
+      addEventListener("blur", () => { window.__taken ||= document.activeElement?.tagName === "IFRAME"; });
+      document.body.prepend(Object.assign(document.createElement("input"), { id: "field" }));
+    })()`);
     const at = await tab.run<{ x: number; y: number }>(
       "(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 }))(document.querySelector('#field').getBoundingClientRect())",
     );
     await tab.click(at.x, at.y);
-    const typed = "nobody else reads this";
-    for (const key of typed) {
-      // Not waited for: one sent to a frame just taken down is never answered.
-      void tab.s("Input.dispatchKeyEvent", { type: "keyDown", key, text: key });
-      void tab.s("Input.dispatchKeyEvent", { type: "keyUp", key });
-      await Bun.sleep(80);
-    }
-    await tab.until("its end", DOWN);
-    // A key pressed while the field is given back is the page's: one for each time it took it, at most.
-    assert((await tab.run<number>("window.__tried.heard?.length ?? 0")) <= 3, "The page heard it");
-    assert((await tab.run<string>("document.querySelector('#field').value")).endsWith(typed.slice(-10)));
+    const type = async (words: string) => {
+      for (const key of words) {
+        // Not waited for: one sent to a frame just taken down is never answered.
+        void tab.s("Input.dispatchKeyEvent", { type: "keyDown", key, text: key });
+        void tab.s("Input.dispatchKeyEvent", { type: "keyUp", key });
+        await Bun.sleep(80);
+      }
+    };
+    await type("nobody else reads this");
+    const taken = await tab.run<boolean>("window.__taken");
+    if (taken) await tab.until("its end", DOWN);
+    // What it heard until then depends on how fast this machine is. From then on the field has every key.
+    await tab.until("the field's turn", "document.activeElement?.id === 'field'");
+    const heard = await tab.run<number>("window.__tried.heard?.length ?? 0");
+    assert(taken || heard === 0, "It heard keys and was never seen to take them");
+    await type("nor this");
+    await tab.until("every key", "document.querySelector('#field').value.endsWith('nor this')");
+    assert.equal(await tab.run("window.__tried.heard?.length ?? 0"), heard);
+    return taken;
+  };
+  await check("one that takes the keyboard after a press in it is closed", "/hostile/focus", async (tab) => {
+    await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await tab.ready();
+    await tab.press("document.body");
+    // What the browser lets a page do for 5 seconds after a press (ADR 0410 §3): here it is the host that stops it.
+    assert(await typeBeside(tab), "It was never let to take it, so nothing was tried");
+  });
+  await check("one nobody pressed keeps no keyboard either", "/hostile/focus", async (tab) => {
+    await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await tab.ready();
+    await typeBeside(tab);
   });
 
   // By itself too: it keeps the process that sealed frames share busy for a while.

@@ -1,7 +1,7 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
 import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
-import type { WorkspaceStanding } from "../standing";
+import { appsPause, orgStanding } from "../standing";
 import { type AppAskDeps, answerApp } from "./ask";
 import { type AppVersion, appVersionProgram } from "./versions";
 
@@ -15,15 +15,15 @@ type AppTool = AppVersion["declaration"]["tools"][number];
 export const appToolName = (tool: AppTool) => tool.path.join(".");
 
 /** Why an app is Paused: one of ADR 0414's reasons. `deleting`: the notice is the workspace's own line. */
-export type AppPauseReason = "workspace_hold" | "deleting";
+export type AppPauseReason = NonNullable<ReturnType<typeof appsPause>>;
 export interface AppStanding {
   state: "live" | "paused";
   reason?: AppPauseReason;
 }
 
-export function standingOf(standing: WorkspaceStanding): AppStanding {
-  if (standing.deletionDueAt) return { state: "paused", reason: "deleting" };
-  return standing.state === "active" ? { state: "live" } : { state: "paused", reason: "workspace_hold" };
+export async function appStanding(db: Executor, orgId: string): Promise<AppStanding> {
+  const reason = appsPause(await orgStanding(db, orgId));
+  return reason ? { state: "paused", reason } : { state: "live" };
 }
 
 /** Whether a value nests lists and objects past `most`, without going down into it by calls of its own. */

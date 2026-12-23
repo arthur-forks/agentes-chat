@@ -199,6 +199,13 @@ export const workspaceAppDatabases = pgTable(
       .notNull()
       .unique()
       .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /**
+     * The Version whose App migrations its tables have, all of them (ADR 0404 §7). Its files say what was applied, as
+     * they never change. Null: none was. What the schema itself says goes before it (`workspace-apps/migrations.ts`).
+     */
+    shapeVersionId: uuid(),
+    /** What the server's lists allowed when those migrations were last checked (`LISTS`). Null: not since. */
+    checkedLists: text(),
     /** Its tables and indexes on disk, as last read. */
     bytes: bigint({ mode: "number" }).notNull().default(0),
     measuredAt: timestamp({ withTimezone: true }),
@@ -207,7 +214,14 @@ export const workspaceAppDatabases = pgTable(
     brokenAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.orgId)],
+  (t) => [
+    index().on(t.orgId),
+    foreignKey({
+      name: "workspace_app_databases_shape_version_fk",
+      columns: [t.shapeVersionId],
+      foreignColumns: [workspaceAppVersions.id],
+    }).onDelete("set null"),
+  ],
 );
 
 /**

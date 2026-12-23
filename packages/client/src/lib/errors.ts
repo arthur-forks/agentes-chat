@@ -82,7 +82,7 @@ const KNOWN = {
   "workspace_app.not_building": "errors.workspaceApps.notBuilding",
   "workspace_app.stale_base": "errors.workspaceApps.staleBase",
   // Opening one (ADR 0410).
-  "workspace_app.off": "workspaceApps.states.off.title",
+  "workspace_app.off": "errors.workspaceApps.off",
   "workspace_app.not_found": "errors.said.gone",
   "workspace_app.not_open": "errors.workspaceApps.notOpen",
   // What agents may be given of one (ADR 0409).
@@ -610,6 +610,7 @@ const KNOWN = {
   "widget.press_not_ready": "dashboards.errors.pressNotReady",
   // Worded with its wait by `knownErrorText` (`widgetWaitText`); this line only names its family.
   "widget.waiting": "widgets.wait.planUnknown",
+  "widget.allow_changed": "dashboards.errors.allowChanged",
   // The Vault (ADR 0144): what a person typed, who may see or use an item, an import, a card's "Save to the Vault".
   "vault.invalid": "errors.vault.invalid",
   "vault.not_found": "errors.vault.notFound",

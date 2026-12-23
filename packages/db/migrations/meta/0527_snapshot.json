@@ -1,6 +1,6 @@
 {
-  "id": "f29852bd-4139-4dbb-b29e-d36fab4c8294",
-  "prevId": "3fa644af-b1f5-4a69-aee1-3d38db87410e",
+  "id": "0b7698a0-dd90-47eb-8f10-40d1b1d57295",
+  "prevId": "4c2be68b-5b2f-43d7-a264-7644314bccf5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11689,34 +11689,41 @@
           "method": "btree",
           "with": {}
         },
-        "search_documents_tsv_idx": {
-          "name": "search_documents_tsv_idx",
+        "search_documents_org_id_source_created_at_index": {
+          "name": "search_documents_org_id_source_created_at_index",
           "columns": [
             {
-              "expression": "tsv",
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "source_created_at",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "gin",
+          "concurrently": true,
+          "method": "btree",
           "with": {}
         },
-        "search_documents_fold_idx": {
-          "name": "search_documents_fold_idx",
+        "search_documents_org_embedded_idx": {
+          "name": "search_documents_org_embedded_idx",
           "columns": [
             {
-              "expression": "to_tsvector('simple', search_fold(coalesce(title, '') || ' ' || coalesce(body, '')))",
+              "expression": "org_id",
+              "isExpression": false,
               "asc": true,
-              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
+          "where": "\"search_documents\".\"embedding\" is not null",
           "concurrently": true,
-          "method": "gin",
+          "method": "btree",
           "with": {}
         },
         "search_documents_fold_tsv_idx": {
@@ -21377,6 +21384,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "elsewhere": {
+          "name": "elsewhere",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -38504,6 +38518,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "shape_version_id": {
+          "name": "shape_version_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checked_lists": {
+          "name": "checked_lists",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "bytes": {
           "name": "bytes",
           "type": "bigint",
@@ -38579,6 +38605,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_app_databases_shape_version_fk": {
+          "name": "workspace_app_databases_shape_version_fk",
+          "tableFrom": "workspace_app_databases",
+          "tableTo": "workspace_app_versions",
+          "columnsFrom": [
+            "shape_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

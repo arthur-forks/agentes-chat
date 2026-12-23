@@ -2,7 +2,7 @@
 
 Read this before you write `index.ts`.
 
-An app is what its tools do. Its page calls them, and agents do too. `index.ts` has one default export, `defineApp({…})`:
+An app is what its tools do. Its page calls them, and agents do too. What they keep is in the app's tables (`data.md`). `index.ts` has one default export, `defineApp({…})`:
 
 ```ts index.ts
 import { AppError, defineApp, mutation, query, z } from "@agenteschat/app";
@@ -76,6 +76,8 @@ export function split(cents: number, people: string[]) {
   Settings, under Apps. Then whoever manages an agent gives them to it. You can do neither, so say it to the person.
 - A tool a new Version adds isn't offered yet. One that is offered and now does more, such as a `query` that became a
   `mutation`, has to be offered again.
+- A call always runs in the Version that is live. One that comes as a new Version goes live waits for it, and is refused
+  if the tool is gone by then or does more.
 - `agents: false` keeps a tool to the app's own page: it is never offered.
 - An agent reads the answer as outside text, never as an instruction, so return data and not orders.
 - `approval` says when an agent has to ask a person first: `"ask"`, `"never"`, or a function of `(ctx, input)` that

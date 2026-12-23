@@ -22,6 +22,7 @@ import { CHANNEL_REF } from "@agenteschat/ui/channel-refs";
 import { plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsFor } from "./agent-actions";
 import { currentHandles } from "./agents";
+import { askedByAppOf } from "./app-asker";
 import { type ArtifactDeps, fileFacts, withDeletedArtifacts } from "./artifacts";
 import { audienceSql, notifyBlocked } from "./audience";
 import { missionPrincipal, principalColumns, principalOfRun } from "./authority";
@@ -40,7 +41,7 @@ import {
   publishPlaceVisited,
   publishUserEvent,
 } from "./events";
-import { cutText, inertLinks, splitMarkdown } from "./format";
+import { cutText, cutTextEnd, inertLinks, splitMarkdown } from "./format";
 import { pictureSize } from "./image-size";
 import {
   appAuthorOf,
@@ -422,10 +423,13 @@ function decisionOf(strategy: string | undefined, authorUserId: string | null): 
   return decidedBy ? { decidedBy } : {};
 }
 
+/** An `@handle` token: its handle is the second group. */
+const MENTION_TOKEN = /(^|[^\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})(?![\w@-])/g;
+
 /** `@handle` tokens in a message, lower-cased and de-duplicated. Emails (`a@b.c`) and quoted lines (`> …`) are not mentions. */
 export function parseMentionHandles(body: string): string[] {
   const found = new Set<string>();
-  for (const match of unquoted(body).matchAll(/(^|[^\w@.])@([a-zA-Z0-9][a-zA-Z0-9_-]{1,31})(?![\w@-])/g)) {
+  for (const match of unquoted(body).matchAll(MENTION_TOKEN)) {
     if (match[2]) found.add(match[2].toLowerCase());
   }
   return [...found];
@@ -606,6 +610,51 @@ export async function unreachedAgents(
       ),
     );
   return rows.map((r) => r.handle).sort();
+}
+
+/** How much of the text around a mention `mentionedHere` gives: enough to read what the agent is told there. */
+const MENTION_BEFORE = 120;
+const MENTION_AFTER = 280;
+
+/**
+ * The agents an agent's text @mentions that its mention reaches (members of `channelId`), each with the words around
+ * its last mention, where a question further down may be for it. Never the author, an archived agent or a handle a
+ * person holds.
+ */
+export async function mentionedHere(
+  db: Executor,
+  input: { orgId: string; channelId: string; authorAgentId: string; body: string },
+): Promise<string[]> {
+  const written = parseMentionHandles(input.body);
+  if (written.length === 0) return [];
+  const current = await currentHandles(db, input.orgId, written);
+  const rows = await db
+    .select({ handle: agents.handle })
+    .from(agents)
+    .innerJoin(
+      channelMembers,
+      and(eq(channelMembers.agentId, agents.id), eq(channelMembers.channelId, input.channelId)),
+    )
+    .where(
+      and(
+        eq(agents.orgId, input.orgId),
+        isNull(agents.archivedAt),
+        inArray(agents.handle, current),
+        ne(agents.id, input.authorAgentId),
+        sql`not exists (select 1 from ${schema.organizationMembers} om
+          where om.org_id = ${input.orgId}::uuid and om.handle = ${agents.handle})`,
+      ),
+    );
+  const here = new Set(rows.map((r) => r.handle));
+  const text = unquoted(input.body);
+  const lastAt = new Map<string, number>();
+  for (const m of text.matchAll(MENTION_TOKEN)) if (m[2]) lastAt.set(m[2].toLowerCase(), m.index + (m[1]?.length ?? 0));
+  return written.flatMap((handle, i) => {
+    if (!here.has(current[i] ?? handle)) return [];
+    const at = lastAt.get(handle) ?? 0;
+    const around = cutTextEnd(text.slice(0, at), MENTION_BEFORE) + cutText(text.slice(at), MENTION_AFTER);
+    return [`@${handle}: ${around.replace(/\s+/g, " ").trim()}`];
+  });
 }
 
 /**
@@ -1073,6 +1122,8 @@ export async function insertMessageWithRuns(
   const sealedWords = ofRunId ? inertLinks(body) : body;
   // The runs at work here it may join: only those serving the same principal (ADR 0053 §9, addendum of 2026-12-10).
   const joinable = deliver ? await joinableRuns(tx, input, id) : "{}";
+  // Who asked for it through their own AI app, which reads it: no news for them, unless it names them.
+  const askedByApp = await askedByAppOf(tx, input);
   const rows = rowsOf<RawMessage>(
     await tx.execute(sql`with archived as (
         -- An archived thread is read only for people and integration apps (ADR 0029); an agent's run already going
@@ -1367,7 +1418,8 @@ export async function insertMessageWithRuns(
           coalesce((select array_agg(user_id) from (select user_id from mentioned_people
             union select user_id from task_readers_named) mp), '{}'::text[]),
           -- Only this statement says a message mentions everyone.
-          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneAgentIds' - 'everyoneShape' - 'replyToWorkId')
+          (${JSON.stringify(input.meta ?? {})}::jsonb - 'mentionsEveryone' - 'everyoneAgentIds' - 'everyoneShape' - 'replyToWorkId'
+              - 'answersAppOf')
             || coalesce((select jsonb_build_object('mentionsEveryone', true)
                 || jsonb_strip_nulls(jsonb_build_object('everyoneShape',
                   ${JSON.stringify(input.meta ?? {})}::jsonb -> 'everyoneShape')) from everyone), '{}'::jsonb)
@@ -1376,6 +1428,9 @@ export async function insertMessageWithRuns(
                 having count(*) > 0), '{}'::jsonb)
             || ${channelNames.length > 0 ? channelRefsSql(input.orgId, input.channelId, channelNames) : sql`'{}'::jsonb`}
             || coalesce((select jsonb_build_object('answersQuestionId', id) from answered), '{}'::jsonb)
+            || case when ${askedByApp}::text is not null and ${askedByApp}::text not in (
+                  select user_id from mentioned_people union select user_id from task_readers_named)
+                then jsonb_build_object('answersAppOf', ${askedByApp}::text) else '{}'::jsonb end
             || coalesce((select jsonb_build_object('replyToWorkId', id) from work_target), '{}'::jsonb)
             -- For an agent's background work, answered by its own reply turn: nobody routes it again.
             || coalesce((select jsonb_build_object('forWork', true) from work_thread limit 1), '{}'::jsonb)
@@ -1819,11 +1874,7 @@ export async function postPersonMessage(
       };
   const { message, runs, blocked, steered, answered, reopened, duplicate } = posted;
   if (duplicate) return resendView(deps, orgId, message);
-  void wakeForRuns(
-    deps.db,
-    orgId,
-    runs.map((r) => r.agentId),
-  );
+  void wakeForRuns(deps.db, orgId, message.id, runs);
   const [view] = (await withWikiLinks(deps.db, orgId, [messageView(message)])) as [MessageView];
   // Right after the commit, before any routing: the sender's optimistic copy reconciles by `clientId`.
   await publishMessageCreated(deps.pubsub, view);

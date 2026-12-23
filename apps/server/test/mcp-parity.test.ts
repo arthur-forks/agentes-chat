@@ -432,6 +432,13 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 const APP_ONLY: Record<string, string> = {
   "PUT /workspace-apps/:app/tools/:tool":
     "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
+  // A Workspace app (ADR 0401, ADR 0410). An agent changes one with its own tools: create_app, change_app.
+  "POST /workspace-apps/:appId/download":
+    "takes all of an app's data out of agentes.chat, to the device of who runs the app (ADR 0404)",
+  "POST /workspace-apps/:app/page/call":
+    "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
+  "POST /workspace-apps/:app/page/errors":
+    "the page itself reports what broke in it, for whoever builds the app, who reads it with read_app (ADR 0410)",
   // A large file in parts (ADR 0328): bytes on their way from a device. An AI app sends its files with file_upload.
   "POST /uploads": "bytes from a device, in parts",
   "POST /uploads/:uploadId/links": "bytes from a device, in parts",
@@ -672,6 +679,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /widgets/:widgetId/confirm": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/press": GAP_DASHBOARDS,
   "POST /widgets/:widgetId/refresh": GAP_DASHBOARDS,
+  "POST /widgets/:widgetId/allow": GAP_DASHBOARDS,
   // GAP_ENDPOINTS
   "PUT /credentials/:credentialId/models": GAP_ENDPOINTS,
   "POST /credentials/:credentialId/remove-copies": GAP_ENDPOINTS,

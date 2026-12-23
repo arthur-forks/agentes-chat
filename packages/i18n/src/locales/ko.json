@@ -8828,7 +8828,7 @@
     },
     "gitlab_git_write": {
       "label": "브랜치 푸시(git push)",
-      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 먼저 승인을 요청해요."
+      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 에이전트가 묻지 않기로 설정되어 있지 않다면 먼저 승인을 요청해요."
     },
     "gitlab_pr_write": {
       "label": "풀 리퀘스트 열기",
@@ -8840,7 +8840,7 @@
     },
     "bitbucket_git_write": {
       "label": "브랜치 푸시(git push)",
-      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 먼저 승인을 요청해요."
+      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 에이전트가 묻지 않기로 설정되어 있지 않다면 먼저 승인을 요청해요."
     },
     "bitbucket_pr_write": {
       "label": "풀 리퀘스트 열기",
@@ -8852,7 +8852,7 @@
     },
     "git_git_write": {
       "label": "브랜치 푸시(git push)",
-      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 먼저 승인을 요청해요."
+      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 다른 사람의 브랜치에 푸시할 때는 에이전트가 묻지 않기로 설정되어 있지 않다면 먼저 승인을 요청해요."
     },
     "github_git_read": {
       "label": "저장소 클론(git)",
@@ -8860,7 +8860,7 @@
     },
     "github_git_write": {
       "label": "브랜치 푸시(git push)",
-      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 먼저 승인을 요청해요."
+      "description": "agentes/{agent}/… 브랜치에 커밋을 푸시해요. 기본 브랜치에는 절대 푸시하지 않고, 강제 푸시와 태그도 없어요. 브랜치 삭제와 다른 사람의 브랜치에 푸시할 때는 에이전트가 묻지 않기로 설정되어 있지 않다면 먼저 승인을 요청해요."
     },
     "telegram_messages_read": {
       "label": "메시지 읽기",
@@ -17931,7 +17931,8 @@
       "staleBase": "이 앱에 더 새로운 버전이 있습니다. 그 버전에서 변경한 뒤 다시 제출하세요.",
       "notOpen": "이 앱은 나에게 열려 있지 않습니다. 소유자에게 공유해 달라고 요청하세요.",
       "notManager": "내 역할로는 워크스페이스 앱을 관리할 수 없습니다. 앱을 관리하는 사람에게 요청하세요.",
-      "toolChanged": "앱에 새 버전이 있고 이 도구가 바뀌었습니다. 다시 확인한 뒤 결정하세요."
+      "toolChanged": "앱에 새 버전이 있고 이 도구가 바뀌었습니다. 다시 확인한 뒤 결정하세요.",
+      "off": "워크스페이스 앱이 꺼져 있어요"
     }
   },
   "agentProxy": {
@@ -20208,10 +20209,8 @@
       "renews": "{{when}} 갱신",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "다른 계정",
     "parts": "지금까지 사용한 에이전트",
     "otherAgents": "다른 에이전트",
-    "idle": "지금은 에이전트 없음",
     "usedBy": "{{names}} 사용 중",
     "usedByCount_other": "에이전트 {{count}}개 사용 중",
     "api": "API 키",
@@ -20219,12 +20218,6 @@
     "apiSpent": "{{budget}} 중 {{spent}}",
     "apiPace": "월말에 약 {{value}}",
     "apiPaceShort": "{{day}} 중에 예산 초과",
-    "total": {
-      "month": "토큰 ({{month}})",
-      "last7": "토큰 (최근 7일)",
-      "last30": "토큰 (최근 30일)",
-      "lastMonth": "토큰 ({{month}})"
-    },
     "responses_other": "답변 {{n}}개",
     "change": {
       "more": "{{than}} {{percent}} 많아요",
@@ -20237,16 +20230,10 @@
       "last30": "이전 30일보다",
       "lastMonth": "{{month}}보다"
     },
-    "cost": {
-      "mixed": "API 가격으로는 {{total}}. 키로 {{billed}} 결제했고, 나머지는 플랜에 포함돼요.",
-      "billed": "API 키로 {{billed}} 청구됐어요.",
-      "plans": "API 가격으로 {{total}}, 플랜에 포함돼 있어요."
-    },
     "days": {
       "label": "일별·모델별 토큰",
       "byAccount": "일별·계정별 토큰",
-      "average": "평일 평균 · {{value}}",
-      "ahead": "남은 날 (오늘 속도 기준)",
+      "byAgent": "일별·에이전트별 토큰",
       "today": "오늘",
       "soFar": "지금까지"
     },
@@ -20259,15 +20246,101 @@
     "kinds": {
       "label": "종류별 토큰",
       "input": "입력",
-      "inputHint": "모델이 새로 읽은 것",
       "cacheRead": "캐시에서 읽음",
-      "cacheReadHint": "읽은 것 전체의 {{percent}}",
       "cacheWrite": "캐시에 저장",
-      "cacheWriteHint": "나중에 다시 쓰기 위해",
-      "output": "출력",
-      "outputHint": "모델이 쓴 것"
+      "output": "출력"
+    },
+    "soFar": "{{month}} 현재까지",
+    "tokensIn": "토큰, {{responses}}",
+    "tokensOnly": "토큰",
+    "shareOf": "팀 사용량의 {{percent}}",
+    "shareOfAccount": "이 계정 사용량의 {{percent}}",
+    "renewsOnly": "{{day}}에야 초기화됩니다.",
+    "by": {
+      "label": "보기 기준",
+      "agents": "에이전트",
+      "models": "모델",
+      "accounts": "계정"
+    },
+    "first": {
+      "title": "첫날",
+      "note": "네모 하나는 {{tokens}} 토큰입니다. 하루마다 열이 하나씩 늘어납니다."
+    },
+    "facts": {
+      "label": "숫자로 보기",
+      "record": "최고 기록일",
+      "night": "자정부터 오전 7시까지",
+      "each": "답변당",
+      "tokens": "{{n}} 토큰",
+      "price": "API 가격",
+      "billed": "API 청구액",
+      "keys": "{{billed}} 키로 결제"
+    },
+    "when": {
+      "title": "팀이 일하는 시간",
+      "titleOf": "{{name}}의 업무 시간",
+      "line": "가장 바쁜 시간: {{peak}}. 답변의 {{percent}}가 근무 시간 외에 나옵니다.",
+      "label": "요일과 시간별 답변"
+    },
+    "inside": {
+      "title": "토큰 들여다보기",
+      "saved": "API 가격으로 치면 캐시가 약 {{usd}}를 아꼈습니다.",
+      "cached": "모델이 읽은 것의 {{percent}}가 캐시에서 나왔습니다."
     },
     "empty": "이 기간에는 AI를 쓰지 않았어요."
+  },
+  "usageShare": {
+    "title": "공유",
+    "picture": "이미지",
+    "pictures": {
+      "city": "도시",
+      "team": "팀",
+      "night": "야간 근무",
+      "receipt": "영수증"
+    },
+    "format": "형식",
+    "formats": {
+      "post": "게시물",
+      "story": "스토리",
+      "wide": "가로"
+    },
+    "light": "조명",
+    "day": "낮",
+    "dark": "밤",
+    "workspace": "워크스페이스 이름",
+    "names": "에이전트 이름",
+    "cost": "달러 금액",
+    "toChat": "대화로 보내기",
+    "search": "대화 검색",
+    "sent": "이미지를 보냈습니다.",
+    "failed": "이미지를 만들지 못했습니다. 다시 시도해 주세요.",
+    "recap": "돌아보기",
+    "shareThis": "이 이미지 공유",
+    "previous": "이전",
+    "next": "다음",
+    "pause": "일시정지",
+    "play": "재생"
+  },
+  "usagePoster": {
+    "unit": "토큰, 우리 AI 팀 앞으로 달아 두세요",
+    "line_other": "{{count}}일 동안 {{responses}}",
+    "lead": "{{name}} 덕분에 팀이 굴러갔습니다.",
+    "leadAnonymous": "한 에이전트 덕분에 팀이 굴러갔습니다.",
+    "leadLine": "팀 답변 {{total}}개 중 {{n}}개",
+    "agent": "에이전트 {{n}}",
+    "others": "기타",
+    "night_other": "개의 답변, 우리가 자는 동안.",
+    "receipt": {
+      "title": "영수증",
+      "bill": "우리 AI 팀의 계산서.",
+      "agent": "에이전트",
+      "responses": "답변",
+      "tokens": "토큰",
+      "night": "심야 답변",
+      "sleep": "수면 시간",
+      "total": "합계",
+      "thanks": "감사합니다, 또 오세요"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -21069,7 +21142,7 @@
         "testingOnPhone": "휴대폰에서 테스트했어요",
         "waitingForDevice": "기기를 기다렸어요",
         "readingDashboards": "대시보드를 살펴봤어요",
-        "pushingBranch": "코드를 보내도 되는지 요청했어요",
+        "pushingBranch": "코드 보내기를 준비했어요",
         "deletingBranches": "브랜치를 삭제했어요",
         "postingMessage": "메시지를 올렸어요",
         "sendingDm": "다이렉트 메시지를 보냈어요",
@@ -21211,7 +21284,7 @@
       "testingOnPhone": "휴대폰에서 테스트하는 중",
       "waitingForDevice": "기기를 기다리는 중",
       "readingDashboards": "대시보드를 살펴보는 중",
-      "pushingBranch": "코드를 보내도 되는지 요청하는 중",
+      "pushingBranch": "코드 보내기를 준비하는 중",
       "deletingBranches": "브랜치를 삭제하는 중",
       "postingMessage": "메시지를 올리는 중",
       "sendingDm": "다이렉트 메시지를 보내는 중",
@@ -21274,11 +21347,13 @@
       "live": "버전 {{version}}, 실행 중",
       "waiting": "버전 {{version}}, 아직 실행 전",
       "notBuilt": "빌드되지 않음",
+      "notLive": "실행되지 않음",
       "notMade": "만들어지지 않음",
       "onlyYou": "나만 사용할 수 있어요.",
       "onlyThem": "{{name}}님만 사용할 수 있어요.",
       "needsApproval": "실행되기 전에 승인이 필요한 것을 요청해요.",
       "codeErrors": "코드에 오류가 있어요.",
+      "dataUnchanged": "데이터 변경에 실패해서 아무것도 바뀌지 않았어요.",
       "stopped": "빌드가 중단됐어요: {{limit}}.",
       "stillLive": "버전 {{version}}이(가) 계속 실행돼요.",
       "drafts": "초안이 {{max}}개 있어요. 새로 시작하려면 하나를 공유, 보관하거나 삭제하세요.",
@@ -23296,6 +23371,13 @@
     },
     "failure": {
       "resolve": "해결",
+      "allow": {
+        "action": "허용",
+        "title": "{{name}}: 묻지 않고 사용하게 할까요?",
+        "body": "이 위젯은 스스로 업데이트되기 때문에 승인할 사람이 없어요. 허용하면 {{name}}에게서 이 작업의 승인 요청이 더는 오지 않아요. 대화에서도 마찬가지예요.",
+        "tool": "{{app}}의 ‘{{tool}}’",
+        "changes": "{{app}}에서 읽기 전용으로 표시하지 않아서 내용을 변경할 수도 있어요."
+      },
       "said": "업데이트하지 못했어요",
       "saidNoAi": "업데이트하려면 AI가 필요해요",
       "agent_reported": "{{detail}}",
@@ -23698,7 +23780,8 @@
       "needsAi": "{{agentName}}이(가) 아직 이 위젯을 업데이트할 수 없어요. 이유는 위젯에 나와 있어요.",
       "invalidLook": "위젯에 없는 모양이에요.",
       "pressInvalid": "그사이에 이 위젯이 바뀌었어요. 다시 시도하세요.",
-      "pressNotReady": "위젯이 준비될 때까지 기다렸다가 다시 눌러 주세요."
+      "pressNotReady": "위젯이 준비될 때까지 기다렸다가 다시 눌러 주세요.",
+      "allowChanged": "이 위젯에 필요한 것이 바뀌었어요. 다시 확인해 주세요."
     }
   },
   "teamPlan": {
@@ -26411,6 +26494,16 @@
       "cameraStuck": "다른 사람에게 카메라가 보이지 않습니다",
       "remove": "통화에서 내보내기"
     },
+    "ai": {
+      "notYou": "내게 답할 수 없음",
+      "gettingReady": "준비 중",
+      "failing": "AI 응답 없음",
+      "gettingReadyLine": "{{name}}의 컴퓨터를 준비하고 있어요. 잠시 후 다시 물어보세요.",
+      "failingLine": "{{name}}의 AI가 제때 답하지 못했어요. 잠시 후 다시 물어보세요.",
+      "fixOwner": "{{owner}} 님이나 관리자가 해결할 수 있어요.",
+      "fixAdmins": "관리자만 해결할 수 있어요.",
+      "details": "{{status}}. {{name}}이(가) 답하지 않는 이유"
+    },
     "joiningSoon": "{{name}}이(가) 곧 참여해요",
     "capped": "이번 달 음성 시간을 다 썼어요. {{name}}은(는) 계속 듣고 메모하며 채팅으로 답해요. 음성은 {{date}}에 돌아와요.",
     "micOff": "마이크 꺼짐",
@@ -26486,6 +26579,14 @@
         "computer": "지금은 제 컴퓨터를 쓸 수 없어요. 돌아오는 대로 할게요.",
         "provider": "지금 제가 쓰는 AI가 응답하지 않아요. 돌아오는 대로 할게요."
       }
+    },
+    "aiSay": {
+      "gettingReady": "준비하고 있어요. 잠시 후에 다시 물어봐 주세요.",
+      "failing": "제때 답하지 못했어요. 다시 물어봐 주세요.",
+      "outside": "지금은 답할 수 없어요.",
+      "budget": "지금은 답할 수 없어요: 이번 달 예산을 다 썼어요.",
+      "personLimit": "지금은 답해 드릴 수 없어요: 이번 달 사용 한도에 도달하셨어요.",
+      "notYours": "답해 드릴 수 없어요: 여기서는 일부 사람에게만 답해요."
     },
     "outside": {
       "hello": "안녕하세요, {{sender}} 님의 요청으로 온 AI {{name}}입니다. 이 회의를 듣고 {{sender}} 님에게 요약을 써 드립니다. 부르지 않으면 말하지 않아요. \"{{name}}\"라고 부른 다음 물어보세요. 내보내려면 \"{{name}}, 회의에서 나가\"라고 말하세요.",
@@ -26639,7 +26740,6 @@
     "onHold": "{{workspace}}이(가) 보류 중이라 모든 앱이 일시 중지되었어요. 이 앱은 읽을 수 있어요. 아무것도 변경할 수 없어요.",
     "states": {
       "off": {
-        "title": "워크스페이스 앱이 꺼져 있어요",
         "line": "켜질 때까지 아무도 앱을 열 수 없어요."
       },
       "gone": {

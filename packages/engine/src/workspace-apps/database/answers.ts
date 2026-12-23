@@ -8,21 +8,33 @@ export const refusal = (code: string, more: Partial<AppFailure> = {}) =>
 /** Why no statement of the app's runs: its database didn't pass the standing check, on this read or an earlier one. */
 export const notSafe = () => refusal("paused", { reason: "database" });
 
+/** The database takes no statement of an app's now, and may in a moment. */
+export const away = () => refusal("unreachable", { reason: "database", retryable: true });
+
 /** Long enough for a database's own words, and short enough for an answer's header. */
 const WHAT_CHARS = 500;
 const short = (text: string) => (text.length > WHAT_CHARS ? `${text.slice(0, WHAT_CHARS - 1)}…` : text);
 
-/** Which statement, where there are several. */
-export type Place = { at: number; of: number };
-export const placed = (what: string, { at, of }: Place) => short(of > 1 ? `statement ${at + 1}: ${what}` : what);
+/** Which statement, where there are several, and whether what was called may only read. */
+export type Place = { at: number; of: number; readOnly: boolean };
+export const placed = (what: string, { at, of }: Pick<Place, "at" | "of">) =>
+  short(of > 1 ? `statement ${at + 1}: ${what}` : what);
 
 /** Whether it was the server's own function that failed, and not the statement in it. */
 export const isOwnFault = ({ state, message }: AppDatabaseError) =>
   state === "42501" || (state === "42883" && message.includes(`${FUNCTIONS_SCHEMA}.`));
 
+/** Whether it says nothing an app's author could act on: a write is refused as in a read where the server only reads. */
+export const isOfServer = ({ kind, state }: AppDatabaseError, { readOnly }: Place) =>
+  kind === "unreachable" || (state === "25006" && !readOnly);
+
+const NO_ROOM = "it needs more room to sort or gather rows than the server has: ask for less, or for a part at a time";
+
 export function databaseRefusal(error: AppDatabaseError, place: Place): AppRefusal {
   if (error.kind === "timed_out") return refusal("timed_out", { retryable: true });
-  if (error.kind === "unreachable") return refusal("unreachable", { reason: "database", retryable: !error.unsure });
+  if (isOfServer(error, place)) return refusal("unreachable", { reason: "database", retryable: !error.unsure });
+  if (error.kind === "no_room")
+    return refusal("sql_error", { what: placed(NO_ROOM, place), reason: error.state ?? undefined });
   if (error.state === TOO_LARGE_STATE) return refusal("answer_too_large", { reason: error.message });
   if (error.state === "25006") return refusal("read_only");
   if (isOwnFault(error)) return notSafe();

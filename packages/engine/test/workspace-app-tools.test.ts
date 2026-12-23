@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createMemoryBlobStore, createMemoryRateLimiter, singleStoreResolver } from "@agenteschat/adapters";
+import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema } from "@agenteschat/db";
 import { APP } from "../../adapters/test/app-build-contract";
@@ -9,6 +10,7 @@ import {
   BUILTIN_TOOL_INFO,
   bridgeToolsFor,
   createAgentRuns,
+  createAppDatabases,
   createAppToolSource,
   createToolGateway,
   drainOutbox,
@@ -93,6 +95,68 @@ const codeOf = ({ isError, data }: Awaited<ReturnType<typeof call>>) => (isError
 const writes = (files: Record<string, string>) =>
   Object.entries(files).map(([path, text]) => ({ op: "write", path, text }));
 const first = (app: string, files = APP) => ({ app, message: "It keeps orders", changes: writes(files) });
+
+describe("an app whose tables change", () => {
+  const TABLE = { "migrations/0001_orders.sql": "create table orders (id int primary key)" };
+  test("the agent reads which App migration failed and what the database said, and mends it", async () => {
+    const appDatabases = createAppDatabases({
+      db: f.db,
+      connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),
+      login: null,
+      blobs: () => singleStoreResolver(store),
+    });
+    await appDatabases.start();
+    gateway = createToolGateway({
+      sources: [
+        createAppToolSource({
+          blobs: singleStoreResolver(store),
+          appSandbox: sandbox,
+          appDatabases,
+          rateLimiter: createMemoryRateLimiter(),
+        }),
+      ],
+    });
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    expect(codeOf(await call(ctx, "change_app", first("orders", { ...APP, ...TABLE })))).toBe("done");
+
+    const change = (base_version: number, text: string) =>
+      call(ctx, "change_app", {
+        app: "orders",
+        base_version,
+        message: "It keeps the size of an order",
+        changes: writes({ "migrations/0002_size.sql": text }),
+      });
+    const failed = await change(
+      1,
+      "alter table orders add column size text;\nalter table order_lines add column n int;",
+    );
+    expect(failed).toMatchObject({
+      isError: true,
+      data: {
+        code: "workspace_app.data_unchanged",
+        app: { version: 2 },
+        workspaceApp: { state: "failed", code: "workspace_app.data_unchanged", version: 1 },
+      },
+    });
+    expect(failed.content).toContain("Version 1 stays live with its data as it was");
+    expect(failed.content).toContain(
+      'migrations/0002_size.sql, line 2: the database refused it: relation "order_lines" does not exist (42P01)',
+    );
+    expect(failed.content).not.toContain("app_");
+    expect((await call(ctx, "read_app", { app: "orders" })).content).toContain(
+      "every App migration up to migrations/0001_orders.sql, and none of those can change",
+    );
+
+    expect((await change(2, "alter table orders add column size text")).data?.workspaceApp).toMatchObject({
+      state: "live",
+      version: 3,
+    });
+    const edited = await change(3, "alter table orders add column size int");
+    expect(edited.data).toMatchObject({ code: "workspace_app.build_failed" });
+    expect(edited.content).toContain("migrations/0002_size.sql was applied already, so it can't change");
+  }, 60_000);
+});
 
 describe("someone asks for an app", () => {
   test("gets a Draft of their own, whose first Version is live once it is built", async () => {

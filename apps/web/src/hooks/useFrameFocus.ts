@@ -7,7 +7,7 @@ const NEVER = Number.NEGATIVE_INFINITY;
 /**
  * Tells a person's press inside a frame whose code isn't to be trusted from the frame taking the focus by itself. Either is
  * seen from here only as the window losing the focus to it. What it took from a field goes back there: the frame would
- * read what the person goes on typing. `onSteal`: it did so `APP_PAGE_STEALS` times.
+ * read what the person goes on typing. `onSteal`: it did so `APP_PAGE_STEALS` times with no press in it between.
  *
  * Answers whether the person's last press, as far as a browser counts it, was in the frame.
  */
@@ -44,7 +44,10 @@ export function useFrameFocus(
     const onBlur = () => {
       const frame = iframe.current;
       if (!frame || document.activeElement !== frame) return;
-      if (pressedInside()) return now.current.press();
+      if (pressedInside()) {
+        steals = 0;
+        return now.current.press();
+      }
       if (!field?.isConnected) return;
       // Once the window is done losing it: given back at once, the field looks focused and the keys still go to the frame.
       const taken = field;

@@ -20,14 +20,29 @@ import {
   APP_TABLES,
   type AppConnections,
   AppDatabaseError,
+  type AppFailure,
+  AppRefusal,
   type AppTripLimits,
   type AppTripQuery,
+  type BlobStoreResolver,
 } from "@agenteschat/adapters";
-import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../../errors";
 import { assertStorageRoom } from "../../limits";
-import { countAnswer, databaseRefusal, isOwnFault, notSafe, type Place, placed, refusal, rowsAnswer } from "./answers";
-import { type Finding, findDrift } from "./check";
+import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, versionMigrations } from "../migrations";
+import {
+  away,
+  countAnswer,
+  databaseRefusal,
+  isOfServer,
+  isOwnFault,
+  notSafe,
+  type Place,
+  placed,
+  refusal,
+  rowsAnswer,
+} from "./answers";
+import { type Finding, findDrift, STAND_IN } from "./check";
 import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, sweepAppDatabases } from "./records";
 import {
   type AppsLogin,
@@ -40,7 +55,14 @@ import {
   rebuildShape,
   schemaNameOf,
 } from "./shape";
-import { type CheckedStatement, checkStatement, type KnownNames, type StatementMode } from "./statement";
+import {
+  type CheckedStatement,
+  checkStatement,
+  type KnownNames,
+  LISTS,
+  type StatementMode,
+  splitStatements,
+} from "./statement";
 
 const { workspaceAppDatabases } = schema;
 
@@ -78,6 +100,8 @@ export interface AppDatabasesOptions {
   /** The apps' login role. Null only in tests on PGlite. */
   login: AppsLogin | null;
   log?: { [level in "info" | "warn" | "error"]: (message: string, fields?: Record<string, unknown>) => void };
+  /** Where the Versions' files are, once the server has it. Left out: applied migrations can't be read again. */
+  blobs?: () => BlobStoreResolver;
 }
 
 export interface AppDatabases {
@@ -95,12 +119,28 @@ export interface AppDatabases {
    * answers is what comes back once they are kept.
    */
   run<T = string>(app: AppRef, statements: AskedStatement[], call: AppStatementsCall<T>): Promise<T>;
-  /**
-   * Makes and changes an app's tables, views, indexes and enums, all or none: the one way to (ADR 0404 §7). It is what
-   * running a Version's App migrations stands on.
-   */
+  /** Makes and changes an app's tables, views, indexes and enums, all or none. Tests alone call it: apps `migrate`. */
   changeTables(app: AppRef, statements: string[]): Promise<void>;
+  /** What of an app's migrations is refused before any runs, null if nothing is. Reads the app's enums and changes nothing. */
+  checkMigrations(app: AppRef, migrations: readonly AppMigration[]): Promise<MigrationFailure | null>;
+  /**
+   * Runs App migrations in one transaction, all or none, which marks the app's schema as `versionId`'s: the one way an
+   * app's tables are made and changed (ADR 0404 §7). While they run the app is updating (`isUpdating`). Null: they are
+   * kept. `moved`: the schema's mark isn't `mark` any more, and nothing ran.
+   */
+  migrate(
+    app: AppRef,
+    migrations: readonly AppMigration[],
+    change: { mark: string | null; versionId: string; until?: number; signal?: AbortSignal },
+  ): Promise<MigrationFailure | "moved" | null>;
   close(): Promise<void>;
+}
+
+/** What stopped a migration, and where in it, if it was one of its statements. */
+export interface MigrationFailure {
+  failure: AppFailure;
+  file?: string;
+  line?: number;
 }
 
 export interface AppStatementsCall<T> {
@@ -120,7 +160,7 @@ interface Known {
   full?: { yes: boolean; at: number };
 }
 
-export function createAppDatabases({ db, connections, login, log }: AppDatabasesOptions): AppDatabases {
+export function createAppDatabases({ db, connections, login, log, blobs }: AppDatabasesOptions): AppDatabases {
   const role = login?.name ?? null;
   let status: AppDatabaseStatus = connections ? { state: "starting" } : { state: "off", reason: "built_in" };
   let postgres: Pick<KnownNames, "types" | "functions"> = { types: new Set(), functions: new Set() };
@@ -228,12 +268,14 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       findings = await findDrift(db, role);
       log?.info("apps' databases were rebuilt", { databases: wrong.length, stillWrong: findings.length });
     }
+    await readPostgres();
+    await settleAll();
+    findings.push(...(await lookAgain()));
     await mark(findings);
     const [all] = ofAll(findings);
     if (all) return off(all.open ? "open" : "unsafe", all.wrong);
     const sessions = await (connections as AppConnections).sessions();
     if (sessions !== "kept") return off(sessions);
-    await readPostgres();
     await measure();
     await reportLockRoom();
     return become({ state: "on" });
@@ -262,17 +304,18 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
   };
 
   const check = async () => {
-    const findings = await findDrift(db, role);
+    await readPostgres();
+    await settleAll();
+    const findings = [...(await findDrift(db, role)), ...(await lookAgain())];
     await mark(findings);
     const [all] = ofAll(findings);
     if (all) off("unsafe", all.wrong);
-    await readPostgres();
     await measure();
     return findings;
   };
 
   const databaseOf = async (app: AppRef): Promise<Known> => {
-    if (status.state !== "on") throw refusal("unreachable", { reason: "database", retryable: true });
+    if (status.state !== "on") throw away();
     const now = known.get(app.id);
     if (now && performance.now() - now.at < KNOWN_MS) return now;
     const record = (await appDatabaseOf(db, app)) ?? (await ensureAppDatabase(db, app, role));
@@ -281,25 +324,21 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     return fresh;
   };
 
-  const enumsOf = async ({ record }: Known) =>
+  const enumsOf = async ({ record }: Pick<Known, "record">) =>
     new Set(rowsOf<{ name: string }>(await db.execute(sql.raw(enumsOwnedBy(record.id)))).map(({ name }) => name));
-  /** Within a trip, which sees what it made itself, and holds a connection already. */
-  const enumsWithin = async (query: AppTripQuery, { record }: Known) =>
-    new Set((await query(enumsOwnedBy(record.id), [])).map(([name]) => String(name)));
 
   const checked = async (
     database: Known,
     { text, values }: AskedStatement,
     mode: StatementMode,
     place: Place,
-    readEnums = enumsOf,
   ): Promise<CheckedStatement> => {
     const { schema: name } = namesOf(database.record.id);
     const known = (): KnownNames => ({ ...postgres, enums: database.enums ?? new Set() });
     let verdict = await checkStatement(text, values, { mode, schema: name, known: known() });
     if (!verdict.ok && verdict.type && !database.enums?.has(verdict.type)) {
       // An enum of the app's is made by a migration, on any process: read again once a name isn't known.
-      database.enums = await readEnums(database);
+      database.enums = await enumsOf(database);
       if (database.enums.has(verdict.type))
         verdict = await checkStatement(text, values, { mode, schema: name, known: known() });
     }
@@ -307,6 +346,106 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     const { what, inRead } = verdict;
     throw inRead ? refusal("read_only") : refusal("sql_refused", { what: placed(what, place) });
   };
+
+  /**
+   * The statements of migrations as they will run, or the first that is refused. Nothing runs, so that a source is held
+   * to the lists before anything of it is built: an enum a statement makes counts for the ones after it.
+   */
+  const readMigrations = async (
+    record: AppDatabaseRecord | null,
+    migrations: readonly AppMigration[],
+  ): Promise<{ ok: true; steps: Step[] } | ({ ok: false } & MigrationFailure)> => {
+    // No statement can know the name of a schema that is still to be made.
+    const { schema: name } = namesOf(record?.id ?? STAND_IN);
+    const enums = record ? await enumsOf({ record }) : new Set<string>();
+    const steps: Step[] = [];
+    for (const { file, text } of migrations) {
+      const refuse = (what: string, line?: number) => ({
+        ok: false as const,
+        file,
+        line,
+        failure: refusal("sql_refused", { what: placed(what, ALONE) }).failure,
+      });
+      const split = await splitStatements(text);
+      if (!split.ok) return refuse(`this text: ${split.what}`, split.line);
+      if (split.statements.length === 0) return refuse("no statement in it");
+      for (const { text, line } of split.statements) {
+        const verdict = await checkStatement(text, [], {
+          mode: "migration",
+          schema: name,
+          known: { ...postgres, enums },
+        });
+        if (!verdict.ok) return refuse(verdict.what, line);
+        if (verdict.makes) enums.add(verdict.makes);
+        steps.push({ file, line, statement: verdict });
+      }
+    }
+    return { ok: true, steps };
+  };
+
+  /** Runs what changes an app's tables, within a trip, and refuses more of them than an app may have. */
+  const changeWithin = async <T>(
+    query: AppTripQuery,
+    database: Known,
+    statements: T[],
+    run: (one: T) => Promise<unknown>,
+  ) => {
+    for (const one of statements) await run(one);
+    const [counts = []] = await query(COUNTS, [namesOf(database.record.id).schema]);
+    const [tables, indexes, columns] = counts.map(Number);
+    const over =
+      (tables ?? 0) > APP_TABLES
+        ? `more than ${APP_TABLES} tables`
+        : (indexes ?? 0) > APP_INDEXES
+          ? `more than ${APP_INDEXES} indexes`
+          : (columns ?? 0) > APP_COLUMNS && `a table of more than ${APP_COLUMNS} columns`;
+    if (over) throw refusal("sql_refused", { what: over });
+  };
+  const MIGRATION_LIMITS = {
+    statementMs: APP_MIGRATION_STATEMENT_MS,
+    lockMs: APP_MIGRATION_LOCK_MS,
+    tripMs: APP_MIGRATION_MS,
+  };
+  /** What a statement of a migration that answers rows may answer: nobody reads them. */
+  const room = () => ({ rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES });
+
+  /**
+   * The apps whose applied migrations no longer pass, as a name left a list since they were checked (ADR 0404 §5). A
+   * Version whose files can't be read counts as one: without them its code doesn't run either.
+   */
+  const lookAgain = async (): Promise<Finding[]> => {
+    const { id, orgId, shapeVersionId, checkedLists } = workspaceAppDatabases;
+    const old = await db
+      .select()
+      .from(workspaceAppDatabases)
+      .where(and(isNotNull(shapeVersionId), sql`${checkedLists} is distinct from ${LISTS}`))
+      .orderBy(orgId, id);
+    const findings: Finding[] = [];
+    for (const record of old) {
+      const version = { orgId: record.orgId, id: record.shapeVersionId as string };
+      try {
+        if (!blobs) throw new Error("the server has no storage for them");
+        const read = await readMigrations(record, await versionMigrations({ db, blobs: blobs() }, version));
+        if (read.ok) await db.update(workspaceAppDatabases).set({ checkedLists: LISTS }).where(eq(id, record.id));
+        else
+          findings.push({
+            id: record.id,
+            wrong: `its App migration ${read.file && numberOf(read.file)} no longer passes the server's lists`,
+          });
+      } catch (error) {
+        findings.push({ id: record.id, wrong: `its App migrations can't be read: ${causeOf(error)}` });
+      }
+    }
+    return findings;
+  };
+  /** Finishes what a server that ended in the middle left, so that what follows looks at the tables' own Version. */
+  const settleAll = () =>
+    settleShapes(db, (appId, error) =>
+      log?.error("a Version whose App migrations were applied can't be made live", {
+        appId,
+        error: String(causeOf(error)),
+      }),
+    );
 
   /** Refuses what may grow an app's data past its own limit, or past its workspace's. */
   const requireRoom = async (app: AppRef, database: Known) => {
@@ -348,12 +487,19 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       left.bytes = Math.max(0, left.bytes - Buffer.byteLength(answer));
       return answer;
     } catch (error) {
-      throw error instanceof AppDatabaseError ? tell(error, place) : error;
+      throw error instanceof AppDatabaseError ? tell(error, place, record.appId) : error;
     }
   };
 
-  /** What the app's code hears of it. A fault of the server's own part is looked into at once. */
-  const tell = (error: AppDatabaseError, place: Place) => {
+  /** What the app's code hears of it, and the log where that isn't all. */
+  const tell = (error: AppDatabaseError, place: Place, appId: string) => {
+    if (error.kind === "no_room" || isOfServer(error, place))
+      log?.warn("an app's statement failed on the database's side", {
+        appId,
+        state: error.state,
+        error: error.message,
+      });
+    // A fault of the server's own part is looked into at once.
     if (isOwnFault(error)) void check().catch(() => {});
     return databaseRefusal(error, place);
   };
@@ -361,13 +507,13 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
   const trip = async <T>(
     app: AppRef,
     limits: AppTripLimits,
-    { readOnly, signal }: { readOnly: boolean; signal?: AbortSignal },
+    { readOnly, signal, turn = app.id }: { readOnly: boolean; signal?: AbortSignal; turn?: string },
     work: (query: AppTripQuery) => Promise<T>,
   ): Promise<T> => {
     try {
-      return await (connections as AppConnections).trip({ app: app.id, readOnly, limits, signal }, work);
+      return await (connections as AppConnections).trip({ app: turn, readOnly, limits, signal }, work);
     } catch (error) {
-      throw error instanceof AppDatabaseError ? tell(error, { at: 0, of: 1 }) : error;
+      throw error instanceof AppDatabaseError ? tell(error, { at: 0, of: 1, readOnly }, app.id) : error;
     }
   };
 
@@ -389,7 +535,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       const mode = readOnly ? "read" : "write";
       const ready: CheckedStatement[] = [];
       for (const [at, statement] of statements.entries())
-        ready.push(await checked(database, statement, mode, { at, of }));
+        ready.push(await checked(database, statement, mode, { at, of, readOnly }));
       if (ready.reduce((sum, { text }) => sum + Buffer.byteLength(text), 0) > APP_SQL_BATCH_BYTES)
         throw refusal("sql_refused", { what: `a batch of more than ${APP_SQL_BATCH_BYTES / 1024 / 1024} MB` });
       if (ready.some(({ grows }) => grows)) await requireRoom(app, database);
@@ -399,7 +545,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
           const left = { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES };
           const answers: string[] = [];
           for (const [at, statement] of ready.entries())
-            answers.push(await ask(query, database, statement, left, { at, of }));
+            answers.push(await ask(query, database, statement, left, { at, of, readOnly }));
           return `[${answers.join(",")}]`;
         }),
       );
@@ -418,34 +564,82 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       const database = await databaseOf(app);
       if (database.record.broken !== null) throw notSafe();
       const of = statements.length;
-      const limits = {
-        statementMs: APP_MIGRATION_STATEMENT_MS,
-        lockMs: APP_MIGRATION_LOCK_MS,
-        tripMs: APP_MIGRATION_MS,
-      };
+      const steps: { place: Place; statement: CheckedStatement }[] = [];
+      for (const [at, text] of statements.entries()) {
+        const place = { at, of, readOnly: false };
+        const statement = await checked(database, { text, values: [] }, "migration", place);
+        if (statement.makes) database.enums = new Set(database.enums).add(statement.makes);
+        steps.push({ place, statement });
+      }
       await requireRoom(app, database);
-      await trip(app, limits, { readOnly: false }, async (query) => {
-        for (const [at, text] of statements.entries()) {
-          const place = { at, of };
-          const statement = await checked(database, { text, values: [] }, "migration", place, (its) =>
-            enumsWithin(query, its),
-          );
-          await ask(query, database, statement, { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES }, place);
-          // What a statement of it may name depends on the ones before, which nobody else sees yet.
-          if (/\btype\b/i.test(text)) database.enums = await enumsWithin(query, database);
-        }
-        const [counts = []] = await query(COUNTS, [namesOf(database.record.id).schema]);
-        const [tables, indexes, columns] = counts.map(Number);
-        const over =
-          (tables ?? 0) > APP_TABLES
-            ? `more than ${APP_TABLES} tables`
-            : (indexes ?? 0) > APP_INDEXES
-              ? `more than ${APP_INDEXES} indexes`
-              : (columns ?? 0) > APP_COLUMNS && `a table of more than ${APP_COLUMNS} columns`;
-        if (over) throw refusal("sql_refused", { what: over });
-      }).finally(() => {
+      await trip(app, MIGRATION_LIMITS, { readOnly: false }, (query) =>
+        changeWithin(query, database, steps, ({ place, statement }) => ask(query, database, statement, room(), place)),
+      ).finally(() => known.delete(app.id));
+    },
+
+    async checkMigrations(app, migrations) {
+      if (status.state !== "on") return { failure: away().failure };
+      const record = await appDatabaseOf(db, app);
+      if (record && record.broken !== null) return { failure: notSafe().failure };
+      const read = await readMigrations(record, migrations);
+      return read.ok ? null : read;
+    },
+
+    async migrate(app, migrations, { mark, versionId, until, signal }) {
+      /** Where it is, for a failure to say. */
+      const at: { file?: string; line?: number } = {};
+      const waits: { for: "a turn" | "the lock" | null } = { for: "a turn" };
+      try {
+        const database = await databaseOf(app);
+        if (database.record.broken !== null) throw notSafe();
+        const read = await readMigrations(database.record, migrations);
+        if (!read.ok) return read;
+        // What only takes away runs where there is no room: it is how there is some again.
+        if (read.steps.some(({ statement }) => statement.grows)) await requireRoom(app, database);
+        const { schema: name, run } = namesOf(database.record.id);
+        const tripMs = Math.min(APP_MIGRATION_MS, Math.max(1, Math.floor((until ?? Infinity) - performance.now())));
+        // Everyone's migrations wait in one line, so that they never hold more connections than one app may.
+        const turn = "migrations";
+        await trip(app, { ...MIGRATION_LIMITS, tripMs }, { readOnly: false, signal, turn }, async (query) => {
+          waits.for = "the lock";
+          await query(TAKE_CHANGE_LOCK, [app.id]);
+          waits.for = null;
+          // Another Version's went first: which of these are still to run has to be asked again.
+          const [[now] = []] = await query("select pg_catalog.obj_description($1::regnamespace, 'pg_namespace')", [
+            name,
+          ]);
+          if (now !== mark) throw new Moved();
+          const asApp = (statement: string) => query(`select ${FUNCTIONS_SCHEMA}.${quoted(run)}($1)`, [statement]);
+          // What a table checks only as a transaction ends is checked as each file does: past it, nothing would say
+          // which file it was. By name, so that every other constraint, and one still to be made, stays as it is.
+          const endFile = async () => {
+            at.line = undefined;
+            const [[late] = []] = await query(CHECKED_LATE, [name]);
+            if (!late) return;
+            await asApp(`set constraints ${late} immediate`);
+            await asApp(`set constraints ${late} deferred`);
+          };
+          await changeWithin(query, database, read.steps, async ({ file, line, statement }) => {
+            if (at.file !== undefined && at.file !== file) await endFile();
+            Object.assign(at, { file, line });
+            await ask(query, database, statement, room(), ALONE);
+          });
+          await endFile();
+          at.file = undefined;
+          await asApp(`comment on schema ${quoted(name)} is '${markOf(versionId, LISTS)}'`);
+        });
+        void measure(database.record.id).catch(() => {});
+        return null;
+      } catch (error) {
+        if (error instanceof Moved) return "moved";
+        if (!(error instanceof AppRefusal)) throw error;
+        const { failure } = error;
+        if (waits.for && failure.code === "timed_out")
+          return { failure: waits.for === "the lock" ? { code: "updating", retryable: true } : away().failure };
+        return { failure, ...at };
+      } finally {
         known.delete(app.id);
-      });
+      }
     },
 
     async close() {
@@ -454,8 +648,24 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
   };
 }
 
+/** One statement of a migration, checked, and where it stands. */
+interface Step {
+  file: string;
+  line: number;
+  statement: CheckedStatement;
+}
+/** A migration's failure says its file and line, and no place among other statements. */
+const ALONE: Place = { at: 0, of: 1, readOnly: false };
+/** The app's tables aren't as whoever began to change them knew them. */
+class Moved extends Error {}
+
 const enumsOwnedBy = (id: string) => `select t.typname::text as name from pg_catalog.pg_type t
   join pg_catalog.pg_namespace n on n.oid = t.typnamespace where n.nspname = '${namesOf(id).schema}' and t.typtype = 'e'`;
+/** The constraints of a schema that wait for a transaction's end, less a name that one which can't wait has too. */
+const CHECKED_LATE = `select string_agg(format('%I.%I', n.nspname, c.conname), ', ') from (
+    select connamespace, conname from pg_catalog.pg_constraint group by connamespace, conname
+    having bool_or(condeferred) and bool_and(condeferrable)
+  ) c join pg_catalog.pg_namespace n on n.oid = c.connamespace where n.nspname = $1`;
 const COUNTS = `select count(*) filter (where c.relkind = 'r'), count(*) filter (where c.relkind = 'i'),
     coalesce(max((select count(*) from pg_catalog.pg_attribute a
       where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)) filter (where c.relkind = 'r'), 0)

@@ -20,10 +20,10 @@ import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sq
 import { UUID } from "../authority";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { requireActiveMembership } from "../organizations";
-import { orgStanding } from "../standing";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
-import { type AppCallDeps, type AppStanding, appToolName, callAppTool, standingOf, valueNestsPast } from "./call";
+import { type AppCallDeps, type AppStanding, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
+import { isUpdating, onceUpdated } from "./migrations";
 import { appVersionFiles, versionOf } from "./versions";
 
 const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
@@ -64,7 +64,7 @@ export interface OpenedApp {
 async function openTo(db: Database, { orgId, userId, app }: Asking) {
   await requireActiveMembership(db, userId, orgId);
   const [found] = await db
-    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name })
+    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name, updating: isUpdating })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
@@ -82,13 +82,14 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     app: found.app as Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
     version: found.version && versionOf(found.version),
     viewer: { id: userId, name: found.ownerName ?? "", level: "edit" as const },
+    updating: found.updating,
   };
 }
 
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
   const { app, version, viewer } = await openTo(deps.db, asking);
-  const standing = standingOf(await orgStanding(deps.db, asking.orgId));
+  const standing = await appStanding(deps.db, asking.orgId);
   const [script] = version ? await appVersionFiles(deps, version, "page") : [];
   const { id, handle, name } = app;
   const opened = { app: { id, handle, name, draft: true }, viewer, standing };
@@ -125,12 +126,16 @@ export async function callFromPage(
   asking: Asking,
   call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
 ): Promise<AppPageAnswer> {
-  const { app, version, viewer } = await openTo(deps.db, asking);
+  const open = await openTo(deps.db, asking);
+  const { app, viewer } = open;
+  // Counted before it waits: a page can ask far more often than it may, and a call that waits looks again and again.
   const rule = { limit: APP_PAGE_CALLS_A_MINUTE, windowMs: 60_000 };
   const { allowed, resetAt } = await deps.rateLimiter.consume(`app-page:${app.id}:${asking.userId}`, rule);
   if (!allowed) {
     return refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true });
   }
+  const { version, updating } = open.updating ? await onceUpdated(() => openTo(deps.db, asking), call.signal) : open;
+  if (updating) return refused("updating", { retryable: true });
   const tool = version?.declaration.tools.find((one) => appToolName(one) === call.tool);
   if (!version || !tool) return refused("unknown_tool");
   if (call.watch && tool.kind !== "read") return refused("not_a_read");
@@ -139,7 +144,7 @@ export async function callFromPage(
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return refused("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return refused("invalid_input");
-  const { state, reason } = standingOf(await orgStanding(deps.db, asking.orgId));
+  const { state, reason } = await appStanding(deps.db, asking.orgId);
   if (state === "paused" && tool.kind !== "read") return refused("paused", { reason });
   const answer = await callAppTool(deps, version, tool, {
     kind: tool.kind === "read" ? "read" : "action",
