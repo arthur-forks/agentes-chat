@@ -1011,7 +1011,8 @@ jobs:
   # The App sandbox's real service (ADR 0402), started as docker-compose.yml starts it: the calls the engine makes, hostile
   # JavaScript inside an app, a program that makes system calls of its own against each layer outside it, and an outage
   # under a server that stays up. As the runner's kernel has it, and as Linux 6.7 does: Landlock's version 4, the least
-  # it runs on.
+  # it runs on. Then what apps may hold and compute, in containers of 1 GB, the least it works in, and of 2, the default:
+  # one app past each limit, all of them together until the container is full, and what takes five minutes to happen.
   app-sandbox:
     name: App sandbox (${{ matrix.leg }})
     needs: changes
@@ -1026,12 +1027,17 @@ jobs:
           - { leg: "amd64, as Linux 6.7", runner: ubuntu-latest, abi: 4 }
           # Another launcher, another workerd and other system call numbers.
           - { leg: arm64, runner: ubuntu-24.04-arm }
+          - { leg: "one app's limits, 1 GB", runner: ubuntu-latest, suite: limits 1g }
+          - { leg: "one app's limits, 2 GB", runner: ubuntu-latest, suite: limits 2g }
+          - { leg: "all apps together, 1 GB", runner: ubuntu-latest, suite: together 1g }
+          - { leg: "all apps together, 2 GB", runner: ubuntu-latest, suite: together 2g }
+          - { leg: "after five minutes", runner: ubuntu-latest, suite: lasting 2g }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun
       - *install
       - name: Run it, attack it, stop it
-        run: scripts/app-sandbox-test.sh ${{ matrix.abi }}
+        run: scripts/app-sandbox-test.sh ${{ matrix.suite || matrix.abi }}
 
   # The image as self-hosters run it: the docker-compose.yml at the repository root with this
   # commit's image, a .env with only the three values it asks for, migrations on boot, the health

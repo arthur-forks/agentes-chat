@@ -5,20 +5,22 @@
 - Builds on: ADR 0401 (Workspace apps), ADR 0005 (PostgreSQL as the only required dependency), ADR 0002 (optional
   services behind adapters), ADR 0060 (native mode), ADR 0066 (the desktop app's own server)
 - Code: the service is `apps/server/app-sandbox/`: `main.ts` starts it, `supervisor.ts` answers the server (`POST /call`,
-  `GET /status`), `process.ts` holds one Version's process, `workerd-config.ts` its config with the key's two workers,
-  `outbound.ts` its way out, `confine.ts` its command line and `launcher.c` the launcher, built in a stage of the
-  `Dockerfile`. The server's side is `createAppSandbox` in `packages/adapters/src/app-sandbox.ts` (tickets, the way back,
-  limits), with the protocol and the runtime part beside it in `packages/adapters/src/app-sandbox/` and the fake in
+  `POST /held`, `GET /status`), `apps.ts` starts, stops, replaces and kills the processes by the rules of `memory.ts`
+  (§9), `computing.ts` and `sharing.ts` (§10) on the kernel's counts (`kernel.ts`), `process.ts` holds one Version's
+  process, `workerd-config.ts` its config with the key's two workers, `outbound.ts` its way out, `confine.ts` its
+  command line and `launcher.c` the launcher, built in a stage of the `Dockerfile`. The server's side is `createAppSandbox` in `packages/adapters/src/app-sandbox.ts` (tickets, the way back,
+  limits), with the protocol, the count of what an app has in flight and the runtime part beside it in
+  `packages/adapters/src/app-sandbox/` and the fake in
   `app-sandbox-fake.ts`; `apps/server/src/app-sandbox.ts` watches it for the log and the operator, and
   `routes/app/workspace-apps.ts` tells the installation's owner whether apps run (web `SettingsPage.tsx`, phone
   `GeneralScreen.tsx`). Config `APP_SANDBOX_URL` and `APP_SANDBOX_CALLBACK_URL`; the service `app-sandbox` in
   `docker-compose.yml`, off until the `apps` profile is on. Numbers: `packages/adapters/src/app-guards.ts` (ADR 0413).
   Tests: `packages/adapters/test/app-sandbox*`, and on the real service `scripts/app-sandbox-test.sh` with
   `apps/server/test/app-sandbox/`, CI's job "App sandbox".
-- Built: §1 to §6 and §13 to §15, and of §8 a call's own time and size limits and the count of processes that vanish.
-  Not built yet: the limits on calls and bytes in flight, the idle stop, the replacement and the kills (§7, §8), ending
-  an old Version's process once a new one is live and an app's at a deletion, a hold or a suspension (§7), memory (§9),
-  CPU (§10), the build (§11), the Node fixes (§12), and the WebSocket on the server's side (§6), whose bytes the
+- Built: §1 to §10 and §13 to §15, but for what follows. A build's 900 MB can be reserved (`Memory.build`), and the
+  kills in a row are counted and told (`GET /status`). Not built yet: ending an old Version's process once a new one is
+  live and an app's at a deletion, a hold or a suspension (§7), what follows from kills in a row (§8, ADR 0401, ADR
+  0407), the build itself (§11), the Node fixes (§12), and the WebSocket on the server's side (§6), whose bytes the
   supervisor already copies.
 
 ## Context
@@ -199,6 +201,8 @@ needs (§11). What keeps apps off each other's sockets depends on the kernel:
   - A Listener's copy is told to stop and has its 10 s, and then starts in the new process (ADR 0407). Two copies never
     run at once.
   - A replacement is no kill and counts toward nothing.
+  - The supervisor keeps no code, so it asks the server for the Version's program each time it starts a process: over
+    the way back of a call that waits for the process, or that is in flight in the old one, with that call's ticket.
   - **Why.** A process grows with every call it answers, whatever the code keeps, because V8 leaves garbage lying while
     there is room. Under calls without a pause every app tried passed 384 MB, after 15,000 to 30,000 calls of 1 MiB, and
     a busy app with a WhatsApp client was ended about every three minutes.
@@ -246,6 +250,8 @@ are not measured.
 - **An app that ends its own process by memory was at fault too.** V8 ends the process when its heap is full, and the
   kernel may end one before the watch does. Both count toward the app's kills. An ending by the last line of §9 does
   not.
+- **A call that lost its process is told why**, as the reason of its `unreachable`: `memory` and `computing` for a kill,
+  `server_memory` for the last line of §9, and none where the process vanished.
 - **Any other process that vanishes without the supervisor ending it is the platform's fault.** Its calls fail as
   retryable, it does not count toward the app's kills, and the operator is told.
 
@@ -284,6 +290,8 @@ are not measured.
   The server can try another instance. It has no room when nothing is idle, and also **when its own workspace holds the
   most memory and has nothing idle**: one workspace that kept ten apps busy had cost two others all 17 of theirs. The
   other workspaces lose no call by it. They can lose idle processes, which start again at the next call.
+- **What a start needs** is taken to be what the app's last new process held once it answered, and 15 MB for an app that
+  never ran on this instance.
 - **The last line.** When less than 250 MB of the container's limit is free and nothing is idle, the process that holds
   the most is ended, before the kernel ends one of its own choosing. Without it two apps growing at once were both ended
   by the kernel in 24 of 25 runs.
@@ -315,7 +323,8 @@ shared those 5 s take longer by the clock. It is killed under the rules of §8.
   is a batch of honest callers whose work together is longer.
 - **No call needs to be in flight.** The same limit holds for a call, a Listener and work left running after an answer.
 - **A small call of the supervisor's own**, once a second and answered by the runtime part (§12), counts as a finished
-  call. It is there for Listeners: one that handles a burst keeps its thread nine tenths busy without ever finishing a
+  call. It goes to a process that computed for half of the last second, and to no waiting one: in 5 s that end in a kill
+  every second is such a one. It is there for Listeners: one that handles a burst keeps its thread nine tenths busy without ever finishing a
   call, and was ended without this in 5 of 5 runs. A loop never answers it. The price: code that computes for ever but
   pauses between pieces is never ended by this rule. The sharing rule below and the workspace's computing a day hold it.
 - **Why time let run.** Read by the clock, an honest call of 1 s was ended beside 20 busy apps in 5 of 5 runs, and by
@@ -586,9 +595,6 @@ and the supervisor as part of the real server. Every run used throwaway scripts.
   leaves out an app that has a Listener, and says nothing of one whose copies are all stopped.
 - What proves to the App sandbox that a caller is the server when the two are on separate machines. In the compose file
   the network does it, and the self-hosting guide asks for a private one wherever it runs.
-- What a start counts as before its memory is read. In the measurements it was 15 MB, where an app with a WhatsApp
-  client takes about 70 and one with the largest bundle about 100. What the app's last new process held is the likely
-  answer.
 - Which real libraries make up the set run at each workerd upgrade. Two were tried so far.
 - Whether a Docker install on a Mac, whose containers run on a Linux kernel in a virtual machine, has apps. The kernel
   floor is the rule, and nothing was run there.

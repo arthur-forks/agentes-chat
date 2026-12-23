@@ -178,7 +178,8 @@ export class Apps {
       place = { version, app };
       this.places.set(version.id, place);
     }
-    if (place.current) {
+    // One that is ending is still there until the kernel says it is gone.
+    if (place.current && !place.current.leaving) {
       this.replace(place, caller);
       return Promise.resolve(place.current);
     }
@@ -309,7 +310,8 @@ export class Apps {
     void start.process.then(
       async () => {
         await old.drain("new_process", APP_COPY_STOP_MS);
-        this.say("info", "an app's process had grown and was replaced", { ...this.names(place), bytes: from });
+        if (!old.leaving)
+          this.say("info", "an app's process had grown and was replaced", { ...this.names(place), bytes: from });
         await this.end(old, "replaced");
       },
       () => {

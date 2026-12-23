@@ -154,7 +154,8 @@ export class AppProcess implements MemoryHolder, Sharer {
   /** Reads what it holds and computes. True: it computed too long on end (ADR 0402 §10). */
   read(): boolean {
     const read = this.exited ? null : this.reader.read();
-    if (!read) return false;
+    // What has just ended holds nothing, and what it held is still to be told.
+    if (!read?.resident) return false;
     Object.assign(this, read);
     const { letRun } = this;
     const computed = this.computing.read(letRun, read.thread);

@@ -162,6 +162,18 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       expect(await call("add", { a: 1, b: 2 }, { version })).toMatchObject({ value: 3 });
     });
 
+    test("a call given up while its app starts leaves the start to those who wait for it too", async () => {
+      const { version, program } = toolCall("add");
+      const giveUp = new AbortController();
+      const slowly = () => Bun.sleep(300).then(program);
+      const first = call("add", { a: 1, b: 1 }, { version, program: slowly, signal: giveUp.signal });
+      await Bun.sleep(50);
+      const second = call("add", { a: 1, b: 2 }, { version, program: slowly });
+      setTimeout(() => giveUp.abort(new Error("the person left")), 100);
+      await expect(first).rejects.toThrow("the person left");
+      expect(await second).toMatchObject({ value: 3 });
+    });
+
     test("a fetch reaches the server whole, and its answer reaches the code", async () => {
       const seen: unknown[] = [];
       const ask = async (r: Request) => {

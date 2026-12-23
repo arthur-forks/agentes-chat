@@ -5,8 +5,11 @@
 - Builds on: ADR 0079 (a workspace's limits through the operator API, with no plan or price), ADR 0056 (the operator
   API reads facts only), ADR 0401 (Workspace apps, their states and `manage_apps`), ADR 0005 (PostgreSQL only), ADR
   0060 (native mode)
-- Code: the Guards are in `packages/adapters/src/app-guards.ts`, so far a call's time by its kind, the sizes of its input,
-  its answer and its log, and a start's time (ADR 0402). None of the rest is written yet. Where the decision already
+- Code: the Guards are in `packages/adapters/src/app-guards.ts`: so far a call's time by its kind, the sizes of its input,
+  its answer and its log, and what one app and all of them may hold and compute in the App sandbox (ADR 0402), whose
+  ceiling is worked out from its container's limit in `apps/server/app-sandbox/memory.ts`. The words of `limit_reached`
+  and of a kill there are `AppLimitInFlight` and `APP_KILL_REASONS` in
+  `packages/adapters/src/app-sandbox/protocol.ts`. None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in
   `packages/engine/src/limits.ts` and `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters
   of `GET /orgs/{orgId}`). ADRs 0402 to 0416 name what each limit guards.
@@ -209,7 +212,7 @@ Sizes are written in the units they were chosen in. On screen a size reads "MB" 
 | Calls in flight at once per app, a Listener's apart | 100 |
 | Bytes in flight per app: each call's input and the largest answer it was handed | 25 MiB |
 | Unbroken computing before a process is ended | 5 s in which it was let run, at 0.9 of a thread |
-| The supervisor's small call to each process | once a second |
+| The supervisor's small call to each process that computes | once a second |
 | The supervisor shares the CPUs | from 0.75 of the instance's CPUs, in periods of 100 ms and windows of at least 15 ms |
 | An app is never stopped while it uses up to | a third of its fair share |
 
@@ -614,9 +617,9 @@ no line above names as measured is a chosen value that no real workspace has tri
 
 ## Not decided here
 
-- The closed list of words `limit_reached` carries, and the lists of reasons for a kill and for a refusal.
+- The rest of the closed list of words `limit_reached` carries, beside `calls_in_flight` and `bytes_in_flight`, and the
+  list of reasons for a refusal. A kill's are `memory` and `computing` (ADR 0402).
 - The names of the two new limits and of their meters in the operator API and in what the apps read.
-- The file that holds the Guards.
 - What the billing link is told when it is opened from the "Workspace apps" page, and what the phone shows there.
-- What the memory ceiling is where the App sandbox's container has no memory limit, and whether either Instance
-  setting can be set by hand.
+- Whether either Instance setting can be set by hand. Where the App sandbox's container has no memory limit, the ceiling
+  is taken from the machine's memory.

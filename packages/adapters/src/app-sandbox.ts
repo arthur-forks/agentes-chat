@@ -280,6 +280,35 @@ function takesConnections(url: string): Promise<boolean> {
   });
 }
 
+/** `body` until its call is `over`, and then nothing more of it. That is no error: whoever read it is gone. */
+function whileRunning(body: ReadableStream<Uint8Array>, over: AbortSignal): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  let left = false;
+  const leave = (reason: unknown) => {
+    left = true;
+    reader.cancel(reason).catch(() => {});
+  };
+  return new ReadableStream({
+    start(stream) {
+      const end = () => {
+        if (left) return;
+        leave(over.reason);
+        stream.close();
+      };
+      over.addEventListener("abort", end, { once: true });
+    },
+    async pull(stream) {
+      const { done, value } = await reader.read();
+      if (left) return;
+      if (value) stream.enqueue(value);
+      if (!done) return;
+      left = true;
+      stream.close();
+    },
+    cancel: leave,
+  });
+}
+
 /** One call as this process keeps it while it runs. */
 interface RunningCall {
   ask: AppCall["ask"];
@@ -346,9 +375,7 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
       );
       // One request per connection: the next one on it could belong to a call of another server process.
       answer.headers.set("connection", "close");
-      return answer.body && !call.over.aborted
-        ? new Response(answer.body.pipeThrough(new TransformStream(), { signal: call.over }), answer)
-        : answer;
+      return answer.body && !call.over.aborted ? new Response(whileRunning(answer.body, call.over), answer) : answer;
     },
     error: () => new Response(null, { status: 502, headers: { connection: "close" } }),
   });
