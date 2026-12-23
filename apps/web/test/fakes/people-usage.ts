@@ -34,7 +34,7 @@ const person = (userId: string, name: string, over: Partial<Person>): Person => 
 
 /**
  * Uso › Pessoas with the values that break a table: a 90-letter name, one with no spaces, one letter, amounts in the
- * millions, a limit reached and one near, someone who never used an agent.
+ * millions, a limit reached and one near, someone who never used an agent. And the month of the one at their limit.
  */
 export function manyPeople(state: FakeState) {
   state.peopleUsage = {
@@ -107,6 +107,40 @@ export function manyPeople(state: FakeState) {
         lastActiveAt: ago(1),
       }),
     ],
+  };
+  const day = (hours: number) => ago(hours).slice(0, 10);
+  state.personUsage = {
+    "u-joao": {
+      userId: "u-joao",
+      name: "João",
+      image: null,
+      roleIds: [ADMIN_ROLE_ID],
+      owner: false,
+      money: true,
+      estimated: false,
+      renewsAt: ago(-24 * 9),
+      since: ago(24 * 13),
+      until: ago(0),
+      limit: {
+        percent: 100,
+        state: "at",
+        requested: true,
+        reachedAt: ago(2),
+        monthUsd: 30,
+        limitUsd: 30,
+        limitFrom: "default",
+        limitRoleId: null,
+        raiseToUsd: 45,
+      },
+      total: 30,
+      days: [
+        { date: day(48), agents: { [ATLAS_ID]: 12 } },
+        { date: day(24), agents: { [ATLAS_ID]: 18 } },
+      ],
+      agents: [{ agentId: ATLAS_ID, runs: 64, amount: 30 }],
+      recent: [{ kind: "private", agentId: ATLAS_ID, runs: 6, amount: 1.1, lastAt: ago(2) }],
+      created: [],
+    },
   };
   return state;
 }

@@ -52,7 +52,7 @@ const WORST = [
     owed: "-$0.04",
     notes: "https://example.com/a/long/path/with/no/breaks/at/all/anywhere/in/the/address",
   }),
-  client("j", "J", { email: "j@x.example", plan: "", visits: "0", next: "" }),
+  client("j", "J", { email: "j@example.com", plan: "", visits: "0", next: "" }),
   client("m", "Nguyễn Thị Minh Khai", { owed: "$271.56", notes: "👩‍👩‍👧 Family plan" }),
   client("h", "山田 花子", { plan: "月払い", next: "月曜日 9:00" }),
 ];
@@ -105,6 +105,13 @@ export const JustRows: Story = {
   name: "Neither sorts nor opens",
   args: { sort: undefined, onSort: undefined, onOpen: undefined },
 };
+/** The last column's amounts end under their own heading, though its card leaves columns inside. */
+export const EndsInAnAmount: Story = {
+  name: "Last column an amount",
+  args: { rows: WORST, columns: [0, 1, 3, 5, 2].flatMap((at) => COLUMNS[at] ?? []) },
+};
+/** Nobody has picked an order yet: the narrow screen's button says what it is for. */
+export const NoOrderYet: Story = { name: "In no column's order yet", args: { sort: undefined } };
 export const OneRow: Story = { name: "One row", args: { rows: CLIENTS.slice(0, 1) } };
 /** What a heading looks like under the pointer, and the row that would open. */
 export const Hovered: Story = {
@@ -132,7 +139,7 @@ const picking = (picked: string[], rows = CLIENTS): Pick<TableProps<Client, By>,
     picked: new Set(picked),
     onPick: fn(),
     nameOf: (c) => c.name,
-    actions: (
+    actions: () => (
       <>
         <Button size="sm" variant="ghost" icon="mail">
           Send a reminder

@@ -52,7 +52,7 @@ export const ENGLISH_TABLE_WORDS: TableWords = {
   pick: (name) => `Select ${name}`,
   pickAll: "Select all",
   picked: (count) => `${count} selected`,
-  clear: "Clear",
+  clear: "Clear selection",
 };
 
 const ENGLISH: KitWordsValue = {

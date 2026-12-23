@@ -18341,7 +18341,7 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
 }
 
 /*
- * Table: records in columns. Its own box decides, not the window: from 641 wide a table in a card, every row on the
+ * Table: records in columns. Its own box decides, not the window: from 560 wide a table in a card, every row on the
  * columns' shared tracks (`--table-tracks`, by each column's `width`), scrolling sideways once each is at its least;
  * under it, one card a row (below).
  */
@@ -18406,9 +18406,15 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
-/* Its values end where the next column's begin: more room keeps the two apart. */
 @container ac-table (min-width: 560px) {
-  .ac-table__cell[data-align="end"]:not(:last-child) {
+  .ac-table__grid tr[data-opens]:hover {
+    background: var(--plate-soft);
+  }
+  .ac-table__grid tr[data-picked] {
+    background: var(--plate);
+  }
+  /* Its values end where the next column's begin: more room keeps the two apart. */
+  .ac-table__cell[data-align="end"]:has(+ .ac-table__cell) {
     padding-inline-end: var(--space-6);
   }
 }
@@ -18422,12 +18428,12 @@ th.ac-table__cell {
   color: var(--muted);
   overflow-wrap: break-word;
 }
-/* Its heading and a row's first line are one line tall: the box centres on it. */
+/* As tall as its heading and a row's first line: the box centres on them. */
 .ac-table__cell.ac-table__pick {
   display: flex;
   align-items: center;
   min-width: 0;
-  height: calc(20px + 2 * var(--space-3));
+  height: calc(1lh + 2 * var(--space-3));
 }
 /* A heading that sorts: its words, and the order's arrow where the rows are in its order (under the pointer, the
    order a press gives). The arrow keeps its room, before the words of a column that ends its line. */
@@ -18495,12 +18501,6 @@ html:not([data-pointer]) .ac-table__scroll:focus-visible {
 .ac-table__grid tr[data-opens] {
   cursor: pointer;
 }
-.ac-table__grid tr[data-opens]:hover {
-  background: var(--plate-soft);
-}
-.ac-table__grid tr[data-picked] {
-  background: var(--plate);
-}
 .ac-table__more {
   display: flex;
   justify-content: center;
@@ -18558,7 +18558,6 @@ html:not([data-pointer]) .ac-table__scroll:focus-visible {
     grid-template-columns: max-content minmax(0, 1fr);
   }
   .ac-table__grid tr[data-opens]:hover {
-    background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 64px);
     box-shadow: var(--card-shadow-hover);
   }
   .ac-table__grid tr[data-picked] {
@@ -18579,7 +18578,7 @@ html:not([data-pointer]) .ac-table__scroll:focus-visible {
     font-weight: 600;
   }
   .ac-table__cell.ac-table__pick {
-    height: 20px;
+    height: 1lh;
     padding: 0;
   }
   .ac-table__cell > .ac-table__name {

@@ -124,6 +124,17 @@ export const PeopleNobody: StoryObj = {
     const [, , agent] = within(document.body).getAllByRole("combobox");
     await userEvent.click(agent as HTMLElement);
     await userEvent.click((await within(document.body).findAllByRole("option")).at(-1) as HTMLElement);
+    await onPage(".ac-table .ac-empty");
   }),
   name: "People, no one in the filters",
+};
+
+/** A person's month, over the list: their limit, the agents they used, and the ones they look after. */
+export const PeopleOne: StoryObj = {
+  ...people(async () => {
+    await userEvent.click(await onPage(".ac-table tr:nth-child(3) .ac-table__open"));
+    await dialogOpen();
+    await onPage(".pu-drawer__body");
+  }),
+  name: "People, one person's month",
 };

@@ -1,4 +1,4 @@
-import { type CSSProperties, type MouseEvent, type ReactNode, useRef, useState } from "react";
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { cx } from "../cx";
 import { useScrollSides } from "../hooks/useScrollSides";
 import { Icon } from "../icons/Icon";
@@ -43,8 +43,8 @@ export interface TableSelection<Row> {
   onPick: (picked: ReadonlySet<string>) => void;
   /** A row's name, for its box ("Select Ana Souza"). */
   nameOf: (row: Row) => string;
-  /** What can be done with the picked rows (small buttons), on the bar. */
-  actions: ReactNode;
+  /** What can be done with the picked rows (small buttons), on the bar: the rows it counts, never one that is gone. */
+  actions: (rows: readonly Row[]) => ReactNode;
   /** Where the bar floats (`BulkBar`): a work area's own box; the page's body by default. */
   container?: Element | null;
 }
@@ -54,7 +54,7 @@ export interface TableProps<Row, By extends string = string> {
   label: string;
   /** The most telling ones first: a card shows the first as its title and the next three. */
   columns: readonly TableColumn<Row, By>[];
-  /** In the order they show: the table orders nothing itself, it asks (`onSort`). */
+  /** In the order they show: the table orders nothing itself, it asks (`onSort`), and starts again at the first rows. */
   rows: readonly Row[];
   rowId: (row: Row) => string;
   sort?: TableSort<By>;
@@ -62,7 +62,7 @@ export interface TableProps<Row, By extends string = string> {
   /** A press on a row, or on its first cell by the keys. */
   onOpen?: (row: Row) => void;
   selection?: TableSelection<Row>;
-  /** In place of the rows when there are none (an `EmptyState`). Never while they load: that is a skeleton's place. */
+  /** In place of the table when it has no rows (an `EmptyState`). Never while they load: that is a skeleton's place. */
   empty?: ReactNode;
   /** There are more rows than `rows` holds: `onMore` asks for the next ones, `moreLoading` while they come. */
   more?: boolean;
@@ -105,6 +105,8 @@ function leftInside(columns: readonly { id: string }[], opens: boolean, sortedBy
   return new Set(ids.filter((id) => !kept.includes(id)));
 }
 
+const useTableWords = () => useKitWords().table ?? ENGLISH_TABLE_WORDS;
+
 /**
  * Records in columns: headings that sort, rows that open, boxes that pick rows for the bar at the foot, and what it
  * says with none. Its box decides its shape, not the window: from 560 wide a table, whose columns share the room by
@@ -126,20 +128,40 @@ export function Table<Row, By extends string = string>({
   moreLoading,
   className,
 }: TableProps<Row, By>) {
-  const words = useKitWords().table ?? ENGLISH_TABLE_WORDS;
+  const words = useTableWords();
   const [room, setRoom] = useState(STEP);
   const scroller = useRef<HTMLDivElement>(null);
   const sides = useScrollSides(scroller);
   const drawn = rows.slice(0, room);
   const inside = leftInside(columns, Boolean(onOpen), sort?.by);
 
+  /** The first row the last "Show more" brings, until it is here. */
+  const firstNew = useRef<number | undefined>(undefined);
+  const sortBy =
+    onSort &&
+    ((next: TableSort<By>) => {
+      firstNew.current = undefined;
+      setRoom(STEP);
+      onSort(next);
+    });
   const showMore = () => {
+    firstNew.current = drawn.length;
     setRoom(drawn.length + STEP);
     if (more && rows.length < drawn.length + STEP) onMore?.();
   };
 
+  // "Show more" goes away with the last rows, and is off while the next ones come: the keys go on from the first new row.
+  useEffect(() => {
+    if (firstNew.current === undefined || drawn.length <= firstNew.current) return;
+    const row = scroller.current?.querySelectorAll("tbody > tr")[firstNew.current];
+    firstNew.current = undefined;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    row?.querySelector<HTMLElement>("button, a, input")?.focus({ preventScroll: true });
+  }, [drawn.length]);
+
   // A row that is gone (closed, filtered out) stays picked nowhere: not in the count, nor in what the caller holds next.
-  const picked = new Set(selection ? rows.map(rowId).filter((id) => selection.picked.has(id)) : []);
+  const pickedRows = selection ? rows.filter((row) => selection.picked.has(rowId(row))) : [];
+  const picked = new Set(pickedRows.map(rowId));
   const pickedHere = drawn.filter((row) => picked.has(rowId(row))).length;
   const pick = (id: string, on: boolean) => {
     const next = new Set(picked);
@@ -165,15 +187,21 @@ export function Table<Row, By extends string = string>({
 
   return (
     <div className={cx("ac-table", selection && "ac-bulkbar-room", className)}>
-      {rows.length > 0 && (selection || (sort && onSort)) && (
+      {rows.length > 0 && (selection || sortBy) && (
         <div className="ac-table__tools">
           {pickAll}
-          {sort && onSort && <SortMenu columns={columns} sort={sort} onSort={onSort} />}
+          {sortBy && <SortMenu columns={columns} sort={sort} onSort={sortBy} />}
         </div>
       )}
       <div className="ac-table__frame">
         {/* A stop for the keys while it scrolls sideways, so the arrows reach its far columns. */}
-        <div ref={scroller} className="ac-table__scroll" data-more={sides} tabIndex={sides ? 0 : undefined}>
+        <div
+          ref={scroller}
+          className="ac-table__scroll"
+          data-more={sides}
+          hidden={rows.length === 0 && empty !== undefined}
+          {...(sides && { role: "region", "aria-label": label, tabIndex: 0 })}
+        >
           <table
             {...ROLE.table}
             className="ac-table__grid"
@@ -190,7 +218,7 @@ export function Table<Row, By extends string = string>({
                   </th>
                 )}
                 {columns.map((c) => (
-                  <Heading key={c.id} column={c} look={look(c)} sort={sort} onSort={onSort} />
+                  <Heading key={c.id} column={c} look={look(c)} sort={sort} onSort={sortBy} />
                 ))}
               </tr>
             </thead>
@@ -271,7 +299,7 @@ export function Table<Row, By extends string = string>({
           clear={{ label: words.clear, onClear: () => selection.onPick(new Set()) }}
           container={selection.container}
         >
-          {selection.actions}
+          {selection.actions(pickedRows)}
         </BulkBar>
       )}
     </div>
@@ -343,12 +371,12 @@ function SortMenu<Row, By extends string>({
   onSort,
 }: {
   columns: readonly TableColumn<Row, By>[];
-  sort: TableSort<By>;
+  sort?: TableSort<By>;
   onSort: (sort: TableSort<By>) => void;
 }) {
-  const words = useKitWords().table ?? ENGLISH_TABLE_WORDS;
+  const words = useTableWords();
   const sorted = columns.flatMap((c) => (c.sorts ? [c] : []));
-  const title = sorted.find((c) => c.id === sort.by)?.title ?? "";
+  const title = sorted.find((c) => c.id === sort?.by)?.title;
   return (
     <Menu
       label={words.sortBy}
@@ -356,34 +384,36 @@ function SortMenu<Row, By extends string>({
         <Button
           size="sm"
           wrap
-          icon={sort.desc ? "sortDesc" : "sortAsc"}
+          icon={sort?.desc ? "sortDesc" : "sortAsc"}
           className="ac-table__sortby"
-          aria-label={`${words.sortBy}: ${title}`}
+          aria-label={title && `${words.sortBy}: ${title}`}
         >
-          {title}
+          {title ?? words.sortBy}
         </Button>
       }
     >
       <MenuRadioGroup
         label={words.sortBy}
-        value={sort.by}
+        value={sort?.by ?? ""}
         onValueChange={(id) => {
           const c = sorted.find((column) => column.id === id);
-          if (c && c.id !== sort.by) onSort({ by: c.id, desc: c.sorts === "desc" });
+          if (c && c.id !== sort?.by) onSort({ by: c.id, desc: c.sorts === "desc" });
         }}
         options={sorted.map((c) => ({ value: c.id, label: c.title }))}
       />
-      <MenuRadioGroup
-        label={words.order}
-        value={sort.desc ? "desc" : "asc"}
-        onValueChange={(order) => {
-          if ((order === "desc") !== sort.desc) onSort({ by: sort.by, desc: order === "desc" });
-        }}
-        options={[
-          { value: "asc", label: words.ascending },
-          { value: "desc", label: words.descending },
-        ]}
-      />
+      {sort && (
+        <MenuRadioGroup
+          label={words.order}
+          value={sort.desc ? "desc" : "asc"}
+          onValueChange={(order) => {
+            if ((order === "desc") !== sort.desc) onSort({ by: sort.by, desc: order === "desc" });
+          }}
+          options={[
+            { value: "asc", label: words.ascending },
+            { value: "desc", label: words.descending },
+          ]}
+        />
+      )}
     </Menu>
   );
 }

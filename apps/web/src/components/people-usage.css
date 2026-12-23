@@ -85,9 +85,6 @@
   border-bottom: 0;
 }
 .pu-sort {
-  margin-left: auto;
-}
-.pu-sort {
   display: inline-flex;
   align-items: center;
   gap: 2px;

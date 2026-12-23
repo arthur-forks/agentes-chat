@@ -236,6 +236,20 @@ describe("IA e uso › Pessoas", () => {
     expect(requests()).toEqual(most.toReversed());
   });
 
+  test("whom a person looks after is on their page too: a phone's card leaves it for there", async () => {
+    const state = seedState();
+    state.peopleUsage = people;
+    state.personUsage = { "u-walter": { ...joaoMonth(true), userId: "u-walter", name: "Walter", agents: [] } };
+    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(state) });
+    await settle(5);
+    await tab("Pessoas");
+    await click(within(screen().getByRole("table")).getByText("Walter"));
+    const section = within(screen().getByRole("dialog", { name: "Walter" }))
+      .getByText("Cuida de")
+      .closest("section");
+    expect(text(section)).toContain("Atlas");
+  });
+
   test("filters that leave nobody say so, with a way to clear them", async () => {
     const state = seedState();
     state.peopleUsage = people;

@@ -264,7 +264,7 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
     i18n.language,
   );
   const month = capitalize(formatMonth(i18n.language, new Date(`${data.month}-15T12:00:00`)), i18n.language);
-  // The most telling ones first: on a phone a person's card holds the first four, and their month the rest.
+  // The most telling ones first: on a phone a person's card holds the first four, and what it opens (`PersonDrawer`) the rest.
   const columns: TableColumn<PersonRow, PeopleSort>[] = [
     {
       id: "name",
@@ -473,7 +473,11 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
           />
         )}
       </Refreshing>
-      <PersonDrawer userId={open} onClose={() => setOpen(null)} />
+      <PersonDrawer
+        userId={open}
+        caresFor={data.people.find((p) => p.userId === open)?.caresFor ?? []}
+        onClose={() => setOpen(null)}
+      />
     </>
   );
 }
@@ -685,7 +689,16 @@ function limitFromText(t: TFunction, l: PersonUsage["limit"], roleName: (id: str
 }
 
 /** A person's month, at the side (480 px): their limit, use per day, agents, what they did and created. */
-function PersonDrawer({ userId, onClose }: { userId: string | null; onClose: () => void }) {
+function PersonDrawer({
+  userId,
+  caresFor,
+  onClose,
+}: {
+  userId: string | null;
+  /** The agents they look after: the table's column a phone's card leaves for here. */
+  caresFor: string[];
+  onClose: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
@@ -725,9 +738,9 @@ function PersonDrawer({ userId, onClose }: { userId: string | null; onClose: () 
       }
       subtitle={
         role ? (
-          <span className="pu-person__role">
+          <span className="pu-person__role ac-iconline">
             <RoleMark color={role.color} icon={role.icon} size={14} />
-            {role.name}
+            <span>{role.name}</span>
           </span>
         ) : data?.owner ? (
           t("peopleUsage.owner")
@@ -831,6 +844,19 @@ function PersonDrawer({ userId, onClose }: { userId: string | null; onClose: () 
             <h4 className="pu-h4">{t("peopleUsage.drawer.recent")}</h4>
             <RecentList data={data} />
           </section>
+          {caresFor.length > 0 && (
+            <section>
+              <h4 className="pu-h4">{t("peopleUsage.columns.caresFor")}</h4>
+              <ul className="pu-agents">
+                {caresFor.map((id) => (
+                  <li key={id}>
+                    <AgentAvatar agentId={id} name={agentName(t, dir, id)} size="sm" />
+                    <b>{agentName(t, dir, id)}</b>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {data.created.length > 0 && (
             <section>
               <h4 className="pu-h4">{t("peopleUsage.drawer.created")}</h4>

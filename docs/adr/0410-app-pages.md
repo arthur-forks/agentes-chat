@@ -7,7 +7,8 @@
   chart), ADR 0193 (a workspace's accent), ADR 0122 (the product's languages), ADR 0060 (native mode)
 - Code: of the App kit, the product's own `Table` (§6), which the App kit's will wrap:
   `packages/ui/src/components/Table.tsx`, its words in `KitWords`, its states in `packages/ui/stories/Table.stories.tsx`,
-  first used by `apps/web/src/components/PeopleUsage.tsx`. It draws cards where its own box is under 560 wide.
+  first used by `apps/web/src/components/PeopleUsage.tsx`. It draws cards where its own box is under 560 wide; on
+  a card, the column the rows are sorted by always shows, and a row that opens nothing leaves none inside.
 - Not built yet: everything else. Where the decision already names a place: the frame's sandbox and policy in
   `packages/client/src/lib/isolated-page.ts` (`PAGE_SANDBOX`, `PAGE_CSP`, `isolatedPage`), the envelope in
   `packages/client/src/lib/blocks.ts`, the phone's web view in `apps/mobile/src/features/blocks/logic.ts`

@@ -141,6 +141,15 @@ describe("Table: a row as a card, on a narrow screen", () => {
     await choose("Descending");
     expect(asked.at(-1)).toEqual({ by: "name", desc: true });
   });
+
+  test("rows in no column's order yet can still be put in one", async () => {
+    const asked: TableSort<By>[] = [];
+    render(table({ columns: MANY, onSort: (s) => asked.push(s) }));
+    await act(async () => void fireEvent.keyDown(body().getByRole("button", { name: "Sort by" }), { key: "Enter" }));
+    expect(body().queryByRole("menuitemradio", { name: "Descending" })).toBeNull();
+    await click(body().getByRole("menuitemradio", { name: "Visits" }));
+    expect(asked).toEqual([{ by: "visits", desc: true }]);
+  });
 });
 
 describe("Table: many rows, and none", () => {
@@ -167,29 +176,56 @@ describe("Table: many rows, and none", () => {
     expect(showMore()).toBeNull();
   });
 
+  test("another order starts again at its first hundred rows", async () => {
+    render(table({ rows: clients(230), sort: { by: "name", desc: false }, onSort: () => {} }));
+    await click(showMore() as HTMLElement);
+    expect(drawn()).toBe(200);
+    await click(within(body().getByRole("columnheader", { name: "Visits" })).getByRole("button"));
+    expect(drawn()).toBe(100);
+  });
+
+  test("the keys go on from the first new row when the last Show more goes away under them", async () => {
+    render(table({ rows: clients(130), onOpen: () => {} }));
+    (showMore() as HTMLElement).focus();
+    await click(showMore() as HTMLElement);
+    expect(showMore()).toBeNull();
+    expect(document.activeElement?.textContent).toBe("Client 101");
+  });
+
   test("while the next rows are on their way Show more can't be pressed again", () => {
     render(table({ rows: clients(100), more: true, onMore: () => {}, moreLoading: true }));
     expect((showMore() as HTMLButtonElement).disabled).toBe(true);
   });
 
-  test("with no rows it says so in the caller's words, under its headings and with no order to pick", () => {
+  test("with no rows it says so in the caller's words alone: no headings, and no order to pick", () => {
     const none = table({ rows: [], empty: <p>No clients yet</p>, sort: { by: "name", desc: false }, onSort: () => {} });
     const view = render(none);
     expect(body().getByText("No clients yet")).toBeTruthy();
-    expect(body().getByRole("columnheader", { name: "City" })).toBeTruthy();
+    expect(body().queryByRole("columnheader")).toBeNull();
     expect(body().queryByRole("button", { name: /^Sort by/ })).toBeNull();
     view.rerender(table({ empty: <p>No clients yet</p> }));
     expect(body().queryByText("No clients yet")).toBeNull();
+    expect(body().getByRole("columnheader", { name: "City" })).toBeTruthy();
   });
 });
 
 describe("Table: picking rows", () => {
+  const archived: string[][] = [];
   function Picking({ rows, onOpen }: { rows: Client[]; onOpen?: () => void }) {
     const [picked, onPick] = useState<ReadonlySet<string>>(new Set());
     return table({
       rows,
       onOpen,
-      selection: { picked, onPick, nameOf: (c) => c.name, actions: <Button size="sm">Archive</Button> },
+      selection: {
+        picked,
+        onPick,
+        nameOf: (c) => c.name,
+        actions: (on) => (
+          <Button size="sm" onClick={() => archived.push(on.map((c) => c.name))}>
+            Archive
+          </Button>
+        ),
+      },
     });
   }
   const bar = () => body().queryByRole("toolbar", { name: "Clients" });
@@ -203,7 +239,7 @@ describe("Table: picking rows", () => {
     expect(within(bar() as HTMLElement).getByText("1 selected")).toBeTruthy();
     expect(within(bar() as HTMLElement).getByRole("button", { name: "Archive" })).toBeTruthy();
     expect(opened).toBe(0);
-    await click(within(bar() as HTMLElement).getByRole("button", { name: "Clear" }));
+    await click(within(bar() as HTMLElement).getByRole("button", { name: "Clear selection" }));
     expect(bar()).toBeNull();
     expect(box("Select Jo").getAttribute("aria-checked")).toBe("false");
   });
@@ -224,6 +260,13 @@ describe("Table: picking rows", () => {
     await click(box("Select Ana Souza"));
     view.rerender(<Picking rows={[JO]} />);
     expect(bar()).toBeNull();
+    // Picked before the filter took it away: what is done is done to the row the bar counts alone.
+    view.rerender(<Picking rows={[ANA, JO]} />);
+    await click(box("Select Jo"));
+    view.rerender(<Picking rows={[JO]} />);
+    await click(within(bar() as HTMLElement).getByRole("button", { name: "Archive" }));
+    expect(archived).toEqual([["Jo"]]);
+    await click(box("Select Jo"));
     await click(box("Select Jo"));
     view.rerender(<Picking rows={[ANA, JO]} />);
     expect(within(bar() as HTMLElement).getByText("1 selected")).toBeTruthy();
