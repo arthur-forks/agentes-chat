@@ -500,8 +500,8 @@ beside one app with a WhatsApp client in everyday use 16 of 25 builds gave up, a
   (`@cloudflare/unenv-preset` over `unenv`), always. For aliases, a reviewed list of the platform's own and not the
   preset's twelve: the fetch family (`node-fetch`, `node-fetch-native`, `cross-fetch`, `isomorphic-fetch`) to a module
   of the platform's that keeps `node-fetch`'s error classes, takes the npm package `form-data` as a body, and answers
-  with a body that is a Node stream, `buffer()` and `headers.raw()`, and `inherits` and `fsevents` as the preset has
-  them. There is no alias for `whatwg-url`. An app cannot leave one out, and the build's report names each package an
+  with a body that is a Node stream, `buffer()` and `headers.raw()`; `inherits` to the runtime's own `util.inherits`; and
+  `fsevents`, an addon for macOS, to a watch that never hears anything. There is no alias for `whatwg-url`. An app cannot leave one out, and the build's report names each package an
   alias replaced.
 - **Three rules of the build stay beside the preset.** A `require()` of a Node built-in inside a CommonJS package
   becomes a one-line module that asks the runtime for the built-in. Every bundle is given a module address. And

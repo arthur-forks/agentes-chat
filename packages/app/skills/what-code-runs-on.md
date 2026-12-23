@@ -37,7 +37,8 @@ server (`pg`, `mysql2`, `nodemailer`). Talk to such a service over HTTP or a Web
 - A call that waits for what can never come is ended as `failed`, with nothing in its log.
 - Compute no more than 4 seconds on end. Past that the process is ended, with every call in it.
 - The server's code is rewritten in plain ASCII. `String.raw`, a tag that reads `.raw`, a regular expression's `.source`
-  and a function's `toString()` show `\u` where you wrote another letter.
+  and a function's `toString()` show `\u` where you wrote another letter, and a name in the code with a letter beyond the
+  common ones (`𝑥`) doesn't load.
 
 ## Known gaps, and the way around
 
@@ -47,6 +48,7 @@ The platform closes the gaps it knows. These are left:
 | --- | --- |
 | `crypto.generateKeyPair(type, callback)` with no options throws | give it `{}`, or use it through `promisify` |
 | `node:http`: `rawHeaders` are in lower case, in alphabetical order, repeats joined | read `headers` |
+| `node:http`: a cookie whose value holds a comma and then `name=` is cut in two in `headers["set-cookie"]` | use `fetch` and `headers.getSetCookie()` |
 | `node:http`: `write()` before `end()` throws where a header was given as a list | give the whole body to `end()`, or use `fetch` |
 | `fetch` sends half an emoji as broken bytes, after a cut like `text.slice(0, n)` | `text.toWellFormed()` |
 | `new WebSocket(url, { headers })` is refused | none yet |

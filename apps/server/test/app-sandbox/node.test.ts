@@ -7,8 +7,9 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { type AppProgram, AppRefusal, type AppSandbox, createAppSandbox } from "@agenteschat/adapters/app-sandbox";
+import { type AppAnswer, type AppProgram, type AppSandbox, createAppSandbox } from "@agenteschat/adapters/app-sandbox";
 import { built, source } from "../../../../packages/adapters/test/app-build-contract";
+import { inNode, inSandbox } from "./beside-node";
 
 const url = process.env.APP_SANDBOX_LIMITS ? (process.env.APP_SANDBOX_TEST_URL as string) : undefined;
 const FIXES = ["buffer-write", "generate-key-pair", "raw-headers", "set-cookie"] as const;
@@ -59,35 +60,13 @@ describe.skipIf(!url)("what Node answers, an app's code gets", () => {
     const files = { "index.ts": readFileSync(new URL(file, import.meta.url), "utf8") };
     return built(await sandbox.build({ orgId: "org-1", files: source(files) })).program;
   };
-  const here = async <T = Answers>(runs: AppProgram): Promise<T> => {
-    const id = `node-${++versions}`;
-    const answer = await sandbox.call({
-      version: { id, appId: id, orgId: "org-1" },
-      program: () => runs,
-      kind: "tool",
-      name: "ask",
-      input,
-      caller: { via: "agent" },
-      ask: (request) => {
-        // Nothing outside is asked, not even for a name.
-        if (new URL(request.url).hostname !== "agentes")
-          throw new AppRefusal({ code: "host_not_approved", retryable: false });
-        return fetch(request, { redirect: "manual" });
-      },
-    });
+  const answered = <T>(answer: AppAnswer) => {
     if (!answer.ok) throw new Error(JSON.stringify(answer));
     return answer.value as T;
   };
-  const inNode = async <T = Answers>(runs: AppProgram): Promise<T> => {
-    const request = { kind: "tool", name: "ask", input, caller: { via: "agent" } };
-    const answer = await fetch("http://node:3400/", {
-      method: "POST",
-      body: JSON.stringify({ program: runs, request }),
-    });
-    const text = await answer.text();
-    if (!answer.ok) throw new Error(text);
-    return JSON.parse(text).value;
-  };
+  const here = async <T = Answers>(runs: AppProgram) =>
+    answered<T>(await inSandbox(sandbox, `node-${++versions}`, runs, "ask", input));
+  const there = async <T = Answers>(runs: AppProgram) => answered<T>(await inNode(runs, "ask", input));
   const without = (...fixes: readonly string[]): AppProgram => ({
     ...program,
     modules: { ...program.modules, ...Object.fromEntries(fixes.map((name) => [`${name}.js`, ""])) },
@@ -103,15 +82,15 @@ describe.skipIf(!url)("what Node answers, an app's code gets", () => {
   });
 
   test("the calls the platform fixes are answered as Node answers them", async () => {
-    expect(await here(program)).toEqual(await inNode(program));
+    expect(await here(program)).toEqual(await there(program));
   });
 
   test("and Node itself answers the same with the fixes as without", async () => {
-    expect(await inNode(program)).toEqual(await inNode(without(...FIXES)));
+    expect(await there(program)).toEqual(await there(without(...FIXES)));
   });
 
   test.each(FIXES)("the runtime still needs %s", async (fix) => {
-    const [bare, node] = await Promise.all([here(without(fix)), inNode(program)]);
+    const [bare, node] = await Promise.all([here(without(fix)), there(program)]);
     expect(bare[fix]).not.toEqual(node[fix]);
   });
 
@@ -119,7 +98,7 @@ describe.skipIf(!url)("what Node answers, an app's code gets", () => {
     const modules = await build("node-modules.ts");
     const [came, node] = await Promise.all([
       here<Record<string, string>>(modules),
-      inNode<Record<string, string>>(modules),
+      there<Record<string, string>>(modules),
     ]);
     // Each is used as Node takes it, and none of Node's was forgotten.
     expect(Object.entries(node).filter(([, answer]) => answer !== "works")).toEqual([]);

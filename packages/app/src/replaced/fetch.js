@@ -7,6 +7,8 @@
  * and an answer whose body is a Node stream, with `buffer()` and `headers.raw()`. Not kept: a `user-agent` and an `accept`
  * of its own, the options `size`, `timeout` and `agent`, and `redirect: "error"`, which is a `TypeError`.
  */
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { PassThrough, Readable } from "node:stream";
 import { PlatformError } from "../runtime.js";
 
@@ -32,12 +34,17 @@ export class AbortError extends FetchBaseError {
   }
 }
 export const isRedirect = (code) => [301, 302, 303, 307, 308].includes(code);
-export const { Headers, Request, Response, FormData, Blob, File, AbortController } = globalThis;
+export const { Headers, Response, FormData, Blob, File, AbortController } = globalThis;
+export const blobFromSync = (path, type = "") => new Blob([readFileSync(path)], { type });
+export const fileFromSync = (path, type = "") => new File([readFileSync(path)], basename(path), { type });
+export const blobFrom = async (path, type) => blobFromSync(path, type);
+export const fileFrom = async (path, type) => fileFromSync(path, type);
 
 /** The runtime takes a stream of the oldest kind for no body, and sends the text "[object FormData]". */
 function sendable(init) {
   const body = init?.body;
-  if (typeof body?.pipe !== "function" || Symbol.asyncIterator in body) return init;
+  if (typeof body?.pipe !== "function") return init;
+  if (Symbol.asyncIterator in body) return { ...init, duplex: "half" };
   const headers = new Headers(init.headers);
   if (typeof body.getBoundary === "function" && !headers.has("content-type"))
     headers.set("content-type", `multipart/form-data;boundary=${body.getBoundary()}`);
@@ -47,12 +54,28 @@ function sendable(init) {
   return { ...init, headers, body: through, duplex: "half" };
 }
 
+export class Request extends globalThis.Request {
+  constructor(input, init) {
+    super(input, sendable(init));
+  }
+}
+
+async function* chunksOf(body) {
+  for await (const chunk of body) yield Buffer.from(chunk);
+}
+
 /** The runtime's own answer, with what `node-fetch` has on one besides. */
 function answered(response) {
   const { body, headers } = response;
+  const clone = response.clone.bind(response);
   let stream;
   Object.defineProperties(response, {
-    body: { configurable: true, get: () => (stream ??= body && Readable.fromWeb(body)) },
+    // Takes hold of the answer once it is read and not before, so that `json()` works after a look at `body`.
+    body: {
+      configurable: true,
+      get: () => (stream ??= body && Readable.from(chunksOf(body), { objectMode: false })),
+    },
+    clone: { configurable: true, value: () => answered(clone()) },
     buffer: { configurable: true, value: async () => Buffer.from(await response.arrayBuffer()) },
   });
   const raw = () =>
@@ -73,7 +96,7 @@ export async function fetch(input, init) {
     // A wrong argument, and no call that failed.
     if (error instanceof TypeError && error.cause === undefined) throw error;
     const why = error?.cause ?? error;
-    const address = input instanceof Request ? input.url : String(input);
+    const address = input instanceof globalThis.Request ? input.url : String(input);
     throw new FetchError(`request to ${address} failed, reason: ${why?.message}`, "system", why);
   }
 }

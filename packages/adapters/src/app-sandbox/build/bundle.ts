@@ -79,14 +79,20 @@ const forRuntime = ({ app, builtins }: BundleJob, replaced: Map<string, Replaced
       const ours = Object.hasOwn(REPLACED, path) ? REPLACED[path] : undefined;
       if (ours) {
         const name = path.replace(/\/polyfill$/, "");
-        const known = replaced.get(path) ?? { name: path, version: versionFor(importer, name), askedBy: [] };
-        replaced.set(path, { ...known, askedBy: [...new Set([...known.askedBy, ownerOf(importer)])].sort() });
+        const known = replaced.get(name) ?? { name, version: versionFor(importer, name), askedBy: [] };
+        replaced.set(name, { ...known, askedBy: [...new Set([...known.askedBy, ownerOf(importer)])].sort() });
         const module = join(app.replaced, ours.module);
         // By one path Bun takes the two for one module, and a package gets an object where it calls a function.
         return kind === "require-call" ? { path: `required:${module}`, namespace: "replaced" } : { path: module };
       }
       // What it brings for browsers is their own FormData, which takes no Buffer for a file and has no `getHeaders()`.
-      if (path === "form-data") return { path: Bun.resolveSync(path, dirname(importer)) };
+      if (path === "form-data")
+        try {
+          return { path: Bun.resolveSync(path, dirname(importer)) };
+        } catch {
+          // Not installed: the bundler says so, or leaves it to the package that asks for it in a `try`.
+          return undefined;
+        }
       if (!path.startsWith("node:") && !builtins.includes(path)) return undefined;
       const name = path.startsWith("node:") ? path : `node:${path}`;
       // The runtime refuses a `require()` it finds in a bundle, and answers this one.

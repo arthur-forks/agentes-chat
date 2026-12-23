@@ -178,6 +178,7 @@
         "zod": "^4.6.5",
       },
       "devDependencies": {
+        "@agenteschat/app": "workspace:*",
         "@electric-sql/pglite": "0.5.8",
         "@modelcontextprotocol/sdk": "^1.32.1",
       },

@@ -5,8 +5,9 @@
  *
  * What they talk to is a stand-in here. Neither place reaches anything else.
  */
-import { AppRefusal, createAppSandbox } from "@agenteschat/adapters/app-sandbox";
+import { type AppAnswer, createAppSandbox } from "@agenteschat/adapters/app-sandbox";
 import { source } from "../../../../packages/adapters/test/app-build-contract";
+import { inNode, inSandbox } from "./beside-node";
 import { SEEN_PORT, type Seen } from "./limits-service";
 
 interface Library {
@@ -165,7 +166,7 @@ import { proto } from "zapo-js/proto";`,
   },
 };
 
-const objects = new Map<string, Uint8Array>();
+const objects = new Map<string, Blob>();
 const FILES = { files: [{ id: "1", name: "a.txt", mimeType: "text/plain" }], nextPageToken: "2" };
 const chunk = (content: string) => `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content } }] })}\n\n`;
 const service = Bun.serve({
@@ -177,7 +178,7 @@ const service = Bun.serve({
     if (pathname === "/echo") return Response.json(await request.json());
     if (pathname === "/form") {
       const file = (await request.formData()).get("file");
-      return Response.json(file instanceof Blob ? [file.name, await file.text()] : ["no file", file]);
+      return Response.json(file instanceof File ? [file.name, await file.text()] : ["no file", file]);
     }
     if (pathname === "/openai/chat/completions")
       return new Response(`${chunk("one ")}${chunk("two")}data: [DONE]\n\n`, {
@@ -185,8 +186,8 @@ const service = Bun.serve({
       });
     if (pathname === "/socket") return server.upgrade(request) ? undefined : new Response(null, { status: 426 });
     if (pathname.startsWith("/s3/")) {
-      if (request.method !== "PUT") return new Response(objects.get(pathname) as BodyInit);
-      objects.set(pathname, await request.bytes());
+      if (request.method !== "PUT") return new Response(objects.get(pathname));
+      objects.set(pathname, await request.blob());
       return new Response(null, { headers: { etag: '"an-etag"' } });
     }
     if (pathname === "/drive/v3/files") return Response.json(FILES);
@@ -206,7 +207,6 @@ const sandbox = createAppSandbox({
   npmRegistry: "https://registry.npmjs.org",
 });
 const input = { service: `http://agentes:${service.port}` };
-const request = { kind: "tool" as const, name: "run", input, caller: { via: "agent" as const } };
 const MiB = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 const seen = async () => (await (await fetch(`http://app-sandbox:${SEEN_PORT}/seen`)).json()) as Seen;
 
@@ -227,23 +227,12 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
   const line = { name, seconds: ((performance.now() - startedAt) / 1000).toFixed(1) };
   if (!answer.ok) return { ...line, refused: "problems" in answer ? answer.problems.map(({ text }) => text) : answer };
   const { program, replaced } = answer.built;
-  const [here, inNode] = await Promise.all([
-    sandbox.call({
-      ...request,
-      version: { id: name, appId: name, orgId: name },
-      program: () => program,
-      ask: (asked) => {
-        if (new URL(asked.url).hostname !== "agentes")
-          throw new AppRefusal({ code: "host_not_approved", retryable: false });
-        return fetch(asked, { redirect: "manual" });
-      },
-    }),
-    fetch("http://node:3400/", { method: "POST", body: JSON.stringify({ program, request }) }).then(async (answer) =>
-      answer.ok ? answer.json() : { ok: false, error: await answer.text(), logs: [] },
-    ),
+  const [here, there] = await Promise.all([
+    inSandbox(sandbox, name, program, "run", input),
+    inNode(program, "run", input).catch((error): AppAnswer => ({ ok: false, error: error.message, logs: [] })),
   ]);
-  const value = (of: typeof here) => JSON.stringify(of.ok ? of.value : [of.error, of.logs]);
-  const isAsNode = here.ok && value(here) === value(inNode);
+  const value = (of: AppAnswer) => JSON.stringify(of.ok ? of.value : [of.error, of.logs]);
+  const isAsNode = here.ok && value(here) === value(there);
   return {
     ...line,
     packages: answer.built.packages.length,
@@ -252,7 +241,7 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
     replaced: replaced.map((one) => one.name),
     ...(isAsNode
       ? { asNode: value(here).slice(0, 400) }
-      : { here: value(here).slice(0, 900), node: value(inNode).slice(0, 400) }),
+      : { here: value(here).slice(0, 900), node: value(there).slice(0, 400) }),
   };
 }
 

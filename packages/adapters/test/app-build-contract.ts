@@ -27,7 +27,7 @@ module.exports = Form;
 const CLIENT = `
 const fetch = require("node-fetch");
 const Form = require("form-data");
-const { Stream } = require("stream");
+const { Readable, Stream } = require("stream");
 let watch;
 try { watch = require("fsevents").watch; } catch { watch = null; }
 exports.use = async () => {
@@ -38,7 +38,15 @@ exports.use = async () => {
     list.body.on("data", (chunk) => { all += chunk; }).on("end", () => done(all)).on("error", failed);
   });
   const again = await fetch("http://files.example.com/list");
+  const looked = await fetch("http://files.example.com/list");
+  const copy = looked.clone();
+  const request = new fetch.Request("http://files.example.com/upload", { method: "POST", body: new Form() });
+  const streamed = { method: "POST", body: Readable.from(["three ", "four"]) };
   return {
+    looked: looked.body && (await looked.json()),
+    copied: copy.headers.raw()["set-cookie"].length + (await copy.buffer()).length,
+    requested: await (await fetch(request)).json(),
+    streamed: (await (await fetch("http://files.example.com/upload", streamed)).json()).body,
     sent: await sent.json(),
     list: JSON.parse(bytes),
     buffer: Buffer.isBuffer(await again.buffer()),
@@ -52,7 +60,9 @@ exports.use = async () => {
 export const PACKAGES: StandInPackage[] = [
   {
     name: "left",
-    files: { "index.js": 'exports.left = (text) => require("right").pad(text);' },
+    files: {
+      "index.js": 'try { require("form-data"); } catch {}\nexports.left = (text) => require("right").pad(text);',
+    },
     dependencies: { right: "^1.0.0" },
   },
   { name: "right", files: { "index.js": 'const { sep } = require("path"); exports.pad = (text) => sep + text;' } },
@@ -310,6 +320,10 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
         buffer: true,
         cookies: ["a=1; Expires=Wed, 23 Dec 2026 10:00:00 GMT", "b=2"],
         watch: "function",
+        looked: { files: ["a.txt"] },
+        copied: 2 + '{"files":["a.txt"]}'.length,
+        requested: { type: "multipart/form-data;boundary=cut", body: "one two" },
+        streamed: "three four",
         super: true,
       });
       expect(built(await build(APP)).replaced).toEqual([]);

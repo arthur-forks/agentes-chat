@@ -6,7 +6,8 @@
 import type { ReplacedPackage } from "../protocol";
 
 const FETCH = { module: "fetch.js", by: "the platform's fetch, with node-fetch's error classes" };
-const NOTHING = { module: "nothing.js", by: "nothing, because the runtime has fetch" };
+/** An entry whose only work is to set the global `fetch`. */
+const POLYFILL = { ...FETCH, module: "nothing.js" };
 
 /** By what is imported: the module's file, and in words what it is. */
 export const REPLACED: Readonly<Record<string, { module: string; by: string }>> = {
@@ -14,8 +15,8 @@ export const REPLACED: Readonly<Record<string, { module: string; by: string }>> 
   "node-fetch-native": FETCH,
   "cross-fetch": FETCH,
   "isomorphic-fetch": FETCH,
-  "node-fetch-native/polyfill": NOTHING,
-  "cross-fetch/polyfill": NOTHING,
+  "node-fetch-native/polyfill": POLYFILL,
+  "cross-fetch/polyfill": POLYFILL,
   inherits: { module: "inherits.js", by: "the runtime's util.inherits" },
   fsevents: { module: "fsevents.js", by: "a watch that never hears anything" },
 };

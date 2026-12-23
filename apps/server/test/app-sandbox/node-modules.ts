@@ -75,7 +75,10 @@ const USES: Record<string, Use> = {
   },
   "readline/promises": (m) => {
     const { PassThrough } = process.getBuiltinModule("node:stream");
-    m.createInterface({ input: new PassThrough() }).close();
+    const input = new PassThrough();
+    const answer = m.createInterface({ input, output: new PassThrough() }).question("a question");
+    input.end("an answer\n");
+    return answer;
   },
   repl: (m) => {
     const { PassThrough } = process.getBuiltinModule("node:stream");
