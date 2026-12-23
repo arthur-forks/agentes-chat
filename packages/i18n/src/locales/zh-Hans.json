@@ -438,6 +438,11 @@
       "desc": "GitHub、Gmail、Linear…供整个工作区使用。",
       "short": "连接应用"
     },
+    "manage_apps": {
+      "title": "管理工作区应用",
+      "desc": "智能体可获得应用的哪些工具，以及任何应用的数据。",
+      "short": "管理工作区应用"
+    },
     "manage_credentials": {
       "title": "AI 密钥",
       "desc": "智能体用来思考的 API 密钥。",

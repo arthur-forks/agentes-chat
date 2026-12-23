@@ -11,7 +11,7 @@
   `packages/adapters/src/app-database.ts`, `ctx.sql` is `packages/app/src/sql.ts`, and `answerApp` in
   `packages/engine/src/workspace-apps/ask.ts` answers it. Whether this server can keep apps is told by
   `apps/server/src/app-database.ts`. The download (§12) is `packages/engine/src/workspace-apps/download.ts`, for now in
-  Settings, Import and export, and administrators stand in for whoever holds `manage_apps`. Tried on a real PostgreSQL
+  Settings, Import and export. Tried on a real PostgreSQL
   by `scripts/app-database-test.sh`. Not written yet: App migrations (§7, and with them the second look at the applied
   ones when a name leaves the list, §5; until then an app's tables are made only by the service's `changeTables`), Test
   databases (§8), revisions (§9), the deletion in stages and its turn with a backup (§13: an app's tables go in one

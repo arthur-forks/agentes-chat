@@ -1094,6 +1094,7 @@ const PERMISSION_AREAS = [
       "control_browsers",
       "control_computers",
       "manage_connectors",
+      "manage_apps",
       "manage_credentials",
     ],
   },

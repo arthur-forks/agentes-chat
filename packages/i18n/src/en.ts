@@ -497,6 +497,11 @@ export const en = {
       desc: "GitHub, Gmail, Linear… for the whole workspace.",
       short: "connect apps",
     },
+    manage_apps: {
+      title: "Manage Workspace apps",
+      desc: "Which of an app's tools agents get, and any app's data.",
+      short: "manage Workspace apps",
+    },
     manage_credentials: {
       title: "AI keys",
       desc: "The API keys agents think with.",

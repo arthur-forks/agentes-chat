@@ -438,6 +438,11 @@
       "desc": "GitHub、Gmail、Linearなどをワークスペース全体に接続します。",
       "short": "アプリを接続"
     },
+    "manage_apps": {
+      "title": "ワークスペースのアプリを管理",
+      "desc": "アプリのどのツールをエージェントに渡すかと、すべてのアプリのデータ。",
+      "short": "ワークスペースのアプリを管理"
+    },
     "manage_credentials": {
       "title": "AIキー",
       "desc": "エージェントが思考に使うAPIキー。",

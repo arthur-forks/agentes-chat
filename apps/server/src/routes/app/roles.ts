@@ -123,7 +123,7 @@ export function roleRoutes(deps: AppDeps) {
     const meetings = calls ? (await meetingPlatforms(calls, orgId)).length > 0 : false;
     const missing = new Set([
       ...(meetings ? [] : ["bring_agents_out"]),
-      ...(deps.extras?.appSandbox && !databaseFault(deps.extras.appDatabases) ? [] : ["build_apps"]),
+      ...(deps.extras?.appSandbox && !databaseFault(deps.extras.appDatabases) ? [] : ["build_apps", "manage_apps"]),
     ]);
     const drawn = (key: string) => !missing.has(key);
     return {

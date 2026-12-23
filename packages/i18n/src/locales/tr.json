@@ -453,6 +453,11 @@
       "desc": "GitHub, Gmail, Linear… tüm çalışma alanı için.",
       "short": "uygulama bağlama"
     },
+    "manage_apps": {
+      "title": "Çalışma alanı uygulamalarını yönetme",
+      "desc": "Ajanların bir uygulamanın hangi araçlarını alacağı ve her uygulamanın verileri.",
+      "short": "çalışma alanı uygulamalarını yönetme"
+    },
     "manage_credentials": {
       "title": "Yapay zeka anahtarları",
       "desc": "Ajanların düşünmek için kullandığı API anahtarları.",

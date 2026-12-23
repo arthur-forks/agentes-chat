@@ -453,6 +453,11 @@
       "desc": "GitHub, Gmail, Linear… für den ganzen Workspace.",
       "short": "Apps verbinden"
     },
+    "manage_apps": {
+      "title": "Workspace-Apps verwalten",
+      "desc": "Welche Tools einer App die Agenten bekommen und die Daten jeder App.",
+      "short": "Workspace-Apps verwalten"
+    },
     "manage_credentials": {
       "title": "KI-Schlüssel",
       "desc": "Die API-Schlüssel, mit denen Agenten denken.",

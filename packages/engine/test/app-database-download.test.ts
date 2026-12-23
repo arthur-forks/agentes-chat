@@ -9,8 +9,10 @@ import {
   askAppDownload,
   createAppDatabases,
   createJobHandlers,
+  createRole,
   processOutbox,
   removeWorkspaceApp,
+  setMemberRoles,
 } from "../src/index";
 import { readZip } from "../src/zip";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -113,11 +115,14 @@ test("the owner gets every table, whatever its rows hold", async () => {
   ]);
 });
 
-test("only its owner and an administrator may, each a zip of their own", async () => {
-  const [ana, bia] = [
+test("only its owner and whoever manages the workspace's apps may, each a zip of their own", async () => {
+  const [ana, bia, caio] = [
     await addMember(f.db, f.org.id, "member", "Ana"),
     await addMember(f.db, f.org.id, "member", "Bia"),
+    await addMember(f.db, f.org.id, "member", "Caio"),
   ];
+  const keepers = await createRole(f.db, f.owner.id, f.org.id, { name: "Keepers", permissions: ["manage_apps"] });
+  await setMemberRoles(f.db, f.owner.id, f.org.id, caio.id, [keepers.id]);
   const app = await appOf(ana.id, "crm", "create table people (id int)");
   // One that has no table has nothing to take out.
   await f.db
@@ -127,6 +132,7 @@ test("only its owner and an administrator may, each a zip of their own", async (
   const seen = async (userId: string) => (await appsWithData(f.db, { orgId: f.org.id, userId })).map((a) => a.handle);
   expect(await seen(ana.id)).toEqual(["crm"]);
   expect(await seen(f.owner.id)).toEqual(["crm"]);
+  expect(await seen(caio.id)).toEqual(["crm"]);
   expect(await seen(bia.id)).toEqual([]);
   expect(askAppDownload(deps, by(bia.id, app))).rejects.toMatchObject({ code: "workspace_app.not_found" });
 

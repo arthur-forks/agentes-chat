@@ -468,6 +468,11 @@
       "desc": "GitHub, Gmail, Linear… pour tout l'espace de travail.",
       "short": "connecter des applications"
     },
+    "manage_apps": {
+      "title": "Gérer les apps de l'espace de travail",
+      "desc": "Les outils d'une app que les agents reçoivent, et les données de n'importe quelle app.",
+      "short": "gérer les apps de l'espace de travail"
+    },
     "manage_credentials": {
       "title": "Clés d'IA",
       "desc": "Les clés API avec lesquelles les agents réfléchissent.",

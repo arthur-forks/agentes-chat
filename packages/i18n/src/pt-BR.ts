@@ -492,6 +492,11 @@ export const ptBR = {
       desc: "GitHub, Gmail, Linear… para o workspace inteiro.",
       short: "conectar apps",
     },
+    manage_apps: {
+      title: "Gerenciar apps do workspace",
+      desc: "Quais ferramentas de um app os agentes recebem, e os dados de qualquer app.",
+      short: "gerenciar apps do workspace",
+    },
     manage_credentials: {
       title: "Chaves de IA",
       desc: "As chaves de API que os agentes usam para pensar.",

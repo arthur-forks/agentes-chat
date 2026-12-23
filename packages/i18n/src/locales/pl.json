@@ -483,6 +483,11 @@
       "desc": "GitHub, Gmail, Linear… dla całej przestrzeni roboczej.",
       "short": "łączenie aplikacji"
     },
+    "manage_apps": {
+      "title": "Zarządzanie aplikacjami przestrzeni roboczej",
+      "desc": "Które narzędzia aplikacji dostają agenci oraz dane każdej aplikacji.",
+      "short": "zarządzanie aplikacjami przestrzeni roboczej"
+    },
     "manage_credentials": {
       "title": "Klucze AI",
       "desc": "Klucze API, którymi myślą agenci.",

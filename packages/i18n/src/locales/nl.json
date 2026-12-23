@@ -453,6 +453,11 @@
       "desc": "GitHub, Gmail, Linear… voor de hele werkruimte.",
       "short": "apps koppelen"
     },
+    "manage_apps": {
+      "title": "Werkruimte-apps beheren",
+      "desc": "Welke tools van een app agents krijgen, en de gegevens van elke app.",
+      "short": "werkruimte-apps beheren"
+    },
     "manage_credentials": {
       "title": "AI-sleutels",
       "desc": "De API-sleutels waarmee agents denken.",

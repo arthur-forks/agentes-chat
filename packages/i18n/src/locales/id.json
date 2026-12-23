@@ -438,6 +438,11 @@
       "desc": "GitHub, Gmail, Linear… untuk seluruh ruang kerja.",
       "short": "hubungkan aplikasi"
     },
+    "manage_apps": {
+      "title": "Mengelola aplikasi ruang kerja",
+      "desc": "Alat aplikasi mana yang didapat agen, dan data aplikasi mana pun.",
+      "short": "mengelola aplikasi ruang kerja"
+    },
     "manage_credentials": {
       "title": "Kunci AI",
       "desc": "Kunci API yang dipakai agen untuk berpikir.",

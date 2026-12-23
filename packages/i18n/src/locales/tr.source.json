@@ -1076,6 +1076,15 @@
   "permissions.manage_connectors.short": {
     "value": "connect apps"
   },
+  "permissions.manage_apps.title": {
+    "value": "Manage Workspace apps"
+  },
+  "permissions.manage_apps.desc": {
+    "value": "Which of an app's tools agents get, and any app's data."
+  },
+  "permissions.manage_apps.short": {
+    "value": "manage Workspace apps"
+  },
   "permissions.manage_credentials.title": {
     "value": "AI keys"
   },

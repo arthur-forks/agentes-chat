@@ -438,6 +438,11 @@
       "desc": "GitHub, Gmail, Linear 등 워크스페이스 전체용이에요.",
       "short": "앱 연결"
     },
+    "manage_apps": {
+      "title": "워크스페이스 앱 관리",
+      "desc": "앱의 어떤 도구를 에이전트에게 줄지와 모든 앱의 데이터예요.",
+      "short": "워크스페이스 앱 관리"
+    },
     "manage_credentials": {
       "title": "AI 키",
       "desc": "에이전트가 생각할 때 쓰는 API 키예요.",

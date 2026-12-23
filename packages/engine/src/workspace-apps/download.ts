@@ -68,8 +68,7 @@ const viewOf = (row: Row): AppDownload => ({
 });
 const expiryOf = (row: Row) => new Date(row.createdAt.getTime() + APP_DOWNLOAD_KEPT_MS);
 
-/** Administrators stand in for whoever manages the workspace's apps until that right has a key of its own (ADR 0401). */
-const reachesAll = (membership: Membership) => can(membership, "administrator");
+const reachesAll = (membership: Membership) => can(membership, "manage_apps");
 
 /** The apps that have tables and whose data the person may take out, by name. */
 export async function appsWithData(db: Database, { orgId, userId }: { orgId: string; userId: string }) {
