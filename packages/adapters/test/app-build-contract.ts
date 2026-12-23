@@ -13,17 +13,23 @@ export default fetch;
 export class FetchError extends Error {}
 export class AbortError extends Error {}
 `;
-/** A library as they are written for Node: CommonJS, a stream of the oldest kind for a body, and the answer's as one. */
-const CLIENT = `
-const fetch = require("node-fetch");
+/** The body of an upload as the npm package makes it: a stream of the oldest kind. */
+const FORM = `
 const inherits = require("inherits");
 const { Stream } = require("stream");
-let watch;
-try { watch = require("fsevents").watch; } catch { watch = null; }
 function Form() { Stream.call(this); this.readable = true; }
 inherits(Form, Stream);
 Form.prototype.getBoundary = () => "cut";
 Form.prototype.pipe = (to) => { to.write("one "); to.end("two"); return to; };
+module.exports = Form;
+`;
+/** A library as they are written for Node: CommonJS, a stream for a body, and the answer's as one. */
+const CLIENT = `
+const fetch = require("node-fetch");
+const Form = require("form-data");
+const { Stream } = require("stream");
+let watch;
+try { watch = require("fsevents").watch; } catch { watch = null; }
 exports.use = async () => {
   const sent = await fetch("http://files.example.com/upload", { method: "POST", body: new Form() });
   const list = await fetch("http://files.example.com/list");
@@ -84,11 +90,18 @@ export const PACKAGES: StandInPackage[] = [
     more: { types: "index.d.ts" },
   })),
   {
+    name: "form-data",
+    version: "4.0.0",
+    files: { "index.js": FORM, "browser.js": "module.exports = self.FormData;" },
+    more: { browser: "browser.js" },
+    dependencies: { inherits: "*" },
+  },
+  {
     name: "client",
     version: "7.1.3",
     files: { "index.js": CLIENT, "index.d.ts": "export function use(): Promise<unknown>;" },
     more: { types: "index.d.ts" },
-    dependencies: { "node-fetch": "^3.0.0", inherits: "*" },
+    dependencies: { "node-fetch": "^3.0.0", "form-data": "*" },
   },
   ...Array.from({ length: 101 }, (_, i) => ({ name: `one-of-${i}` })),
 ];
@@ -275,7 +288,7 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
       const app = built(await build(files));
       expect(app.replaced).toEqual([
         { name: "fsevents", version: null, askedBy: ["client 7.1.3"] },
-        { name: "inherits", version: "3.3.2", askedBy: ["client 7.1.3"] },
+        { name: "inherits", version: "3.3.2", askedBy: ["form-data 4.0.0"] },
         { name: "node-fetch", version: "3.3.2", askedBy: ["client 7.1.3", "the app"] },
       ]);
       const answer = await call(app, "run", {}, async (request) => {

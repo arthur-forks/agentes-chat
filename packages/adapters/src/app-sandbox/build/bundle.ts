@@ -85,6 +85,8 @@ const forRuntime = ({ app, builtins }: BundleJob, replaced: Map<string, Replaced
         // By one path Bun takes the two for one module, and a package gets an object where it calls a function.
         return kind === "require-call" ? { path: `required:${module}`, namespace: "replaced" } : { path: module };
       }
+      // What it brings for browsers is their own FormData, which takes no Buffer for a file and has no `getHeaders()`.
+      if (path === "form-data") return { path: Bun.resolveSync(path, dirname(importer)) };
       if (!path.startsWith("node:") && !builtins.includes(path)) return undefined;
       const name = path.startsWith("node:") ? path : `node:${path}`;
       // The runtime refuses a `require()` it finds in a bundle, and answers this one.
