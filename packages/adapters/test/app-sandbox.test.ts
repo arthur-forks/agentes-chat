@@ -100,7 +100,7 @@ test("the program is read only when the App sandbox asks for it, and sent once",
 /** What the server makes of `body`, written in an app's process by the app's own code. */
 const written = (body: string, more?: Partial<AppCall>): Promise<AppAnswer> =>
   pair(() => says("process", body)).call(toolCall("x", null, more));
-const FAILED = { ok: false, error: { code: "failed", retryable: false }, logs: [] } as const;
+const FAILED: AppAnswer = { ok: false, error: { code: "failed", retryable: false }, logs: [] };
 
 test("a reply of an app that wrote its own is held to its shape", async () => {
   expect(
