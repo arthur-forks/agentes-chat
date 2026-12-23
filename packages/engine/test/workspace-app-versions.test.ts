@@ -241,7 +241,10 @@ describe("a change that is refused keeps nothing", () => {
   });
 
   test("one the workspace has no room for", async () => {
-    await f.db.update(schema.organizations).set({ limitStorageBytes: 1000 }).where(eq(schema.organizations.id, f.org.id));
+    await f.db
+      .update(schema.organizations)
+      .set({ limitStorageBytes: 1000 })
+      .where(eq(schema.organizations.id, f.org.id));
     await expect(submit(APP)).rejects.toMatchObject({ code: "storage.full" });
     await nothingKept();
   });

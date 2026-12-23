@@ -39,6 +39,7 @@ import {
   type AppKills,
   type AppLimitInFlight,
   type AppLogLine,
+  type AppMadeWith,
   type AppProgram,
   type AppRequest,
   type AppStopReason,

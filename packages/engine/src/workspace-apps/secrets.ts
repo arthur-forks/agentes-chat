@@ -5,7 +5,7 @@ import { KEY_FORMATS } from "../context/items";
 /** Files that name a type or a variable where a text file has the value: there only what stands in quotes is one. */
 const CODE = /\.([cm]?[jt]sx?|sql|css|html?|svg)$/i;
 
-const NAME = String.raw`(?:password|passwd|senha|secret(?:[_-]?(?:access[_-]?)?key)?|private[_-]?key|api[_ -]?key|token)`;
+const NAME = "(?:password|passwd|senha|secret(?:[_-]?(?:access[_-]?)?key)?|private[_-]?key|api[_ -]?key|token)";
 /** `apiKey: "…"`, `const token: string = '…'`, `"client_secret": "…"`. */
 const IN_QUOTES = new RegExp(`${NAME}["'\`]?\\s*(?::\\s*string\\s*)?[:=]\\s*(["'\`])([^"'\`\\s]{8,})\\1`, "gi");
 /** And `DB_PASSWORD=…`, `token: …` with no quotes. */

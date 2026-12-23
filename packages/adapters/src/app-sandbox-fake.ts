@@ -26,7 +26,7 @@ import type { NpmMirror } from "./app-sandbox/build/npm";
 import { type BuildPlace, BuildRefused, buildApp, openFiles } from "./app-sandbox/build/pipeline";
 import type { AskMessage, FromWorker, ToWorker } from "./app-sandbox/fake-worker";
 import { type CallInFlight, InFlight } from "./app-sandbox/in-flight";
-import type { AppProgram } from "./app-sandbox/protocol";
+import type { AppProgram, BuildReply } from "./app-sandbox/protocol";
 
 export interface FakeAppSandbox extends AppSandbox {
   /** Stops answering and ends every process, as a service that went down; `up` brings it back. */
@@ -165,7 +165,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
   };
 
   /** The build's real stages, with nothing around them. */
-  const build = async ({ files }: AppBuild, mirror: NpmMirror) => {
+  const build = async (
+    { files }: AppBuild,
+    mirror: NpmMirror,
+  ): Promise<{ reply: BuildReply; files: Map<string, Uint8Array> }> => {
     root ??= mkdtempSync(join(tmpdir(), "agentes-fake-apps-"));
     const dir = join(root, String(++next));
     const received = join(dir, "received");
@@ -173,7 +176,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       mkdirSync(dirname(join(received, path)), { recursive: true });
       writeFileSync(join(received, path), data);
     }
-    const registry = Bun.serve({
+    const registry: Bun.Server<undefined> = Bun.serve({
       port: 0,
       hostname: "127.0.0.1",
       fetch: (req) => mirror.answer(new URL(req.url).pathname.slice(1), `${registry.url}`, req.headers.get("accept")),
@@ -210,10 +213,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       const built = await buildApp(place, { source: received, files: names, registry: registry.url });
       const made = new Map<string, Uint8Array>();
       for (const { name, path } of built.files) made.set(name, await Bun.file(path).bytes());
-      return { reply: { ok: true, facts: { ...built.facts, peakBytes: 0 }, files: [] } as const, files: made };
+      return { reply: { ok: true, facts: { ...built.facts, peakBytes: 0 }, files: [] }, files: made };
     } catch (error) {
       if (!(error instanceof BuildRefused)) throw error;
-      return { reply: { ok: false, problems: error.problems } as const, files: new Map<string, Uint8Array>() };
+      return { reply: { ok: false, problems: error.problems }, files: new Map() };
     } finally {
       await registry.stop(true);
       rmSync(dir, { recursive: true, force: true });

@@ -22,11 +22,14 @@ export async function* writtenFrom(head: unknown, paths: readonly string[]): Asy
 
 /** Reads what `written` wrote, one file at a time and never more than its head says. */
 export class Incoming {
-  private readonly reader: ReturnType<ReadableStream<Uint8Array>["getReader"]>;
+  private readonly read: () => Promise<{ done: boolean; value?: Uint8Array }>;
+  readonly cancel: () => Promise<void>;
   private held: Uint8Array = new Uint8Array();
 
   constructor(body: ReadableStream<Uint8Array>) {
-    this.reader = body.getReader();
+    const reader = body.getReader();
+    this.read = () => reader.read();
+    this.cancel = () => reader.cancel().catch(() => {});
   }
 
   async head<T>(): Promise<T> {
@@ -67,15 +70,12 @@ export class Incoming {
     return all;
   }
 
-  cancel = () => this.reader.cancel().catch(() => {});
-
   private async next(): Promise<Uint8Array | null> {
     if (this.held.byteLength > 0) {
       const { held } = this;
       this.held = new Uint8Array();
       return held;
     }
-    const { done, value } = await this.reader.read();
-    return done ? null : value;
+    return (await this.read()).value ?? null;
   }
 }

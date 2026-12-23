@@ -436,7 +436,7 @@ export interface Workspace {
   as(personId: string): Pick<Workspace, "search" | "people">;
 }
 export interface FileStream extends ReadableStream<Uint8Array> {
-  bytes(): Promise<Uint8Array>;
+  bytes(): Promise<Uint8Array<ArrayBuffer>>;
   text(): Promise<string>;
 }
 export interface AppFiles {

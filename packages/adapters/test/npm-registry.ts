@@ -25,7 +25,7 @@ export async function npmRegistry(packages: readonly StandInPackage[], hostname 
     const integrity = `sha512-${new Bun.CryptoHasher("sha512").update(data).digest("base64")}`;
     versions.set(name, { ...versions.get(name), [version]: { ...manifest, dist: { tarball: file, integrity } } });
   }
-  const server = Bun.serve({
+  const server: Bun.Server<undefined> = Bun.serve({
     port: 0,
     hostname,
     fetch(req) {
