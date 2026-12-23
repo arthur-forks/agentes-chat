@@ -472,10 +472,11 @@ export async function storedAppFiles(
 export async function readAppFile(
   { blobs }: Pick<ReadDeps, "blobs">,
   orgId: string,
-  { path, blobKey, storageConfigId }: StoredAppFile,
+  { blobKey, storageConfigId }: Pick<StoredAppFile, "blobKey" | "storageConfigId">,
 ): Promise<Uint8Array> {
   const found = await (await blobs.forConfig(orgId, storageConfigId)).get(blobKey);
-  if (!found) throw new Error(`the storage no longer has the app's file ${path}`);
+  // By its place there: a path is the app's own words, and this may end in the server's log.
+  if (!found) throw new Error(`the storage no longer has an app's file, ${blobKey}`);
   return found.body;
 }
 
