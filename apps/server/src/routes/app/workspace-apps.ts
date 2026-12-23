@@ -42,7 +42,7 @@ export function workspaceAppsRoutes(deps: AppDeps) {
         throw new NotFoundError("Not found");
       const status = (await deps.extras?.appSandbox?.status()) ?? { state: "off" as const };
       const database = databaseFault(deps.extras?.appDatabases);
-      const state = status.state === "on" && database ? "database" : status.state;
+      const state = status.state === "on" && database ? ("database" as const) : status.state;
       return c.json({ state, database, kernel: "kernel" in status ? status.kernel : null }, 200);
     },
   );

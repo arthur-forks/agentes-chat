@@ -5,11 +5,18 @@
 - Builds on: ADR 0401 (Workspace apps), ADR 0005 (PostgreSQL is the only required dependency), ADR 0039 (the SQL
   guard and its parser), ADR 0002 (`org_id` on every tenant-owned table), ADR 0010 (the server's notifications), ADR
   0003 (tests on PGlite), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: the parser and the list of computing built-ins
-  in `packages/engine/src/databases/guard.ts`, the notification channel in `packages/adapters/src/pubsub.ts`, the key
-  derivation in `packages/engine/src/crypto.ts`, the `org_id` test in `packages/db/test/schema.test.ts`, the
-  PostgreSQL service in `docker-compose.yml`, the Backups section of `SELF_HOSTING.md`, and in an app's source
-  `ctx.sql` and the `migrations/` folder (ADR 0403).
+- Code: `packages/engine/src/workspace-apps/database/` holds an app's schema, role and functions (`shape.ts`), the list
+  (`statement.ts`), the standing check (`check.ts`), the making and dropping with the app's record (`records.ts`) and
+  the service itself (`service.ts`, `openAppDatabases` in `open.ts`). The apps' own connections are
+  `packages/adapters/src/app-database.ts`, `ctx.sql` is `packages/app/src/sql.ts`, and `answerApp` in
+  `packages/engine/src/workspace-apps/ask.ts` answers it. Whether this server can keep apps is told by
+  `apps/server/src/app-database.ts`. The download (§12) is `packages/engine/src/workspace-apps/download.ts`, for now in
+  Settings, Import and export, and administrators stand in for whoever holds `manage_apps`. Tried on a real PostgreSQL
+  by `scripts/app-database-test.sh`. Not written yet: App migrations (§7; until then an app's tables are made only by
+  the service's `changeTables`), Test databases (§8), revisions (§9), the deletion in stages and its turn with a backup
+  (§13: an app's tables go in one transaction today) and the operator's reads of apps' sizes. The guide's restore has
+  no step for the apps' login role: the start makes it, and closes the functions' schema to everyone else, before any
+  app runs. The server signs its notifications (ADR 0010), and the next version drops the ones that aren't.
 
 ## Context
 

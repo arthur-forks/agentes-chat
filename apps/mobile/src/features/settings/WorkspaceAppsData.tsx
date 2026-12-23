@@ -63,15 +63,15 @@ function AppRow({ orgId, app }: { orgId: string; app: WorkspaceAppData }) {
         onPress: go,
       }}
       onPress={making || saving ? undefined : go}
-      actions={
-        ready
-          ? {
+      {...(ready
+        ? {
+            actions: {
               label: t("members.moreOf", { name: app.name }),
               title: app.name,
-              items: [{ icon: "refresh", label: t("settings.import.apps.again"), onPress: ask }],
-            }
-          : undefined
-      }
+              items: [{ icon: "replay", label: t("settings.import.apps.again"), onPress: ask }],
+            },
+          }
+        : {})}
     />
   );
 }

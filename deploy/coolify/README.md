@@ -185,7 +185,7 @@ docker run --rm -v <project>_files:/data -v "$PWD":/backup alpine \
 ```
 
 Without `AGENTES_SECRET`, a restored database has every organization's stored keys unreadable.
-Restore with the app stopped: `pg_restore -U agentes -d agentes --clean --if-exists`, unpack the
+Restore with the app stopped: `pg_restore -U agentes -d agentes --clean --if-exists --no-owner --no-acl`, unpack the
 files volume, set the same `AGENTES_SECRET`, deploy.
 
 Coolify's own scheduled backup works on databases it manages itself; the Postgres here is part

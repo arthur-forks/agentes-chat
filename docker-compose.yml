@@ -33,6 +33,9 @@ services:
       - basic_archive.archive_directory=/wal-spool
       - -c
       - archive_timeout=60
+      # A dump, or a workspace being deleted, locks every table it touches at once, and each Workspace app brings its own.
+      - -c
+      - max_locks_per_transaction=256
     environment:
       POSTGRES_USER: agentes
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}"

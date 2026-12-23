@@ -912,6 +912,13 @@ beforeAll(async () => {
   await db
     .insert(schema.workspaceAppDatabases)
     .values({ orgId, appId, bytes: 34, broken: "tripwire-app-fault", brokenAt: new Date() });
+  await db.insert(schema.workspaceAppDownloads).values({
+    orgId,
+    appId,
+    userId: ownerId,
+    blobKey: `orgs/${orgId}/workspace-app-downloads/tripwire-app-download`,
+    storeUploadId: "tripwire-app-download-upload",
+  });
   await db.insert(schema.storageConfigs).values({
     ...sealed,
     orgId,

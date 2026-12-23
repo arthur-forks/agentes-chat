@@ -96,6 +96,7 @@ jobs:
       browser: ${{ steps.groups.outputs.browser }}
       isolation: ${{ steps.groups.outputs.isolation }}
       apps: ${{ steps.groups.outputs.apps }}
+      app_database: ${{ steps.groups.outputs.app_database }}
       rust: ${{ steps.groups.outputs.rust }}
       capture: ${{ steps.groups.outputs.capture }}
     steps:
@@ -225,6 +226,22 @@ jobs:
               - "Dockerfile"
               - "bun.lock"
               - ".github/workflows/ci.yml"
+            # What app-database runs: the server's own database code beside the apps', and their tables.
+            app_database:
+              - "packages/engine/src/workspace-apps/database/**"
+              - "packages/engine/src/workspace-apps/download.ts"
+              - "packages/engine/src/databases/guard.ts"
+              - "packages/engine/src/zip.ts"
+              - "packages/engine/test/app-database/**"
+              - "packages/adapters/src/app-database.ts"
+              - "packages/adapters/src/app-guards.ts"
+              - "packages/app/src/sql.ts"
+              - "packages/db/src/client.ts"
+              - "packages/db/src/schema/workspace-apps.ts"
+              - "scripts/app-database-test.sh"
+              - "docker-compose.yml"
+              - "bun.lock"
+              - ".github/workflows/ci.yml"
             # What scripts/catalog/capture.test.ts runs, on pages of its own (scripts/catalog/fixture).
             capture:
               - "scripts/catalog/**"
@@ -252,7 +269,7 @@ jobs:
           say rust changed desktop
           # Slow and touched by few changes: narrowed in the merge queue too.
           if [ "$GITHUB_EVENT_NAME" = merge_group ]; then ALL=false; fi
-          for g in isolation capture apps; do say "$g" changed "$g"; done
+          for g in isolation capture apps app_database; do say "$g" changed "$g"; done
           # Only main saves what these two restore, and GitHub drops what nobody read lately once the repository is over its
           # 10 GB: a push to main then makes it again, instead of the next one that touches their files. Their Ubuntu
           # packages, one entry each (.github/actions/apt-packages), are also new with every version of the runner's image.
@@ -1114,6 +1131,22 @@ jobs:
       - name: Run it, attack it, stop it
         run: scripts/app-sandbox-test.sh ${{ matrix.suite || matrix.abi }}
 
+  # Apps' databases (ADR 0404) on docker-compose.yml's PostgreSQL, which the unit tests' PGlite can't stand in for: hostile
+  # statements against another app's rows and the server's, as an ordinary user and as a superuser, the limits of time and
+  # size, the standing check with changes planted, a quiet app beside ten busy ones, and poolers that keep no session.
+  app-database:
+    name: Apps' databases
+    needs: changes
+    if: needs.changes.outputs.app_database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *install
+      - name: Run them, attack them, take them apart
+        run: scripts/app-database-test.sh
+
   # The image as self-hosters run it: the docker-compose.yml at the repository root with this
   # commit's image, a .env with only the three values it asks for, migrations on boot, the health
   # probe, the first sign-up (the installation's owner), an organization, a second sign-up refused
@@ -1227,7 +1260,7 @@ jobs:
           name=$(docker compose run --rm -T backup list | awk '{print $NF}')
           docker compose run --rm -T backup fetch "$name" > ci.dump
           docker compose exec -T postgres createdb -U agentes restored
-          docker compose exec -T postgres pg_restore -U agentes -d restored --exit-on-error < ci.dump
+          docker compose exec -T postgres pg_restore -U agentes -d restored --no-owner --no-acl --exit-on-error < ci.dump
           docker compose exec -T postgres psql -U agentes -d restored -tAc 'select email from users' | grep -x owner@ci.invalid
       # Continuous backups as SELF_HOSTING.md turns them on, encrypted to a key made here: pitr refused while
       # archiving is off; then archiving on (a restart of Postgres), the service's first base backup read from
@@ -1552,8 +1585,8 @@ jobs:
 
   # The one check main's rules require: red when any job failed or was cancelled. On a pull request a skipped job
   # is fine (nothing it covers changed); a merge queue entry runs everything, so there every job but main's and
-  # the tags' must pass. Two may be skipped there: the geometry, and the isolation test when `changes`
-  # found nothing of its own.
+  # the tags' must pass. Skipped there may be the geometry, and the isolation, App sandbox and apps'
+  # databases tests when `changes` found nothing of their own.
   done:
     name: CI result
     if: always()
@@ -1574,6 +1607,7 @@ jobs:
         secrets-history,
         isolation-root,
         app-sandbox,
+        app-database,
         compose,
         build,
         publish,
@@ -1589,9 +1623,10 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          missed=$(jq -r '.changes.outputs.isolation as $isolation | .changes.outputs.apps as $apps | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
+          missed=$(jq -r '.changes.outputs.isolation as $isolation | .changes.outputs.apps as $apps | .changes.outputs.app_database as $app_database | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
             select(.value.result != "success") |
             select([.key, .value.result] != ["geometry", "skipped"]) |
             select([.key, .value.result, $isolation] != ["isolation-root", "skipped", "false"]) |
-            select([.key, .value.result, $apps] != ["app-sandbox", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
+            select([.key, .value.result, $apps] != ["app-sandbox", "skipped", "false"]) |
+            select([.key, .value.result, $app_database] != ["app-database", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
           if [ -n "$missed" ]; then echo "::error::A merge queue run must run every job:"; echo "$missed"; exit 1; fi

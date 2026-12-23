@@ -3,12 +3,26 @@
  * `scripts/app-database-test.sh`, which starts the servers; skipped without them.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { type AppDatabaseError, AppRefusal, createAppConnections } from "@agenteschat/adapters";
+import {
+  type AppDatabaseError,
+  AppRefusal,
+  createAppConnections,
+  createMemoryBlobStore,
+  singleStoreResolver,
+} from "@agenteschat/adapters";
 import { sent } from "@agenteschat/app/sql";
 import { createDatabase, type Database, type DatabaseHandle, eq, schema } from "@agenteschat/db";
-import { type AppDatabases, dropAppDatabases, openAppDatabases } from "../../src/index";
+import {
+  type AppDatabases,
+  appDownloadFile,
+  askAppDownload,
+  dropAppDatabases,
+  openAppDatabases,
+  writeAppDownload,
+} from "../../src/index";
 import { appsLogin } from "../../src/workspace-apps/database/open";
 import { namesOf } from "../../src/workspace-apps/database/shape";
+import { readZip } from "../../src/zip";
 import { ESCAPES, HIDDEN } from "./escapes";
 import { ORDINARY } from "./ordinary";
 
@@ -460,6 +474,43 @@ describe.skipIf(!SERVER)("the standing check", () => {
 });
 
 describe.skipIf(!SERVER)("what is left", () => {
+  test("is taken out whole by a user who is no superuser, as it stood when the read began", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world);
+    await databases.start();
+    const app = await appOf(world);
+    await databases.changeTables(app, [
+      "create type size as enum ('s', 'm')",
+      "create table t (id int primary key, cut size, v text)",
+      "create table other (id int)",
+      "insert into t select i, 'm', repeat('ã', 300) from generate_series(1, 20000) i",
+    ]);
+    const userId = "user_download";
+    await world.db.insert(schema.users).values({ id: userId, name: "Ana", email: "ana@example.com" });
+    await world.db.insert(schema.organizationMembers).values({ orgId: world.orgId, userId, role: "member" });
+    await world.db.update(schema.workspaceApps).set({ ownerUserId: userId }).where(eq(schema.workspaceApps.id, app.id));
+    const store = createMemoryBlobStore();
+    const { put } = store.parts;
+    let wrote = false;
+    // A write that lands while the zip is on its way is not in it: every table is read as of one moment.
+    store.parts.put = async (...args) => {
+      if (!wrote) await write(databases, app, "insert into other values (1)");
+      wrote = true;
+      return put(...args);
+    };
+    const deps = { db: world.db, blobs: singleStoreResolver(store) };
+    const who = { orgId: world.orgId, userId, appId: app.id };
+    const { id } = await askAppDownload(deps, who);
+    await writeAppDownload(deps, id, { finalAttempt: true });
+    const { key } = await appDownloadFile(deps, who);
+    const files = readZip((await store.get(key))?.body as Uint8Array, { maxFiles: 9, maxBytes: 2 ** 30 });
+    const lines = Object.fromEntries(
+      files.map(({ path, data }) => [path, new TextDecoder().decode(data).split("\n").slice(0, -1)]),
+    );
+    expect([wrote, lines["t.jsonl"]?.length, lines["other.jsonl"]]).toEqual([true, 20_000, []]);
+    expect(JSON.parse(lines["t.jsonl"]?.[19_999] as string)).toEqual({ id: 20_000, cut: "m", v: "ã".repeat(300) });
+  }, 60_000);
+
   test("once an app is gone is nothing", async () => {
     const world = worlds.owner;
     const databases = await serve(world);
@@ -610,4 +661,23 @@ describe.skipIf(!SERVER)("a server whose database user", () => {
   test("may make no roles has apps off, and says why", async () => {
     expect(await as("no_roles", "nocreaterole")).toEqual({ state: "off", reason: "roles" });
   });
+
+  test("can't close what is open to everyone has apps off, and says why", async () => {
+    // A database of someone else's: whoever only works in it may not take the right to `public` from the others.
+    const root = connect(SERVER as string);
+    await root.unsafe(`create role guest login createrole password '${new URL(SERVER as string).password}'`);
+    await root.unsafe("create database lent");
+    const admin = connect(urlOf("lent"));
+    const migrated = createDatabase({ url: urlOf("lent"), poolMax: 2 });
+    const handle = createDatabase({ url: urlOf("lent", "guest"), poolMax: 2 });
+    try {
+      await migrated.migrate();
+      await admin.unsafe("grant create on database lent to guest; grant all on all tables in schema public to guest");
+      const databases = await serve({ ...worlds.owner, db: handle.db }, { url: urlOf("lent", "guest") });
+      expect(await databases.start()).toEqual({ state: "off", reason: "open" });
+    } finally {
+      for (const one of [migrated, handle]) await one.close();
+      for (const one of [admin, root]) await one.end({ timeout: 1 });
+    }
+  }, 120_000);
 });
