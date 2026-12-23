@@ -35,7 +35,7 @@
     },
     "apps/desktop": {
       "name": "@agenteschat/desktop",
-      "version": "0.9.21",
+      "version": "0.9.23",
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
         "@agenteschat/client": "workspace:*",
@@ -179,6 +179,7 @@
       },
       "devDependencies": {
         "@agenteschat/app": "workspace:*",
+        "@agenteschat/app-kit-runtime": "workspace:*",
         "@electric-sql/pglite": "0.5.8",
         "@modelcontextprotocol/sdk": "^1.32.1",
       },
@@ -322,7 +323,9 @@
       "name": "@agenteschat/client",
       "version": "0.0.0",
       "dependencies": {
+        "@agenteschat/adapters": "workspace:*",
         "@agenteschat/analytics": "workspace:*",
+        "@agenteschat/app-kit-runtime": "workspace:*",
         "@agenteschat/i18n": "workspace:*",
         "@agenteschat/live": "workspace:*",
         "@agenteschat/providers": "workspace:*",

@@ -1,0 +1,79 @@
+/**
+ * The App kit as this server hands it out (ADR 0410 §10): the files the web app's build left in `WEB_DIR`, each named by
+ * its hash. A host writes them into the document of an app's page, so what it asks for here it keeps.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { KitList } from "@agenteschat/app-kit-runtime/files";
+import type { OpenAPIHono } from "@hono/zod-openapi";
+import { serveStatic } from "hono/bun";
+import { apiError } from "./http/errors";
+
+export const KIT_PATH = "/api/app-kit";
+const FOREVER = "public, max-age=31536000, immutable";
+
+export interface AppKit {
+  list(): Promise<KitList>;
+  /** A file's text where it is only in memory: one of a build on disk is served from there. */
+  text(file: string): Promise<string | undefined>;
+  /** The folder the files are in, or null while they are only in memory. */
+  folder: string | null;
+}
+
+/** The kit in `webDir`. Where no build left one (development, tests) it is built here, the first time it is asked for. */
+export function createAppKit(webDir: string | undefined): AppKit {
+  const folder = webDir ? join(webDir, "app-kit") : null;
+  if (folder && existsSync(join(folder, "kit.json"))) {
+    const list = JSON.parse(readFileSync(join(folder, "kit.json"), "utf8")) as KitList;
+    return { list: async () => list, text: async () => undefined, folder: webDir ?? null };
+  }
+  let built: Promise<{ list: KitList; files: Map<string, string> }> | undefined;
+  const build = () => {
+    built ??= (async () => {
+      // By names no bundler follows: what builds the kit is no part of a server that ships.
+      const [scripts, files] = ["@agenteschat/app-kit-runtime/build", "@agenteschat/app-kit-runtime/files"];
+      const { buildKit } = (await import(scripts)) as typeof import("@agenteschat/app-kit-runtime/build");
+      const { kitFiles } = (await import(files)) as typeof import("@agenteschat/app-kit-runtime/files");
+      return kitFiles(await buildKit());
+    })();
+    built.catch(() => {
+      built = undefined;
+    });
+    return built;
+  };
+  return {
+    list: async () => (await build()).list,
+    text: async (file) => (await build()).files.get(file),
+    folder: null,
+  };
+}
+
+/** Where a host fetches the kit of a page: the core's files, then those of the pieces it takes, in that order. */
+export function kitOf({ major, parts }: KitList, pieces: readonly string[]) {
+  const files = ["core", ...pieces].flatMap((name) => parts[name] ?? []);
+  return {
+    major,
+    scripts: files.map(({ script }) => `${KIT_PATH}/${script}`),
+    styles: files.map(({ styles }) => `${KIT_PATH}/${styles}`),
+  };
+}
+
+/** `GET /api/app-kit/<file>`: public like the web app's own files, for they hold nobody's data. */
+export function registerAppKit(api: OpenAPIHono, kit: AppKit): void {
+  const { folder } = kit;
+  // Compressed by the web app's build, beside each file.
+  const onDisk = folder
+    ? serveStatic({ root: folder, precompressed: true, rewriteRequestPath: (path) => path.replace("/api", "") })
+    : null;
+  api.get("/app-kit/:file{[a-z]+\\.[0-9a-f]{16}\\.(?:js|css)}", async (c) => {
+    const file = c.req.param("file");
+    const text = onDisk ? undefined : await kit.text(file);
+    const found = text === undefined ? await onDisk?.(c, async () => {}) : new Response(text);
+    // One of another build's: the page is opened again and told of this one's.
+    if (!found) return apiError(c, 404, "not_found", "No such file of the App kit");
+    found.headers.set("cache-control", FOREVER);
+    found.headers.set("content-type", `${file.endsWith(".js") ? "text/javascript" : "text/css"}; charset=utf-8`);
+    found.headers.set("x-content-type-options", "nosniff");
+    return found;
+  });
+}

@@ -288,6 +288,7 @@ export const RESET_ERASES = [
   "wiki_page_versions",
   "wiki_pages",
   "workspace_apps",
+  "workspace_app_page_errors",
   "workspace_app_version_files",
   "workspace_app_versions",
   "workspace_app_files",

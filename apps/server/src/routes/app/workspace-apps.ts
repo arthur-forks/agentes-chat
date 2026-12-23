@@ -1,5 +1,15 @@
-import { isAgentesCloud, NotFoundError, pinnedOwner } from "@agenteschat/engine";
+import { APP_PAGE_ERROR_CHARS, APP_PAGE_STACK_CHARS } from "@agenteschat/adapters/app-guards";
+import {
+  type AppPageDeps,
+  callFromPage,
+  isAgentesCloud,
+  NotFoundError,
+  openAppPage,
+  pinnedOwner,
+  reportPageError,
+} from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { type AppKit, kitOf } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { type AppDeps, createAppRouter, errors, json, requireSession, security } from "./context";
 
@@ -13,13 +23,155 @@ const WorkspaceApps = z
   })
   .openapi("ServerWorkspaceApps");
 
+const AppPage = z
+  .object({
+    app: z.object({ id: z.string(), handle: z.string(), name: z.string(), draft: z.boolean() }),
+    viewer: z.object({ id: z.string(), name: z.string(), level: z.enum(["use", "edit"]) }),
+    standing: z.object({
+      state: z.enum(["live", "paused"]),
+      reason: z.enum(["workspace_hold", "deleting"]).optional(),
+    }),
+    page: z
+      .object({
+        version: z.number().int(),
+        language: z.string().openapi({ description: "The app's one language" }),
+        reads: z.array(z.string()).openapi({ description: "Its tools that only read" }),
+        script: z.string(),
+        kit: z
+          .object({ major: z.number().int(), scripts: z.array(z.string()), styles: z.array(z.string()) })
+          .openapi({ description: "Addresses on this server, in the order they are written into the document" }),
+      })
+      .nullable(),
+    without: z.enum(["nothing_live", "no_page", "needs_update"]).nullable().openapi({
+      description: "Why there is no page. `needs_update`: it was built for an App kit this server no longer has.",
+    }),
+  })
+  .openapi("WorkspaceAppPage");
+
+const AppPageAnswer = z
+  .discriminatedUnion("ok", [
+    z.object({ ok: z.literal(true), value: z.unknown() }),
+    z.object({
+      ok: z.literal(false),
+      error: z.object({
+        code: z.string().openapi({ description: "One of the closed list of ADR 0410 §4" }),
+        what: z.string().optional(),
+        reason: z.string().optional(),
+        appCode: z.string().optional(),
+        message: z.string().optional().openapi({ description: "With `app_error`: the app's own words" }),
+        seconds: z.number().optional(),
+        retryable: z.boolean(),
+      }),
+    }),
+  ])
+  .openapi("WorkspaceAppPageAnswer");
+
 /**
- * Whether this server runs Workspace apps, and why not (ADR 0402 §1, §14): for the installation's pinned owner, who can
+ * Workspace apps for the people who use them: an app's page and what it asks of the app (ADR 0410). And whether this
+ * server runs Workspace apps, and why not (ADR 0402 §1, §14): for the installation's pinned owner, who can
  * do something about it, and never on agentes.chat itself.
  */
-export function workspaceAppsRoutes(deps: AppDeps) {
+export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
   const app = createAppRouter(deps);
   app.use("/workspace-apps", requireSession(deps.auth));
+  app.use("/organizations/*", requireSession(deps.auth));
+
+  const pages = (): AppPageDeps => {
+    const appSandbox = deps.extras?.appSandbox;
+    const blobs = deps.extras?.artifacts?.blobs;
+    if (!appSandbox || !blobs) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+    return { db: deps.db, blobs, appSandbox, rateLimiter: deps.adapters.rateLimiter };
+  };
+  const params = z.object({
+    orgId: z.uuid(),
+    app: z.string().min(1).max(64).openapi({ description: "Its handle, or its id" }),
+  });
+  const tags = ["Workspace apps"];
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/page",
+      tags,
+      summary: "What a Workspace app's page is written with, for one of the people it is open to",
+      description:
+        "403 `workspace_app.not_open` for anyone else in the workspace, naming the app and its owner. 404 `workspace_app.off` where this server runs no apps.",
+      security,
+      request: { params },
+      responses: { 200: json(AppPage), ...errors },
+    }),
+    async (c) => {
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      const [{ page, ...opened }, list] = await Promise.all([openAppPage(pages(), asking), kit.list()]);
+      if (page && page.kit !== list.major)
+        return c.json({ ...opened, page: null, without: "needs_update" as const }, 200);
+      return c.json({ ...opened, page: page && { ...page, kit: kitOf(list, page.pieces) } }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-apps/{app}/page/call",
+      tags,
+      summary: "Runs one of an app's tools for the person whose page asks",
+      description: "What the app or the platform refuses is an answer too, with its code. Nothing is run twice.",
+      security,
+      request: {
+        params,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({
+                tool: z.string().min(1).max(200),
+                input: z.unknown().optional(),
+                watch: z
+                  .boolean()
+                  .openapi({ description: "The page keeps the answer fresh, which only a read can be" }),
+              }),
+            },
+          },
+        },
+      },
+      responses: { 200: json(AppPageAnswer), ...errors },
+    }),
+    async (c) => {
+      const { tool, input, watch } = c.req.valid("json");
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json(await callFromPage(pages(), asking, { tool, input, watch, signal: c.req.raw.signal }), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-apps/{app}/page/errors",
+      tags,
+      summary: "Keeps what went wrong in an app's page, for whoever builds it",
+      security,
+      request: {
+        params,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({
+                version: z.number().int().positive().max(2_147_483_647),
+                kind: z.enum(["load", "draw", "code"]),
+                message: z.string().max(APP_PAGE_ERROR_CHARS),
+                stack: z.string().max(APP_PAGE_STACK_CHARS).optional(),
+                route: z.string().max(APP_PAGE_ERROR_CHARS),
+              }),
+            },
+          },
+        },
+      },
+      responses: { 200: json(z.object({ kept: z.boolean() })), ...errors },
+    }),
+    async (c) => {
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json({ kept: await reportPageError(pages(), asking, c.req.valid("json")) }, 200);
+    },
+  );
 
   app.openapi(
     createRoute({

@@ -227,9 +227,9 @@ export async function answerAsk(
 const LEVELS: ReadonlySet<unknown> = new Set(["debug", "info", "warn", "error"]);
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
-/** Whether `json` nests deeper than an answer may, read off the text: a value that deep costs too much to touch. */
-function tooDeep(json: string): boolean {
-  let depth = -1; // The reply around the answer's value.
+/** Whether `json` nests lists and objects past `most`, read off the text: a value too deep costs too much to touch. */
+export function nestsPast(json: string, most: number): boolean {
+  let depth = 0;
   let quoted = false;
   for (let i = 0; i < json.length; i++) {
     const c = json[i];
@@ -238,7 +238,7 @@ function tooDeep(json: string): boolean {
       else if (c === '"') quoted = false;
     } else if (c === '"') quoted = true;
     else if (c === "[" || c === "{") {
-      if (++depth > APP_ANSWER_DEPTH) return true;
+      if (++depth > most) return true;
     } else if (c === "]" || c === "}") depth--;
   }
   return false;
@@ -266,7 +266,8 @@ function checkedLogs(logs: unknown): AppLogLine[] {
  * that it was the platform that failed, which would have it run again for nothing (ADR 0402 §14).
  */
 export function processReply(text: string, refusals: Refusals): AppAnswer {
-  if (tooDeep(text)) return appFailed("answer_too_large", false, { reason: "depth" });
+  // One more for the reply around the answer's value.
+  if (nestsPast(text, APP_ANSWER_DEPTH + 1)) return appFailed("answer_too_large", false, { reason: "depth" });
   let reply: unknown;
   try {
     reply = JSON.parse(text);
@@ -279,7 +280,9 @@ export function processReply(text: string, refusals: Refusals): AppAnswer {
     const own = { appCode: appCode.slice(0, APP_NAME_CHARS), message: message.slice(0, APP_DESCRIPTION_CHARS) };
     return { ok: false, error: { code, ...own, retryable: false }, logs };
   }
-  const refused = typeof code === "string" ? refusals.get(code) : undefined;
+  // The app's own schema refused what was sent (`packages/app/src/serve.ts`): whoever says it, it is no word on the platform.
+  const refused =
+    code === "invalid_input" ? { code, retryable: false } : typeof code === "string" ? refusals.get(code) : undefined;
   if (!refused) return { ...appFailed("failed", false), logs };
   // Which of several refusals by the same code it was, only the app can tell.
   return { ok: false, error: { ...refused, ...(typeof what === "string" && { what: what.slice(0, 200) }) }, logs };

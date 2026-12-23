@@ -169,7 +169,7 @@ class Guard extends Component<{ page: PageState; children: ReactNode }> {
     return { broke: true };
   }
   override componentDidCatch(error: unknown) {
-    this.props.page.host.report(reportOf(error));
+    this.props.page.host.report(reportOf(error), "draw");
   }
   override render() {
     return this.state.broke ? <Crashed again={() => this.setState({ broke: false })} /> : this.props.children;

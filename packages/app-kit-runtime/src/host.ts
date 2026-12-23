@@ -74,8 +74,8 @@ export interface PageHost {
   review(what: string | undefined): void;
   /** Something opened over the page, or the last of it closed: the rest of the window dims with it. */
   dim(on: boolean): void;
-  /** The page's own code threw. */
-  report(error: { message: string; stack?: string }): void;
+  /** The page's own code threw, while it drew or (`code`) anywhere else. */
+  report(error: { message: string; stack?: string }, kind?: "draw" | "code"): void;
   /** Hears what the host says, until the returned function is called. */
   hear(listener: (event: HostEvent) => void): () => void;
 }
