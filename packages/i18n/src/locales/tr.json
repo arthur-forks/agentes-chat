@@ -4325,6 +4325,7 @@
     "back": "{{agent}} {{when}} geri dönüyor",
     "backPlan": "{{agent}} plan sıfırlanınca geri dönüyor",
     "backBudget": "{{agent}} bütçe yenilenince geri dönüyor",
+    "waits": "{{agent}} bekliyor",
     "resuming": "{{agent}} kaldığı yerden sürdürüyor",
     "shared_one": "{{agents}} da aynı {{plan}} planını kullanıyor. İkisinin konuşmaları aynı sıraya giriyor.",
     "shared_other": "{{agents}} da aynı {{plan}} planını kullanıyor. Hepsinin konuşmaları aynı sıraya giriyor.",
@@ -4730,7 +4731,8 @@
       "schedule": "zamanlamayı",
       "active": "durumu",
       "access": "kendi başına neler yapabileceğini",
-      "report": "ne zaman paylaşım yapacağını"
+      "report": "ne zaman paylaşım yapacağını",
+      "model": "modeli"
     },
     "someFields": "bazı alanları",
     "someone": "biri",
@@ -5119,6 +5121,7 @@
     "label": "#{{name}} kanalında {{author}} tarafından gönderilen mesaj",
     "threadLabel": "#{{name}} kanalındaki bir ileti dizisinde {{author}} tarafından gönderilen mesaj",
     "dmLabel": "{{name}} ile doğrudan mesajda {{author}} tarafından gönderilen mesaj",
+    "conversationLabel": "{{name}} sohbetinde {{author}} tarafından gönderilen mesaj",
     "noAccess": "Erişiminiz olmayan mesaj"
   },
   "linkPills": {
@@ -5780,6 +5783,9 @@
     },
     "waitingFor": "{{name}} bekleniyor",
     "waitingAdmin": "Bir yönetici bekleniyor",
+    "askerOnly": "Yalnızca {{name}} karar verebilir: ajan, isteyen kişinin erişimini kullanır",
+    "askForMe": "Bana sor",
+    "askForMeBody": "@{{handle}} “{{title}}” için bunun yerine bana sor",
     "reasonLine": "Gerekçe: {{reason}}",
     "origin": {
       "routine": "Kimse izlemiyorken “{{name}}” rutini tarafından istendi",
@@ -9894,7 +9900,12 @@
         "always": "Yeni bir şey olmasa da",
         "when_new": "Yeni bir şey yoksa sessiz kalır"
       },
-      "ownActions": "Kendisi yapar"
+      "ownActions": "Kendisi yapar",
+      "model": "Model"
+    },
+    "model": {
+      "agents": "{{name}} ile aynı",
+      "hint": "Yalnızca bu rutinin çalıştırmaları kullanır. Daha hafif bir model daha az harcar ve basit kontrollere yeter."
     },
     "ownActions": {
       "hint": "Her çalıştırma bunları ve diğer olağan değişiklikleri bağlı uygulamalarında sormadan yapar. Diğer gönderimler, silmeler, ödemeler ve davetler önce bir kişinin onayını ister. Ajan her zaman soruyorsa her şey onay ister. Hiç sormuyorsa hiçbir şey istemez.",
@@ -24537,6 +24548,8 @@
     "noPreview": "Cihazınızda açmak için dosyayı indirin.",
     "permission": "Herkes “{{name}}” öğesini {{minutes}} dk. boyunca oturum açmadan açabilir. Dahil edilen dosyalar · {{total}}",
     "permissionPeriod": "{{duration}} · Herkes “{{name}}” öğesini oturum açmadan açabilir. Dahil edilen dosyalar · {{total}}",
+    "permissionOne": "Herkes “{{name}}” öğesini {{minutes}} dk. boyunca oturum açmadan açabilir.",
+    "permissionPeriodOne": "{{duration}} · Herkes “{{name}}” öğesini oturum açmadan açabilir.",
     "replace": "Mevcut bağlantı değiştirilecek."
   },
   "share": {
@@ -26980,6 +26993,7 @@
     "invitePeople": "Kişiler",
     "inviteAgents": "Ajanlar",
     "inviteJoins": "Henüz bu kanalda değil",
+    "inviteIn": "Zaten aramada",
     "ringing": "Çalıyor",
     "inProgress": "Arama sürüyor",
     "nobody": "Aramada kimse yok",
@@ -27054,7 +27068,8 @@
     "raiseHand": "El kaldır",
     "control": {
       "shared": "Kontrol sizde. Aramadaki herkes bu ekranı görüyor.",
-      "alone": "Kontrol sizde. Bu ekranı yalnızca siz görüyorsunuz."
+      "alone": "Kontrol sizde. Bu ekranı yalnızca siz görüyorsunuz.",
+      "takenOver": "{{agent}} ajanının bilgisayarının kontrolü artık {{person}} kişisinde"
     },
     "popOut": "Ayrı pencerede aç",
     "backToApp": "Uygulamaya dön",
@@ -27076,6 +27091,7 @@
       "unpinName": "{{name}} sabitlemesini kaldır",
       "muteForAll": "Herkes için sesi kapat",
       "mutedForYou": "Sizin için sesi kapalı",
+      "stopScreen": "{{name}} adlı katılımcının ekran paylaşımını durdur",
       "poorLink": "Zayıf bağlantı",
       "weakLink": "{{name}}: bağlantı zayıf",
       "cameraStuck": "Diğerleri kameranızı göremiyor",
@@ -27148,6 +27164,7 @@
       "input": "Devam etmeden önce sohbette senden bir şeye ihtiyacım var.",
       "failed": "Bunu bitiremedim. Birazdan bana tekrar sor.",
       "noAi": "Şu anda çalışabileceğim bir yapay zekâ yok, bu yüzden bunu henüz yapamıyorum. Eksik olan sohbette görünüyor.",
+      "inTurn": "Önce başka bir şeyi bitiriyorum. Bunu hemen ardından yapacağım.",
       "wait": {
         "plan": "Planım sınırına ulaştı. Sıfırlanır sıfırlanmaz bunu yapacağım.",
         "planAt": "Planım sınırına ulaştı. Sıfırlandığında, {{when}}, bunu yapacağım.",

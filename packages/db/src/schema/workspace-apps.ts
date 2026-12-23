@@ -138,7 +138,7 @@ export const workspaceAppVersionFiles = pgTable(
       columns: [t.versionId],
       foreignColumns: [workspaceAppVersions.id],
     }).onDelete("cascade"),
-    // Checked as a transaction ends (migration 0519): an app's files may go before what of its Versions points at them.
+    // Checked as a transaction ends (by hand in the migration `workspace_apps`): an app's files may go before what of its Versions points at them.
     foreignKey({
       name: "workspace_app_version_files_file_fk",
       columns: [t.fileId],

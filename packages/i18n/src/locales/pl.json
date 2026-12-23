@@ -4670,6 +4670,7 @@
     "back": "{{agent}} wraca {{when}}",
     "backPlan": "{{agent}} wraca, gdy plan się odnowi",
     "backBudget": "{{agent}} wraca, gdy budżet się odnowi",
+    "waits": "{{agent}} czeka",
     "resuming": "{{agent}} wznawia pracę",
     "shared_one": "{{agents}} korzysta z tego samego planu {{plan}}. Rozmowy obu trafiają do tej samej kolejki.",
     "shared_few": "{{agents}} korzystają z tego samego planu {{plan}}. Wszystkie ich rozmowy trafiają do tej samej kolejki.",
@@ -5089,7 +5090,8 @@
       "schedule": "harmonogram",
       "active": "stan",
       "access": "to, co może robić samodzielnie",
-      "report": "kiedy publikuje"
+      "report": "kiedy publikuje",
+      "model": "model"
     },
     "someFields": "niektóre pola",
     "someone": "ktoś",
@@ -5489,6 +5491,7 @@
     "label": "Wiadomość od {{author}} w #{{name}}",
     "threadLabel": "Wiadomość od {{author}} w wątku na #{{name}}",
     "dmLabel": "Wiadomość od {{author}} w wiadomości bezpośredniej z {{name}}",
+    "conversationLabel": "Wiadomość od {{author}} w rozmowie o {{name}}",
     "noAccess": "Wiadomość bez dostępu"
   },
   "linkPills": {
@@ -6214,6 +6217,9 @@
     },
     "waitingFor": "Czeka na: {{name}}",
     "waitingAdmin": "Czeka na administratora",
+    "askerOnly": "Decydować może tylko: {{name}}. Agent używa dostępu osoby, która poprosiła",
+    "askForMe": "Poproś mnie",
+    "askForMeBody": "@{{handle}} poproś mnie o decyzję w sprawie „{{title}}”",
     "reasonLine": "Powód: {{reason}}",
     "origin": {
       "routine": "Prośba od rutyny „{{name}}”, gdy nikt nie patrzył",
@@ -10631,7 +10637,12 @@
         "always": "Nawet gdy nie ma nic nowego",
         "when_new": "Cisza, gdy nie ma nic nowego"
       },
-      "ownActions": "Robi sama"
+      "ownActions": "Robi sama",
+      "model": "Model"
+    },
+    "model": {
+      "agents": "Taki sam jak {{name}}",
+      "hint": "Używają go tylko uruchomienia tej rutyny. Lżejszy model zużywa mniej i wystarcza do prostych sprawdzeń."
     },
     "ownActions": {
       "hint": "Każde uruchomienie robi to w twoich połączonych aplikacjach bez pytania, a także inne zwykłe zmiany. Inne wysyłki, usunięcia, płatności i zaproszenia najpierw proszą osobę o zgodę. Jeśli agent zawsze pyta, wszystko prosi o zgodę. Jeśli nigdy nie pyta, nic nie prosi.",
@@ -26142,6 +26153,8 @@
     "noPreview": "Pobierz plik, aby otworzyć go na urządzeniu.",
     "permission": "Każdy może otworzyć „{{name}}” bez logowania przez {{minutes}} min. Liczba plików · {{total}}",
     "permissionPeriod": "{{duration}} · Każdy może otworzyć „{{name}}” bez logowania. Liczba plików · {{total}}",
+    "permissionOne": "Każdy może otworzyć „{{name}}” bez logowania przez {{minutes}} min.",
+    "permissionPeriodOne": "{{duration}} · Każdy może otworzyć „{{name}}” bez logowania.",
     "replace": "Obecny link zostanie zastąpiony."
   },
   "share": {
@@ -28656,6 +28669,7 @@
     "invitePeople": "Osoby",
     "inviteAgents": "Agenci",
     "inviteJoins": "Jeszcze nie w tym kanale",
+    "inviteIn": "Już w rozmowie",
     "ringing": "Dzwoni",
     "inProgress": "Trwa rozmowa",
     "nobody": "Nikt nie jest w rozmowie",
@@ -28734,7 +28748,8 @@
     "raiseHand": "Podnieś rękę",
     "control": {
       "shared": "Masz kontrolę. Wszyscy w rozmowie widzą ten ekran.",
-      "alone": "Masz kontrolę. Tylko ty widzisz ten ekran."
+      "alone": "Masz kontrolę. Tylko ty widzisz ten ekran.",
+      "takenOver": "{{person}} ma teraz kontrolę nad komputerem: {{agent}}"
     },
     "popOut": "Otwórz w oknie",
     "backToApp": "Wróć do aplikacji",
@@ -28756,6 +28771,7 @@
       "unpinName": "Odepnij {{name}}",
       "muteForAll": "Wycisz dla wszystkich",
       "mutedForYou": "Wyciszone dla ciebie",
+      "stopScreen": "Zakończ udostępnianie ekranu: {{name}}",
       "poorLink": "Słabe połączenie",
       "weakLink": "{{name}}: słabe połączenie",
       "cameraStuck": "Inni nie widzą twojej kamery",
@@ -28828,6 +28844,7 @@
       "input": "Potrzebuję czegoś od ciebie na czacie, zanim pójdę dalej.",
       "failed": "Nie udało mi się tego dokończyć. Poproś mnie jeszcze raz za chwilę.",
       "noAi": "Nie mam teraz AI, z którą mogę pracować, więc jeszcze tego nie zrobię. Czat pokazuje, czego brakuje.",
+      "inTurn": "Najpierw kończę coś innego. To zrobię zaraz potem.",
       "wait": {
         "plan": "Mój plan osiągnął limit. Zrobię to, gdy tylko się odnowi.",
         "planAt": "Mój plan osiągnął limit. Odnowienie: {{when}}, wtedy to zrobię.",

@@ -4163,6 +4163,7 @@
     "back": "{{agent}} {{when}}回来",
     "backPlan": "{{agent}} 会在套餐重置后回来",
     "backBudget": "{{agent}} 会在预算更新后回来",
+    "waits": "{{agent}} 正在等待",
     "resuming": "{{agent}} 正在继续",
     "shared_other": "{{agents}} 也在用同一个 {{plan}} 套餐。所有对话都进入同一个队列。",
     "about": "关于队列",
@@ -4561,7 +4562,8 @@
       "schedule": "时间安排",
       "active": "状态",
       "access": "可自行执行的操作",
-      "report": "发布时机"
+      "report": "发布时机",
+      "model": "模型"
     },
     "someFields": "部分字段",
     "someone": "某人",
@@ -4945,6 +4947,7 @@
     "label": "{{author}} 在 #{{name}} 的消息",
     "threadLabel": "{{author}} 在 #{{name}} 话题中的消息",
     "dmLabel": "{{author}} 在与 {{name}} 的私信中的消息",
+    "conversationLabel": "{{author}} 在 {{name}} 的对话中的消息",
     "noAccess": "无权查看的消息"
   },
   "linkPills": {
@@ -5574,6 +5577,9 @@
     },
     "waitingFor": "等待 {{name}}",
     "waitingAdmin": "等待管理员",
+    "askerOnly": "只有 {{name}} 能决定：智能体使用的是发起人的访问权限",
+    "askForMe": "改为问我",
+    "askForMeBody": "@{{handle}} 请改为让我来决定“{{title}}”",
     "reasonLine": "原因：{{reason}}",
     "origin": {
       "routine": "由例行工作“{{name}}”在无人值守时发起",
@@ -9617,7 +9623,12 @@
         "always": "即使没有新内容",
         "when_new": "没有新内容时保持安静"
       },
-      "ownActions": "自动执行"
+      "ownActions": "自动执行",
+      "model": "模型"
+    },
+    "model": {
+      "agents": "与 {{name}} 相同",
+      "hint": "仅这项例行工作的运行使用。较轻的模型消耗更少，足以完成简单检查。"
     },
     "ownActions": {
       "hint": "每次运行都会在你已连接的应用中直接执行这些操作和其他普通更改，无需询问。其他发送、删除、付款和邀请会先请人审批。智能体设为“始终询问”时，一切都需审批。设为“从不询问”时，都不需审批。",
@@ -24036,6 +24047,8 @@
     "noPreview": "请下载文件以在设备上打开。",
     "permission": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。包含文件 · {{total}} 个",
     "permissionPeriod": "{{duration}} · 任何人均可免登录打开“{{name}}”。包含文件 · {{total}} 个",
+    "permissionOne": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。",
+    "permissionPeriodOne": "{{duration}} · 任何人均可免登录打开“{{name}}”。",
     "replace": "这会替换现有链接。"
   },
   "share": {
@@ -26449,6 +26462,7 @@
     "invitePeople": "成员",
     "inviteAgents": "智能体",
     "inviteJoins": "还不在这个频道",
+    "inviteIn": "已在通话中",
     "ringing": "正在呼叫",
     "inProgress": "通话进行中",
     "nobody": "通话中没有人",
@@ -26521,7 +26535,8 @@
     "raiseHand": "举手",
     "control": {
       "shared": "由你控制。通话中的每个人都能看到这个屏幕。",
-      "alone": "由你控制。只有你能看到这个屏幕。"
+      "alone": "由你控制。只有你能看到这个屏幕。",
+      "takenOver": "{{person}} 现在正在控制 {{agent}} 的电脑"
     },
     "popOut": "在窗口中打开",
     "backToApp": "返回应用",
@@ -26543,6 +26558,7 @@
       "unpinName": "取消固定 {{name}}",
       "muteForAll": "为所有人静音",
       "mutedForYou": "已为你静音",
+      "stopScreen": "停止共享{{name}}的屏幕",
       "poorLink": "连接不稳定",
       "weakLink": "{{name}}的连接不稳定",
       "cameraStuck": "其他人看不到你的摄像头",
@@ -26615,6 +26631,7 @@
       "input": "继续之前，我需要你在聊天里提供一些东西。",
       "failed": "我没能完成这件事。请稍后再让我试一次。",
       "noAi": "我现在没有可用的 AI，所以还做不了这件事。聊天里会显示缺少什么。",
+      "inTurn": "我先完成手头的另一件事，接着马上做这个。",
       "wait": {
         "plan": "我的套餐已达限额。重置后我会马上做。",
         "planAt": "我的套餐已达限额。{{when}}重置后我会做。",

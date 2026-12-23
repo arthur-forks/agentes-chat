@@ -118,7 +118,7 @@ export const isRolePermission = (v: unknown): v is RolePermission =>
  * What the `everyone` role ("Todos") holds in a new workspace: what any member could do before roles, now as
  * keys (the same list as migration 0130, with `own_computers` from migration 0211, `create_agents` from 0272,
  * `view_all_agents` from 0275, `dm_agents` from 0386, `record_calls` from 0467, `bring_agents_out` from 0514 and
- * `build_apps` from 0519).
+ * `build_apps` from the migration `workspace_apps`).
  */
 export const EVERYONE_DEFAULTS: readonly RolePermission[] = [
   "post",

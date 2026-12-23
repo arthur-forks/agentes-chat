@@ -1411,16 +1411,21 @@
       }
     },
     /**
-     * A badge on a face never hangs past the foot of its conversation's row: a long list's rows contain their paint
-     * (`content-visibility: auto`), which cuts what leaves a row's box, as it cut a bubble face's badge under the last
-     * bubble. A row skipped before its first frame has nothing laid out in it yet: nothing a person sees.
+     * A face beside a bubble and its badge never leave their conversation's row, at its foot or over its top: a long
+     * list's rows contain their paint (`content-visibility: auto`), which cuts what leaves a row's box, as it cut a
+     * face's badge under the last bubble and its top while the name alone was the row. A row skipped before its first
+     * frame has nothing laid out in it yet: nothing a person sees.
      */
     rowbadge(out) {
-      for (const badge of document.querySelectorAll(".channel__messages > .ac-msg .ac-avatar__badge")) {
-        if (!seen(badge) || !badge.checkVisibility({ contentVisibilityAuto: true })) continue;
-        const row = badge.closest(".channel__messages > .ac-msg");
-        const px = badge.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom;
-        if (px > 0.5) out.push({ rule: "rowbadge", node: badge, el: sig(badge), box: sig(row), px: +px.toFixed(1) });
+      for (const part of document.querySelectorAll(
+        ".channel__messages > .ac-msg :is(.ac-avatar__badge, .ac-msg__bubble-face)",
+      )) {
+        if (!seen(part) || !part.checkVisibility({ contentVisibilityAuto: true })) continue;
+        const row = part.closest(".channel__messages > .ac-msg");
+        const p = part.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        const px = Math.max(p.bottom - r.bottom, r.top - p.top);
+        if (px > 0.5) out.push({ rule: "rowbadge", node: part, el: sig(part), box: sig(row), px: +px.toFixed(1) });
       }
     },
     /**
@@ -2650,6 +2655,38 @@
           const px = (left + right) / 2 - (b.left + box.clientLeft + box.clientWidth / 2);
           if (Math.abs(px) > 1)
             out.push({ rule: "tilerow", node: tile, el: sig(tile), box: sig(box), px: +px.toFixed(1) });
+        }
+      }
+    },
+    /**
+     * A call's stage holds still. A small tile in its strip has a height of its own: WebKit, which this check can't run,
+     * keeps the grid's height on one sized by `aspect-ratio`. The captions have about five lines' room from their first
+     * one, unless the person dragged them (`--captions-h`), so what is over them never moves as they fill. On the film,
+     * where nobody scrolls, no caption is cut by its box's top. A long name gives way to the mark of who is in control.
+     */
+    callstill(out) {
+      for (const tile of document.querySelectorAll(".call-stage__strip > .call-tile-slot")) {
+        if (seen(tile) && style(tile).aspectRatio !== "auto")
+          out.push({ rule: "callstill", node: tile, el: sig(tile), box: sig(tile.parentElement) });
+      }
+      for (const chip of document.querySelectorAll(".ac-call-tile__foot > .ac-call-tile__chip[data-control]")) {
+        const mark = chip.firstElementChild;
+        if (!mark || !seen(mark)) continue;
+        const px = mark.getBoundingClientRect().right - chip.getBoundingClientRect().right;
+        if (px > 1) out.push({ rule: "callstill", node: chip, el: sig(chip), px: +px.toFixed(1) });
+      }
+      for (const box of document.querySelectorAll(".call-stage .call-captions")) {
+        if (!seen(box)) continue;
+        const b = box.getBoundingClientRect();
+        const stage = box.closest(".call-stage").clientHeight;
+        if (!style(box).getPropertyValue("--captions-h") && stage >= 480 && b.height < 110)
+          out.push({ rule: "callstill", node: box, el: sig(box), px: +b.height.toFixed(1) });
+        if (!box.closest(".rec-view")) continue;
+        for (const line of box.children) {
+          const r = line.getBoundingClientRect();
+          // One with no room left stands in the next column, past the box's side.
+          if (r.left < b.right - 1 && r.top < b.top - 1)
+            out.push({ rule: "callstill", node: line, el: sig(line), box: sig(box), px: +(b.top - r.top).toFixed(1) });
         }
       }
     },

@@ -10605,6 +10605,9 @@
   "usageQueue.backBudget": {
     "value": "{{agent}} is back when the budget renews"
   },
+  "usageQueue.waits": {
+    "value": "{{agent}} is waiting"
+  },
   "usageQueue.resuming": {
     "value": "{{agent}} is picking up"
   },
@@ -11640,6 +11643,9 @@
   "agentActions.routineFields.report": {
     "value": "when it posts"
   },
+  "agentActions.routineFields.model": {
+    "value": "the model"
+  },
   "agentActions.someFields": {
     "value": "some fields"
   },
@@ -12586,6 +12592,9 @@
   },
   "messageRefs.dmLabel": {
     "value": "Message from {{author}} in the DM with {{name}}"
+  },
+  "messageRefs.conversationLabel": {
+    "value": "Message from {{author}} in the conversation on {{name}}"
   },
   "messageRefs.noAccess": {
     "value": "Message you can't see"
@@ -14203,6 +14212,15 @@
   },
   "approval.waitingAdmin": {
     "value": "Waiting for an admin"
+  },
+  "approval.askerOnly": {
+    "value": "Only {{name}} can decide: the agent uses the access of whoever asked"
+  },
+  "approval.askForMe": {
+    "value": "Ask me instead"
+  },
+  "approval.askForMeBody": {
+    "value": "@{{handle}} ask me instead to decide “{{title}}”"
   },
   "approval.reasonLine": {
     "value": "Reason: {{reason}}"
@@ -24164,6 +24182,15 @@
   },
   "routines.panel.ownActions": {
     "value": "Does on its own"
+  },
+  "routines.panel.model": {
+    "value": "Model"
+  },
+  "routines.model.agents": {
+    "value": "Same as {{name}}"
+  },
+  "routines.model.hint": {
+    "value": "Only this routine's runs use it. A lighter model spends less and handles simple checks."
   },
   "routines.ownActions.hint": {
     "value": "Every run does these in your connected apps without asking, and other ordinary changes too. Other sends, deletes, payments and invites ask a person first. If the agent always asks, everything asks. If it never asks, nothing does."
@@ -59873,6 +59900,12 @@
   "publicLink.permissionPeriod": {
     "value": "{{duration}} · Anyone can open “{{name}}” without signing in. Files included · {{total}}"
   },
+  "publicLink.permissionOne": {
+    "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min."
+  },
+  "publicLink.permissionPeriodOne": {
+    "value": "{{duration}} · Anyone can open “{{name}}” without signing in."
+  },
   "publicLink.replace": {
     "value": "This replaces the current link."
   },
@@ -65784,6 +65817,9 @@
   "call.inviteJoins": {
     "value": "Not in this channel yet"
   },
+  "call.inviteIn": {
+    "value": "Already in the call"
+  },
   "call.ringing": {
     "value": "Ringing"
   },
@@ -65958,6 +65994,9 @@
   "call.raiseHand": {
     "value": "Raise your hand"
   },
+  "call.control.takenOver": {
+    "value": "{{person}} is now in control of {{agent}}'s computer"
+  },
   "call.popOut": {
     "value": "Pop out"
   },
@@ -66014,6 +66053,9 @@
   },
   "call.tile.mutedForYou": {
     "value": "Muted for you"
+  },
+  "call.tile.stopScreen": {
+    "value": "Stop sharing {{name}}'s screen"
   },
   "call.tile.poorLink": {
     "value": "Weak connection"
@@ -66188,6 +66230,9 @@
   },
   "call.spoken.noAi": {
     "value": "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing."
+  },
+  "call.spoken.inTurn": {
+    "value": "I'm finishing something else first. I'll do this right after."
   },
   "call.spoken.wait.plan": {
     "value": "My plan is at its limit. I'll do this as soon as it resets."

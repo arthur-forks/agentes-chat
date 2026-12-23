@@ -43,12 +43,15 @@ its other people (`call.ringing` on their own topic, a `call_incoming` notificat
 brings that agent in.
 
 **Inviting people.** Invite in a call (`POST …/calls/{id}/people`) rings a person the same way, on every device of
-theirs: the ring dialog and its sound on the web; in the desktop app a notification whose icon keeps calling until
-they come; a push on Android's calls channel, and on an iPhone one whose buttons are Decline and Answer. Only someone
-who may be in the conversation rings: a DM's own people, a channel's members, or someone the caller may add to the
-channel (its creator or an admin), who is added first (else 403 `call.person_not_member`). Someone who declined or
-missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's incoming
-call UI and call list) are not used yet: they need a VoIP push token per device.
+theirs: the ring dialog and its sound on the web; in the desktop app a notification whose icon keeps calling until they
+come; a push on Android's calls channel, and on an iPhone one whose buttons are Decline and Answer. A push sounds and
+vibrates once, so phones get it again every 5 s (`RING_AGAIN_MS`), each replacing the last, until someone answers,
+declines or the ring is over anywhere; a browser gets it once. It is kept for a device that is away only until the ring
+ends (`ttlSeconds`, which the push relay passes on). The open phone app vibrates and sounds for as long as its ring
+screen is up. Only someone who may be in the conversation rings: a DM's own people, a channel's members, or someone the
+caller may add to the channel (its creator or an admin), who is added first (else 403 `call.person_not_member`). Someone
+who declined or missed it can be rung again, each ring with its own 45 s. The phone's native call screens (the system's
+incoming call UI and call list) are not used yet: they need a VoIP push token per device.
 
 **Agents.** Bringing an agent into a call follows the rules of talking to it there: its audience, `talk_to_agents`,
 and `dm_agents` in a DM. An agent that isn't in the channel joins it only for someone who may place it there (else
@@ -76,7 +79,8 @@ rules and examples (`calls/who.ts`): a follow-up goes to the agent that just spo
 approves or answers it; misheard names, nicknames and roles count as names; a line naming a person is for that person;
 pronouns refer back; opening a standup is said to the people; "A, ask B" has both answer aloud, A first; a line to
 any agent gets exactly one; "go on" right after an agent spoke gives it the floor; a request people make of each other
-is theirs. Recorded as usage kind `router` with the workspace and the agent the service expected, within the
+is theirs; a line that names an agent of the call and gives it something to do is for that agent, also when it sounds
+like an aside; a line said to a name that isn't in the call is for nobody. Recorded as usage kind `router` with the workspace and the agent the service expected, within the
 workspace's standing. The server waits 2.8 s, the service 3.5 s (a live call's judge took up to 2.5 s end to end); no
 answer in time, or an error, means nobody answers that turn (logged). When the
 service hangs up on the request, the model call stops with it. The service decides alone only for the app's "talk to"
@@ -113,7 +117,9 @@ and otherwise works as it would anywhere. When that run ends, fails, is stopped 
 a person (a question, an approval, a key or a decision; a park on its computer, its plan or an outage is told apart,
 below), one read of its trigger message queues `call.say` (once per pause) with the agent's voice now: an
 answer is spoken when the room is quiet, a question is said as asked with "you can answer in the chat", an approval, any
-other wait or a failure is a short line in the language of who asked, and a stopped run says nothing. Each ends the
+other wait or a failure is a short line in the language of who asked, and a stopped run says nothing. The last thing a
+run wrote as it stopped on a person comes before that line, so the call hears why. A run that waits only for a person
+to hand back its desktop needs nothing from them, and says no such line. Each ends the
 `working` state the agent shows from the handoff on.
 
 Work that parks for long on its plan's limit, its budget, its computer or its provider (`longWaitOf`; not a line for
@@ -124,6 +130,24 @@ that joins a run parked so is told the same. The agent stops showing it works, a
 and both come back when the run goes on. Until then the talker's notes on each `/reply`, and `agent.workWaits` in the
 context, say why and until when, so it promises nothing. An ask never joins a run parked for the chat or for another
 call: its own run is answered in this one.
+
+**One piece of work at a time.** An agent has one browser, on a screen the call watches, so its runs for one call never
+work side by side. An ask of the person a run already works for joins it, handed to its turn live as a message sent to
+it. An ask of anyone else never does, for each run acts with its asker's rights: it waits for that run's end
+(`afterMessageIds`), the call hears so in the language of who asked (`call.spoken.inTurn`), and it then gets a run of
+its own. A run parked on a question or for long lets it go at once, and goes on later only once the agent's other run
+for the call is over. "Stop" drops what the person asked and still waits, never someone else's work.
+
+**Work that goes on through other agents.** An agent that asks a colleague ends its run and is woken by the reply. That
+run still speaks in the call while the agent is in it (`callAskBehind` follows the reply back to the ask, in the same
+conversation), and never in an outside meeting, whose people were promised only the answer to what they asked. An answer
+already kept out of the chat for the call is posted when the call ends first.
+
+**The call's chat, for the voice.** The service gets the last messages as it brings an agent in (`recentChat`). What is
+written after that rides, with who wrote it and when, in the notes the server adds to each spoken answer: at most 10
+messages of 500 characters, one query per answer and none per line heard. They start a minute before the agent joined,
+for the service reads `recentChat` while it is still connecting. An app's post is in neither: anyone outside may have
+written it. The service needs to know nothing of the notes.
 
 Told to stop, the service moves `stop_work` (`/control`), which stops the runs that call's asks started as the person who spoke
 would from the app (`cancelRun`), and drops what they asked and the agent hadn't read. A run may call someone into the
@@ -140,6 +164,12 @@ calls it through the workspace-endpoint adapter (ADR 0146) after the standing ch
 workspace and the agent at its prices. Routing, summaries and agents' runs never see it, and no workspace is offered
 it. Unset, calls use the workspace's own models. `VOICE_REPLY_STYLE` (`openai` by default, or `anthropic`) names the
 endpoint's API, as for workspaces' endpoints; spoken answers ask for effort `none` on any model, the recap keeps its own.
+
+**A stronger model for what is said.** `VOICE_TALK_MODEL` with `VOICE_TALK_PRICES` (both or none, on the same endpoint and
+key) answers people out loud (`voiceReply`) and nothing else: who answers each turn and the recap run far more often, or
+under a time limit, and stay on `VOICE_REPLY_MODEL`. A model that thinks before it speaks spends output tokens on that, so
+its answers are capped at 800 (`VOICE_TALK_MAX_TOKENS`) whatever the service asks. Its usage is recorded and told to the
+service as any spoken answer's, at its own prices, cache reads and writes included. Unset, nothing changes.
 
 **Hosted voices.** A service that speaks for a workspace with a hosted voice reports what that cost as `speech`
 events (`POST /api/voice/v1/events`): per agent, call and model, the characters spoken and their cost at the
@@ -183,7 +213,11 @@ nothing on it, the agent's browser opens first; when it doesn't, the screen stay
 
 **What an agent is doing, for its voice.** The step and the page of the work asked in the call go to
 `POST /v1/calls/{id}/agents/{agentId}/now` (`VoiceAgentNow`): only what changed, at most every 2 seconds, the page as
-its title and host, never its address. The first line of `/reply` says whether the agent's screen can show now
+its title and host, never its address. A step says what the tool does and where ("Pressing keys in example.com"), sent as
+the tool starts, never what is typed. `paused` names the person the work stopped on: someone in control of its computer
+(their name only when they took it from this call), its question, an approval, or something else it asked for. It is read
+anew whenever the work stops, goes on or ends (`pausedWork`), so a line told late is still true, and it is null once
+nobody is waited on. The first line of `/reply` says whether the agent's screen can show now
 (`screen`), since a person may have allowed it after the agent joined. An older service ignores both.
 
 **Taking control in a call.** A person in the call who may control an agent's desktop (ADR 0058 §4, unchanged) takes it
@@ -193,8 +227,11 @@ with 4409, as for a control taken outside a call, which stays private to the per
 of the right hand is never shared. Help the agent asked for in its browser, on that same window, is given from here too,
 shared. The agent's tools wait as for any control, which the call is told in no line; its talker's notes and the other
 agents' say who is in control (`controlNote`). Its screen stays on its tile (`call.screen_off` waits for the hand back),
-and asked for meanwhile it shows as it is: no browser opens over what the person does there. The
-control is handed back by itself when the person leaves, the agent leaves or the call ends; a dropped connection keeps it
+and asked for meanwhile it shows as it is: no browser opens over what the person does there. While
+one person has it, someone else in the call who may control that desktop takes it over from them with `from`, the person
+it is taken from: the same handoff changes hands in one step, so there is never a second one and the agent goes on
+waiting. Anyone else, or a `from` who no longer has it, gets the 409 of a control in use. Whoever had it is told who
+has it now. The control is handed back by itself when the person leaves, the agent leaves or the call ends; a dropped connection keeps it
 for the 2 minutes of grace. The call's view names the person (`controlledBy`). Where they point travels as a `pointer`
 text frame on their control stream (shares of the screen, at most one move and one click every 50 ms), which the server
 never passes to the computer: the others watching get it as `call.desktop.pointer`. Apps send it only when the takeover's
@@ -203,9 +240,21 @@ answer carries `callId`: an older server closes the stream on a text frame.
 On the web the shown desktop is driven on its own tile: Take control sits in the band under the picture and in the tile's
 menu, one click, and Hand back takes its place. While a person drives, that tile holds the main place on their page and
 every key is the computer's, Esc too (in full screen through the Keyboard Lock). The small window, the popped-out one and
-the recording's view only watch. Everyone else sees who is in control on the tile and that person's named pointer. An app
+the recording's view only watch. Everyone else sees who is in control on the tile and that person's named pointer (on a
+small tile, that person's face and an arrow with no name). An app
 offers it only when the call's view carries `controlledBy`, which an older server leaves out. The phone opens the
-computer from the call with its `callId` and takes control there; its tiles name who is in control, with no pointer yet.
+computer from the call with its `callId` and takes control there, from another person in the call too, by its button
+alone (a tap on the screen never takes it from someone); its tiles show who is in control, with no pointer yet.
+
+**Taking an agent's screen off the call.** Anyone in the call may, from its tile's menu (`DELETE
+…/calls/{callId}/agents/{agentId}/screen`), as its camera: the seat keeps `screen_by = stopped`, so its work going on
+doesn't bring it back and only someone asking to see it does. A control taken there is handed back. Nothing asks the
+computer, so a frozen one is no obstacle.
+
+**What takes the main place.** A person's shared screen at once; an agent's only once its picture is up, waiting on its
+own tile until then (the phone's tiles draw no screen: there it opens out of sight). The recording films a screen or a
+live file at the page's whole height, with the call's name, the people and the captions in a column beside it, and only
+captions that fit whole.
 
 **What an agent needs to show its screen.** Its tile shows its desktop, so its browser has to run there. For an agent
 in a live call `browser:use` is enough: `showsDesktop` puts its browser on its desktop and lets who may watch the
@@ -233,7 +282,7 @@ by agents through `read_call_transcript`, both with the reader's access to the c
 with 40 words or more, the `call.recap` job (long lane, once per call) sums it up on the workspace's summary model
 and the right hand posts one card in the conversation (`meta.callRecap`: action items with owners first, then
 decisions and the call's parts). Each names the time of the line it comes from, as the transcript shows it: the server
-turns it into that line's start for the parts, and drops an item or decision whose time is no line's. "Make tasks" makes one task per item in that conversation, its owner assigned,
+turns it into that line's start for the parts, and drops an item or decision whose time is no line's. Something said and taken back, or said as a joke, is neither. "Make tasks" makes one task per item in that conversation, its owner assigned,
 decided once across devices. No audio is recorded.
 
 **The bridge.** The service reaches back through `/api/voice/v1` on the operator API's listener, behind
@@ -243,8 +292,11 @@ route and status, never its content.
 
 **Live work on the stage.** When an agent in a call comes into a live file (a spreadsheet, a presentation, a canvas
 or a document; its presence from `setAgentPresence` or an edit, ADR 0196 §5), the live files tell `callStageChanged`
-and every live call the agent is in puts that file on its stage (`calls.stage_agent_id`, `calls.stage_file_id`):
-the newest file wins, and the agent leaving that file or the call takes it off. The call's view carries it as
+and the call its work was asked for in puts that file on its stage (`calls.stage_agent_id`, `calls.stage_file_id`).
+Only the call's own work does: a run whose chain leads back to that call's `call_ask` (a consult or a follow-up of that
+work included). A file opened for another conversation, or by a run already at work on something else that only read the
+ask, stays off: the call's people and its recording would see work that isn't theirs. The newest file wins, and that
+work leaving the file, or the agent leaving the call, takes it off. The call's view carries it as
 `work: {agentId, fileId, kind}` (only while that agent is in the call and the file is not in the trash). The apps
 show the real file there, read-only and following the agent's cursor with the live files' island (Stop, then Follow
 again), "Open the file" to edit it beside the conversation, and everyone in a strip of small tiles under it, on the

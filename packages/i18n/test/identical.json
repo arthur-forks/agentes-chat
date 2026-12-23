@@ -3117,7 +3117,8 @@
       "aiFlow.agents",
       "aiFlow.tabs.accounts",
       "aiFlow.tabs.agents",
-      "devices.browser.agentCount"
+      "devices.browser.agentCount",
+      "routines.panel.model"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",
@@ -4060,7 +4061,8 @@
       "agentPackage.edit",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "routines.panel.model"
     ],
     "tr": [
       "settings.workspaceApps.sandbox",
@@ -4299,7 +4301,8 @@
       "settings.sounds.volumeNormal",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "routines.panel.model"
     ],
     "pl": [
       "settings.workspaceApps.sandbox",
@@ -4668,7 +4671,8 @@
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
       "aiFlow.agents",
-      "devices.browser.agentCount"
+      "devices.browser.agentCount",
+      "routines.panel.model"
     ],
     "ru": [
       "settings.workspaceApps.sandbox",

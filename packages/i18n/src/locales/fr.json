@@ -4503,6 +4503,7 @@
     "back": "{{agent}} revient {{when}}",
     "backPlan": "{{agent}} revient quand le forfait se renouvelle",
     "backBudget": "{{agent}} revient quand le budget se renouvelle",
+    "waits": "{{agent}} attend",
     "resuming": "{{agent}} reprend",
     "shared_one": "{{agents}} utilise le même forfait {{plan}}. Les conversations des deux vont dans la même file.",
     "shared_many": "{{agents}} utilisent le même forfait {{plan}}. Toutes leurs conversations vont dans la même file.",
@@ -4917,7 +4918,8 @@
       "schedule": "la planification",
       "active": "l'état",
       "access": "ce qu'elle peut faire seule",
-      "report": "quand elle publie"
+      "report": "quand elle publie",
+      "model": "le modèle"
     },
     "someFields": "certains champs",
     "someone": "quelqu'un",
@@ -5312,6 +5314,7 @@
     "label": "Message de {{author}} dans #{{name}}",
     "threadLabel": "Message de {{author}} dans un fil de #{{name}}",
     "dmLabel": "Message de {{author}} en message direct avec {{name}}",
+    "conversationLabel": "Message de {{author}} dans la conversation de {{name}}",
     "noAccess": "Message inaccessible"
   },
   "linkPills": {
@@ -5986,6 +5989,9 @@
     },
     "waitingFor": "En attente de {{name}}",
     "waitingAdmin": "En attente d'un admin",
+    "askerOnly": "Il n’y a que {{name}} qui peut décider : l’agent utilise l’accès de la personne qui a demandé",
+    "askForMe": "Me le demander",
+    "askForMeBody": "@{{handle}} demande-moi plutôt de décider « {{title}} »",
     "reasonLine": "Raison : {{reason}}",
     "origin": {
       "routine": "Demandée par la routine « {{name}} » alors que personne ne regardait",
@@ -10290,7 +10296,12 @@
         "always": "Même sans rien de nouveau",
         "when_new": "Silencieuse quand il n'y a rien de nouveau"
       },
-      "ownActions": "Fait seule"
+      "ownActions": "Fait seule",
+      "model": "Modèle"
+    },
+    "model": {
+      "agents": "Le même que {{name}}",
+      "hint": "Seules les exécutions de cette routine l'utilisent. Un modèle plus léger consomme moins et suffit pour les vérifications simples."
     },
     "ownActions": {
       "hint": "Chaque exécution fait cela dans tes apps connectées sans demander, ainsi que les autres modifications courantes. Les autres envois, suppressions, paiements et invitations demandent d’abord l’accord d’une personne. Si l’agent demande toujours, tout demande l’accord. S’il ne demande jamais, rien ne le demande.",
@@ -25438,6 +25449,8 @@
     "noPreview": "Téléchargez le fichier pour l’ouvrir sur votre appareil.",
     "permission": "Tout le monde pourra ouvrir « {{name}} » sans connexion pendant {{minutes}} min. Fichiers inclus · {{total}}",
     "permissionPeriod": "{{duration}} · Tout le monde pourra ouvrir « {{name}} » sans connexion. Fichiers inclus · {{total}}",
+    "permissionOne": "Tout le monde pourra ouvrir « {{name}} » sans connexion pendant {{minutes}} min.",
+    "permissionPeriodOne": "{{duration}} · Tout le monde pourra ouvrir « {{name}} » sans connexion.",
     "replace": "Le lien actuel sera remplacé."
   },
   "share": {
@@ -27909,6 +27922,7 @@
     "invitePeople": "Personnes",
     "inviteAgents": "Agents",
     "inviteJoins": "Pas encore dans ce canal",
+    "inviteIn": "Déjà dans l'appel",
     "ringing": "Ça sonne",
     "inProgress": "Appel en cours",
     "nobody": "Personne n'est dans l'appel",
@@ -27985,7 +27999,8 @@
     "raiseHand": "Lever la main",
     "control": {
       "shared": "Vous avez la main. Tous les participants voient cet écran.",
-      "alone": "Vous avez la main. Vous seul voyez cet écran."
+      "alone": "Vous avez la main. Vous seul voyez cet écran.",
+      "takenOver": "{{person}} contrôle maintenant l'ordinateur de {{agent}}"
     },
     "popOut": "Ouvrir dans une fenêtre",
     "backToApp": "Revenir à l'app",
@@ -28007,6 +28022,7 @@
       "unpinName": "Désépingler {{name}}",
       "muteForAll": "Couper le micro pour tous",
       "mutedForYou": "Son coupé pour vous",
+      "stopScreen": "Arrêter le partage de l'écran de {{name}}",
       "poorLink": "Connexion instable",
       "weakLink": "La connexion de {{name}} est instable",
       "cameraStuck": "Les autres ne voient pas votre caméra",
@@ -28079,6 +28095,7 @@
       "input": "J'ai besoin de quelque chose de ta part dans le chat avant de continuer.",
       "failed": "Je n'ai pas pu terminer. Redemande-moi dans un instant.",
       "noAi": "Je n'ai pas d'IA pour travailler en ce moment, je ne peux donc pas encore le faire. Le chat indique ce qui manque.",
+      "inTurn": "Je termine d'abord autre chose. Je fais ça juste après.",
       "wait": {
         "plan": "Mon abonnement a atteint sa limite. Je le ferai dès qu'elle se réinitialisera.",
         "planAt": "Mon abonnement a atteint sa limite. Je le ferai {{when}}, quand elle se réinitialisera.",
