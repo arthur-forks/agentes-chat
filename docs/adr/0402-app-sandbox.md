@@ -403,10 +403,11 @@ stage is a short-lived confined process of its own (ADR 0403 says what the stage
 
 - **The bundle, the run that reads the Declaration and the type check**: confined like an app, with execute
   narrowed to Bun and the system's libraries, no network, a time limit and the memory watch.
-- **The install**: the same, plus stream sockets, one TCP port to the server's mirror, and write access to the
-  working folder, where the installer's cache is too. Landlock limits the port and the network limits the address.
-  Lifecycle scripts never run. Landlock's rule for ports doesn't reach every kind of stream socket, so the filter lets
-  through none but TCP's own.
+- **The install**: the same, plus stream sockets, one TCP port to the server's mirror, and write access to a folder of
+  its own, where the installer's cache is too. Of what it leaves there only the lockfile and the packages go on, and no
+  link in a file's place is followed. Landlock limits the port and the network limits the address. Lifecycle scripts
+  never run. Landlock's rule for ports doesn't reach every kind of stream socket, nor a connection opened with the
+  first bytes sent (TCP Fast Open), so the filter lets through none but TCP's own sockets and refuses that flag.
 
 What a stage may read is named: Bun or the compiler, the platform's parts it is given, and the app's folder. It writes
 nowhere: the files it makes, and what it prints, are handed to it open, of 64 MiB at most each, and are read afterwards as
@@ -421,6 +422,13 @@ is the supervisor's watch, since Bun's bundler aborts under a data limit several
 and a build's time are Guards (1.5 GiB, or what the container has free if that is less, and 120 s to start with, ADR
 0413). Measured: a build from a lockfile took 0.24 s for a small app and 3.4 s for the heaviest tried, with a peak of
 822 MB in the type check.
+
+Measured again on the service as built, in a container of 2 GB, as the most that all of a build's processes held
+together: 85 MB for a small app with a page, 211 MB with a WhatsApp library, 802 MB with all of googleapis' types (83
+packages). 4 MiB of dense TypeScript, the most an app may have, held 1,040 MB, and googleapis' types with 1 MiB of source
+1,049 MB. Both at their most together wanted over 1.5 GiB and were ended, and the kernel killed nothing in any run. So
+900 MB holds every app that seems likely, and not every one the limits let in: a build past it finishes only where the
+container has the rest free, and is otherwise refused, naming the memory.
 
 **A build waits for memory.** It starts when 900 MB of the container's limit can be freed for it, idle processes counted
 as free and a build already running counted at its own 900 MB. Until then it waits in line. After 5 minutes it gives up
