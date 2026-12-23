@@ -1,0 +1,6 @@
+# On top of compose.yml: the App sandbox with no more of Landlock than one of its versions has, as on an older kernel
+# (ADR 0402 §4). 4 is the floor's, Linux 6.7. From 9 (Linux 7.1) Landlock has a right over Unix sockets; before it a key
+# keeps apps off each other's.
+services:
+  app-sandbox:
+    entrypoint: ["bun", "/app/apps/server/app-sandbox/main.ts", "--landlock-abi", "${LANDLOCK_ABI}"]

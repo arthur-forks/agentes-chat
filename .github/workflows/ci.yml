@@ -94,6 +94,7 @@ jobs:
       docker: ${{ steps.groups.outputs.docker }}
       browser: ${{ steps.groups.outputs.browser }}
       isolation: ${{ steps.groups.outputs.isolation }}
+      apps: ${{ steps.groups.outputs.apps }}
       capture: ${{ steps.groups.outputs.capture }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -201,6 +202,20 @@ jobs:
               - "package.json"
               - "bun.lock"
               - ".github/workflows/ci.yml"
+            # What app-sandbox runs: the service, the server's side of it, and what starts them.
+            apps:
+              - "apps/server/app-sandbox/**"
+              - "apps/server/test/app-sandbox/**"
+              - "apps/server/package.json"
+              - "packages/adapters/src/app-*"
+              - "packages/adapters/src/app-sandbox/**"
+              - "packages/adapters/src/read-capped.ts"
+              - "packages/adapters/test/app-sandbox-contract.ts"
+              - "scripts/app-sandbox-test.sh"
+              - "docker-compose.yml"
+              - "Dockerfile"
+              - "bun.lock"
+              - ".github/workflows/ci.yml"
             # What scripts/catalog/capture.test.ts runs, on pages of its own (scripts/catalog/fixture).
             capture:
               - "scripts/catalog/**"
@@ -225,7 +240,7 @@ jobs:
           for g in code backend engine web mobile desktop catalog docker; do say "$g" changed "$g"; done
           # Slow and touched by few changes: narrowed in the merge queue too.
           if [ "$GITHUB_EVENT_NAME" = merge_group ]; then ALL=false; fi
-          for g in isolation capture; do say "$g" changed "$g"; done
+          for g in isolation capture apps; do say "$g" changed "$g"; done
           cat "$GITHUB_OUTPUT"
 
   discarded-groups:
@@ -992,12 +1007,38 @@ jobs:
           path: ~/isolation-image
           key: ${{ steps.image.outputs.cache-primary-key }}
 
+  # The App sandbox's real service (ADR 0402), started as docker-compose.yml starts it: the calls the engine makes, hostile
+  # JavaScript inside an app, a program that makes system calls of its own against each layer outside it, and an outage
+  # under a server that stays up. As the runner's kernel has it, and as Linux 6.7 does: Landlock's version 4, the least
+  # it runs on.
+  app-sandbox:
+    name: App sandbox (${{ matrix.leg }})
+    needs: changes
+    if: needs.changes.outputs.apps == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { leg: amd64, runner: ubuntu-latest }
+          - { leg: "amd64, as Linux 6.7", runner: ubuntu-latest, abi: 4 }
+          # Another launcher, another workerd and other system call numbers.
+          - { leg: arm64, runner: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *setup-bun
+      - *install
+      - name: Run it, attack it, stop it
+        run: scripts/app-sandbox-test.sh ${{ matrix.abi }}
+
   # The image as self-hosters run it: the docker-compose.yml at the repository root with this
   # commit's image, a .env with only the three values it asks for, migrations on boot, the health
   # probe, the first sign-up (the installation's owner), an organization, a second sign-up refused
   # (sign-up is closed by default), the web app, the runner download and install.sh at /install,
-  # then an upgrade's steps on the same volumes, the usage report the image prints (`agentes telemetry`),
-  # and the backup profile: a dump and its restore, then continuous backups and restores to a point.
+  # then an upgrade's steps on the same volumes, the usage report the image prints (`agentes telemetry`), the App
+  # sandbox turned on, stopped and back, and the backup profile: a dump and its restore, then continuous backups and
+  # restores to a point.
   # amd64 only, nothing pushed.
   # It reads the layer cache the image build below writes on main, and writes none: that took as long as building the
   # layers again (4 to 5 minutes, 2026-12-22), and the image build waited for it.
@@ -1073,6 +1114,19 @@ jobs:
           curl -fs -b cookies.txt "$URL/api/app/me" | jq -e '.organizations | length == 1'
           docker compose run --rm -T agentes telemetry > report.json
           jq -e '.report == 1 and .install == "docker" and .host.container and .people.total == 1' report.json
+          # Workspace apps (ADR 0402): off as the file comes, then the image's App sandbox, down, and back.
+          apps() { curl -fs -b cookies.txt "$URL/api/app/workspace-apps" | jq -r .state; }
+          test "$(apps)" = off
+          printf 'COMPOSE_PROFILES=apps\nAPP_SANDBOX_URL=http://app-sandbox:3200\n' >> .env
+          docker compose up -d --wait
+          healthy
+          test "$(apps)" = on
+          docker compose stop app-sandbox
+          test "$(apps)" = unreachable
+          docker compose up -d --wait app-sandbox
+          test "$(apps)" = on
+          docker compose rm -sf app-sandbox
+          sed -i '/^COMPOSE_PROFILES=apps$/d; /^APP_SANDBOX_URL=/d' .env
       # The bucket is rclone serving a folder over the S3 API, on the compose network. Its access key
       # id has at least 3 characters: rclone serve s3 answers a shorter one with 403 InvalidAccessKeyId.
       - name: Back up and restore
@@ -1419,6 +1473,7 @@ jobs:
         secrets,
         secrets-history,
         isolation-root,
+        app-sandbox,
         compose,
         build,
         publish,
@@ -1434,8 +1489,9 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
-          missed=$(jq -r '.changes.outputs.isolation as $isolation | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
+          missed=$(jq -r '.changes.outputs.isolation as $isolation | .changes.outputs.apps as $apps | del(."secrets-history", .build, .publish, ."release-install", ."release-native") | to_entries[] |
             select(.value.result != "success") |
             select([.key, .value.result] != ["geometry", "skipped"]) |
-            select([.key, .value.result, $isolation] != ["isolation-root", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
+            select([.key, .value.result, $isolation] != ["isolation-root", "skipped", "false"]) |
+            select([.key, .value.result, $apps] != ["app-sandbox", "skipped", "false"]) | "\(.key): \(.value.result)"' <<<"$NEEDS")
           if [ -n "$missed" ]; then echo "::error::A merge queue run must run every job:"; echo "$missed"; exit 1; fi

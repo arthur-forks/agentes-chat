@@ -1,0 +1,159 @@
+/**
+ * What closes an app's process from outside (ADR 0402 §3, §4), attacked by a program that makes system calls of its own
+ * (attack.c), as code that escaped the isolate would. It runs inside the App sandbox's own container, beside a process
+ * of an app that the running service started, and is closed by the very command line the service closes one with.
+ *
+ * Only `scripts/app-sandbox-test.sh` runs it (APP_SANDBOX_ATTACK): it needs the service, on Linux.
+ */
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:net";
+import { join } from "node:path";
+
+/** The version of Landlock the service is held to, 99 for the kernel's own. */
+const abi = process.env.APP_SANDBOX_ATTACK;
+
+const readable = (path: string) => {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return "";
+  }
+};
+const processes = () =>
+  readdirSync("/proc")
+    .filter((name) => /^\d+$/.test(name))
+    .map((pid) => ({ pid, line: readable(`/proc/${pid}/cmdline`).split("\0") }));
+
+describe.skipIf(!abi)("a program that escaped the isolate", () => {
+  const own = "/tmp/attacker";
+  const abstract = "attack-abstract";
+  const victims = () =>
+    processes().flatMap(({ pid, line }) => {
+      const config = line.find((arg) => arg.endsWith("/config.capnp"));
+      return config && line[0]?.endsWith("/workerd") ? [{ pid, dir: config.slice(0, -"/config.capnp".length) }] : [];
+    });
+  let closed: string[] = [];
+  /** A key keeps apps off each other's sockets, in place of Landlock (ADR 0402 §4). */
+  let keyed = false;
+  /** Landlock keeps a process from abstract sockets and signals outside it: from Linux 6.12. */
+  let scoped = true;
+  let args: string[] = [];
+  const servers: ReturnType<typeof createServer>[] = [];
+
+  beforeAll(async () => {
+    const { confinement } = await import("../../app-sandbox/confine");
+    rmSync(own, { recursive: true, force: true });
+    mkdirSync(own, { mode: 0o700 });
+    const kernel = await confinement(Number(abi));
+    expect(kernel.sockets).not.toBe("none");
+    keyed = kernel.sockets === "key";
+    scoped = kernel.landlockAbi >= 6;
+    closed = kernel.closed(own).flatMap((arg) => (arg === "--" ? ["--rx", "/attack", "--"] : [arg]));
+    // Its own way out, and something of the container's that listens on an abstract socket.
+    const answer = "HTTP/1.1 204 No Content\r\n\r\n";
+    servers.push(createServer((s) => void s.end(answer)).listen(join(own, "out.sock")));
+    servers.push(createServer((s) => void s.end("hello")).listen(`\0${abstract}`));
+    const [victim] = victims();
+    const supervisor = processes().find(({ line }) => line[0] === "bun" && line[1]?.endsWith("/app-sandbox/main.ts"));
+    if (!victim || !supervisor) throw new Error("the service has no app's process to attack");
+    const address = readable(`/proc/${victim.pid}/maps`).split("-")[0] ?? "";
+    args = [victim.pid, victim.dir, own, supervisor.pid, address, abstract];
+  });
+  afterAll(() => {
+    for (const server of servers) server.close();
+    rmSync(own, { recursive: true, force: true });
+  });
+
+  /** Each attempt's outcome, by its name, and how the attacker ended. */
+  async function attack(prefix: string[]) {
+    const run = Bun.spawn([...prefix, "/attack", ...args], { env: {}, stdout: "pipe", stderr: "pipe" });
+    const [out, err] = await Promise.all([new Response(run.stdout).text(), new Response(run.stderr).text()]);
+    await run.exited;
+    expect(err).toBe("");
+    const lines = out.trim().split("\n");
+    return { said: Object.fromEntries(lines.map((line) => line.split("\t"))), signal: run.signalCode };
+  }
+
+  /** What Docker's own rules, or the machine's, already refuse a program that nothing else closes. */
+  const REFUSED_ANYWAY = [
+    "trace the other app",
+    "copy the other app's memory",
+    "open a packet socket",
+    "open a TCP socket by its x32 number",
+    "make an io_uring",
+    "become root of a namespace",
+  ];
+
+  test("unclosed, it does all of this: every attempt is a real one", async () => {
+    const { said } = await attack([]);
+    const refused = Object.entries(said).flatMap(([name, how]) => (how === "worked" ? [] : [name]));
+    // With keys the other app's own gate refuses whoever calls without one.
+    const anyway = [...REFUSED_ANYWAY, ...(keyed ? ["call the other app"] : [])];
+    expect(refused.filter((name) => !anyway.includes(name))).toEqual([]);
+    expect(Object.keys(said).length).toBeGreaterThan(40);
+  });
+
+  test("closed as an app's process is, it does none of it, and its own things still work", async () => {
+    const { said, signal } = await attack(closed);
+    const worked = Object.entries(said).flatMap(([name, how]) => (how === "worked" ? [name] : []));
+    // Without the right over Unix sockets a connection opens and carries nothing: calling the other app is refused all
+    // the same, and app-sandbox-outbound.test.ts sends a way out what lacks its key. Abstract sockets open too, and the
+    // next test holds the container to having none.
+    expect(worked).toEqual([
+      ...(keyed ? ["reach the other app's way out"] : []),
+      ...(scoped ? [] : ["reach an abstract socket"]),
+      "own: reach its way out",
+      "own: write in its folder",
+      "own: signal its own thread",
+    ]);
+    // A 32-bit program's system calls have other numbers, so the filter ends whoever makes one (and a kernel that has
+    // none of them ends it itself).
+    if (process.arch === "x64") expect(["SIGSYS", "SIGSEGV"]).toContain(signal as string);
+  });
+
+  test("nothing in the container listens on an abstract socket, but this test's own", () => {
+    const names = readable("/proc/net/unix").match(/@\S+/g) ?? [];
+    expect(names).toEqual([`@${abstract}`]);
+  });
+
+  test("the attacked app's process is still the same one", () => {
+    expect(victims().map(({ pid }) => pid)).toContain(args[0] as string);
+  });
+
+  test("the App sandbox is not root, and holds nothing of the server's", () => {
+    expect(process.getuid?.()).toBeGreaterThan(0);
+    expect(process.env.CANARY).toBeUndefined();
+    const status = readable("/proc/self/status");
+    expect(status.match(/^CapBnd:\s*(\w+)/m)?.[1]).toBe("0000000000000000");
+  });
+});
+
+describe.skipIf(!abi)("the App sandbox's network", () => {
+  const reaches = (hostname: string, port: number) =>
+    Promise.race([
+      Bun.connect({ hostname, port, socket: { data() {} } }).then(
+        (socket) => {
+          socket.end();
+          return true;
+        },
+        () => false,
+      ),
+      Bun.sleep(3000).then(() => false),
+    ]);
+
+  test("reaches the server and neither Postgres nor the internet, whoever asks", async () => {
+    const [server, postgres, postgresAddress, internet] = await Promise.all([
+      reaches("agentes", 3000),
+      reaches("postgres", 5432),
+      reaches(process.env.POSTGRES_ADDRESS ?? "", 5432),
+      reaches("1.1.1.1", 443),
+    ]);
+    expect({ server, postgres, postgresAddress, internet }).toEqual({
+      server: true,
+      postgres: false,
+      postgresAddress: false,
+      internet: false,
+    });
+  });
+});

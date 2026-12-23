@@ -8,6 +8,12 @@ RUN pip install --no-cache-dir --root-user-action=ignore "fonttools[woff]==4.60.
 COPY scripts/fonts /fonts-src
 RUN python -I /fonts-src/build.py /fonts-src/fonts.lock.json /fonts
 
+# The App sandbox's launcher (ADR 0402 §3): one C file, built static, because the image has no compiler.
+FROM debian:trixie-slim AS app-launcher
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev && rm -rf /var/lib/apt/lists/*
+COPY apps/server/app-sandbox/launcher.c /launcher.c
+RUN gcc -static -O2 -s -Wall -Wextra -Werror -o /agentes-app-launcher /launcher.c
+
 FROM oven/bun:1.4.4
 WORKDIR /app
 # The wiki sync worker uses Git's smart HTTP transport for connected repositories.
@@ -16,6 +22,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /
 RUN install -d -o bun -g bun /data/files /data/speech
 COPY . .
 COPY --from=fonts /fonts /app/fonts
+COPY --from=app-launcher /agentes-app-launcher /usr/local/bin/agentes-app-launcher
 # The build tools (Vite, drizzle-kit and the native binaries they bring) stay out of the image: once the web app and
 # the runner are built, the packages are installed again without devDependencies, and the download cache goes.
 RUN bun install --frozen-lockfile \
