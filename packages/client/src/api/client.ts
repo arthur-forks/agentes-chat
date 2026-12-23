@@ -469,12 +469,16 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppAccess,
+  WorkspaceAppAccessChange,
   WorkspaceAppData,
   WorkspaceAppDownload,
   WorkspaceAppList,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppPlace,
+  WorkspaceAppReachApproval,
+  WorkspaceAppReachRequest,
   WorkspaceAppToolDecision,
   WorkspaceAppTools,
   WorkspaceAppWithTools,
@@ -1780,6 +1784,22 @@ export interface ApiClient {
       tool: string,
       decision: WorkspaceAppToolDecision,
     ): Promise<WorkspaceAppTools>;
+    /** Who may use an app and what it asks to reach: for its owner and whoever manages the workspace's apps. */
+    access(orgId: string, app: string): Promise<WorkspaceAppAccess>;
+    /** What narrows is done at once, what widens is asked in the app's request. */
+    changeAccess(orgId: string, app: string, change: WorkspaceAppAccessChange): Promise<WorkspaceAppAccess>;
+    request(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
+    /** An App skill that comes with a request's tools, as Markdown. */
+    requestSkill(orgId: string, requestId: string, name: string): Promise<{ text: string }>;
+    /** To the inbox of whoever decides. */
+    sendRequest(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
+    withdrawRequest(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
+    /** Each piece named is approved, every other declined. `workspace_app.request_closed`: someone was first. */
+    decideRequest(
+      orgId: string,
+      requestId: string,
+      approve: WorkspaceAppReachApproval[],
+    ): Promise<WorkspaceAppReachRequest>;
     /** One of the App kit's files, by the address the page's answer gave. */
     kitFile(path: string): Promise<string>;
   };

@@ -1,9 +1,14 @@
-import type { WorkspaceAppWithTools } from "@agenteschat/client";
+import { useWorkspaceAppAccess, type WorkspaceAppWithTools } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { AppMark, Icon } from "@agenteschat/ui";
+import { accessText } from "@agenteschat/client/lib/workspace-app-reach";
+import { AppMark, Button, Card, Icon, Section, SettingRow, SettingRows } from "@agenteschat/ui";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StoreBack, StoreItemOpen } from "@/components/ConnectorCatalog";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { AppTools } from "./AppTools";
+import { ReachRequest, useReachNames } from "./ReachRequest";
+import { ShareApp } from "./ShareApp";
 
 /** What says that an app of the list is open: `?service=app:<id>`. */
 const OPENS = "app:";
@@ -37,8 +42,8 @@ export function AppsMadeHere({ apps, onOpen }: { apps: WorkspaceAppWithTools[]; 
 }
 
 const offeredOf = ({ offered, tools: total }: WorkspaceAppWithTools) => ({ offered, total });
-const aboutApp = (offered: string, { ownerName }: WorkspaceAppWithTools) =>
-  [ownerName, offered].filter(Boolean).join(" · ");
+const aboutApp = (offered: string, { ownerName, tools }: WorkspaceAppWithTools) =>
+  [ownerName, tools > 0 && offered].filter(Boolean).join(" · ");
 
 /** One of them, open. */
 export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: WorkspaceAppWithTools; onBack: () => void }) {
@@ -52,12 +57,42 @@ export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: Worksp
         </span>
         <div className="store-page__title">
           <h3>{app.name}</h3>
-          <p>{aboutApp(t("workspaceApps.oneOf"), app)}</p>
+          <p>{[app.ownerName, t("workspaceApps.oneOf")].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
       <div className="app-tools">
+        <WhoCanUse orgId={orgId} app={app} />
         <AppTools orgId={orgId} app={app.id} />
       </div>
     </div>
+  );
+}
+
+/** Whom the app is open to, and what it asks now. */
+function WhoCanUse({ orgId, app }: { orgId: string; app: WorkspaceAppWithTools }) {
+  const { t } = useTranslation();
+  const names = useReachNames();
+  const [sharing, setSharing] = useState(false);
+  const { data: access, error, refetch } = useWorkspaceAppAccess(orgId, app.id);
+  if (!access)
+    return error ? (
+      <ErrorState error={error} onRetry={() => void refetch()} />
+    ) : (
+      <LoadingList count={1} avatar={false} />
+    );
+  return (
+    <Section title={t("workspaceApps.share.who")}>
+      <Card>
+        <SettingRows>
+          <SettingRow title={accessText(t, access, names)}>
+            <Button size="sm" onClick={() => setSharing(true)}>
+              {t("workspaceApps.share.open")}
+            </Button>
+          </SettingRow>
+        </SettingRows>
+      </Card>
+      {access.request && <ReachRequest id={access.request.id} wide />}
+      {sharing && <ShareApp app={app.id} name={app.name} onClose={() => setSharing(false)} />}
+    </Section>
   );
 }

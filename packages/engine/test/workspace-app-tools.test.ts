@@ -13,10 +13,12 @@ import {
   createAppDatabases,
   createAppToolSource,
   createToolGateway,
+  decideReachRequest,
   drainOutbox,
   insertMessage,
   invokeToolForRun,
   postPersonMessage,
+  reachRequest,
   removeWorkspaceApp,
   reportPageError,
   setAppsOn,
@@ -287,9 +289,60 @@ describe("someone asks for an app", () => {
   });
 });
 
+describe("sharing", () => {
+  test("the owner's agent prepares the request, which opens nothing and stands on the app's card", async () => {
+    const ana = await addMember(f.db, f.org.id, "member", "Clara");
+    const bruno = await addMember(f.db, f.org.id, "member", "Bruno");
+    const ctx = await askedBy(ana.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    const share = (more: Record<string, unknown>) =>
+      call(ctx, "share_app", { app: "orders", why: "The team keeps orders in it", ...more });
+    const all = { open_to: [{ who: "everyone", level: "use" }], agents: true };
+    expect(codeOf(await share(all))).toBe("workspace_app.no_version");
+    await call(ctx, "change_app", first("orders"));
+
+    const made = await share({
+      open_to: [...all.open_to, { who: "person", name: "Bruno", level: "edit" }],
+      agents: true,
+    });
+    expect(made.content).toContain("nothing is open yet: 4 things wait");
+    expect(made.content).toContain("They send it to ");
+    const card = made.data?.workspaceApp as { requestId: string };
+    expect(card).toMatchObject({ state: "live", version: 1, page: true, forUserId: ana.id });
+    const request = await reachRequest(f.db, { orgId: f.org.id, userId: ana.id, request: card.requestId });
+    expect(request).toMatchObject({ sent: false, askedBy: { userId: ana.id, agentId: f.agent.id } });
+    expect(codeOf(await share({ open_to: [{ who: "person", name: "Nobody", level: "use" }] }))).toBe(
+      "workspace_app.no_such_subject",
+    );
+
+    // Only what is ticked is approved, and the agent asks for nothing that is open already.
+    await decideReachRequest(
+      { db: f.db, blobs: singleStoreResolver(store) },
+      { orgId: f.org.id, userId: f.owner.id, request: card.requestId },
+      request.pieces.map(({ id }) => ({ id })),
+    );
+    expect((await share(all)).content).toContain("Nothing was asked");
+    const built = await call(ctx, "change_app", {
+      app: "orders",
+      base_version: 1,
+      message: "It keeps orders",
+      changes: writes({ "notes.md": "More" }),
+    });
+    expect(built.content).toContain("Everyone the app is open to has it now.");
+    expect(built.data?.workspaceApp).toMatchObject({ shared: true });
+
+    // The edit level has it changed, and shares nothing.
+    const other = await askedBy(bruno.id);
+    expect((await call(other, "read_app")).content).toContain("- orders: Orders");
+    expect(codeOf(await call(other, "share_app", { app: "orders", why: "More of us", ...all }))).toBe(
+      "workspace_app.not_owner",
+    );
+  });
+});
+
 describe("on every brain", () => {
   const card = () => ({ name: "Orders", version: 1, state: "live", forUserId: f.owner.id });
-  const TOOLS = ["change_app", "create_app", "read_app"];
+  const TOOLS = ["change_app", "create_app", "read_app", "share_app"];
 
   test("a model brain's reply carries the app's card, once, as the last try left it", async () => {
     await f.close();

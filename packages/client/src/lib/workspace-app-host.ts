@@ -12,9 +12,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApi } from "../api/context";
 import { ApiError } from "../api/http";
 import { keys } from "../api/keys";
-import { useMe } from "../api/queries";
+import { useMe, useWorkspaceApps } from "../api/queries";
 import type { WorkspaceAppPage } from "../api/types";
 import type { AppPages } from "../realtime/app-pages";
+import { can } from "./permissions";
 import { AppBridge, type AppBridgeHost } from "./workspace-app-bridge";
 import { type AppWithPage, appPageParts, appPageStart, appRefusalText, type KitTexts } from "./workspace-app-page";
 
@@ -28,9 +29,9 @@ const isRefusal = (error: unknown) => error instanceof ApiError && [403, 404, 41
 
 /**
  * An app opened by one person, asked for afresh each time a screen opens it. While it is open, `pages` says when
- * something about the app itself may have changed: its standing is then the new one, and an app that closed to the
- * person closes here. A page already there stays under a Version that went live meanwhile, or it would take away what the
- * person was typing: `hasNew` says there is one, and `refetch` opens it.
+ * something about the app itself may have changed: its standing and what the person may do with it are then the new ones,
+ * and an app that closed to the person closes here. A page already there stays under a Version that went live meanwhile,
+ * or it would take away what the person was typing: `hasNew` says there is one, and `refetch` opens it.
  */
 export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages | null | undefined) => {
   const api = useApi();
@@ -50,15 +51,19 @@ export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages 
   /** Asks how the app stands. False: the server didn't say. */
   const look = async (): Promise<boolean> => {
     const old = cache.getQueryData<typeof opened>(queryKey);
-    if (!old) return true;
+    if (!old) {
+      // It was refused: it may be open to them by now (ADR 0401 §5).
+      if (cache.getQueryState(queryKey)?.status === "error") await cache.resetQueries({ queryKey, exact: true });
+      return true;
+    }
     try {
       // Nothing is open that could be lost.
       if (!old.page) {
         await refetch({ throwOnError: true });
         return true;
       }
-      const { version, standing, seen } = await api.workspaceApps.now(orgId, app);
-      cache.setQueryData<typeof opened>(queryKey, (now) => now && { ...now, standing, seen, live: version });
+      const { version, ...news } = await api.workspaceApps.now(orgId, app);
+      cache.setQueryData<typeof opened>(queryKey, (now) => now && { ...now, ...news, live: version });
       return true;
     } catch (error) {
       if (!isRefusal(error)) return false;
@@ -88,15 +93,20 @@ export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages 
     };
   }, [pages, id, seen]);
 
-  // The workspace's own standing is none of the app's changes: the person hears of it with the rest of the workspace.
+  // What is none of the app's own changes, the person hears of with the rest of the workspace: its standing, and whether
+  // they manage its apps. And of an app that isn't open here, their list of apps says when it is open to them.
   const org = useMe().data?.organizations.find((one) => one.id === orgId);
-  const paused = org && `${org.standing?.state ?? "active"} ${org.deletion ? "deleting" : ""}`;
-  const last = useRef(paused);
+  const around = org && `${org.standing?.state ?? "active"} ${!!org.deletion} ${can(org, "manage_apps")}`;
+  const apps = useWorkspaceApps(orgId).data?.apps;
+  const level = apps && (apps.find(({ id, handle }) => id === app || handle === app)?.level ?? "none");
+  const last = useRef({ app, around, level });
   useEffect(() => {
     const before = last.current;
-    last.current = paused;
-    if (before !== undefined && before !== paused) void looks.current();
-  }, [paused]);
+    last.current = { app, around, level };
+    const differs = (was: string | undefined, is: string | undefined) =>
+      was !== undefined && is !== undefined && was !== is;
+    if (before.app === app && (differs(before.around, around) || differs(before.level, level))) void looks.current();
+  }, [app, around, level]);
 
   return {
     ...query,
@@ -169,6 +179,7 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
   const [stage, setStage] = useState<"opening" | "open" | "failed">("opening");
   const [dimmed, setDimmed] = useState(false);
   const { app, page, standing } = opened;
+  const { level } = opened.viewer;
   /** A page opened again on a newer Version starts as any other, on the route it was on. */
   const [version, setVersion] = useState(page.version);
   if (version !== page.version) {
@@ -250,7 +261,7 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
           fail();
         },
       },
-      { ...started.current, standing },
+      { ...started.current, standing, level },
       new Set(page.reads),
     );
     bridge.current = mine;
@@ -265,8 +276,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
   const { theme, accent } = look;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the look by what is in it
   useEffect(() => {
-    bridge.current?.update({ route, look: { theme, accent }, inset, standing });
-  }, [route, theme, accent, inset, standing, document]);
+    bridge.current?.update({ route, look: { theme, accent }, inset, standing, level });
+  }, [route, theme, accent, inset, standing, level, document]);
 
   const { pages, visible } = place;
   // biome-ignore lint/correctness/useExhaustiveDependencies: again for each document's Bridge

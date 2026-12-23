@@ -21,10 +21,12 @@ the server, not on your computer: you read it with `read_app` and change it with
 
 The types show the whole product. This server serves a part of it so far:
 
-- It checks an app, builds it and keeps every Version. The app's owner can open its page, on the web and on the phone,
-  and the page calls the app's tools as them. Nobody else can open it.
-- An agent calls the app's tools once a person who manages the workspace's apps offered them and the agent was given
-  them. You can't do either, and building an app doesn't give you its tools (`tools.md`).
+- It checks an app, builds it and keeps every Version. The app's owner and whoever it is shared with can open its page,
+  on the web and on the phone, and the page calls the app's tools as them. For anyone else the app isn't there.
+- An app is shared, and its tools are offered to agents, once a person who manages the workspace's apps approves it.
+  `share_app` prepares that request, and only when the owner asks you to.
+- An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
+  an app doesn't give you its tools (`tools.md`).
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools` and `ctx.sql`. What the app has to remember goes in
   tables of its own, which its migrations make (`data.md`).
 - Anything else on `ctx` (`files`, `needs`, `accounts`, `durable`, `webhooks`, `listeners`, `workspace`,
@@ -45,7 +47,9 @@ Tell the person plainly when what they ask for needs one of these. Never write a
    Version is kept, with its number.
 4. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
    Version you read. `replace` takes a text that is in the file exactly once, so give enough of what is around it.
-5. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
+5. `share_app` when its owner asks for it to be shared: name only whom they named, and `edit` only for someone who should
+   have the app changed too. It opens nothing by itself, so don't say the app is shared. Say that it was asked.
+6. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
    Never send your old files over it.
 
 Start with the smallest app that does the one thing asked. Add to it when the person asks for more.

@@ -17018,6 +17018,7 @@
       "create_app": "Werkruimte-app beginnen",
       "read_app": "Werkruimte-app lezen",
       "change_app": "Werkruimte-app wijzigen",
+      "share_app": "Vragen om een werkruimte-app te delen",
       "update_skill": "Skill bijwerken",
       "set_status": "Status instellen",
       "react": "Op een bericht reageren",
@@ -18667,6 +18668,10 @@
       "notOpen": "Deze app staat niet voor je open. Vraag de eigenaar hem met je te delen.",
       "notManager": "Met jouw rollen kun je geen werkruimte-apps beheren. Vraag iemand die apps beheert.",
       "toolChanged": "De app heeft een nieuwe Versie en deze tool is veranderd. Bekijk hem opnieuw voordat je beslist.",
+      "requestClosed": "Dit verzoek staat niet meer open. Bekijk wat ervan geworden is.",
+      "noVersion": "De app heeft nog niets om te delen. Eerst moet de eerste Versie gebouwd worden.",
+      "subjectGone": "Een persoon of rol die je koos, zit niet meer in de werkruimte.",
+      "audienceFull": "Een app kan hoogstens {{max}} personen en rollen noemen. Een rol kan zoveel mensen hebben als je wilt.",
       "off": "Werkruimte-apps staan uit"
     }
   },
@@ -20275,6 +20280,17 @@
         "ask": "{{tool}} van de werkruimte-app {{app}} ingesteld om elke keer te vragen",
         "app": "De werkruimte-app {{app}} laten beslissen wanneer {{tool}} vraagt",
         "never": "{{tool}} van de werkruimte-app {{app}} ingesteld om nooit te vragen"
+      },
+      "workspaceAppReach": {
+        "everyone": "iedereen in de werkruimte",
+        "requested": "Gevraagd om de werkruimte-app {{app}} te openen voor {{who}}",
+        "approved": "De werkruimte-app {{app}} geopend voor {{who}}",
+        "approvedEdit": "Gebruiken en wijzigen van de werkruimte-app {{app}} toegestaan voor {{who}}",
+        "declined": "De werkruimte-app {{app}} niet geopend voor {{who}}",
+        "takenBack": "De werkruimte-app {{app}} gesloten voor {{who}}",
+        "lowered": "Wijzigen van de werkruimte-app {{app}} niet meer toegestaan voor {{who}}",
+        "toolRequested": "Gevraagd om {{tool}} van de werkruimte-app {{app}} aan agents aan te bieden",
+        "toolDeclined": "{{tool}} van de werkruimte-app {{app}} niet aan agents aangeboden"
       },
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
@@ -21902,6 +21918,7 @@
         "writingWiki": "In de wiki geschreven",
         "readingWiki": "De wiki gelezen",
         "buildingApp": "Heeft een werkruimte-app gebouwd",
+        "sharingApp": "Vroeg om een werkruimte-app te delen",
         "readingApp": "Heeft een werkruimte-app bekeken",
         "linkingWiki": "Een wikipagina gekoppeld",
         "creatingChannel": "Een kanaal gemaakt",
@@ -22043,6 +22060,7 @@
       "writingWiki": "in de wiki aan het schrijven",
       "readingWiki": "de wiki aan het lezen",
       "buildingApp": "een werkruimte-app aan het bouwen",
+      "sharingApp": "vraagt om een werkruimte-app te delen",
       "readingApp": "een werkruimte-app aan het bekijken",
       "linkingWiki": "een wikipagina aan het koppelen",
       "creatingChannel": "een kanaal aan het maken",
@@ -22155,6 +22173,7 @@
       "notMade": "Niet gemaakt",
       "onlyYou": "Alleen jij kunt hem gebruiken.",
       "onlyThem": "Alleen {{name}} kan hem gebruiken.",
+      "shared": "Iedereen met wie hij gedeeld is, heeft deze Versie.",
       "needsApproval": "De app vraagt om iets dat goedgekeurd moet worden voordat hij live gaat.",
       "codeErrors": "Er zitten fouten in de code.",
       "dataUnchanged": "De wijziging van de gegevens is mislukt, dus er is niets veranderd.",
@@ -22593,11 +22612,15 @@
     },
     "read_app": {
       "label": "Een werkruimte-app lezen",
-      "description": "Leest de code van een app van wie erom vroeg."
+      "description": "Leest de code van een app van wie erom vroeg, of die diegene mag laten wijzigen."
     },
     "change_app": {
       "label": "Een werkruimte-app wijzigen",
-      "description": "Wijzigt de code van een app van wie erom vroeg en bouwt hem."
+      "description": "Wijzigt de code van een app van wie erom vroeg, of die diegene mag laten wijzigen, en bouwt hem."
+    },
+    "share_app": {
+      "label": "Vragen om een werkruimte-app te delen",
+      "description": "Bereidt het verzoek voor om een app voor anderen te openen. Iemand die apps beheert, keurt het goed."
     },
     "read_skill_file": {
       "label": "Skillbestand lezen",
@@ -27840,6 +27863,70 @@
         "app": "De app beslist",
         "never": "Nooit vragen"
       }
+    },
+    "share": {
+      "open": "Delen",
+      "title": "{{name}} delen",
+      "hint": "Wat je weghaalt, stopt meteen. Wat je toevoegt, keur je daarna goed.",
+      "hintAsk": "Wat je weghaalt, stopt meteen. Wat je toevoegt, wordt eerst gevraagd.",
+      "everyoneText": "Ook wie later binnenkomt",
+      "level": {
+        "use": "Kan gebruiken",
+        "edit": "Kan wijzigen"
+      },
+      "waiting": "Wacht op goedkeuring",
+      "tools_one": "De tool ervan aan agents aanbieden",
+      "tools_other": "De {{count}} tools ervan aan agents aanbieden",
+      "why": "Waarom ze hem nodig hebben",
+      "who": "Wie hem kan gebruiken",
+      "nobody": "Alleen de eigenaar",
+      "nobodyYou": "Alleen jij",
+      "what": "Wat hij mag bereiken"
+    },
+    "reach": {
+      "asks_one": "{{app}} vraagt om {{count}} ding",
+      "asks_other": "{{app}} vraagt om {{count}} dingen",
+      "notice": "{{name}} vraagt je goedkeuring",
+      "noticeDecided": "Het verzoek voor {{name}} is beantwoord",
+      "version": "Versie {{version}}",
+      "by": "Versie {{version}}, gevraagd door {{name}}",
+      "byFor": "Versie {{version}}, gevraagd door {{agent}} voor {{name}}",
+      "use": "{{who}} kan hem gebruiken",
+      "edit": "{{who}} kan hem gebruiken en wijzigen",
+      "editToo": "{{who}} kan hem ook wijzigen",
+      "role": "Iedereen met de rol {{role}}",
+      "tool": "Agents kunnen “{{tool}}” gebruiken",
+      "skills": "Wat agents erover lezen:",
+      "anywhere": "Bereikt elk adres",
+      "anywhereLine": "Hij kan elk adres bereiken, dus vink dit alleen aan als je dat wilt.",
+      "groups": {
+        "audience": "In de werkruimte",
+        "tool": "Voor agents"
+      },
+      "tickAll": "Alles aanvinken",
+      "untickAll": "Alles uitvinken",
+      "ticked": "{{count}} van {{total}} aangevinkt",
+      "approve": "Goedkeuren",
+      "approveCount": "{{count}} goedkeuren",
+      "ask": "{{name}} vragen",
+      "askManager": "Iemand vragen die apps beheert",
+      "withdraw": "Verzoek intrekken",
+      "see": "Verzoek bekijken",
+      "waitsForYou": "Wacht op jou",
+      "notSent": "Nog niet verstuurd",
+      "sentTo": "Verstuurd naar {{name}}",
+      "sent": "Verstuurd naar wie apps beheert",
+      "approved": "Goedgekeurd",
+      "approvedYou": "Goedgekeurd door jou",
+      "approvedBy": "Goedgekeurd door {{name}}",
+      "some": "{{count}} van {{total}} goedgekeurd",
+      "declined": "Niet goedgekeurd",
+      "withdrawn": "Ingetrokken",
+      "outOfDate": "Verouderd",
+      "stale": "Dit verzoek was voor Versie {{version}}. Versie {{next}} vraagt om iets anders.",
+      "staleSame": "De app vraagt nu om iets anders.",
+      "next": "Nieuw verzoek bekijken",
+      "asked": "Waar hij om vroeg"
     }
   },
   "appKit": {

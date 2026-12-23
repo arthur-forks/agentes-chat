@@ -38,7 +38,7 @@ const LOOKS = APP_MIGRATION_LOCK_MS / APP_UPDATING_LOOK_MS;
  * live. What stops it leaves the live Version and the app's tables as they were.
  */
 export async function makeLive(
-  deps: AppVersionDeps,
+  deps: Pick<AppVersionDeps, "db" | "blobs" | "appDatabases">,
   version: AppVersion,
   { until, signal }: { until?: number; signal?: AbortSignal } = {},
 ): Promise<AppHeldBack | null> {

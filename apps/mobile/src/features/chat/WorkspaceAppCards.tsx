@@ -1,3 +1,5 @@
+import { useWorkspaceApps } from "@agenteschat/client";
+import { can } from "@agenteschat/client/lib/permissions";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -7,9 +9,11 @@ import {
 } from "@agenteschat/client/lib/workspace-app-cards";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { useOrg } from "@/providers/org";
 import { AppMark, Button, Chip, type IconName, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES, SPACE } from "@/ui/rhythm";
+import { appRequestHref } from "../links/logic";
 import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
@@ -25,6 +29,11 @@ const ICON: Record<WorkspaceAppCard["state"], IconName> = {
  * try ended, and who can use it or why there is nothing new.
  */
 export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | null | undefined }) {
+  const cards = workspaceAppCardsOf(meta);
+  return cards.length > 0 ? <Cards cards={cards} /> : null;
+}
+
+function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
   const { t, i18n } = useTranslation();
   const cardTop = useCardTop();
   const frame = useMessageCardFrame();
@@ -32,9 +41,14 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
   const meId = useRowMeId();
   const dir = useRowDirectory();
   const nameOf = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
-  return workspaceAppCardsOf(meta).map((card) => {
+  const { orgId, org } = useOrg();
+  const mine = useWorkspaceApps(orgId).data?.apps;
+  const manages = can(org, "manage_apps");
+  return cards.map((card) => {
     const { chip, lines } = workspaceAppCardWords(t, card, { meId, locale: i18n.language, nameOf });
-    const app = workspaceAppToOpen(card, meId);
+    const app = workspaceAppToOpen(card, meId, mine);
+    // What it asks, for those the server shows it to: its owner and whoever manages the apps.
+    const request = manages || card.forUserId === meId ? card.requestId : undefined;
     return (
       <View
         key={card.appId ?? card.name}
@@ -64,6 +78,14 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
             size="card"
             label={t("chat.workspaceApp.open")}
             onPress={() => router.push(`/apps/${app}`)}
+          />
+        ) : null}
+        {request ? (
+          <Button
+            variant="secondary"
+            size="card"
+            label={t("workspaceApps.reach.see")}
+            onPress={() => router.push(appRequestHref(request))}
           />
         ) : null}
       </View>

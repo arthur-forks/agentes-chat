@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { useCall, useRoute, useWatch } from "@agenteschat/app-kit-runtime";
+import { useCall, useRoute, useViewer, useWatch } from "@agenteschat/app-kit-runtime";
 import { bridge, hearErrors } from "@agenteschat/app-kit-runtime/bridge";
 import type { PageHost } from "@agenteschat/app-kit-runtime/host";
 import { KitPage } from "@agenteschat/app-kit-runtime/page";
@@ -43,14 +43,14 @@ function wired(call: AppBridgeHost["call"], page: () => ReactNode) {
       open: () => {},
       report: (error) => void reports.push(error),
     },
-    { ...told },
+    { ...told, level: "edit" },
     new Set(["list"]),
   );
   window.ReactNativeWebView = { postMessage: (text) => queueMicrotask(() => host.hear(text)) };
   hearErrors();
   const pageHost: PageHost = bridge({
     ...told,
-    viewer: { id: "u1", name: "Ana", level: "use" },
+    viewer: { id: "u1", name: "Ana", level: "edit" },
     language: "en",
     appLanguage: "en",
     reads: ["list"],
@@ -115,6 +115,29 @@ test("a page drawn with the kit reads, writes, moves and is refused through the 
   window.dispatchEvent(new ErrorEvent("error", { error: new Error("boom"), message: "boom" }));
   await settle(2);
   expect(reports).toMatchObject([{ kind: "code", message: "boom" }]);
+});
+
+test("the page hears that the person may do something else now, and keeps what they typed", async () => {
+  const { host, body } = wired(
+    async () => ({ ok: true, value: null }),
+    () => {
+      const { name, level } = useViewer();
+      return (
+        <>
+          <p>{`${name}: ${level}`}</p>
+          <input aria-label="Note" />
+        </>
+      );
+    },
+  );
+  await settle(4);
+  const note = body.getByRole("textbox", { name: "Note" }) as HTMLInputElement;
+  fireEvent.change(note, { target: { value: "two boxes" } });
+  expect(body.getByText("Ana: edit")).toBeTruthy();
+  await act(async () => host.update({ level: "use" }));
+  await settle(4);
+  expect(body.getByText("Ana: use")).toBeTruthy();
+  expect(note.value).toBe("two boxes");
 });
 
 test("a change shown before it lands stays once it does, and is taken back when it fails", async () => {

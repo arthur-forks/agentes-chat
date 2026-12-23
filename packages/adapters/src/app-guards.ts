@@ -317,6 +317,11 @@ export const APP_CHANGES_TOLD_EVERY_MS = 100;
 /** How long until a change that couldn't be written down is tried again. */
 export const APP_CHANGE_RETRY_MS = SECOND;
 
+/** People and roles an app may be open to by name, with those a request adds. More than that is a role's to say. */
+export const APP_AUDIENCE = 200;
+/** What a request for Reach says it is for. Chosen, not yet measured. */
+export const APP_REACH_WHY_CHARS = 500;
+
 /** How long the zip of an app's tables is kept, from when it was asked for. Chosen, not measured. */
 export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
 /** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */

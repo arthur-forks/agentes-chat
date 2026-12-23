@@ -1,6 +1,6 @@
 import type { AiStatus, AppNotification, NotificationKind, NotificationSource, RecentPlace } from "@agenteschat/client";
 import { APP_PAGES } from "@agenteschat/client/lib/app-pages";
-import { openTarget, ROUTINE_TROUBLE, targetPath } from "@agenteschat/client/lib/notifications";
+import { isAppRequestNotice, openTarget, ROUTINE_TROUBLE, targetPath } from "@agenteschat/client/lib/notifications";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
 
@@ -14,6 +14,8 @@ export const IMPROVEMENTS_HREF = APP_PAGES.proposals.phone;
 
 export type AppHref =
   | `/chat/${string}`
+  | `/app-request/${string}`
+  | `/app-access/${string}`
   | `/chat/${string}?thread=${string}`
   | `/chat/${string}?m=${string}`
   | `/chat/${string}?thread=${string}&m=${string}`
@@ -191,6 +193,12 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
   return { kind: (typeof p.kind === "string" ? p.kind : "") as NotificationKind, source, actors: [], latest: {} };
 }
 
+/** What a Workspace app asks to reach (ADR 0401); `skill`, one of the App skills that come with it. */
+export const appRequestHref = (id: string, skill?: string): AppHref =>
+  `/app-request/${encodeURIComponent(id)}${skill ? `?skill=${encodeURIComponent(skill)}` : ""}`;
+/** Who may use a Workspace app, by its id. */
+export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
+
 /**
  * Where "your workspace's computer is ready" opens (its push, its row in Atividade): Connect an AI, saying the
  * computer is ready, while no agent has an AI yet (what comes next is connecting one); else the computer's wait,
@@ -346,6 +354,8 @@ export function notificationHref(
   if (n.kind === "app_created")
     return isSafeId(s.agentId) ? `/agent/${s.agentId}` : s.routineId ? routineHref(s.routineId) : null;
   if (n.kind === "join_request") return "/join-requests";
+  // What a Workspace app asks to reach (ADR 0401), and how it was answered.
+  if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";

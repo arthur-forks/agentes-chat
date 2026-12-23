@@ -5,9 +5,9 @@
 - Builds on: ADR 0401 (who builds, the three tiers, a Version held back), ADR 0015 (the Tool Gateway), ADR 0032
   (brains, and the bridge a computer brain reaches the server's tools through), ADR 0199 (a live file's
   conversation), ADR 0208 (comments on a page), ADR 0040 (the agent's browser), ADR 0060 (native mode)
-- Code: `create_app`, `read_app` and `change_app` are one tool source, `createAppToolSource` in
+- Code: `create_app`, `read_app`, `change_app` and `share_app` are one tool source, `createAppToolSource` in
   `packages/engine/src/workspace-apps/tools.ts`, behind the Tool Gateway, which a computer brain reaches through the
-  runner's bridge (`bridgeToolsFor` in `packages/engine/src/run-tools.ts`). They work for an app's owner alone, and no
+  runner's bridge (`bridgeToolsFor` in `packages/engine/src/run-tools.ts`). They work for an app's owner, and reading and changing also for whoever holds its edit level, and no
   routine or unattended run may write with them (kind `app` in `tools/run-policy.ts`). How each app's last try in a run
   ended is on its reply, `meta.workspaceApps` (`workspace-apps/card.ts`), drawn as a card in the words of
   `packages/client/src/lib/workspace-app-cards.ts` (web `components/WorkspaceAppCards.tsx`, phone
@@ -69,6 +69,7 @@ connected computer. And nothing sweeps a run's steps or a tool call's record aft
 | `create_app` | Makes an empty Draft. |
 | `read_app` | Reads a Version's summary, its file list or one file, and the types code is written against. |
 | `change_app` | Submits file operations against a base Version, and says live or held back. |
+| `share_app` | Prepares the request that opens the app to others or offers its tools to agents, for the owner. A person approves it (ADR 0401). |
 | `import_app` | Builds an app from an App package, on a person's ask (ADR 0403). |
 | `publish_app` | Makes a Version live, or posts the card on which a person does (§4). |
 | `test_app` | Starts a Test run on a named Version (§5). |

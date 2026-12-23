@@ -1,0 +1,282 @@
+import { APP_AUDIENCE, APP_REACH_WHY_CHARS } from "@agenteschat/adapters/app-guards";
+import {
+  appAccess,
+  changeAppAccess,
+  decideReachRequest,
+  NotFoundError,
+  type ReachRequest,
+  reachRequest,
+  requestedSkill,
+  sendReachRequest,
+  type WorkspaceAppAccess,
+  withdrawReachRequest,
+} from "@agenteschat/engine";
+import { createRoute, z } from "@hono/zod-openapi";
+import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
+
+const Level = z.enum(["use", "edit"]).openapi({
+  description: "`use`: opens the app and uses it. `edit`: may have it changed too.",
+});
+const Who = z
+  .discriminatedUnion("type", [
+    z.object({ type: z.literal("everyone") }),
+    z.object({ type: z.literal("role"), id: z.uuid() }),
+    z.object({ type: z.literal("person"), id: z.string().max(200) }),
+  ])
+  .openapi("WorkspaceAppSubject", { description: "Everyone in the workspace, whoever holds a role, or a person" });
+const Named = z.object({ id: z.string(), name: z.string() });
+
+const Common = {
+  id: z.string().openapi({ description: "Of this piece, for `decide`" }),
+  anywhere: z.literal(true).optional().openapi({
+    description: "It lets the app reach any address: a person ticks it by itself, and no button ticks it with others.",
+  }),
+};
+const Piece = z
+  .discriminatedUnion("kind", [
+    z.object({
+      ...Common,
+      kind: z.literal("audience"),
+      who: Who,
+      level: Level,
+      from: Level.optional().openapi({ description: "What they may do already" }),
+    }),
+    z.object({
+      ...Common,
+      kind: z.literal("tool"),
+      tool: z.string(),
+      title: z.string(),
+      description: z.string(),
+      does: AppToolKind,
+      choice: AppToolApproval,
+      decides: z.boolean().openapi({ description: "Its code decides at each call, so that `app` can be chosen." }),
+    }),
+  ])
+  .openapi("WorkspaceAppReachPiece");
+
+const Request = z
+  .object({
+    id: z.uuid(),
+    status: z.enum(["pending", "approved", "declined", "superseded", "withdrawn"]).openapi({
+      description: "`superseded`: something else is asked now, by `next`. `withdrawn`: nothing is asked any more.",
+    }),
+    app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
+    version: z.number().int().openapi({ description: "The number of the Version it is for" }),
+    why: z.string().nullable(),
+    askedBy: z.object({ userId: z.string().nullable(), agentId: z.string().nullable() }),
+    createdAt: z.string(),
+    sent: z.boolean().openapi({ description: "Whether it is in the inbox of whoever manages the workspace's apps" }),
+    pieces: z.array(Piece),
+    skills: z
+      .array(z.object({ name: z.string(), description: z.string() }))
+      .openapi({ description: "The App skills that come with the tools it asks for" }),
+    decides: z.boolean().openapi({ description: "Whether I may decide it" }),
+    decider: Named.nullable().openapi({ description: "Who decides, where only one person may" }),
+    decidedBy: Named.nullable(),
+    decidedAt: z.string().nullable(),
+    approved: z.array(z.string()).openapi({ description: "The ids of the pieces that were approved" }),
+    next: z.object({ id: z.uuid(), version: z.number().int() }).nullable(),
+  })
+  .openapi("WorkspaceAppReachRequest");
+
+const Access = z
+  .object({
+    app: z.object({ id: z.uuid(), handle: z.string(), name: z.string(), draft: z.boolean() }),
+    owner: Named.nullable(),
+    decides: z.boolean(),
+    decider: Named.nullable(),
+    audience: z.array(z.object({ who: Who, level: Level, approvedAt: z.string() })),
+    tools: z
+      .object({ count: z.number().int(), offered: z.number().int() })
+      .openapi({ description: "How many of its tools agents could be given, and how many are offered to them" }),
+    request: Request.nullable().openapi({ description: "What it asks now" }),
+  })
+  .openapi("WorkspaceAppAccess");
+
+const requestJson = ({
+  askedBy,
+  createdAt,
+  decidedAt,
+  approved,
+  ...request
+}: ReachRequest): z.infer<typeof Request> => ({
+  ...request,
+  askedBy: { userId: askedBy.userId, agentId: askedBy.agentId ?? null },
+  createdAt: createdAt.toISOString(),
+  decidedAt: decidedAt?.toISOString() ?? null,
+  approved,
+});
+const accessJson = ({ audience, request, ...access }: WorkspaceAppAccess): z.infer<typeof Access> => ({
+  ...access,
+  audience: audience.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  request: request && requestJson(request),
+});
+
+/**
+ * Who may use a Workspace app, and what it asks to reach (ADR 0401 §3 to §5): for its owner and whoever holds
+ * `manage_apps`. The former asks and takes back, the latter decides too. To anyone else the app isn't there.
+ */
+export function workspaceAppReachRoutes(deps: AppDeps) {
+  const app = createAppRouter(deps);
+  app.use("/organizations/*", requireSession(deps.auth));
+  const tags = ["Workspace apps"];
+  const AppParams = OrgParams.extend({ app: z.string().max(64).openapi({ description: "Its handle or its id" }) });
+  const RequestParams = OrgParams.extend({ request: z.uuid() });
+  const reach = { db: deps.db, pubsub: deps.adapters.pubsub };
+  const withFiles = () => {
+    const blobs = deps.extras?.artifacts?.blobs;
+    if (!blobs) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+    return { ...reach, blobs, appDatabases: deps.extras?.appDatabases };
+  };
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/access",
+      tags,
+      security,
+      summary: "Who may use an app, and what it asks to reach",
+      request: { params: AppParams },
+      responses: { 200: json(Access), ...errors },
+    }),
+    async (c) =>
+      c.json(accessJson(await appAccess(deps.db, { ...c.req.valid("param"), userId: c.get("user").id })), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-apps/{app}/access",
+      tags,
+      security,
+      summary: "Change who may use an app",
+      description:
+        "What narrows is done at once. What widens is asked, piece by piece, in the app's request (`request`), beside what it asks already: it goes to the inbox of whoever manages the workspace's apps, unless you do. Anyone not named stays as they are. Each change is an audit entry.",
+      request: {
+        params: AppParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: z
+                .object({
+                  changes: z
+                    .array(z.object({ who: Who, level: Level.nullable().openapi({ description: "`null`: out" }) }))
+                    .max(APP_AUDIENCE)
+                    .default([]),
+                  tools: z.boolean().optional().openapi({
+                    description: "Whether it also asks to offer agents the tools they can't be given yet",
+                  }),
+                  why: z.string().max(APP_REACH_WHY_CHARS).optional(),
+                })
+                .openapi("WorkspaceAppAccessChange"),
+            },
+          },
+          required: true,
+        },
+      },
+      responses: { 200: json(Access), ...errors },
+    }),
+    async (c) => {
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json(accessJson(await changeAppAccess(reach, asking, c.req.valid("json"))), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-app-requests/{request}",
+      tags,
+      security,
+      summary: "What an app asks to reach",
+      request: { params: RequestParams },
+      responses: { 200: json(Request), ...errors },
+    }),
+    async (c) =>
+      c.json(requestJson(await reachRequest(deps.db, { ...c.req.valid("param"), userId: c.get("user").id })), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-app-requests/{request}/skills/{name}",
+      tags,
+      security,
+      summary: "An App skill that comes with the tools a request asks for",
+      request: { params: RequestParams.extend({ name: z.string().max(200) }) },
+      responses: {
+        200: json(
+          z
+            .object({ name: z.string(), description: z.string(), text: z.string() })
+            .openapi("WorkspaceAppSkill", { description: "What it tells agents, as Markdown" }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { name, ...asked } = c.req.valid("param");
+      return c.json(await requestedSkill(withFiles(), { ...asked, userId: c.get("user").id }, name), 200);
+    },
+  );
+
+  for (const [act, summary, run] of [
+    ["send", "Send a request to the inbox of whoever manages the workspace's apps", sendReachRequest],
+    ["withdraw", "Take back what an app asks", withdrawReachRequest],
+  ] as const)
+    app.openapi(
+      createRoute({
+        method: "post",
+        path: `/organizations/{orgId}/workspace-app-requests/{request}/${act}`,
+        tags,
+        security,
+        summary,
+        request: { params: RequestParams },
+        responses: { 200: json(Request), ...errors },
+      }),
+      async (c) => c.json(requestJson(await run(reach, { ...c.req.valid("param"), userId: c.get("user").id })), 200),
+    );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-app-requests/{request}/decide",
+      tags,
+      security,
+      summary: "Decide what an app asks to reach",
+      description:
+        'For whoever holds `manage_apps`. Each piece named is approved and every other declined: none named is "Not now". 409 `workspace_app.request_closed` when someone decided it first, or something else is asked now. Each piece is an audit entry.',
+      request: {
+        params: RequestParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: z
+                .object({
+                  approve: z
+                    .array(
+                      z.object({
+                        id: z.string().max(400),
+                        approval: AppToolApproval.optional().openapi({
+                          description: "Of a tool: whether an agent's call asks. Left out: as the row says.",
+                        }),
+                      }),
+                    )
+                    .max(1000),
+                })
+                .openapi("WorkspaceAppReachDecision"),
+            },
+          },
+          required: true,
+        },
+      },
+      responses: { 200: json(Request), ...errors },
+    }),
+    async (c) => {
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json(requestJson(await decideReachRequest(withFiles(), asking, c.req.valid("json").approve)), 200);
+    },
+  );
+
+  return app;
+}

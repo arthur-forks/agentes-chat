@@ -4,12 +4,12 @@
  * sees every other's, and told to them as no more than "this app changed".
  */
 import { APP_CHANGE_RETRY_MS, APP_CHANGES_TOLD_EVERY_MS, appChangesTopic, type PubSub } from "@agenteschat/adapters";
-import { type Database, type Executor, eq, schema, sql, type Transaction } from "@agenteschat/db";
-import { enqueue } from "../../outbox";
+import { and, type Database, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
+import { enqueue, enqueueBatch } from "../../outbox";
 import type { AppRef } from "./records";
 import type { TableWrite } from "./statement";
 
-const { workspaceAppRevisions } = schema;
+const { workspaceAppAudience, workspaceAppRevisions } = schema;
 
 /** How far an app's tables have changed. */
 export interface AppRevision {
@@ -83,10 +83,25 @@ async function record(db: Executor, { id, orgId }: AppRef, changed: Changed) {
 /** Says to every process that something of the app changed: what, they read. */
 const tell = (pubsub: PubSub, appId: string) => pubsub.publish(appChangesTopic(appId), { type: "changed" });
 
-/** Job: an app's Version went live, so whatever its pages show may have another answer now. */
+/**
+ * Job: whatever an app's pages show may have another answer now, or none: its Version went live, somebody may use it or
+ * no longer may, or at another level, something it asked was approved, or it is gone (ADR 0410 §4).
+ */
 export const APP_CHANGED_JOB = "workspace_app.changed";
-export const enqueueAppChanged = (tx: Transaction, { id, orgId }: AppRef) =>
-  enqueue(tx, { orgId, kind: APP_CHANGED_JOB, payload: { appId: id } });
+const changedJob = ({ id, orgId }: AppRef) => ({ orgId, kind: APP_CHANGED_JOB, payload: { appId: id } });
+export const enqueueAppChanged = (tx: Executor, app: AppRef) => enqueue(tx, changedJob(app));
+/** Somebody got or lost one of these roles, or a role goes: the apps that are open to it changed. Before it goes. */
+export async function enqueueRoleAppsChanged(tx: Executor, orgId: string, roleIds: readonly string[]): Promise<void> {
+  if (roleIds.length === 0) return;
+  const apps = await tx
+    .selectDistinct({ id: workspaceAppAudience.appId })
+    .from(workspaceAppAudience)
+    .where(and(eq(workspaceAppAudience.orgId, orgId), inArray(workspaceAppAudience.roleId, [...roleIds])));
+  await enqueueBatch(
+    tx,
+    apps.map(({ id }) => changedJob({ id, orgId })),
+  );
+}
 export async function allOfAppChanged(db: Database, pubsub: PubSub, app: AppRef) {
   await record(db, app, null);
   await tell(pubsub, app.id);

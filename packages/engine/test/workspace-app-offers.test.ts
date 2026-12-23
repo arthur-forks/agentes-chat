@@ -16,11 +16,11 @@ import {
   appTools,
   createRole,
   decideAppTool,
+  editableApp,
   freshGrantedKeys,
   getAgentAccess,
   grantKey,
   listApprovalRules,
-  ownAppByHandle,
   removeWorkspaceApp,
   renameAppHandle,
   setAgentAccess,
@@ -279,7 +279,7 @@ test("a new handle takes what agents were given and denied with it, and an app t
   await offer("list");
   await grant("tool:orders_orders_list");
   await grant("deny:orders_orders_add");
-  const found = await ownAppByHandle(f.db, { orgId: f.org.id, userId: f.owner.id, handle: "orders" });
+  const found = await editableApp(f.db, { orgId: f.org.id, userId: f.owner.id, handle: "orders" });
   await renameAppHandle({ db: f.db }, found, "sales");
   expect((await held()).sort()).toEqual([
     grantKey(app.id, "deny:sales_orders_add"),

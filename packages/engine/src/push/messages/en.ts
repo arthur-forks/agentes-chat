@@ -63,6 +63,11 @@ export interface PushStrings {
   proposalWaitingTitle: (actor: string) => string;
   dashboardProposalTitle: (actor: string) => string;
   dashboardProposalBody: (dashboard: string) => string;
+  /** What a Workspace app asks to reach (ADR 0401), by the app's name. */
+  appRequestTitle: (app: string) => string;
+  appRequestBody: string;
+  appDecidedTitle: (app: string) => string;
+  appDecidedBody: string;
   joinRequestTitle: (name: string, org: string) => string;
   joinSuggestionTitle: (by: string, name: string, org: string) => string;
   joinRequestBody: string;
@@ -225,6 +230,10 @@ export const en: PushStrings = {
   proposalWaitingTitle: (a) => `${a} proposes an improvement`,
   dashboardProposalTitle: (a) => `${a} wants to publish a dashboard`,
   dashboardProposalBody: (d) => (d ? `“${d}” · Tap to decide.` : "Tap to decide."),
+  appRequestTitle: (app) => `${app} asks for your approval`,
+  appRequestBody: "Tap to decide.",
+  appDecidedTitle: (app) => `The request for ${app} was answered`,
+  appDecidedBody: "Tap to see what was approved.",
   joinRequestTitle: (name, org) => `${name} asks to join ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} suggested ${name} for ${org}`,
   joinRequestBody: "Tap to approve or deny.",

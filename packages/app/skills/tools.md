@@ -95,6 +95,19 @@ carries: `skills/<name>/SKILL.md`, with a `name` equal to its folder's and a `de
 files beside it if it needs them. An agent with one of the app's tools is told of it as `<handle>/<name>` and loads it
 when it needs it. It only reads: nothing in a skill's folder runs. Write one only when there is something to teach.
 
+## Who is calling
+
+`ctx.caller` says what called (`via`), and the person or the agent behind it. On a page `ctx.caller.person.level` is
+`"use"` or `"edit"`: what the person may do with the app. `edit` is its owner and whoever may have it changed, so it is the
+level to ask for before something only they should do, such as changing the app's settings. The platform doesn't check it
+for you: hiding a button on the page leaves the tool open to everyone who uses the app.
+
+```ts
+if (ctx.caller.person?.level !== "edit") throw new AppError("not_yours_to_change", "Ask someone who may change the app.");
+```
+
+The level is only on a page's call. An agent's call has a person behind it and no level.
+
 ## Errors
 
 - `throw new AppError("a_code", "What went wrong, for a person")` for what a caller can do something about. The page gets

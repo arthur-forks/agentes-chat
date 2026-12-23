@@ -17,6 +17,8 @@ import {
 const OPENED: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> } = {
   app: { id: "a1", handle: "orders", name: "Orders", draft: true },
   viewer: { id: "u1", name: "Ana </script><script>alert(1)</script>", level: "edit" },
+  manages: false,
+  asks: false,
   standing: { state: "live" },
   seen: "",
   page: {

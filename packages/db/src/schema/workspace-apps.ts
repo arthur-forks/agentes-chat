@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
@@ -10,11 +11,12 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
-import { organizationMembers, organizations } from "./tenancy";
+import { organizationMembers, organizations, orgRoles } from "./tenancy";
 
 /**
  * An app a workspace's agents build (ADR 0401). What it is called, does and needs is its Versions' to say
@@ -358,3 +360,103 @@ export const workspaceAppPlaces = pgTable(
 
 /** In sight, in "More apps", or only on the page that lists every app. */
 export type WorkspaceAppPlace = "shown" | "more" | "hidden";
+
+/** What someone in an app's audience may do (ADR 0401 §5): use it, or have it changed too. */
+export type WorkspaceAppLevel = "use" | "edit";
+
+/**
+ * Who may use a Workspace app beside its owner, as someone who manages the workspace's apps approved it (ADR 0401 §3,
+ * §5): a person, a role's holders, or everyone where a row names neither. No row: the app is a Draft.
+ */
+export const workspaceAppAudience = pgTable(
+  "workspace_app_audience",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    userId: text(),
+    roleId: uuid(),
+    level: text().$type<WorkspaceAppLevel>().notNull(),
+    approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("workspace_app_audience_same").on(t.appId, t.userId, t.roleId).nullsNotDistinct(),
+    // Whoever leaves the workspace, and a role that is deleted, take their place in it with them.
+    foreignKey({
+      name: "workspace_app_audience_member_fk",
+      columns: [t.orgId, t.userId],
+      foreignColumns: [organizationMembers.orgId, organizationMembers.userId],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_audience_role_fk",
+      columns: [t.orgId, t.roleId],
+      foreignColumns: [orgRoles.orgId, orgRoles.id],
+    }).onDelete("cascade"),
+    index().on(t.orgId, t.userId),
+    index().on(t.orgId, t.roleId),
+  ],
+);
+
+/**
+ * `superseded`: another request took its place (`supersededBy`), as a later Version or its asker asks for something
+ * else. `withdrawn`: nothing is asked any more.
+ */
+export type WorkspaceAppRequestStatus = "pending" | "approved" | "declined" | "superseded" | "withdrawn";
+
+/** What an app asks to reach (ADR 0401 §4), for one Version of it. One stands open for an app at a time. */
+export const workspaceAppRequests = pgTable(
+  "workspace_app_requests",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    /** Each widening, as it was asked. Its shape is `ReachPiece` (`packages/engine/src/workspace-apps/reach.ts`). */
+    pieces: jsonb().$type<{ id: string; kind: string }[]>().notNull(),
+    /** What it is for, in the asker's words. */
+    why: text(),
+    status: text().$type<WorkspaceAppRequestStatus>().notNull().default("pending"),
+    supersededBy: uuid(),
+    /** Who asked: a person, or an agent and the person it did it for. */
+    userId: text().references(() => users.id, { onDelete: "set null" }),
+    agentId: uuid().references(() => agents.id, { onDelete: "set null" }),
+    /** When it went to the inbox of whoever manages the workspace's apps. Null: it didn't. */
+    sentAt: timestamp({ withTimezone: true }),
+    decidedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp({ withTimezone: true }),
+    /** The ids of the pieces that were approved. */
+    approved: jsonb().$type<string[]>(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("workspace_app_requests_open").on(t.appId).where(sql`${t.status} = 'pending'`),
+    index().on(t.appId, t.createdAt),
+    index().on(t.orgId),
+    foreignKey({
+      name: "workspace_app_requests_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_requests_version_fk",
+      columns: [t.versionId],
+      foreignColumns: [workspaceAppVersions.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_requests_superseded_fk",
+      columns: [t.supersededBy],
+      foreignColumns: [t.id],
+    }).onDelete("set null"),
+  ],
+);

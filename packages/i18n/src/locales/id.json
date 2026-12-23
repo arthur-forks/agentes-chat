@@ -16388,6 +16388,7 @@
       "create_app": "Mulai aplikasi ruang kerja",
       "read_app": "Baca aplikasi ruang kerja",
       "change_app": "Ubah aplikasi ruang kerja",
+      "share_app": "Minta berbagi aplikasi ruang kerja",
       "update_skill": "Ubah skill",
       "set_status": "Atur status",
       "react": "Beri reaksi ke pesan",
@@ -17996,6 +17997,10 @@
       "notOpen": "Aplikasi ini tidak dibuka untukmu. Minta pemiliknya membagikannya kepadamu.",
       "notManager": "Peranmu tidak mengizinkanmu mengelola aplikasi ruang kerja. Minta seseorang yang mengelola aplikasi.",
       "toolChanged": "Aplikasi ini punya Versi baru, dan alat ini berubah. Lihat lagi sebelum memutuskan.",
+      "requestClosed": "Permintaan ini sudah tidak terbuka. Lihat hasilnya.",
+      "noVersion": "Aplikasi ini belum punya apa pun untuk dibagikan. Versi pertamanya harus dibangun dulu.",
+      "subjectGone": "Orang atau peran yang kamu pilih sudah tidak ada di ruang kerja.",
+      "audienceFull": "Satu aplikasi bisa menyebut paling banyak {{max}} orang dan peran. Satu peran bisa berisi orang sebanyak yang kamu mau.",
       "off": "Aplikasi ruang kerja mati"
     }
   },
@@ -19581,6 +19586,17 @@
         "app": "Membiarkan aplikasi ruang kerja {{app}} memutuskan kapan {{tool}} bertanya",
         "never": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar tidak pernah bertanya"
       },
+      "workspaceAppReach": {
+        "everyone": "semua orang di ruang kerja",
+        "requested": "Meminta membuka aplikasi ruang kerja {{app}} untuk {{who}}",
+        "approved": "Membuka aplikasi ruang kerja {{app}} untuk {{who}}",
+        "approvedEdit": "Mengizinkan {{who}} memakai dan mengubah aplikasi ruang kerja {{app}}",
+        "declined": "Tidak membuka aplikasi ruang kerja {{app}} untuk {{who}}",
+        "takenBack": "Menutup aplikasi ruang kerja {{app}} untuk {{who}}",
+        "lowered": "Tidak lagi mengizinkan {{who}} mengubah aplikasi ruang kerja {{app}}",
+        "toolRequested": "Meminta menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
+        "toolDeclined": "Tidak menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen"
+      },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
         "permission_set_computers": "Mengubah siapa yang memakai komputer agen"
@@ -21165,6 +21181,7 @@
         "writingWiki": "Menulis di wiki",
         "readingWiki": "Membaca wiki",
         "buildingApp": "Membangun aplikasi ruang kerja",
+        "sharingApp": "Meminta berbagi aplikasi ruang kerja",
         "readingApp": "Melihat aplikasi ruang kerja",
         "linkingWiki": "Menautkan halaman wiki",
         "creatingChannel": "Membuat kanal",
@@ -21306,6 +21323,7 @@
       "writingWiki": "menulis di wiki",
       "readingWiki": "membaca wiki",
       "buildingApp": "membangun aplikasi ruang kerja",
+      "sharingApp": "meminta berbagi aplikasi ruang kerja",
       "readingApp": "melihat aplikasi ruang kerja",
       "linkingWiki": "menautkan halaman wiki",
       "creatingChannel": "membuat kanal",
@@ -21417,6 +21435,7 @@
       "notMade": "Tidak dibuat",
       "onlyYou": "Hanya kamu yang bisa memakainya.",
       "onlyThem": "Hanya {{name}} yang bisa memakainya.",
+      "shared": "Semua orang yang diberi akses memakai Versi ini.",
       "needsApproval": "Aplikasi ini meminta sesuatu yang harus disetujui sebelum aktif.",
       "codeErrors": "Ada kesalahan di kodenya.",
       "dataUnchanged": "Perubahan pada datanya gagal, jadi tidak ada yang diubah.",
@@ -21852,11 +21871,15 @@
     },
     "read_app": {
       "label": "Baca aplikasi ruang kerja",
-      "description": "Membaca kode aplikasi milik orang yang meminta."
+      "description": "Membaca kode aplikasi milik orang yang meminta, atau yang boleh ia minta ubah."
     },
     "change_app": {
       "label": "Ubah aplikasi ruang kerja",
-      "description": "Mengubah kode aplikasi milik orang yang meminta, lalu membangunnya."
+      "description": "Mengubah kode aplikasi milik orang yang meminta, atau yang boleh ia minta ubah, lalu membangunnya."
+    },
+    "share_app": {
+      "label": "Minta berbagi aplikasi ruang kerja",
+      "description": "Menyiapkan permintaan untuk membuka aplikasi bagi orang lain. Seseorang yang mengelola aplikasi menyetujuinya."
     },
     "read_skill_file": {
       "label": "Baca file skill",
@@ -26956,6 +26979,68 @@
         "app": "Aplikasi yang memutuskan",
         "never": "Jangan pernah tanya"
       }
+    },
+    "share": {
+      "open": "Bagikan",
+      "title": "Bagikan {{name}}",
+      "hint": "Yang kamu cabut langsung berakhir. Yang kamu tambahkan kamu setujui setelah ini.",
+      "hintAsk": "Yang kamu cabut langsung berakhir. Yang kamu tambahkan diminta dulu.",
+      "everyoneText": "Termasuk yang bergabung nanti",
+      "level": {
+        "use": "Bisa memakai",
+        "edit": "Bisa mengubah"
+      },
+      "waiting": "Menunggu persetujuan",
+      "tools_other": "Tawarkan {{count}} alatnya ke agen",
+      "why": "Kenapa mereka membutuhkannya",
+      "who": "Siapa yang bisa memakainya",
+      "nobody": "Hanya pemiliknya",
+      "nobodyYou": "Hanya kamu",
+      "what": "Apa yang bisa dijangkaunya"
+    },
+    "reach": {
+      "asks_other": "{{app}} meminta {{count}} hal",
+      "notice": "{{name}} meminta persetujuanmu",
+      "noticeDecided": "Permintaan untuk {{name}} sudah dijawab",
+      "version": "Versi {{version}}",
+      "by": "Versi {{version}}, diminta oleh {{name}}",
+      "byFor": "Versi {{version}}, diminta oleh {{agent}} untuk {{name}}",
+      "use": "{{who}} bisa memakainya",
+      "edit": "{{who}} bisa memakai dan mengubahnya",
+      "editToo": "{{who}} juga bisa mengubahnya",
+      "role": "Semua orang dengan peran {{role}}",
+      "tool": "Agen bisa memakai “{{tool}}”",
+      "skills": "Yang dibaca agen tentangnya:",
+      "anywhere": "Menjangkau alamat mana pun",
+      "anywhereLine": "Aplikasi ini bisa menjangkau alamat mana pun, jadi centang hanya jika kamu memang mau.",
+      "groups": {
+        "audience": "Di ruang kerja",
+        "tool": "Untuk agen"
+      },
+      "tickAll": "Centang semua",
+      "untickAll": "Hapus semua centang",
+      "ticked": "{{count}} dari {{total}} dicentang",
+      "approve": "Setujui",
+      "approveCount": "Setujui {{count}}",
+      "ask": "Minta {{name}}",
+      "askManager": "Minta seseorang yang mengelola aplikasi",
+      "withdraw": "Tarik permintaan",
+      "see": "Lihat permintaan",
+      "waitsForYou": "Menunggumu",
+      "notSent": "Belum dikirim",
+      "sentTo": "Dikirim ke {{name}}",
+      "sent": "Dikirim ke yang mengelola aplikasi",
+      "approved": "Disetujui",
+      "approvedYou": "Disetujui olehmu",
+      "approvedBy": "Disetujui oleh {{name}}",
+      "some": "{{count}} dari {{total}} disetujui",
+      "declined": "Tidak disetujui",
+      "withdrawn": "Ditarik",
+      "outOfDate": "Kedaluwarsa",
+      "stale": "Permintaan ini untuk Versi {{version}}. Versi {{next}} meminta hal lain.",
+      "staleSame": "Sekarang aplikasi ini meminta hal lain.",
+      "next": "Lihat permintaan baru",
+      "asked": "Yang diminta"
     }
   },
   "appKit": {

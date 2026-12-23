@@ -48,7 +48,8 @@ const AppList = z
         id: z.string(),
         handle: z.string(),
         name: z.string(),
-        draft: z.boolean(),
+        draft: z.boolean().openapi({ description: "Nobody but its owner may use it" }),
+        level: z.enum(["use", "edit"]).openapi({ description: "What I may do with it" }),
         state: z.enum(["live", "paused"]),
         place: AppPlace,
       }),
@@ -64,12 +65,18 @@ const Seen = z.string().openapi({
     "What it was read from, sealed for this server alone. Held on the realtime socket (`app.watch`), it says when that has changed.",
 });
 
+/** What stands around an app's page, and may change while it is open. */
+const around = {
+  app: z.object({ id: z.string(), handle: z.string(), name: z.string(), draft: z.boolean() }),
+  viewer: z.object({ id: z.string(), name: z.string(), level: z.enum(["use", "edit"]) }),
+  manages: z.boolean().openapi({ description: "Whether I share it and take that back (`…/access`)" }),
+  asks: z.boolean().openapi({ description: "Whether it asks to reach something now, where I manage it" }),
+  standing: Standing,
+  seen: Seen,
+};
 const AppPage = z
   .object({
-    app: z.object({ id: z.string(), handle: z.string(), name: z.string(), draft: z.boolean() }),
-    viewer: z.object({ id: z.string(), name: z.string(), level: z.enum(["use", "edit"]) }),
-    standing: Standing,
-    seen: Seen,
+    ...around,
     page: z
       .object({
         version: z.number().int(),
@@ -93,7 +100,7 @@ const AppPage = z
   .openapi("WorkspaceAppPage");
 
 const AppPageNow = z
-  .object({ version: z.number().int().nullable(), standing: Standing, seen: Seen })
+  .object({ ...around, version: z.number().int().nullable().openapi({ description: "The live one" }) })
   .openapi("WorkspaceAppPageNow");
 
 const news = {
@@ -210,7 +217,8 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       method: "get",
       path: "/organizations/{orgId}/workspace-apps/{app}/page/now",
       tags,
-      summary: "Which Version of an app is live and whether it is Paused, for whoever has its page open",
+      summary:
+        "Which Version of an app is live, whether it is Paused and what I may do with it, while its page is open",
       description: "403 and 404 as its page: whoever could open it no longer may, or it is gone.",
       security,
       request: { params },

@@ -14,7 +14,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { type HostEvent, type Look, type PageHost, reportOf, type Standing } from "./host";
+import { type HostEvent, type Look, type PageHost, reportOf, type Standing, type Viewer } from "./host";
 import { Crashed, Notices } from "./notices";
 import { apart, type Say, sayIn } from "./text";
 import { Watches } from "./watches";
@@ -23,6 +23,7 @@ interface Live {
   route: string;
   look: Look;
   standing: Standing;
+  viewer: Viewer;
   inset: number;
 }
 
@@ -38,12 +39,12 @@ export class PageState {
   private readonly over: (() => void)[] = [];
 
   constructor(readonly host: PageHost) {
-    const { language, appLanguage, text, route, look, standing, inset } = host.start;
+    const { language, appLanguage, text, route, look, standing, viewer, inset } = host.start;
     this.watches = new Watches(host);
     this.dir = directionOf(appLanguage);
     const say = sayIn(language, text);
     this.say = this.dir === directionOf(language) ? say : apart(say);
-    this.live = { route, look, standing, inset };
+    this.live = { route, look, standing, viewer, inset };
   }
 
   subscribe = (onChange: () => void) => {

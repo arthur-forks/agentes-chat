@@ -1,3 +1,5 @@
+import { useWorkspaceApps } from "@agenteschat/client";
+import { can } from "@agenteschat/client/lib/permissions";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -7,8 +9,10 @@ import {
 } from "@agenteschat/client/lib/workspace-app-cards";
 import { AppMark, Button, Chip, type ChipTone, type IconName } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
+import { ReachRequest } from "@/components/workspace-app/ReachRequest";
 import { useDirectory } from "@/hooks/useDirectory";
 import "./workspace-app-cards.css";
 
@@ -24,19 +28,23 @@ const LOOK: Record<WorkspaceAppCard["state"], { icon: IconName; tone: ChipTone }
  * try ended, and who can use it or why there is nothing new.
  */
 export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | null | undefined }) {
+  const cards = workspaceAppCardsOf(meta);
+  return cards.length > 0 ? <Cards cards={cards} /> : null;
+}
+
+function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const nameOf = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
-  return workspaceAppCardsOf(meta).map((card) => {
+  const mine = useWorkspaceApps(org.id).data?.apps;
+  const manages = can(org, "manage_apps");
+  return cards.map((card) => {
     const { chip, lines } = workspaceAppCardWords(t, card, { meId: me.user.id, locale: i18n.language, nameOf });
-    const app = workspaceAppToOpen(card, me.user.id);
-    return (
-      <section
-        key={card.appId ?? card.name}
-        className="wa-card ac-msgcard"
-        aria-label={t("chat.workspaceApp.label", { name: card.name })}
-      >
+    const app = workspaceAppToOpen(card, me.user.id, mine);
+    const key = card.appId ?? card.name;
+    const one = (
+      <section key={key} className="wa-card ac-msgcard" aria-label={t("chat.workspaceApp.label", { name: card.name })}>
         <div className="ac-actline">
           <span className="wa-card__name ac-iconline">
             <span className="wa-card__mark">
@@ -63,6 +71,14 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
           </Button>
         )}
       </section>
+    );
+    // What it asks stands under it, for those the server shows it to: its owner and whoever manages the apps.
+    if (!card.requestId || !(manages || card.forUserId === me.user.id)) return one;
+    return (
+      <Fragment key={key}>
+        {one}
+        <ReachRequest id={card.requestId} />
+      </Fragment>
     );
   });
 }

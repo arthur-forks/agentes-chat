@@ -40,6 +40,11 @@
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+/* At the end of the bar beside a name that fits, and under one that doesn't, as the tag. */
+.app-page__title:has(> .app-page__share),
+.app-page__name:has(~ .app-page__share) {
+  flex-grow: 1;
+}
 .app-page__strip {
   flex: none;
   margin: 0;

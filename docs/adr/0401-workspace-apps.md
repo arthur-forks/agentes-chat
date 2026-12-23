@@ -9,18 +9,24 @@
   Who may ask and who may build is written: the key `build_apps` in `packages/engine/src/permissions.ts`, the scope
   `apps:build` in `packages/engine/src/tools/scopes.ts` (in `NOT_IN_ALL`, and listed nowhere while apps are off), and
   the Draft itself, table `workspace_apps`, in `packages/engine/src/workspace-apps/apps.ts` (`createWorkspaceApp`: its
-  owner, its handle, the 5 Drafts). A Draft is its owner's alone. Its new Version goes live as it is built, but one
-  that asks for Reach waits: there is no approval yet. Its page opens at `/apps/<handle>`, for its owner alone (ADR
-  0410). Which apps a person sees is one rule, `seesAppSql` in `packages/engine/src/workspace-apps/seen.ts`, that the
-  page and every list ask. The section of §8 is written on the web: each person's places (table
+  owner, its handle, the 5 Drafts). A Draft is its owner's alone. An app's new Version goes live as it is built, a shared one's too until §6
+  is written, but one that asks for a kind of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
+  0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
+  `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
+  two kinds that exist, the audience and the tools offered to agents (§3 to §5): each kind is an entry of `KINDS` in
+  `reach.ts`, and what a request does with them is `requests.ts` (tables `workspace_app_audience` and
+  `workspace_app_requests`; `changeAppAccess`, `decideReachRequest`), behind
+  `apps/server/src/routes/app/workspace-app-reach.ts`. An agent prepares one with `share_app` (ADR 0412). What a person
+  ticks and reads is `packages/client/src/lib/workspace-app-reach.ts`, drawn on the web by
+  `components/workspace-app/ReachRequest.tsx` and `ShareApp.tsx`, on the phone by `features/workspace-apps/AppRequest.tsx`
+  and `AppAccess.tsx`, and it is reached from the conversation, the inbox, the app's page and Settings › Apps. A mark on a
+  piece, `anywhere`, starts it unticked: no kind sets it yet. The section of §8 is written on the web: each person's places (table
   `workspace_app_places`, `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with
   every app in `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an
   app's name. Its counts have their place in the row, and nothing counts yet. The key `manage_apps` is written beside
-  `build_apps`, and one widening is decided with it, with no request yet: the app's tools offered to agents
-  (`packages/engine/src/workspace-apps/offers.ts`, ADR 0409). None of the rest is written: the strip over a Draft's
-  page, a wider audience, the approval request, the builder's calls with no grant (§2), pausing, archiving and
-  deleting. Where the decision already names a place: the audience in the kit's `AccessDialog` and a row on the phone's
-  home. ADRs 0402 to 0416 name the rest.
+  `build_apps`. None of the rest is written: every other kind of Reach, the second and third tiers (§6), the list of
+  every app and an app's own manage page (§5), the builder's calls with no grant (§2), what happens when an owner leaves
+  (§9), pausing, archiving and deleting. Where the decision already names a place: a row on the phone's home. ADRs 0402 to 0416 name the rest.
 
 ## Context
 

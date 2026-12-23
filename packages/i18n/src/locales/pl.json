@@ -18110,6 +18110,7 @@
       "create_app": "Rozpocznij aplikację przestrzeni roboczej",
       "read_app": "Przeczytaj aplikację przestrzeni roboczej",
       "change_app": "Zmień aplikację przestrzeni roboczej",
+      "share_app": "Poproś o udostępnienie aplikacji przestrzeni roboczej",
       "update_skill": "Zaktualizuj umiejętność",
       "set_status": "Ustaw status",
       "react": "Zareaguj na wiadomość",
@@ -19841,6 +19842,10 @@
       "notOpen": "Ta aplikacja nie jest dla Ciebie otwarta. Poproś osobę, do której należy, o udostępnienie.",
       "notManager": "Twoje role nie pozwalają zarządzać aplikacjami przestrzeni roboczej. Poproś osobę, która zarządza aplikacjami.",
       "toolChanged": "Aplikacja ma nową Wersję, a to narzędzie się zmieniło. Sprawdź je ponownie, zanim zdecydujesz.",
+      "requestClosed": "Ta prośba nie jest już otwarta. Zobacz, jak się zakończyła.",
+      "noVersion": "Aplikacja nie ma jeszcze czego udostępnić. Najpierw trzeba zbudować jej pierwszą Wersję.",
+      "subjectGone": "Wybranej osoby lub roli nie ma już w przestrzeni roboczej.",
+      "audienceFull": "Aplikacja może wskazać najwyżej {{max}} osób i ról. Rola może obejmować dowolną liczbę osób.",
       "off": "Aplikacje przestrzeni roboczej są wyłączone"
     }
   },
@@ -21498,6 +21503,17 @@
         "ask": "Ustawiono, że {{tool}} z aplikacji przestrzeni roboczej {{app}} pyta za każdym razem",
         "app": "Pozwolono aplikacji przestrzeni roboczej {{app}} decydować, kiedy {{tool}} pyta",
         "never": "Ustawiono, że {{tool}} z aplikacji przestrzeni roboczej {{app}} nigdy nie pyta"
+      },
+      "workspaceAppReach": {
+        "everyone": "wszyscy w przestrzeni roboczej",
+        "requested": "Poproszono o otwarcie aplikacji przestrzeni roboczej {{app}} dla: {{who}}",
+        "approved": "Otwarto aplikację przestrzeni roboczej {{app}} dla: {{who}}",
+        "approvedEdit": "Pozwolono używać i zmieniać aplikację przestrzeni roboczej {{app}}: {{who}}",
+        "declined": "Nie otwarto aplikacji przestrzeni roboczej {{app}} dla: {{who}}",
+        "takenBack": "Zamknięto aplikację przestrzeni roboczej {{app}} dla: {{who}}",
+        "lowered": "Cofnięto zgodę na zmienianie aplikacji przestrzeni roboczej {{app}}: {{who}}",
+        "toolRequested": "Poproszono o udostępnienie agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
+        "toolDeclined": "Nie udostępniono agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}"
       },
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
@@ -23194,6 +23210,7 @@
         "writingWiki": "Napisano w wiki",
         "readingWiki": "Przeczytano wiki",
         "buildingApp": "Zbudowano aplikację przestrzeni roboczej",
+        "sharingApp": "Poproszono o udostępnienie aplikacji przestrzeni roboczej",
         "readingApp": "Sprawdzono aplikację przestrzeni roboczej",
         "linkingWiki": "Podlinkowano stronę wiki",
         "creatingChannel": "Utworzono kanał",
@@ -23335,6 +23352,7 @@
       "writingWiki": "pisanie w wiki",
       "readingWiki": "czytanie wiki",
       "buildingApp": "budowanie aplikacji przestrzeni roboczej",
+      "sharingApp": "prosi o udostępnienie aplikacji przestrzeni roboczej",
       "readingApp": "przeglądanie aplikacji przestrzeni roboczej",
       "linkingWiki": "linkowanie strony wiki",
       "creatingChannel": "tworzenie kanału",
@@ -23447,6 +23465,7 @@
       "notMade": "Nie utworzono",
       "onlyYou": "Tylko Ty możesz jej używać.",
       "onlyThem": "Może jej używać tylko {{name}}.",
+      "shared": "Tę Wersję mają wszyscy, którym ją udostępniono.",
       "needsApproval": "Prosi o coś, co trzeba zatwierdzić, zanim stanie się aktywna.",
       "codeErrors": "W jej kodzie są błędy.",
       "dataUnchanged": "Zmiana jej danych się nie powiodła, więc nic nie zostało zmienione.",
@@ -23891,11 +23910,15 @@
     },
     "read_app": {
       "label": "Przeczytaj aplikację przestrzeni roboczej",
-      "description": "Czyta kod aplikacji należącej do osoby, która prosiła."
+      "description": "Czyta kod aplikacji, która należy do osoby, która prosiła, lub którą ta osoba może zlecić do zmiany."
     },
     "change_app": {
       "label": "Zmień aplikację przestrzeni roboczej",
-      "description": "Zmienia kod aplikacji należącej do osoby, która prosiła, i ją buduje."
+      "description": "Zmienia kod aplikacji, która należy do osoby, która prosiła, lub którą ta osoba może zlecić do zmiany, i ją buduje."
+    },
+    "share_app": {
+      "label": "Poproś o udostępnienie aplikacji przestrzeni roboczej",
+      "description": "Przygotowuje prośbę o otwarcie aplikacji dla innych. Zatwierdza ją osoba, która zarządza aplikacjami."
     },
     "read_skill_file": {
       "label": "Przeczytaj plik umiejętności",
@@ -29271,6 +29294,74 @@
         "app": "Decyduje aplikacja",
         "never": "Nigdy nie pytaj"
       }
+    },
+    "share": {
+      "open": "Udostępnij",
+      "title": "Udostępnij {{name}}",
+      "hint": "To, co odbierzesz, kończy się od razu. To, co dodasz, zatwierdzisz za chwilę.",
+      "hintAsk": "To, co odbierzesz, kończy się od razu. O to, co dodasz, trzeba najpierw poprosić.",
+      "everyoneText": "Także osoby, które dołączą później",
+      "level": {
+        "use": "Może używać",
+        "edit": "Może zmieniać"
+      },
+      "waiting": "Czeka na zatwierdzenie",
+      "tools_one": "Udostępnij agentom jej narzędzie",
+      "tools_few": "Udostępnij agentom jej {{count}} narzędzia",
+      "tools_many": "Udostępnij agentom jej {{count}} narzędzi",
+      "tools_other": "Udostępnij agentom jej {{count}} narzędzia",
+      "why": "Do czego jest potrzebna",
+      "who": "Kto może jej używać",
+      "nobody": "Tylko jej właściciel",
+      "nobodyYou": "Tylko Ty",
+      "what": "Do czego może sięgać"
+    },
+    "reach": {
+      "asks_one": "{{app}} prosi o {{count}} rzecz",
+      "asks_few": "{{app}} prosi o {{count}} rzeczy",
+      "asks_many": "{{app}} prosi o {{count}} rzeczy",
+      "asks_other": "{{app}} prosi o {{count}} rzeczy",
+      "notice": "{{name}} prosi o Twoją zgodę",
+      "noticeDecided": "Jest odpowiedź na prośbę aplikacji {{name}}",
+      "version": "Wersja {{version}}",
+      "by": "Wersja {{version}}, prosi {{name}}",
+      "byFor": "Wersja {{version}}, prosi {{agent}} dla: {{name}}",
+      "use": "{{who}}: używanie",
+      "edit": "{{who}}: używanie i zmienianie",
+      "editToo": "{{who}}: także zmienianie",
+      "role": "Wszyscy z rolą {{role}}",
+      "tool": "Agenci mogą używać „{{tool}}”",
+      "skills": "Co czytają o niej agenci:",
+      "anywhere": "Sięga wszędzie",
+      "anywhereLine": "Może sięgać do dowolnego adresu, więc zaznacz to tylko wtedy, gdy tego chcesz.",
+      "groups": {
+        "audience": "W przestrzeni roboczej",
+        "tool": "Dla agentów"
+      },
+      "tickAll": "Zaznacz wszystko",
+      "untickAll": "Odznacz wszystko",
+      "ticked": "Zaznaczono {{count}} z {{total}}",
+      "approve": "Zatwierdź",
+      "approveCount": "Zatwierdź {{count}}",
+      "ask": "Poproś: {{name}}",
+      "askManager": "Poproś osobę, która zarządza aplikacjami",
+      "withdraw": "Wycofaj prośbę",
+      "see": "Zobacz prośbę",
+      "waitsForYou": "Czeka na Ciebie",
+      "notSent": "Jeszcze niewysłana",
+      "sentTo": "Wysłano do: {{name}}",
+      "sent": "Wysłano do osób, które zarządzają aplikacjami",
+      "approved": "Zatwierdzona",
+      "approvedYou": "Zatwierdzona przez Ciebie",
+      "approvedBy": "Zatwierdza: {{name}}",
+      "some": "Zatwierdzono {{count}} z {{total}}",
+      "declined": "Niezatwierdzona",
+      "withdrawn": "Wycofana",
+      "outOfDate": "Nieaktualna",
+      "stale": "Ta prośba dotyczyła Wersji {{version}}. Wersja {{next}} prosi o coś innego.",
+      "staleSame": "Aplikacja prosi teraz o coś innego.",
+      "next": "Zobacz nową prośbę",
+      "asked": "O co prosiła"
     }
   },
   "appKit": {

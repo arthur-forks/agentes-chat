@@ -121,6 +121,36 @@ describe("the section", () => {
     expect(labels(section())).toEqual(["Pedidos da loja", "Estoque"]);
   });
 
+  // Its owner takes it back, or a role that opened it is taken from me.
+  test.each([{ type: "workspace_apps.changed" }, { type: "org.members" }])(
+    "an app closed to me meanwhile leaves every place that names it: %o",
+    async (event) => {
+      const { state, sockets } = await go(list([ORDERS, STOCK, VACATIONS]), "search");
+      const socket = sockets.last();
+      await act(async () => socket.open());
+      const main = within(screen().getByRole("main"));
+      const search = async (value: string) => {
+        await act(async () => fireEvent.change(main.getByRole("combobox"), { target: { value } }));
+        await act(() => Bun.sleep(300));
+        await settle(6);
+        return main.queryAllByRole("region", { name: "Apps do workspace" }).length;
+      };
+      expect(await search("pedidos")).toBe(1);
+      state.workspaceAppList = list([STOCK]);
+      await act(async () => socket.push({ type: "event", scope: "org", event }));
+      await settle(8);
+      // In sight, in More apps, in search and in Go to….
+      expect(labels(section())).toEqual(["Estoque"]);
+      for (const name of ["pedidos", "ferias"]) expect(await search(name)).toBe(0);
+      await act(async () => fireEvent.keyDown(window, { key: "k", metaKey: true }));
+      const input = screen().getByRole("combobox", { name: "Ir para, ou pedir a um agente" });
+      for (const value of ["pedidos", "ferias"]) {
+        await act(async () => fireEvent.change(input, { target: { value } }));
+        expect(screen().queryAllByText("App do workspace")).toHaveLength(0);
+      }
+    },
+  );
+
   test("a list read while a move is being saved doesn't put the app back", async () => {
     const { api, sockets } = await go(list([ORDERS, STOCK, VACATIONS]));
     const socket = sockets.last();

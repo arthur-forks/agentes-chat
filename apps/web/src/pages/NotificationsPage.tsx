@@ -39,6 +39,7 @@ import {
   type InboxFilter,
   inboxFilterKey,
   inboxListFilter,
+  isAppRequestNotice,
   isExpandable,
   isHistoryFilter,
   MENTION_RE,
@@ -111,6 +112,7 @@ import { ChangeRequestCard } from "@/components/RightHandCards";
 import { CardSky, colorOf, prepareBurst } from "@/components/Sky";
 import { TalkRequestActions } from "@/components/TalkAsks";
 import { WidgetNoticeActions, widgetNoticeLine } from "@/components/widgets/WidgetNotice";
+import { ReachRequest } from "@/components/workspace-app/ReachRequest";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useInboxWaiting } from "@/hooks/useInboxWaiting";
 import { matchesNow } from "@/hooks/useMatchMedia";
@@ -199,6 +201,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   const device = deviceNoticeOf(n);
   if (device) [icon, label] = [device.phoneId ? "phone" : "computer", t("devices.notice.source")];
   else if (WIDGET_NOTICES.has(n.kind)) [icon, label] = ["grid", t("notifications.source.dashboard")];
+  else if (isAppRequestNotice(n.kind)) [icon, label] = ["grid", t("workspaceApps.one")];
   else if (n.kind === "approval") [icon, label] = ["shield", t("notifications.source.approval")];
   // A sign-in on another device: Your account, where a new password ends every other session.
   else if (n.kind === "new_sign_in") [icon, label] = ["lock", t("settings.section.account")];
@@ -1058,6 +1061,7 @@ function InboxRead({
     );
   } else {
     const say = n.waiting ? waitingWords(t, n, dir) : words.text;
+    const appRequest = isAppRequestNotice(n.kind) ? n.source.requestId : undefined;
     body = (
       <div className="ib-item">
         <p className="ib-read__who">
@@ -1068,7 +1072,9 @@ function InboxRead({
         </h2>
         {n.kind === "reaction"
           ? l.quote && <p className="ib-read__say">{t("notifications.quote", { text: l.quote })}</p>
-          : (say || words.lead) && (
+          : // An app's request says why on its own card.
+            !appRequest &&
+            (say || words.lead) && (
               <p className="ib-read__say">
                 {words.lead && <b>{t("notifications.lead", { text: words.lead })} </b>}
                 {speaker && <b>{t("notifications.speaker", { name: speaker })} </b>}
@@ -1087,6 +1093,11 @@ function InboxRead({
           </div>
         )}
         {n.kind === "change_request" && <ChangeRequestCard n={n} />}
+        {appRequest && (
+          <div className="nt-steprow">
+            <ReachRequest id={appRequest} wide gone={t("errors.said.gone")} />
+          </div>
+        )}
         {n.kind === "usage_limit" && <UsageLimitActions n={n} />}
         <DeviceNoticeActions n={n} />
         <NoInternetNoticeActions n={n} />
@@ -1127,7 +1138,7 @@ function InboxRead({
             onSend={() => h.onSend(n, s.draft)}
             onCancel={h.onCancel}
           />
-        ) : (
+        ) : appRequest ? null : (
           <div className="ib-decide">
             {canReply && (
               <Button variant="primary" icon="reply" onClick={() => h.onReply(n)}>
@@ -1285,16 +1296,19 @@ function useArrivals(items: AppNotification[], filter: NotificationFilter, ready
 /**
  * The inbox: one list of everything that involves me (what waits on me on top, the rest by day) and the open item
  * beside it, where it is answered: an approval decided, a question answered, a mention replied to. `filter`: the
- * filter it starts on; `approvalId`: the request to open (a decided one opens among the decided requests).
+ * filter it starts on; `approvalId`: the request to open (a decided one opens among the decided requests),
+ * `itemId`: the item.
  */
 export function NotificationsPage({
   filter: startFilter = "all",
   approvalId,
+  itemId,
   agentId,
   onFilterChange,
 }: {
   filter?: InboxFilter;
   approvalId?: string;
+  itemId?: string;
   agentId?: string;
   onFilterChange: (filter: InboxFilter) => void;
 }) {
@@ -1416,6 +1430,13 @@ export function NotificationsPage({
     setDecidedLink(true);
     setHistoryId(id);
   }, [items, list.isSuccess, approvals.isSuccess, approvals.data]);
+
+  const askedItem = useRef(itemId ?? null);
+  useEffect(() => {
+    if (!askedItem.current || !list.isSuccess) return;
+    if (items.some(({ id }) => id === askedItem.current)) setCur(askedItem.current);
+    askedItem.current = null;
+  }, [items, list.isSuccess]);
 
   const markRead = (n: AppNotification) => {
     if (n.readAt === null) action.mutate({ type: "read", item: n, read: true });

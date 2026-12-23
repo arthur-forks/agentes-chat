@@ -74,7 +74,7 @@ async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<Fa
     await settle(6);
   };
   const connect = () => act(async () => void sockets.sockets.find(({ url }) => url.includes("/api/ws"))?.open());
-  return { state, router, heard, post, say, calls, at, stale, connect };
+  return { state, router, sockets, heard, post, say, calls, at, stale, connect };
 }
 const opened = async (path = "/orders", app = fakeWorkspaceApp(), more: Partial<FakeState> = {}) => {
   const page = await open(path, app, more);
@@ -178,6 +178,21 @@ describe("while it is open", () => {
     expect(screen().getByText("Orders não está aberto para você")).toBeTruthy();
   });
 
+  test("the person may do less with it, or manage it: the page stays, and both are told", async () => {
+    const app = fakeWorkspaceApp({ app: { id: "app-orders", handle: "orders", name: "Orders", draft: false } });
+    const { connect, stale, state, heard, calls } = await opened("/orders", app);
+    await connect();
+    const before = frame();
+    const share = () => screen().queryByRole("button", { name: "Compartilhar" });
+    expect(share()).toBeNull();
+    state.openedApps = [{ ...app, viewer: { ...app.viewer, level: "use" }, manages: true, seen: "v1.level" }];
+    await stale("page");
+    expect(heard.at(-1)).toEqual({ agentes: 1, type: "level", level: "use" });
+    expect(share()).toBeTruthy();
+    expect(frame() === before).toBe(true);
+    expect(calls("page")).toHaveLength(1);
+  });
+
   test("a workspace put on hold pauses it where it is", async () => {
     const app = fakeWorkspaceApp();
     const { connect, stale, state, heard } = await opened("/orders", app);
@@ -188,6 +203,18 @@ describe("while it is open", () => {
     expect(heard.at(-1)).toMatchObject({ type: "standing", state: "paused", reason: "workspace_hold" });
     expect(screen().getByText(/está em espera, então todos os apps estão pausados/)).toBeTruthy();
     expect(frame() === before).toBe(true);
+  });
+
+  test("an app that is opened to the person opens where they were told it isn't", async () => {
+    const refused = new ApiError(403, "workspace_app.not_open", "", { app: "Orders", owner: "Ana Souza" });
+    const { state, connect, sockets } = await open("/orders", fakeWorkspaceApp(), { workspaceAppRefusal: refused });
+    await connect();
+    expect(frame()).toBeNull();
+    state.workspaceAppRefusal = undefined;
+    const event = { type: "event", scope: "org", event: { type: "workspace_apps.changed" } };
+    await act(async () => sockets.last().push(event));
+    await settle(10);
+    expect(frame()).toBeTruthy();
   });
 
   test("an app that had nothing to open opens as soon as it has", async () => {

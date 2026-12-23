@@ -58,9 +58,10 @@ export const BUDGET = {
    * words, ADR 0410 and 0416; 398: those beside AI usage as one page with its pictures to share, and a call that says
    * why an agent isn't answering; 399: what a Workspace app's tools do, which of them agents can be given and whether a
    * call asks, with its lines in the audit, ADR 0409; 400: a person's Workspace apps, the sidebar's
-   * section, their places and the page that lists them, ADR 0401 §8.
+   * section, their places and the page that lists them, ADR 0401 §8; 401: who may use a Workspace app
+   * and the request on which what it reaches is approved, ADR 0401 §3 and §4.
    */
-  locale: 400,
+  locale: 401,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
