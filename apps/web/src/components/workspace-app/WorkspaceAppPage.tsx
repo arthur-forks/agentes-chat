@@ -77,12 +77,12 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
+            {manages && !opened.app.draft && (
+              <Button size="sm" className="app-page__share" onClick={() => setSharing(true)}>
+                {t("workspaceApps.share.open")}
+              </Button>
+            )}
           </div>
-          {manages && !opened.app.draft && (
-            <Button size="sm" className="app-page__share" onClick={() => setSharing(true)}>
-              {t("workspaceApps.share.open")}
-            </Button>
-          )}
         </>
       }
     >
