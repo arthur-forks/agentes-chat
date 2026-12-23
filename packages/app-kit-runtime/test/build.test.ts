@@ -81,7 +81,7 @@ test("the styles follow the line's own direction", () => {
   );
   // Placed by a script from the screen's own left, in the middle, over both sides, or code, which reads left to right on
   // any page. `wc-` is what an agent draws in a widget of its own, which no chart of a page is.
-  expect(sided.filter((rule) => !/^\.(ac-tip|ac-seg__pill|ac-dialog|app-md pre|wc-[\w-]+)\b/.test(rule))).toEqual([]);
+  expect(sided.filter((rule) => !/^\.(ac-tip|chart-tip|ac-seg__pill|ac-dialog|app-md pre|wc-[\w-]+)\b/.test(rule))).toEqual([]);
 });
 
 test("a kit over its budget is refused by name", () => {
