@@ -103,6 +103,7 @@ import type {
   BrowserHandoff,
   BrowserPairing,
   BrowserProfile,
+  BuildingGuide,
   CalendarEvent,
   CalendarRange,
   CaptchaCancellation,
@@ -1826,6 +1827,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     skills: {
       list: async (orgId) => (await request<{ skills: Skill[] }>(`${org(orgId)}/skills`)).skills,
       get: (orgId, id) => request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}`),
+      guide: async (orgId) => (await request<{ guide: BuildingGuide | null }>(`${org(orgId)}/building-guide`)).guide,
       create: (orgId, input) => request<SkillDetail>(`${org(orgId)}/skills`, { json: input }),
       import: (orgId, input, upload) =>
         request<SkillDetail | SkillPick>(`${org(orgId)}/skills/import`, {

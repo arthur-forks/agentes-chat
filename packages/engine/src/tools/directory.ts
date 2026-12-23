@@ -521,6 +521,7 @@ const GROUP_LABELS: Record<string, string> = {
   setup:
     "Workspace setup (connect an AI, an app or an MCP server, invite people, create channels, propose agents, archive or delete agents; the right hand: approvals, people, any screen)",
   vault: "Vault (saving contact details, changing a saved username or description)",
+  apps: "Building Workspace apps (small apps of the workspace's own, written for the person who asks)",
   github: "GitHub",
   sentry: "Sentry",
   linear: "Linear",

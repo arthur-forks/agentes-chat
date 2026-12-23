@@ -5,12 +5,16 @@
 - Builds on: ADR 0401 (who builds, the three tiers, a Version held back), ADR 0015 (the Tool Gateway), ADR 0032
   (brains, and the bridge a computer brain reaches the server's tools through), ADR 0199 (a live file's
   conversation), ADR 0208 (comments on a page), ADR 0040 (the agent's browser), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: one tool source behind the Tool Gateway
-  (`packages/engine/src/tools/`), reaching a computer brain through the runner's bridge (`apps/server/runner/mcp.ts`,
-  `bridgeToolsFor` in `packages/engine/src/run-tools.ts`), where `ctx.bridge`
-  (`packages/engine/src/tools/types.ts`) marks the two tools that are a computer brain's alone. The shapes it reuses
-  are `edit_html`'s exact replacement (`packages/engine/src/live/screens.ts`), `update_wiki_page`'s `base_version`
-  (`packages/engine/src/wiki-tools.ts`) and a skill file's read (`packages/engine/src/skills.ts`).
+- Code: `create_app`, `read_app` and `change_app` are one tool source, `createAppToolSource` in
+  `packages/engine/src/workspace-apps/tools.ts`, behind the Tool Gateway, which a computer brain reaches through the
+  runner's bridge (`bridgeToolsFor` in `packages/engine/src/run-tools.ts`). They work for an app's owner alone, and no
+  routine or unattended run may write with them (kind `app` in `tools/run-policy.ts`). How each app's last try in a run
+  ended is on its reply, `meta.workspaceApps` (`workspace-apps/card.ts`), drawn as a card in the words of
+  `packages/client/src/lib/workspace-app-cards.ts` (web `components/WorkspaceAppCards.tsx`, phone
+  `features/chat/WorkspaceAppCards.tsx`). Not built yet: the other tools of §2 (`ctx.bridge` in
+  `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); asking for "build only"
+  (§4), so a Draft's Version is live at once unless it asks for Reach; of the report (§3), the approval card's words
+  and the retired names; and all of the rest.
 
 ## Context
 

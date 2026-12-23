@@ -23,6 +23,7 @@ import {
   parseSkillMarkdown,
   proposeSkillRewrite,
   publishAgentsChanged,
+  readBuildingGuide,
   reopenSkillUpdate,
   restoreSkill,
   revertSkillChange,
@@ -328,6 +329,29 @@ export function skillRoutes(deps: AppDeps) {
     }),
     async (c) =>
       c.json({ skills: await listSkills(db, c.get("user").id, c.req.valid("param").orgId, { others: true }) }, 200),
+  );
+
+  const BuildingGuide = z
+    .object({
+      name: z.string(),
+      description: z.string(),
+      body: z.string().openapi({ description: "Markdown, without the front matter" }),
+      files: z.array(z.object({ path: z.string(), title: z.string(), text: z.string() })),
+      agentIds: z.array(z.string()).openapi({ description: "The agents that may build apps, which it loads for" }),
+    })
+    .openapi("BuildingGuide");
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/building-guide",
+      tags,
+      security,
+      summary: "The Building guide, the skill for writing Workspace apps that comes with the server (ADR 0409)",
+      description: "The same in every workspace, and nobody edits it. Null where this server runs no Workspace apps.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ guide: BuildingGuide.nullable() })), ...errors },
+    }),
+    async (c) => c.json({ guide: await readBuildingGuide(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
   );
 
   const SkillSettings = z

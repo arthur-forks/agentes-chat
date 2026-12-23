@@ -418,6 +418,11 @@
       "desc": "Instructies, brein, budget en wat elke agent gebruikt, bij de agents met wie de persoon praat. Van privé-agents van anderen alleen de naam, de verantwoordelijke en het gebruik.",
       "short": "agents bewerken"
     },
+    "build_apps": {
+      "title": "Om werkruimte-apps vragen",
+      "desc": "Een agent die apps bouwt, schrijft er een voor de persoon zelf.",
+      "short": "om werkruimte-apps vragen"
+    },
     "pair_computers": {
       "title": "Computers koppelen",
       "desc": "Een computer aansluiten waarop agents werken.",
@@ -11914,6 +11919,13 @@
       "taught": "{{name}} kent nu {{skill}}.",
       "taught_female": "{{name}} kent nu {{skill}}."
     },
+    "guide": {
+      "title": "Bouwgids",
+      "line": "Zo bouw je een werkruimte-app",
+      "builtIn": "hoort bij agentes.chat",
+      "about": "Wat een agent leest voordat die een werkruimte-app bouwt. De gids hoort bij agentes.chat en niemand bewerkt hem.",
+      "topics": "Onderwerpen"
+    },
     "teach": {
       "ask": "Wat moet het team kunnen?",
       "askMine": "Wat moeten je agents kunnen?",
@@ -14525,7 +14537,8 @@
       "browser": "Browser",
       "setup": "Werkruimte inrichten",
       "desktop": "Bureaublad",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "Werkruimte-apps"
     },
     "areaText": {
       "context": {
@@ -14569,6 +14582,9 @@
       "desktop": {
         "write": "Gebruikt elke app op zijn eigen bureaublad op zijn computer, terwijl mensen meekijken of het overnemen. Heeft ook Code uitvoeren nodig.",
         "write_female": "Gebruikt elke app op haar eigen bureaublad op haar computer, terwijl mensen meekijken of het overnemen. Heeft ook Code uitvoeren nodig."
+      },
+      "apps": {
+        "write": "Bouwt werkruimte-apps voor wie erom vroeg en wijzigt de apps van die persoon."
       },
       "vault": {
         "read": "Ziet en gebruikt wat de Vault met hem deelt, zonder wachtwoorden of sleutels te zien.",
@@ -16983,6 +16999,9 @@
       "refresh_widget": "Widget bijwerken",
       "load_skill": "Skill openen",
       "read_skill_file": "Skillbestand lezen",
+      "create_app": "Werkruimte-app beginnen",
+      "read_app": "Werkruimte-app lezen",
+      "change_app": "Werkruimte-app wijzigen",
       "update_skill": "Skill bijwerken",
       "set_status": "Status instellen",
       "react": "Op een bericht reageren",
@@ -18510,6 +18529,7 @@
       "tooManySkills": "Deze link bevat meer dan {{max}} skills. Link een van de mappen ervan.",
       "zipTooManySkills": "Deze .zip bevat meer dan {{max}} skills. Stuur ze in delen.",
       "zipTooBig": "Deze .zip is groter dan {{maxMb}} MB, het maximum voor het installeren van een skill.",
+      "nameReserved": "Deze naam is van een skill die bij agentes.chat hoort. Kies een andere.",
       "invalidName": "De naam mag alleen kleine letters, cijfers en koppeltekens bevatten, tot {{max}} tekens.",
       "invalidDescription": "De beschrijving moet 1 tot {{max}} tekens hebben.",
       "tooLarge": "Deze skill heeft {{size}} MB aan tekst en scripts, en de limiet is {{max}} MB.",
@@ -21756,6 +21776,8 @@
         "findingAgent": "Een teamgenoot opgezocht",
         "writingWiki": "In de wiki geschreven",
         "readingWiki": "De wiki gelezen",
+        "buildingApp": "Heeft een werkruimte-app gebouwd",
+        "readingApp": "Heeft een werkruimte-app bekeken",
         "linkingWiki": "Een wikipagina gekoppeld",
         "creatingChannel": "Een kanaal gemaakt",
         "offeringConnectAi": "Aangeboden een AI te koppelen",
@@ -21895,6 +21917,8 @@
       "findingAgent": "een teamgenoot aan het opzoeken",
       "writingWiki": "in de wiki aan het schrijven",
       "readingWiki": "de wiki aan het lezen",
+      "buildingApp": "een werkruimte-app aan het bouwen",
+      "readingApp": "een werkruimte-app aan het bekijken",
       "linkingWiki": "een wikipagina aan het koppelen",
       "creatingChannel": "een kanaal aan het maken",
       "offeringConnectAi": "een AI klaar aan het zetten om te koppelen",
@@ -21994,6 +22018,37 @@
       "general1": "Hoi, wat kun je allemaal?",
       "general2": "Vat samen wat er vandaag gebeurde",
       "general3": "Help je me de week te plannen?"
+    },
+    "workspaceApp": {
+      "label": "Werkruimte-app {{name}}",
+      "live": "Versie {{version}}, live",
+      "waiting": "Versie {{version}}, nog niet live",
+      "notBuilt": "Niet gebouwd",
+      "notMade": "Niet gemaakt",
+      "onlyYou": "Alleen jij kunt hem gebruiken.",
+      "onlyThem": "Alleen {{name}} kan hem gebruiken.",
+      "needsApproval": "De app vraagt om iets dat goedgekeurd moet worden voordat hij live gaat.",
+      "codeErrors": "Er zitten fouten in de code.",
+      "stopped": "Het bouwen is gestopt: {{limit}}.",
+      "stillLive": "Versie {{version}} blijft live.",
+      "drafts": "Je hebt {{max}} Concepten. Deel, archiveer of verwijder er een om een nieuw te beginnen.",
+      "draftsOf": "{{name}} heeft {{max}} Concepten, het maximum per persoon.",
+      "limits": {
+        "tools": "de app heeft te veel tools",
+        "sourceFiles": "de app heeft te veel bestanden",
+        "sourceBytes": "de bestanden zijn samen te groot",
+        "fileBytes": "een van de bestanden is te groot",
+        "typescriptBytes": "de app heeft te veel TypeScript",
+        "packages": "de app gebruikt te veel npm-pakketten",
+        "packagesBytes": "de npm-pakketten zijn te groot",
+        "bundleBytes": "de gebouwde code is te groot",
+        "pageBytes": "de gebouwde pagina is te groot",
+        "memory": "er was te veel geheugen nodig",
+        "time": "het duurde te lang",
+        "skills": "de app heeft te veel App-skills",
+        "skillChars": "een van de App-skills is te lang",
+        "other": "er is een limiet bereikt"
+      }
     },
     "issueWork": {
       "label": "Gevraagde taak",
@@ -22402,6 +22457,18 @@
     "load_skill": {
       "label": "Skill laden",
       "description": "Laadt de instructies van een skill."
+    },
+    "create_app": {
+      "label": "Een werkruimte-app beginnen",
+      "description": "Maakt een leeg Concept voor wie erom vroeg."
+    },
+    "read_app": {
+      "label": "Een werkruimte-app lezen",
+      "description": "Leest de code van een app van wie erom vroeg."
+    },
+    "change_app": {
+      "label": "Een werkruimte-app wijzigen",
+      "description": "Wijzigt de code van een app van wie erom vroeg en bouwt hem."
     },
     "read_skill_file": {
       "label": "Skillbestand lezen",

@@ -17,12 +17,13 @@ import {
   type AppVersion,
   appVersionFiles,
   appVersionProgram,
+  removeMember,
   requestReset,
   resetWorkspace,
   storageUsage,
   submitAppVersion,
 } from "../src/index";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 const registry = await npmRegistry([
   {
@@ -42,12 +43,21 @@ afterAll(async () => {
 let f: Fixture;
 let store: ReturnType<typeof createMemoryBlobStore>;
 let limiter: ReturnType<typeof createMemoryRateLimiter>;
-const appId = crypto.randomUUID();
+let appId: string;
+const newApp = async (handle: string) => {
+  const [app] = await f.db
+    .insert(schema.workspaceApps)
+    .values({ orgId: f.org.id, handle, name: handle, ownerUserId: f.owner.id })
+    .returning();
+  if (!app) throw new Error("no app");
+  return app.id;
+};
 const deps = () => ({ db: f.db, blobs: singleStoreResolver(store), appSandbox: sandbox, rateLimiter: limiter });
 beforeEach(async () => {
   f = await setup();
   store = createMemoryBlobStore();
   limiter = createMemoryRateLimiter();
+  appId = await newApp("orders");
 });
 afterEach(async () => {
   sandbox.noMemoryForBuilds(false);
@@ -137,6 +147,7 @@ describe("a source that builds", () => {
 
   test("goes with its workspace, whether that is emptied or deleted", async () => {
     const rows = async () => [
+      await f.db.select().from(schema.workspaceApps),
       await f.db.select().from(schema.workspaceAppVersions),
       await f.db.select().from(schema.workspaceAppVersionFiles),
       await f.db.select().from(schema.workspaceAppFiles),
@@ -145,12 +156,13 @@ describe("a source that builds", () => {
     kept(await submit(APP));
     await requestReset(f.db, f.owner.id, f.org.id);
     expect(await resetWorkspace({ db: f.db, pubsub: f.pubsub, blobs }, f.org.id)).toBe(true);
-    expect(await rows()).toEqual([[], [], []]);
+    expect(await rows()).toEqual([[], [], [], []]);
     expect(await store.list("")).toEqual([]);
 
+    appId = await newApp("orders");
     kept(await submit(APP));
     await f.db.delete(schema.organizations).where(eq(schema.organizations.id, f.org.id));
-    expect(await rows()).toEqual([[], [], []]);
+    expect(await rows()).toEqual([[], [], [], []]);
   });
 
   test("shares with the Versions before it every file that didn't change", async () => {
@@ -263,7 +275,7 @@ describe("a change that is refused keeps nothing", () => {
     kept(await submit(APP));
     await expect(submit(APP)).rejects.toMatchObject({ code: "workspace_app.stale_base", params: { newest: 1 } });
     // Another app's Versions, and another workspace's, are no Versions of this one.
-    expect(kept(await submit(APP, { appId: crypto.randomUUID() })).number).toBe(1);
+    expect(kept(await submit(APP, { appId: await newApp("other") })).number).toBe(1);
   });
 
   test("the slower of two made from the same Version at once, with its files gone from the storage", async () => {
@@ -329,6 +341,21 @@ describe("no build is made, and the source isn't blamed", () => {
     await nothingKept();
   });
 
+  test("for someone who left the workspace while it was built", async () => {
+    const asker = await addMember(f.db, f.org.id, "member", "bia");
+    const appSandbox = {
+      build: async (asked: Parameters<typeof sandbox.build>[0]) => {
+        const answer = await sandbox.build(asked);
+        await removeMember(f.db, f.owner.id, f.org.id, asker.id);
+        return answer;
+      },
+    };
+    const change = { orgId: f.org.id, appId, base: null, message: "It starts", by: { userId: asker.id } };
+    const submitted = submitAppVersion({ ...deps(), appSandbox }, { ...change, files: source(APP) });
+    await expect(submitted).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    await nothingKept();
+  });
+
   test("past an app's builds in an hour, and past its workspace's", async () => {
     const hour = { windowMs: 3_600_000 };
     const spend = async (key: string, limit: number) => {
@@ -336,7 +363,7 @@ describe("no build is made, and the source isn't blamed", () => {
     };
     await spend(`app:${appId}`, APP_BUILDS_AN_HOUR);
     await expect(submit(APP)).rejects.toMatchObject({ name: "TooManyError", code: "rate_limited" });
-    const other = { appId: crypto.randomUUID() };
+    const other = { appId: await newApp("other") };
     kept(await submit({ "index.ts": running("") }, other));
     await spend(`org:${f.org.id}`, APP_ORG_BUILDS_AN_HOUR - 1);
     await expect(submit(APP, { ...other, base: 1 })).rejects.toMatchObject({ code: "rate_limited" });

@@ -403,6 +403,11 @@
       "desc": "Instruksi, otak, anggaran, dan apa yang dipakai masing-masing, di agen yang diajak bicara orang itu. Dari agen pribadi milik orang lain, hanya nama, penanggung jawab, dan pemakaiannya.",
       "short": "edit agen"
     },
+    "build_apps": {
+      "title": "Meminta aplikasi ruang kerja",
+      "desc": "Agen yang membangun aplikasi menulis satu untuk orang itu sendiri.",
+      "short": "meminta aplikasi ruang kerja"
+    },
     "pair_computers": {
       "title": "Hubungkan komputer",
       "desc": "Hubungkan komputer tempat agen bekerja.",
@@ -11441,6 +11446,13 @@
       "taught": "{{name}} sekarang tahu {{skill}}.",
       "taught_female": "{{name}} sekarang tahu {{skill}}."
     },
+    "guide": {
+      "title": "Panduan membangun",
+      "line": "Cara membangun aplikasi ruang kerja",
+      "builtIn": "bawaan agentes.chat",
+      "about": "Yang dibaca agen sebelum membangun aplikasi ruang kerja. Panduan ini bawaan agentes.chat dan tidak diedit siapa pun.",
+      "topics": "Topik"
+    },
     "teach": {
       "ask": "Apa yang perlu bisa dikerjakan tim?",
       "askMine": "Apa yang perlu bisa dikerjakan agenmu?",
@@ -13930,7 +13942,8 @@
       "browser": "Browser",
       "setup": "Pengaturan ruang kerja",
       "desktop": "Desktop",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "Aplikasi ruang kerja"
     },
     "areaText": {
       "context": {
@@ -13974,6 +13987,9 @@
       "desktop": {
         "write": "Memakai aplikasi apa pun di desktopnya sendiri di komputernya, sementara orang menonton atau mengambil alih. Juga butuh Jalankan kode.",
         "write_female": "Memakai aplikasi apa pun di desktopnya sendiri di komputernya, sementara orang menonton atau mengambil alih. Juga butuh Jalankan kode."
+      },
+      "apps": {
+        "write": "Membangun aplikasi ruang kerja untuk siapa pun yang meminta dan mengubah aplikasi milik orang itu."
       },
       "vault": {
         "read": "Melihat dan menggunakan apa yang dibagikan Vault kepadanya, tanpa melihat kata sandi atau kunci.",
@@ -16353,6 +16369,9 @@
       "refresh_widget": "Perbarui widget",
       "load_skill": "Buka skill",
       "read_skill_file": "Baca file skill",
+      "create_app": "Mulai aplikasi ruang kerja",
+      "read_app": "Baca aplikasi ruang kerja",
+      "change_app": "Ubah aplikasi ruang kerja",
       "update_skill": "Ubah skill",
       "set_status": "Atur status",
       "react": "Beri reaksi ke pesan",
@@ -17839,6 +17858,7 @@
       "tooManySkills": "Tautan ini memuat lebih dari {{max}} skill. Tautkan salah satu foldernya.",
       "zipTooManySkills": "File .zip ini memuat lebih dari {{max}} skill. Kirim dalam beberapa bagian.",
       "zipTooBig": "File .zip ini lebih dari {{maxMb}} MB, batas untuk memasang satu skill.",
+      "nameReserved": "Nama ini milik skill bawaan agentes.chat. Pilih nama lain.",
       "invalidName": "Nama harus memakai huruf kecil, angka, dan tanda hubung, maksimal {{max}} karakter.",
       "invalidDescription": "Deskripsi harus terdiri dari 1 sampai {{max}} karakter.",
       "tooLarge": "Skill ini punya {{size}} MB teks dan skrip, dan batasnya {{max}} MB.",
@@ -21021,6 +21041,8 @@
         "findingAgent": "Mencari rekan tim",
         "writingWiki": "Menulis di wiki",
         "readingWiki": "Membaca wiki",
+        "buildingApp": "Membangun aplikasi ruang kerja",
+        "readingApp": "Melihat aplikasi ruang kerja",
         "linkingWiki": "Menautkan halaman wiki",
         "creatingChannel": "Membuat kanal",
         "offeringConnectAi": "Menawarkan menghubungkan AI",
@@ -21160,6 +21182,8 @@
       "findingAgent": "mencari rekan tim",
       "writingWiki": "menulis di wiki",
       "readingWiki": "membaca wiki",
+      "buildingApp": "membangun aplikasi ruang kerja",
+      "readingApp": "melihat aplikasi ruang kerja",
       "linkingWiki": "menautkan halaman wiki",
       "creatingChannel": "membuat kanal",
       "offeringConnectAi": "menyiapkan AI untuk dihubungkan",
@@ -21258,6 +21282,37 @@
       "general1": "Hai, kamu bisa apa saja?",
       "general2": "Ringkas apa yang terjadi hari ini",
       "general3": "Bantu aku merencanakan minggu ini?"
+    },
+    "workspaceApp": {
+      "label": "Aplikasi ruang kerja {{name}}",
+      "live": "Versi {{version}}, aktif",
+      "waiting": "Versi {{version}}, belum aktif",
+      "notBuilt": "Gagal dibangun",
+      "notMade": "Tidak dibuat",
+      "onlyYou": "Hanya kamu yang bisa memakainya.",
+      "onlyThem": "Hanya {{name}} yang bisa memakainya.",
+      "needsApproval": "Aplikasi ini meminta sesuatu yang harus disetujui sebelum aktif.",
+      "codeErrors": "Ada kesalahan di kodenya.",
+      "stopped": "Pembangunan berhenti: {{limit}}.",
+      "stillLive": "Versi {{version}} tetap aktif.",
+      "drafts": "Kamu punya {{max}} Draf. Bagikan, arsipkan, atau hapus satu untuk memulai yang lain.",
+      "draftsOf": "{{name}} punya {{max}} Draf, jumlah terbanyak untuk satu orang.",
+      "limits": {
+        "tools": "alatnya terlalu banyak",
+        "sourceFiles": "filenya terlalu banyak",
+        "sourceBytes": "ukuran semua filenya terlalu besar",
+        "fileBytes": "salah satu filenya terlalu besar",
+        "typescriptBytes": "TypeScript-nya terlalu banyak",
+        "packages": "paket npm yang dipakai terlalu banyak",
+        "packagesBytes": "paket npm-nya terlalu besar",
+        "bundleBytes": "kodenya terlalu besar setelah dibangun",
+        "pageBytes": "halamannya terlalu besar setelah dibangun",
+        "memory": "butuh terlalu banyak memori",
+        "time": "terlalu lama",
+        "skills": "Skill aplikasinya terlalu banyak",
+        "skillChars": "salah satu Skill aplikasinya terlalu panjang",
+        "other": "mencapai suatu batas"
+      }
     },
     "issueWork": {
       "label": "Tugas yang diminta",
@@ -21663,6 +21718,18 @@
     "load_skill": {
       "label": "Muat skill",
       "description": "Memuat instruksi sebuah skill."
+    },
+    "create_app": {
+      "label": "Mulai aplikasi ruang kerja",
+      "description": "Membuat Draf kosong untuk orang yang meminta."
+    },
+    "read_app": {
+      "label": "Baca aplikasi ruang kerja",
+      "description": "Membaca kode aplikasi milik orang yang meminta."
+    },
+    "change_app": {
+      "label": "Ubah aplikasi ruang kerja",
+      "description": "Mengubah kode aplikasi milik orang yang meminta, lalu membangunnya."
     },
     "read_skill_file": {
       "label": "Baca file skill",

@@ -1,0 +1,65 @@
+---
+name: building-workspace-apps
+description: How to write a Workspace app on agentes.chat and change it later. Read it before create_app or change_app.
+---
+A Workspace app is a small tool a workspace has for itself, written by you for the person who asked. Its code lives on
+the server, not on your computer: you read it with `read_app` and change it with `change_app`, and the server builds it.
+
+## Before you write
+
+1. Know what the person wants the app to do for them, who will use it and in which language. Ask one short question
+   where the answer changes what you build. Otherwise decide, and say what you decided.
+2. Look for a skill of this workspace about its apps (a name like `app-rules`) and load it too. Where it and this guide
+   disagree on taste, it wins.
+3. Read the types. `read_app` with no app lists them. `@agenteschat/app/types.ts` and `@agenteschat/app/index.ts` are
+   what `index.ts` is written against, and `@agenteschat/app-kit/…` what a page is. They are the contract. This guide
+   doesn't repeat them, and what you remember of other frameworks is not in them.
+4. Before the app brings an npm package or imports one of Node's modules, read `what-code-runs-on.md`. The code doesn't
+   run on Node: some packages build and then fail in use, and that topic says which, and what to do instead.
+
+## What the server does for an app today
+
+The types show the whole product. This server serves a part of it so far:
+
+- It checks an app, builds it and keeps every Version. Nobody can open an app's page or call its tools yet.
+- An app's tools are given `ctx.caller`, `ctx.signal` and `ctx.tools`.
+- Anything else on `ctx` (`sql`, `files`, `needs`, `accounts`, `durable`, `webhooks`, `listeners`, `workspace`,
+  `notifications`, `openSocket`) passes the type check and throws when it is reached, and a `fetch` to anywhere is
+  refused. So an app keeps nothing and reaches nothing yet.
+- A Version that declares a Need, an account, a host, an App webhook or a Listener is kept and does not go live, because
+  a person has to approve those and can't be asked yet.
+
+Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
+
+## How to work
+
+1. `create_app` with a name people will read. It makes an empty Draft that only the person who asked can use. One person
+   has at most 5 Drafts, so change the one they have when they mean that one.
+2. `change_app` with every file of the first Version in one call, and no `base_version`. One call is one build.
+3. Read what comes back. Errors mean nothing was kept: mend what they name and send the call again. A report means the
+   Version is kept, with its number.
+4. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
+   Version you read. `replace` takes a text that is in the file exactly once, so give enough of what is around it.
+5. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
+   Never send your old files over it.
+
+Start with the smallest app that does the one thing asked. Add to it when the person asks for more.
+
+## What people read
+
+- Write every word people read in the language of the person who asked, unless they say otherwise: the app's name, its
+  description, titles, labels, errors, and the `message` of each change. There is no translation later.
+- `language` in `defineApp` names that language (`"en"`, `"pt-BR"`). It is required.
+- Use the words the person uses for their own things. Short sentences, and buttons that start with a verb.
+- `message` is read in the app's list of Versions: what changes for the people who use the app, not what you edited.
+
+## Rules that hold everywhere
+
+- Never put a password, a key or a token in the source. A build refuses what looks like one.
+- Never invent data for a real app to show. An empty app says what will be there.
+- Tell the person what you built and what it can't do yet, in their words. The card on your reply already says whether
+  the app is live and who can use it, so don't repeat that.
+
+## Topics
+
+Each is a file beside this one, listed under this text. Read one with `read_skill_file` when you come to it.

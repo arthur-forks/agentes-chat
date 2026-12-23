@@ -1026,6 +1026,7 @@ export function seedRoles(): OrgRole[] {
         "dm_agents",
         "view_all_agents",
         "assign_work",
+        "build_apps",
         "pair_computers",
         "own_computers",
         "edit_wiki",
@@ -1077,8 +1078,9 @@ const PERMISSION_AREAS = [
   },
   {
     id: "tools",
-    use: ["pair_computers"],
+    use: ["build_apps", "pair_computers"],
     keys: [
+      "build_apps",
       "pair_computers",
       "own_browsers",
       "own_computers",

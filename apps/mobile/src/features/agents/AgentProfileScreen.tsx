@@ -195,6 +195,7 @@ const AREA_ICON: Record<string, IconName> = {
   browser: "globe",
   setup: "pen",
   desktop: "laptop",
+  apps: "apps",
 };
 
 /** The parts of the profile that open on a screen of their own: what it can reach, what it knows, what it did for you. */

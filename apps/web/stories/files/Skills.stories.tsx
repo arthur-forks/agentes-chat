@@ -1,6 +1,8 @@
+import type { ApiClient } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { ADA_ID, ORG_ID } from "../../test/fake-api";
+import { ADA_ID, ATLAS_ID, ORG_ID } from "../../test/fake-api";
+import { fakeBuildingGuide } from "../../test/fakes/skills";
 import { dialogOpen, press } from "../plays";
 import { filesScreen as screen } from "./page";
 
@@ -12,6 +14,7 @@ const meta = {
       files: [
         "components/skills/SkillsPage.tsx",
         "components/skills/SkillPage.tsx",
+        "components/skills/BuildingGuidePage.tsx",
         "components/skills/TeachSkillDialog.tsx",
         "components/Skills.tsx",
       ],
@@ -82,3 +85,26 @@ export const DetailAgents: StoryObj = screen(skills, {
     await dialogOpen();
   },
 });
+
+/** A server that runs Workspace apps, where these agents may build them. */
+const building = (agentIds: string[]) => (api: ApiClient) => {
+  api.skills.guide = async () => fakeBuildingGuide(agentIds);
+};
+
+/** The Building guide with the team's skills: it comes with the server. */
+export const WithBuildingGuide: StoryObj = screen(skills, { prepare: building([ADA_ID, ATLAS_ID]) });
+
+/** One agent that may build: the guide is among what it knows. */
+export const ForAgentThatBuilds: StoryObj = screen(`${skills}?for=${ADA_ID}`, { prepare: building([ADA_ID]) });
+
+/** The Building guide: what it teaches, the agents it loads for and its topics, nothing to change on it. */
+export const BuildingGuide: StoryObj = {
+  ...screen(`${skills}/building-guide`, {
+    prepare: building([ADA_ID, ATLAS_ID]),
+    play: async () => {
+      await userEvent.click(await page().findByText("Tools", {}, { timeout: 5000 }));
+    },
+  }),
+  tags: ["long-text"],
+  parameters: { layout: "fullscreen", covers: { route: "/org/$orgId/skills/$skillId" } },
+};

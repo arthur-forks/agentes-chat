@@ -120,7 +120,11 @@ export function roleRoutes(deps: AppDeps) {
     // A switch for what this server doesn't do would change nothing: the key still holds, undrawn.
     const calls = deps.extras?.calls;
     const meetings = calls ? (await meetingPlatforms(calls, orgId)).length > 0 : false;
-    const drawn = (key: string) => meetings || key !== "bring_agents_out";
+    const missing = new Set([
+      ...(meetings ? [] : ["bring_agents_out"]),
+      ...(deps.extras?.appSandbox ? [] : ["build_apps"]),
+    ]);
+    const drawn = (key: string) => !missing.has(key);
     return {
       roles,
       areas: areas.map((a) => ({ id: a.id, use: a.use.filter(drawn), keys: a.keys.filter(drawn) })),

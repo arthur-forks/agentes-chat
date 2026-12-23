@@ -1,0 +1,107 @@
+import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { waitFor } from "storybook/test";
+import { type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
+import { ADA_ID, ORG_ID, screen } from "../app";
+import { said } from "./said";
+
+const meta = {
+  title: "Web/Chat/Workspace apps",
+  tags: ["long-text"],
+  parameters: {
+    covers: { route: "/org/$orgId/dm/agent/$agentId", files: ["components/WorkspaceAppCards.tsx"] },
+  },
+} satisfies Meta;
+export default meta;
+
+const ada = { type: "agent", id: ADA_ID } as const;
+
+type Reply = { asked: string; body: string; cards: Record<string, unknown>[] };
+
+/** One conversation with Ada: what I ask for, and her replies with their apps' cards. */
+const talk =
+  (style: ChatStyle, replies: Reply[]) =>
+  (s: FakeState): FakeState => {
+    const dm = seedDm(s, ada, { ago: 40, body: "Hi Ada" });
+    const me = s.me?.user.id ?? "";
+    replies.forEach(({ asked, body, cards }, i) => {
+      const run = { agentRunId: `r-app-${i}`, meta: { workspaceApps: cards.map((c) => ({ forUserId: me, ...c })) } };
+      s.messages.push(
+        said(`ask-${i}`, { type: "person", id: me }, asked, 30 - i * 5, {}, dm),
+        said(`app-${i}`, ada, body, 29 - i * 5, run, dm),
+      );
+    });
+    return withChatPrefs(s, { dmStyle: style, channelStyle: style });
+  };
+
+const arrived = (cards: number) => async () => {
+  await waitFor(
+    () => {
+      if (document.querySelectorAll(".wa-card").length < cards) throw new Error("the apps' cards aren't in yet");
+    },
+    { timeout: 5000 },
+  );
+};
+const story = (style: ChatStyle, replies: Reply[]) =>
+  screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+    state: talk(style, replies),
+    play: arrived(replies.flatMap(({ cards }) => cards).length),
+  });
+
+const orders = { appId: "app-orders", name: "Orders" };
+const EVERY_END: Reply[] = [
+  {
+    asked: "Can you make an app for our orders?",
+    body: "Done. It adds up an order's total. It can't keep orders yet.",
+    cards: [{ ...orders, state: "live", version: 1 }],
+  },
+  {
+    asked: "Add a discount to it.",
+    body: "The discount doesn't build yet: a type in the total is wrong. I'll mend it next.",
+    cards: [{ ...orders, state: "failed", version: 1 }],
+  },
+  {
+    asked: "Let it read our supplier's prices too.",
+    body: "It is written. It asks to reach the supplier's site, so it waits.",
+    cards: [{ ...orders, state: "waiting", version: 2 }],
+  },
+  {
+    asked: "And a new one for the holidays.",
+    body: "You are at the most Drafts one person can have.",
+    cards: [{ appId: null, name: "Holidays", state: "refused", code: "workspace_app.drafts_limit", max: 5 }],
+  },
+];
+
+/** How an app's last try ended, each under its reply: live, didn't build, not live yet, and no app made. */
+export const EveryEnd: StoryObj = story("bubbles", EVERY_END);
+
+/** The same without bubbles. */
+export const InComfortable: StoryObj = story("comfortable", EVERY_END);
+
+/** In Compacto, in the tight rhythm. */
+export const InCompact: StoryObj = story("compact", EVERY_END);
+
+/** Several apps in one reply, with someone else's among them, long names and a name with no space in it. */
+export const WorstCase: StoryObj = story("bubbles", [
+  {
+    asked: "Bring all of our apps up to date.",
+    body: "I went through them.",
+    cards: [
+      {
+        appId: "app-a",
+        name: "Quarterly warehouse reconciliation and supplier returns overview",
+        state: "live",
+        version: 1284,
+        forUserId: "u-joao",
+      },
+      {
+        appId: "app-b",
+        name: "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen",
+        state: "waiting",
+        version: 3,
+      },
+      { appId: "app-c", name: "Q", state: "failed", limit: "packed_bytes", version: 12 },
+      { appId: "app-d", name: "注文の管理", state: "failed", code: "workspace_app.no_memory" },
+    ],
+  },
+]);

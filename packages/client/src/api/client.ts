@@ -139,6 +139,7 @@ import type {
   BrowserPairing,
   BrowserPairingInput,
   BrowserProfile,
+  BuildingGuide,
   CalendarEvent,
   CalendarEventInput,
   CalendarEventPatch,
@@ -1730,6 +1731,8 @@ export interface ApiClient {
     /** The org library. */
     list(orgId: string): Promise<Skill[]>;
     get(orgId: string, id: string): Promise<SkillDetail>;
+    /** The Building guide, or null where the server runs no Workspace apps. */
+    guide?(orgId: string): Promise<BuildingGuide | null>;
     /** "Escrever". */
     create(orgId: string, input: SkillInput): Promise<SkillDetail>;
     /**

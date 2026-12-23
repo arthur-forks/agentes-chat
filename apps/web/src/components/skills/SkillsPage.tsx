@@ -1,9 +1,9 @@
 import type { Skill } from "@agenteschat/client";
-import { useAgentSkills, useSkillAction, useSkillSettings, useSkills } from "@agenteschat/client";
+import { useAgentSkills, useBuildingGuide, useSkillAction, useSkillSettings, useSkills } from "@agenteschat/client";
 import { cardInstallAgent, cardInstallOf } from "@agenteschat/client/lib/action-cards";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
-import { skillRemovalText, skillScopes, skillsSplit } from "@agenteschat/client/lib/skills";
+import { BUILDING_GUIDE_PATH, skillRemovalText, skillScopes, skillsSplit } from "@agenteschat/client/lib/skills";
 import {
   Button,
   Dialog,
@@ -74,6 +74,7 @@ export function SkillsPage({
   usePageTitle([t("skills.title")]);
   const dir = useDirectory(org.id);
   const skills = useSkills(org.id);
+  const guide = useBuildingGuide(org.id);
   const settings = useSkillSettings(org.id, admin);
   const action = useSkillAction(org.id);
   const look = useRightHandLook();
@@ -105,6 +106,9 @@ export function SkillsPage({
   }, [install, navigate]);
 
   const everything = skills.data ?? [];
+  // Both at once: the guide coming after the skills would push the page's last lines down.
+  const loading = skills.isLoading || guide.isLoading;
+  const nothing = skills.isSuccess && everything.length === 0 && !guide.data;
   const scopes = skillScopes(everything, me.user.id);
   const split = skillsSplit(dir.members.length, everything);
   // Who may add: the team's library is who manages agents'; anyone keeps skills of their own where skills split.
@@ -123,6 +127,14 @@ export function SkillsPage({
   const learned = listed.filter((s) => s.origin === "agent");
   const mine = listed.filter((s) => s.ownerUserId === me.user.id);
   const shown = filter === "agents" ? learned : filter === "mine" ? mine : listed;
+
+  // The skill that comes with the server, last (ADR 0409): for one agent, only where it may build apps.
+  const guideShown =
+    guide.data &&
+    (!forAgent || guide.data.agentIds.includes(forAgent.id)) &&
+    fold(`${t("skills.guide.title")} ${t("skills.guide.line")}`).includes(fold(q.trim()))
+      ? guide.data
+      : null;
 
   const teach = (s: Skill) => {
     if (!forAgent) return;
@@ -278,8 +290,36 @@ export function SkillsPage({
     });
   };
 
-  const list = (items: Skill[]) =>
-    items.length === 0 ? (
+  const guideRow = guideShown && (
+    <li className="sk-row" data-for={forAgent ? true : undefined}>
+      <SkillMark skill={{ icon: "code" }} />
+      <span className="sk-row__text">
+        <span className="sk-row__name ac-captop">
+          <Link
+            className="sk-row__link"
+            to="/org/$orgId/skills/$skillId"
+            params={{ orgId: org.id, skillId: BUILDING_GUIDE_PATH }}
+          >
+            {t("skills.guide.title")}
+          </Link>
+          <span className="sk-by">· {t("skills.guide.builtIn")}</span>
+        </span>
+        <small>{t("skills.guide.line")}</small>
+      </span>
+      <SkillFaces ids={guideShown.agentIds} nameOf={nameOf} />
+      {!forAgent && <span className="sk-num" />}
+      <span className="sk-row__end">
+        {forAgent && (
+          <span className="sk-state" data-s="ok">
+            {t("skills.page.knows")}
+          </span>
+        )}
+      </span>
+    </li>
+  );
+
+  const list = (items: Skill[], withGuide: boolean) =>
+    items.length === 0 && !(withGuide && guideRow) ? (
       <p className="small muted sk-none">{q ? t("skills.noResults", { q }) : t("skills.page.noneHere")}</p>
     ) : (
       <ul className="sk-list" aria-label={t("skills.title")}>
@@ -290,6 +330,7 @@ export function SkillsPage({
           <span />
         </li>
         {rows(items)}
+        {withGuide && guideRow}
       </ul>
     );
 
@@ -362,38 +403,39 @@ export function SkillsPage({
               </MoreMenu>
             )}
             {/* Empty, the page's own Teach is the one way in. */}
-            {!(skills.isSuccess && everything.length === 0) && teachButton}
+            {!nothing && teachButton}
           </>
         }
       />
 
-      {skills.isLoading && <LoadingList count={5} avatar={false} />}
-      {skills.isSuccess && everything.length === 0 && (
+      {loading && <LoadingList count={5} avatar={false} />}
+      {!loading && nothing && (
         <EmptyState size="page" agent={look} title={t("skills.emptyTitle")} actions={teachButton}>
           {t("skills.emptyText")}
         </EmptyState>
       )}
-      {skills.isSuccess &&
-        everything.length > 0 &&
+      {!loading &&
+        skills.isSuccess &&
+        !nothing &&
         (forAgent ? (
-          list(listed)
+          list(listed, true)
         ) : (
           <Tabs
             value={filter}
             onValueChange={setFilter}
             label={t("skills.page.filters")}
             items={[
-              { value: "all", label: t("skills.page.all"), count: listed.length },
+              { value: "all", label: t("skills.page.all"), count: listed.length + (guideShown ? 1 : 0) },
               ...(learned.length > 0 || filter === "agents"
                 ? [{ value: "agents" as const, label: t("skills.page.learned"), count: learned.length }]
                 : []),
               ...(split ? [{ value: "mine" as const, label: t("skills.page.mine"), count: mine.length }] : []),
             ]}
           >
-            <TabPanel value={filter}>{list(shown)}</TabPanel>
+            <TabPanel value={filter}>{list(shown, filter === "all")}</TabPanel>
           </Tabs>
         ))}
-      {mayTeach && everything.length > 0 && !forAgent && (
+      {mayTeach && !loading && !nothing && !forAgent && (
         <p className="small muted sk-foot">
           {t("skills.page.haveOne")}{" "}
           <button type="button" className="ac-link" onClick={() => setInstalling("github")}>

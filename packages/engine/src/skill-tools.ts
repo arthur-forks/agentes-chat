@@ -29,6 +29,7 @@ import { changeSkillScope, requireOwnSkill, type SkillScope } from "./skill-scop
 import { updateSkillFromSource } from "./skill-updates";
 import {
   agentSkillByName,
+  BUILDING_GUIDE,
   importPickedSkills,
   importSkillFromUrl,
   importSkillsFromFile,
@@ -48,6 +49,7 @@ import {
 } from "./skills";
 import { notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
+import { type BuildingGuide, guideForAgent } from "./workspace-apps/guide";
 
 export const OFFER_INSTALL_SKILL_TOOL = "offer_install_skill";
 /** A skill of the agent's own, made when a person asks (ADR 0120, addendum of 2026-11-14). */
@@ -180,6 +182,17 @@ async function skillToRead(ctx: ToolContext, name: string) {
   const person = await personBehindCall(ctx);
   const skill = person ? await skillPersonMayChange(ctx.db, ctx.orgId, name, person) : null;
   return skill ? { skill, managed: true } : null;
+}
+
+/** The Building guide by its name, for an agent that may build apps: it comes with the server and is no row of ours. */
+const guideNamed = (ctx: ToolContext, name: unknown) =>
+  str(name).trim().toLowerCase() === BUILDING_GUIDE ? guideForAgent(ctx.db, ctx.orgId, ctx.agentId) : null;
+
+function guideFile(guide: BuildingGuide, path: string): ToolOutput {
+  const file = guide.files.find((one) => one.path === path);
+  if (file) return { content: `${guide.name}/${path}:\n${file.text}` };
+  const list = guide.files.map((one) => `- ${one.path}: ${one.title}`).join("\n");
+  return { content: `${guide.name} has no file ${path}. It has:\n${list}`, isError: !path.endsWith("/") };
 }
 
 /** The files `load_skill` names one by one: the list goes into the conversation of every run that loads the skill. */
@@ -417,6 +430,11 @@ export function createSkillToolSource(
       },
       async execute(input, ctx) {
         try {
+          const guide = await guideNamed(ctx, input.name);
+          if (guide)
+            return {
+              content: `Skill "${guide.name}", which comes with agentes.chat:\n\n${guide.body}\n\nFiles (read with read_skill_file):\n${guide.files.map(({ path, title }) => `- ${path}: ${title}`).join("\n")}`,
+            };
           const found = await skillToRead(ctx, str(input.name));
           if (!found) return notYours(ctx, str(input.name));
           const { skill } = found;
@@ -461,6 +479,8 @@ export function createSkillToolSource(
       },
       async execute(input, ctx) {
         try {
+          const guide = await guideNamed(ctx, input.name);
+          if (guide) return guideFile(guide, str(input.path));
           const skill = (await skillToRead(ctx, str(input.name)))?.skill;
           if (!skill) return notYours(ctx, str(input.name));
           const path = str(input.path);

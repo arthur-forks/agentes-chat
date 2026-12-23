@@ -1,0 +1,430 @@
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createMemoryBlobStore, createMemoryRateLimiter, singleStoreResolver } from "@agenteschat/adapters";
+import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { and, eq, schema } from "@agenteschat/db";
+import { APP } from "../../adapters/test/app-build-contract";
+import { npmRegistry } from "../../adapters/test/npm-registry";
+import {
+  bridgeToolsFor,
+  createAgentRuns,
+  createAppToolSource,
+  createToolGateway,
+  drainOutbox,
+  insertMessage,
+  invokeToolForRun,
+  postPersonMessage,
+  removeWorkspaceApp,
+  type ToolContext,
+  takeBridgeResult,
+} from "../src/index";
+import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
+
+const registry = await npmRegistry([
+  { name: "asks", version: "2.0.0", files: { "index.js": 'require("inherits");' }, dependencies: { inherits: "*" } },
+  { name: "inherits", version: "2.0.4" },
+]);
+const sandbox = createFakeAppSandbox({ npmRegistry: registry.url });
+afterAll(async () => {
+  await sandbox.close();
+  await registry.stop();
+});
+
+let f: Fixture;
+let store: ReturnType<typeof createMemoryBlobStore>;
+let gateway: ReturnType<typeof createToolGateway>;
+const source = () =>
+  createAppToolSource({
+    blobs: singleStoreResolver(store),
+    appSandbox: sandbox,
+    rateLimiter: createMemoryRateLimiter(),
+  });
+beforeEach(async () => {
+  f = await setup();
+  store = createMemoryBlobStore();
+  gateway = createToolGateway({ sources: [source()] });
+  await grant("apps:build");
+});
+afterEach(async () => {
+  sandbox.noMemoryForBuilds(false);
+  await f.close();
+});
+
+const grant = (scope: string) =>
+  f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope });
+
+async function runOf(message: Partial<Parameters<typeof insertMessage>[1]>, options: { background?: boolean } = {}) {
+  const trigger = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "Make us an app for our orders",
+    ...message,
+  });
+  const [run] = await f.db.transaction((tx) => createAgentRuns(tx, trigger, [f.agent.id], "mention", options));
+  if (!run) throw new Error("no run");
+  const ctx: ToolContext = {
+    db: f.db,
+    orgId: f.org.id,
+    agentId: f.agent.id,
+    runId: run.id,
+    channelId: f.general.id,
+    threadRootId: trigger.id,
+    triggerMessageId: trigger.id,
+  };
+  return ctx;
+}
+/** A run that `userId` asked for. */
+const askedBy = (userId: string) => runOf({ author: { type: "person", userId } });
+
+async function call(ctx: ToolContext, name: string, input: Record<string, unknown> = {}) {
+  const res = await gateway.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name, input });
+  if (res.type !== "result") throw new Error(`not a result: ${res.type}`);
+  return res.output as { content: string; isError?: boolean; data?: Record<string, unknown> };
+}
+const codeOf = ({ isError, data }: Awaited<ReturnType<typeof call>>) => (isError ? data?.code : "done");
+const writes = (files: Record<string, string>) =>
+  Object.entries(files).map(([path, text]) => ({ op: "write", path, text }));
+const first = (app: string, files = APP) => ({ app, message: "It keeps orders", changes: writes(files) });
+
+describe("someone asks for an app", () => {
+  test("gets a Draft of their own, whose first Version is live once it is built", async () => {
+    const ctx = await askedBy(f.owner.id);
+    const made = await call(ctx, "create_app", { name: "Pedidos & Peças" });
+    expect(made.isError).toBeFalsy();
+    expect(made.data?.app).toMatchObject({ handle: "pedidos-pecas" });
+
+    const built = await call(ctx, "change_app", first("pedidos-pecas"));
+    expect(built.content).toContain("Version 1");
+    expect(built.content).toContain("orders.list (read), orders.first (change)");
+    expect(built.data?.workspaceApp).toMatchObject({
+      name: "Orders",
+      version: 1,
+      state: "live",
+      forUserId: f.owner.id,
+    });
+
+    const listed = await call(ctx, "read_app");
+    expect(listed.content).toContain("- pedidos-pecas: Orders\n");
+    const read = await call(ctx, "read_app", { app: "pedidos-pecas" });
+    expect(read.content).toContain("Version 1, the live one");
+    expect(read.content).toContain("- lib/total.ts");
+  });
+
+  test("and nobody else has it: not to read, to change or to see in a list", async () => {
+    await call(await askedBy(f.owner.id), "create_app", { name: "Orders" });
+    const other = await askedBy((await addMember(f.db, f.org.id, "admin", "carla")).id);
+    expect((await call(other, "read_app")).content).not.toContain("- orders");
+    expect(codeOf(await call(other, "read_app", { app: "orders" }))).toBe("workspace_app.not_found");
+    expect(codeOf(await call(other, "change_app", first("orders")))).toBe("workspace_app.not_found");
+  });
+
+  test("a name that is taken, or has no Latin letter, still gives a handle", async () => {
+    const ctx = await askedBy(f.owner.id);
+    const handles: unknown[] = [];
+    for (const name of ["Orders", "orders!", "注文"]) {
+      const { data } = await call(ctx, "create_app", { name });
+      handles.push((data as { app: { handle: string } }).app.handle);
+    }
+    expect(handles).toEqual(["orders", "orders-2", "app"]);
+    expect(codeOf(await call(ctx, "create_app", { name: "More", handle: "orders" }))).toBe(
+      "workspace_app.handle_taken",
+    );
+    const moved = await call(ctx, "change_app", { app: "orders-2", handle: "sales" });
+    expect(moved.isError).toBeFalsy();
+    expect((await call(ctx, "read_app")).content).toContain("- sales: orders!");
+  });
+
+  test("a sixth Draft is refused, whoever asks for one still has their own five", async () => {
+    const ctx = await askedBy(f.owner.id);
+    for (let n = 1; n <= 5; n++) expect(codeOf(await call(ctx, "create_app", { name: `App ${n}` }))).toBe("done");
+    const sixth = await call(ctx, "create_app", { name: "App 6" });
+    expect(codeOf(sixth)).toBe("workspace_app.drafts_limit");
+    expect(sixth.data?.workspaceApp).toMatchObject({ state: "refused", name: "App 6", forUserId: f.owner.id });
+    const other = await askedBy((await addMember(f.db, f.org.id, "member", "bruno")).id);
+    expect(codeOf(await call(other, "create_app", { name: "Mine" }))).toBe("done");
+  });
+
+  test("five asked for at once and two more leave five", async () => {
+    const ctx = await askedBy(f.owner.id);
+    const answers = await Promise.all(Array.from({ length: 7 }, () => call(ctx, "create_app", { name: "Same" })));
+    expect(answers.filter(({ isError }) => !isError)).toHaveLength(5);
+    expect(await f.db.select().from(schema.workspaceApps)).toHaveLength(5);
+  });
+});
+
+describe("on every brain", () => {
+  const card = () => ({ name: "Orders", version: 1, state: "live", forUserId: f.owner.id });
+  const TOOLS = ["change_app", "create_app", "read_app"];
+
+  test("a model brain's reply carries the app's card, once, as the last try left it", async () => {
+    await f.close();
+    const steps = [
+      { name: "create_app", input: { name: "Orders" } },
+      { name: "change_app", input: first("orders", { ...APP, "lib/total.ts": "export const total = 1;\n" }) },
+      { name: "change_app", input: first("orders") },
+    ];
+    let step = 0;
+    f = await setup({
+      toolSources: [source()],
+      reply: () => {
+        const next = steps[step++];
+        return next ? { chunks: [], toolUses: [next] } : { chunks: ["It is ready"] };
+      },
+    });
+    await grant("apps:build");
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev make us an app for our orders",
+    });
+    await drainOutbox(f.db, f.handlers);
+    expect(f.provider.calls[0]?.request.tools?.map(({ name }) => name).sort()).toEqual(TOOLS);
+    const [reply] = await f.db.select().from(schema.messages).where(eq(schema.messages.authorType, "agent"));
+    expect(reply?.meta.workspaceApps).toMatchObject([card()]);
+  });
+
+  test("a computer brain gets the same tools through its bridge, and the same card", async () => {
+    const { runId } = await askedBy(f.owner.id);
+    // As the engine leaves it before a computer's turn.
+    await f.db
+      .update(schema.agentRuns)
+      .set({ transcript: { messages: [] } })
+      .where(eq(schema.agentRuns.id, runId));
+    const deps = { db: f.db, pubsub: f.pubsub, tools: gateway };
+    const id = { runId, orgId: f.org.id, agentId: f.agent.id, machineId: crypto.randomUUID() };
+    expect((await bridgeToolsFor(deps, id)).map(({ name }) => name).sort()).toEqual(TOOLS);
+    for (const [name, input] of [
+      ["create_app", { name: "Orders" }],
+      ["change_app", first("orders")],
+    ] as const) {
+      const { result } = await invokeToolForRun(deps, id, { id: `tu_${name}`, name, input });
+      expect(result.isError).toBeFalsy();
+    }
+    const { effects } = await takeBridgeResult(f.db, runId);
+    expect(effects?.workspaceApps).toMatchObject([card()]);
+  });
+});
+
+describe("who may not", () => {
+  test("a person whose roles don't let them, and an outside collaborator", async () => {
+    const { id } = await addMember(f.db, f.org.id, "member", "bruno");
+    await f.db
+      .update(schema.organizationMembers)
+      .set({ outsideOf: "Example Consulting" })
+      .where(and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, id)));
+    expect(codeOf(await call(await askedBy(id), "create_app", { name: "Orders" }))).toBe(
+      "workspace_app.outside_collaborator",
+    );
+    const { id: member } = await addMember(f.db, f.org.id, "member", "dora");
+    await everyoneWithout(f.db, f.org.id, "build_apps");
+    expect(codeOf(await call(await askedBy(member), "create_app", { name: "Orders" }))).toBe(
+      "workspace_app.not_allowed",
+    );
+    expect(await f.db.select().from(schema.workspaceApps)).toEqual([]);
+  });
+
+  test("a routine and a run nobody is behind change no app, and a routine may still read none of them", async () => {
+    await call(await askedBy(f.owner.id), "create_app", { name: "Orders" });
+    const routine = await runOf(
+      {
+        meta: {
+          background: true,
+          routineBrief: {
+            routineId: crypto.randomUUID(),
+            routineRunId: crypto.randomUUID(),
+            name: "Daily check",
+            creatorUserId: f.owner.id,
+            deliverTo: { channelId: f.general.id, threadId: null },
+            access: "act",
+            report: "when_new",
+            trigger: "schedule",
+            dueAt: new Date().toISOString(),
+          },
+        },
+      },
+      { background: true },
+    );
+    const unattended = await runOf({
+      author: { type: "agent", agentId: f.agent.id, runId: null, hop: 1, stretchId: null },
+    });
+    for (const ctx of [routine, unattended]) {
+      for (const [name, input] of [
+        ["create_app", { name: "Another" }],
+        ["change_app", first("orders")],
+      ] as const) {
+        const refused = await call(ctx, name, input);
+        expect(refused.isError).toBe(true);
+        expect(refused.content).toContain("Nobody is behind this run");
+      }
+      expect(codeOf(await call(ctx, "read_app", { app: "orders" }))).toBe("workspace_app.no_person");
+    }
+    expect(await f.db.select().from(schema.workspaceApps)).toHaveLength(1);
+    expect(await f.db.select().from(schema.workspaceAppVersions)).toEqual([]);
+  });
+
+  test("an agent with every tool but not this permission", async () => {
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.scope, "apps:build"));
+    await grant("*");
+    const ctx = await askedBy(f.owner.id);
+    expect((await gateway.list(ctx)).map(({ name }) => name)).toEqual([]);
+    expect((await call(ctx, "create_app", { name: "Orders" })).isError).toBe(true);
+    expect(await f.db.select().from(schema.workspaceApps)).toEqual([]);
+  });
+});
+
+describe("a change", () => {
+  const orders = async (ctx: ToolContext) => {
+    await call(ctx, "create_app", { name: "Orders" });
+    expect((await call(ctx, "change_app", first("orders"))).isError).toBeFalsy();
+  };
+
+  test("is made of the four kinds, in their order, and becomes the next Version", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await orders(ctx);
+    const answer = await call(ctx, "change_app", {
+      app: "orders",
+      base_version: 1,
+      message: "Another name",
+      changes: [
+        { op: "replace", path: "index.ts", find: 'name: "Orders"', with: 'name: "Sales $&"' },
+        { op: "replace", path: "index.ts", find: '"./lib/total"', with: '"./lib/sum"' },
+        { op: "rename", path: "lib/total.ts", to: "lib/sum.ts" },
+        { op: "write", path: "notes.md", text: "# Sales\n" },
+        { op: "delete", path: "page.tsx" },
+      ],
+    });
+    expect(answer.content).toContain('Version 2 of "Sales $&"');
+    const read = await call(ctx, "read_app", { app: "orders" });
+    expect(read.content.match(/^- (\S+)/gm)).toEqual(["- index.ts", "- lib/sum.ts", "- notes.md"]);
+    // The first is as it was.
+    expect((await call(ctx, "read_app", { app: "orders", version: 1, path: "lib/total.ts" })).content).toContain(
+      APP["lib/total.ts"] as string,
+    );
+  });
+
+  test("says which of its packages the platform put its own in place of, and who asked for them", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    const files = {
+      ...APP,
+      "index.ts": `import "asks";\n${APP["index.ts"]}`,
+      "package.json": JSON.stringify({ dependencies: { asks: "2.0.0" } }),
+    };
+    const { content } = await call(ctx, "change_app", first("orders", files));
+    expect(content).toContain("inherits 2.0.4 was replaced by the runtime's util.inherits. Asked for by asks 2.0.0.");
+  });
+
+  test("made on a Version that isn't the newest is refused, and says which one is", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await orders(ctx);
+    for (const base of [{}, { base_version: 2 }]) {
+      const refused = await call(ctx, "change_app", { ...first("orders"), ...base });
+      expect(codeOf(refused)).toBe("workspace_app.stale_base");
+      expect(refused.content).toContain("newest Version is 1");
+    }
+    expect(await f.db.select().from(schema.workspaceAppVersions)).toHaveLength(1);
+  });
+
+  test("with a text that isn't there once builds nothing, and says where", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await orders(ctx);
+    const refused = await call(ctx, "change_app", {
+      app: "orders",
+      base_version: 1,
+      message: "x",
+      changes: [
+        { op: "replace", path: "index.ts", find: "orders", with: "sales" },
+        { op: "replace", path: "index.ts", find: "no such text", with: "" },
+        { op: "delete", path: "gone.ts" },
+        { op: "rename", path: "index.ts", to: "page.tsx" },
+      ],
+    });
+    expect(codeOf(refused)).toBe("workspace_app.unmade_changes");
+    expect(refused.content).toMatch(/index\.ts: the text to replace is in it \d+ times/);
+    expect(refused.content).toContain("index.ts: the text to replace isn't in it");
+    expect(refused.content).toContain("gone.ts: there is no such file to delete");
+    expect(refused.content).toContain("there is already a file page.tsx");
+  });
+
+  test("that doesn't build keeps nothing, says the compiler's words, and leaves the live Version", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await orders(ctx);
+    const refused = await call(ctx, "change_app", {
+      app: "orders",
+      handle: "sales",
+      base_version: 1,
+      message: "x",
+      changes: [{ op: "replace", path: "lib/total.ts", find: "of.reduce(", with: "of.reduse(" }],
+    });
+    expect(refused.content).toContain("error TS2551: Property 'reduse' does not exist on type 'number[]'");
+    expect(refused.data?.workspaceApp).toMatchObject({ state: "failed", version: 1, name: "Orders" });
+    expect((await call(ctx, "read_app", { app: "orders" })).content).toContain("Version 1, the live one");
+  });
+
+  test("where the server had no memory says that the app is not at fault", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    sandbox.noMemoryForBuilds(true);
+    const refused = await call(ctx, "change_app", first("orders"));
+    expect(refused.content).toContain("Nothing is wrong with the app");
+    expect(refused.data?.workspaceApp).toMatchObject({ state: "failed", code: "workspace_app.no_memory" });
+  });
+
+  test("that reaches something outside is kept and not live", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await orders(ctx);
+    const answer = await call(ctx, "change_app", {
+      app: "orders",
+      base_version: 1,
+      message: "It asks the portal",
+      changes: [
+        { op: "replace", path: "index.ts", find: 'name: "Orders"', with: 'name: "Portal", hosts: ["api.example.com"]' },
+      ],
+    });
+    expect(answer.content).toContain("the outside host api.example.com");
+    expect(answer.data?.workspaceApp).toMatchObject({ state: "waiting", version: 2 });
+    // A later try that doesn't build leaves the live one, which is still the first.
+    const broken = await call(ctx, "change_app", {
+      app: "orders",
+      base_version: 2,
+      message: "x",
+      changes: [{ op: "replace", path: "lib/total.ts", find: "of.reduce(", with: "of.reduse(" }],
+    });
+    expect(broken.data?.workspaceApp).toMatchObject({ state: "failed", version: 1 });
+    // The app is still what people have: its live Version, by its name.
+    expect((await call(ctx, "read_app")).content).toContain("- orders: Orders\n");
+    expect((await call(ctx, "read_app", { app: "orders", version: 1 })).content).toContain("the live one");
+  });
+});
+
+test("the types an app is written against are read with no app, a part at a time", async () => {
+  const ctx = await askedBy(f.owner.id);
+  const listed = await call(ctx, "read_app");
+  const paths = [...listed.content.matchAll(/^- (@agenteschat\/\S+)/gm)].map(([, path]) => path as string);
+  expect(paths).toContain("@agenteschat/app/types.ts");
+  expect(paths).toContain("@agenteschat/app-kit/table.d.ts");
+  const types = await call(ctx, "read_app", { path: "@agenteschat/app/index.ts" });
+  expect(types.content).toContain("export const defineApp");
+  expect(codeOf(await call(ctx, "read_app", { path: "@agenteschat/../secrets.ts" }))).toBe("workspace_app.no_file");
+
+  await call(ctx, "create_app", { name: "Long" });
+  const long = `${"a".repeat(45_000)}\n`;
+  await call(ctx, "change_app", first("long", { ...APP, "notes.md": long }));
+  const one = await call(ctx, "read_app", { app: "long", path: "notes.md" });
+  expect(one.content).toContain("go on with offset 40000");
+  const rest = await call(ctx, "read_app", { app: "long", path: "notes.md", offset: 40_000 });
+  expect(rest.content.match(/a+\n?$/)?.[0]).toBe(long.slice(40_000));
+});
+
+test("a removed app takes its Versions and its files, and no other's", async () => {
+  const ctx = await askedBy(f.owner.id);
+  for (const name of ["Orders", "Other"]) await call(ctx, "create_app", { name });
+  await call(ctx, "change_app", first("orders"));
+  const before = (await store.list("")).length;
+  await call(ctx, "change_app", first("other"));
+  const [app] = await f.db.select().from(schema.workspaceApps).where(eq(schema.workspaceApps.handle, "orders"));
+  if (!app) throw new Error("no app");
+  await removeWorkspaceApp({ db: f.db, blobs: singleStoreResolver(store) }, app);
+  expect(await store.list("")).toHaveLength(before);
+  expect((await store.list("")).filter((key) => key.includes(app.id))).toEqual([]);
+  expect((await call(ctx, "read_app", { app: "other", path: "index.ts" })).isError).toBeFalsy();
+  expect(codeOf(await call(ctx, "read_app", { app: "orders" }))).toBe("workspace_app.not_found");
+});

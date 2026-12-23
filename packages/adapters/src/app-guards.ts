@@ -180,3 +180,8 @@ export const APP_DESCRIPTION_CHARS = 1024;
 /** The skills an app carries, and one's body. */
 export const APP_SKILLS = 20;
 export const APP_SKILL_CHARS = 50_000;
+
+/** Drafts one person owns at a time. Chosen, not yet measured. */
+export const APP_DRAFTS = 5;
+/** Of a file of an app's source, or of the types it is written against, that an agent reads at once: a skill file's. */
+export const APP_READ_CHARS = 40_000;

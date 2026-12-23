@@ -401,6 +401,10 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* The Building guide's, with no "See more" beside it. */
+.sk-one__line--whole {
+  display: block;
+}
 .sk-one__more {
   font-size: 16px;
   line-height: 23px;
@@ -471,8 +475,8 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   gap: 44px;
   align-items: start;
 }
-/* Editing takes the page's width: the text and its preview side by side need it. */
-.sk-one__grid[data-editing] {
+/* Editing takes the page's width: the text and its preview side by side need it. The Building guide has no side column. */
+.sk-one__grid:is([data-editing], [data-whole]) {
   grid-template-columns: minmax(0, 1fr);
 }
 /* "Como fazer" with Ler / Editar at its end, as tall as the small switch. */
@@ -818,7 +822,8 @@ html:not([data-pointer]) .sk-line__open:focus-visible {
   .sk-one__titles {
     display: contents;
   }
-  .sk-one__lines {
+  .sk-one__lines,
+  .sk-one__line--whole {
     grid-column: 1 / -1;
   }
 }

@@ -21,6 +21,7 @@ export type RolePermission =
   | "approve_actions"
   | "create_agents"
   | "manage_agents"
+  | "build_apps"
   | "pair_computers"
   | "own_browsers"
   | "own_computers"

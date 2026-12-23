@@ -5,11 +5,13 @@
 - Builds on: ADR 0122 (fourteen languages, English as the source), ADR 0016 (what a workspace connects is called an
   app, addendum of 2026-12-13), ADR 0060 (native mode)
 - Code: the first strings are `settings.workspaceApps`, whether apps run on this server (ADR 0402), and
-  `errors.workspaceApps`, why a change was not built (ADR 0412). The app's language is checked as it is built
+  `errors.workspaceApps`, why a change was not built (ADR 0412), `chat.workspaceApp`, the card of an app under a
+  reply, and `skills.guide`, the Building guide on Skills. The rule for builders is in the Building guide
+  (`packages/app/skills/SKILL.md`, "What people read"). The app's language is checked as it is built
   (`packages/adapters/src/app-sandbox/build/declaration.ts`). None of the rest is written yet. Where the decision already names a place: the product's strings in
   `packages/i18n/src/en.ts`, `pt-BR.ts` and `locales/*.json`, which `packages/i18n/test/locales.test.ts` holds to
   English, and the marks its copy may not use in `packages/i18n/test/plain-marks.test.ts`. The app's language is a
-  field of the Declaration (ADR 0403) and the rule for builders is a line of the Building guide (ADR 0409).
+  field of the Declaration (ADR 0403).
 
 ## Context
 

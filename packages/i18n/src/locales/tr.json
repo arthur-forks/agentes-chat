@@ -418,6 +418,11 @@
       "desc": "Talimatlar, beyin, bütçe ve her birinin kullandıkları, kişinin konuştuğu ajanlarda. Başkalarının özel ajanlarından yalnızca adı, sorumlusu ve kullanımı.",
       "short": "ajanları düzenleme"
     },
+    "build_apps": {
+      "title": "Çalışma alanı uygulaması isteme",
+      "desc": "Uygulama geliştiren bir ajan, kişinin kendisine ait bir uygulama yazar.",
+      "short": "çalışma alanı uygulaması isteme"
+    },
     "pair_computers": {
       "title": "Bilgisayar bağlama",
       "desc": "Ajanların çalıştığı bir bilgisayarı bağlama.",
@@ -11807,6 +11812,13 @@
       "taught": "{{name}} artık {{skill}} becerisini biliyor.",
       "taught_female": "{{name}} artık {{skill}} becerisini biliyor."
     },
+    "guide": {
+      "title": "Geliştirme kılavuzu",
+      "line": "Çalışma alanı uygulaması nasıl geliştirilir",
+      "builtIn": "agentes.chat ile gelir",
+      "about": "Bir ajanın çalışma alanı uygulaması geliştirmeden önce okuduğu kılavuz. agentes.chat ile gelir ve kimse düzenlemez.",
+      "topics": "Konular"
+    },
     "teach": {
       "ask": "Ekibin neyi yapabilmesi gerekiyor?",
       "askMine": "Ajanlarınızın neyi yapabilmesi gerekiyor?",
@@ -14385,7 +14397,8 @@
       "browser": "Tarayıcı",
       "setup": "Çalışma alanı kurulumu",
       "desktop": "Masaüstü",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "Çalışma alanı uygulamaları"
     },
     "areaText": {
       "context": {
@@ -14429,6 +14442,9 @@
       "desktop": {
         "write": "Kişiler izlerken ya da kontrolü alırken, kendi bilgisayarındaki masaüstünde herhangi bir uygulamayı kullanır. Kod çalıştırma da gerekir.",
         "write_female": "Kişiler izlerken ya da kontrolü alırken, kendi bilgisayarındaki masaüstünde herhangi bir uygulamayı kullanır. Kod çalıştırma da gerekir."
+      },
+      "apps": {
+        "write": "İsteyen kişi için çalışma alanı uygulamaları geliştirir ve o kişiye ait olanları değiştirir."
       },
       "vault": {
         "read": "Vault'un onunla paylaştıklarını görür ve kullanır, şifreleri ve anahtarları görmeden.",
@@ -16843,6 +16859,9 @@
       "refresh_widget": "Widget'ı güncelle",
       "load_skill": "Beceriyi aç",
       "read_skill_file": "Beceri dosyasını oku",
+      "create_app": "Çalışma alanı uygulaması başlat",
+      "read_app": "Çalışma alanı uygulamasını oku",
+      "change_app": "Çalışma alanı uygulamasını değiştir",
       "update_skill": "Beceriyi güncelle",
       "set_status": "Durum ayarla",
       "react": "Mesaja tepki ver",
@@ -18370,6 +18389,7 @@
       "tooManySkills": "Bu bağlantıda {{max}} beceriden fazlası var. Klasörlerinden birinin bağlantısını verin.",
       "zipTooManySkills": "Bu .zip dosyasında {{max}} beceriden fazlası var. Parça parça gönderin.",
       "zipTooBig": "Bu .zip {{maxMb}} MB’tan büyük. Bir skill kurulumu en fazla bu kadar olabilir.",
+      "nameReserved": "Bu ad, agentes.chat ile gelen bir beceriye ait. Başka bir ad seçin.",
       "invalidName": "Ad küçük harf, rakam ve kısa çizgi içermeli, en fazla {{max}} karakter.",
       "invalidDescription": "Açıklama 1 ile {{max}} karakter arasında olmalı.",
       "tooLarge": "Bu beceride {{size}} MB metin ve betik var, sınır {{max}} MB.",
@@ -21602,6 +21622,8 @@
         "findingAgent": "Bir ekip arkadaşı aradı",
         "writingWiki": "Wiki'ye yazdı",
         "readingWiki": "Wiki'yi okudu",
+        "buildingApp": "Çalışma alanı uygulaması geliştirdi",
+        "readingApp": "Bir çalışma alanı uygulamasına baktı",
         "linkingWiki": "Bir wiki sayfasını bağladı",
         "creatingChannel": "Bir kanal oluşturdu",
         "offeringConnectAi": "Bir yapay zeka bağlamayı önerdi",
@@ -21741,6 +21763,8 @@
       "findingAgent": "ekip arkadaşı arıyor",
       "writingWiki": "wiki'ye yazıyor",
       "readingWiki": "wiki'yi okuyor",
+      "buildingApp": "çalışma alanı uygulaması geliştiriyor",
+      "readingApp": "bir çalışma alanı uygulamasına bakıyor",
       "linkingWiki": "wiki sayfası bağlıyor",
       "creatingChannel": "kanal oluşturuyor",
       "offeringConnectAi": "yapay zeka bağlantısını hazırlıyor",
@@ -21839,6 +21863,37 @@
       "general1": "Merhaba, neler yapabilirsin?",
       "general2": "Bugün olanları özetle",
       "general3": "Haftayı planlamama yardım eder misin?"
+    },
+    "workspaceApp": {
+      "label": "Çalışma alanı uygulaması {{name}}",
+      "live": "Sürüm {{version}}, yayında",
+      "waiting": "Sürüm {{version}}, henüz yayında değil",
+      "notBuilt": "Derlenmedi",
+      "notMade": "Oluşturulmadı",
+      "onlyYou": "Yalnızca siz kullanabilirsiniz.",
+      "onlyThem": "Yalnızca {{name}} kullanabilir.",
+      "needsApproval": "Yayına girmeden önce onaylanması gereken bir şey istiyor.",
+      "codeErrors": "Kodunda hatalar var.",
+      "stopped": "Derleme durdu: {{limit}}.",
+      "stillLive": "Sürüm {{version}} yayında kalıyor.",
+      "drafts": "{{max}} Taslağınız var. Yenisini başlatmak için birini paylaşın, arşivleyin veya silin.",
+      "draftsOf": "{{name}} için {{max}} Taslak var, bir kişinin sahip olabileceği en fazla sayı bu.",
+      "limits": {
+        "tools": "çok fazla aracı var",
+        "sourceFiles": "çok fazla dosyası var",
+        "sourceBytes": "dosyalarının toplamı çok büyük",
+        "fileBytes": "dosyalarından biri çok büyük",
+        "typescriptBytes": "çok fazla TypeScript içeriyor",
+        "packages": "çok fazla npm paketi kullanıyor",
+        "packagesBytes": "npm paketleri çok büyük",
+        "bundleBytes": "derlenen kodu çok büyük",
+        "pageBytes": "derlenen sayfası çok büyük",
+        "memory": "çok fazla bellek gerekti",
+        "time": "çok uzun sürdü",
+        "skills": "çok fazla uygulama becerisi var",
+        "skillChars": "uygulama becerilerinden biri çok uzun",
+        "other": "bir sınıra ulaşıldı"
+      }
     },
     "issueWork": {
       "label": "İstenen görev",
@@ -22247,6 +22302,18 @@
     "load_skill": {
       "label": "Beceri yükle",
       "description": "Bir becerinin talimatlarını yükler."
+    },
+    "create_app": {
+      "label": "Çalışma alanı uygulaması başlat",
+      "description": "İsteyen kişi için boş bir Taslak oluşturur."
+    },
+    "read_app": {
+      "label": "Çalışma alanı uygulamasını oku",
+      "description": "İsteyen kişiye ait bir uygulamanın kodunu okur."
+    },
+    "change_app": {
+      "label": "Çalışma alanı uygulamasını değiştir",
+      "description": "İsteyen kişiye ait bir uygulamanın kodunu değiştirir ve derler."
     },
     "read_skill_file": {
       "label": "Beceri dosyası oku",

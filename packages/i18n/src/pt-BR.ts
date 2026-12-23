@@ -457,6 +457,11 @@ export const ptBR = {
       desc: "Instruções, cérebro, orçamento e o que cada um usa, nos agentes com que a pessoa fala. Dos privados de outras pessoas, só o nome, o dono e o uso.",
       short: "editar agentes",
     },
+    build_apps: {
+      title: "Pedir apps do workspace",
+      desc: "Um agente que constrói apps escreve um só da pessoa.",
+      short: "pedir apps do workspace",
+    },
     pair_computers: {
       title: "Conectar computadores",
       desc: "Ligar um computador onde os agentes trabalham.",
@@ -12593,6 +12598,14 @@ export const ptBR = {
       taught: "O {{name}} agora sabe {{skill}}.",
       taught_female: "A {{name}} agora sabe {{skill}}.",
     },
+    /** A skill que vem com o servidor e ensina os agentes a escrever apps do workspace (ADR 0409): dá para ler, não para editar. */
+    guide: {
+      title: "Guia de construção",
+      line: "Como construir um app do workspace",
+      builtIn: "vem com o agentes.chat",
+      about: "O que um agente lê antes de construir um app do workspace. Vem com o agentes.chat e ninguém edita.",
+      topics: "Assuntos",
+    },
     /** "Ensinar algo novo": the person says how the work is done, the right hand writes the skill. */
     teach: {
       ask: "O que o time precisa saber fazer?",
@@ -15451,6 +15464,7 @@ export const ptBR = {
       setup: "Configurar o workspace",
       desktop: "Tela",
       vault: "Cofre",
+      apps: "Apps do workspace",
     },
     areaText: {
       context: {
@@ -15480,6 +15494,7 @@ export const ptBR = {
         write_female:
           "Usa qualquer app na própria tela, no computador dela, enquanto as pessoas assistem ou assumem o controle. Também precisa de Rodar código.",
       },
+      apps: { write: "Constrói apps do workspace para quem pediu e altera os que são dessa pessoa." },
       vault: {
         read: "Vê e usa o que o Cofre compartilha com ele, sem ver senhas nem chaves.",
         write: "Também salva e atualiza contatos no Cofre.",
@@ -17726,6 +17741,9 @@ export const ptBR = {
       refresh_widget: "Atualizar widget",
       load_skill: "Abrir skill",
       read_skill_file: "Ler arquivo da skill",
+      create_app: "Começar um app do workspace",
+      read_app: "Ler app do workspace",
+      change_app: "Alterar app do workspace",
       update_skill: "Alterar skill",
       set_status: "Definir status",
       react: "Reagir a uma mensagem",
@@ -19282,6 +19300,7 @@ export const ptBR = {
       tooManySkills: "Este link tem mais de {{max}} skills. Use o link de uma das pastas dele.",
       zipTooManySkills: "Este .zip tem mais de {{max}} skills. Envie em partes.",
       zipTooBig: "Este .zip passa de {{maxMb}} MB, o máximo para instalar uma skill.",
+      nameReserved: "Esse nome é de uma skill que vem com o agentes.chat. Escolha outro.",
       invalidName: "O nome precisa ter só letras minúsculas, números e hífens, até {{max}} caracteres.",
       invalidDescription: "A descrição precisa ter de 1 a {{max}} caracteres.",
       tooLarge: "Esta skill tem {{size}} MB de texto e scripts, e o limite é {{max}} MB.",
@@ -22754,6 +22773,8 @@ export const ptBR = {
         findingAgent: "Procurou um colega",
         writingWiki: "Escreveu na wiki",
         readingWiki: "Leu a wiki",
+        buildingApp: "Construiu um app do workspace",
+        readingApp: "Olhou um app do workspace",
         linkingWiki: "Ligou a uma página da wiki",
         creatingChannel: "Criou um canal",
         offeringConnectAi: "Ofereceu conectar uma IA",
@@ -22893,6 +22914,8 @@ export const ptBR = {
       findingAgent: "procurando um colega",
       writingWiki: "escrevendo na wiki",
       readingWiki: "lendo a wiki",
+      buildingApp: "construindo um app do workspace",
+      readingApp: "olhando um app do workspace",
       linkingWiki: "ligando a uma página da wiki",
       creatingChannel: "criando um canal",
       offeringConnectAi: "preparando a conexão de uma IA",
@@ -22992,6 +23015,41 @@ export const ptBR = {
       general1: "Oi, o que você sabe fazer?",
       general2: "Resume o que rolou hoje",
       general3: "Me ajuda a organizar a semana?",
+    },
+    /**
+     * Um app do workspace em que um agente trabalhou, como cartão na resposta dele (ADR 0412): o nome como título, o
+     * estado como chip e uma ou duas frases. "Versão" leva maiúscula, um Rascunho é um app que só o dono usa.
+     */
+    workspaceApp: {
+      label: "App do workspace {{name}}",
+      live: "Versão {{version}}, no ar",
+      waiting: "Versão {{version}}, ainda não está no ar",
+      notBuilt: "Não foi construído",
+      notMade: "Não foi criado",
+      onlyYou: "Só você pode usar.",
+      onlyThem: "Só {{name}} pode usar.",
+      needsApproval: "Ele pede algo que precisa ser aprovado antes de ir ao ar.",
+      codeErrors: "O código dele tem erros.",
+      stopped: "A construção parou: {{limit}}.",
+      stillLive: "A Versão {{version}} continua no ar.",
+      drafts: "Você tem {{max}} Rascunhos. Compartilhe, arquive ou apague um para começar outro.",
+      draftsOf: "{{name}} tem {{max}} Rascunhos, o máximo por pessoa.",
+      limits: {
+        tools: "ele tem ferramentas demais",
+        sourceFiles: "ele tem arquivos demais",
+        sourceBytes: "os arquivos dele são grandes demais juntos",
+        fileBytes: "um dos arquivos dele é grande demais",
+        typescriptBytes: "ele tem TypeScript demais",
+        packages: "ele usa pacotes npm demais",
+        packagesBytes: "os pacotes npm dele são grandes demais",
+        bundleBytes: "o código dele ficou grande demais depois de construído",
+        pageBytes: "a página dele ficou grande demais depois de construída",
+        memory: "ela precisou de memória demais",
+        time: "ela demorou demais",
+        skills: "ele tem Skills do app demais",
+        skillChars: "uma das Skills do app dele é longa demais",
+        other: "ela chegou a um limite",
+      },
     },
     /** "Ask Ada to implement": the card at the root of the work thread in the DM, and the line where the issue came from. */
     issueWork: {
@@ -23468,6 +23526,18 @@ export const ptBR = {
     load_skill: {
       label: "Carregar skill",
       description: "Carrega as instruções de uma skill.",
+    },
+    create_app: {
+      label: "Começar um app do workspace",
+      description: "Cria um Rascunho vazio para quem pediu.",
+    },
+    read_app: {
+      label: "Ler um app do workspace",
+      description: "Lê o código de um app de quem pediu.",
+    },
+    change_app: {
+      label: "Alterar um app do workspace",
+      description: "Altera o código de um app de quem pediu e constrói de novo.",
     },
     read_skill_file: {
       label: "Ler arquivo de skill",

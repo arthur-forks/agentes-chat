@@ -228,6 +228,7 @@ import { keptWorkVia, SavedTools, savedWorkVia, TurnTools, WorkViaLine } from ".
 import { ThreadBubbleVeil, ThreadRootMark, useLandingEntrance } from "./thread-open";
 import { keptTurn, stoppedOf, turnOpener } from "./turn";
 import { HandedWorkLines, MessageWorkLine, RoutineRunBubble } from "./WorkLine";
+import { WorkspaceAppCards } from "./WorkspaceAppCards";
 
 /** A run's message asks whether a take over still holds its browser only this recently (older: events only). */
 const TRAIL_RECENT_MS = 12 * 60 * 60_000;
@@ -704,6 +705,7 @@ function RowBody({
       ) : null}
       {/* The widgets it made in this reply, as they are now (ADR 0324 §6). */}
       {isAgent && !m.local ? <ReplyWidgets meta={meta} /> : null}
+      {isAgent && !m.local ? <WorkspaceAppCards meta={meta} /> : null}
     </>
   );
   const missionDecision = decision ? <DecisionCard missionId={decision.missionId} decisionId={decision.id} /> : null;

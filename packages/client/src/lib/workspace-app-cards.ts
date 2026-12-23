@@ -1,0 +1,126 @@
+/**
+ * The Workspace apps an agent worked on in a reply, as it carries them (`meta.workspaceApps`, ADR 0412): one card per
+ * app, how its last try ended, and the words of the card, one for the web and the phone.
+ */
+import type { TFunction } from "i18next";
+import { PROJECT_COLORS } from "./issue-projects";
+import { limitRefusalText } from "./limits";
+import { hashOf } from "./wiki-scene";
+
+const STATES = ["live", "waiting", "failed", "refused"] as const;
+
+export interface WorkspaceAppCard {
+  /** Null: none was made. */
+  appId: string | null;
+  name: string;
+  /** The Version it is about; where a change failed, the live one it leaves as it was. */
+  version?: number;
+  state: (typeof STATES)[number];
+  /** Why, where the app's source is not at fault. */
+  code?: string;
+  /** The limit a build met, by its name in the build's answer. */
+  limit?: string;
+  /** The number `code` is about: how many Drafts one person may have, or how many bytes a storage limit is. */
+  max?: number;
+  /** Its owner, the only person who can use a Draft. */
+  forUserId: string;
+}
+
+/** The most a reply draws (the engine's `APP_CARDS_MAX`). */
+const MAX = 4;
+
+export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undefined): WorkspaceAppCard[] {
+  const list = Array.isArray(meta?.workspaceApps) ? (meta.workspaceApps as unknown[]) : [];
+  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) ? value : undefined);
+  return list
+    .flatMap((given): WorkspaceAppCard[] => {
+      const card = (given ?? {}) as Partial<Record<keyof WorkspaceAppCard, unknown>>;
+      const state = STATES.find((one) => one === card.state);
+      const [name, forUserId] = [text(card.name), text(card.forUserId)];
+      if (!state || !name || !forUserId) return [];
+      const [version, code, limit, max] = [whole(card.version), text(card.code), text(card.limit), whole(card.max)];
+      return [
+        {
+          appId: text(card.appId) ?? null,
+          name,
+          state,
+          forUserId,
+          ...(version === undefined ? {} : { version }),
+          ...(code ? { code } : {}),
+          ...(limit ? { limit } : {}),
+          ...(max === undefined ? {} : { max }),
+        },
+      ];
+    })
+    .slice(0, MAX);
+}
+
+/** A Workspace app's color, always the same for one app: nobody picks it (ADR 0401 §8). */
+export const workspaceAppColor = (appId: string | null): string =>
+  appId === null ? "graphite" : (PROJECT_COLORS[hashOf(appId) % PROJECT_COLORS.length] as string);
+
+/** A build's limits as a person reads them. Several are one thing to them: how large its npm packages are. */
+const LIMITS = {
+  tools: "tools",
+  source_files: "sourceFiles",
+  source_bytes: "sourceBytes",
+  file_bytes: "fileBytes",
+  typescript_bytes: "typescriptBytes",
+  packages: "packages",
+  packed_bytes: "packagesBytes",
+  packages_bytes: "packagesBytes",
+  bundle_bytes: "bundleBytes",
+  map_bytes: "bundleBytes",
+  page_bytes: "pageBytes",
+  memory: "memory",
+  time: "time",
+  declaration_time: "time",
+  skills: "skills",
+  skill_chars: "skillChars",
+} as const;
+
+const limitOf = (limit: string) => (Object.hasOwn(LIMITS, limit) ? LIMITS[limit as keyof typeof LIMITS] : "other");
+
+/** Why a build kept nothing. */
+function notBuilt(t: TFunction, locale: string, { code, limit, max }: WorkspaceAppCard): string {
+  const storage = limitRefusalText(t, locale, code, { limitBytes: max });
+  if (storage) return storage;
+  if (code === "workspace_app.no_memory") return t("errors.workspaceApps.noMemory");
+  if (code) return t("errors.workspaceApps.notBuilding");
+  if (limit) return t("chat.workspaceApp.stopped", { limit: t(`chat.workspaceApp.limits.${limitOf(limit)}`) });
+  return t("chat.workspaceApp.codeErrors");
+}
+
+/** The card's state in a chip, and its sentences. */
+export function workspaceAppCardWords(
+  t: TFunction,
+  card: WorkspaceAppCard,
+  { meId, locale, nameOf }: { meId: string | null; locale: string; nameOf: (userId: string) => string },
+): { chip: string; lines: string[] } {
+  const { version, max, forUserId } = card;
+  const mine = forUserId === meId;
+  const name = mine ? "" : nameOf(forUserId);
+  switch (card.state) {
+    case "live":
+      return {
+        chip: t("chat.workspaceApp.live", { version }),
+        lines: [mine ? t("chat.workspaceApp.onlyYou") : t("chat.workspaceApp.onlyThem", { name })],
+      };
+    case "waiting":
+      return { chip: t("chat.workspaceApp.waiting", { version }), lines: [t("chat.workspaceApp.needsApproval")] };
+    case "refused":
+      return {
+        chip: t("chat.workspaceApp.notMade"),
+        lines: [mine ? t("chat.workspaceApp.drafts", { max }) : t("chat.workspaceApp.draftsOf", { name, max })],
+      };
+    case "failed":
+      return {
+        chip: t("chat.workspaceApp.notBuilt"),
+        lines: [
+          notBuilt(t, locale, card),
+          ...(version === undefined ? [] : [t("chat.workspaceApp.stillLive", { version })]),
+        ],
+      };
+  }
+}

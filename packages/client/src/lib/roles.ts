@@ -352,6 +352,7 @@ export const SUMMARY_ORDER: readonly RolePermission[] = [
   "manage_routines",
   "review_memory",
   "invite_people",
+  "build_apps",
   "pair_computers",
   "own_computers",
   "own_browsers",

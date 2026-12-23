@@ -1,0 +1,464 @@
+/**
+ * The tools an agent builds Workspace apps with (ADR 0412), one source for every brain, behind `apps:build`. Whoever is
+ * behind the run has to own the app: the policy (`run-policy.ts`) already refuses a routine and an unattended run.
+ */
+import {
+  APP_BUNDLE_BYTES,
+  APP_DESCRIPTION_CHARS,
+  APP_DRAFTS,
+  APP_NAME_CHARS,
+  APP_PACKAGES,
+  APP_PAGE_SCRIPT_BYTES,
+  APP_READ_CHARS,
+  APP_SOURCE_BYTES,
+  APP_SOURCE_FILES,
+  type AppBuildProblem,
+  replacedLine,
+} from "@agenteschat/adapters";
+import { authoringTypes } from "@agenteschat/adapters/app-sandbox/authoring";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  TooManyError,
+  UnavailableError,
+  ValidationError,
+} from "../errors";
+import { formatBytes } from "../format";
+import { personBehindCall } from "../requester";
+import { REFUSALS } from "../tools/run-policy";
+import { APPS_BUILD_SCOPE } from "../tools/scopes";
+import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import {
+  APP_HANDLE_CHARS,
+  type AppFileChange,
+  appVersion,
+  changeWorkspaceApp,
+  createWorkspaceApp,
+  freeAppHandle,
+  liveVersionNumber,
+  ownAppByHandle,
+  ownApps,
+  renameAppHandle,
+  type WorkspaceApp,
+} from "./apps";
+import type { AppCardState } from "./card";
+import { type AppSubmissionAnswer, type AppVersion, type AppVersionDeps, appVersionFiles, waitsFor } from "./versions";
+
+/** Where `read_app` keeps the types, beside no app's own files: a package's name holds an `@`. */
+const TYPES = "@agenteschat/";
+
+/**
+ * How long a computer brain's build may take with its wait for memory. Codex gives a tool's answer 300 s, and past it the
+ * agent would read an error of its own for a build that may still be kept.
+ */
+const BRIDGE_BUILD_MS = 280_000;
+
+const str = (value: unknown) => (typeof value === "string" ? value : "");
+const say = (content: string): ToolOutput => ({ content });
+
+/** A refusal in words the agent acts on. Anything else thrown is a fault of ours, and the gateway's to report. */
+function refusal(error: unknown): Pick<ConflictError, "message" | "code" | "params"> {
+  const known = [ConflictError, ForbiddenError, NotFoundError, TooManyError, UnavailableError, ValidationError];
+  if (!known.some((kind) => error instanceof kind)) throw error;
+  return error as ConflictError;
+}
+const refused = ({ message, code }: ReturnType<typeof refusal>, workspaceApp?: AppCardState): ToolOutput => ({
+  content: message,
+  isError: true,
+  data: { code, ...(workspaceApp ? { workspaceApp } : {}) },
+});
+
+export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSource {
+  const at = (ctx: ToolContext): AppVersionDeps => ({ ...deps, db: ctx.db });
+
+  async function asker(ctx: ToolContext): Promise<string> {
+    const userId = await personBehindCall(ctx);
+    if (!userId) throw new ForbiddenError(REFUSALS.appsNeedPerson, "workspace_app.no_person");
+    return userId;
+  }
+  const appRef = {
+    type: "string",
+    minLength: 1,
+    maxLength: 64,
+    description: "The app's handle, as create_app and read_app give it",
+  };
+
+  const guarded =
+    (run: (input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutput>): ToolDefinition["execute"] =>
+    async (input, ctx) => {
+      try {
+        return await run(input, ctx);
+      } catch (error) {
+        return refused(refusal(error));
+      }
+    };
+
+  const tools: ToolDefinition[] = [
+    {
+      name: "create_app",
+      description:
+        "Start a Workspace app for the person who asked: a small tool of the workspace's own, with code you write. It makes an empty Draft that only that person can use, and answers its handle. Read the skill building-workspace-apps first, then write its source with change_app. Only when someone asks for an app.",
+      scope: APPS_BUILD_SCOPE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            minLength: 1,
+            maxLength: APP_NAME_CHARS,
+            description: "What people will read, in the language of the person who asked",
+          },
+          handle: {
+            type: "string",
+            minLength: 1,
+            maxLength: APP_HANDLE_CHARS,
+            description:
+              "Its short name in addresses and before its tools' names: lowercase letters, digits and dashes. Left out, it comes from the name.",
+          },
+        },
+        required: ["name"],
+        additionalProperties: false,
+      },
+      describe: (input) => ({ title: `Create the app ${str(input.name)}`, detail: "A Draft only the asker can use" }),
+      execute: guarded(async (input, ctx) => {
+        const name = str(input.name);
+        const ownerUserId = await asker(ctx);
+        try {
+          const app = await createWorkspaceApp(ctx.db, {
+            orgId: ctx.orgId,
+            ownerUserId,
+            agentId: ctx.agentId,
+            name,
+            ...(input.handle === undefined ? {} : { handle: str(input.handle) }),
+          });
+          return {
+            content: `Made the Draft "${app.name}", handle ${app.handle}. It has no Version yet: write its source with change_app, with app "${app.handle}" and no base_version.`,
+            data: { app: { id: app.id, handle: app.handle } },
+          };
+        } catch (error) {
+          const { code, message } = refusal(error);
+          if (code !== "workspace_app.drafts_limit") throw error;
+          const more = `${message} Your reply shows them why. They can have one of their Drafts changed into this instead (read_app lists them).`;
+          return refused(
+            { code, message: more },
+            { state: "refused", code, name, appId: null, forUserId: ownerUserId, max: APP_DRAFTS },
+          );
+        }
+      }),
+    },
+    {
+      name: "read_app",
+      description: `Read a Workspace app of the person who asked, before you change it. With no app: their apps, and the types an app's code is written against. With an app: its newest Version (or \`version\`), what it declares and its files; with \`path\` too, that file. A path that starts with ${TYPES} is a file of the types and needs no app. ${APP_READ_CHARS} characters at a time.`,
+      scope: APPS_BUILD_SCOPE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          app: appRef,
+          version: { type: "integer", minimum: 1, maximum: 2_147_483_647 },
+          path: { type: "string", minLength: 1, maxLength: 1024 },
+          offset: {
+            type: "integer",
+            minimum: 0,
+            maximum: 2_147_483_647,
+            description: "The character to go on from, as the read before it says",
+          },
+        },
+        additionalProperties: false,
+      },
+      execute: guarded(async (input, ctx) => {
+        const path = str(input.path);
+        const offset = typeof input.offset === "number" ? input.offset : 0;
+        if (path.startsWith(TYPES)) {
+          const file = authoringTypes().find((one) => one.path === path);
+          if (!file)
+            throw new NotFoundError(`There is no ${path}. The types are:\n${typesList()}`, "workspace_app.no_file");
+          return part(path, file.text, offset);
+        }
+        const userId = await asker(ctx);
+        if (!input.app) {
+          if (path) throw new ValidationError("Say which app the file is of, by its handle", "workspace_app.no_app");
+          const apps = await ownApps(ctx.db, { orgId: ctx.orgId, userId });
+          const lines = apps.map(
+            (app) => `- ${app.handle}: ${app.name}${app.liveVersionId ? "" : " (nothing live yet)"}`,
+          );
+          return say(
+            `${lines.length > 0 ? `The apps of the person who asked:\n${lines.join("\n")}` : "The person who asked has no app yet."}\n\nThe types an app's code is written against (read each with \`path\`):\n${typesList()}`,
+          );
+        }
+        const app = await ownAppByHandle(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        const number = typeof input.version === "number" ? input.version : undefined;
+        const version = await appVersion(ctx.db, app, number);
+        if (!version) {
+          if (number === undefined && !path)
+            return say(`"${app.name}" (${app.handle}) has no Version yet: write its source with change_app.`);
+          throw new NotFoundError(
+            number === undefined ? "The app has no Version yet" : `The app has no Version ${number}`,
+            "workspace_app.no_version",
+          );
+        }
+        const files = await appVersionFiles(at(ctx), version, "source");
+        if (!path) return say(summary(app, version, files));
+        const file = files.find((one) => one.path === path);
+        if (!file) throw new NotFoundError(`Version ${version.number} has no file ${path}`, "workspace_app.no_file");
+        const text = readable(file.data);
+        if (text === null) return say(`${path} (${formatBytes(file.data.byteLength)}) isn't text.`);
+        return part(`${app.handle} Version ${version.number}, ${path}`, text, offset);
+      }),
+    },
+    {
+      name: "change_app",
+      description:
+        "Change the source of a Workspace app of the person who asked, and build it. All of `changes` is one build: it becomes the app's next Version, live at once where nothing needs approving, or nothing is kept and you get the errors to fix. Send everything that belongs together in one call.",
+      scope: APPS_BUILD_SCOPE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          app: appRef,
+          base_version: {
+            type: "integer",
+            minimum: 1,
+            maximum: 2_147_483_647,
+            description:
+              "The number of the Version you read and made the changes on, which has to be the newest. Leave it out for the app's first.",
+          },
+          message: {
+            type: "string",
+            minLength: 1,
+            maxLength: APP_DESCRIPTION_CHARS,
+            description: "What changes for the people who use it, in one sentence and in their language",
+          },
+          changes: {
+            type: "array",
+            maxItems: 500,
+            description: "Made in this order",
+            items: {
+              type: "object",
+              properties: {
+                op: {
+                  type: "string",
+                  enum: ["write", "replace", "delete", "rename"],
+                  description:
+                    "write: a whole file, new or in place of what is there, from `text`. replace: `find`, a text that is in the file exactly once, becomes `with`. delete. rename: to the path `to`.",
+                },
+                path: { type: "string", minLength: 1, maxLength: 1024 },
+                text: { type: "string" },
+                find: { type: "string", minLength: 1 },
+                with: { type: "string" },
+                to: { type: "string", minLength: 1, maxLength: 1024 },
+              },
+              required: ["op", "path"],
+              additionalProperties: false,
+            },
+          },
+          handle: {
+            type: "string",
+            minLength: 1,
+            maxLength: APP_HANDLE_CHARS,
+            description: "A new handle for the app, while it is a Draft. Alone, nothing is built.",
+          },
+        },
+        required: ["app"],
+        additionalProperties: false,
+      },
+      describe: (input) => ({ title: `Change the app ${str(input.app)}`, detail: str(input.message) }),
+      execute: guarded(async (input, ctx) => {
+        const userId = await asker(ctx);
+        const given = Array.isArray(input.changes) ? input.changes : [];
+        const changes = given.map((one) => changeOf(one as Record<string, unknown>));
+        if (changes.length === 0 && input.handle === undefined)
+          throw new ValidationError("There is nothing to change: give changes", "workspace_app.no_changes");
+        if (changes.length > 0 && !str(input.message).trim())
+          throw new ValidationError("Say what changes in `message`", "workspace_app.no_message");
+        let app = await ownAppByHandle(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        const handle = input.handle === undefined ? null : await freeAppHandle(ctx.db, app, str(input.handle));
+        const rename = async () => {
+          if (handle === null) return "";
+          app = await renameAppHandle(ctx.db, app, handle);
+          return `The app's handle is ${app.handle} now. `;
+        };
+        if (changes.length === 0) return say((await rename()).trim());
+
+        const base = typeof input.base_version === "number" ? input.base_version : null;
+        const liveNow = await liveVersionNumber(ctx.db, app);
+        const card = (state: Partial<AppCardState> & Pick<AppCardState, "state">): AppCardState => ({
+          appId: app.id,
+          name: app.name,
+          forUserId: userId,
+          ...(liveNow === null ? {} : { version: liveNow }),
+          ...state,
+        });
+        const late = ctx.bridge ? AbortSignal.timeout(BRIDGE_BUILD_MS) : null;
+        const signals = [ctx.signal, late].filter((one) => one != null);
+        try {
+          const answer = await changeWorkspaceApp(at(ctx), app, {
+            base,
+            changes,
+            message: str(input.message).trim(),
+            by: { userId, agentId: ctx.agentId },
+            ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}),
+          });
+          if (!answer.ok) {
+            if ("unmade" in answer)
+              return {
+                content: `Nothing was built, because some changes can't be made:\n${answer.unmade.map((line) => `- ${line}`).join("\n")}`,
+                isError: true,
+                data: { code: "workspace_app.unmade_changes" },
+              };
+            const limit = answer.problems.find((one) => one.limit)?.limit;
+            return {
+              content: `The build failed and nothing was kept.\n\n${problemsText(answer.problems)}`,
+              isError: true,
+              data: {
+                code: "workspace_app.build_failed",
+                workspaceApp: card({ state: "failed", ...(limit ? { limit } : {}) }),
+              },
+            };
+          }
+          const { version, live } = answer;
+          // Only with a Version kept. Someone may have taken the handle meanwhile, which undoes no build.
+          const renamed = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
+          return {
+            content: renamed + buildReport(app, answer),
+            data: {
+              app: { id: app.id, handle: app.handle, version: version.number },
+              workspaceApp: card({
+                state: live ? "live" : "waiting",
+                name: version.declaration.name,
+                version: version.number,
+              }),
+            },
+          };
+        } catch (thrown) {
+          const error = late?.aborted && !ctx.signal?.aborted && thrown === late.reason ? tooLate() : thrown;
+          const known = refusal(error);
+          const max = known.params?.limitBytes;
+          return refused(
+            known,
+            NOT_THE_SOURCE.has(known.code ?? "")
+              ? card({ state: "failed", code: known.code, ...(typeof max === "number" ? { max } : {}) })
+              : undefined,
+          );
+        }
+      }),
+    },
+  ];
+  return { name: "workspace-apps", tools: async () => tools };
+}
+
+/** Why a build kept nothing though the source may be right: what the card says, as the person can do something about it. */
+const NOT_THE_SOURCE = new Set([
+  "workspace_app.no_memory",
+  "workspace_app.not_building",
+  "storage.full",
+  "storage.daily_full",
+]);
+
+const tooLate = () =>
+  new UnavailableError(
+    "The build waited too long for the server's memory and was given up. Nothing is wrong with the app: submit it again later.",
+    "workspace_app.no_memory",
+  );
+
+const typesList = () =>
+  authoringTypes()
+    .map(({ path, text }) => `- ${path} (${text.length} characters)`)
+    .join("\n");
+
+/** The part of a text from `offset`, and where to go on from. */
+function part(title: string, text: string, offset: number): ToolOutput {
+  const shown = text.slice(offset, offset + APP_READ_CHARS);
+  const end = offset + shown.length;
+  const more =
+    end < text.length ? `\n[characters ${offset} to ${end} of ${text.length}: go on with offset ${end}]` : "";
+  return say(`${title}:\n${shown}${more}`);
+}
+
+function readable(data: Uint8Array): string | null {
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+    return text.includes("\0") ? null : text;
+  } catch {
+    return null;
+  }
+}
+
+/** One of the tool's `changes`, which its schema leaves flat: some brains take no choice between shapes. */
+function changeOf(given: Record<string, unknown>): AppFileChange {
+  const path = str(given.path);
+  const needs = (...keys: string[]) => {
+    const missing = keys.filter((key) => typeof given[key] !== "string");
+    if (missing.length > 0)
+      throw new ValidationError(`${path}: ${given.op} needs ${missing.join(" and ")}`, "workspace_app.invalid_change");
+  };
+  switch (given.op) {
+    case "write":
+      needs("text");
+      return { op: "write", path, text: str(given.text) };
+    case "replace":
+      needs("find", "with");
+      return { op: "replace", path, find: str(given.find), with: str(given.with) };
+    case "rename":
+      needs("to");
+      return { op: "rename", path, to: str(given.to) };
+    default:
+      return { op: "delete", path };
+  }
+}
+
+const problemsText = (problems: readonly AppBuildProblem[]) => problems.map(({ text }) => text).join("\n\n");
+
+/** What a Version declares, a line for each kind of thing it has. */
+function declared({ declaration: of, pieces }: AppVersion): string[] {
+  const names = (what: string, list: string[]) => (list.length > 0 ? [`${what}: ${list.join(", ")}`] : []);
+  return [
+    ...names(
+      "Tools",
+      of.tools.map(({ path, kind }) => `${path.join(".")} (${kind})`),
+    ),
+    ...names("Needs", Object.keys(of.needs)),
+    ...names("Accounts", Object.keys(of.accounts)),
+    ...names("Schedules", Object.keys(of.schedules)),
+    ...names("App webhooks", Object.keys(of.webhooks)),
+    ...names("Listeners", Object.keys(of.listeners)),
+    ...names("Durable functions", Object.keys(of.durable)),
+    ...names(
+      "App skills",
+      of.skills.map(({ name }) => name),
+    ),
+    ...names("Pieces of the App kit", pieces),
+  ];
+}
+
+function summary(app: WorkspaceApp, version: AppVersion, files: { path: string; data: Uint8Array }[]): string {
+  const live = version.id === app.liveVersionId ? ", the live one" : "";
+  return [
+    `"${version.declaration.name}" (${app.handle}), Version ${version.number}${live}. ${version.declaration.description}`,
+    `What changed in it: ${version.message}`,
+    ...declared(version),
+    `Its files (read one with \`path\`):`,
+    ...files.map(({ path, data }) => `- ${path} (${formatBytes(data.byteLength)})`),
+  ].join("\n");
+}
+
+/** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */
+function buildReport(app: WorkspaceApp, answer: Extract<AppSubmissionAnswer, { ok: true }>): string {
+  const { version, live, sizes } = answer;
+  const waits = waitsFor(version.declaration);
+  const size = (what: string, bytes: number, most: number) => `${what} ${formatBytes(bytes)} of ${formatBytes(most)}`;
+  return [
+    live
+      ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and live. Only the person who asked can use the app.`
+      : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: a person has to approve ${waits.join(", ")} first, and this server can't ask for that yet. An app that declares none of it is live at once.`,
+    ...declared(version),
+    [
+      `Files: ${sizes.sourceFiles} of ${APP_SOURCE_FILES}`,
+      size("source", sizes.sourceBytes, APP_SOURCE_BYTES),
+      size("server bundle", sizes.bundleBytes, APP_BUNDLE_BYTES),
+      ...(sizes.pageBytes === null ? [] : [size("page script", sizes.pageBytes, APP_PAGE_SCRIPT_BYTES)]),
+      ...(sizes.packages > 0 ? [`npm packages ${sizes.packages} of ${APP_PACKAGES}`] : []),
+    ].join("; "),
+    ...version.replaced.map(replacedLine),
+    `The next change is made on base_version ${version.number}. Your reply already shows a card with the app's state.`,
+  ].join("\n");
+}

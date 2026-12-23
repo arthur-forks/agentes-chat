@@ -51,6 +51,7 @@ const AREA_ICON: Record<string, IconName> = {
   browser: "globe",
   setup: "edit",
   desktop: "pointer",
+  apps: "code",
 };
 
 /** The connected services by connection id (their names and brand icons). */

@@ -64,10 +64,11 @@ export const AREA_ORDER = [
   "sandbox",
   "browser",
   "desktop",
+  "apps",
 ];
 
-/** Areas "all tools" doesn't cover: running code, and the agent's browser and desktop (ADR 0040, ADR 0058). */
-export const NOT_IN_ALL_AREAS = ["sandbox", "browser", "desktop"];
+/** Areas "all tools" doesn't cover: running code, the agent's browser and desktop (ADR 0040, ADR 0058), building apps. */
+export const NOT_IN_ALL_AREAS = ["sandbox", "browser", "desktop", "apps"];
 
 /** "drive:read" → "drive"; "memory:write" → "context"; "" (always-on "ask the person") → null. */
 export function builtinArea(scope: string): string | null {
