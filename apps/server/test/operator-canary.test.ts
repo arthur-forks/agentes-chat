@@ -895,8 +895,8 @@ beforeAll(async () => {
     status: "stored",
     blobKey: "tripwire-skill-blob",
   });
-  // A Workspace app (ADR 0401) and a file of its Version (ADR 0403): the meters read the file's size alone, and nothing
-  // reads the app or its Versions.
+  // A Workspace app (ADR 0401), a file of its Version (ADR 0403) and its database (ADR 0404): the meters read their sizes
+  // alone, and nothing reads the app or its Versions.
   const [appId, appFileId] = [crypto.randomUUID(), crypto.randomUUID()];
   await db
     .insert(schema.workspaceApps)
@@ -909,6 +909,9 @@ beforeAll(async () => {
     size: 12,
     blobKey: `orgs/${orgId}/workspace-apps/${appId}/${appFileId}/tripwire-app-blob`,
   });
+  await db
+    .insert(schema.workspaceAppDatabases)
+    .values({ orgId, appId, bytes: 34, broken: "tripwire-app-fault", brokenAt: new Date() });
   await db.insert(schema.storageConfigs).values({
     ...sealed,
     orgId,

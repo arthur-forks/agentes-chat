@@ -267,19 +267,23 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
           where n.nspname = ${namesOf(record.id).schema} and t.typtype = 'e'`),
       ).map(({ name }) => name),
     );
+  /** Within a trip, which sees what it made itself, and holds a connection already. */
+  const enumsWithin = async (query: AppTripQuery, { record }: Known) =>
+    new Set((await query(ENUMS, [namesOf(record.id).schema])).map(([name]) => String(name)));
 
   const checked = async (
     database: Known,
     { text, values }: AskedStatement,
     mode: StatementMode,
     place: Place,
+    readEnums = enumsOf,
   ): Promise<CheckedStatement> => {
     const { schema: name } = namesOf(database.record.id);
     const types = (): KnownTypes => ({ own: database.enums ?? new Set(), catalog: catalogTypes });
     let verdict = await checkStatement(text, values, { mode, schema: name, types: types() });
     if (!verdict.ok && verdict.type && !database.enums?.has(verdict.type)) {
       // An enum of the app's is made by a migration, on any process: read again once a name isn't known.
-      database.enums = await enumsOf(database);
+      database.enums = await readEnums(database);
       if (database.enums.has(verdict.type))
         verdict = await checkStatement(text, values, { mode, schema: name, types: types() });
     }
@@ -407,13 +411,12 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       await trip(app, limits, { readOnly: false }, async (query) => {
         for (const [at, text] of statements.entries()) {
           const place = { at, of };
-          const statement = await checked(database, { text, values: [] }, "migration", place);
+          const statement = await checked(database, { text, values: [] }, "migration", place, (of) =>
+            enumsWithin(query, of),
+          );
           await ask(query, database, statement, { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES }, place);
           // What a statement of it may name depends on the ones before, which nobody else sees yet.
-          if (/\btype\b/i.test(text))
-            database.enums = new Set(
-              (await query(ENUMS, [namesOf(database.record.id).schema])).map(([name]) => String(name)),
-            );
+          if (/\btype\b/i.test(text)) database.enums = await enumsWithin(query, database);
         }
         const [counts = []] = await query(COUNTS, [namesOf(database.record.id).schema]);
         const [tables, indexes, columns] = counts.map(Number);

@@ -8,6 +8,7 @@ import { mapInBatches } from "../batches";
 import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } from "../errors";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { dropAppDatabases } from "./database/records";
 import {
   type AppSubmissionAnswer,
   type AppVersion,
@@ -298,7 +299,7 @@ export async function changeWorkspaceApp(
   return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files: made.files, message, by, signal });
 }
 
-/** Deletes an app with its Versions, and then its files from the storage. */
+/** Deletes an app with its Versions and its database, and then its files from the storage. */
 export async function removeWorkspaceApp(
   { db, blobs }: { db: Database; blobs: BlobStoreResolver },
   { orgId, id }: { orgId: string; id: string },
@@ -314,6 +315,7 @@ export async function removeWorkspaceApp(
       .select({ blobKey: workspaceAppFiles.blobKey, storageConfigId: workspaceAppFiles.storageConfigId })
       .from(workspaceAppFiles)
       .where(and(eq(workspaceAppFiles.appId, id), eq(workspaceAppFiles.orgId, orgId)));
+    await dropAppDatabases(tx, { orgId, appId: id });
     await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
     return kept;
   });

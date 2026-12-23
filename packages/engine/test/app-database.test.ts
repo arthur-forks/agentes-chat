@@ -4,20 +4,31 @@ import { type AppProgram, AppRefusal } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { sent } from "@agenteschat/app/sql";
-import { schema } from "@agenteschat/db";
-import { type AppDatabases, answerApp, createAppDatabases } from "../src/index";
+import { eq, rowsOf, schema, sql } from "@agenteschat/db";
+import {
+  type AppDatabases,
+  answerApp,
+  createAppDatabases,
+  purgeWorkspace,
+  removeWorkspaceApp,
+  requestReset,
+  resetWorkspace,
+  storedBytes,
+} from "../src/index";
 import { ORDINARY } from "./app-database/ordinary";
 import { type Fixture, setup } from "./fixtures";
 
 let f: Fixture;
 let databases: AppDatabases;
-beforeEach(async () => {
-  f = await setup();
-  databases = createAppDatabases({
+const serve = () =>
+  createAppDatabases({
     db: f.db,
     connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),
     login: null,
   });
+beforeEach(async () => {
+  f = await setup();
+  databases = serve();
   expect(await databases.start()).toEqual({ state: "on" });
 });
 afterEach(() => f.close());
@@ -209,5 +220,90 @@ export default defineApp({ name: "Types", description: "Every type there and bac
 
   test("reaches nothing else yet", async () => {
     expect(await call("outside")).toMatchObject({ code: "host_not_approved", what: "example.com" });
+  });
+});
+
+describe("an app's database", () => {
+  /** What the server's database holds of apps: their schemas, each with its app; the roles; the functions. */
+  const held = async () => {
+    const [row] = rowsOf<Record<string, unknown>>(
+      await f.db.execute(sql`select
+        (select json_agg(a.handle order by a.handle) from pg_namespace n
+          left join workspace_app_databases d on n.nspname = 'app_' || replace(d.id::text, '-', '')
+          left join workspace_apps a on a.id = d.app_id where n.nspname like 'app\\_%') as schemas,
+        (select count(*)::int from pg_roles where rolname like 'app\\_%') as roles,
+        (select count(*)::int from pg_proc where pronamespace = 'agentes_apps_run'::regnamespace) as functions`),
+    );
+    return row;
+  };
+  const make = async (handle: string) => {
+    const app = await appOf(handle);
+    await databases.changeTables(app, ["create type size as enum ('s')", "create table t (i int primary key, s size)"]);
+    return app;
+  };
+
+  test("belongs to a registered app, which owns nothing outside it", async () => {
+    await make("orders");
+    await make("crm");
+    expect(await held()).toEqual({ schemas: ["crm", "orders"], roles: 2, functions: 4 });
+    // What is owned by a role with the name of an app's schema, and stands in another.
+    const outside = await f.db.execute(sql`
+      select c.relname from pg_class c join pg_roles r on r.oid = c.relowner
+      where r.rolname like 'app\\_%' and c.relnamespace::regnamespace::text <> r.rolname
+        and c.relnamespace <> 'pg_toast'::regnamespace`);
+    expect(rowsOf(outside)).toEqual([]);
+    expect(await databases.check()).toEqual([]);
+    // A schema nobody registered is found, and has every app stopped.
+    await f.db.execute(sql.raw(`create schema app_${"0".repeat(32)}`));
+    expect(await databases.check()).toMatchObject([{ id: null }]);
+    expect(databases.status()).toEqual({ state: "off", reason: "unsafe" });
+  });
+
+  test("goes with the app, and with a workspace that starts over or is deleted", async () => {
+    const orders = await make("orders");
+    await make("crm");
+    const { db, pubsub, artifactDeps } = f;
+    const blobs = artifactDeps.blobs as NonNullable<typeof artifactDeps.blobs>;
+    await removeWorkspaceApp({ db, blobs }, orders);
+    expect(await held()).toEqual({ schemas: ["crm"], roles: 1, functions: 2 });
+    await requestReset(db, f.owner.id, f.org.id);
+    expect(await resetWorkspace({ db, pubsub, artifacts: artifactDeps, blobs }, f.org.id)).toBe(true);
+    expect(await held()).toEqual({ schemas: null, roles: 0, functions: 0 });
+
+    await make("again");
+    const day = 24 * 3600_000;
+    await db
+      .update(schema.organizations)
+      .set({ deletionRequestedAt: new Date(Date.now() - 8 * day), deletionDueAt: new Date(Date.now() - day) })
+      .where(eq(schema.organizations.id, f.org.id));
+    expect(await purgeWorkspace({ db }, f.org.id)).toBe(true);
+    expect(await held()).toEqual({ schemas: null, roles: 0, functions: 0 });
+  });
+
+  test("counts in the workspace's storage, and takes no more once it is full", async () => {
+    const app = await make("orders");
+    const before = await storedBytes(f.db, f.org.id);
+    await run(app, [["insert into t select i, 's' from generate_series(1, 5000) i"]]);
+    await databases.check();
+    const after = await storedBytes(f.db, f.org.id);
+    expect(after.platformBytes - before.platformBytes).toBeGreaterThan(100_000);
+    expect(after.ownBucketBytes).toBe(0);
+
+    const full = async (limits: { workspace: number | null; app: number }) => {
+      await f.db.update(schema.organizations).set({ limitStorageBytes: limits.workspace });
+      await f.db.update(schema.workspaceAppDatabases).set({ bytes: limits.app });
+      // As another process would, which has nothing of them in mind.
+      databases = serve();
+      await databases.start();
+      await f.db.update(schema.workspaceAppDatabases).set({ bytes: limits.app });
+      const grown = await refused(run(app, [["insert into t values (0)"]]));
+      // Reads and deletes go on, or it could never be emptied.
+      expect(await run(app, [["delete from t where i = 0"], ["select 1 as one"]])).toHaveLength(2);
+      return grown;
+    };
+    const store = { code: "store_full", retryable: false };
+    expect(await full({ workspace: 1000, app: 5000 })).toEqual({ ...store, what: "workspace" });
+    expect(await full({ workspace: null, app: 5 * 1024 ** 3 })).toEqual({ ...store, what: "app" });
+    expect(await full({ workspace: null, app: 5000 })).toBeNull();
   });
 });
