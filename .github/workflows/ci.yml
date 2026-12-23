@@ -31,7 +31,8 @@ on:
   merge_group:
     types: [checks_requested]
   push:
-    branches: [main]
+    # feat/workspace-apps: only while that branch is being built. It checks and never builds or publishes an image.
+    branches: [main, feat/workspace-apps]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -1178,7 +1179,8 @@ jobs:
     name: Image (${{ matrix.slug }})
     needs: [changes, static, typecheck, bundle, catalog, browser, test-backend, secrets, compose]
     if: >-
-      github.event_name == 'push' && needs.changes.outputs.image == 'true' &&
+      github.event_name == 'push' && (github.ref_type == 'tag' || github.ref == 'refs/heads/main') &&
+      needs.changes.outputs.image == 'true' &&
       (github.ref_type == 'tag' || !github.event.repository.private) &&
       !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     strategy:
