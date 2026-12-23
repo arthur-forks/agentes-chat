@@ -49,12 +49,16 @@ const specs = (w: Words, days: string[], big = 1): ChartSpec[] => [
   { kind: "funnel", steps: w.steps.map((s, i) => ({ label: s.title, value: (100 - i * 22) * big })) },
   { kind: "share", parts: w.states.map((s, i) => ({ label: s.title, value: (i + 1) * 10 * big })), unit: w.unit },
 ];
-/** Half the kinds in a picture: all of them on a phone are taller than a browser pictures the same way twice. */
-const OVER_TIME = new Set<ChartSpec["kind"]>(["kpi", "bars", "line", "days"]);
-const scene = (half: "over time" | "of parts", w: Words, days: string[], big?: number) => (
+/** A few kinds in a picture: one much taller than a phone's window isn't pictured the same way twice. */
+const SCENES = {
+  "over time": ["kpi", "bars", "line", "days"],
+  figures: ["goal", "stats", "rank"],
+  "of parts": ["status", "funnel", "share"],
+} satisfies Record<string, ChartSpec["kind"][]>;
+const scene = (kinds: keyof typeof SCENES, w: Words, days: string[], big?: number) => (
   <Grid cells="wide">
     {specs(w, days, big)
-      .filter((spec) => OVER_TIME.has(spec.kind) === (half === "over time"))
+      .filter((spec) => (SCENES[kinds] as string[]).includes(spec.kind))
       .map((spec) => (
         <Card key={spec.kind} title={w.title}>
           <Chart label={w.title} spec={spec} />
@@ -72,10 +76,16 @@ export const OverTime: Story = {
   render: () => scene("over time", ENGLISH, DAYS),
   tags: ["mid-width"],
 };
+export const Figures: Story = { render: () => scene("figures", ENGLISH, DAYS) };
 export const OfParts: Story = { name: "Of parts", render: () => scene("of parts", ENGLISH, DAYS) };
 export const OverTimeWithAccent: Story = {
   name: "Over time, with a workspace's accent",
   render: () => scene("over time", ENGLISH, DAYS),
+  parameters: accented,
+};
+export const FiguresWithAccent: Story = {
+  name: "Figures, with a workspace's accent",
+  render: () => scene("figures", ENGLISH, DAYS),
   parameters: accented,
 };
 export const OfPartsWithAccent: Story = {
@@ -88,6 +98,11 @@ export const OverTimeRtl: Story = {
   render: () => scene("over time", ARABIC, DAYS_AR),
   parameters: rightToLeft,
 };
+export const FiguresRtl: Story = {
+  name: "Figures, right to left",
+  render: () => scene("figures", ARABIC, DAYS_AR),
+  parameters: rightToLeft,
+};
 export const OfPartsRtl: Story = {
   name: "Of parts, right to left",
   render: () => scene("of parts", ARABIC, DAYS_AR),
@@ -96,6 +111,11 @@ export const OfPartsRtl: Story = {
 export const OverTimeWorst: Story = {
   name: "Over time, longest words and millions",
   render: () => scene("over time", WORST, LONG_DAYS, MILLIONS),
+  tags: ["narrow"],
+};
+export const FiguresWorst: Story = {
+  name: "Figures, longest words and millions",
+  render: () => scene("figures", WORST, LONG_DAYS, MILLIONS),
   tags: ["narrow"],
 };
 export const OfPartsWorst: Story = {
