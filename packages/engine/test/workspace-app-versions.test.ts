@@ -17,6 +17,8 @@ import {
   type AppVersion,
   appVersionFiles,
   appVersionProgram,
+  requestReset,
+  resetWorkspace,
   storageUsage,
   submitAppVersion,
 } from "../src/index";
@@ -119,6 +121,24 @@ describe("a source that builds", () => {
       ask: () => new Response(null, { status: 404 }),
     });
     expect(answer).toMatchObject({ ok: true, value: "stored" });
+  });
+
+  test("goes with its workspace, whether that is emptied or deleted", async () => {
+    const rows = async () => [
+      await f.db.select().from(schema.workspaceAppVersions),
+      await f.db.select().from(schema.workspaceAppVersionFiles),
+      await f.db.select().from(schema.workspaceAppFiles),
+    ];
+    const blobs = singleStoreResolver(store);
+    kept(await submit(APP));
+    await requestReset(f.db, f.owner.id, f.org.id);
+    expect(await resetWorkspace({ db: f.db, pubsub: f.pubsub, blobs }, f.org.id)).toBe(true);
+    expect(await rows()).toEqual([[], [], []]);
+    expect(await store.list("")).toEqual([]);
+
+    kept(await submit(APP));
+    await f.db.delete(schema.organizations).where(eq(schema.organizations.id, f.org.id));
+    expect(await rows()).toEqual([[], [], []]);
   });
 
   test("shares with the Versions before it every file that didn't change", async () => {
