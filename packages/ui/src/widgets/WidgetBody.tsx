@@ -7,7 +7,15 @@ import { ChartTip, type ChartTipAt, DitherLine, useChartCursor, useElementWidth 
 import { CustomBody, type CustomHandlers } from "./CustomBody";
 import type { CustomWords } from "./custom";
 import { Figure, ScoreDigits } from "./Figure";
-import { formatWidgetNumber, formatWithUnit, isMarkUnit, seriesTip, useCountUp, widgetDigits } from "./format";
+import {
+  barFigures,
+  formatWidgetNumber,
+  formatWithUnit,
+  isMarkUnit,
+  seriesTip,
+  useCountUp,
+  widgetDigits,
+} from "./format";
 import { longestLabelWord, pairWidths } from "./look";
 import type {
   BarsWidgetSpec,
@@ -298,6 +306,11 @@ function BarsBody({ spec, size, locale }: { spec: BarsWidgetSpec; size: { w: num
   const room = size.w <= 2 ? 5 : 12;
   const labels = spec.labels.slice(0, room);
   const [box, width] = useElementWidth<HTMLDivElement>();
+  const figures = barFigures(
+    labels.map((_, i) => spec.values[i] ?? 0),
+    locale,
+    width / Math.max(1, labels.length),
+  );
   const cursor = useChartCursor(labels.length, (x) =>
     width > 0 ? Math.max(0, Math.min(labels.length - 1, Math.floor((x / width) * labels.length))) : -1,
   );
@@ -327,7 +340,7 @@ function BarsBody({ spec, size, locale }: { spec: BarsWidgetSpec; size: { w: num
               data-dim={(cursor.at !== null && cursor.at !== i) || undefined}
             >
               {/* Only the number: the unit is the tag above the bars, said once (and in the tip). */}
-              <span className="wk-bar__v">{formatWidgetNumber(value, locale)}</span>
+              <span className="wk-bar__v">{figures[i]}</span>
               <span className="wk-bar__b" style={{ height: `${Math.max(4, (Math.max(0, value) / max) * 100)}%` }} />
             </div>
           );

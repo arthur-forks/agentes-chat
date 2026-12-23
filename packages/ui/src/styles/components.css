@@ -239,6 +239,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
   .ac-dialog,
   .ac-details,
   .ac-card,
+  .ac-skeleton-card,
   .ac-list,
   .ac-menu,
   .ac-toast,
@@ -749,6 +750,7 @@ html:not([data-pointer]) .ac-link:focus-visible {
   line-height: 18px;
   font-weight: 600;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 /* What sits beside the label (a link, a "resend") takes the label's size: it never outshouts the label it serves. */
 .ac-field__label-row {
@@ -18444,6 +18446,11 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
 td.ac-table__cell[data-align="end"] {
   white-space: nowrap;
 }
+/* A row's own button stands on its first line's middle and makes the row no taller. */
+.ac-table__value > .ac-btn--sm {
+  margin-block: calc((var(--table-line) - var(--control-h-sm)) / 2);
+  vertical-align: top;
+}
 th.ac-table__cell {
   align-self: end;
   font-size: var(--text-sm);
@@ -18595,6 +18602,7 @@ html:not([data-pointer]) .ac-table__scroll:focus-visible {
     min-width: 0;
     padding: 0;
     text-align: start;
+    white-space: normal;
   }
   td.ac-table__cell[data-title] {
     display: block;

@@ -34,7 +34,8 @@ export function CardHeader({
   icon,
   mark,
   ...rest
-}: Omit<CardHeadProps, "lead"> & {
+}: Omit<CardHeadProps, "lead" | "title"> & {
+  title: ReactNode;
   icon?: IconName;
   /** A provider's official logo (`ProviderLogo` id) in place of the icon. */
   mark?: string;

@@ -5,7 +5,8 @@ import { InfoHint } from "./InfoHint";
 export interface CardHeadProps {
   /** On a key before the title: an icon, a logo. */
   lead?: ReactNode;
-  title: ReactNode;
+  /** A card may lead with its line or its action alone. */
+  title?: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
   id?: string;
@@ -36,7 +37,7 @@ export function CardHead({ lead, title, subtitle, action, id, hint }: CardHeadPr
               <InfoHint name={hint.name}>{hint.text}</InfoHint>
             </span>
           ) : (
-            heading
+            title && heading
           )}
           {subtitle && <p className="ac-card__sub">{subtitle}</p>}
         </div>
