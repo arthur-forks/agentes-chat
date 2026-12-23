@@ -23,7 +23,9 @@ describe("migrations", () => {
     expect(Number(rows[0]?.d)).toBeCloseTo(1);
   });
 
-  test("every tenant-owned table has org_id", async () => {
+  test("every tenant-owned table of the server's own schema has org_id", async () => {
+    // A Workspace app's tables are in a schema of the app's and have none: its row in `workspace_app_databases` does
+    // (ADR 0404 §11), held by `packages/engine/test/app-database.test.ts`.
     // The exempt tables are the installation's own, not a tenant's: accounts and sign-in, the waiting lists, push (a
     // Live Activity's broadcast channels too) and telemetry, the installation's settings and secrets, and `hosts`, the
     // extra hostnames the server answers on (ADR 0194), which belong to its operator, `server_processes` and
@@ -39,7 +41,7 @@ describe("migrations", () => {
           and t.table_name not in ('users', 'sessions', 'accounts', 'verifications', 'organizations', 'waitlist_entries', 'partner_waitlist_entries', 'push_devices', 'live_activity_devices', 'live_activity_channels', 'instance_telemetry', 'instance_secrets', 'instance_push', 'push_relay_instances', 'signup_settings', 'claude_auth_settings', 'early_access_invitations', 'oauth_app_clients', 'hosts', 'server_processes', 'server_tasks', 'rate_limits', 'site_icons', 'managed_captcha_policy', 'cli_releases', 'learned_models')
           and not exists (
             select 1 from information_schema.columns c
-            where c.table_name = t.table_name and c.column_name = 'org_id'
+            where c.table_schema = t.table_schema and c.table_name = t.table_name and c.column_name = 'org_id'
           )`),
     );
     expect(rows.map((r) => r.table_name)).toEqual([]);

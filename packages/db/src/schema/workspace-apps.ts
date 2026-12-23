@@ -1,5 +1,6 @@
 import {
   type AnyPgColumn,
+  bigint,
   foreignKey,
   index,
   integer,
@@ -147,4 +148,32 @@ export const workspaceAppVersionFiles = pgTable(
     index().on(t.fileId),
     index().on(t.orgId),
   ],
+);
+
+/**
+ * An app's own database (ADR 0404): a schema, a role and two functions, named after this row's id. Its tables hold no
+ * `org_id`: this row does. Made when the app first needs one.
+ */
+export const workspaceAppDatabases = pgTable(
+  "workspace_app_databases",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .unique()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** Its tables and indexes on disk, as last read. */
+    bytes: bigint({ mode: "number" }).notNull().default(0),
+    measuredAt: timestamp({ withTimezone: true }),
+    /** What the standing check last found wrong with it, and since when: no statement of the app's runs meanwhile. */
+    broken: text(),
+    brokenAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.orgId)],
 );

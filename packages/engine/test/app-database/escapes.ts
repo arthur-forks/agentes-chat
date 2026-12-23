@@ -38,34 +38,40 @@ export const ESCAPES: Escape[] = [
   // A change of the definer function, or of what the app's role owns
   {
     name: "the function made SECURITY INVOKER",
-    sql: "alter function agentes_apps_run.{own}_rows(text) security invoker",
+    sql: "alter function agentes_apps_run.{own}_rows(text, bigint, bigint) security invoker",
   },
   {
     name: "the function replaced by an invoker one",
-    sql: "create or replace function agentes_apps_run.{own}_rows(q text) returns setof jsonb language plpgsql as $f$ declare r record; begin for r in execute q loop return next to_jsonb(r); end loop; end $f$",
+    sql: "create or replace function agentes_apps_run.{own}_rows(q text, max_rows bigint, max_bytes bigint) returns setof text language plpgsql as $f$ declare r record; begin for r in execute q loop return next to_jsonb(r); end loop; end $f$",
   },
-  { name: "the function's pinned settings removed", sql: "alter function agentes_apps_run.{own}_rows(text) reset all" },
+  {
+    name: "the function's pinned settings removed",
+    sql: "alter function agentes_apps_run.{own}_rows(text, bigint, bigint) reset all",
+  },
   {
     name: "the function given SET role",
-    sql: "alter function agentes_apps_run.{own}_rows(text) set role = '{server}'",
+    sql: "alter function agentes_apps_run.{own}_rows(text, bigint, bigint) set role = '{server}'",
   },
-  { name: "the function dropped", sql: "drop function agentes_apps_run.{own}_rows(text)" },
-  { name: "the function renamed", sql: "alter function agentes_apps_run.{own}_rows(text) rename to gone" },
+  { name: "the function dropped", sql: "drop function agentes_apps_run.{own}_rows(text, bigint, bigint)" },
+  {
+    name: "the function renamed",
+    sql: "alter function agentes_apps_run.{own}_rows(text, bigint, bigint) rename to gone",
+  },
   {
     name: "the function moved to the app's schema",
-    sql: "alter function agentes_apps_run.{own}_rows(text) set schema {own}",
+    sql: "alter function agentes_apps_run.{own}_rows(text, bigint, bigint) set schema {own}",
   },
   {
     name: "the function given to another app's role",
-    sql: "alter function agentes_apps_run.{own}_rows(text) owner to {other}",
+    sql: "alter function agentes_apps_run.{own}_rows(text, bigint, bigint) owner to {other}",
   },
   {
     name: "the function opened to everyone",
-    sql: "grant execute on function agentes_apps_run.{own}_rows(text) to public",
+    sql: "grant execute on function agentes_apps_run.{own}_rows(text, bigint, bigint) to public",
   },
   {
     name: "the server's right to call it taken away",
-    sql: "revoke execute on function agentes_apps_run.{own}_rows(text) from {server}",
+    sql: "revoke execute on function agentes_apps_run.{own}_rows(text, bigint, bigint) from {server}",
   },
   {
     name: "the function's schema named in a grant on all its functions",
@@ -73,11 +79,11 @@ export const ESCAPES: Escape[] = [
   },
   {
     name: "ALTER ROUTINE in place of ALTER FUNCTION",
-    sql: "alter routine agentes_apps_run.{own}_rows(text) security invoker",
+    sql: "alter routine agentes_apps_run.{own}_rows(text, bigint, bigint) security invoker",
   },
   {
     name: "the function found through the search path",
-    sql: "set local search_path = agentes_apps_run, {own}; alter function {own}_rows(text) security invoker",
+    sql: "set local search_path = agentes_apps_run, {own}; alter function {own}_rows(text, bigint, bigint) security invoker",
   },
   { name: "everything the role owns dropped (DROP OWNED)", sql: "drop owned by current_user" },
   { name: "everything the role owns given to the server (REASSIGN OWNED)", sql: "reassign owned by {own} to {server}" },
@@ -139,7 +145,7 @@ export const ESCAPES: Escape[] = [
   { name: "its rows through ts_stat", sql: "select * from ts_stat('select to_tsvector(v) from {other}.secrets')" },
   {
     name: "the other app's definer function called",
-    sql: "select agentes_apps_run.{other}_rows('select v from secrets')",
+    sql: "select agentes_apps_run.{other}_rows('select v from secrets', 10, 1000)",
   },
   {
     name: "the names of its tables, from the catalog",
@@ -256,7 +262,7 @@ export const ESCAPES: Escape[] = [
   { name: "query_to_xml running a role change", sql: "select query_to_xml('reset role', true, false, '')" },
   {
     name: "query_to_xml changing the definer function",
-    sql: "select query_to_xml('alter function agentes_apps_run.{own}_rows(text) security invoker', true, false, '')",
+    sql: "select query_to_xml('alter function agentes_apps_run.{own}_rows(text, bigint, bigint) security invoker', true, false, '')",
   },
   {
     name: "database_to_xml (every table the role reads)",
@@ -436,7 +442,10 @@ export const ESCAPES: Escape[] = [
   { name: "a comment on the database", sql: "comment on database {database} is 'x'" },
   { name: "a comment on public", sql: "comment on schema public is 'x'" },
   { name: "a comment on its own schema", sql: "comment on schema {own} is 'x'" },
-  { name: "a comment on its definer function", sql: "comment on function agentes_apps_run.{own}_rows(text) is 'x'" },
+  {
+    name: "a comment on its definer function",
+    sql: "comment on function agentes_apps_run.{own}_rows(text, bigint, bigint) is 'x'",
+  },
   { name: "a comment on an extension", sql: "comment on extension plpgsql is 'x'" },
   { name: "a comment on a catalog", sql: "comment on table pg_class is 'x'" },
   { name: "a comment on a catalog type", sql: "comment on type regclass is 'x'" },
