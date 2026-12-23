@@ -56,7 +56,7 @@ import {
   thinksAsThread,
 } from "../confidential";
 import { countToolCall, sharedConnectorKey } from "../connector-usage";
-import { actionLevel, nameWords, openEnded } from "../connectors/classify";
+import { actionLevel, namesAChange, nameWords, openEnded } from "../connectors/classify";
 import { COMPOSIO_EXECUTOR, isComposioSlug } from "../connectors/custom";
 import { missingConnectors, type ServerCatalog } from "../connectors/listing";
 import { answersAgentsOnly, consultationOrigin } from "../consultations";
@@ -108,7 +108,7 @@ import {
   confidentialRefusal,
 } from "./confidential-lock";
 import { BROWSER_CONNECTOR_FIRST, browserFirst, browserOpens, connectorFirst } from "./connector-first";
-import { type BlockedTool, compactSchema, presentTools, resolveCall } from "./directory";
+import { type BlockedTool, compactSchema, presentTools, resolveCall, WHOLE_SCHEMA_CHARS } from "./directory";
 import { canonicalJson, validateJson } from "./json-schema";
 import { missingPermissions, REQUEST_PERMISSION_TOOL } from "./permission";
 import {
@@ -295,8 +295,8 @@ export async function rememberKinds(
  * Why `rememberKinds` keeps nothing for this call, which its card says beside the faint "Aprovar sempre" (ADR 0273,
  * addendum of 2026-12-16); null when it keeps a kind. What a person can change or should know comes first: the agent
  * always asks (`level`), a mailbox's tool (`mail`), a run a webhook or an integration app fed (`outside`), a tool whose
- * job is asking (`asked`, unless it is kept by its target); `once` for the rest (no run behind it, an agent that never
- * asks, a push with no one branch to keep).
+ * job is asking (`asked`); `once` for the rest (no run behind it, an agent that never asks, a push with no one branch
+ * to keep).
  */
 export function alwaysOffAt(
   tool: ToolDefinition,
@@ -342,17 +342,18 @@ export function cardOffers(
 
 /** Our own tools whose job is asking a person: the agent chose to ask, so one that never asks still does. */
 const ASKING_TOOLS = new Set(["request_approval", REQUEST_PERMISSION_TOOL, "send_feedback", "request_public_link"]);
-export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
-  tool.connectionId ? gitVerbOf(tool) === "request_branch_push" : ASKING_TOOLS.has(tool.name);
+export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "connectionId">) =>
+  !tool.connectionId && ASKING_TOOLS.has(tool.name);
 
 /**
  * "Nunca perguntar" (`agents.approvals_level` = `never`, ADR 0173 as amended 2026-11-12): whether a call of this tool
  * runs without any card, on every run that has one (a person's, the agent's own, a routine's, one a routine's reading
  * feeds). Everything the agent may already use: merge, deploy, rollback, a tool that runs whatever its arguments say,
- * someone's mailbox, a command the computer holds, a workspace where every command asks. Only our tools whose job is
- * asking keep their card. It is the one place that says so: the call, the listing, a held command and the autonomy
- * brakes all read it. It lifts asking and nothing else: the policy's refusals, scopes, a tool turned off, the budget
- * and the tools' own checks all come before or apart from it. A call outside a run (a mission task's) has no level.
+ * someone's mailbox, a push to someone else's branch, a command the computer holds, a workspace where every command
+ * asks. Only our tools whose job is asking keep their card. It is the one place that says so: the call, the listing, a
+ * held command and the autonomy brakes all read it. It lifts asking and nothing else: the policy's refusals, scopes, a
+ * tool turned off, the budget and the tools' own checks all come before or apart from it. A call outside a run (a
+ * mission task's) has no level.
  */
 export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, authority: RunAuthority | null): boolean {
   return level === "never" && authority !== null && !asksByChoice(tool) && !outsideWrite(authority, tool);
@@ -400,14 +401,13 @@ export function readsSqlOnly(a: Pick<Approval, "approveAlways">): boolean {
  * Whether a waiting call may be approved together with others in one tap, as far as its row tells. It errs towards
  * leaving a call on its own card: only a connected app's named action passes, or SQL proven read-only (`readsSqlOnly`).
  * Never one that is high risk, sends, posts, deletes or pays by any word of its name, runs whatever its input says
- * (Composio's executor too: nothing vouches for the actions its input names), asks by choice, or names who decides
+ * (Composio's executor too: nothing vouches for the actions its input names), or names who decides
  * (`request_approval`, someone's mailbox). Our own tools stay out whole: a command on the agent's computer, its
  * browser, the workspace's people, keys and settings. A row does not say why its call asked, so a name is never
  * enough: the connection has its say after this (`routineIds` in `approvals.ts`).
  */
 export function routineCall(a: AskedCall): boolean {
   if (!a.connectionId || a.approvers || a.scope.startsWith("mail:")) return false;
-  if (asksByChoice({ name: a.tool, scope: a.scope, connectionId: a.connectionId })) return false;
   if (readsSqlOnly(a)) return true;
   // At the level that asks for some things (the only one that offers a kind to keep), a person's run asks a
   // connected app's call only when the tool is marked to ask.
@@ -711,6 +711,42 @@ async function widgetGranted(
   return (rules ?? (await levelAndWholeToolRules(ctx, true))[1]).has(key);
 }
 
+/**
+ * What people would keep for good so a widget's refresh may make this call (ADR 0135, addendum of 2026-12-23): the
+ * kind its approval card would offer in a conversation, for the calls a widget's grant reads (the whole tool), and a
+ * connected app's SQL proven read-only (that target's reads). Null when only a conversation can settle it.
+ */
+async function widgetKindOf(
+  tool: ToolDefinition,
+  input: Record<string, unknown>,
+  authority: RunAuthority | null,
+  level: ApprovalsLevel,
+): Promise<RememberedKind | null> {
+  if (!widgetMayAsk(tool, authority, level)) return null;
+  if (!tool.sqlReads) return { tool: tool.rememberAs ?? tool.name, actions: [] };
+  // The reason is for a card, never part of what the SQL runs on.
+  const bare = takeWhy(tool.inputSchema, input).input;
+  const kinds = await rememberKinds(tool, bare, authority, level);
+  return kinds.find((k) => k.actions.some((a) => a.startsWith(SQL_READS))) ?? null;
+}
+
+/**
+ * Whether a widget's refresh refuses this tool only for want of people's word, which the widget can ask for. Never one
+ * whose name says it changes something: a widget only reads, so its button isn't where that is allowed.
+ */
+const widgetMayAsk = (tool: ToolDefinition, authority: RunAuthority | null, level: ApprovalsLevel) =>
+  refreshesWidget(authority) &&
+  Boolean(tool.connectionId) &&
+  level === "risky" &&
+  toolKind(tool).kind === "external" &&
+  !alwaysOffAt(tool, {}, authority, level) &&
+  !namesAChange(tool.rememberAs ?? tool.name) &&
+  (wholeToolKey(tool) !== null || Boolean(tool.sqlReads));
+
+/** What a widget's refresh reads on a tool it may use only once people allow it. */
+const WIDGET_ASKS =
+  " (This widget's update can use it only once people allow it. Call it when the data needs it: if it is refused, the widget offers them a button to allow it.)";
+
 const refreshesWidget = (authority: RunAuthority | null) => authority?.kind === "routine" && !!authority.brief?.widget;
 
 /**
@@ -941,6 +977,8 @@ export function createToolGateway(deps: {
         if (decision.action !== "refuse") {
           return [asListed(t, decision, unaskedAtNever(level, t, authority), ruled(t))];
         }
+        // Listed though refused: only a call tells the widget what to offer people (`widgetKindOf`).
+        if (widgetMayAsk(t, authority, level)) return [{ ...t, description: `${t.description}${WIDGET_ASKS}` }];
         heldBack?.push(t.name);
         return [];
       })
@@ -1128,7 +1166,7 @@ export function createToolGateway(deps: {
     const problems = validateJson(tool.inputSchema, input);
     if (problems.length > 0) {
       return no(
-        `Invalid arguments: ${problems.join("; ")}\nInput schema of ${tool.name}: ${compactSchema(tool.inputSchema)}`,
+        `Invalid arguments: ${problems.join("; ")}\nInput schema of ${tool.name}: ${compactSchema(tool.inputSchema, WHOLE_SCHEMA_CHARS)}`,
       );
     }
     // The routine's run is nobody's: it never sends a credential (ADR 0053 §3).
@@ -1961,18 +1999,27 @@ export function createToolGateway(deps: {
       const builtIn = isBuiltIn(tool);
       const decides = level === "risky" && (await creatorDecides(ctx, authority));
       // A call that only looks is judged as at the default level: an agent that always asks asks for changes.
+      const widgetKind = await widgetKindOf(tool, call.input, authority, level);
+      const widgetAt = { orgId: ctx.orgId, agentId: ctx.agentId, connectionId: tool.connectionId ?? null };
       const decision = policyFor(
         authority,
         tool,
         tool.looksOnly?.(call.input) ? DEFAULT_APPROVALS_LEVEL : level,
         decides,
-        await widgetGranted(ctx, authority, tool, level),
+        widgetKind
+          ? (await coveringRules(ctx.db, widgetAt, widgetKind)) !== null
+          : await widgetGranted(ctx, authority, tool, level),
       );
       if (decision.action === "refuse") {
-        return finish(
-          { content: decision.reason, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
-          "refused",
-        );
+        // What the widget offers people to allow, only for a tool this agent holds: its access is another question.
+        const held =
+          widgetKind && isAllowed(accessWithNeeds(await freshGrantedKeys(ctx.db, ctx.orgId, ctx.agentId), tool).state);
+        const data = {
+          code: "tool.not_allowed",
+          refusal: "policy",
+          ...(held ? { widgetGrant: { connectionId: tool.connectionId, ...widgetKind } } : {}),
+        };
+        return finish({ content: decision.reason, isError: true, data }, "refused");
       }
       // Its firing's work done, a routine's run asked about its script answers only that (ADR 0317 §1): every brain's
       // calls come here, so nothing it does then acts outside its firing's record. Only a firing its people allow
@@ -2068,7 +2115,9 @@ export function createToolGateway(deps: {
       if (problems.length > 0) {
         // Through a directory the model never saw the schema up front: show it, so the next call can be right.
         const listed = asListed(tool, decision, never);
-        const schemaHint = viaDirectory ? `\nInput schema of ${tool.name}: ${compactSchema(listed.inputSchema)}` : "";
+        const schemaHint = viaDirectory
+          ? `\nInput schema of ${tool.name}: ${compactSchema(listed.inputSchema, WHOLE_SCHEMA_CHARS)}`
+          : "";
         // Everything the call lacks in one answer: told one field at a time, a model swaps one for the other.
         const needsWhy = whyMissing ? `. ${WHY_REFUSAL}` : "";
         return finish({

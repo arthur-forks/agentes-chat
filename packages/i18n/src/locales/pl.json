@@ -9834,7 +9834,7 @@
     },
     "gitlab_git_write": {
       "label": "Wypychanie gałęzi (git push)",
-      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Usuwanie gałęzi i wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia."
+      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Usuwanie gałęzi i wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia, chyba że agent nigdy nie pyta."
     },
     "gitlab_pr_write": {
       "label": "Otwieranie merge requestów",
@@ -9846,7 +9846,7 @@
     },
     "bitbucket_git_write": {
       "label": "Wypychanie gałęzi (git push)",
-      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Usuwanie gałęzi i wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia."
+      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Usuwanie gałęzi i wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia, chyba że agent nigdy nie pyta."
     },
     "bitbucket_pr_write": {
       "label": "Otwieranie pull requestów",
@@ -9858,7 +9858,7 @@
     },
     "git_git_write": {
       "label": "Wypychanie gałęzi (git push)",
-      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Usuwanie gałęzi i wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia."
+      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia, chyba że agent nigdy nie pyta."
     },
     "github_git_read": {
       "label": "Klonowanie repozytoriów (git)",
@@ -9866,7 +9866,7 @@
     },
     "github_git_write": {
       "label": "Wypychanie gałęzi (git push)",
-      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Usuwanie gałęzi i wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia."
+      "description": "Wypychanie commitów do gałęzi agentes/{agent}/…: nigdy do gałęzi domyślnej, bez force push, bez tagów. Usuwanie gałęzi i wypychanie do cudzej gałęzi najpierw wymaga zatwierdzenia, chyba że agent nigdy nie pyta."
     },
     "telegram_messages_read": {
       "label": "Czytanie wiadomości",
@@ -22212,10 +22212,8 @@
       "renews": "odnawia się {{when}}",
       "added": "{{when}}: +{{value}}"
     },
-    "others": "Inne konta",
     "parts": "Kto dotąd z niego korzystał",
     "otherAgents": "inni agenci",
-    "idle": "Teraz bez agentów",
     "usedBy": "korzysta: {{names}}",
     "usedByCount_one": "korzysta: {{count}} agent",
     "usedByCount_few": "korzysta: {{count}} agentów",
@@ -22226,12 +22224,6 @@
     "apiSpent": "{{spent}} z {{budget}}",
     "apiPace": "~{{value}} na koniec miesiąca",
     "apiPaceShort": "przekroczy budżet: {{day}}",
-    "total": {
-      "month": "tokenów za {{month}}",
-      "last7": "tokenów w ostatnich 7 dniach",
-      "last30": "tokenów w ostatnich 30 dniach",
-      "lastMonth": "tokenów za {{month}}"
-    },
     "responses_one": "{{n}} odpowiedź",
     "responses_few": "{{n}} odpowiedzi",
     "responses_many": "{{n}} odpowiedzi",
@@ -22247,16 +22239,10 @@
       "last30": "niż w 30 poprzednich dniach",
       "lastMonth": "niż za {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} w cenach API: {{billed}} opłacono kluczem, resztę pokrywają plany.",
-      "billed": "Przez klucz API pobrano {{billed}}.",
-      "plans": "{{total}} w cenach API, pokryte przez plany."
-    },
     "days": {
       "label": "Tokeny według dnia i modelu",
       "byAccount": "Tokeny według dnia i konta",
-      "average": "średnio w dzień roboczy · {{value}}",
-      "ahead": "pozostałe dni, w dzisiejszym tempie",
+      "byAgent": "Tokeny według dnia i agenta",
       "today": "dziś",
       "soFar": "do tej pory"
     },
@@ -22275,15 +22261,107 @@
     "kinds": {
       "label": "Tokeny według rodzaju",
       "input": "Wejście",
-      "inputHint": "to, co modele przeczytały od nowa",
       "cacheRead": "Odczytane z cache",
-      "cacheReadHint": "{{percent}} wszystkiego, co przeczytały",
       "cacheWrite": "Zapisane w cache",
-      "cacheWriteHint": "do ponownego użycia później",
-      "output": "Wyjście",
-      "outputHint": "to, co modele napisały"
+      "output": "Wyjście"
+    },
+    "soFar": "{{month}} do tej pory",
+    "tokensIn": "tokenów, {{responses}}",
+    "tokensOnly": "tokenów",
+    "shareOf": "{{percent}} zużycia zespołu",
+    "shareOfAccount": "{{percent}} zużycia tego konta",
+    "renewsOnly": "Odnowi się dopiero {{day}}.",
+    "by": {
+      "label": "Pokaż według",
+      "agents": "Agenci",
+      "models": "Modele",
+      "accounts": "Konta"
+    },
+    "first": {
+      "title": "Pierwszy dzień",
+      "note": "Każdy kwadrat to {{tokens}} tokenów. Każdego dnia miesiąc zyskuje kolumnę."
+    },
+    "facts": {
+      "label": "W liczbach",
+      "record": "Rekordowy dzień",
+      "night": "Od północy do 7:00",
+      "each": "Na odpowiedź",
+      "tokens": "{{n}} tokenów",
+      "price": "Cena w API",
+      "billed": "Naliczone przez API",
+      "keys": "{{billed}} zapłacone kluczem"
+    },
+    "when": {
+      "title": "Kiedy pracuje zespół",
+      "titleOf": "Kiedy pracuje {{name}}",
+      "line": "Szczyt: {{peak}}. {{percent}} odpowiedzi pojawia się poza godzinami pracy.",
+      "label": "Odpowiedzi według dnia tygodnia i godziny"
+    },
+    "inside": {
+      "title": "Co jest w tokenach",
+      "saved": "Według cen API cache oszczędził około {{usd}}.",
+      "cached": "{{percent}} tego, co przeczytały modele, pochodziło z cache."
     },
     "empty": "Brak użycia AI w tym okresie."
+  },
+  "usageShare": {
+    "title": "Udostępnij",
+    "picture": "Obraz",
+    "pictures": {
+      "city": "Miasto",
+      "team": "Zespół",
+      "night": "Nocna zmiana",
+      "receipt": "Paragon"
+    },
+    "format": "Format",
+    "formats": {
+      "post": "Post",
+      "story": "Relacja",
+      "wide": "Poziomo"
+    },
+    "light": "Światło",
+    "day": "Dzień",
+    "dark": "Noc",
+    "workspace": "Nazwa przestrzeni roboczej",
+    "names": "Nazwy agentów",
+    "cost": "Kwota w dolarach",
+    "toChat": "Wyślij do rozmowy",
+    "search": "Szukaj rozmów",
+    "sent": "Obraz wysłany.",
+    "failed": "Nie udało się utworzyć obrazu. Spróbuj ponownie.",
+    "recap": "Podsumowanie",
+    "shareThis": "Udostępnij ten obraz",
+    "previous": "Poprzedni",
+    "next": "Następny",
+    "pause": "Wstrzymaj",
+    "play": "Odtwórz"
+  },
+  "usagePoster": {
+    "unit": "tokenów na rachunku naszego zespołu AI",
+    "line_one": "{{responses}} w {{count}} dzień",
+    "line_few": "{{responses}} w {{count}} dni",
+    "line_many": "{{responses}} w {{count}} dni",
+    "line_other": "{{responses}} w {{count}} dnia",
+    "lead": "{{name}} ciągnie cały zespół.",
+    "leadAnonymous": "Jeden agent ciągnie cały zespół.",
+    "leadLine": "{{n}} z {{total}} odpowiedzi zespołu",
+    "agent": "Agent {{n}}",
+    "others": "Pozostali",
+    "night_one": "odpowiedź, gdy spaliśmy.",
+    "night_few": "odpowiedzi, gdy spaliśmy.",
+    "night_many": "odpowiedzi, gdy spaliśmy.",
+    "night_other": "odpowiedzi, gdy spaliśmy.",
+    "receipt": {
+      "title": "PARAGON",
+      "bill": "Rachunek naszego zespołu AI.",
+      "agent": "AGENT",
+      "responses": "ODP.",
+      "tokens": "TOKENY",
+      "night": "W nocy",
+      "sleep": "Godziny snu",
+      "total": "SUMA",
+      "thanks": "dziękujemy i zapraszamy"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -23142,7 +23220,7 @@
         "testingOnPhone": "Przetestowano na telefonie",
         "waitingForDevice": "Czekano na urządzenie",
         "readingDashboards": "Przejrzano dashboardy",
-        "pushingBranch": "Poproszono o wysłanie kodu",
+        "pushingBranch": "Przygotowano wysłanie kodu",
         "deletingBranches": "Usunięto gałęzie",
         "postingMessage": "Opublikowano wiadomość",
         "sendingDm": "Wysłano wiadomość bezpośrednią",
@@ -23284,7 +23362,7 @@
       "testingOnPhone": "testowanie na telefonie",
       "waitingForDevice": "czekanie na urządzenie",
       "readingDashboards": "przeglądanie dashboardów",
-      "pushingBranch": "prośba o wysłanie kodu",
+      "pushingBranch": "przygotowywanie wysłania kodu",
       "deletingBranches": "usuwanie gałęzi",
       "postingMessage": "publikowanie wiadomości",
       "sendingDm": "wysyłanie wiadomości bezpośredniej",
@@ -25554,6 +25632,13 @@
     },
     "failure": {
       "resolve": "Rozwiąż",
+      "allow": {
+        "action": "Zezwól",
+        "title": "Czy {{name}} może używać tego bez pytania?",
+        "body": "Ten widżet aktualizuje się sam, gdy nie ma nikogo, kto mógłby to zatwierdzić. Jeśli zezwolisz, {{name}} nie będzie już o to pytać, także w rozmowach.",
+        "tool": "„{{tool}}” w {{app}}",
+        "changes": "{{app}} nie oznacza tego jako tylko do odczytu, więc może też coś tam zmienić."
+      },
       "said": "Nie udało mi się tego zaktualizować",
       "saidNoAi": "Potrzebuję AI, żeby to zaktualizować",
       "agent_reported": "{{detail}}",
@@ -25971,7 +26056,8 @@
       "needsAi": "{{agentName}} nie może jeszcze zaktualizować tego widżetu. Widżet podaje powód.",
       "invalidLook": "Widżety nie mają takiego wyglądu.",
       "pressInvalid": "Ten widżet w międzyczasie się zmienił. Spróbuj ponownie.",
-      "pressNotReady": "Poczekaj, aż widżet będzie gotowy, i naciśnij ponownie."
+      "pressNotReady": "Poczekaj, aż widżet będzie gotowy, i naciśnij ponownie.",
+      "allowChanged": "To, czego potrzebuje ten widżet, się zmieniło. Sprawdź ponownie."
     }
   },
   "teamPlan": {
@@ -28804,6 +28890,16 @@
       "cameraStuck": "Inni nie widzą twojej kamery",
       "remove": "Usuń z rozmowy"
     },
+    "ai": {
+      "notYou": "Nie może ci odpowiedzieć",
+      "gettingReady": "Przygotowuje się",
+      "failing": "AI nie odpowiada",
+      "gettingReadyLine": "Komputer agenta {{name}} się przygotowuje. Zapytaj ponownie za chwilę.",
+      "failingLine": "AI agenta {{name}} nie odpowiedziała na czas. Zapytaj ponownie za chwilę.",
+      "fixOwner": "Może to naprawić {{owner}} albo administrator.",
+      "fixAdmins": "Może to naprawić tylko administrator.",
+      "details": "{{status}}. Dlaczego {{name}} nie odpowiada"
+    },
     "joiningSoon": "{{name}} zaraz dołączy",
     "capped": "Czas głosu na ten miesiąc się skończył. {{name}} dalej słucha, robi notatki i odpowiada na czacie. Głos wróci {{date}}.",
     "micOff": "Mikrofon wyłączony",
@@ -28879,6 +28975,14 @@
         "computer": "Mój komputer jest teraz niedostępny. Zrobię to, gdy tylko wróci.",
         "provider": "AI, z której korzystam, teraz nie odpowiada. Zrobię to, gdy tylko wróci."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Przygotowuję się. Zapytaj mnie ponownie za chwilę.",
+      "failing": "Nie udało mi się odpowiedzieć na czas. Zapytaj mnie jeszcze raz.",
+      "outside": "Nie mogę teraz odpowiedzieć.",
+      "budget": "Nie mogę teraz odpowiedzieć: skończył mi się budżet na ten miesiąc.",
+      "personLimit": "Nie mogę ci teraz odpowiedzieć: twój limit użycia w tym miesiącu został osiągnięty.",
+      "notYours": "Nie mogę ci odpowiedzieć: odpowiadam tu tylko niektórym osobom."
     },
     "outside": {
       "hello": "Cześć, tu {{name}}, AI. Wysyła mnie {{sender}}. Słucham tego spotkania i piszę z niego podsumowanie, które dostanie {{sender}}. Nie odzywam się, chyba że mnie zawołacie: powiedzcie „{{name}}” i zapytajcie. Żeby mnie odesłać, powiedzcie „{{name}}, wyjdź ze spotkania”.",

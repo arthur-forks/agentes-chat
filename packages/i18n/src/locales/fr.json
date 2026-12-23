@@ -9501,7 +9501,7 @@
     },
     "gitlab_git_write": {
       "label": "Pousser des branches (git push)",
-      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Supprimer des branches et pousser sur la branche de quelqu'un d'autre demandent d'abord une approbation."
+      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Supprimer des branches et pousser sur la branche de quelqu'un d'autre demandent d'abord une approbation, sauf si l'agent ne demande jamais."
     },
     "gitlab_pr_write": {
       "label": "Ouvrir des merge requests",
@@ -9513,7 +9513,7 @@
     },
     "bitbucket_git_write": {
       "label": "Pousser des branches (git push)",
-      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Supprimer des branches et pousser sur la branche de quelqu'un d'autre demandent d'abord une approbation."
+      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Supprimer des branches et pousser sur la branche de quelqu'un d'autre demandent d'abord une approbation, sauf si l'agent ne demande jamais."
     },
     "bitbucket_pr_write": {
       "label": "Ouvrir des pull requests",
@@ -9525,7 +9525,7 @@
     },
     "git_git_write": {
       "label": "Pousser des branches (git push)",
-      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Supprimer des branches et pousser sur la branche de quelqu'un d'autre demandent d'abord une approbation."
+      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Pousser sur la branche de quelqu'un d'autre demande d'abord une approbation, sauf si l'agent ne demande jamais."
     },
     "github_git_read": {
       "label": "Cloner des dépôts (git)",
@@ -9533,7 +9533,7 @@
     },
     "github_git_write": {
       "label": "Pousser des branches (git push)",
-      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Supprimer des branches et pousser sur la branche de quelqu'un d'autre demandent d'abord une approbation."
+      "description": "Pousser des commits sur les branches agentes/{agent}/… : jamais sur la branche par défaut, pas de force push, pas de tags. Supprimer des branches et pousser sur la branche de quelqu'un d'autre demandent d'abord une approbation, sauf si l'agent ne demande jamais."
     },
     "telegram_messages_read": {
       "label": "Lire les messages",
@@ -21537,10 +21537,8 @@
       "renews": "se renouvelle {{when}}",
       "added": "{{when}} : +{{value}}"
     },
-    "others": "Autres comptes",
     "parts": "Qui l'a utilisé jusqu'ici",
     "otherAgents": "autres agents",
-    "idle": "Sans agent pour l'instant",
     "usedBy": "utilisé par {{names}}",
     "usedByCount_one": "utilisé par {{count}} agent",
     "usedByCount_many": "utilisé par {{count}} agents",
@@ -21550,12 +21548,6 @@
     "apiSpent": "{{spent}} sur {{budget}}",
     "apiPace": "~{{value}} à la fin du mois",
     "apiPaceShort": "dépasse le budget {{day}}",
-    "total": {
-      "month": "jetons en {{month}}",
-      "last7": "jetons sur les 7 derniers jours",
-      "last30": "jetons sur les 30 derniers jours",
-      "lastMonth": "jetons en {{month}}"
-    },
     "responses_one": "{{n}} réponse",
     "responses_many": "{{n}} réponses",
     "responses_other": "{{n}} réponses",
@@ -21570,16 +21562,10 @@
       "last30": "que les 30 jours précédents",
       "lastMonth": "qu'en {{month}}"
     },
-    "cost": {
-      "mixed": "{{total}} au prix de l'API : {{billed}} payés via la clé, les abonnements couvrent le reste.",
-      "billed": "{{billed}} facturés via la clé API.",
-      "plans": "{{total}} au prix de l'API, couverts par les abonnements."
-    },
     "days": {
       "label": "Jetons par jour et par modèle",
       "byAccount": "Jetons par jour et par compte",
-      "average": "moyenne des jours ouvrés · {{value}}",
-      "ahead": "les jours restants, au rythme actuel",
+      "byAgent": "Jetons par jour et par agent",
       "today": "aujourd'hui",
       "soFar": "jusqu'ici"
     },
@@ -21596,15 +21582,105 @@
     "kinds": {
       "label": "Jetons par type",
       "input": "Entrée",
-      "inputHint": "ce que les modèles ont lu pour la première fois",
       "cacheRead": "Lu depuis le cache",
-      "cacheReadHint": "{{percent}} de tout ce qu'ils ont lu",
       "cacheWrite": "Écrit dans le cache",
-      "cacheWriteHint": "à réutiliser plus tard",
-      "output": "Sortie",
-      "outputHint": "ce que les modèles ont écrit"
+      "output": "Sortie"
+    },
+    "soFar": "{{month}} jusqu'ici",
+    "tokensIn": "jetons en {{responses}}",
+    "tokensOnly": "jetons",
+    "shareOf": "{{percent}} de l'utilisation de l'équipe",
+    "shareOfAccount": "{{percent}} de l'utilisation de ce compte",
+    "renewsOnly": "Il ne se réinitialise que {{day}}.",
+    "by": {
+      "label": "Voir par",
+      "agents": "Agents",
+      "models": "Modèles",
+      "accounts": "Comptes"
+    },
+    "first": {
+      "title": "Premier jour",
+      "note": "Chaque carré vaut {{tokens}} jetons. Le mois gagne une colonne chaque jour."
+    },
+    "facts": {
+      "label": "En chiffres",
+      "record": "Jour record",
+      "night": "De minuit à 7 h",
+      "each": "Par réponse",
+      "tokens": "{{n}} jetons",
+      "price": "Prix de l'API",
+      "billed": "Facturé par l'API",
+      "keys": "{{billed}} payés avec la clé"
+    },
+    "when": {
+      "title": "Quand l'équipe travaille",
+      "titleOf": "Quand {{name}} travaille",
+      "line": "Pic : {{peak}}. {{percent}} des réponses arrivent hors des heures de bureau.",
+      "label": "Réponses par jour de la semaine et par heure"
+    },
+    "inside": {
+      "title": "Au cœur des jetons",
+      "saved": "Au prix de l'API, le cache a économisé environ {{usd}}.",
+      "cached": "{{percent}} de ce que les modèles ont lu venait du cache."
     },
     "empty": "Aucune utilisation de l'IA sur cette période."
+  },
+  "usageShare": {
+    "title": "Partager",
+    "picture": "Image",
+    "pictures": {
+      "city": "Ville",
+      "team": "Équipe",
+      "night": "Nuit",
+      "receipt": "Ticket"
+    },
+    "format": "Format",
+    "formats": {
+      "post": "Post",
+      "story": "Story",
+      "wide": "Paysage"
+    },
+    "light": "Lumière",
+    "day": "Jour",
+    "dark": "Nuit",
+    "workspace": "Nom de l'espace de travail",
+    "names": "Noms des agents",
+    "cost": "Montant en dollars",
+    "toChat": "Envoyer dans une conversation",
+    "search": "Rechercher une conversation",
+    "sent": "Image envoyée.",
+    "failed": "L'image n'a pas pu être créée. Réessayez.",
+    "recap": "Rétrospective",
+    "shareThis": "Partager celle-ci",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "pause": "Mettre en pause",
+    "play": "Lire"
+  },
+  "usagePoster": {
+    "unit": "jetons sur l'ardoise de notre équipe d'IA",
+    "line_one": "{{responses}} en {{count}} jour",
+    "line_many": "{{responses}} en {{count}} jours",
+    "line_other": "{{responses}} en {{count}} jours",
+    "lead": "{{name}} a porté l'équipe.",
+    "leadAnonymous": "Un agent a porté l'équipe.",
+    "leadLine": "{{n}} des {{total}} réponses de l'équipe",
+    "agent": "Agent {{n}}",
+    "others": "Autres",
+    "night_one": "réponse pendant qu'on dormait.",
+    "night_many": "réponses pendant qu'on dormait.",
+    "night_other": "réponses pendant qu'on dormait.",
+    "receipt": {
+      "title": "TICKET",
+      "bill": "L'ardoise de notre équipe d'IA.",
+      "agent": "AGENT",
+      "responses": "RÉP.",
+      "tokens": "JETONS",
+      "night": "Pendant la nuit",
+      "sleep": "Heures de sommeil",
+      "total": "TOTAL",
+      "thanks": "merci, à bientôt"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -22450,7 +22526,7 @@
         "testingOnPhone": "A testé sur un téléphone",
         "waitingForDevice": "A attendu un appareil",
         "readingDashboards": "A regardé les tableaux de bord",
-        "pushingBranch": "A demandé à envoyer du code",
+        "pushingBranch": "A préparé l'envoi de code",
         "deletingBranches": "A supprimé des branches",
         "postingMessage": "A publié un message",
         "sendingDm": "A envoyé un message direct",
@@ -22592,7 +22668,7 @@
       "testingOnPhone": "test sur un téléphone",
       "waitingForDevice": "attente d'un appareil",
       "readingDashboards": "consultation des tableaux de bord",
-      "pushingBranch": "demande d'envoi de code",
+      "pushingBranch": "préparation de l'envoi de code",
       "deletingBranches": "suppression de branches",
       "postingMessage": "publication d'un message",
       "sendingDm": "envoi d'un message direct",
@@ -24862,6 +24938,13 @@
     },
     "failure": {
       "resolve": "Résoudre",
+      "allow": {
+        "action": "Autoriser",
+        "title": "Laisser {{name}} utiliser ceci sans demander ?",
+        "body": "Ce widget se met à jour tout seul, sans personne pour approuver. Si vous l'autorisez, {{name}} ne le demandera plus, dans les conversations non plus.",
+        "tool": "« {{tool}} » dans {{app}}",
+        "changes": "{{app}} n'indique pas que c'est en lecture seule : cela peut donc aussi y modifier des choses."
+      },
       "said": "Je n'ai pas pu mettre ça à jour",
       "saidNoAi": "J'ai besoin d'une IA pour mettre ça à jour",
       "agent_reported": "{{detail}}",
@@ -25274,7 +25357,8 @@
       "needsAi": "{{agentName}} ne peut pas encore mettre à jour ce widget. Le widget indique pourquoi.",
       "invalidLook": "Cette apparence n'existe pas pour un widget.",
       "pressInvalid": "Ce widget a changé entre-temps. Réessayez.",
-      "pressNotReady": "Attendez que le widget soit prêt, puis appuyez à nouveau."
+      "pressNotReady": "Attendez que le widget soit prêt, puis appuyez à nouveau.",
+      "allowChanged": "Ce dont ce widget a besoin a changé. Vérifiez à nouveau."
     }
   },
   "teamPlan": {
@@ -28055,6 +28139,16 @@
       "cameraStuck": "Les autres ne voient pas votre caméra",
       "remove": "Retirer de l'appel"
     },
+    "ai": {
+      "notYou": "Ne peut pas vous répondre",
+      "gettingReady": "En préparation",
+      "failing": "L'IA ne répond pas",
+      "gettingReadyLine": "L'ordinateur de {{name}} se prépare. Reposez la question dans un instant.",
+      "failingLine": "L'IA de {{name}} n'a pas répondu à temps. Reposez la question dans un instant.",
+      "fixOwner": "{{owner}} ou un admin peut régler ça.",
+      "fixAdmins": "Seul un admin peut régler ça.",
+      "details": "{{status}}. Pourquoi {{name}} ne répond pas"
+    },
     "joiningSoon": "{{name}} arrive dans un instant",
     "capped": "Le temps de voix de ce mois est épuisé. {{name}} continue d'écouter, prend des notes et répond dans le chat. La voix revient le {{date}}.",
     "micOff": "Micro coupé",
@@ -28130,6 +28224,14 @@
         "computer": "Mon ordinateur n'est pas disponible pour l'instant. Je le ferai dès qu'il sera de retour.",
         "provider": "L'IA que j'utilise ne répond pas pour l'instant. Je le ferai dès qu'elle sera de retour."
       }
+    },
+    "aiSay": {
+      "gettingReady": "Je me prépare. Redemande-moi dans un instant.",
+      "failing": "Je n'ai pas pu répondre à temps. Redemande-moi.",
+      "outside": "Je ne peux pas répondre pour le moment.",
+      "budget": "Je ne peux pas répondre maintenant : mon budget du mois est épuisé.",
+      "personLimit": "Je ne peux pas te répondre maintenant : tu as atteint ta limite d'utilisation ce mois-ci.",
+      "notYours": "Je ne peux pas te répondre : ici, je ne réponds qu'à certaines personnes."
     },
     "outside": {
       "hello": "Bonjour, je suis {{name}}, une IA, et je viens de la part de {{sender}}. J'écoute cette réunion et j'en écris un résumé pour {{sender}}. Je reste en silence sauf si vous m'appelez : dites « {{name}} » et posez votre question. Pour me faire partir, dites « {{name}}, quitte la réunion ».",

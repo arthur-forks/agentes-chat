@@ -6,6 +6,7 @@ import {
   useRemovePersonFromCall,
   useStopAgentScreenInCall,
 } from "@agenteschat/client";
+import { callAiSilent } from "@agenteschat/client/lib/call-ai";
 import { NAME_WAIT_MS } from "@agenteschat/client/lib/call-card";
 import { gazeToward } from "@agenteschat/client/lib/call-faces";
 import { raisedHands, type TileFit } from "@agenteschat/client/lib/call-grid";
@@ -50,10 +51,12 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { contextMenuHandler, type MenuEntry, tidy } from "@/lib/context-menu";
 import { lookOf } from "@/lib/look";
 import { useToast } from "@/lib/toast";
+import { CallAiNotice } from "./CallAi";
 import { useCallState, useCalls } from "./CallProvider";
 import { MemberCamera } from "./MemberCamera";
 import { useOfficeView } from "./office";
 import { useScreenControl } from "./screen-control";
+import { ZoomScreen } from "./ZoomScreen";
 
 /** An agent's computer on its tile: the screen viewer loads only when an agent shares. */
 const AgentScreen = lazy(() => import("./AgentScreen"));
@@ -309,7 +312,7 @@ export interface CallTileProps {
   voiceBackOn?: string;
   /** No menu: a window of its own, where the page's menus don't reach. */
   plain?: boolean;
-  /** A small tile in the strip under live work: the face, the name, the ring and the hand, no chip. */
+  /** A small tile in the strip under live work: the face, the name, the ring and the hand, no chip but `ai`'s. */
   small?: boolean;
   /** The stage's main tile: as big as its room holds, a shared screen in its own shape. */
   main?: boolean;
@@ -342,7 +345,9 @@ export function CallTile({
     !me ? null : s.cameraStuck && s.cameraOn ? "cameraStuck" : s.poorLink ? "poorLink" : null,
   );
   const [box, setBox] = useState<HTMLDivElement | null>(null);
-  const gaze = useGaze(box, face?.gaze, `u:${account.user.id}`);
+  // Its AI can't answer anyone here: it follows nobody, and nothing says it thinks.
+  const silent = !joining && callAiSilent(member.ai);
+  const gaze = useGaze(box, silent ? null : face?.gaze, `u:${account.user.id}`);
   const video = useRef<HTMLVideoElement>(null);
   const showVideo = member.kind === "person" && (member.screenOn || member.cameraOn);
   const source = member.screenOn ? "screen" : "camera";
@@ -370,6 +375,15 @@ export function CallTile({
   const sharing = showScreen || (showVideo && source === "screen");
   // The shared screen's width over its height, once its picture says it.
   const [shape, setShape] = useState<number | null>(null);
+  // Zoomed in where it is big enough to be read, for this person alone. In control, the presses and the wheel are the
+  // computer's.
+  const [zoomed, setZoomed] = useState(false);
+  const zoom = {
+    on: main && sharing && !plain && !control.mine,
+    label: `${name}, ${t("call.roster.screen")}`,
+    shape,
+    onZoomed: setZoomed,
+  };
   const readShape = (el: HTMLVideoElement) => {
     if (el.videoWidth && el.videoHeight) setShape(el.videoWidth / el.videoHeight);
   };
@@ -388,7 +402,7 @@ export function CallTile({
   const speaking = member.speaking || member.activity === "speaking";
   const state = joining
     ? "joining"
-    : isAtWork(member.activity)
+    : isAtWork(member.activity) && !silent
       ? (member.activity as "thinking" | "working")
       : member.activity === "speaking"
         ? "speaking"
@@ -419,7 +433,7 @@ export function CallTile({
       ? t("call.capped", { name, date: voiceBackOn })
       : member.quiet
         ? t("call.quiet", { name })
-        : member.kind === "person" && !member.micOn && !joining
+        : (member.kind === "person" && !member.micOn && !joining) || (silent && !speaking)
           ? t("call.micOff")
           : undefined;
   const level = calls?.level(member.identity);
@@ -459,8 +473,9 @@ export function CallTile({
     handUp && member.activity !== "speaking" && member.activity !== "thinking" ? HAND_GAZE : gaze;
   const onMenu = joining || plain ? undefined : contextMenuHandler(menu);
   const pin = useContext(StagePin);
-  // In control, a press on the picture and every key are the computer's.
-  const pickable = pin && !joining && !plain && !control.mine;
+  // In control, a press on the picture and every key are the computer's. One that zooms takes its own presses: the
+  // tile's menu lets it go.
+  const pickable = pin && !joining && !plain && !control.mine && !zoom.on;
   const inControl = control.mine
     ? t(control.shared ? "call.control.shared" : "call.control.alone")
     : control.by === account.user.id
@@ -505,6 +520,11 @@ export function CallTile({
         naming={naming && !me}
         state={state}
         chip={small ? undefined : chip}
+        notice={
+          member.ai && !joining ? (
+            <CallAiNotice agentId={member.id} name={name} ai={member.ai} plain={plain} />
+          ) : undefined
+        }
         control={inControl}
         controlFace={
           control.by ? <PersonAvatar id={control.by} name={driverName("person", control.by)} size="xs" /> : undefined
@@ -571,16 +591,21 @@ export function CallTile({
         }
         video={
           showVideo ? (
-            <video
-              ref={video}
-              autoPlay
-              playsInline
-              muted
-              data-screen={source === "screen" || undefined}
-              // On its first picture, and as the shared window changes size.
-              onLoadedMetadata={(e) => readShape(e.currentTarget)}
-              onResize={(e) => readShape(e.currentTarget)}
-            />
+            // Around a camera and a small tile too, off: a video in another box is a new one, black until it plays.
+            <ZoomScreen {...zoom}>
+              <video
+                ref={video}
+                autoPlay
+                playsInline
+                muted
+                data-screen={source === "screen" || undefined}
+                // The media sends it at its full size (`layerFor`).
+                data-zoomed={zoomed || undefined}
+                // On its first picture, and as the shared window changes size.
+                onLoadedMetadata={(e) => readShape(e.currentTarget)}
+                onResize={(e) => readShape(e.currentTarget)}
+              />
+            </ZoomScreen>
           ) : agentScreen || camera ? (
             // Its screen stays mounted (laid out, out of sight) while it can't show, so it keeps trying; the camera
             // stays in front until it does. Always this one box, whichever shows: a screen mounted again connects again.
@@ -588,7 +613,7 @@ export function CallTile({
               {agentCamera}
               {screen && (
                 <div className="call-tile-stack__screen" data-behind={!showScreen || undefined}>
-                  {screen}
+                  <ZoomScreen {...zoom}>{screen}</ZoomScreen>
                 </div>
               )}
             </div>
@@ -605,7 +630,7 @@ export function CallTile({
                 name={name}
                 size="fill"
                 framed={false}
-                state={joining ? "waiting" : member.activity ? FACE_STATE[member.activity] : "idle"}
+                state={joining ? "waiting" : member.activity && !silent ? FACE_STATE[member.activity] : "idle"}
                 reactionKey={reactionKey}
                 level={level}
                 gaze={faceGaze}

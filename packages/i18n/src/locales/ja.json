@@ -8826,7 +8826,7 @@
     },
     "gitlab_git_write": {
       "label": "ブランチをプッシュ（git push）",
-      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。ブランチの削除や他人のブランチへのプッシュは、先に承認を求めます。"
+      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。ブランチの削除や他人のブランチへのプッシュは、エージェントが「確認しない」に設定されている場合を除き、先に承認を求めます。"
     },
     "gitlab_pr_write": {
       "label": "プルリクエストを作成",
@@ -8838,7 +8838,7 @@
     },
     "bitbucket_git_write": {
       "label": "ブランチをプッシュ（git push）",
-      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。ブランチの削除や他人のブランチへのプッシュは、先に承認を求めます。"
+      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。ブランチの削除や他人のブランチへのプッシュは、エージェントが「確認しない」に設定されている場合を除き、先に承認を求めます。"
     },
     "bitbucket_pr_write": {
       "label": "プルリクエストを作成",
@@ -8850,7 +8850,7 @@
     },
     "git_git_write": {
       "label": "ブランチをプッシュ（git push）",
-      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。ブランチの削除や他人のブランチへのプッシュは、先に承認を求めます。"
+      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。他人のブランチへのプッシュは、エージェントが「確認しない」に設定されている場合を除き、先に承認を求めます。"
     },
     "github_git_read": {
       "label": "リポジトリをクローン（git）",
@@ -8858,7 +8858,7 @@
     },
     "github_git_write": {
       "label": "ブランチをプッシュ（git push）",
-      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。ブランチの削除や他人のブランチへのプッシュは、先に承認を求めます。"
+      "description": "agentes/{agent}/…ブランチにコミットをプッシュします。デフォルトブランチへのプッシュ、強制プッシュ、タグは行いません。ブランチの削除や他人のブランチへのプッシュは、エージェントが「確認しない」に設定されている場合を除き、先に承認を求めます。"
     },
     "telegram_messages_read": {
       "label": "メッセージを読む",
@@ -20202,10 +20202,8 @@
       "renews": "{{when}}にリセット",
       "added": "{{when}}：+{{value}}"
     },
-    "others": "その他のアカウント",
     "parts": "これまでに使ったエージェント",
     "otherAgents": "その他のエージェント",
-    "idle": "いまはエージェントなし",
     "usedBy": "{{names}}が使用中",
     "usedByCount_other": "{{count}}体のエージェントが使用中",
     "api": "APIキー",
@@ -20213,12 +20211,6 @@
     "apiSpent": "{{budget}}のうち{{spent}}",
     "apiPace": "月末には約{{value}}",
     "apiPaceShort": "{{day}}に予算を超えます",
-    "total": {
-      "month": "トークン（{{month}}）",
-      "last7": "トークン（過去7日間）",
-      "last30": "トークン（過去30日間）",
-      "lastMonth": "トークン（{{month}}）"
-    },
     "responses_other": "{{n}}件の返答",
     "change": {
       "more": "{{than}}{{percent}}多い",
@@ -20231,16 +20223,10 @@
       "last30": "その前の30日間より",
       "lastMonth": "{{month}}より"
     },
-    "cost": {
-      "mixed": "API料金で換算すると{{total}}。うち{{billed}}はキーで支払い、残りはプランに含まれています。",
-      "billed": "APIキーで{{billed}}が請求されています。",
-      "plans": "API料金で{{total}}、プランに含まれています。"
-    },
     "days": {
       "label": "日別・モデル別のトークン",
       "byAccount": "日別・アカウント別のトークン",
-      "average": "平日の平均 · {{value}}",
-      "ahead": "残りの日（今日のペースで）",
+      "byAgent": "日別・エージェント別のトークン",
       "today": "今日",
       "soFar": "これまで"
     },
@@ -20253,15 +20239,101 @@
     "kinds": {
       "label": "種類別のトークン",
       "input": "入力",
-      "inputHint": "モデルが新たに読んだ分",
       "cacheRead": "キャッシュから読み込み",
-      "cacheReadHint": "読んだ量全体の{{percent}}",
       "cacheWrite": "キャッシュに書き込み",
-      "cacheWriteHint": "あとで再利用するため",
-      "output": "出力",
-      "outputHint": "モデルが書いた分"
+      "output": "出力"
+    },
+    "soFar": "{{month}}（現時点）",
+    "tokensIn": "トークン（{{responses}}）",
+    "tokensOnly": "トークン",
+    "shareOf": "チーム全体の{{percent}}",
+    "shareOfAccount": "このアカウントの{{percent}}",
+    "renewsOnly": "リセットは{{day}}です。",
+    "by": {
+      "label": "表示",
+      "agents": "エージェント",
+      "models": "モデル",
+      "accounts": "アカウント"
+    },
+    "first": {
+      "title": "初日",
+      "note": "1マスは{{tokens}}トークンです。1日ごとに列がひとつ増えます。"
+    },
+    "facts": {
+      "label": "数字で見る",
+      "record": "最高記録の日",
+      "night": "0時から7時まで",
+      "each": "1返答あたり",
+      "tokens": "{{n}}トークン",
+      "price": "API価格",
+      "billed": "APIの請求額",
+      "keys": "うち{{billed}}はキーでの支払い"
+    },
+    "when": {
+      "title": "チームが働く時間",
+      "titleOf": "{{name}}が働く時間",
+      "line": "ピークは{{peak}}。返答の{{percent}}は勤務時間外です。",
+      "label": "曜日と時間ごとの返答"
+    },
+    "inside": {
+      "title": "トークンの中身",
+      "saved": "API価格で計算すると、キャッシュで約{{usd}}節約できました。",
+      "cached": "モデルが読んだ内容の{{percent}}はキャッシュからです。"
     },
     "empty": "この期間のAI利用はありません。"
+  },
+  "usageShare": {
+    "title": "共有",
+    "picture": "画像",
+    "pictures": {
+      "city": "街",
+      "team": "チーム",
+      "night": "夜勤",
+      "receipt": "レシート"
+    },
+    "format": "形式",
+    "formats": {
+      "post": "投稿",
+      "story": "ストーリー",
+      "wide": "横長"
+    },
+    "light": "明るさ",
+    "day": "昼",
+    "dark": "夜",
+    "workspace": "ワークスペース名",
+    "names": "エージェント名",
+    "cost": "金額（ドル）",
+    "toChat": "会話に送る",
+    "search": "会話を検索",
+    "sent": "画像を送信しました。",
+    "failed": "画像を作成できませんでした。もう一度お試しください。",
+    "recap": "振り返り",
+    "shareThis": "これを共有",
+    "previous": "前へ",
+    "next": "次へ",
+    "pause": "一時停止",
+    "play": "再生"
+  },
+  "usagePoster": {
+    "unit": "トークン、うちのAIチームのツケで",
+    "line_other": "{{count}}日間で{{responses}}",
+    "lead": "{{name}}がチームを引っ張りました。",
+    "leadAnonymous": "ひとりのエージェントがチームを引っ張りました。",
+    "leadLine": "チームの返答{{total}}件のうち{{n}}件",
+    "agent": "エージェント{{n}}",
+    "others": "その他",
+    "night_other": "件の返答、みんなが寝ている間に。",
+    "receipt": {
+      "title": "レシート",
+      "bill": "うちのAIチームのお会計。",
+      "agent": "エージェント",
+      "responses": "返答",
+      "tokens": "トークン",
+      "night": "深夜の返答",
+      "sleep": "睡眠時間",
+      "total": "合計",
+      "thanks": "またのご利用をお待ちしています"
+    }
   },
   "peopleUsage": {
     "tabs": {
@@ -21063,7 +21135,7 @@
         "testingOnPhone": "スマートフォンでテストしました",
         "waitingForDevice": "デバイスを待ちました",
         "readingDashboards": "ダッシュボードを確認しました",
-        "pushingBranch": "コードの送信を依頼しました",
+        "pushingBranch": "コードの送信を準備しました",
         "deletingBranches": "ブランチを削除しました",
         "postingMessage": "メッセージを投稿しました",
         "sendingDm": "ダイレクトメッセージを送りました",
@@ -21205,7 +21277,7 @@
       "testingOnPhone": "スマートフォンでテスト中",
       "waitingForDevice": "デバイスを待機中",
       "readingDashboards": "ダッシュボードを確認中",
-      "pushingBranch": "コードの送信を依頼中",
+      "pushingBranch": "コードの送信を準備中",
       "deletingBranches": "ブランチを削除中",
       "postingMessage": "メッセージを投稿中",
       "sendingDm": "ダイレクトメッセージを送信中",
@@ -23292,6 +23364,13 @@
     },
     "failure": {
       "resolve": "解決",
+      "allow": {
+        "action": "許可",
+        "title": "{{name}}に確認なしでこれを使わせますか？",
+        "body": "このウィジェットは自動で更新されるため、承認する人がその場にいません。許可すると、{{name}}は会話でもこれについて確認しなくなります。",
+        "tool": "{{app}}の「{{tool}}」",
+        "changes": "{{app}}はこれを読み取り専用としていないため、内容が変更されることもあります。"
+      },
       "said": "更新できませんでした",
       "saidNoAi": "更新するにはAIが必要です",
       "agent_reported": "{{detail}}",
@@ -23694,7 +23773,8 @@
       "needsAi": "{{agentName}}はまだこのウィジェットを更新できません。理由はウィジェットに表示されています。",
       "invalidLook": "その見た目はウィジェットにはありません。",
       "pressInvalid": "このウィジェットはその間に変わりました。もう一度お試しください。",
-      "pressNotReady": "ウィジェットの準備ができてから、もう一度押してください。"
+      "pressNotReady": "ウィジェットの準備ができてから、もう一度押してください。",
+      "allowChanged": "このウィジェットに必要なものが変わりました。もう一度確認してください。"
     }
   },
   "teamPlan": {
@@ -26407,6 +26487,16 @@
       "cameraStuck": "ほかの人にはあなたのカメラが見えていません",
       "remove": "通話から外す"
     },
+    "ai": {
+      "notYou": "あなたには返信不可",
+      "gettingReady": "準備中",
+      "failing": "AIが応答なし",
+      "gettingReadyLine": "{{name}}のコンピューターを準備しています。少ししてからもう一度聞いてください。",
+      "failingLine": "{{name}}のAIが時間内に応答しませんでした。少ししてからもう一度聞いてください。",
+      "fixOwner": "{{owner}}または管理者が解決できます。",
+      "fixAdmins": "解決できるのは管理者だけです。",
+      "details": "{{status}}。{{name}}が応答しない理由"
+    },
     "joiningSoon": "{{name}}はまもなく参加します",
     "capped": "今月の音声時間を使い切りました。{{name}}は引き続き聞いてメモを取り、チャットで返答します。音声は{{date}}に戻ります。",
     "micOff": "マイクオフ",
@@ -26482,6 +26572,14 @@
         "computer": "今、私のコンピューターが使えません。戻り次第、取りかかります。",
         "provider": "今、使っているAIが応答していません。戻り次第、取りかかります。"
       }
+    },
+    "aiSay": {
+      "gettingReady": "準備しています。少ししてからもう一度聞いてください。",
+      "failing": "時間内に答えられませんでした。もう一度聞いてください。",
+      "outside": "今はお答えできません。",
+      "budget": "今はお答えできません。今月の予算を使い切りました。",
+      "personLimit": "今はお答えできません。あなたの今月の利用上限に達しました。",
+      "notYours": "お答えできません。ここでは一部の人にしか応えません。"
     },
     "outside": {
       "hello": "こんにちは。{{sender}}さんの依頼で参加しているAIの{{name}}です。この会議を聞いて、{{sender}}さんに要約を書きます。呼ばれない限り話しません。「{{name}}」と呼んでから質問してください。退出させるには「{{name}}、会議から退出して」と言ってください。",
