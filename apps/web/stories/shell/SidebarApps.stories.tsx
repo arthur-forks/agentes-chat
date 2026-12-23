@@ -177,6 +177,7 @@ export const AllAppsLoading: StoryObj = screen(all, {
   prepare: (api) => {
     api.workspaceApps.list = () => new Promise(() => {});
   },
+  reads: 1,
 });
 AllAppsLoading.name = "All apps, loading";
 

@@ -4,7 +4,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ApiError } from "@agenteschat/client";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
@@ -69,7 +69,7 @@ describe("an app's page", () => {
   test("opens in the sealed frame, under the app's name", async () => {
     await opened();
     expect(screen().getByRole("heading", { name: "Orders" })).toBeTruthy();
-    expect(screen().getByText("Rascunho")).toBeTruthy();
+    expect(within(screen().getByRole("main")).getByText("Rascunho")).toBeTruthy();
     // Never with the app's own origin, its windows or its top: each word here is a door.
     expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
     // Its answer is what keeps it off the network (`app-kit.ts`): never a document this window made.

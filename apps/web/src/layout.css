@@ -14416,7 +14416,14 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
   color: var(--muted);
 }
 .sidebar__app > .sidebar__unread {
+  flex: none;
   margin-left: auto;
+}
+/* On the narrowest phone a count leaves the name no room beside "Draft": the row's title still says it. */
+@media (max-width: 360px) {
+  .sidebar__app:has(> .sidebar__unread) > .ac-tag {
+    display: none;
+  }
 }
 .sidebar__app[data-paused]:not([data-status="active"]) > :is(.sidebar__app-mark, .sidebar__item-label),
 .sidebar__app-faded {

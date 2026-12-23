@@ -63,12 +63,14 @@ export function WorkspaceAppPage({ app }: { app: string }) {
       head={
         <>
           <AppMark color={workspaceAppColor(opened.app.id)} name={opened.app.name} size={24} />
-          <h1 className="app-page__name">{opened.app.name}</h1>
-          {opened.app.draft && (
-            <Chip tone="neutral" title={t("workspaceApps.draftLine")}>
-              {t("workspaceApps.draft")}
-            </Chip>
-          )}
+          <div className="app-page__title">
+            <h1 className="app-page__name">{opened.app.name}</h1>
+            {opened.app.draft && (
+              <Chip tone="neutral" title={t("workspaceApps.draftLine")}>
+                {t("workspaceApps.draft")}
+              </Chip>
+            )}
+          </div>
         </>
       }
     >

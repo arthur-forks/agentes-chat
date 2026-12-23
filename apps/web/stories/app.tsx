@@ -41,6 +41,8 @@ type ScreenOptions = {
   notice?: boolean;
   /** Writes the play leaves in flight (a row's loader while it invites), which the screen settles around. */
   writes?: number;
+  /** How many reads stay in flight for good: a screen pictured while it loads. */
+  reads?: number;
   /** Agents' desktops show a still picture, their browsers a still page (`agent-screen.ts`); else neither answers. */
   agentScreen?: boolean;
   /** The page inside the desktop app's main window (`desktop.ts`), on a Mac with `{}`. */
@@ -199,7 +201,7 @@ const imageLoading = () =>
  * Waits until the router has arrived at the path and no read, write, picture or font has been in flight for `quietMs`: a
  * page's code split off or a dialog loaded on demand leaves a gap between one read and the next.
  */
-async function settled({ router, services }: App, writes = 0, quietMs = 300, timeoutMs = 15_000) {
+async function settled({ router, services }: App, writes = 0, reads = 0, quietMs = 300, timeoutMs = 15_000) {
   const until = clock() + timeoutMs;
   let quietSince = clock();
   // A smooth scroll to a section is a move too: it lands after the reads.
@@ -214,7 +216,7 @@ async function settled({ router, services }: App, writes = 0, quietMs = 300, tim
         status === "idle" &&
         !isLoading &&
         resolvedLocation?.href === location.href &&
-        services.queryClient.isFetching() === 0 &&
+        services.queryClient.isFetching() <= reads &&
         services.queryClient.isMutating() <= writes &&
         !imageLoading() &&
         // A canvas asks for its font only when it draws, and draws again once it has it.
@@ -245,8 +247,8 @@ function rootNotice({ services: { i18n } }: App) {
 }
 
 /** Settles, then fails a story that landed on the root's crash or not-found screen without naming it, or the reverse. */
-async function arrived(app: App, notice = false, writes = 0) {
-  await settled(app, writes);
+async function arrived(app: App, notice = false, writes = 0, reads = 0) {
+  await settled(app, writes, reads);
   const shown = rootNotice(app);
   if (shown && !notice) throw new Error(`The page shows "${shown}" in place of its screen`);
   if (!shown && notice) throw new Error("The root's crash or not-found screen is not on the page");
@@ -297,7 +299,7 @@ export function screen(path: string, options: ScreenOptions = {}): StoryObj {
       await arrived(app, options.notice);
       await options.play?.(context);
       // What the play opened may load its data late: it is pictured loaded.
-      await arrived(app, options.notice, options.writes);
+      await arrived(app, options.notice, options.writes, options.reads);
       await holdStill();
     },
   };

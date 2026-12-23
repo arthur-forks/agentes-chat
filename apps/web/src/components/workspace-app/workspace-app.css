@@ -14,9 +14,17 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--page-x);
 }
-/* A long name wraps before what stands around it gives way. */
-.app-page__head > :not(.app-page__name) {
+.app-page__head > * {
   flex: none;
+}
+/* A long name wraps before what stands around it gives way, and its tag goes under it. */
+.app-page__head > .app-page__title {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
 }
 /* The shell's bar gives way to it (`responsive.css`), and with it what kept clear of the notch. */
 @media (max-width: 760px) {

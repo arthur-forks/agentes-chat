@@ -3,7 +3,7 @@ import "./kit.css";
 import { loadStrings } from "@agenteschat/i18n/load";
 import { appLocale } from "@agenteschat/i18n/locale";
 import type { Decorator, Loader } from "@storybook/react-vite";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { KitPage } from "../src/page";
 import { type KitText, kitText } from "../src/text";
 import { type FakeStart, fakeHost } from "../testing";
@@ -21,6 +21,20 @@ function Framed({ app, start, children }: { app: AppParameters; start: FakeStart
     const { accent: _, ...own } = app;
     return fakeHost({ ...start, ...own });
   });
+  // The layout check turns `<html>` dark without a new story: the host says the new look, as the product's does.
+  const accent = start.look?.accent ?? null;
+  useEffect(() => {
+    const root = document.documentElement;
+    const now = (): "dark" | "light" => (root.dataset.theme === "dark" ? "dark" : "light");
+    let theme = now();
+    const seen = new MutationObserver(() => {
+      if (theme === now()) return;
+      theme = now();
+      host.say({ type: "look", look: { theme, accent } });
+    });
+    seen.observe(root, { attributeFilter: ["data-theme"] });
+    return () => seen.disconnect();
+  }, [host, accent]);
   return <KitPage host={host}>{children}</KitPage>;
 }
 

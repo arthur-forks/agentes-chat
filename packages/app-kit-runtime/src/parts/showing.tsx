@@ -34,21 +34,23 @@ export const ListRow: typeof Kit.ListRow = ({ title, meta, lead, trailing, actio
   const act = to === undefined ? onPress : () => host.go(to);
   return (
     <div className={cx("ac-list__row app-item", className)} data-here={here || undefined}>
-      {lead && <span className="app-item__lead">{lead}</span>}
-      <span className="app-item__text">
-        {act ? (
-          <button
-            type="button"
-            className="app-item__press"
-            aria-current={here ? "page" : undefined}
-            onClick={() => press(act)}
-          >
-            {title}
-          </button>
-        ) : (
-          <span className="app-item__title">{title}</span>
-        )}
-        {meta && <span className="app-item__meta">{meta}</span>}
+      <span className="app-item__main">
+        {lead && <span className="app-item__lead">{lead}</span>}
+        <span className="app-item__text">
+          {act ? (
+            <button
+              type="button"
+              className="app-item__press"
+              aria-current={here ? "page" : undefined}
+              onClick={() => press(act)}
+            >
+              {title}
+            </button>
+          ) : (
+            <span className="app-item__title">{title}</span>
+          )}
+          {meta && <span className="app-item__meta">{meta}</span>}
+        </span>
       </span>
       {trailing && <span className="app-item__trailing">{trailing}</span>}
       {actions && (

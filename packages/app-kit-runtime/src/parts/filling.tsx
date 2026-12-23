@@ -307,11 +307,21 @@ export const SearchSelect: typeof Kit.SearchSelect = ({
 };
 
 /** A box or a switch with its words beside it: a press on the words is one on the control. */
-function Worded({ id, className, children }: { id: string; className?: string; children: [ReactNode, ReactNode] }) {
+function Worded({
+  id,
+  disabled,
+  className,
+  children,
+}: {
+  id: string;
+  disabled?: boolean;
+  className?: string;
+  children: [ReactNode, ReactNode];
+}) {
   const [control, words] = children;
   if (!words) return control;
   return (
-    <span className={cx("app-worded", className)}>
+    <span className={cx("app-worded", className)} data-disabled={disabled ? "" : undefined}>
       {control}
       <label htmlFor={id} className="app-worded__words">
         {words}
@@ -324,7 +334,7 @@ export const Checkbox: typeof Kit.Checkbox = ({ value, onChange, label, disabled
   const own = useId();
   const { id = own, "aria-describedby": describedBy } = useFieldControl({});
   return (
-    <Worded id={id} className={className}>
+    <Worded id={id} disabled={disabled} className={className}>
       <Box
         id={id}
         checked={value === "some" ? "indeterminate" : value}
@@ -343,7 +353,7 @@ export const Switch: typeof Kit.Switch = ({ value, onChange, label, disabled, cl
   const own = useId();
   const { id = own, "aria-describedby": describedBy } = useFieldControl({});
   return (
-    <Worded id={id} className={className}>
+    <Worded id={id} disabled={disabled} className={className}>
       <Toggle
         id={id}
         checked={value}
@@ -370,7 +380,7 @@ export const RadioGroup: typeof Kit.RadioGroup = ({ value, onChange, options, la
       className={cx("app-radios", className)}
     >
       {options.map((o, i) => (
-        <span key={o.value} className="app-worded">
+        <span key={o.value} className="app-worded" data-disabled={disabled || o.disabled ? "" : undefined}>
           <Radio value={o.value} id={`${base}-${i}`} disabled={disabled || o.disabled} />
           <label htmlFor={`${base}-${i}`} className="app-worded__words">
             {o.title}
