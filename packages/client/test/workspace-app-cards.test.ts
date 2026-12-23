@@ -37,6 +37,14 @@ describe("the card of a Workspace app under a reply (ADR 0412)", () => {
     expect(said({ state: "failed", code: "storage.full", max: 5 * 1024 ** 3 })[1]).toContain("5 GB");
   });
 
+  test("a Version whose change to the data failed was built, and says that nothing changed", () => {
+    expect(said({ state: "failed", code: "workspace_app.data_unchanged", version: 2 })).toEqual([
+      "Didn't go live",
+      "The change to its data failed, so nothing was changed.",
+      "Version 2 stays live.",
+    ]);
+  });
+
   test("a sixth Draft says what to do to its owner, and only what happened to anyone else", () => {
     const sixth = { appId: null, state: "refused", code: "workspace_app.drafts_limit", max: 5 };
     expect(said(sixth)[1]).toBe("You have 5 Drafts. Share, archive or delete one to start another.");

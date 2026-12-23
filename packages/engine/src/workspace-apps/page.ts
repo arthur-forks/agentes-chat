@@ -24,6 +24,7 @@ import { appsPause, orgStanding } from "../standing";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, appToolName, callAppTool } from "./call";
+import { isUpdating, onceUpdated } from "./migrations";
 import { appVersionFiles, versionOf } from "./versions";
 
 const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
@@ -76,7 +77,7 @@ export interface OpenedApp {
 async function openTo(db: Database, { orgId, userId, app }: Asking) {
   await requireActiveMembership(db, userId, orgId);
   const [found] = await db
-    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name })
+    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name, updating: isUpdating })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
@@ -94,6 +95,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     app: found.app as Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
     version: found.version && versionOf(found.version),
     viewer: { id: userId, name: found.ownerName ?? "", level: "edit" as const },
+    updating: found.updating,
   };
 }
 
@@ -147,12 +149,13 @@ export async function callFromPage(
   asking: Asking,
   call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
 ): Promise<AppPageAnswer> {
-  const { app, version, viewer } = await openTo(deps.db, asking);
+  const { app, version, viewer, updating } = await onceUpdated(() => openTo(deps.db, asking), call.signal);
   const rule = { limit: APP_PAGE_CALLS_A_MINUTE, windowMs: 60_000 };
   const { allowed, resetAt } = await deps.rateLimiter.consume(`app-page:${app.id}:${asking.userId}`, rule);
   if (!allowed) {
     return refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true });
   }
+  if (updating) return refused("updating", { retryable: true });
   const tool = version?.declaration.tools.find((one) => appToolName(one) === call.tool);
   if (!version || !tool) return refused("unknown_tool");
   if (call.watch && tool.kind !== "read") return refused("not_a_read");

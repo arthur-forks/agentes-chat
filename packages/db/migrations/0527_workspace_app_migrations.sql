@@ -1,0 +1,3 @@
+ALTER TABLE "workspace_app_databases" ADD COLUMN "shape_version_id" uuid;--> statement-breakpoint
+ALTER TABLE "workspace_app_databases" ADD COLUMN "checked_lists" text;--> statement-breakpoint
+ALTER TABLE "workspace_app_databases" ADD CONSTRAINT "workspace_app_databases_shape_version_fk" FOREIGN KEY ("shape_version_id") REFERENCES "public"."workspace_app_versions"("id") ON DELETE set null ON UPDATE no action;

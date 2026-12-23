@@ -202,6 +202,8 @@ export type AppBuildProblemKind =
   /** What the app declares. */
   | "declaration"
   | "types"
+  /** An App migration: how it is named, what the server's lists have no place for, one changed after it was applied. */
+  | "migration"
   /** `limit` names it. */
   | "limit";
 export interface AppBuildProblem {

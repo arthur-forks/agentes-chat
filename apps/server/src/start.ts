@@ -564,6 +564,7 @@ async function boot(
         size: config.APPS_DATABASE_POOL_MAX,
         applicationName: `agentes:apps:${hostname()}`,
         log,
+        blobs: () => engine.artifacts.blobs,
       })
     : null;
   const appDatabasesWatch = appDatabases ? watchAppDatabases(appDatabases, log) : undefined;

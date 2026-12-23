@@ -14,7 +14,8 @@ export interface Finding {
   open?: true;
 }
 
-const STAND_IN = "00000000-0000-0000-0000-000000000000";
+/** In place of the id of a database that isn't made yet, or that is no one's. */
+export const STAND_IN = "00000000-0000-0000-0000-000000000000";
 const standIn = namesOf(STAND_IN);
 
 /** Each function as the server would write it for `standIn`, whose schema's name the read puts the app's in place of. */

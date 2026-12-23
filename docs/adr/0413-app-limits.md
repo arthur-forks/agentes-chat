@@ -291,6 +291,9 @@ together cost the app's process nothing and the server 18 MB, and one the code h
 | --- | --- |
 | A statement's time | 5 s in a call, 60 s in an App migration |
 | Waiting on a lock | 2 s in a call, 10 s in an App migration |
+| A call that arrives while the app is updating waits | 5 s, then `updating` |
+| One file of App migrations | 1 MiB |
+| App migrations at once | 4 connections per server process, for every app's together |
 | Statements at once per app | 4, the rest wait in the app's line |
 | Connections in the apps' pool (Instance setting) | 10 per server process, the last 2 for an app that holds none |
 | One trip to the database, a batch's statements together | 5 s, an App migration apart |
@@ -323,7 +326,7 @@ each default, `NOT NULL` and constraint. The 256 and the 500 calls held as chose
 waited up to 20 s for a connection when the pool served whoever came first, and up to 245 s behind batches. Served in
 turn it waited one statement, and three busy apps ran about 20% slower. A comment lives in the catalog: one of 8 MB grew
 the catalog by 1.9 MB and the app's counted size by nothing. Chosen and not yet measured: the 5 s and 60 s themselves,
-the 5 GiB and 1 GiB, and the 1,024 bytes of a `COMMENT`.
+the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1,024 bytes of a `COMMENT`.
 
 #### Durable executions (ADR 0405)
 

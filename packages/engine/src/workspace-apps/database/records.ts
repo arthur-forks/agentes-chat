@@ -1,5 +1,6 @@
 /** Which app has a database, and the making and dropping of one with its row (ADR 0404 §5, §13). */
 import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import { lockChanges } from "../migrations";
 import { noSuchApp } from "../versions";
 import { findDrift } from "./check";
 import { createShape, dropShape, FUNCTIONS_SCHEMA, lockShapes, namesOf, SCHEMA_PATTERN, schemaNameOf } from "./shape";
@@ -62,8 +63,11 @@ export async function dropAppDatabases(tx: Transaction, { orgId, appId }: { orgI
     .orderBy(workspaceApps.id)
     .for("update");
   const those = and(eq(workspaceAppDatabases.orgId, orgId), appId ? eq(workspaceAppDatabases.appId, appId) : undefined);
-  const records = await tx.select({ id: workspaceAppDatabases.id }).from(workspaceAppDatabases).where(those);
+  const { id, appId: of } = workspaceAppDatabases;
+  const records = await tx.select({ id, appId: of }).from(workspaceAppDatabases).where(those).orderBy(of);
   if (records.length === 0) return;
+  // Before the shapes, which every app waits for: migrations that run now hold the tables for minutes.
+  for (const { appId } of records) await lockChanges(tx, appId);
   await lockShapes(tx);
   for (const { id } of records) await dropShape(tx, namesOf(id));
   await tx.delete(workspaceAppDatabases).where(those);
