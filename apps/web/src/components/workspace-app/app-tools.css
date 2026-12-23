@@ -1,0 +1,18 @@
+.app-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.app-tools__agents {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-tools__agents > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

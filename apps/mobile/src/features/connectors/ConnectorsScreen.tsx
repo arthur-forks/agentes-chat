@@ -14,6 +14,7 @@ import {
   usePluginCatalog,
   usePlugins,
   useTakeConnectionOffAgent,
+  useWorkspaceAppsWithTools,
 } from "@agenteschat/client";
 import { computerAppOpeners } from "@agenteschat/client/lib/coding-store";
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
@@ -68,6 +69,7 @@ import { useColors, useDirectory, useErrorToast, useMeId, useOrgId, usePullRefre
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useSurface } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { AppsMadeHere } from "../workspace-apps/AppTools";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { openAddress as openAddressScreen, openConnection, useConnectNow } from "./connect";
 import { ServerAppStep } from "./GitHubApp";
@@ -259,6 +261,7 @@ function Apps() {
   const orgId = useOrgId();
   const composio = useComposioUsage(orgId);
   const serverApp = useGitHubApp(orgId);
+  const made = useWorkspaceAppsWithTools(orgId).data ?? [];
   const [picked, setPicked] = useState<ConnectionTab | null>(null);
   const {
     org,
@@ -473,6 +476,11 @@ function Apps() {
           {installed.length > 0 ? (
             <View style={styles.group}>
               <InstalledPlugins installs={installed} recipes={pluginCatalog.data?.plugins ?? []} />
+            </View>
+          ) : null}
+          {!personal && made.length > 0 ? (
+            <View style={styles.group}>
+              <AppsMadeHere apps={made} />
             </View>
           ) : null}
           {tabs.others.length + tabs.othersMail.length > 0 ? (

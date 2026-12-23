@@ -115,7 +115,7 @@ import { AgentNoDm, LetMeTalkButton } from "../chat/ReachLines";
 import { LandRow } from "../chats/HomeSection";
 import { AgentComputerCard } from "../computer/AgentComputerRow";
 import { KeptRunningList } from "../computer/KeptRunning";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { ConnectorIcon, UsedAppIcon } from "../connectors/ConnectorIcon";
 import { openFile } from "../files/open";
 import { chatHref } from "../links/logic";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
@@ -704,9 +704,10 @@ function Profile({ id, view }: { id: string; view?: ProfileView | undefined }) {
                 <GroupedRow
                   key={u.key}
                   leading={
-                    <ConnectorIcon
-                      def={(u.connectionId ? connected.get(u.connectionId)?.def : null) ?? null}
-                      image={u.connectionId ? connected.get(u.connectionId)?.image : null}
+                    <UsedAppIcon
+                      made={u.made}
+                      connectionId={u.connectionId}
+                      item={u.connectionId ? connected.get(u.connectionId) : undefined}
                       label={rowName}
                       size={ROW_TILE}
                     />

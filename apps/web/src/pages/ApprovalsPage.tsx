@@ -46,6 +46,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { connectorName } from "@agenteschat/client/lib/scopes";
 import { sentText } from "@agenteschat/client/lib/text";
 import { formatDuration, type ToolItem, toolItemsSaved, toolPhrase, workFromSteps } from "@agenteschat/client/lib/work";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   Button,
   Chip,
@@ -182,6 +183,14 @@ export function useApprovalVias(list: readonly Pick<Approval, "connector">[]): (
     if (approval.email)
       return { kind: "mail", name: approval.email.mailbox, account: approval.email.provider, def: null };
     if (!approval.connector) return { kind: "own", name: t("approvals.panel.builtIn"), account: null, def: null };
+    // One of the workspace's own apps: its account is the app's name.
+    if (approval.connector === WORKSPACE_APP)
+      return {
+        kind: "connector",
+        name: approval.connectorAccount ?? t("workspaceApps.oneOf"),
+        account: null,
+        def: null,
+      };
     // A server connected by address (`custom:{connectionId}`): its own name, and its preset's icon when it has one.
     const customId = approval.connector.startsWith("custom:") ? approval.connector.slice("custom:".length) : null;
     const server = customId ? servers.data?.find((s) => s.id === customId) : undefined;

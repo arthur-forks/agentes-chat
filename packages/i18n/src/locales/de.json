@@ -18599,7 +18599,9 @@
       "noMemory": "Der Server hat keinen freien Speicher, um die App zu bauen. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
       "notBuilding": "Der Server baut gerade keine Apps. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
       "staleBase": "Die App hat eine neuere Version. Nimm die Änderung an dieser vor und reiche sie noch einmal ein.",
-      "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen."
+      "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen.",
+      "notManager": "Deine Rollen erlauben dir nicht, Workspace-Apps zu verwalten. Bitte jemanden, der Apps verwaltet.",
+      "toolChanged": "Die App hat eine neue Version, und dieses Tool hat sich geändert. Sieh es dir noch einmal an, bevor du entscheidest."
     }
   },
   "agentProxy": {
@@ -20200,6 +20202,14 @@
         "left": "Hat den Workspace verlassen, als externe Person für {{outsideOf}}"
       },
       "workspaceAppData": "Hat eine Datei mit allen Daten der Workspace-App {{app}} angefordert",
+      "workspaceAppTool": {
+        "offered": "Hat {{tool}} der Workspace-App {{app}} den Agenten angeboten",
+        "withdrawn": "Bietet {{tool}} der Workspace-App {{app}} den Agenten nicht mehr an",
+        "changed": "Hat eine neue Version der Workspace-App {{app}} erstellt, daher wird {{tool}} den Agenten nicht mehr angeboten",
+        "ask": "Hat festgelegt, dass {{tool}} der Workspace-App {{app}} jedes Mal fragt",
+        "app": "Lässt die Workspace-App {{app}} entscheiden, wann {{tool}} fragt",
+        "never": "Hat festgelegt, dass {{tool}} der Workspace-App {{app}} nie fragt"
+      },
       "role": {
         "permission_set": "Hat geändert, wer {{short}} darf",
         "permission_set_computers": "Hat geändert, wer die Computer der Agenten nutzt"
@@ -27491,6 +27501,33 @@
       "calls": "zu viele Aufrufe gleichzeitig",
       "bytes": "zu viele Daten gleichzeitig unterwegs",
       "other": "was eine App nutzen darf"
+    },
+    "oneOf": "Workspace-App",
+    "made": "In diesem Workspace erstellt",
+    "tools": {
+      "title": "Tools für Agenten",
+      "hint": "Wer einen Agenten verwaltet, kann ihm die hier angebotenen Tools geben.",
+      "offeredOf": "Agenten angeboten: {{offered}} von {{total}}",
+      "offer": "{{tool}} Agenten anbieten",
+      "off": "Nicht angeboten",
+      "agents_one": "{{count}} Agent hat es",
+      "agents_other": "{{count}} Agenten haben es",
+      "moreAgents_one": "{{count}} weiterer, der dir nicht angezeigt wird",
+      "moreAgents_other": "{{count}} weitere, die dir nicht angezeigt werden",
+      "none": "Noch keine Tools für Agenten",
+      "pageOnly": "Nur für die eigene Seite",
+      "ask": "Bitte jemanden, der Apps verwaltet, dies zu ändern.",
+      "kind": {
+        "read": "Liest nur",
+        "internal": "Ändert die eigenen Daten der App",
+        "external": "Wirkt außerhalb des Workspace"
+      },
+      "choice": {
+        "label": "Bevor ein Agent {{tool}} nutzt",
+        "ask": "Jedes Mal fragen",
+        "app": "Die App entscheidet",
+        "never": "Nie fragen"
+      }
     }
   },
   "appKit": {

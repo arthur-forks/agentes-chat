@@ -18662,7 +18662,9 @@
       "noMemory": "De server heeft geen geheugen vrij om de app te bouwen. Er is niets mis met de app: dien hem later opnieuw in.",
       "notBuilding": "De server bouwt op dit moment geen apps. Er is niets mis met de app: dien hem later opnieuw in.",
       "staleBase": "De app heeft een nieuwere Versie. Maak de wijziging daarin en dien hem opnieuw in.",
-      "notOpen": "Deze app staat niet voor je open. Vraag de eigenaar hem met je te delen."
+      "notOpen": "Deze app staat niet voor je open. Vraag de eigenaar hem met je te delen.",
+      "notManager": "Met jouw rollen kun je geen werkruimte-apps beheren. Vraag iemand die apps beheert.",
+      "toolChanged": "De app heeft een nieuwe Versie en deze tool is veranderd. Bekijk hem opnieuw voordat je beslist."
     }
   },
   "agentProxy": {
@@ -20263,6 +20265,14 @@
         "left": "De werkruimte verlaten, externe medewerker voor {{outsideOf}}"
       },
       "workspaceAppData": "Een bestand met alle gegevens van de werkruimte-app {{app}} aangevraagd",
+      "workspaceAppTool": {
+        "offered": "{{tool}} van de werkruimte-app {{app}} aan agents aangeboden",
+        "withdrawn": "{{tool}} van de werkruimte-app {{app}} niet meer aan agents aangeboden",
+        "changed": "Een nieuwe Versie van de werkruimte-app {{app}} gemaakt, dus {{tool}} wordt niet meer aan agents aangeboden",
+        "ask": "{{tool}} van de werkruimte-app {{app}} ingesteld om elke keer te vragen",
+        "app": "De werkruimte-app {{app}} laten beslissen wanneer {{tool}} vraagt",
+        "never": "{{tool}} van de werkruimte-app {{app}} ingesteld om nooit te vragen"
+      },
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
         "permission_set_computers": "Gewijzigd wie de computers van agents gebruikt"
@@ -27669,6 +27679,33 @@
       "calls": "te veel aanroepen tegelijk",
       "bytes": "te veel gegevens tegelijk onderweg",
       "other": "wat één app mag gebruiken"
+    },
+    "oneOf": "Werkruimte-app",
+    "made": "Gemaakt in deze werkruimte",
+    "tools": {
+      "title": "Tools voor agents",
+      "hint": "Wie een agent beheert, kan die de tools geven die hier worden aangeboden.",
+      "offeredOf": "Aangeboden aan agents: {{offered}} van {{total}}",
+      "offer": "{{tool}} aan agents aanbieden",
+      "off": "Niet aangeboden",
+      "agents_one": "{{count}} agent heeft hem",
+      "agents_other": "{{count}} agents hebben hem",
+      "moreAgents_one": "Nog {{count}} die je niet te zien krijgt",
+      "moreAgents_other": "Nog {{count}} die je niet te zien krijgt",
+      "none": "Nog geen tools voor agents",
+      "pageOnly": "Alleen voor de eigen pagina",
+      "ask": "Vraag iemand die apps beheert om dit te wijzigen.",
+      "kind": {
+        "read": "Leest alleen",
+        "internal": "Wijzigt de eigen gegevens van de app",
+        "external": "Werkt buiten de werkruimte"
+      },
+      "choice": {
+        "label": "Voordat een agent {{tool}} gebruikt",
+        "ask": "Elke keer vragen",
+        "app": "De app beslist",
+        "never": "Nooit vragen"
+      }
     }
   },
   "appKit": {

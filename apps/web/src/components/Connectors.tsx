@@ -12,6 +12,7 @@ import {
   useMailProviders,
   useServerDatabases,
   useTakeConnectionOffAgent,
+  useWorkspaceAppsWithTools,
 } from "@agenteschat/client";
 import { levelIn } from "@agenteschat/client/lib/access-levels";
 import { codingTiles, computerAppOpeners } from "@agenteschat/client/lib/coding-store";
@@ -100,6 +101,7 @@ import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
+import { AppMadeHere, AppsMadeHere, appOfService } from "@/components/workspace-app/AppsMadeHere";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFocusHome } from "@/hooks/useFocusHome";
@@ -140,7 +142,8 @@ interface Linked {
  * `useAppStore`), then what is connected, one line per connection whatever its kind (a service, an MCP server, a
  * mailbox, a database, this server's GitHub app). Only what needs a person shows a state, with the button that settles
  * it. A service's line opens its dialog over the list (`?service=on:…`: who uses it, what they can do, its routine,
- * its ⋯); a mailbox's or a database's opens its page.
+ * its ⋯); a mailbox's or a database's opens its page. Then the workspace's own apps, each opening its tools for agents
+ * (`?service=app:…`, ADR 0409).
  *
  * Back from OAuth (`?connected=github` or `custom:{id}`, `?outcome`): `useConnectorReturn`, as the store does. Back
  * from Gmail/Outlook: `?mail=connected&account={id}` opens "O que faz" for that mailbox (older returns without
@@ -646,6 +649,8 @@ export function ConnectorsSection({
     }
   }
   // Nothing connected yet shows the empty state; this server's GitHub app still lists under it.
+  const made = useWorkspaceAppsWithTools(org.id).data ?? [];
+  const madeOpen = made.find(({ id }) => id === appOfService(service));
   const noneYet =
     loaded &&
     !devices.isLoading &&
@@ -735,7 +740,9 @@ export function ConnectorsSection({
       {wireLink && canPair && !personal && maestri.data && (
         <MaestriDialog flow={{ kind: "manage", id: wireLink }} devices={maestri.data} close={() => setWireLink(null)} />
       )}
-      {current ? (
+      {madeOpen ? (
+        <AppMadeHere orgId={org.id} app={madeOpen} onBack={back} />
+      ) : current ? (
         <div className="store-page">
           <StoreBack onBack={back} />
           <div className="store-page__head">
@@ -859,6 +866,7 @@ export function ConnectorsSection({
               <ul className="store-list">{listed.map((l) => linkedRow(l))}</ul>
             </section>
           )}
+          {!loading && !personal && made.length > 0 && <AppsMadeHere apps={made} onOpen={openService} />}
           {!loading && admin && !personal && <PluginsSection />}
           {!loading && !personal && (
             <GitHubAppPanel

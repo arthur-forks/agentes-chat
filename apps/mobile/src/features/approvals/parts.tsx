@@ -30,6 +30,7 @@ import {
 import { fromServer, itemName } from "@agenteschat/client/lib/connected";
 import { nextLabel } from "@agenteschat/client/lib/format";
 import { connectorName } from "@agenteschat/client/lib/scopes";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { TFunction } from "i18next";
 import { useState } from "react";
@@ -107,6 +108,11 @@ export function useApprovalSources(list: readonly Pick<Approval, "connector">[])
     if (a.email) return { kind: "mail" as const, name: a.email.mailbox, def: null, image: undefined, logo: false };
     if (!a.connector)
       return { kind: "builtin" as const, name: t("approvals.panel.builtIn"), def: null, image: undefined, logo: false };
+    // One of the workspace's own apps: its account is the app's name.
+    if (a.connector === WORKSPACE_APP) {
+      const name = a.connectorAccount ?? t("workspaceApps.oneOf");
+      return { kind: "connector" as const, name, def: null, image: undefined, logo: false };
+    }
     const customId = a.connector.startsWith("custom:") ? a.connector.slice("custom:".length) : null;
     const server = customId ? servers.data?.find((s) => s.id === customId) : undefined;
     const custom = server ? fromServer(server, defs) : null;
@@ -275,6 +281,7 @@ export function useConnectorNamer(a: Pick<Approval, "connector">): (id: string) 
   const customId = a.connector?.startsWith("custom:") ? a.connector.slice("custom:".length) : null;
   const servers = useCustomServers(orgId, customId !== null);
   return (id) => {
+    if (id === WORKSPACE_APP) return t("workspaceApps.oneOf");
     if (customId) {
       const server = servers.data?.find((s) => s.id === customId);
       return server

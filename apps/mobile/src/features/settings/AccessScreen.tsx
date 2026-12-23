@@ -10,6 +10,7 @@ import {
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { appsInUseText } from "@agenteschat/client/lib/connector-use";
 import { addsConnectors, can } from "@agenteschat/client/lib/permissions";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
@@ -25,7 +26,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { UsedAppIcon } from "../connectors/ConnectorIcon";
 import { pickLevel } from "../connectors/pick-level";
 import { mayCreate } from "../new/logic";
 import { AgentFace } from "../shared/Face";
@@ -163,7 +164,17 @@ export function AgentAccessScreen({ agentId }: { agentId: string }) {
       <GroupedRow
         key={r.id}
         {...(r.connectionId
-          ? { leading: <ConnectorIcon def={item?.def ?? null} image={item?.image} label={label} size={ROW_TILE} /> }
+          ? {
+              leading: (
+                <UsedAppIcon
+                  made={r.connector === WORKSPACE_APP}
+                  connectionId={r.connectionId}
+                  item={item}
+                  label={label}
+                  size={ROW_TILE}
+                />
+              ),
+            }
           : { icon: AREA_ICON[r.area ?? ""] ?? "circle" })}
         label={label}
         labelLines={0}

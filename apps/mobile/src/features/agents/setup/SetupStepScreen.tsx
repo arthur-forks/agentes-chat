@@ -48,6 +48,7 @@ import {
   lifeAreaTemplate,
   readAboutYou,
 } from "@agenteschat/client/lib/team-plan";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -60,7 +61,7 @@ import { router } from "@/ui/navigation";
 import { openAgentAi } from "../../ai/AgentAiScreen";
 import { PlanReplies } from "../../ai/parts";
 import { useWidenAsk } from "../../chat/ReachLines";
-import { ConnectorIcon } from "../../connectors/ConnectorIcon";
+import { ConnectorIcon, UsedAppIcon } from "../../connectors/ConnectorIcon";
 import { openTemplatesAfterAbout } from "../../right-hand/FirstRun";
 import { RowBones } from "../../roles/parts";
 import { useFailed } from "../../routines/hooks";
@@ -368,7 +369,15 @@ function AppsStep({ agent }: { agent: Agent }) {
             return (
               <GroupedRow
                 key={r.id}
-                leading={<ConnectorIcon def={item?.def ?? null} image={item?.image} label={name} size={ROW_TILE} />}
+                leading={
+                  <UsedAppIcon
+                    made={r.connector === WORKSPACE_APP}
+                    connectionId={r.connectionId}
+                    item={item}
+                    label={name}
+                    size={ROW_TILE}
+                  />
+                }
                 label={name}
                 {...(suggestionOf(r) ? { sub: t("agentSetup.suggested") } : {})}
                 // That it asks first, on the level's own line ("Read and write · asks for approval"), never a line

@@ -19935,6 +19935,8 @@ export const en = {
       /** Someone made a newer Version ("Versão" in Portuguese) while this change was on its way. */
       staleBase: "The app has a newer Version. Make the change on that one and submit it again.",
       notOpen: "This app isn't open to you. Ask its owner to share it with you.",
+      notManager: "Your roles don't let you manage Workspace apps. Ask someone who manages apps.",
+      toolChanged: "The app has a new Version, and this tool changed. Look at it again before you decide.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -21766,6 +21768,15 @@ export const en = {
         left: "Left the workspace, an outside collaborator for {{outsideOf}}",
       },
       workspaceAppData: "Asked for a file with all the data of the Workspace app {{app}}",
+      /** What agents may be given of an app's tools. `tool`: its name in the app's code (`orders.list`). */
+      workspaceAppTool: {
+        offered: "Offered {{tool}} of the Workspace app {{app}} to agents",
+        withdrawn: "Stopped offering {{tool}} of the Workspace app {{app}} to agents",
+        changed: "Made a new Version of the Workspace app {{app}}, so {{tool}} is no longer offered to agents",
+        ask: "Set {{tool}} of the Workspace app {{app}} to ask every time",
+        app: "Let the Workspace app {{app}} decide when {{tool}} asks",
+        never: "Set {{tool}} of the Workspace app {{app}} to never ask",
+      },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Changed who can {{short}}",
@@ -29941,6 +29952,45 @@ export const en = {
       calls: "too many calls at the same time",
       bytes: "too much data on its way at the same time",
       other: "what one app may use",
+    },
+    /** One of the apps people and agents make here, where others are near. */
+    oneOf: "Workspace app",
+    /** Heads the list of them in Settings › Apps. */
+    made: "Made in this workspace",
+    tools: {
+      /** The list of an app's tools, for whoever says which of them agents may be given. */
+      title: "Tools for agents",
+      hint: "Whoever manages an agent can give it the tools offered here.",
+      /** Both are numbers of tools. */
+      offeredOf: "Offered to agents: {{offered}} of {{total}}",
+      /** A switch's name for a screen reader. `tool`: the tool's title, in the app's own words. */
+      offer: "Offer {{tool}} to agents",
+      /** In place of the choice, on the phone. */
+      off: "Not offered",
+      agents_one: "{{count}} agent has it",
+      agents_other: "{{count}} agents have it",
+      /** Under the agents that have it, in their list. */
+      moreAgents_one: "{{count}} more that isn't shown to you",
+      moreAgents_other: "{{count}} more that aren't shown to you",
+      none: "No tools for agents yet",
+      /** Heads the tools the app keeps for its own page: no agent can be given them. */
+      pageOnly: "Only for its page",
+      ask: "Ask someone who manages apps to change this.",
+      /** What a tool may do. */
+      kind: {
+        read: "Only reads",
+        internal: "Changes the app's own data",
+        external: "Acts outside the workspace",
+      },
+      /** Whether a person is asked before an agent's call. */
+      choice: {
+        /** The choice's name for a screen reader. */
+        label: "Before an agent uses {{tool}}",
+        ask: "Ask every time",
+        /** Its code decides at each call. */
+        app: "The app decides",
+        never: "Never ask",
+      },
     },
   },
   /** What the parts of a Workspace app's page say by themselves (ADR 0410), in the viewer's language. */

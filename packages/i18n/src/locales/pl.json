@@ -19836,7 +19836,9 @@
       "noMemory": "Serwer nie ma wolnej pamięci, aby zbudować aplikację. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
       "notBuilding": "Serwer teraz nie buduje aplikacji. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
       "staleBase": "Aplikacja ma nowszą Wersję. Wprowadź zmianę w tej wersji i prześlij ją ponownie.",
-      "notOpen": "Ta aplikacja nie jest dla Ciebie otwarta. Poproś osobę, do której należy, o udostępnienie."
+      "notOpen": "Ta aplikacja nie jest dla Ciebie otwarta. Poproś osobę, do której należy, o udostępnienie.",
+      "notManager": "Twoje role nie pozwalają zarządzać aplikacjami przestrzeni roboczej. Poproś osobę, która zarządza aplikacjami.",
+      "toolChanged": "Aplikacja ma nową Wersję, a to narzędzie się zmieniło. Sprawdź je ponownie, zanim zdecydujesz."
     }
   },
   "agentProxy": {
@@ -21486,6 +21488,14 @@
         "left": "Opuszczono przestrzeń roboczą, współpracownik zewnętrzny dla {{outsideOf}}"
       },
       "workspaceAppData": "Poproszono o plik ze wszystkimi danymi aplikacji przestrzeni roboczej {{app}}",
+      "workspaceAppTool": {
+        "offered": "Udostępniono agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
+        "withdrawn": "Zakończono udostępnianie agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
+        "changed": "Utworzono nową Wersję aplikacji przestrzeni roboczej {{app}}, więc {{tool}} nie jest już udostępniane agentom",
+        "ask": "Ustawiono, że {{tool}} z aplikacji przestrzeni roboczej {{app}} pyta za każdym razem",
+        "app": "Pozwolono aplikacji przestrzeni roboczej {{app}} decydować, kiedy {{tool}} pyta",
+        "never": "Ustawiono, że {{tool}} z aplikacji przestrzeni roboczej {{app}} nigdy nie pyta"
+      },
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
         "permission_set_computers": "Zmieniono, kto używa komputerów agentów"
@@ -29092,6 +29102,37 @@
       "calls": "za dużo wywołań jednocześnie",
       "bytes": "za dużo danych przesyłanych jednocześnie",
       "other": "tyle, ile może użyć jedna aplikacja"
+    },
+    "oneOf": "Aplikacja przestrzeni roboczej",
+    "made": "Utworzone w tej przestrzeni roboczej",
+    "tools": {
+      "title": "Narzędzia dla agentów",
+      "hint": "Kto zarządza agentem, może dać mu udostępnione tutaj narzędzia.",
+      "offeredOf": "Udostępnione agentom: {{offered}} z {{total}}",
+      "offer": "Udostępnij agentom: {{tool}}",
+      "off": "Nieudostępnione",
+      "agents_one": "Ma je {{count}} agent",
+      "agents_few": "Ma je {{count}} agentów",
+      "agents_many": "Ma je {{count}} agentów",
+      "agents_other": "Ma je {{count}} agenta",
+      "moreAgents_one": "Jeszcze {{count}}, którego nie widzisz",
+      "moreAgents_few": "Jeszcze {{count}}, których nie widzisz",
+      "moreAgents_many": "Jeszcze {{count}}, których nie widzisz",
+      "moreAgents_other": "Jeszcze {{count}}, których nie widzisz",
+      "none": "Brak narzędzi dla agentów",
+      "pageOnly": "Tylko dla jej strony",
+      "ask": "Poproś osobę, która zarządza aplikacjami, aby to zmieniła.",
+      "kind": {
+        "read": "Tylko odczytuje",
+        "internal": "Zmienia własne dane aplikacji",
+        "external": "Działa poza przestrzenią roboczą"
+      },
+      "choice": {
+        "label": "Zanim agent użyje: {{tool}}",
+        "ask": "Pytaj za każdym razem",
+        "app": "Decyduje aplikacja",
+        "never": "Nigdy nie pytaj"
+      }
     }
   },
   "appKit": {

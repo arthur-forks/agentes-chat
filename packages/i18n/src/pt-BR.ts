@@ -19455,6 +19455,8 @@ export const ptBR = {
         "O servidor não está construindo apps agora. Não há nada de errado com o app: envie de novo mais tarde.",
       staleBase: "O app tem uma Versão mais nova. Faça a mudança nela e envie de novo.",
       notOpen: "Este app não está aberto para você. Peça a quem é dono dele para compartilhar.",
+      notManager: "Seus cargos não permitem gerenciar apps do workspace. Peça a alguém que gerencia apps.",
+      toolChanged: "O app tem uma Versão nova, e esta ferramenta mudou. Veja de novo antes de decidir.",
     },
   },
   agentProxy: {
@@ -21126,6 +21128,14 @@ export const ptBR = {
         left: "Saiu do workspace, colaborador externo de {{outsideOf}}",
       },
       workspaceAppData: "Pediu um arquivo com todos os dados do app do workspace {{app}}",
+      workspaceAppTool: {
+        offered: "Ofereceu {{tool}}, do app do workspace {{app}}, aos agentes",
+        withdrawn: "Deixou de oferecer {{tool}}, do app do workspace {{app}}, aos agentes",
+        changed: "Fez uma Versão nova do app do workspace {{app}}, e {{tool}} deixou de ser oferecida aos agentes",
+        ask: "Definiu que {{tool}}, do app do workspace {{app}}, pergunte sempre",
+        app: "Deixou o app do workspace {{app}} decidir quando {{tool}} pergunta",
+        never: "Definiu que {{tool}}, do app do workspace {{app}}, nunca pergunte",
+      },
       role: {
         /** Todos and the roles at once ("Quem pode…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Mudou quem pode {{short}}",
@@ -28935,6 +28945,33 @@ export const ptBR = {
       calls: "chamadas demais ao mesmo tempo",
       bytes: "dados demais em trânsito ao mesmo tempo",
       other: "o que um app pode usar",
+    },
+    oneOf: "App do workspace",
+    made: "Feitos neste workspace",
+    tools: {
+      title: "Ferramentas para agentes",
+      hint: "Quem gerencia um agente pode dar a ele as ferramentas oferecidas aqui.",
+      offeredOf: "Oferecidas a agentes: {{offered}} de {{total}}",
+      offer: "Oferecer {{tool}} aos agentes",
+      off: "Não oferecida",
+      agents_one: "{{count}} agente tem",
+      agents_other: "{{count}} agentes têm",
+      moreAgents_one: "Mais {{count}} que não aparece para você",
+      moreAgents_other: "Mais {{count}} que não aparecem para você",
+      none: "Ainda sem ferramentas para agentes",
+      pageOnly: "Só para a página dele",
+      ask: "Peça a alguém que gerencia apps para mudar isto.",
+      kind: {
+        read: "Só lê",
+        internal: "Altera os dados do próprio app",
+        external: "Age fora do workspace",
+      },
+      choice: {
+        label: "Antes de um agente usar {{tool}}",
+        ask: "Perguntar sempre",
+        app: "O app decide",
+        never: "Nunca perguntar",
+      },
     },
   },
   appKit: {

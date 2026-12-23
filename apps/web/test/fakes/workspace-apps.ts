@@ -2,7 +2,14 @@
  * Test fake — a Workspace app's page (ADR 0410), same shapes as the server's `…/workspace-apps/{app}/page` routes. The
  * kit is a script that says the page is ready, and draws what `page.script` left in the document's body.
  */
-import { type ApiClient, ApiError, type AppPageAnswer, type WorkspaceAppPage } from "@agenteschat/client";
+import {
+  type ApiClient,
+  ApiError,
+  type AppPageAnswer,
+  type WorkspaceAppPage,
+  type WorkspaceAppTool,
+  type WorkspaceAppTools,
+} from "@agenteschat/client";
 
 export interface FakeWorkspaceApp extends WorkspaceAppPage {
   /** What its tools answer. Unset: nothing at all. */
@@ -34,11 +41,45 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
   };
 }
 
+/** An app's tools as its list shows them (ADR 0409): one offered that reads, and two that aren't yet. */
+export interface FakeAppTools extends WorkspaceAppTools {
+  ownerName?: string;
+}
+export const fakeAppTool = (over: Partial<WorkspaceAppTool> = {}): WorkspaceAppTool => ({
+  tool: "orders.list",
+  title: "List the orders",
+  description: "The orders of the shop, the newest first.",
+  kind: "read",
+  choice: "never",
+  decides: false,
+  offered: false,
+  agents: { count: 0, ids: [] },
+  ...over,
+});
+export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => ({
+  app: { id: "app-orders", handle: "orders", name: "Orders" },
+  ownerName: "Walter Neto",
+  manages: true,
+  tools: [
+    fakeAppTool({ offered: true }),
+    fakeAppTool({ tool: "orders.cancel", title: "Cancel an order", kind: "internal", choice: "app", decides: true }),
+    fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask" }),
+  ],
+  pageOnly: [{ tool: "orders.tidy", title: "Tidy the list" }],
+  ...over,
+});
+
 export function createFakeWorkspaceApps(
   log: (method: string, ...args: unknown[]) => void,
   apps: () => FakeWorkspaceApp[],
   refusal: () => ApiError | undefined,
+  withTools: () => FakeAppTools[],
 ): ApiClient["workspaceApps"] {
+  const toolsOf = (id: string) => {
+    const found = withTools().find(({ app }) => app.id === id || app.handle === id);
+    if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
+    return found;
+  };
   const find = (app: string) => {
     const found = apps().find((one) => one.app.id === app || one.app.handle === app);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
@@ -57,6 +98,36 @@ export function createFakeWorkspaceApps(
       return (await find(app).answer?.(ask)) ?? { ok: true };
     },
     reportError: async (orgId, app, error) => log("workspaceApps.reportError", orgId, app, error),
+    withTools: async (orgId) => {
+      log("workspaceApps.withTools", orgId);
+      return withTools().map(({ app, ownerName = null, tools }) => ({
+        ...app,
+        ownerName,
+        tools: tools.length,
+        offered: tools.filter(({ offered }) => offered).length,
+      }));
+    },
+    tools: async (orgId, app) => {
+      log("workspaceApps.tools", orgId, app);
+      return structuredClone(toolsOf(app));
+    },
+    decideTool: async (orgId, app, tool, decision) => {
+      log("workspaceApps.decideTool", orgId, app, tool, decision);
+      const refused = refusal();
+      if (refused) throw refused;
+      const found = toolsOf(app);
+      found.tools = found.tools.map((one) =>
+        one.tool === tool
+          ? {
+              ...one,
+              offered: decision.offered,
+              choice: decision.approval ?? one.choice,
+              agents: decision.offered ? one.agents : { count: 0, ids: [] },
+            }
+          : one,
+      );
+      return structuredClone(found);
+    },
     kitFile: async (path) => {
       log("workspaceApps.kitFile", path);
       return path.endsWith(".js") ? KIT : "body { font: 16px sans-serif; margin: 24px; }";

@@ -17991,7 +17991,9 @@
       "noMemory": "Server tidak punya memori kosong untuk membangun aplikasi ini. Tidak ada yang salah dengan aplikasinya: kirim lagi nanti.",
       "notBuilding": "Server sedang tidak membangun aplikasi. Tidak ada yang salah dengan aplikasinya: kirim lagi nanti.",
       "staleBase": "Aplikasi ini punya Versi yang lebih baru. Buat perubahannya di versi itu, lalu kirim lagi.",
-      "notOpen": "Aplikasi ini tidak dibuka untukmu. Minta pemiliknya membagikannya kepadamu."
+      "notOpen": "Aplikasi ini tidak dibuka untukmu. Minta pemiliknya membagikannya kepadamu.",
+      "notManager": "Peranmu tidak mengizinkanmu mengelola aplikasi ruang kerja. Minta seseorang yang mengelola aplikasi.",
+      "toolChanged": "Aplikasi ini punya Versi baru, dan alat ini berubah. Lihat lagi sebelum memutuskan."
     }
   },
   "agentProxy": {
@@ -19568,6 +19570,14 @@
         "left": "Keluar dari ruang kerja, kolaborator eksternal untuk {{outsideOf}}"
       },
       "workspaceAppData": "Meminta file berisi semua data aplikasi ruang kerja {{app}}",
+      "workspaceAppTool": {
+        "offered": "Menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
+        "withdrawn": "Berhenti menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
+        "changed": "Membuat Versi baru aplikasi ruang kerja {{app}}, jadi {{tool}} tidak lagi ditawarkan ke agen",
+        "ask": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar bertanya setiap kali",
+        "app": "Membiarkan aplikasi ruang kerja {{app}} memutuskan kapan {{tool}} bertanya",
+        "never": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar tidak pernah bertanya"
+      },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
         "permission_set_computers": "Mengubah siapa yang memakai komputer agen"
@@ -26789,6 +26799,31 @@
       "calls": "terlalu banyak panggilan bersamaan",
       "bytes": "terlalu banyak data yang dikirim bersamaan",
       "other": "yang boleh dipakai satu aplikasi"
+    },
+    "oneOf": "Aplikasi ruang kerja",
+    "made": "Dibuat di ruang kerja ini",
+    "tools": {
+      "title": "Alat untuk agen",
+      "hint": "Siapa pun yang mengelola agen dapat memberinya alat yang ditawarkan di sini.",
+      "offeredOf": "Ditawarkan ke agen: {{offered}} dari {{total}}",
+      "offer": "Tawarkan {{tool}} ke agen",
+      "off": "Tidak ditawarkan",
+      "agents_other": "{{count}} agen memilikinya",
+      "moreAgents_other": "{{count}} lagi yang tidak ditampilkan kepadamu",
+      "none": "Belum ada alat untuk agen",
+      "pageOnly": "Hanya untuk halamannya",
+      "ask": "Minta seseorang yang mengelola aplikasi untuk mengubah ini.",
+      "kind": {
+        "read": "Hanya membaca",
+        "internal": "Mengubah data aplikasi itu sendiri",
+        "external": "Bertindak di luar ruang kerja"
+      },
+      "choice": {
+        "label": "Sebelum agen memakai {{tool}}",
+        "ask": "Tanya setiap kali",
+        "app": "Aplikasi yang memutuskan",
+        "never": "Jangan pernah tanya"
+      }
     }
   },
   "appKit": {

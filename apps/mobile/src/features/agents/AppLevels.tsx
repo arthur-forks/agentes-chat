@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { UsedAppIcon } from "../connectors/ConnectorIcon";
 import { pickLevel } from "../connectors/pick-level";
 import { useConnectedById } from "../settings/hooks";
 import { useErrorToast, useOrgId } from "../shared/hooks";
@@ -83,7 +83,9 @@ export function useAppLevels(agent: Agent | undefined, access: AgentAccess | und
             section: t("agentPage.overview.addFromWorkspace"),
             leading: {
               kind: "node" as const,
-              node: <ConnectorIcon def={item?.def ?? null} image={item?.image} label={app.name} size={28} />,
+              node: (
+                <UsedAppIcon made={app.made} connectionId={app.connectionId} item={item} label={app.name} size={28} />
+              ),
             },
           };
         }),
