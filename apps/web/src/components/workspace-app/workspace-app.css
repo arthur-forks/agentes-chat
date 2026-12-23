@@ -1,0 +1,79 @@
+/* A Workspace app opened (ADR 0410 §2): the product's line over it, and its page, which owns the rest. */
+.app-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--pane);
+}
+.app-page__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--page-x);
+}
+.app-page__name {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 24px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.app-page__strip {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--page-x);
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.app-page__strip > svg {
+  flex: none;
+  margin-top: calc(0.5lh - 8px);
+}
+.app-page__frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* Unseen until it has drawn: a frame is white before its document is. */
+.app-page__frame > iframe {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  visibility: hidden;
+}
+.app-page__frame[data-ready] > iframe {
+  visibility: visible;
+}
+.app-page__wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.app-page > .app-page__wait {
+  position: static;
+  flex: 1 1 auto;
+}
+.app-page__state {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  padding: var(--space-4) var(--page-x);
+}
+.app-page__dim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scrim);
+  background: var(--scrim);
+}

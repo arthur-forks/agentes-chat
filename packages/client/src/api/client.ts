@@ -108,6 +108,7 @@ import type {
   AppConsent,
   AppConsentDecision,
   AppNotification,
+  AppPageAnswer,
   Approval,
   ApprovalCoverInput,
   ApprovalCovers,
@@ -465,6 +466,7 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppPage,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkspaceLimits,
@@ -1727,6 +1729,20 @@ export interface ApiClient {
      * `account.signed_in_as_gone` when the computer no longer has it signed in.
      */
     keepSignedInAccount(orgId: string, machineId: string, accountId: string, email: string): Promise<MachineAccount>;
+  };
+  /** Workspace apps for the people who use them (ADR 0410). `app`: its handle, or its id. */
+  workspaceApps: {
+    page(orgId: string, app: string): Promise<WorkspaceAppPage>;
+    /** Runs one of the app's tools once. A refusal is an answer. */
+    call(orgId: string, app: string, ask: { tool: string; input: unknown; watch: boolean }): Promise<AppPageAnswer>;
+    /** Keeps what went wrong in the page for whoever builds the app. */
+    reportError(
+      orgId: string,
+      app: string,
+      error: { version: number; kind: "load" | "draw" | "code"; message: string; stack?: string; route: string },
+    ): Promise<void>;
+    /** One of the App kit's files, by the address the page's answer gave. */
+    kitFile(path: string): Promise<string>;
   };
   skills: {
     /** The org library. */

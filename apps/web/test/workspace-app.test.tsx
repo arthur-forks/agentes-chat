@@ -1,0 +1,255 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { setupDom } from "@agenteschat/ui/testing/dom";
+
+setupDom();
+
+import { ApiError } from "@agenteschat/client";
+import { act, cleanup, fireEvent } from "@testing-library/react";
+import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
+import { renderApp, screen, settle } from "./render";
+
+afterEach(cleanup);
+
+const APPS = `/org/${ORG_ID}/apps`;
+const frame = () => document.querySelector<HTMLIFrameElement>(".app-page__frame > iframe");
+const dimmed = () => document.querySelector(".app-page__dim");
+
+/** Opens an app and stands in for its page: `say` is what the page posts, `heard` what the host posts to it. */
+async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<FakeState> = {}) {
+  const state = seedState({ workspaceApps: app ? [app] : [], ...more });
+  const { router } = await renderApp(`${APPS}${path}`, { api: createFakeApi(state) });
+  await settle(8);
+  const heard: Record<string, unknown>[] = [];
+  const window_ = { postMessage: (text: string) => heard.push(JSON.parse(text)) };
+  const stand = () => {
+    const at = frame();
+    if (at && at.contentWindow !== (window_ as never))
+      Object.defineProperty(at, "contentWindow", { value: window_, configurable: true });
+  };
+  const post = async (data: unknown, source: unknown = window_) => {
+    stand();
+    await act(async () => window.dispatchEvent(new MessageEvent("message", { data, source: source as never })));
+    await settle(3);
+  };
+  const say = (message: object) => post(JSON.stringify({ agentes: 1, ...message }));
+  const calls = (method: string) =>
+    state.calls.filter((c) => c.method === `workspaceApps.${method}`).map((c) => c.args);
+  const at = () => router.history.location.href.slice(APPS.length);
+  return { state, router, heard, post, say, calls, at };
+}
+const opened = async (path = "/orders", app = fakeWorkspaceApp(), more: Partial<FakeState> = {}) => {
+  const page = await open(path, app, more);
+  await page.post(READY);
+  return page;
+};
+
+describe("an app's page", () => {
+  test("opens in the sealed frame, under the app's name", async () => {
+    await opened();
+    expect(screen().getByRole("heading", { name: "Orders" })).toBeTruthy();
+    expect(screen().getByText("Rascunho")).toBeTruthy();
+    // Never with the app's own origin, its windows or its top: each word here is a door.
+    expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
+    expect(frame()?.getAttribute("src")).toMatch(/^(blob|data):/);
+    expect(frame()?.hasAttribute("allow")).toBe(false);
+  });
+
+  test("a press in it runs the app's tool as the person, and the answer goes back", async () => {
+    const { say, heard, calls } = await opened(
+      "/orders",
+      fakeWorkspaceApp({ answer: ({ input }) => ({ ok: true, value: { doubled: (input as { n: number }).n * 2 } }) }),
+    );
+    await say({ type: "call", id: 1, tool: "double", input: { n: 21 } });
+    expect(calls("call")).toEqual([[ORG_ID, "app-orders", { tool: "double", input: { n: 21 }, watch: false }]]);
+    expect(heard).toEqual([{ agentes: 1, type: "reply", id: 1, ok: true, value: { doubled: 42 } }]);
+  });
+
+  test("a message from any other window is nothing", async () => {
+    const { post, calls } = await opened();
+    const call = JSON.stringify({ agentes: 1, type: "call", id: 1, tool: "wipe", input: {} });
+    await post(call, window);
+    await post(call, { postMessage: () => {} });
+    await post(call, null);
+    expect(calls("call")).toEqual([]);
+  });
+});
+
+describe("the address", () => {
+  test("a link opens straight on a route, and a step back lands on the fallback inside the app", async () => {
+    const { say, heard, at } = await opened("/orders/orders/12?tab=lines");
+    expect(at()).toBe("/orders/orders/12?tab=lines");
+    await say({ type: "back", fallback: "/orders" });
+    expect(at()).toBe("/orders/orders");
+    expect(heard.at(-1)).toEqual({ agentes: 1, type: "route", path: "/orders" });
+  });
+
+  test("the product's back button goes back inside the app first, and leaves it after", async () => {
+    const page = await open("/orders", fakeWorkspaceApp());
+    const { router, say, heard, at } = page;
+    await page.post(READY);
+    await say({ type: "go", path: "/orders/12" });
+    await say({ type: "go", path: "/orders/12/lines" });
+    expect(at()).toBe("/orders/orders/12/lines");
+    await act(async () => router.history.back());
+    await settle(3);
+    expect(at()).toBe("/orders/orders/12");
+    await act(async () => router.history.back());
+    await settle(3);
+    expect(at()).toBe("/orders");
+    expect(heard.map((m) => m.path)).toEqual(["/orders/12", "/orders/12/lines", "/orders/12", "/"]);
+    expect(frame()).toBeTruthy();
+  });
+
+  test("two steps back asked at once are one: a page can't walk the person out of the app", async () => {
+    const { router, say, at } = await opened();
+    await say({ type: "go", path: "/a" });
+    // As a browser does it: the address moves later than it is asked to.
+    const { back } = router.history;
+    const asked: number[] = [];
+    router.history.back = () => void asked.push(1);
+    await say({ type: "back", fallback: "/" });
+    await say({ type: "back", fallback: "/" });
+    expect(asked).toHaveLength(1);
+    router.history.back = back;
+    expect(at()).toBe("/orders/a");
+  });
+
+  test("a page that moves without end leaves one screen of history to go back through", async () => {
+    const { router, say, at } = await opened();
+    const before = router.history.length;
+    for (let i = 0; i < 60; i++) await say({ type: "go", path: `/${i}` });
+    expect(at()).toBe("/orders/59");
+    expect(router.history.length - before).toBeLessThanOrEqual(20);
+  });
+
+  test("a route is kept as the page wrote it, and an outside one moves nothing", async () => {
+    const { say, heard, at } = await opened();
+    await say({ type: "go", path: "/clients/Ana Souza?v=1.0" });
+    expect(at()).toBe("/orders/clients/Ana%20Souza?v=1.0");
+    expect(heard.at(-1)?.path).toBe("/clients/Ana Souza?v=1.0");
+    const asked = heard.length;
+    for (const path of ["https://example.com", "//example.com", "/../../settings", "javascript:alert(1)"])
+      await say({ type: "go", path });
+    expect(at()).toBe("/orders/clients/Ana%20Souza?v=1.0");
+    expect(heard).toHaveLength(asked);
+  });
+
+  test("opened by its id, the address people share names it by its handle", async () => {
+    const { at, calls } = await opened("/app-orders/orders/12");
+    expect(at()).toBe("/orders/orders/12");
+    expect(calls("reportError")).toEqual([]);
+  });
+});
+
+describe("what a page may do of the product", () => {
+  test("a dialog dims the rest of the window until the person clears it, and can't dim it again by itself", async () => {
+    const { say, heard } = await opened();
+    await say({ type: "dim", on: true });
+    await act(async () => void fireEvent.pointerDown(dimmed() as Element));
+    expect(dimmed()).toBeNull();
+    expect(heard.at(-1)).toEqual({ agentes: 1, type: "undim" });
+    await say({ type: "dim", on: false });
+    await say({ type: "dim", on: true });
+    expect(dimmed()).toBeNull();
+    // The person is back in the page.
+    frame()?.focus();
+    await act(async () => void window.dispatchEvent(new Event("blur")));
+    await say({ type: "dim", on: true });
+    expect(dimmed()).toBeTruthy();
+    await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
+    expect(dimmed()).toBeNull();
+  });
+
+  test("it opens a channel in the product", async () => {
+    const { router, say } = await opened();
+    await say({ type: "open", kind: "channel", id: "00000000-0000-4000-8000-0000000000c1" });
+    await settle(6);
+    expect(router.history.location.pathname).toBe(`/org/${ORG_ID}/c/00000000-0000-4000-8000-0000000000c1`);
+  });
+});
+
+describe("a page that breaks", () => {
+  test("while it runs, is written down for its builder, with the route it was on", async () => {
+    const { say, calls } = await opened("/orders/orders/12");
+    await say({ type: "error", kind: "draw", message: "Cannot read total", stack: "at Total (page.js:3:1)" });
+    expect(calls("reportError")).toEqual([
+      [
+        ORG_ID,
+        "app-orders",
+        {
+          kind: "draw",
+          message: "Cannot read total",
+          stack: "at Total (page.js:3:1)",
+          version: 1,
+          route: "/orders/12",
+        },
+      ],
+    ]);
+    expect(frame()).toBeTruthy();
+  });
+
+  test("before it draws, says it didn't open and opens again when asked", async () => {
+    const { say, post, calls } = await open("/orders", fakeWorkspaceApp());
+    await say({ type: "error", kind: "load", message: "x is not defined" });
+    expect(screen().getByText("Orders não abriu")).toBeTruthy();
+    expect(frame()).toBeNull();
+    expect(calls("reportError")).toHaveLength(1);
+    await act(async () => void fireEvent.click(screen().getByRole("button", { name: "Tentar de novo" })));
+    await settle(3);
+    await post(READY);
+    expect(frame()).toBeTruthy();
+    expect(screen().queryByText("Orders não abriu")).toBeNull();
+  });
+
+  test("a frame that went to another document is taken down, and answers nothing more", async () => {
+    const { say, calls } = await opened();
+    const at = frame() as HTMLIFrameElement;
+    await act(async () => void fireEvent.load(at));
+    expect(frame()).toBe(at);
+    await act(async () => void fireEvent.load(at));
+    await settle(2);
+    expect(frame()).toBeNull();
+    expect(calls("reportError")).toHaveLength(1);
+    await say({ type: "call", id: 1, tool: "wipe", input: {} });
+    expect(calls("call")).toEqual([]);
+  });
+});
+
+describe("in place of the page", () => {
+  test("someone it isn't open to reads its name and who to ask, and nothing of it loads", async () => {
+    const refused = new ApiError(403, "workspace_app.not_open", "Not open", { app: "Orders", owner: "Ana Souza" });
+    const { calls } = await open("/orders", fakeWorkspaceApp(), { workspaceAppRefusal: refused });
+    expect(screen().getByText("Orders não está aberto para você")).toBeTruthy();
+    expect(screen().getByText("Peça a Ana Souza para compartilhar com você.")).toBeTruthy();
+    expect(frame()).toBeNull();
+    expect(calls("kitFile")).toEqual([]);
+  });
+
+  test("an app that isn't there, and apps that are off, each say so", async () => {
+    await open("/nothing", null);
+    expect(screen().getByText("Este app não está aqui")).toBeTruthy();
+    cleanup();
+    await open("/orders", null, { workspaceAppRefusal: new ApiError(404, "workspace_app.off", "Off") });
+    expect(screen().getByText("Os apps do workspace estão desligados")).toBeTruthy();
+  });
+
+  test("an app with nothing to open says which it is", async () => {
+    const said = {
+      nothing_live: "Orders ainda não tem nada para abrir",
+      no_page: "Orders não tem página",
+      needs_update: "Orders precisa de uma atualização",
+    };
+    for (const [without, words] of Object.entries(said)) {
+      await open("/orders", fakeWorkspaceApp({ page: null, without: without as never }));
+      expect(screen().getByText(words)).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  test("a workspace on hold says why nothing can be changed, over a page that still opens", async () => {
+    await opened("/orders", fakeWorkspaceApp({ standing: { state: "paused", reason: "workspace_hold" } }));
+    expect(screen().getByText(/está em espera, então todos os apps estão pausados/)).toBeTruthy();
+    expect(frame()).toBeTruthy();
+  });
+});

@@ -44,18 +44,6 @@ export const ISOLATED_WEB_VIEW = {
 };
 
 /**
- * Run first in a page this web view shows (a script for its `<head>`, as the web's page frame runs its own): in-memory
- * stand-ins for `localStorage`, `sessionStorage` and `document.cookie`. With no storage of its own
- * (`ISOLATED_WEB_VIEW`), a page that touches them threw before drawing anything. What the page does after it stays as
- * it wrote it.
- */
-export const STORAGE_STANDINS = `<script>(function(){
-function mem(){var d={};return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[String(k)]=String(v)},removeItem:function(k){delete d[String(k)]},clear:function(){d={}},key:function(i){var k=Object.keys(d)[i];return k===undefined?null:k},get length(){return Object.keys(d).length}}}
-["localStorage","sessionStorage"].forEach(function(n){try{void window[n].length}catch(e){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(_){}}});
-try{void document.cookie}catch(e){try{Object.defineProperty(document,"cookie",{get:function(){return""},set:function(){},configurable:true})}catch(_){}}
-})();</script>`;
-
-/**
  * Where a block may go: nowhere. Its page is the first load. Anything else would be how a page sends out what it
  * holds, so it is refused here and never handed to the system to open.
  */

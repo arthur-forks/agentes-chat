@@ -18593,7 +18593,8 @@
     "workspaceApps": {
       "noMemory": "Der Server hat keinen freien Speicher, um die App zu bauen. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
       "notBuilding": "Der Server baut gerade keine Apps. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
-      "staleBase": "Die App hat eine neuere Version. Nimm die Änderung an dieser vor und reiche sie noch einmal ein."
+      "staleBase": "Die App hat eine neuere Version. Nimm die Änderung an dieser vor und reiche sie noch einmal ein.",
+      "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen."
     }
   },
   "agentProxy": {
@@ -21960,6 +21961,8 @@
     },
     "workspaceApp": {
       "label": "Workspace-App {{name}}",
+      "open": "Öffnen",
+      "openName": "{{name}} öffnen",
       "live": "Version {{version}}, live",
       "waiting": "Version {{version}}, noch nicht live",
       "notBuilt": "Nicht gebaut",
@@ -27405,6 +27408,63 @@
     "watch": "Ansehen",
     "handUp": "(hat die Hand gehoben)",
     "handDown": "(hat die Hand gesenkt)"
+  },
+  "workspaceApps": {
+    "page": "Seite von {{name}}",
+    "draft": "Entwurf",
+    "draftLine": "Nur du kannst diese App nutzen, solange sie ein Entwurf ist.",
+    "onHold": "{{workspace}} ist angehalten, daher sind alle Apps pausiert. Diese kann gelesen werden. Nichts kann geändert werden.",
+    "states": {
+      "off": {
+        "title": "Workspace-Apps sind aus",
+        "line": "Niemand kann eine App öffnen, bis sie eingeschaltet werden."
+      },
+      "gone": {
+        "title": "Diese App ist nicht hier",
+        "line": "Sie wurde gelöscht, oder die Adresse stimmt nicht."
+      },
+      "notOpen": {
+        "title": "{{name}} ist für dich nicht geöffnet",
+        "line": "Bitte {{owner}}, die App mit dir zu teilen."
+      },
+      "nothingLive": {
+        "title": "{{name}} hat noch nichts zum Öffnen",
+        "line": "Die App öffnet sich hier, sobald eine Version davon live ist."
+      },
+      "noPage": {
+        "title": "{{name}} hat keine Seite",
+        "line": "Die App wird über ihre Tools genutzt."
+      },
+      "needsUpdate": {
+        "title": "{{name}} braucht ein Update",
+        "line": "Die App wurde für eine Version von agentes.chat gebaut, die es nicht mehr gibt. Bitte die Person, die sie gebaut hat, sie neu zu bauen."
+      },
+      "failed": {
+        "title": "{{name}} ließ sich nicht öffnen",
+        "line": "Die Seite hatte beim Start ein Problem. Wer die App baut, kann nachlesen, was schiefging."
+      }
+    },
+    "refusals": {
+      "unknownTool": "Diese App hat kein solches Tool.",
+      "invalidInput": "Was gesendet wurde, passt nicht zu dem, was dieses Tool annimmt.",
+      "notARead": "Nur ein Lesevorgang kann aktuell gehalten werden.",
+      "tooManyWatches": "Eine Seite kann höchstens 20 Lesevorgänge aktuell halten.",
+      "messageTooLarge": "Das ist größer, als die App auf einmal annimmt.",
+      "answerTooLarge": "Die Antwort war zu groß, um sie zu zeigen.",
+      "paused": "Diese App ist pausiert. Nichts kann geändert werden, bis sie fortgesetzt wird.",
+      "updating": "Diese App wird gerade aktualisiert. Versuche es gleich noch einmal.",
+      "unreachable": "Die App hat nicht geantwortet. Versuche es noch einmal.",
+      "timedOut": "Das hat zu lange gedauert und wurde gestoppt.",
+      "failed": "Der Code der App ist fehlgeschlagen.",
+      "hostNotApproved": "Die App darf {{host}} nicht aufrufen, weil das nicht genehmigt ist.",
+      "rateLimited": "Zu viele auf einmal. Versuche es in {{seconds}} s noch einmal.",
+      "limitReached": "Die App hat ein Limit erreicht: {{what}}."
+    },
+    "limits": {
+      "calls": "zu viele Aufrufe gleichzeitig",
+      "bytes": "zu viele Daten gleichzeitig unterwegs",
+      "other": "was eine App nutzen darf"
+    }
   },
   "appKit": {
     "choose": "Auswählen",

@@ -33,6 +33,7 @@
   "dependencies": {
     "@agenteschat/adapters": "workspace:*",
     "@agenteschat/analytics": "workspace:*",
+    "@agenteschat/app-kit-runtime": "workspace:*",
     "@agenteschat/client": "workspace:*",
     "@agenteschat/i18n": "workspace:*",
     "@agenteschat/live": "workspace:*",

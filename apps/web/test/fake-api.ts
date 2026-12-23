@@ -181,6 +181,7 @@ import { createFakeSkills } from "./fakes/skills";
 import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
 import { createFakeWiki } from "./fakes/wiki";
+import { createFakeWorkspaceApps, type FakeWorkspaceApp } from "./fakes/workspace-apps";
 
 export const NOW = new Date("2026-10-14T13:44:00.000Z");
 /** The session the fake server answers a view link's token with (`views.open`). */
@@ -569,6 +570,9 @@ const NO_NOTEBOOK = { shared: EMPTY_PAGE, mine: EMPTY_PAGE };
 
 export interface FakeState {
   me: Me | null;
+  /** The Workspace apps this person can open (default none), and why the server opens none. */
+  workspaceApps?: FakeWorkspaceApp[];
+  workspaceAppRefusal?: ApiError;
   gitSync?: WikiGitSync | null;
   gitConflict?: WikiGitConflictDetail;
   /** "Ver modelos de time" (`agents.teamTemplates`; default none). */
@@ -1776,6 +1780,7 @@ let signInKind: MachineAccountKind = "claude_code";
 type FakedParts =
   | "apps"
   | "integrationApps"
+  | "workspaceApps"
   | "wiki"
   | "notifications"
   | "sandbox"
@@ -5711,6 +5716,11 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     ...http,
     apps: apps.client,
     integrationApps: integrationApps.client,
+    workspaceApps: createFakeWorkspaceApps(
+      (method, ...args) => state.calls.push({ method, args }),
+      () => state.workspaceApps ?? [],
+      () => state.workspaceAppRefusal,
+    ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,
     devices: devices.client,

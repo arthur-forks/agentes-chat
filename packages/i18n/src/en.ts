@@ -19929,6 +19929,7 @@ export const en = {
       notBuilding: "The server isn't building apps right now. Nothing is wrong with the app: submit it again later.",
       /** Someone made a newer Version ("Versão" in Portuguese) while this change was on its way. */
       staleBase: "The app has a newer Version. Make the change on that one and submit it again.",
+      notOpen: "This app isn't open to you. Ask its owner to share it with you.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -23715,6 +23716,9 @@ export const en = {
      */
     workspaceApp: {
       label: "Workspace app {{name}}",
+      open: "Open",
+      /** The same button, for a screen reader. */
+      openName: "Open {{name}}",
       live: "Version {{version}}, live",
       waiting: "Version {{version}}, not live yet",
       notBuilt: "Didn't build",
@@ -29853,6 +29857,56 @@ export const en = {
     /** A transcript row: the speaker raised a hand to speak, or lowered it (no words of theirs). */
     handUp: "(raised a hand)",
     handDown: "(lowered their hand)",
+  },
+  /** A Workspace app's page, and what stands in its place when there is none to show (ADR 0410). */
+  workspaceApps: {
+    /** The page's frame, for a screen reader. */
+    page: "Page of {{name}}",
+    /** Beside the app's name: only its owner can use it. */
+    draft: "Draft",
+    draftLine: "Only you can use this app while it is a Draft.",
+    onHold: "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed.",
+    /** In place of the page: a title and the line under it. */
+    states: {
+      off: { title: "Workspace apps are off", line: "Nobody can open an app until they are turned on." },
+      gone: { title: "This app isn't here", line: "It was deleted, or the address is wrong." },
+      notOpen: { title: "{{name}} isn't open to you", line: "Ask {{owner}} to share it with you." },
+      nothingLive: { title: "{{name}} has nothing to open yet", line: "It opens here once a Version of it is live." },
+      noPage: { title: "{{name}} has no page", line: "It is used through its tools." },
+      needsUpdate: {
+        title: "{{name}} needs an update",
+        line: "It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it.",
+      },
+      failed: {
+        title: "{{name}} didn't open",
+        line: "Its page met a problem as it started. Whoever builds the app can read what went wrong.",
+      },
+    },
+    /** Why an app refused what was asked of it. */
+    refusals: {
+      unknownTool: "This app has no such tool.",
+      invalidInput: "What was sent is not what this tool takes.",
+      /** A "read" is a tool that only reads, asked again by itself while the page is open. */
+      notARead: "Only a read can be kept fresh.",
+      tooManyWatches: "A page can keep at most 20 reads fresh.",
+      messageTooLarge: "This is larger than the app takes at once.",
+      answerTooLarge: "The answer was too large to show.",
+      paused: "This app is paused. Nothing can be changed until it is resumed.",
+      updating: "This app is being updated. Try again in a moment.",
+      unreachable: "The app did not answer. Try again.",
+      timedOut: "This took too long and was stopped.",
+      failed: "The app's code failed.",
+      /** `host`: an address on the internet, such as api.example.com. */
+      hostNotApproved: "The app is not approved to call {{host}}.",
+      rateLimited: "Too many at once. Try again in {{seconds}} s.",
+      /** `what`: one of `limits` below. */
+      limitReached: "The app reached a limit: {{what}}.",
+    },
+    limits: {
+      calls: "too many calls at the same time",
+      bytes: "too much data on its way at the same time",
+      other: "what one app may use",
+    },
   },
   /** What the parts of a Workspace app's page say by themselves (ADR 0410), in the viewer's language. */
   appKit: {

@@ -46,8 +46,11 @@ export function withShim(html: string, extra = ""): string {
 
 type Load = "blob" | "data" | "failed";
 
-/** How a page gets into its frame: a blob URL, a data URL where that is refused, and `failed` if neither started. */
-export function usePageUrl(page: string, ready: boolean) {
+/**
+ * How a page gets into its frame: a blob URL, a data URL where that is refused, and `failed` if neither started, each
+ * given `wait` to start.
+ */
+export function usePageUrl(page: string, ready: boolean, wait = READY_MS) {
   const [load, setLoad] = useState<Load>("blob");
   const [url, setUrl] = useState<string | null>(null);
 
@@ -70,9 +73,9 @@ export function usePageUrl(page: string, ready: boolean) {
   // Some browsers refuse a blob page in a sandboxed frame: try a data URL, then say so.
   useEffect(() => {
     if (ready || load === "failed" || !url) return;
-    const timer = setTimeout(() => setLoad(load === "blob" ? "data" : "failed"), READY_MS);
+    const timer = setTimeout(() => setLoad(load === "blob" ? "data" : "failed"), wait);
     return () => clearTimeout(timer);
-  }, [ready, load, url]);
+  }, [ready, load, url, wait]);
 
   return { url: load === "failed" ? null : url, failed: load === "failed" };
 }

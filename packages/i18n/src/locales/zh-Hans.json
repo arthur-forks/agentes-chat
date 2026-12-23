@@ -17997,7 +17997,8 @@
     "workspaceApps": {
       "noMemory": "服务器没有可用于构建该应用的空闲内存。应用本身没有问题，请稍后再次提交。",
       "notBuilding": "服务器目前不在构建应用。应用本身没有问题，请稍后再次提交。",
-      "staleBase": "该应用有更新的版本。请在该版本上修改，然后再次提交。"
+      "staleBase": "该应用有更新的版本。请在该版本上修改，然后再次提交。",
+      "notOpen": "此应用没有向你开放。请让它的所有者分享给你。"
     }
   },
   "agentProxy": {
@@ -21317,6 +21318,8 @@
     },
     "workspaceApp": {
       "label": "工作区应用 {{name}}",
+      "open": "打开",
+      "openName": "打开 {{name}}",
       "live": "版本 {{version}}，已上线",
       "waiting": "版本 {{version}}，尚未上线",
       "notBuilt": "未能构建",
@@ -26784,6 +26787,63 @@
     "watch": "观看",
     "handUp": "（举手了）",
     "handDown": "（放下了手）"
+  },
+  "workspaceApps": {
+    "page": "{{name}} 的页面",
+    "draft": "草稿",
+    "draftLine": "在它还是草稿时，只有你可以使用此应用。",
+    "onHold": "{{workspace}} 已被暂缓，因此所有应用都已暂停。此应用仍可阅读，但不能更改任何内容。",
+    "states": {
+      "off": {
+        "title": "工作区应用已关闭",
+        "line": "在开启之前，没有人能打开应用。"
+      },
+      "gone": {
+        "title": "此应用不在这里",
+        "line": "它已被删除，或地址有误。"
+      },
+      "notOpen": {
+        "title": "{{name}} 没有向你开放",
+        "line": "请让 {{owner}} 分享给你。"
+      },
+      "nothingLive": {
+        "title": "{{name}} 还没有可打开的内容",
+        "line": "它的某个版本上线后，会在这里打开。"
+      },
+      "noPage": {
+        "title": "{{name}} 没有页面",
+        "line": "它通过自己的工具使用。"
+      },
+      "needsUpdate": {
+        "title": "{{name}} 需要更新",
+        "line": "它是为一个不再保留的 agentes.chat 版本构建的。请让构建它的人重新构建。"
+      },
+      "failed": {
+        "title": "{{name}} 未能打开",
+        "line": "它的页面在启动时遇到了问题。构建此应用的人可以查看出了什么问题。"
+      }
+    },
+    "refusals": {
+      "unknownTool": "此应用没有这个工具。",
+      "invalidInput": "发送的内容不是此工具接受的内容。",
+      "notARead": "只有读取可以保持最新。",
+      "tooManyWatches": "一个页面最多可以让 20 个读取保持最新。",
+      "messageTooLarge": "这超过了应用一次接受的大小。",
+      "answerTooLarge": "回答太大，无法显示。",
+      "paused": "此应用已暂停。恢复之前不能更改任何内容。",
+      "updating": "此应用正在更新。请稍后重试。",
+      "unreachable": "应用没有响应。请重试。",
+      "timedOut": "耗时过长，已停止。",
+      "failed": "应用的代码出错了。",
+      "hostNotApproved": "此应用未获批准调用 {{host}}。",
+      "rateLimited": "一次太多了。请在 {{seconds}} 秒后重试。",
+      "limitReached": "应用达到了限制：{{what}}。"
+    },
+    "limits": {
+      "calls": "同时调用太多",
+      "bytes": "同时传输的数据太多",
+      "other": "单个应用可使用的量"
+    }
   },
   "appKit": {
     "choose": "选择",

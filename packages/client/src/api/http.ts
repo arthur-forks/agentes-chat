@@ -405,6 +405,16 @@ export function createFileRequester(options: TransportOptions = {}) {
       // Bun's and React Native's Blob types differ from the DOM's; the value is the platform's Blob.
       return (await res.blob()) as unknown as Blob;
     },
+    /** A file of text, as it is. */
+    async text(path: string): Promise<string> {
+      const res = await t.fetch(t.base + path, {
+        method: "GET",
+        headers: t.headers ? await t.headers() : {},
+        credentials: t.credentials,
+      });
+      if (!res.ok) await parseResponse<never>(res);
+      return res.text();
+    },
   };
 }
 

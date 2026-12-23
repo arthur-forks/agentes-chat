@@ -101,6 +101,46 @@ export interface ServerWorkspaceApps {
   kernel: string | null;
 }
 
+/** A Workspace app's page for the person who opens it (`GET …/workspace-apps/{app}/page`, ADR 0410). */
+export interface WorkspaceAppPage {
+  /** Its owner's alone while it is a Draft. */
+  app: { id: string; handle: string; name: string; draft: boolean };
+  viewer: { id: string; name: string; level: "use" | "edit" };
+  /** `deleting`: the workspace's own line says it. */
+  standing: { state: "live" | "paused"; reason?: "workspace_hold" | "deleting" };
+  /** Null: there is none to open, for `without`'s reason. */
+  page: {
+    version: number;
+    /** The app's one language. */
+    language: string;
+    /** Its tools that only read. */
+    reads: string[];
+    script: string;
+    /** The App kit's files on this server, in the order they are written into the page's document. */
+    kit: { major: number; scripts: string[]; styles: string[] };
+  } | null;
+  /** `needs_update`: it was built for an App kit this server no longer has. */
+  without: "nothing_live" | "no_page" | "needs_update" | null;
+}
+
+/** What an app answered its page, or the code it was refused with (ADR 0410 §4). */
+export type AppPageAnswer =
+  | { ok: true; value?: unknown }
+  | {
+      ok: false;
+      error: {
+        code: string;
+        what?: string;
+        reason?: string;
+        /** With `app_error`: the app's own code and words. */
+        appCode?: string;
+        message?: string;
+        /** With `rate_limited`: how long to wait. */
+        seconds?: number;
+        retryable: boolean;
+      };
+    };
+
 /** Where a problem report comes from (`POST /api/app/problem-reports/preview`). */
 export type ProblemReportPlace = "browser" | "computer" | "run" | "settings";
 

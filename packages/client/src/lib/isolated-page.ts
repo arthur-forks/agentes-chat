@@ -33,3 +33,14 @@ export function isolatedPage(html: string, head = ""): string {
   // No DNS prefetch either: a lookup of a name the page made up is a way out the policy doesn't cover everywhere.
   return `<!doctype html><html translate="no"><head><meta charset="utf-8"><meta http-equiv="x-dns-prefetch-control" content="off"><meta http-equiv="Content-Security-Policy" content="${PAGE_CSP}"><meta name="google" content="notranslate">${head}${page}`;
 }
+
+/**
+ * Run first in an isolated page (a script for its `<head>`): in-memory stand-ins for `localStorage`, `sessionStorage`
+ * and `document.cookie`. With no storage of its own, a page that touches them threw before drawing anything. What the
+ * page does after it stays as it wrote it.
+ */
+export const STORAGE_STANDINS = `<script>(function(){
+function mem(){var d={};return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[String(k)]=String(v)},removeItem:function(k){delete d[String(k)]},clear:function(){d={}},key:function(i){var k=Object.keys(d)[i];return k===undefined?null:k},get length(){return Object.keys(d).length}}}
+["localStorage","sessionStorage"].forEach(function(n){try{void window[n].length}catch(e){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(_){}}});
+try{void document.cookie}catch(e){try{Object.defineProperty(document,"cookie",{get:function(){return""},set:function(){},configurable:true})}catch(_){}}
+})();</script>`;
