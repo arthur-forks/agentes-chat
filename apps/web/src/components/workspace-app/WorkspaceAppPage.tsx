@@ -2,11 +2,11 @@ import { useApi } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
-import { AppMark, Chip, EmptyState, Icon, PixelSpinner } from "@agenteschat/ui";
+import { AppMark, Chip, EmptyState, Icon } from "@agenteschat/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorState } from "@/components/Loading";
+import { ErrorState, LoadingPage } from "@/components/Loading";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { appPath, useAppRoute } from "@/hooks/useAppRoute";
@@ -37,8 +37,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
     if (!error)
       return (
         <Shell>
-          <div className="app-page__wait" role="status">
-            <PixelSpinner size={24} label={t("common.loadingPage")} />
+          <div className="app-page__wait">
+            <LoadingPage />
           </div>
         </Shell>
       );

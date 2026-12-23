@@ -38,7 +38,12 @@ const AppPage = z
         reads: z.array(z.string()).openapi({ description: "Its tools that only read" }),
         script: z.string(),
         kit: z
-          .object({ major: z.number().int(), scripts: z.array(z.string()), styles: z.array(z.string()) })
+          .object({
+            major: z.number().int(),
+            frame: z.string().openapi({ description: "The empty document a browser draws the page in" }),
+            scripts: z.array(z.string()),
+            styles: z.array(z.string()),
+          })
           .openapi({ description: "Addresses on this server, in the order they are written into the document" }),
       })
       .nullable(),

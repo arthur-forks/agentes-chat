@@ -1,4 +1,5 @@
 import { ApiError } from "@agenteschat/client";
+import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
@@ -17,9 +18,13 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-const app = (over: Partial<FakeWorkspaceApp> = {}, more: Partial<FakeState> = {}) => ({
-  state: (s: FakeState): FakeState => ({ ...s, openedApps: [fakeWorkspaceApp(over)], ...more }),
-});
+/** The server's frame, which the catalog has no server to ask for. */
+const frame = URL.createObjectURL(new Blob([APP_PAGE_FRAME], { type: "text/html" }));
+const app = (over: Partial<FakeWorkspaceApp> = {}, more: Partial<FakeState> = {}) => {
+  const { page, ...rest } = fakeWorkspaceApp(over);
+  const opened = { ...rest, page: page && { ...page, kit: { ...page.kit, frame } } };
+  return { state: (s: FakeState): FakeState => ({ ...s, openedApps: [opened], ...more }) };
+};
 const at = `/org/${ORG_ID}/apps/orders`;
 const says = (words: string | RegExp) => async () => {
   await within(document.body).findByText(words, {}, { timeout: 5000 });
@@ -43,7 +48,7 @@ setTimeout(() => parent.postMessage('{"agentes":1,"type":"dim","on":true}', "*")
     },
   }),
   play: async () => {
-    await waitFor(() => expect(document.querySelector(".app-page__dim")).not.toBeNull(), { timeout: 5000 });
+    await waitFor(() => expect(document.querySelector(".app-page__scrim")).not.toBeNull(), { timeout: 5000 });
   },
 });
 

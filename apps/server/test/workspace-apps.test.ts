@@ -33,9 +33,9 @@ describe("whether this server runs Workspace apps", () => {
   test("off with no App sandbox set, for the installation's owner alone", async () => {
     t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     const other = browser(t);
-    await signUp(other, "other@acme.test");
+    await signUp(other, "other@example.com");
     expect(await (await owner(PATH)).json()).toEqual({ state: "off", kernel: null });
     expect((await other(PATH)).status).toBe(404);
     expect((await browser(t)(PATH)).status).toBe(401);
@@ -46,7 +46,7 @@ describe("whether this server runs Workspace apps", () => {
     let status = sandbox.status;
     t = await createTestServer({ appSandbox: { ...sandbox, status: () => status() } });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     const read = async () => (await owner(PATH)).json();
     expect(await read()).toMatchObject({ state: "on" });
     sandbox.down();
@@ -61,7 +61,7 @@ describe("whether this server runs Workspace apps", () => {
   test("never on agentes.chat itself", async () => {
     t = await createTestServer({ env: { PUBLIC_URL: "https://app.agentes.chat", ALLOW_SIGNUP: "true" } });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     expect((await owner(PATH)).status).toBe(404);
   });
 });
@@ -156,7 +156,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const sandbox = createFakeAppSandbox();
     t = await createTestServer({ appSandbox: sandbox });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     const org = await newOrg(owner);
     const [user] = await t.db.select().from(schema.users);
     if (!user) throw new Error("no user");
@@ -174,7 +174,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
 
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
     const { page, viewer } = (await (await owner(path)).json()) as {
-      page: { kit: { scripts: [string, string]; styles: [string, string] } };
+      page: { kit: { frame: string; scripts: [string, string]; styles: [string, string] } };
       viewer: { id: string };
     };
     expect(viewer).toMatchObject({ id: user.id, level: "edit" });
@@ -192,6 +192,14 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       expect(await res.text()).toContain(type === "text/css" ? "@layer kit" : "agentesKit");
     }
     expect((await anyone("/api/app-kit/core.0000000000000000.js")).status).toBe(404);
+    // The frame it is drawn in: no connection of its own, no origin, and in no one else's site.
+    const frame = await anyone(page.kit.frame);
+    expect(frame.headers.get("content-type")).toStartWith("text/html");
+    expect(frame.headers.get("connection-allowlist")).toBe("()");
+    expect(frame.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    const policy = frame.headers.get("content-security-policy")?.split("; ") ?? [];
+    for (const rule of ["default-src 'none'", "sandbox allow-scripts allow-forms", "frame-ancestors 'self'"])
+      expect(policy).toContain(rule);
 
     const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
     expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toEqual({
@@ -214,7 +222,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
   test("isn't there where the server runs no apps, nor for whoever isn't signed in", async () => {
     t = await createTestServer();
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     const org = await newOrg(owner);
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
     expect(await (await owner(path)).json()).toMatchObject({ error: { code: "workspace_app.off" } });

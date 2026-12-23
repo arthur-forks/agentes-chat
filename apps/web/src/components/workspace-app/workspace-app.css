@@ -14,6 +14,12 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--page-x);
 }
+/* The shell's bar gives way to it (`responsive.css`), and with it what kept clear of the notch. */
+@media (max-width: 760px) {
+  .app-page__head {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+  }
+}
 .app-page__name {
   min-width: 0;
   margin: 0;
@@ -57,8 +63,7 @@
 .app-page__wait {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  padding: var(--space-4) var(--page-x);
 }
 .app-page > .app-page__wait {
   position: static;
@@ -71,7 +76,7 @@
   justify-content: center;
   padding: var(--space-4) var(--page-x);
 }
-.app-page__dim {
+.app-page__scrim {
   position: fixed;
   inset: 0;
   z-index: var(--z-scrim);

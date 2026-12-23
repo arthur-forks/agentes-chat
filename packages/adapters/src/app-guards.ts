@@ -199,6 +199,10 @@ export const APP_READ_CHARS = 40_000;
 export const APP_PAGE_MESSAGE_BYTES = 64 * KiB;
 /** Reads one page keeps fresh. Chosen, not yet measured. */
 export const APP_PAGE_WATCHES = 20;
+/** How long until a Watch may be read again, however much changed meanwhile. Chosen, not yet measured. */
+export const APP_PAGE_WATCH_EVERY_MS = SECOND;
+/** The longest route a page may be on, in characters. Chosen, not yet measured. */
+export const APP_PAGE_ROUTE_CHARS = 2000;
 /** Calls from one person's pages to one app. Chosen, not yet measured. */
 export const APP_PAGE_CALLS_A_MINUTE = 600;
 /** A page that said nothing by then after it was written has not opened. Chosen, not yet measured. */

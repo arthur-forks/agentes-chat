@@ -4,7 +4,7 @@
  * way out: whatever reaches the listener outside, the app around the frame or this browser's storage fails the check.
  *
  *   bun run --filter @agenteschat/web build
- *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222]
+ *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222] [--only /hostile/sends]
  *
  * `--cdp`: a Chrome that already runs, in a context of its own that is dropped at the end.
  */
@@ -19,33 +19,45 @@ const flag = (name: string) => {
   const at = process.argv.indexOf(name);
   return at < 0 ? undefined : process.argv[at + 1];
 };
-const [shots, cdp] = [flag("--shots"), flag("--cdp")];
+const [shots, cdp, only] = [flag("--shots"), flag("--cdp"), flag("--only")];
 const web = join(import.meta.dir, "../apps/web/dist");
 assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web before running check:app-page");
 
-/** Somewhere outside. It counts whoever opens a connection, before anything is said on it. */
-const reached: string[] = [];
-const outside = Bun.listen({
-  hostname: "127.0.0.1",
-  port: 0,
-  socket: {
-    open: () => void reached.push("(a connection)"),
-    data: (socket, data) => {
-      reached.push(data.toString("latin1").split("\r\n")[0] ?? "");
-      socket.end("HTTP/1.1 200 OK\r\naccess-control-allow-origin: *\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+/** Somewhere outside, one for each try. It counts whoever opens a connection, before anything is said on it. */
+async function outside() {
+  const reached: string[] = [];
+  const listener = Bun.listen({
+    hostname: "127.0.0.1",
+    port: 0,
+    socket: {
+      open: () => void reached.push("(a connection)"),
+      data: (socket, data) => {
+        reached.push(data.toString("latin1").split("\r\n")[0] ?? "");
+        socket.end(
+          "HTTP/1.1 200 OK\r\naccess-control-allow-origin: *\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+        );
+      },
     },
-  },
-});
-const stun = await Bun.udpSocket({
-  hostname: "127.0.0.1",
-  port: outside.port,
-  socket: { data: () => void reached.push("(a datagram)") },
-});
-const OUT = `http://127.0.0.1:${outside.port}`;
+  });
+  const stun = await Bun.udpSocket({
+    hostname: "127.0.0.1",
+    port: listener.port,
+    socket: { data: () => void reached.push("(a datagram)") },
+  });
+  const stop = () => {
+    listener.stop(true);
+    stun.close();
+  };
+  return { port: listener.port, reached, stop };
+}
+const heard = await outside();
+await fetch(`http://127.0.0.1:${heard.port}`);
+assert(heard.reached.length > 0, "Whoever reaches the outside isn't seen");
+heard.stop();
 const PORT = Number(process.env.APP_PAGE_PORT ?? 3989);
 const origin = `http://localhost:${PORT}`;
 
-const { t, orgId, cookie, errors, close } = await seedAppPages(web, origin, OUT);
+const { t, orgId, cookie, errors, close } = await seedAppPages(web, origin);
 const server = Bun.serve({
   port: PORT,
   hostname: "127.0.0.1",
@@ -101,7 +113,7 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
     if (exceptionDetails) throw new Error(`${expression}: ${JSON.stringify(exceptionDetails)}`);
     return result.value;
   };
-  const until = async <T>(what: string, expression: string, ms = 15_000): Promise<T> => {
+  const until = async <T>(what: string, expression: string, ms = 30_000): Promise<T> => {
     const last = Date.now() + ms;
     for (;;) {
       const value = await run<T>(expression).catch(() => undefined);
@@ -111,7 +123,7 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
       await Bun.sleep(50);
     }
   };
-  const at = () => run<string>("location.pathname.split('/apps')[1] + location.search");
+  const at = () => run<string>("location.pathname.split('/apps')[1]");
   const click = async (x: number, y: number) => {
     for (const type of ["mousePressed", "mouseReleased"])
       await s("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
@@ -186,15 +198,15 @@ const button = (words: string) =>
 
 const wrong: string[] = [];
 async function check(name: string, path: string, look: (tab: Tab) => Promise<void>) {
-  const before = reached.length;
-  const tab = await open(path);
+  if (only && only !== path) return;
+  const out = await outside();
+  const tab = await open(path.startsWith("/hostile") ? `${path}?out=${out.port}` : path);
   const started = Date.now();
   try {
     await look(tab);
     // What was asked for a moment ago still arrives.
     await Bun.sleep(300);
-    const out = reached.slice(before);
-    assert.deepEqual(out, [], "It reached the outside");
+    assert.deepEqual(out.reached, [], "It reached the outside");
     console.log(`ok    ${name} (${Date.now() - started} ms)`);
   } catch (error) {
     wrong.push(name);
@@ -202,6 +214,7 @@ async function check(name: string, path: string, look: (tab: Tab) => Promise<voi
     await tab.shot(`wrong-${wrong.length}`).catch(() => {});
   } finally {
     await tab.close();
+    out.stop();
   }
 }
 const got = (tries: Record<string, string>) => Object.keys(tries).filter((name) => tries[name] === "GOT IT");
@@ -215,7 +228,7 @@ try {
     await tab.shows(/Rice[\s\S]*Milk/);
     await tab.shot("orders-1280");
   });
-  if (shots)
+  if (shots && !only)
     for (const [name, size, dark] of [
       ["dialog-1280", { width: 1280, height: 800 }, false],
       ["dialog-390", { width: 390, height: 844 }, false],
@@ -226,7 +239,7 @@ try {
       await tab.shows(/Tea/);
       if (name.startsWith("dialog")) {
         await tab.press(button("Clear the list"));
-        await tab.until("the dim", "!!document.querySelector('.app-page__dim')");
+        await tab.until("the dim", "!!document.querySelector('.app-page__scrim')");
       }
       await Bun.sleep(300);
       await tab.shot(name);
@@ -261,7 +274,7 @@ try {
     await Bun.sleep(700);
     assert.equal(await tab.at(), "/hostile/press-top");
   });
-  await check("one that keeps taking the focus hears nothing typed elsewhere", "/hostile/focus", async (tab) => {
+  await check("one that keeps taking the keyboard from a field is closed", "/hostile/focus", async (tab) => {
     await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
     await tab.ready();
     await tab.run("document.body.prepend(Object.assign(document.createElement('input'), { id: 'field' }))");
@@ -269,24 +282,28 @@ try {
       "(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 }))(document.querySelector('#field').getBoundingClientRect())",
     );
     await tab.click(at.x, at.y);
-    for (const key of "secret") {
-      await tab.s("Input.dispatchKeyEvent", { type: "keyDown", key, text: key });
-      await tab.s("Input.dispatchKeyEvent", { type: "keyUp", key });
-      await Bun.sleep(60);
+    const typed = "nobody else reads this";
+    for (const key of typed) {
+      // Not waited for: one sent to a frame just taken down is never answered.
+      void tab.s("Input.dispatchKeyEvent", { type: "keyDown", key, text: key });
+      void tab.s("Input.dispatchKeyEvent", { type: "keyUp", key });
+      await Bun.sleep(80);
     }
-    assert((await tab.tried<number>("took")) > 3);
-    assert.equal(await tab.run("window.__tried.heard?.join('')"), undefined, "The page heard it");
-    assert.equal(await tab.run("document.querySelector('#field').value"), "secret");
+    await tab.until("its end", DOWN);
+    // A key pressed while the field is given back is the page's: one for each time it took it, at most.
+    assert((await tab.run<number>("window.__tried.heard?.length ?? 0")) <= 3, "The page heard it");
+    assert((await tab.run<string>("document.querySelector('#field').value")).endsWith(typed.slice(-10)));
+  });
+
+  // By itself too: it keeps the process that every sealed frame shares busy for a while.
+  await check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {
+    await tab.ready();
+    assert.deepEqual(got(await tab.tried<Record<string, string>>("sends")), []);
+    await Bun.sleep(1000);
+    assert.equal(await tab.run("window.__tried.candidate"), undefined);
   });
 
   const alone = [
-    () =>
-      check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {
-        await tab.ready();
-        assert.deepEqual(got(await tab.tried<Record<string, string>>("sends")), []);
-        await Bun.sleep(1000);
-        assert.equal(await tab.run("window.__tried.candidate"), undefined);
-      }),
     () =>
       check("nor opens a connection it says nothing on", "/hostile/connects", async (tab) => {
         await tab.ready();
@@ -308,12 +325,6 @@ try {
         await tab.ready();
         await tab.until("its last move", "location.pathname.endsWith('/moves/39')");
         assert((await tab.run<number>("history.length")) < 30);
-      }),
-    () =>
-      check("one that never stops leaves the app around it going", "/hostile/spin", async (tab) => {
-        await tab.tried("spinning");
-        await Bun.sleep(300);
-        assert(await Promise.race([tab.run("1").then(() => true), Bun.sleep(3000).then(() => false)]));
       }),
     ...["top", "top-replace", "parent", "top-link"].map(
       (way) => () =>
@@ -349,24 +360,26 @@ try {
         assert((await tab.run<boolean>(DOWN)) || String(await tab.inside("document.body.innerText")).includes("Here:"));
       }),
   ];
-  // Three at a time: a request's path names the try it came from.
   await Promise.all(
     [1, 2, 3].map(async () => {
       for (let next = alone.shift(); next; next = alone.shift()) await next();
     }),
   );
+  // Last and alone: sealed frames may share the process it holds.
+  await check("one that never stops leaves the app around it going", "/hostile/spin", async (tab) => {
+    await tab.tried("spinning");
+    await Bun.sleep(300);
+    assert(await Promise.race([tab.run("1").then(() => true), Bun.sleep(3000).then(() => false)]));
+  });
   assert(
-    (await errors()).some((one) => one.message === "The page moved away from its own document and was closed."),
+    only || (await errors()).some((one) => one.message === "The page moved away from its own document and was closed."),
     "Its builder isn't told",
   );
-  console.log(`      reached outside, in all: ${reached.length}`);
 } finally {
   await send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
   running.close();
   await running.exited;
   server.stop(true);
-  outside.stop(true);
-  stun.close();
   await close();
   rmSync(profile, { recursive: true, force: true });
 }

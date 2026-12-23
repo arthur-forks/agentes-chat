@@ -93,6 +93,9 @@ test("a page drawn with the kit reads, writes, moves and is refused through the 
   await settle(4);
   expect(body.getByText("/: Tea")).toBeTruthy();
   await press("Add");
+  // The Watch was read a moment ago: again a second after.
+  await act(async () => void (await Bun.sleep(1000)));
+  await settle(4);
   expect(body.getByText("/: Tea, Rice")).toBeTruthy();
   await press("Open");
   expect(body.getByText("/orders/12: Tea, Rice")).toBeTruthy();

@@ -523,6 +523,9 @@ of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet m
 | The App kit's core | 500 KB of script, 120 KB of styles |
 | The App kit's inlined font | 40 KB, outside the styles' budget |
 | How deep what a page sends to a tool nests lists and objects | 100 |
+| A route inside an app | 2,000 characters |
+| How often a page may take the focus from a field outside it before it is closed | 3 times |
+| How long a press in a page lets it open something or copy | 5 s |
 | Messages from a page in a second, past which it is not heard until the second turns | 200 |
 | A page that said nothing since its document was written has failed | after 15 s |
 | Moves inside the app with a step of their own in the history; past them a move takes the last one's place | 20 in 10 s |

@@ -15,20 +15,25 @@ afterEach(() => {
 });
 
 const APPS = `/org/${ORG_ID}/apps`;
+/** Whether the browser counts a press as the person's, here or in the frame. */
+const touches = (isActive: boolean) =>
+  Object.defineProperty(navigator, "userActivation", { value: { isActive }, configurable: true });
 /**
  * The focus goes into the frame: by the person's own press there, or because the page took it, maybe right after a press
  * somewhere else, which the browser counts for the frame too.
  */
 async function enter(by: "press" | "page" | "page after a press") {
-  Object.defineProperty(navigator, "userActivation", { value: { isActive: by !== "page" }, configurable: true });
   const at = frame() as HTMLIFrameElement;
-  at.matches = (selector) =>
-    selector === ":hover" ? by === "press" : HTMLElement.prototype.matches.call(at, selector);
+  touches(by !== "page");
+  if (by === "press") fireEvent.pointerOver(at);
   at.focus();
-  await act(async () => void window.dispatchEvent(new Event("blur")));
+  await act(async () => {
+    window.dispatchEvent(new Event("blur"));
+    await Bun.sleep(1);
+  });
 }
 const frame = () => document.querySelector<HTMLIFrameElement>(".app-page__frame > iframe");
-const dimmed = () => document.querySelector(".app-page__dim");
+const dimmed = () => document.querySelector(".app-page__scrim");
 
 /** Opens an app and stands in for its page: `say` is what the page posts, `heard` what the host posts to it. */
 async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<FakeState> = {}) {
@@ -36,7 +41,8 @@ async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<Fa
   const { router } = await renderApp(`${APPS}${path}`, { api: createFakeApi(state) });
   await settle(8);
   const heard: Record<string, unknown>[] = [];
-  const window_ = { postMessage: (text: string) => heard.push(JSON.parse(text)) };
+  /** The first is what the page is drawn from, not text. */
+  const window_ = { postMessage: (said: unknown) => typeof said === "string" && heard.push(JSON.parse(said)) };
   const stand = () => {
     const at = frame();
     if (at && at.contentWindow !== (window_ as never))
@@ -66,7 +72,8 @@ describe("an app's page", () => {
     expect(screen().getByText("Rascunho")).toBeTruthy();
     // Never with the app's own origin, its windows or its top: each word here is a door.
     expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
-    expect(frame()?.getAttribute("src")).toMatch(/^(blob|data):/);
+    // Its answer is what keeps it off the network (`app-kit.ts`): never a document this window made.
+    expect(frame()?.getAttribute("src")).toBe("/api/app-kit/frame");
     expect(frame()?.hasAttribute("allow")).toBe(false);
   });
 
@@ -193,9 +200,31 @@ describe("what a page may do of the product", () => {
     field.remove();
   });
 
-  test("it opens a channel in the product", async () => {
-    const { router, say } = await opened();
-    await say({ type: "open", kind: "channel", id: "00000000-0000-4000-8000-0000000000c1" });
+  test("one that keeps taking the keyboard from a field is closed, and its builder told", async () => {
+    const { calls } = await opened();
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    for (let i = 0; i < 3; i++) await enter("page");
+    await settle(2);
+    expect(frame()).toBeNull();
+    expect(document.activeElement === field).toBe(true);
+    expect(calls("reportError")).toHaveLength(1);
+    field.remove();
+  });
+
+  test("it opens a channel in the product, once the person pressed in it", async () => {
+    const { router, say, at } = await opened();
+    const ask = { type: "open", kind: "channel", id: "00000000-0000-4000-8000-0000000000c1" };
+    touches(false);
+    await say(ask);
+    touches(true);
+    // A press somewhere else is not one in the page.
+    fireEvent.pointerDown(document.body);
+    await say(ask);
+    await settle(6);
+    expect(at()).toBe("/orders");
+    fireEvent.pointerOver(frame() as HTMLIFrameElement);
+    await say(ask);
     await settle(6);
     expect(router.history.location.pathname).toBe(`/org/${ORG_ID}/c/00000000-0000-4000-8000-0000000000c1`);
   });

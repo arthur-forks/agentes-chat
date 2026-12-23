@@ -8,14 +8,13 @@ import {
   APP_PAGE_MESSAGES_A_SECOND,
   APP_PAGE_REPORTS,
   APP_PAGE_STACK_CHARS,
+  APP_PAGE_WATCH_EVERY_MS,
   APP_PAGE_WATCHES,
 } from "@agenteschat/adapters/app-guards";
 import type { Look, Standing } from "@agenteschat/app-kit-runtime/host";
 import type { PageErrorKind, ToPage } from "@agenteschat/app-kit-runtime/wire";
 import type { AppPageAnswer } from "../api/types";
-import { APP_OPENS, type AppOpenKind, appRoute } from "./workspace-app-page";
-
-type AppFailure = Extract<AppPageAnswer, { ok: false }>["error"];
+import { APP_OPENS, type AppFailure, type AppOpenKind, appRoute } from "./workspace-app-page";
 
 /** What the page was last told of itself. */
 export interface AppPageTold {
@@ -49,7 +48,8 @@ interface Watch {
   /** The last answer sent, as text: the page hears only one that differs. */
   sent?: string;
   running?: Promise<void>;
-  /** The run that starts once the one going ends. */
+  startedAt?: number;
+  /** The run that starts once the one going has ended, and it may be read again. */
   next?: Promise<void>;
 }
 
@@ -222,14 +222,17 @@ export class AppBridge {
     if (watch.next) return watch.next;
     const start = () => {
       watch.next = undefined;
+      watch.startedAt = Date.now();
       const running = this.read(watch).finally(() => {
         if (watch.running === running) watch.running = undefined;
       });
       watch.running = running;
       return running;
     };
-    if (!watch.running) return start();
-    watch.next = watch.running.then(start);
+    const wait = (watch.startedAt ?? 0) + APP_PAGE_WATCH_EVERY_MS - Date.now();
+    if (!watch.running && wait <= 0) return start();
+    const rest = wait > 0 && new Promise((done) => setTimeout(done, wait));
+    watch.next = Promise.all([watch.running, rest]).then(start);
     return watch.next;
   }
 

@@ -1,4 +1,5 @@
 import type { TrackerSend } from "@agenteschat/analytics";
+import type { PageErrorKind } from "@agenteschat/app-kit-runtime/wire";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import type { PlanModel } from "@agenteschat/providers/plans";
 import type { PackageCard, PackageChoices, PackageDetails } from "@agenteschat/tokens/agent-package";
@@ -1739,7 +1740,7 @@ export interface ApiClient {
     reportError(
       orgId: string,
       app: string,
-      error: { version: number; kind: "load" | "draw" | "code"; message: string; stack?: string; route: string },
+      error: { version: number; kind: PageErrorKind; message: string; stack?: string; route: string },
     ): Promise<void>;
     /** One of the App kit's files, by the address the page's answer gave. */
     kitFile(path: string): Promise<string>;

@@ -50,13 +50,15 @@
     box-shadow: none;
     border-bottom: 1px solid var(--line);
   }
-  /* Chat pages hide the bar: the notice keeps clear of the notch itself.
-     Ignore `.channel__header` inside hidden `<Activity mode="hidden">` panes (`display: none` on the pane root). */
-  .shell:has(.shell__pages > :not([style*="display: none"]):not([style*="display:none"]) .channel__header) .outages {
+  /* Chat pages and an app's page hide the bar: the notice keeps clear of the notch itself.
+     Ignore a header inside hidden `<Activity mode="hidden">` panes (`display: none` on the pane root). */
+  .shell:has(
+    .shell__pages > :not([style*="display: none"]):not([style*="display:none"]) :is(.channel__header, .app-page__head)
+  ) .outages {
     padding-top: env(safe-area-inset-top, 0px);
   }
 
-  /* Menu, the workspace, search. Chat pages put the menu in their own header instead. */
+  /* Menu, the workspace, search. Chat pages and an app's page put the menu in their own header instead. */
   .shell__bar {
     display: flex;
     flex: none;
@@ -67,7 +69,10 @@
     border-bottom: 1px solid var(--line);
     background: var(--surface);
   }
-  .shell:has(.shell__pages > :not([style*="display: none"]):not([style*="display:none"]) .channel__header) .shell__bar {
+  .shell:has(
+      .shell__pages > :not([style*="display: none"]):not([style*="display:none"]) :is(.channel__header, .app-page__head)
+    )
+    .shell__bar {
     display: none;
   }
   .shell__bar-org {

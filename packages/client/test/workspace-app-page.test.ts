@@ -2,13 +2,26 @@ import { describe, expect, test } from "bun:test";
 import { en } from "@agenteschat/i18n";
 import i18next from "i18next";
 import type { WorkspaceAppPage } from "../src/api/types";
-import { appAddress, appPageDocument, appPageStart, appRefusalText, appRoute } from "../src/lib/workspace-app-page";
+import {
+  appAddress,
+  appPageDocument,
+  appPageParts,
+  appPageStart,
+  appRefusalText,
+  appRoute,
+} from "../src/lib/workspace-app-page";
 
 const OPENED: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> } = {
   app: { id: "a1", handle: "orders", name: "Orders", draft: true },
   viewer: { id: "u1", name: "Ana </script><script>alert(1)</script>", level: "edit" },
   standing: { state: "live" },
-  page: { version: 3, language: "pt-BR", reads: ["list"], script: "PAGE", kit: { major: 1, scripts: [], styles: [] } },
+  page: {
+    version: 3,
+    language: "pt-BR",
+    reads: ["list"],
+    script: "PAGE",
+    kit: { major: 1, frame: "", scripts: [], styles: [] },
+  },
   without: null,
 };
 const start = appPageStart(OPENED, {
@@ -20,21 +33,22 @@ const start = appPageStart(OPENED, {
 });
 
 describe("the page's document", () => {
-  const html = appPageDocument(OPENED.page, { scripts: ["KIT"], styles: ["STYLE"] }, start);
+  const html = appPageDocument(
+    appPageParts({ script: "PAGE</script>" }, { scripts: ["KIT"], styles: ["STYLE"] }, start),
+  );
 
-  test("holds the policy before anything of the app's, then the kit, the page and what starts it", () => {
-    const order = ["Content-Security-Policy", "STYLE", "KIT", "PAGE", "agentesKit.open("].map((one) =>
-      html.indexOf(one),
-    );
+  test("holds the policy before anything of the app's, and the kit before the page", () => {
+    const order = ["Content-Security-Policy", "STYLE", "KIT", "PAGE"].map((one) => html.indexOf(one));
     expect(order.every((at) => at > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(html).toContain('lang="pt-BR" data-theme="dark"');
   });
 
-  test("a person's name can't end the script it is written in", () => {
-    expect(html).not.toContain("<script>alert(1)");
-    const written = html.slice(html.indexOf('{"viewer"'), html.lastIndexOf(")</script>"));
-    expect(JSON.parse(written).viewer.name).toBe(OPENED.viewer.name);
+  test("neither a person's name nor the page's script can end the script they are written in", () => {
+    const written = html.slice(html.indexOf('{"styles"'), html.lastIndexOf(");</script>"));
+    expect(written).not.toContain("<");
+    const parts = JSON.parse(written);
+    expect(parts.start.viewer.name).toBe(OPENED.viewer.name);
+    expect(parts.scripts[1]).toStartWith("PAGE</script>");
   });
 });
 

@@ -1,26 +1,20 @@
-import { APP_PAGE_START_MS } from "@agenteschat/adapters/app-guards";
-import type { WorkspaceAppPage } from "@agenteschat/client";
 import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
-import type { AppOpenKind } from "@agenteschat/client/lib/workspace-app-page";
-import { Button, EmptyState, PixelSpinner } from "@agenteschat/ui";
+import type { AppOpenKind, AppPageParts, AppWithPage } from "@agenteschat/client/lib/workspace-app-page";
+import { Button, EmptyState } from "@agenteschat/ui";
 import { type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { usePageUrl } from "@/components/artifacts/HtmlFrame";
-import { ErrorState } from "@/components/Loading";
+import { ErrorState, LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useFrameFocus } from "@/hooks/useFrameFocus";
 import { DEFAULT_LOCALE } from "@/i18n";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 
-type Opened = WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> };
-
 /**
- * An app's page in the sealed frame (ADR 0410 §1): a blob in a sandbox with no origin, behind a policy that cuts it off
- * from the network, as every page an agent writes (`isolated-page.ts`). It reaches this window by messages alone, which
- * `useAppFrame` weighs. Nothing it says is drawn as the product's words.
+ * An app's page in the sealed frame (ADR 0410 §1): a sandbox with no origin, whose document the server answers cut off
+ * from the network. It reaches this window by messages alone, which `useAppFrame` weighs. Nothing it says is drawn as the product's words.
  */
 export function AppFrame({
   opened,
@@ -29,7 +23,7 @@ export function AppFrame({
   back,
   onOpen,
 }: {
-  opened: Opened;
+  opened: AppWithPage;
   route: string;
   go: (route: string) => void;
   back: (fallback: string) => void;
@@ -56,10 +50,10 @@ export function AppFrame({
     post: (text) => iframe.current?.contentWindow?.postMessage(text, "*"),
     go,
     back,
-    open: onOpen,
+    open: (kind, id) => pressedInside() && onOpen(kind, id),
     copy: (text) => {
-      // Only out of the person's own press: a page that copies by itself would swap what they copied elsewhere.
-      if (navigator.userActivation && !navigator.userActivation.isActive) return;
+      // A page that copies by itself would swap what the person copied elsewhere.
+      if (!pressedInside()) return;
       navigator.clipboard?.writeText(text).then(
         () => toast.show(t("common.copied"), "success"),
         () => toast.show(t("common.unknownError"), "error"),
@@ -79,7 +73,7 @@ export function AppFrame({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  useFrameFocus(iframe, pressed);
+  const pressedInside = useFrameFocus(iframe, { press: pressed, steal: frame.stole });
 
   if (files.failed)
     return (
@@ -106,15 +100,15 @@ export function AppFrame({
         <Sealed
           key={page.opening}
           ref={iframe}
-          html={page.html}
+          src={opened.page.kit.frame}
+          parts={page.parts}
           title={t("workspaceApps.page", { name })}
-          ready={stage !== "opening"}
           onLeft={left}
         />
       )}
       {stage === "opening" && (
-        <div className="app-page__wait" role="status">
-          <PixelSpinner size={24} label={t("common.loadingPage")} />
+        <div className="app-page__wait">
+          <LoadingPage />
         </div>
       )}
       {dimmed && <Dim around={iframe} onClear={undim} />}
@@ -122,40 +116,34 @@ export function AppFrame({
   );
 }
 
-/** The frame itself, once for each opening. */
+/** The frame itself, once for each opening: it loads empty, and is handed the page to draw. */
 function Sealed({
   ref,
-  html,
+  src,
+  parts,
   title,
-  ready,
   onLeft,
 }: {
   ref: Ref<HTMLIFrameElement>;
-  html: string;
+  src: string;
+  parts: AppPageParts;
   title: string;
-  ready: boolean;
   onLeft: () => void;
 }) {
-  const { url } = usePageUrl(html, ready, APP_PAGE_START_MS / 2);
-  /**
-   * Each address loads once, before any of the page's code runs (`appPageDocument`). A second load is a page that went
-   * somewhere else, whatever is there.
-   */
-  const loaded = useRef<string | null>(null);
-  const onLoad = () => {
-    if (loaded.current === url) onLeft();
-    loaded.current = url;
-  };
-  if (!url) return null;
+  const loaded = useRef(false);
   return (
     <iframe
       ref={ref}
-      key={url}
-      src={url}
+      src={src}
       title={title}
       sandbox={PAGE_SANDBOX}
       referrerPolicy="no-referrer"
-      onLoad={onLoad}
+      onLoad={({ currentTarget }) => {
+        // None of the app's code ran before the first load. A second is a page that went somewhere else, whatever is there.
+        if (loaded.current) return onLeft();
+        loaded.current = true;
+        currentTarget.contentWindow?.postMessage(parts, "*");
+      }}
     />
   );
 }
@@ -185,20 +173,15 @@ function Dim({ around, onClear }: { around: RefObject<HTMLIFrameElement | null>;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") clear.current();
     };
+    const onPress = () => clear.current();
     window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPress);
     return () => {
       seen.disconnect();
       window.removeEventListener("resize", measure);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPress);
     };
   }, [around]);
-  return createPortal(
-    <div
-      className="app-page__dim"
-      style={{ clipPath: hole }}
-      aria-hidden="true"
-      onPointerDown={() => clear.current()}
-    />,
-    document.body,
-  );
+  return createPortal(<div className="app-page__scrim" style={{ clipPath: hole }} aria-hidden="true" />, document.body);
 }

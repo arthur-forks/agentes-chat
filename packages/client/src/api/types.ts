@@ -117,7 +117,7 @@ export interface WorkspaceAppPage {
     reads: string[];
     script: string;
     /** The App kit's files on this server, in the order they are written into the page's document. */
-    kit: { major: number; scripts: string[]; styles: string[] };
+    kit: { major: number; frame: string; scripts: string[]; styles: string[] };
   } | null;
   /** `needs_update`: it was built for an App kit this server no longer has. */
   without: "nothing_live" | "no_page" | "needs_update" | null;

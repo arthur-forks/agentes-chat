@@ -4,7 +4,8 @@ Read this before you write `page.tsx`.
 
 An app has at most one page: `page.tsx`, whose default export is a React component. The person opens it with the button
 "Open" on the card of your reply, on the web and on the phone, or at `/apps/<handle>`. A page someone has open keeps the
-Version it opened with: tell them to open it again to see a change.
+look of the Version it opened with, while its calls already run the live one: tell them to open it again after a change,
+and keep a tool that open pages still call working.
 
 ```tsx page.tsx
 import { Card, Field, Form, Page, TextInput, useCall, useWatch, WatchView } from "@agenteschat/app-kit";
@@ -76,7 +77,8 @@ export default function BillPage() {
 It runs in a closed frame. `fetch`, cookies, storage, new windows, `alert`, and pictures or fonts from the web are not
 there. What the page needs from outside, a tool of the app gets for it. A plain link to another address, or a
 `<form>` of your own that the browser sends, closes the page. Move with `go`, open something of the workspace with
-`open(kind, id)`, and use the kit's `Form`.
+`open(kind, id)`, and use the kit's `Form`. `open` and `copy` do something only right after the person's press: call
+them in a button's handler, before you await anything slow.
 
 ## When a page breaks
 

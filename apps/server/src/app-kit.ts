@@ -5,19 +5,22 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { KitList } from "@agenteschat/app-kit-runtime/files";
+import { PAGE_CSP, PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
+import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { serveStatic } from "hono/bun";
 import { apiError } from "./http/errors";
 
 export const KIT_PATH = "/api/app-kit";
+const FRAME_PATH = "/app-kit/frame";
 const FOREVER = "public, max-age=31536000, immutable";
 
 export interface AppKit {
   list(): Promise<KitList>;
   /** A file's text where it is only in memory: one of a build on disk is served from there. */
   text(file: string): Promise<string | undefined>;
-  /** The folder the files are in, or null while they are only in memory. */
-  folder: string | null;
+  /** The web app's build that holds the files, or null while they are only in memory. */
+  webDir: string | null;
 }
 
 /** The kit in `webDir`. Where no build left one (development, tests) it is built here, the first time it is asked for. */
@@ -25,7 +28,7 @@ export function createAppKit(webDir: string | undefined): AppKit {
   const folder = webDir ? join(webDir, "app-kit") : null;
   if (folder && existsSync(join(folder, "kit.json"))) {
     const list = JSON.parse(readFileSync(join(folder, "kit.json"), "utf8")) as KitList;
-    return { list: async () => list, text: async () => undefined, folder: webDir ?? null };
+    return { list: async () => list, text: async () => undefined, webDir: webDir ?? null };
   }
   let built: Promise<{ list: KitList; files: Map<string, string> }> | undefined;
   const build = () => {
@@ -44,7 +47,7 @@ export function createAppKit(webDir: string | undefined): AppKit {
   return {
     list: async () => (await build()).list,
     text: async (file) => (await build()).files.get(file),
-    folder: null,
+    webDir: null,
   };
 }
 
@@ -53,17 +56,32 @@ export function kitOf({ major, parts }: KitList, pieces: readonly string[]) {
   const files = ["core", ...pieces].flatMap((name) => parts[name] ?? []);
   return {
     major,
+    frame: `/api${FRAME_PATH}`,
     scripts: files.map(({ script }) => `${KIT_PATH}/${script}`),
     styles: files.map(({ styles }) => `${KIT_PATH}/${styles}`),
   };
 }
 
-/** `GET /api/app-kit/<file>`: public like the web app's own files, for they hold nobody's data. */
+/**
+ * The empty document a browser draws an app's page in, sealed by its own answer. A policy inside a page leaves ways out in
+ * Chrome that only the answer can close (ADR 0410 §1): `Connection-Allowlist` with nobody on it lets no connection of the
+ * document's through, nor of one it goes to.
+ */
+const FRAME_HEADERS = {
+  "connection-allowlist": "()",
+  "content-security-policy": `${PAGE_CSP}; sandbox ${PAGE_SANDBOX}; frame-ancestors 'self'`,
+  "x-frame-options": "SAMEORIGIN",
+  "referrer-policy": "no-referrer",
+  "cache-control": "no-cache",
+};
+
+/** `GET /api/app-kit/frame` and `GET /api/app-kit/<file>`: public like the web app's own files, for they hold nobody's data. */
 export function registerAppKit(api: OpenAPIHono, kit: AppKit): void {
-  const { folder } = kit;
+  const { webDir } = kit;
+  api.get(FRAME_PATH, (c) => c.html(APP_PAGE_FRAME, 200, FRAME_HEADERS));
   // Compressed by the web app's build, beside each file.
-  const onDisk = folder
-    ? serveStatic({ root: folder, precompressed: true, rewriteRequestPath: (path) => path.replace("/api", "") })
+  const onDisk = webDir
+    ? serveStatic({ root: webDir, precompressed: true, rewriteRequestPath: (path) => path.replace("/api", "") })
     : null;
   api.get("/app-kit/:file{[a-z]+\\.[0-9a-f]{16}\\.(?:js|css)}", async (c) => {
     const file = c.req.param("file");

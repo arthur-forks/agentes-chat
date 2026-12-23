@@ -1,4 +1,4 @@
-import { describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, jest, setSystemTime, test } from "bun:test";
 import type { AppPageAnswer } from "../src/api/types";
 import { AppBridge, type AppBridgeHost, type AppPageTold } from "../src/lib/workspace-app-bridge";
 
@@ -107,6 +107,13 @@ describe("a call", () => {
 });
 
 describe("a Watch", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const aSecond = async () => {
+    jest.advanceTimersByTime(1000);
+    await settle();
+  };
+
   test("hears only an answer that differs, and hears it before the write's reply", async () => {
     let rows = ["Tea"];
     const { hear, said } = opened(({ tool }) => {
@@ -116,7 +123,7 @@ describe("a Watch", () => {
     hear({ type: "watch", id: 1, tool: "list", input: {} });
     await settle();
     hear({ type: "call", id: 2, tool: "read", input: {} });
-    await settle();
+    await aSecond();
     hear({ type: "call", id: 3, tool: "add", input: {} });
     await settle();
     expect(said.map(({ type, id, value }) => [type, id, value])).toEqual([
@@ -141,7 +148,7 @@ describe("a Watch", () => {
     await settle();
     expect(said).toEqual([]);
     slow.shift()?.();
-    await settle();
+    await aSecond();
     slow.shift()?.();
     await settle();
     expect(said.map(({ type, value }) => [type, value])).toEqual([
@@ -149,6 +156,22 @@ describe("a Watch", () => {
       ["data", 2],
       ["reply", "done"],
     ]);
+  });
+
+  test("is read once a second at most, however often the page writes", async () => {
+    let rows = 0;
+    const { hear, said, asked } = opened(({ watch }) => ({ ok: true, value: watch ? rows : ++rows }));
+    const read = () => asked.filter((ask) => ask.watch).length;
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await settle();
+    for (let id = 2; id < 12; id++) hear({ type: "call", id, tool: "add", input: {} });
+    await settle();
+    expect(read()).toBe(1);
+    await aSecond();
+    expect(read()).toBe(2);
+    // All ten were answered over the one read that came after them.
+    expect(said.filter((m) => m.type === "data").map((m) => m.value)).toEqual([0, 10]);
+    expect(said.filter((m) => m.type === "reply")).toHaveLength(10);
   });
 
   test("past the most a page may keep it is refused, and one that ended makes room", async () => {

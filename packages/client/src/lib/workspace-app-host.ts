@@ -5,16 +5,14 @@
 import { APP_PAGE_ERROR_CHARS, APP_PAGE_START_MS } from "@agenteschat/adapters/app-guards";
 import type { Look } from "@agenteschat/app-kit-runtime/host";
 import { kitText } from "@agenteschat/app-kit-runtime/text";
+import type { PageErrorKind } from "@agenteschat/app-kit-runtime/wire";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApi } from "../api/context";
 import { keys } from "../api/keys";
-import type { WorkspaceAppPage } from "../api/types";
 import { AppBridge, type AppBridgeHost } from "./workspace-app-bridge";
-import { appPageDocument, appPageStart, appRefusalText, type KitTexts } from "./workspace-app-page";
-
-type Opened = WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> };
+import { type AppWithPage, appPageParts, appPageStart, appRefusalText, type KitTexts } from "./workspace-app-page";
 
 /**
  * An app opened by one person. Asked for afresh each time a screen opens it, and never again under a page that is
@@ -74,10 +72,10 @@ export interface AppPlace extends Pick<AppBridgeHost, "post" | "go" | "back" | "
 
 /**
  * One opening of an app's page. `document` is what the frame shows, in a new frame for each `opening`, and `hear` takes
- * what it says. `stage` is `failed`
- * where the page left nothing to look at: its script broke before it drew, it never started, or it left its document.
+ * what it says. `stage` is `failed` where the page left nothing to look at: its script broke before it drew, it never
+ * started, or it left its document.
  */
-export function useAppFrame(opened: Opened, kit: KitTexts | null, place: AppPlace) {
+export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: AppPlace) {
   const api = useApi();
   const [attempt, setAttempt] = useState(0);
   const [stage, setStage] = useState<"opening" | "open" | "failed">("opening");
@@ -100,11 +98,11 @@ export function useAppFrame(opened: Opened, kit: KitTexts | null, place: AppPlac
     // One of its own for each opening: the text of two can be the same.
     return {
       opening: attempt,
-      html: appPageDocument(page, kit, appPageStart(opened, { language, look, route, inset, text })),
+      parts: appPageParts(page, kit, appPageStart(opened, { language, look, route, inset, text })),
     };
   }, [page, kit, attempt]);
 
-  const report = (error: { kind: "load" | "draw" | "code"; message: string; stack?: string }) =>
+  const report = (error: { kind: PageErrorKind; message: string; stack?: string }) =>
     void api.workspaceApps
       .reportError(place.orgId, app.id, {
         ...error,
@@ -183,6 +181,8 @@ export function useAppFrame(opened: Opened, kit: KitTexts | null, place: AppPlac
     },
     /** The frame shows something that isn't the document it was given. */
     left: () => fail("The page moved away from its own document and was closed."),
+    /** The page took the focus from a field of the product's, again and again. */
+    stole: () => fail("The page kept taking the keyboard from a field outside it and was closed."),
     retry: () => {
       setStage("opening");
       setAttempt((n) => n + 1);

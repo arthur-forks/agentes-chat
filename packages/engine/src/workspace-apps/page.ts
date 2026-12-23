@@ -131,7 +131,7 @@ const refused = (code: string, more: Partial<AppFailure> = {}): AppPageAnswer =>
 });
 
 /** Whether a value nests lists and objects past `most`, without going down into it by calls of its own. */
-function nestsPast(value: unknown, most: number): boolean {
+function valueNestsPast(value: unknown, most: number): boolean {
   let level: unknown[] = [value];
   for (let depth = 0; level.length > 0; depth++) {
     level = level.flatMap((one) => (typeof one === "object" && one !== null ? [Object.values(one)] : [])).flat();
@@ -159,7 +159,7 @@ export async function callFromPage(
   if (!version || !tool) return refused("unknown_tool");
   if (call.watch && tool.kind !== "read") return refused("not_a_read");
   // Looked at before anything goes down into it: writing or checking what nests too deep can hold the server.
-  if (nestsPast(call.input, APP_PAGE_INPUT_DEPTH)) return refused("message_too_large", { reason: "depth" });
+  if (valueNestsPast(call.input, APP_PAGE_INPUT_DEPTH)) return refused("message_too_large", { reason: "depth" });
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return refused("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return refused("invalid_input");

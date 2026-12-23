@@ -2,6 +2,7 @@
  * The document of a Workspace app's page (ADR 0410 §1), and the few rules its host keeps on both the web and the phone.
  * Everything a page says is a message to weigh (`AppBridge`): its code is an agent's and not to be trusted.
  */
+import { APP_PAGE_ROUTE_CHARS } from "@agenteschat/adapters/app-guards";
 import type { PageStart } from "@agenteschat/app-kit-runtime/host";
 import type { KitText } from "@agenteschat/app-kit-runtime/text";
 import { filePath, messagePath } from "@agenteschat/tokens/message-links";
@@ -11,8 +12,13 @@ import { ApiError } from "../api/http";
 import type { AppPageAnswer, WorkspaceAppPage } from "../api/types";
 import { BLOCK_VIEWPORT } from "./blocks";
 import { errorCode, isGone } from "./errors";
-import { isolatedPage } from "./isolated-page";
-import { OPEN_WHEN_LOADED, STORAGE_STANDINS } from "./page-text";
+import { appPageText } from "./page-text";
+
+/** An app that has a page to open. */
+export type AppWithPage = WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> };
+
+/** Why the app or the platform refused what a page asked. */
+export type AppFailure = Extract<AppPageAnswer, { ok: false }>["error"];
 
 /** The kit's files as text, each in the order it is written. */
 export interface KitTexts {
@@ -20,30 +26,25 @@ export interface KitTexts {
   styles: readonly string[];
 }
 
-const attribute = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-/**
- * The policy first, then the kit, then the page's own script, each a script of its own, and last what starts them. The kit
- * and the page's build left nothing in their scripts that could end the tag; nothing before the policy is the app's.
- */
-export function appPageDocument(page: { script: string }, kit: KitTexts, start: PageStart): string {
-  // Told with the document too, so that a dark page is never white before it draws.
-  const html = `<html lang="${attribute(start.appLanguage)}" data-theme="${start.look.theme}">`;
-  const styles = kit.styles.map((text) => `<style>${text}</style>`).join("");
-  const scripts = kit.scripts.map((text) => `<script>${text}</script>`).join("");
-  // Held as text until the frame has loaded, so that none of its code runs before: a page that then goes somewhere else
-  // loads a second time, which is how the web's host knows. The name stands in the page's errors, which its builder reads.
-  const own = `<script type="text/plain">${page.script}\n//# sourceURL=page.js\n</script>`;
-  const open = `${OPEN_WHEN_LOADED}(${JSON.stringify(start).replace(/</g, "\\u003c")})`;
-  return isolatedPage(
-    `${html}</head><body>${own}<script>${open}</script></body></html>`,
-    `${BLOCK_VIEWPORT}${styles}${STORAGE_STANDINS}${scripts}`,
-  );
+/** What the frame draws a page out of (`DRAW_APP_PAGE`). */
+export interface AppPageParts extends KitTexts {
+  start: PageStart;
 }
+
+/** The kit, then the page's own script. The name stands in the page's errors, which its builder reads. */
+export const appPageParts = (page: { script: string }, kit: KitTexts, start: PageStart): AppPageParts => ({
+  styles: kit.styles,
+  scripts: [...kit.scripts, `${page.script}\n//# sourceURL=page.js`],
+  start,
+});
+
+/** The whole document of an app's page, where no frame of the server's waits for its parts: the phone's web view. */
+export const appPageDocument = (parts: AppPageParts): string =>
+  appPageText(JSON.stringify(parts).replace(/</g, "\\u003c"), BLOCK_VIEWPORT);
 
 /** What the document starts the page with, out of what the server answered and what the host is. */
 export const appPageStart = (
-  { page, viewer, standing }: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> },
+  { page, viewer, standing }: AppWithPage,
   here: Pick<PageStart, "language" | "route" | "look" | "inset"> & { text: KitText },
 ): PageStart => ({ viewer, standing, appLanguage: page.language, reads: page.reads, ...here });
 
@@ -74,14 +75,12 @@ export function appWithoutPage(
   return state && { title: t(`workspaceApps.states.${state}.title`), line: t(`workspaceApps.states.${state}.line`) };
 }
 
-const ROUTE_CHARS = 2000;
-
 /**
  * Where a page may ask to move: a path inside its app, starting with one slash. Null for anything else, an outside address
  * and one that climbs out of the app's own among them.
  */
 export function appRoute(path: unknown): string | null {
-  if (typeof path !== "string" || path.length > ROUTE_CHARS) return null;
+  if (typeof path !== "string" || path.length > APP_PAGE_ROUTE_CHARS) return null;
   // A browser drops some of these from an address and reads a backslash as a slash.
   // biome-ignore lint/suspicious/noControlCharactersInRegex: they are what is refused
   if (!/^\/(?!\/)/.test(path) || /[\\\u0000-\u001f\u007f]/.test(path)) return null;
@@ -133,8 +132,6 @@ export async function appOpenPath(
   if (kind === "task") return ref?.kind === "task" ? `${at}/issues/${ref.number}` : null;
   return ref?.kind === "message" ? messagePath(orgId, ref.message) : null;
 }
-
-type AppFailure = Extract<AppPageAnswer, { ok: false }>["error"];
 
 /** The sentence of each code a page can meet (ADR 0416 §8). A code with none here is the app's own failure to it. */
 const SENTENCES = {

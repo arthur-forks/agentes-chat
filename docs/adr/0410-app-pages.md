@@ -16,8 +16,9 @@
   The frame and the Bridge of §1 to §4. The server's side is `packages/engine/src/workspace-apps/page.ts` (who opens a
   page, what its host is told, its calls, its errors in table `workspace_app_page_errors`) and `call.ts`, with the routes
   in `apps/server/src/routes/app/workspace-apps.ts` and the kit served by hash in `apps/server/src/app-kit.ts`. The
-  page's side is `packages/app-kit-runtime/src/{wire,bridge,page}.ts`. The host's side is shared by the web and the
-  phone: the document `packages/client/src/lib/workspace-app-page.ts`, the messages `workspace-app-bridge.ts`, what an
+  page's side is `packages/app-kit-runtime/src/{wire.ts,bridge.ts,page.tsx}`. The host's side is shared by the web and the
+  phone: what a page is drawn from `packages/client/src/lib/workspace-app-page.ts` and the scripts of ours that draw it
+  `page-text.ts`, the messages `workspace-app-bridge.ts`, what an
   opening goes through `workspace-app-host.ts`, over the frame's sandbox and policy in `isolated-page.ts`. The web draws
   it in `apps/web/src/components/workspace-app/` at `/org/<org>/apps/<app>/<path>`, the phone in
   `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page that looks for a way out of the frame, in a real
@@ -53,15 +54,29 @@ A page is code from an agent, shown to people who trust the product around it. T
 - **The frame is the one the product already has** for what an agent writes: a frame sandboxed with scripts and forms
   and no same origin, under the content policy of `isolatedPage` (ADR 0019). On the phone it is the web view that
   live blocks use, under the same policy (ADR 0113). Nothing of either is loosened for apps.
+- **On the web the frame's document comes from the server,** empty and the same for every app
+  (`GET /api/app-kit/frame`), because a policy written inside a document leaves ways out that only the document's own
+  answer can close. Measured in Chrome 153, a page under `isolatedPage` alone reached a server of its choosing three
+  ways: a call between browsers (`webrtc 'block'` is a word Chrome doesn't know), `<link rel="prerender">`, which sends
+  a whole address, and a move to an address the host's policy refuses, which still opens the connection. The answer
+  carries `Connection-Allowlist: ()`, which Chrome has had since version 152: the document, the frames inside it and what
+  it goes to open no connection at all, and none of the three got out. The answer also carries the policy, the sandbox and
+  the rule that only our own pages may frame it.
+- **Where a browser doesn't know that header** (Firefox, Safari, the phone's web views) the host's script takes the means
+  of a call between browsers away before any of the app's code runs. That leaves a page there two ways out: such a call
+  from a frame the page makes inside itself, and the bare connection of a refused move, which says nothing but that it
+  was opened. Live blocks and agents' pages (ADR 0019, ADR 0113) still have only the policy inside their document, so in
+  Chrome the three ways above are open to them.
 - **What the frame refuses a page.** Its origin is `null`. It has no network: `fetch` fails and a picture from the
   network is blocked. It has no cookies and no storage: `localStorage`, `sessionStorage` and IndexedDB throw, and the
   Bridge gives in-memory stand-ins for the first two. It opens no window, starts no worker, and `alert` and `confirm`
   do nothing. It cannot move the window around it, and it has no Clipboard API. `data:` and `blob:` pictures and an
   inlined font load.
 - **The host writes the document.** The host is the product around the frame: the web app's shell, or the phone
-  app's screen. The frame allows inline scripts only, so nothing in it can be a file the frame fetches. The host
-  writes the policy first, then the App kit, then the page's script, and it writes the body out. The kit's script and
-  the page's script each run in a scope of their own. The document carries the app's declared language (ADR 0416).
+  app's screen. The frame allows inline scripts only, so nothing in it can be a file the frame fetches. The
+  document starts with the policy, then come the App kit and the page's script, in a script each. On the web the host
+  hands them to the empty document in one message, the first it hears and the only one it takes them from; on the phone
+  they are written into it. The document carries the app's declared language (ADR 0416).
 - **A page reaches its app's tools, and nothing else,** through the Bridge (§3). What an app needs of the outside
   world or of the workspace, its code does on the server's side, within its Reach (ADR 0402, ADR 0408, ADR 0409).
 - **The address belongs to the host**: `/apps/<app>/<path>`. A page asks to move and hears the new route back, so a
@@ -125,7 +140,9 @@ ways, is `{agentes: 1, type, …}`.
 - **`go`** asks to move inside the app and always moves forward. **`back`** steps back: the host pops the route it
   kept, or lands on the fallback when the page was opened straight on that route. The host answers both with `route`.
 - **`open`** opens a workspace thing in the product: a channel, a message, a file, a wiki page, a task or a person. A
-  message opens in its place in the conversation. The product applies the person's own access there.
+  message opens in its place in the conversation. The product applies the person's own access there. Like `copy`, it is
+  done only within 5 seconds of the person's press in the page: a page by itself takes nobody anywhere and changes
+  nothing they copied.
 - **`lookup`** asks the name and picture for an id. The host answers only what the app's Reach covers (ADR 0409).
 - **`dim`** says a dialog opened or closed, and **`undim`** says the person cleared it (§8).
 - **`review`** asks the host to open the card on which a person lends the app something. The host draws the card.
@@ -155,11 +172,15 @@ ways, is `{agentes: 1, type, …}`.
   three are the server's to refuse, since a host is only a person's browser.
 - **A page that replaces itself is closed.** The frame's sandbox stops a page from moving the window around it and
   cannot stop it from moving itself. The host's own policy refuses an outside address there, but the page's document
-  would still be gone. So the host writes the page's script as text, and it runs only once the frame has loaded. A second
+  would still be gone. So the page's script runs only once the frame has loaded. A second
   load is then always the page's doing: the host takes the frame down, hears nothing more from it, and shows the panel of
-  a page that failed, with a way to open it again.
-- **A page that takes the focus gets none of what is typed elsewhere.** No browser keeps a frame from taking the focus by
-  itself. On the web the host tells it from a person's press and gives the focus back to the field that had it.
+  a page that failed, with a way to open it again. The phone refuses such a move once the page is open, and closes the
+  page if one happens all the same.
+- **A page that takes the focus is stopped.** No browser keeps a frame from taking the focus by itself, and what a person
+  types then goes to it. On the web the host tells it from a person's press, gives the focus back to the field that had
+  it, and closes the page the third time. A key pressed in the moment between is the page's: a few at most. Two cases look
+  the same from outside and pass for a press: a page that takes the focus just as the pointer moves over it from a field
+  the person was typing in, and any page on a touch screen within 5 seconds of a press elsewhere.
 - **A page that moves in a loop fills no history.** Past 20 moves in 10 seconds a move takes the last one's place. A page
   can still add steps of its own frame's to the browser's history without asking, and no host can stop that. Chrome's
   Back passes over the steps a page added with no press in it, and the product's sidebar is always there to leave by.
@@ -422,12 +443,13 @@ there. The screens that would hold an app say that apps are off (ADR 0401).
 - Every app looks like the product and follows its theme, its accent and its redesigns with no rebuild. The cost is a
   second public surface to keep: the App kit's names are promised for a whole major, and each one is a part the
   product's kit must go on being able to draw.
-- A page can leak nothing by itself: what it shows leaves only through its app's own tools, which act within the
-  app's Reach. The cost is that everything a browser page takes for granted (a fetch, a picture by its address,
-  storage, the clipboard, a download) is a tool or a request to the host.
+- In Chrome a page can leak nothing by itself: what it shows leaves only through its app's own tools, which act within
+  the app's Reach. In the other browsers and on the phone §1 says what is left. The cost is that everything a browser
+  page takes for granted (a fetch, a picture by its address, storage, the clipboard, a download) is a tool or a request
+  to the host.
 - A page's code can read whatever is drawn in its frame. So the kit shows a name or a picture only where the app's
   Reach covers it, and a whole file never enters the frame.
-- The kit is heavy for a frame: about 490 KB of script before the page's own code, written into every document. The
+- The kit is heavy for a frame: about 490 KB of script before the page's own code, handed to every document. The
   core as drawn is 9 KB under its budget. With more of §6's parts it measured 509,226 bytes, over the budget, and only
   leaving the portrait and sky engines out brings that near 460,000. The budget is tight from the first day.
 - The product's kit gains a table it never had, and the dashboards' chart spec becomes something apps are written
