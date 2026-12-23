@@ -61,7 +61,8 @@ export function workspaceAppDataRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "The apps whose data I may take out",
-      description: "Those that have tables: my own, and for who manages the workspace's apps every one of the workspace.",
+      description:
+        "Those that have tables: my own, and for who manages the workspace's apps every one of the workspace.",
       request: { params: OrgParams },
       responses: { 200: json(Apps), ...errors },
     }),

@@ -287,7 +287,11 @@ export function processReply(text: string, refusals: Refusals): AppAnswer {
   // The app's own schema or approval refused the call (`packages/app/src/serve.ts`): whoever says it, it is no word on
   // the platform.
   const refused =
-    code === "invalid_input" || code === "denied" ? { code, retryable: false } : typeof code === "string" ? refusals.get(code) : undefined;
+    code === "invalid_input" || code === "denied"
+      ? { code, retryable: false }
+      : typeof code === "string"
+        ? refusals.get(code)
+        : undefined;
   if (!refused) return { ...appFailed("failed", false), logs };
   // Which of several refusals by the same code it was, only the app can tell.
   return { ok: false, error: { ...refused, ...(typeof what === "string" && { what: what.slice(0, 200) }) }, logs };

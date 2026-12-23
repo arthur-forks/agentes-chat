@@ -21,7 +21,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { agents, providerCredentials } from "./agents";
 import { users } from "./auth";
-import { connectorConnections } from "./connectors";
 import { machines } from "./machines";
 import { missions } from "./missions";
 import { organizationMembers, organizations } from "./tenancy";
