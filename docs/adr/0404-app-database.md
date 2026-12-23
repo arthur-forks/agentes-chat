@@ -123,6 +123,22 @@ which reaches nothing. On the apps' own connections with `public` closed (ยง5, ย
 - A refusal names what was refused. App code gets `sql_refused` with what, `sql_error`, `ambiguous_columns`,
   `store_full` or `read_only` (ADR 0403). A statement stopped at its time limit, or at its wait on a lock, answers
   `timed_out` (ADR 0413).
+- **An error of PostgreSQL's reaches the app in its own words only where it speaks of the statement.** Its words may
+  name the server's files, roles and databases, so the classes that pass are a list, and one PostgreSQL adds later does
+  not pass by itself.
+
+  | What PostgreSQL's code says | The app gets |
+  | --- | --- |
+  | The statement is wrong: classes 0A, 10, 21, 22, 23, 27, 2B, 42, 44 and 54, and 25001 and 55P04 | `sql_error`, with the words and the code |
+  | 25006, a write where only reading goes | `read_only` in a read; in a call that may write it is the server that only reads: `unreachable` |
+  | 55000 and 55006, about a view that takes no writes or a table a migration still uses | `sql_error`, with the words and the code |
+  | 53100 and 53400, for the files and shared memory a statement sorts and gathers in | `sql_error`, with the code and words of ours that say to ask for less |
+  | 57014, 55P03 and 25P04, a limit of time; 40P01 and 40001, two changes in each other's way | `timed_out` |
+  | 42501, a right the server gave or took | `paused`, and the standing check runs at once |
+  | Everything else: the connection (08, 28, 3D), the rest of 53, 55 and 57, 54 for the server's transaction ids, files (58, F0), PostgreSQL's own faults (XX), and what only the server's functions and transaction can meet (24, 25, 26, 2D, 2F, 34, 38, 39, 3B, 3F, 40, P0) | `unreachable`, which can be tried again; the server's log has the words |
+
+  Where one code is used for both, PostgreSQL's source file, sent with every error, says which it is: the words may be
+  in another language.
 
 ### 4. How code reaches it
 

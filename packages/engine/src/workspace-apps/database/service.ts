@@ -26,7 +26,17 @@ import {
 import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../../errors";
 import { assertStorageRoom } from "../../limits";
-import { countAnswer, databaseRefusal, isOwnFault, notSafe, type Place, placed, refusal, rowsAnswer } from "./answers";
+import {
+  countAnswer,
+  databaseRefusal,
+  isOfServer,
+  isOwnFault,
+  notSafe,
+  type Place,
+  placed,
+  refusal,
+  rowsAnswer,
+} from "./answers";
 import { type Finding, findDrift } from "./check";
 import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, sweepAppDatabases } from "./records";
 import {
@@ -348,12 +358,19 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       left.bytes = Math.max(0, left.bytes - Buffer.byteLength(answer));
       return answer;
     } catch (error) {
-      throw error instanceof AppDatabaseError ? tell(error, place) : error;
+      throw error instanceof AppDatabaseError ? tell(error, place, record.appId) : error;
     }
   };
 
-  /** What the app's code hears of it. A fault of the server's own part is looked into at once. */
-  const tell = (error: AppDatabaseError, place: Place) => {
+  /** What the app's code hears of it, and the log where that isn't all. */
+  const tell = (error: AppDatabaseError, place: Place, appId: string) => {
+    if (error.kind === "no_room" || isOfServer(error, place))
+      log?.warn("an app's statement failed on the database's side", {
+        appId,
+        state: error.state,
+        error: error.message,
+      });
+    // A fault of the server's own part is looked into at once.
     if (isOwnFault(error)) void check().catch(() => {});
     return databaseRefusal(error, place);
   };
@@ -367,7 +384,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     try {
       return await (connections as AppConnections).trip({ app: app.id, readOnly, limits, signal }, work);
     } catch (error) {
-      throw error instanceof AppDatabaseError ? tell(error, { at: 0, of: 1 }) : error;
+      throw error instanceof AppDatabaseError ? tell(error, { at: 0, of: 1, readOnly }, app.id) : error;
     }
   };
 
@@ -389,7 +406,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       const mode = readOnly ? "read" : "write";
       const ready: CheckedStatement[] = [];
       for (const [at, statement] of statements.entries())
-        ready.push(await checked(database, statement, mode, { at, of }));
+        ready.push(await checked(database, statement, mode, { at, of, readOnly }));
       if (ready.reduce((sum, { text }) => sum + Buffer.byteLength(text), 0) > APP_SQL_BATCH_BYTES)
         throw refusal("sql_refused", { what: `a batch of more than ${APP_SQL_BATCH_BYTES / 1024 / 1024} MB` });
       if (ready.some(({ grows }) => grows)) await requireRoom(app, database);
@@ -399,7 +416,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
           const left = { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES };
           const answers: string[] = [];
           for (const [at, statement] of ready.entries())
-            answers.push(await ask(query, database, statement, left, { at, of }));
+            answers.push(await ask(query, database, statement, left, { at, of, readOnly }));
           return `[${answers.join(",")}]`;
         }),
       );
@@ -426,7 +443,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       await requireRoom(app, database);
       await trip(app, limits, { readOnly: false }, async (query) => {
         for (const [at, text] of statements.entries()) {
-          const place = { at, of };
+          const place = { at, of, readOnly: false };
           const statement = await checked(database, { text, values: [] }, "migration", place, (its) =>
             enumsWithin(query, its),
           );

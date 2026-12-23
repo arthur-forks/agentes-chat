@@ -19,10 +19,13 @@ trap finish EXIT
 
 port_of() { docker port "$1" "$2" | sed -n 's/^127.0.0.1://p' | head -1; }
 
-# The lock room is docker-compose.yml's. Its data is in memory: nothing here is kept.
+# The lock room is docker-compose.yml's. Its data is in memory: nothing here is kept. `small` is a tablespace one test
+# makes in /small (999 is the image's own user), for a statement that fills the disk it works in. Until then, and after,
+# PostgreSQL works beside its data.
 docker run --rm --detach --name "$prefix-pg" --memory 1500m --memory-swap 1500m --cpus 2 --shm-size 256m \
-  --tmpfs /var/lib/postgresql:size=900m -e POSTGRES_USER=agentes -e POSTGRES_PASSWORD=$password -p 127.0.0.1::5432 \
-  "$image" postgres -c max_locks_per_transaction=256 -c fsync=off > /dev/null
+  --tmpfs /var/lib/postgresql:size=900m --tmpfs /small:size=64m,uid=999,mode=700 \
+  -e POSTGRES_USER=agentes -e POSTGRES_PASSWORD=$password -p 127.0.0.1::5432 \
+  "$image" postgres -c max_locks_per_transaction=256 -c fsync=off -c temp_tablespaces=small > /dev/null
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$prefix-pg")
 
 # PgBouncer from PostgreSQL's own packages, which the image knows. It signs a client in, and on, by the secret
@@ -46,7 +49,10 @@ echo "\"agentes\" \"$password\"" | docker exec --interactive --user postgres "$p
 
 # Twice: the image's first server is the one that sets it up, and it goes away.
 for _ in 1 2; do
-  for _ in $(seq 60); do docker exec --user postgres "$prefix-pg" pg_isready -h 127.0.0.1 -q && break || sleep 0.5; done
+  for _ in $(seq 60); do
+    if docker exec --user postgres "$prefix-pg" pg_isready -h 127.0.0.1 -q; then break; fi
+    sleep 0.5
+  done
   sleep 1
 done
 docker exec --detach --user postgres "$prefix-pooler" pgbouncer /tmp/pgbouncer.ini

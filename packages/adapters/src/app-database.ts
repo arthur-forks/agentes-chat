@@ -27,12 +27,14 @@ export interface AppTrip {
 export type AppTripQuery = (text: string, params?: (string | number)[]) => Promise<unknown[][]>;
 
 /**
- * `timed_out`: at a limit of its own, for a lock, or for a connection. `unreachable`: no database there, or it went away.
- * `sql`: PostgreSQL refused the statement, in `state` and the message.
+ * `timed_out`: at a limit of its own, for a lock, or for a connection. `sql`: PostgreSQL refused the statement, in
+ * `state` and a message about the statement alone. `no_room`: the statement filled the room PostgreSQL sorts and gathers
+ * in. `unreachable`: any other error, of the server and not of the statement; its message, as `no_room`'s, may name
+ * files, roles and databases, and is for the server's log.
  */
 export class AppDatabaseError extends Error {
   constructor(
-    readonly kind: "timed_out" | "unreachable" | "sql",
+    readonly kind: "timed_out" | "sql" | "no_room" | "unreachable",
     message: string,
     readonly state: string | null = null,
     /** The connection was lost while the trip was being kept: nobody knows whether it was. */
@@ -119,18 +121,52 @@ class Session {
   }
 }
 
-/** By PostgreSQL's code: a cancel at the statement's limit, a wait on a lock, the transaction's own limit. */
-const TIMED_OUT = new Set(["57014", "55P03", "25P04"]);
-/** By class: a connection that failed or was refused, no room for it, and a server going down. */
-const UNREACHABLE = /^(08|28|53300|57P)/;
+/**
+ * By PostgreSQL's code: a cancel at the statement's limit, a wait on a lock, the transaction's own limit, and two that
+ * waited on each other or changed the same rows.
+ */
+const TIMED_OUT = new Set(["57014", "55P03", "25P04", "40P01", "40001"]);
+
+/**
+ * The classes that say what is wrong with a statement, and so may be read by whoever wrote it. A class that isn't here
+ * speaks of the server, of its functions or of the transaction it runs a statement in.
+ *
+ * 0A not supported, 10 XPath, 21 cardinality, 22 a value, 23 a constraint, 27 a row changed twice, 2B something depends
+ * on it, 42 syntax and names, 44 a view's check, 54 PostgreSQL's fixed limits, AP the apps' own functions'.
+ */
+const OF_THE_STATEMENT = /^(0A|10|21|22|23|27|2B|42|44|54|AP)/;
+/** And three codes: what can't run in a transaction, or in one that only reads, and an enum's value used too soon. */
+const ALSO_OF_THE_STATEMENT = new Set(["25001", "25006", "55P04"]);
+
+// Some codes are used for both. Which it is shows in the file of PostgreSQL's source the error comes from, sent with
+// every error: the words may be in the server's language.
+/** 55, an object in the wrong state: here a view that can't be written to, or a table a migration still uses. */
+const STATEMENT_FILES = new Set(["rewriteHandler.c", "execMain.c", "tablecmds.c"]);
+/** 54, a limit: here the whole server's transaction ids, or the transaction's commands. */
+const SERVER_LIMIT_FILES = new Set(["varsup.c", "multixact.c", "xact.c"]);
+/** 53, no room: here in the files or the shared memory a statement sorts and gathers in, or at `temp_file_limit`. */
+const WORKING_ROOM = new Set([
+  "53100 buffile.c",
+  "53100 logtape.c",
+  "53100 sharedtuplestore.c",
+  "53100 dsm_impl.c",
+  "53400 fd.c",
+]);
+
+function kindOf(state: string | null, file: string): AppDatabaseError["kind"] {
+  if (!state) return "unreachable";
+  if (TIMED_OUT.has(state)) return "timed_out";
+  if (WORKING_ROOM.has(`${state} ${file}`)) return "no_room";
+  if (state.startsWith("54") && SERVER_LIMIT_FILES.has(file)) return "unreachable";
+  if (OF_THE_STATEMENT.test(state) || ALSO_OF_THE_STATEMENT.has(state)) return "sql";
+  return state.startsWith("55") && STATEMENT_FILES.has(file) ? "sql" : "unreachable";
+}
 
 export function appDatabaseError(error: unknown): AppDatabaseError {
-  const { code, message } = error as { code?: unknown; message?: unknown };
+  const { code, message, file } = error as { code?: unknown; message?: unknown; file?: unknown };
   const state = typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) ? code : null;
   const words = typeof message === "string" ? message : String(error);
-  if (state && TIMED_OUT.has(state)) return new AppDatabaseError("timed_out", words, state);
-  if (!state || UNREACHABLE.test(state)) return new AppDatabaseError("unreachable", words, state);
-  return new AppDatabaseError("sql", words, state);
+  return new AppDatabaseError(kindOf(state, String(file)), words, state);
 }
 
 interface Waiting {
