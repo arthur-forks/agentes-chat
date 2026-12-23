@@ -7,6 +7,7 @@ import type { Message, OrgRole, PeopleUsage, PersonUsage } from "@agenteschat/cl
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADMIN_ROLE_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedRoles, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
+import { manyPeople } from "./fakes/people-usage";
 import { renderApp, screen, settle, showIn } from "./render";
 
 afterEach(() => cleanup());
@@ -216,6 +217,39 @@ describe("IA e uso › Pessoas", () => {
     const head = within(table).getByRole("columnheader", { name: /Uso do mês/ });
     expect(within(head).queryByRole("button", { name: "Sobre o preço da API" })).toBeNull();
     expect(text(table)).not.toContain("≈");
+  });
+
+  test("sorted by a heading: the most requests first, then the fewest", async () => {
+    const state = manyPeople(seedState());
+    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(state) });
+    await settle(5);
+    await tab("Pessoas");
+    const requests = () =>
+      [...document.querySelectorAll('td[data-column="runs"] .ac-table__value')].map((el) =>
+        Number(text(el).replace(/\D/g, "")),
+      );
+    const most = [1284, 311, 64, 12, 1, 0];
+    const sorter = () => within(screen().getByRole("columnheader", { name: /^Pedidos/ })).getByRole("button");
+    await click(sorter());
+    expect(requests()).toEqual(most);
+    await click(sorter());
+    expect(requests()).toEqual(most.toReversed());
+  });
+
+  test("filters that leave nobody say so, with a way to clear them", async () => {
+    const state = seedState();
+    state.peopleUsage = people;
+    await renderApp(`/org/${ORG_ID}/settings/usage`, { api: createFakeApi(state) });
+    await settle(5);
+    await tab("Pessoas");
+    const near = () => screen().getByRole("button", { name: /^Perto do limite/ });
+    await click(near());
+    expect(text(document.body)).toContain("Ninguém com esses filtros.");
+    await click(screen().getByRole("button", { name: "Limpar filtros" }));
+    const table = screen().getByRole("table");
+    expect(within(table).getByText("João")).toBeTruthy();
+    expect(within(table).getByText("Walter")).toBeTruthy();
+    expect(near().getAttribute("aria-pressed")).toBe("false");
   });
 
   test("Limites: off by default; a default and an exception are saved", async () => {

@@ -1,6 +1,7 @@
 import type {
   AppNotification,
   Message,
+  OrgRole,
   PeopleUsage,
   PersonLimitCard,
   PersonLimits,
@@ -51,6 +52,7 @@ import {
   Button,
   Card,
   CountChip,
+  cx,
   Dialog,
   DialogBody,
   EmptyState,
@@ -69,6 +71,9 @@ import {
   SettingRow,
   SettingRows,
   Switch,
+  Table,
+  type TableColumn,
+  type TableSort,
   TabPanel,
   Tabs,
   Toolbar,
@@ -235,7 +240,7 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
   const [roleId, setRoleId] = useState("all");
   const [agentId, setAgentId] = useState("all");
   const [chips, setChips] = useState<PeopleChip[]>([]);
-  const [sort, setSort] = useState<{ by: PeopleSort; desc: boolean }>({ by: "usage", desc: true });
+  const [sort, setSort] = useState<TableSort<PeopleSort>>({ by: "usage", desc: true });
   const [open, setOpen] = useState<string | null>(person ?? null);
   useEffect(() => {
     if (person) setOpen(person);
@@ -259,29 +264,75 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
     i18n.language,
   );
   const month = capitalize(formatMonth(i18n.language, new Date(`${data.month}-15T12:00:00`)), i18n.language);
-  const head = (by: PeopleSort, label: string, className?: string, hint?: ReactNode) => {
-    const sorter = (
-      <button
-        type="button"
-        className="pu-sort"
-        onClick={() => setSort((s) => ({ by, desc: s.by === by ? !s.desc : by !== "name" }))}
-      >
-        {label}
-        {sort.by === by && <Icon name={sort.desc ? "chevronDown" : "chevronUp"} size={14} />}
-      </button>
-    );
-    return (
-      <th className={className} aria-sort={sort.by === by ? (sort.desc ? "descending" : "ascending") : undefined}>
-        {hint ? (
-          <span className="ac-hintline">
-            {sorter}
-            {hint}
+  // The most telling ones first: on a phone a person's card holds the first four, and their month the rest.
+  const columns: TableColumn<PersonRow, PeopleSort>[] = [
+    {
+      id: "name",
+      title: t("peopleUsage.columns.person"),
+      sorts: "asc",
+      width: "wide",
+      cell: (p) => <PersonCell p={p} role={p.roleIds.map((id) => roleById.get(id)).find(Boolean)} />,
+    },
+    {
+      id: "usage",
+      title: t("peopleUsage.columns.usage"),
+      sorts: "desc",
+      // A ≈ in any row: what an estimate is, beside the column's name.
+      hint: rows.some((p) => p.estimated)
+        ? { name: t("common.about", { label: t("usageViews.apiPrice") }), text: t("usageViews.apiPriceHint") }
+        : undefined,
+      cell: (p) => <UseMeter p={p} />,
+    },
+    {
+      id: "now",
+      title: t("peopleUsage.columns.now"),
+      cell: (p) => (
+        <span className={p.now ? "pu-now pu-now--live" : "pu-now"}>
+          <span className={p.now?.place.kind === "private" ? "ac-iconline" : undefined}>
+            {p.now?.place.kind === "private" && <Icon name="lock" size={14} />}
+            <span>{nowLine(t, i18n.language, dir, p)}</span>
           </span>
-        ) : (
-          sorter
-        )}
-      </th>
-    );
+        </span>
+      ),
+    },
+    {
+      id: "runs",
+      title: t("peopleUsage.columns.runs"),
+      sorts: "desc",
+      width: "narrow",
+      align: "end",
+      cell: (p) => formatInt(i18n.language, p.runs),
+    },
+    {
+      id: "agents",
+      title: t("peopleUsage.columns.agents"),
+      width: "narrow",
+      cell: (p) => (
+        <Faces
+          ids={p.agents.map((a) => a.agentId)}
+          titles={p.agents.map((a) => `${agentName(t, dir, a.agentId)} ${a.share}%`)}
+        />
+      ),
+    },
+    {
+      id: "caresFor",
+      title: t("peopleUsage.columns.caresFor"),
+      width: "narrow",
+      cell: (p) => <Faces ids={p.caresFor} />,
+    },
+    {
+      id: "created",
+      title: t("peopleUsage.columns.created"),
+      sorts: "desc",
+      width: "narrow",
+      align: "end",
+      cell: (p) => (p.created ? formatInt(i18n.language, p.created) : "—"),
+    },
+  ];
+  const clearFilters = () => {
+    setRoleId("all");
+    setAgentId("all");
+    setChips([]);
   };
   const nobody = data.people.every((p) => p.runs === 0);
   return (
@@ -399,84 +450,48 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
             {t("peopleUsage.empty")}
           </EmptyState>
         ) : (
-          <Card className="pu-table-card">
-            <table className="pu-table">
-              <thead>
-                <tr>
-                  {head("name", t("peopleUsage.columns.person"))}
-                  <th>{t("peopleUsage.columns.now")}</th>
-                  {head("runs", t("peopleUsage.columns.runs"), "pu-num")}
-                  <th>{t("peopleUsage.columns.agents")}</th>
-                  {head(
-                    "usage",
-                    t("peopleUsage.columns.usage"),
-                    undefined,
-                    // A ≈ in any row: what an estimate is, beside the column's name.
-                    rows.some((p) => p.estimated) && (
-                      <InfoHint name={t("common.about", { label: t("usageViews.apiPrice") })}>
-                        {t("usageViews.apiPriceHint")}
-                      </InfoHint>
-                    ),
-                  )}
-                  <th>{t("peopleUsage.columns.caresFor")}</th>
-                  {head("created", t("peopleUsage.columns.created"), "pu-num")}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p) => {
-                  const role = p.roleIds.map((id) => roleById.get(id)).find(Boolean);
-                  return (
-                    <tr key={p.userId} className="pu-row" onClick={() => setOpen(p.userId)}>
-                      <td>
-                        <button type="button" className="pu-person" onClick={() => setOpen(p.userId)}>
-                          <ActorAvatar actor={{ type: "person", id: p.userId }} name={p.name} size="sm" presence />
-                          <span className="pu-person__text">
-                            <span className="pu-person__name">{p.name}</span>
-                            <span className="pu-person__role">
-                              {role ? (
-                                <>
-                                  <RoleMark color={role.color} icon={role.icon} size={14} />
-                                  {role.name}
-                                </>
-                              ) : p.owner ? (
-                                t("peopleUsage.owner")
-                              ) : (
-                                t("peopleUsage.member")
-                              )}
-                            </span>
-                          </span>
-                        </button>
-                      </td>
-                      <td className={p.now ? "pu-now pu-now--live" : "pu-now"}>
-                        <span className={p.now?.place.kind === "private" ? "ac-iconline" : undefined}>
-                          {p.now?.place.kind === "private" && <Icon name="lock" size={14} />}
-                          <span>{nowLine(t, i18n.language, dir, p)}</span>
-                        </span>
-                      </td>
-                      <td className="pu-num tabular">{formatInt(i18n.language, p.runs)}</td>
-                      <td>
-                        <Faces
-                          ids={p.agents.map((a) => a.agentId)}
-                          titles={p.agents.map((a) => `${agentName(t, dir, a.agentId)} ${a.share}%`)}
-                        />
-                      </td>
-                      <td className="pu-use">
-                        <UseMeter p={p} />
-                      </td>
-                      <td>
-                        <Faces ids={p.caresFor} />
-                      </td>
-                      <td className="pu-num tabular">{p.created || "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </Card>
+          <Table
+            label={t("peopleUsage.title")}
+            columns={columns}
+            rows={rows}
+            rowId={(p) => p.userId}
+            sort={sort}
+            onSort={setSort}
+            onOpen={(p) => setOpen(p.userId)}
+            empty={
+              <EmptyState
+                size="inline"
+                actions={
+                  <Button size="sm" onClick={clearFilters}>
+                    {t("filters.clearAll")}
+                  </Button>
+                }
+              >
+                {t("peopleUsage.none")}
+              </EmptyState>
+            }
+          />
         )}
       </Refreshing>
       <PersonDrawer userId={open} onClose={() => setOpen(null)} />
     </>
+  );
+}
+
+/** Who the row is about, with the role that names them. */
+function PersonCell({ p, role }: { p: PersonRow; role?: OrgRole }) {
+  const { t } = useTranslation();
+  return (
+    <span className="pu-person">
+      <ActorAvatar actor={{ type: "person", id: p.userId }} name={p.name} size="sm" presence />
+      <span className="pu-person__text">
+        <span className="pu-person__name">{p.name}</span>
+        <span className={cx("pu-person__role", role && "ac-iconline")}>
+          {role && <RoleMark color={role.color} icon={role.icon} size={14} />}
+          <span>{role?.name ?? t(p.owner ? "peopleUsage.owner" : "peopleUsage.member")}</span>
+        </span>
+      </span>
+    </span>
   );
 }
 
