@@ -1,0 +1,201 @@
+/**
+ * What a Workspace app asks to reach, as a person reads and decides it (ADR 0401 §4), and who may use it (§3): the ticks,
+ * the groups, the words and what a change of access sends, one for the web and the phone. A new kind of piece gets its
+ * group in `GROUPS` and its words in `pieceTitle`.
+ */
+import type { TFunction } from "i18next";
+import { useState } from "react";
+import type {
+  WorkspaceAppAccess,
+  WorkspaceAppAccessChange,
+  WorkspaceAppLevel,
+  WorkspaceAppReachApproval,
+  WorkspaceAppReachPiece,
+  WorkspaceAppReachRequest,
+  WorkspaceAppSubject,
+  WorkspaceAppTool,
+} from "../api/types";
+import { namesText } from "./format";
+
+type Pieces = readonly WorkspaceAppReachPiece[];
+type Ticks = ReadonlySet<string>;
+
+/** What starts ticked, and what "Tick all" ticks: everything but what reaches anywhere, which a person ticks by itself. */
+export const ticksOf = (pieces: Pieces): Set<string> =>
+  new Set(pieces.filter(({ anywhere }) => !anywhere).map(({ id }) => id));
+
+/** A group's button: `untick` once everything it would tick is ticked. Null where it would tick one thing or none. */
+export function sweepOf(pieces: Pieces, ticks: Ticks): "tick" | "untick" | null {
+  const swept = [...ticksOf(pieces)];
+  if (swept.length < 2) return null;
+  return swept.every((id) => ticks.has(id)) ? "untick" : "tick";
+}
+/** The ticks after that button. Unticking takes all of the group's, what reaches anywhere too. */
+export function sweep(pieces: Pieces, ticks: Ticks): Set<string> {
+  if (sweepOf(pieces, ticks) !== "untick") return new Set([...ticks, ...ticksOf(pieces)]);
+  const ids = new Set(pieces.map(({ id }) => id));
+  return new Set([...ticks].filter((id) => !ids.has(id)));
+}
+
+/** The headings of a long request, in order. */
+const GROUPS = { audience: "audience", tool: "tool" } as const satisfies Record<WorkspaceAppReachPiece["kind"], string>;
+/** Past this many a request is read under headings. */
+const FLAT = 6;
+
+export function reachGroups(pieces: Pieces): { kind: keyof typeof GROUPS | null; pieces: WorkspaceAppReachPiece[] }[] {
+  if (pieces.length <= FLAT) return [{ kind: null, pieces: [...pieces] }];
+  return Object.values(GROUPS)
+    .map((kind) => ({ kind, pieces: pieces.filter((piece) => GROUPS[piece.kind] === kind) }))
+    .filter((group) => group.pieces.length > 0);
+}
+
+/** A person's hand on an open request: what is ticked, what they chose of each tool, and what approving it sends. */
+export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id" | "pieces">) {
+  const [state, setState] = useState({ id, ticks: ticksOf(pieces), choices: {} as Record<string, Choice> });
+  // Another request in the same place starts over.
+  const now = state.id === id ? state : { id, ticks: ticksOf(pieces), choices: {} };
+  // Only with its box can it be left out: one thing alone has none, unless it reaches anywhere.
+  const boxed = pieces.length > 1 || pieces.some(({ anywhere }) => anywhere);
+  return {
+    boxed,
+    ticks: now.ticks as Ticks,
+    count: pieces.filter((piece) => now.ticks.has(piece.id)).length,
+    choiceOf: (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice,
+    tick: (piece: string, on: boolean) => {
+      const ticks = new Set(now.ticks);
+      if (on) ticks.add(piece);
+      else ticks.delete(piece);
+      setState({ ...now, ticks });
+    },
+    sweep: (some: Pieces) => setState({ ...now, ticks: sweep(some, now.ticks) }),
+    choose: (piece: string, choice: Choice) => setState({ ...now, choices: { ...now.choices, [piece]: choice } }),
+    approvals: (): WorkspaceAppReachApproval[] =>
+      pieces
+        .filter((piece) => now.ticks.has(piece.id))
+        .map((piece) => ({
+          id: piece.id,
+          ...(piece.kind === "tool" ? { approval: now.choices[piece.id] ?? piece.choice } : {}),
+        })),
+  };
+}
+type Choice = WorkspaceAppTool["choice"];
+export type ToolPiece = Extract<WorkspaceAppReachPiece, { kind: "tool" }>;
+
+/* Its words. */
+
+/** Who is who, as the screen knows them. */
+export interface ReachNames {
+  meId: string | null;
+  person: (id: string) => string;
+  agent: (id: string) => string;
+  role: (id: string) => string | undefined;
+}
+
+export function subjectName(t: TFunction, who: WorkspaceAppSubject, names: ReachNames): string {
+  if (who.type === "everyone") return t("vault.access.everyone");
+  if (who.type === "person") return names.person(who.id);
+  return t("workspaceApps.reach.role", { role: names.role(who.id) ?? "" });
+}
+
+export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: ReachNames): string {
+  if (piece.kind === "tool") return t("workspaceApps.reach.tool", { tool: piece.title });
+  const who = subjectName(t, piece.who, names);
+  return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
+}
+
+export const reachTitle = (t: TFunction, { app, pieces }: Pick<WorkspaceAppReachRequest, "app" | "pieces">) =>
+  t("workspaceApps.reach.asks", { app: app.name, count: pieces.length });
+
+/** Which Version asks, and for whom. */
+export function reachAsker(t: TFunction, request: WorkspaceAppReachRequest, names: ReachNames): string {
+  const { version, askedBy } = request;
+  const name = askedBy.userId && names.person(askedBy.userId);
+  if (!name) return t("workspaceApps.reach.version", { version });
+  if (!askedBy.agentId) return t("workspaceApps.reach.by", { version, name });
+  return t("workspaceApps.reach.byFor", { version, name, agent: names.agent(askedBy.agentId) });
+}
+
+/** Where a request stands, for its chip. */
+export function reachStanding(t: TFunction, request: WorkspaceAppReachRequest, { meId }: Pick<ReachNames, "meId">) {
+  const { status, decides, decider, decidedBy, sent, approved, pieces } = request;
+  switch (status) {
+    case "pending":
+      if (decides) return t("workspaceApps.reach.waitsForYou");
+      if (!sent) return t("workspaceApps.reach.notSent");
+      return sentTo(t, decider);
+    case "approved": {
+      const some = approved.length < pieces.length;
+      if (some) return t("workspaceApps.reach.some", { count: approved.length, total: pieces.length });
+      const mine = decidedBy?.id === meId;
+      return mine || !decidedBy
+        ? t(mine ? "workspaceApps.reach.approvedYou" : "workspaceApps.reach.approved")
+        : t("workspaceApps.reach.approvedBy", { name: decidedBy.name });
+    }
+    case "declined":
+      return t("workspaceApps.reach.declined");
+    case "superseded":
+      return t("workspaceApps.reach.outOfDate");
+    case "withdrawn":
+      return t("workspaceApps.reach.withdrawn");
+  }
+}
+export const sentTo = (t: TFunction, decider: WorkspaceAppReachRequest["decider"]) =>
+  decider ? t("workspaceApps.reach.sentTo", { name: decider.name }) : t("workspaceApps.reach.sent");
+
+/** The button of whoever can't decide it: the one person who does by name, else those who manage apps. */
+export const askWhom = (t: TFunction, { decider }: Pick<WorkspaceAppReachRequest, "decider">) =>
+  decider ? t("workspaceApps.reach.ask", { name: decider.name }) : t("workspaceApps.reach.askManager");
+
+/** What stands on a request that something else took the place of. */
+export const staleText = (t: TFunction, { version, next }: WorkspaceAppReachRequest) =>
+  next && next.version !== version
+    ? t("workspaceApps.reach.stale", { version, next: next.version })
+    : t("workspaceApps.reach.staleSame");
+
+/* Who may use it. */
+
+/** A subject as a list of who has access names it: `everyone`, `r:` a role, `u:` a person. */
+export const subjectKey = (who: WorkspaceAppSubject) =>
+  who.type === "everyone" ? "everyone" : `${who.type === "role" ? "r" : "u"}:${who.id}`;
+const subjectOfKey = (key: string): WorkspaceAppSubject =>
+  key === "everyone" ? { type: "everyone" } : { type: key.startsWith("r:") ? "role" : "person", id: key.slice(2) };
+
+/** Who can use it, in one line: everyone, the first names of those who can, or its owner alone. */
+export function accessText(t: TFunction, { audience, owner }: WorkspaceAppAccess, names: ReachNames): string {
+  if (audience.length === 0)
+    return t(owner?.id === names.meId ? "workspaceApps.share.nobodyYou" : "workspaceApps.share.nobody");
+  if (audience.some(({ who }) => who.type === "everyone")) return t("vault.access.everyone");
+  const named = audience.map(({ who }) => (who.type === "role" ? names.role(who.id) : subjectName(t, who, names)));
+  return namesText(
+    t,
+    named.filter((name) => name !== undefined),
+  );
+}
+
+export type AccessLevels = ReadonlyMap<string, WorkspaceAppLevel>;
+
+/** Who has the app at which level, with what is asked already, and which of it waits. */
+export function accessOf({ audience, request }: Pick<WorkspaceAppAccess, "audience" | "request">) {
+  const asked = (request?.pieces ?? []).flatMap((piece) => (piece.kind === "audience" ? [piece] : []));
+  return {
+    levels: new Map([...audience, ...asked].map(({ who, level }) => [subjectKey(who), level])) as AccessLevels,
+    waiting: new Set(asked.map(({ who }) => subjectKey(who))) as ReadonlySet<string>,
+    /** Whether its request asks to offer agents its tools. */
+    tools: request?.pieces.some(({ kind }) => kind === "tool") ?? false,
+  };
+}
+
+/** What to send for an access changed on the screen. Null: nothing changed. */
+export function accessChange(
+  before: { levels: AccessLevels; tools: boolean },
+  after: { levels: AccessLevels; tools: boolean; why?: string },
+): WorkspaceAppAccessChange | null {
+  const keys = new Set([...before.levels.keys(), ...after.levels.keys()]);
+  const changes = [...keys]
+    .filter((key) => before.levels.get(key) !== after.levels.get(key))
+    .map((key) => ({ who: subjectOfKey(key), level: after.levels.get(key) ?? null }));
+  const tools = after.tools === before.tools ? undefined : after.tools;
+  if (changes.length === 0 && tools === undefined) return null;
+  const why = after.why?.trim();
+  return { changes, ...(tools === undefined ? {} : { tools }), ...(why ? { why } : {}) };
+}

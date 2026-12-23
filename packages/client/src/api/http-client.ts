@@ -343,10 +343,12 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppAccess,
   WorkspaceAppData,
   WorkspaceAppDownload,
   WorkspaceAppList,
   WorkspaceAppPage,
+  WorkspaceAppReachRequest,
   WorkspaceAppTools,
   WorkspaceAppWithTools,
   WorkspaceBoot,
@@ -1859,6 +1861,20 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools/${enc(tool)}`, {
           method: "PUT",
           json: decision,
+        }),
+      access: (orgId, app) => request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`),
+      changeAccess: (orgId, app, change) =>
+        request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`, { json: change }),
+      request: (orgId, id) => request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}`),
+      requestSkill: (orgId, id, name) =>
+        request<{ text: string }>(`${org(orgId)}/workspace-app-requests/${enc(id)}/skills/${enc(name)}`),
+      sendRequest: (orgId, id) =>
+        request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/send`, { json: {} }),
+      withdrawRequest: (orgId, id) =>
+        request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/withdraw`, { json: {} }),
+      decideRequest: (orgId, id, approve) =>
+        request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/decide`, {
+          json: { approve },
         }),
       kitFile: (path) => files.text(path),
     },

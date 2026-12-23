@@ -257,6 +257,9 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
           ? ("skills.notice.edited" as const)
           : ("skills.notice.updated" as const);
   }
+  // What an app asks to reach (ADR 0401): the app's name as `name`.
+  if (n.kind === "workspace_app_request") return "workspaceApps.reach.notice" as const;
+  if (n.kind === "workspace_app_decided") return "workspaceApps.reach.noticeDecided" as const;
   if (n.kind !== "org_standing") return null;
   const to = n.latest.statusTo;
   const billing = billingHoldOf({ state: "hold", reason: n.latest.billingHold ?? null });
@@ -451,7 +454,7 @@ export type OpenTarget =
   | { to: "/org/$orgId/drive/$fileId"; params: { fileId: string }; search?: { m: string } }
   | { to: "/org/$orgId/code/$sessionId"; params: { sessionId: string } }
   | { to: "/org/$orgId/approvals"; search?: { open: string } }
-  | { to: "/org/$orgId/notifications"; search: { filter: "proposals" } }
+  | { to: "/org/$orgId/notifications"; search: { filter: "proposals" } | { item: string } }
   | { to: "/org/$orgId/routines"; search?: { open: string } }
   | { to: "/org/$orgId/threads"; search: { tab: "missions" } }
   | { to: "/org/$orgId/settings/computers/$machineId"; params: { machineId: string } }
@@ -518,6 +521,9 @@ export function openTarget(n: AppNotification): OpenTarget | null {
     return { to: "/org/$orgId/approvals", ...(s.approvalId ? { search: { open: s.approvalId } } : {}) };
   // A change someone sent to whoever decides (ADR 0137) is decided on its card in the row: the DM it came from is theirs.
   if (n.kind === "change_request") return null;
+  // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
+  if (n.kind === "workspace_app_request" || n.kind === "workspace_app_decided")
+    return { to: "/org/$orgId/notifications", search: { item: n.id } };
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
@@ -797,6 +803,9 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   // A board's notice (ADR 0135) has nobody to answer: it opens the widget or the board, where it is decided.
   if (WIDGET_NOTICES.has(n.kind))
     return { kind: "question", title: l.text ?? l.title ?? "", expiresAt: null, action: "open" };
+  // What a Workspace app asks to reach (ADR 0401): decided on its card. The headline names the app.
+  if (n.kind === "workspace_app_request")
+    return { kind: "question", title: l.text ?? "", expiresAt: null, action: "review" };
   // A person at their limit asks for more (ADR 0141): raised or refused on the card itself.
   if (n.kind === "usage_limit") return { kind: "limit", title: "", expiresAt: null, action: "review" };
   // What the right hand found has nobody to answer: it opens where it is fixed.

@@ -699,9 +699,12 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
     });
     return true;
   }
-  // A Workspace app with a page was made, is called something else, or went (ADR 0401 §8).
+  // A Workspace app with a page was made, is called something else, went, or is open to others (ADR 0401 §5, §8), and
+  // what one asks was asked, decided or taken back.
   if (event.type === "workspace_apps.changed") {
     readList(qc, `${orgId}:apps`, { queryKey: keys.workspaceAppList(orgId) });
+    readList(qc, `${orgId}:app-reach`, { queryKey: keys.workspaceAppReach(orgId) });
+    readList(qc, `${orgId}:app-tools`, { queryKey: keys.workspaceAppsWithTools(orgId) });
     return true;
   }
   if (event.type === "wiki.page.updated") {

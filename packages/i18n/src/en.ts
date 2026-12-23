@@ -18168,6 +18168,7 @@ export const en = {
       create_app: "Start a Workspace app",
       read_app: "Read Workspace app",
       change_app: "Change Workspace app",
+      share_app: "Ask to share Workspace app",
       update_skill: "Change skill",
       set_status: "Set status",
       react: "React to a message",
@@ -19937,6 +19938,10 @@ export const en = {
       notOpen: "This app isn't open to you. Ask its owner to share it with you.",
       notManager: "Your roles don't let you manage Workspace apps. Ask someone who manages apps.",
       toolChanged: "The app has a new Version, and this tool changed. Look at it again before you decide.",
+      requestClosed: "This request isn't open any more. Look at what became of it.",
+      noVersion: "The app has nothing to share yet. Its first Version has to be built.",
+      subjectGone: "Someone or a role you picked isn't in the workspace any more.",
+      audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
     },
   },
@@ -21778,6 +21783,18 @@ export const en = {
         app: "Let the Workspace app {{app}} decide when {{tool}} asks",
         never: "Set {{tool}} of the Workspace app {{app}} to never ask",
       },
+      /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
+      workspaceAppReach: {
+        everyone: "everyone in the workspace",
+        requested: "Asked to open the Workspace app {{app}} to {{who}}",
+        approved: "Opened the Workspace app {{app}} to {{who}}",
+        approvedEdit: "Let {{who}} use and change the Workspace app {{app}}",
+        declined: "Did not open the Workspace app {{app}} to {{who}}",
+        takenBack: "Closed the Workspace app {{app}} to {{who}}",
+        lowered: "Stopped letting {{who}} change the Workspace app {{app}}",
+        toolRequested: "Asked to offer {{tool}} of the Workspace app {{app}} to agents",
+        toolDeclined: "Did not offer {{tool}} of the Workspace app {{app}} to agents",
+      },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Changed who can {{short}}",
@@ -23591,6 +23608,7 @@ export const en = {
         writingWiki: "Wrote in the wiki",
         readingWiki: "Read the wiki",
         buildingApp: "Built a Workspace app",
+        sharingApp: "Asked to share a Workspace app",
         readingApp: "Looked at a Workspace app",
         linkingWiki: "Linked a wiki page",
         creatingChannel: "Created a channel",
@@ -23733,6 +23751,7 @@ export const en = {
       writingWiki: "writing in the wiki",
       readingWiki: "reading the wiki",
       buildingApp: "building a Workspace app",
+      sharingApp: "asking to share a Workspace app",
       readingApp: "looking at a Workspace app",
       linkingWiki: "linking a wiki page",
       creatingChannel: "creating a channel",
@@ -23850,6 +23869,8 @@ export const en = {
       notMade: "Not made",
       onlyYou: "Only you can use it.",
       onlyThem: "Only {{name}} can use it.",
+      /** It is no Draft: others use it too. */
+      shared: "Everyone it is shared with has this Version.",
       /** This Version reaches something outside, which a person has to approve. */
       needsApproval: "It asks for something that has to be approved before it goes live.",
       codeErrors: "There are errors in its code.",
@@ -24418,11 +24439,15 @@ export const en = {
     },
     read_app: {
       label: "Read a Workspace app",
-      description: "Reads the code of an app owned by the person who asked.",
+      description: "Reads the code of an app the person who asked owns or may have changed.",
     },
     change_app: {
       label: "Change a Workspace app",
-      description: "Changes the code of an app owned by the person who asked, and builds it.",
+      description: "Changes the code of an app the person who asked owns or may have changed, and builds it.",
+    },
+    share_app: {
+      label: "Ask to share a Workspace app",
+      description: "Prepares the request to open an app to others. Someone who manages apps approves it.",
     },
     read_skill_file: {
       label: "Read skill file",
@@ -30152,6 +30177,77 @@ export const en = {
         app: "The app decides",
         never: "Never ask",
       },
+    },
+    /** Who may use an app: the dialog its owner and whoever manages apps open from its page. */
+    share: {
+      open: "Share",
+      title: "Share {{name}}",
+      /** For whoever approves by themselves what they add, then for the app's owner, who asks. */
+      hint: "What you take away ends at once. You approve what you add next.",
+      hintAsk: "What you take away ends at once. What you add is asked for first.",
+      everyoneText: "Whoever joins later too",
+      level: { use: "Can use", edit: "Can use and change" },
+      /** On someone already asked for. */
+      waiting: "Waiting for approval",
+      tools_one: "Offer its tool to agents",
+      tools_other: "Offer its {{count}} tools to agents",
+      why: "Why they need it",
+      /** Heads the list on the phone and in Settings. */
+      who: "Who can use it",
+      nobody: "Only its owner",
+      nobodyYou: "Only you",
+      /** Heads the dialog with what the app asks. */
+      what: "What it may reach",
+    },
+    /** What an app asks to reach, as a card with a box for each thing (a "piece"), and one button for what is ticked. */
+    reach: {
+      asks_one: "{{app}} asks for {{count}} thing",
+      asks_other: "{{app}} asks for {{count}} things",
+      /** The same two in the inbox and in a push. */
+      notice: "{{name}} asks for your approval",
+      noticeDecided: "The request for {{name}} was answered",
+      version: "Version {{version}}",
+      by: "Version {{version}}, asked by {{name}}",
+      byFor: "Version {{version}}, asked by {{agent}} for {{name}}",
+      /** `who`: a person's name, "Everyone in the workspace" or `role` below. */
+      use: "{{who}} can use it",
+      edit: "{{who}} can use and change it",
+      editToo: "{{who}} can change it too",
+      role: "Everyone in the role {{role}}",
+      /** `tool`: its title, in the app's own words. */
+      tool: "Agents can use “{{tool}}”",
+      /** Before the names of the App skills, each a button that opens it. */
+      skills: "What agents are told about it:",
+      /** On a thing that opens the app to any address, not one that is named. */
+      anywhere: "Reaches anywhere",
+      anywhereLine: "It can reach any address, so tick it only if you mean it.",
+      /** The headings of a long request. */
+      groups: { audience: "In the workspace", tool: "For agents" },
+      tickAll: "Tick all",
+      untickAll: "Untick all",
+      ticked: "{{count}} of {{total}} ticked",
+      approve: "Approve",
+      approveCount: "Approve {{count}}",
+      ask: "Ask {{name}}",
+      askManager: "Ask someone who manages apps",
+      withdraw: "Take the request back",
+      see: "See the request",
+      waitsForYou: "Waiting for you",
+      notSent: "Not sent yet",
+      sentTo: "Sent to {{name}}",
+      sent: "Sent to whoever manages apps",
+      approved: "Approved",
+      approvedYou: "Approved by you",
+      approvedBy: "Approved by {{name}}",
+      some: "{{count}} of {{total}} approved",
+      declined: "Not approved",
+      withdrawn: "Taken back",
+      outOfDate: "Out of date",
+      stale: "This request was for Version {{version}}. Version {{next}} asks for something else.",
+      staleSame: "The app asks for something else now.",
+      next: "See the new request",
+      /** Opens the list of it on a request that is over. */
+      asked: "What it asked for",
     },
   },
   /** What the parts of a Workspace app's page say by themselves (ADR 0410), in the viewer's language. */

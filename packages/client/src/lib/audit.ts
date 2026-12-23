@@ -122,6 +122,15 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   // An app's data taken out (ADR 0404): the app's name as it was then.
   if (row.action === "workspace_app.data_downloaded")
     return t("audit.change.workspaceAppData", { app: auditStr(row.details.app) ?? "" });
+  const appReach = appReachChange(row);
+  if (appReach) {
+    const { app, tool, name } = row.details;
+    return t(`audit.change.workspaceAppReach.${appReach}`, {
+      app: auditStr(app) ?? "",
+      tool: auditStr(tool) ?? "",
+      who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
+    });
+  }
   const appTool = appToolChange(row);
   if (appTool) {
     const { app, tool } = row.details;
@@ -227,6 +236,19 @@ const OUTSIDE_ACTIONS: Record<string, "approved" | "removed" | "left"> = {
   "member.removed": "removed",
   "member.left": "left",
 };
+
+/**
+ * What was asked, approved or taken back of whom an app is open to and of the tools it asks to offer (ADR 0401 §3). A
+ * tool approved has its own entry, `workspace_app.tool_offered`.
+ */
+function appReachChange({ action, details }: AuditRow) {
+  const tool = details.kind === "tool";
+  if (action === "workspace_app.reach_requested") return tool ? "toolRequested" : "requested";
+  if (action === "workspace_app.reach_declined") return tool ? "toolDeclined" : "declined";
+  if (action === "workspace_app.reach_approved") return details.level === "edit" ? "approvedEdit" : "approved";
+  if (action === "workspace_app.reach_taken_back") return details.keeps ? "lowered" : "takenBack";
+  return null;
+}
 
 /** What changed of a tool an app offers to agents (ADR 0409): one a new Version changed was taken back by itself. */
 function appToolChange({ action, details }: AuditRow) {

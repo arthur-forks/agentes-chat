@@ -7,7 +7,7 @@ import { NotificationsPage } from "@/pages/NotificationsPage";
 /**
  * The inbox: one place for everything that involves me. `?open=<id>` opens that notification where the inbox would (a
  * click on a browser notification, ADR 0071), in place of this page; `?filter=` starts it on a filter and `?approval=`
- * on a request.
+ * on a request, `?item=` on a notification that is read right here.
  */
 export const Route = createFileRoute("/org/$orgId/notifications")({
   validateSearch: notificationsSearch,
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/org/$orgId/notifications")({
 });
 
 function NotificationsRoute() {
-  const { open, filter, approval, agent } = Route.useSearch();
+  const { open, filter, approval, item, agent } = Route.useSearch();
   const navigate = Route.useNavigate();
   return (
     <Main>
@@ -23,9 +23,10 @@ function NotificationsRoute() {
         <OpeningNotification id={open} />
       ) : (
         <NotificationsPage
-          key={`${approval ?? ""}:${agent ?? ""}`}
+          key={`${approval ?? ""}:${item ?? ""}:${agent ?? ""}`}
           filter={filter}
           approvalId={approval}
+          itemId={item}
           agentId={agent}
           onFilterChange={(next) =>
             void navigate({ search: next === "all" ? {} : { filter: next }, replace: true, resetScroll: false })

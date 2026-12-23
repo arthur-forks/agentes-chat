@@ -112,12 +112,15 @@ export interface ServerWorkspaceApps {
  * that lists every app.
  */
 export type WorkspaceAppPlace = "shown" | "more" | "hidden";
+/** `use`: opens the app and uses it. `edit`: may have it changed too. */
+export type WorkspaceAppLevel = "use" | "edit";
 /** A Workspace app with a page that I can use. */
 export interface WorkspaceAppEntry {
   id: string;
   handle: string;
   name: string;
   draft: boolean;
+  level: WorkspaceAppLevel;
   state: "live" | "paused";
   place: WorkspaceAppPlace;
   /** How many things in it wait for me. Absent while the server counts none. */
@@ -138,7 +141,9 @@ export interface WorkspaceAppList {
 export interface WorkspaceAppPage {
   /** Its owner's alone while it is a Draft. */
   app: { id: string; handle: string; name: string; draft: boolean };
-  viewer: { id: string; name: string; level: "use" | "edit" };
+  viewer: { id: string; name: string; level: WorkspaceAppLevel };
+  /** Whether I share it and take that back: its owner, and whoever manages the workspace's apps. */
+  manages: boolean;
   /** `deleting`: the workspace's own line says it. */
   standing: { state: "live" | "paused"; reason?: "workspace_hold" | "deleting" };
   /** Null: there is none to open, for `without`'s reason. */
@@ -213,6 +218,85 @@ export interface WorkspaceAppToolDecision {
   kind: WorkspaceAppTool["kind"];
   offered: boolean;
   approval?: WorkspaceAppTool["choice"];
+}
+
+/** Whom an app is open to beside its owner (ADR 0401 §3): everyone, whoever holds a role, or a person. */
+export type WorkspaceAppSubject = { type: "everyone" } | { type: "role"; id: string } | { type: "person"; id: string };
+
+/** One thing an app asks to reach, approved by itself. */
+export type WorkspaceAppReachPiece = {
+  id: string;
+  /** It lets the app reach any address: a person ticks it by itself, and no button ticks it with others. */
+  anywhere?: true;
+} & (
+  | {
+      kind: "audience";
+      who: WorkspaceAppSubject;
+      level: WorkspaceAppLevel;
+      /** What they may do already. */
+      from?: WorkspaceAppLevel;
+    }
+  | {
+      kind: "tool";
+      tool: string;
+      /** In the app's own words, never translated. */
+      title: string;
+      description: string;
+      does: WorkspaceAppTool["kind"];
+      choice: WorkspaceAppTool["choice"];
+      decides: boolean;
+    }
+);
+
+/** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */
+export interface WorkspaceAppReachRequest {
+  id: string;
+  /** `superseded`: something else is asked now, by `next`. `withdrawn`: nothing is asked any more. */
+  status: "pending" | "approved" | "declined" | "superseded" | "withdrawn";
+  app: { id: string; handle: string; name: string };
+  /** The number of the Version it is for. */
+  version: number;
+  why: string | null;
+  askedBy: { userId: string | null; agentId: string | null };
+  createdAt: string;
+  /** Whether it is in the inbox of whoever manages the workspace's apps. */
+  sent: boolean;
+  pieces: WorkspaceAppReachPiece[];
+  /** The App skills that come with the tools it asks for. */
+  skills: { name: string; description: string }[];
+  /** Whether I may decide it. */
+  decides: boolean;
+  /** Who decides, where only one person may. */
+  decider: { id: string; name: string } | null;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+  /** The ids of the pieces that were approved. */
+  approved: string[];
+  next: { id: string; version: number } | null;
+}
+/** A piece to approve. `approval`: of a tool, whether an agent's call asks. */
+export interface WorkspaceAppReachApproval {
+  id: string;
+  approval?: WorkspaceAppTool["choice"];
+}
+
+/** Who may use an app, and what it asks (`GET …/workspace-apps/{app}/access`). */
+export interface WorkspaceAppAccess {
+  app: { id: string; handle: string; name: string; draft: boolean };
+  owner: { id: string; name: string } | null;
+  decides: boolean;
+  decider: { id: string; name: string } | null;
+  audience: { who: WorkspaceAppSubject; level: WorkspaceAppLevel; approvedAt: string }[];
+  /** How many of its tools agents could be given, and how many are offered to them. */
+  tools: { count: number; offered: number };
+  /** What it asks now. */
+  request: WorkspaceAppReachRequest | null;
+}
+/** `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. */
+export interface WorkspaceAppAccessChange {
+  changes: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
+  tools?: boolean;
+  why?: string;
 }
 
 /** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and any for whoever manages the apps. */
@@ -9070,6 +9154,13 @@ export type NotificationKind =
    * in `latest.names`), the agent's reason in `latest.text`. Opens the board, where Publish / Keep only for me are.
    */
   | "dashboard_proposal"
+  /**
+   * ADR 0401: a Workspace app asks to reach more (who manages the workspace's apps). Waiting; `source.requestId`, the
+   * app's name in `source.label`, why in `latest.text`. Decided on its card, in the inbox.
+   */
+  | "workspace_app_request"
+  /** ADR 0401: that request was decided (who asked, and the app's owner). `source.requestId`, the app in `source.label`. */
+  | "workspace_app_decided"
   /**
    * An update of a skill from its link: `latest.statusTo` `updated`, `waiting` (it changes files that run: who manages
    * skills, waiting, the files in `latest.title`) or `failed` (`latest.reason` its code). `source.skillId`, its name in

@@ -1,10 +1,11 @@
-import { useApi } from "@agenteschat/client";
+import { useApi, useWorkspaceAppAccess } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
-import { AppMark, Chip, EmptyState, Icon } from "@agenteschat/ui";
+import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
+import { AppMark, Button, Chip, Dialog, DialogBody, EmptyState, Icon } from "@agenteschat/ui";
 import { useRouter } from "@tanstack/react-router";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { NavToggle } from "@/components/NavDrawer";
@@ -12,6 +13,8 @@ import { useOrg } from "@/components/org-context";
 import { appPath, useAppRoute } from "@/hooks/useAppRoute";
 import { usePageTitle } from "@/lib/page-title";
 import { AppFrame } from "./AppFrame";
+import { ReachRequest } from "./ReachRequest";
+import { ShareApp } from "./ShareApp";
 import "./workspace-app.css";
 
 /**
@@ -25,6 +28,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const { data: opened, error, refetch } = useWorkspaceAppPage(org.id, app);
   const { route, go, back } = useAppRoute(org.id, app);
   const api = useApi();
+  const [sharing, setSharing] = useState(false);
   const { handle, name } = opened?.app ?? {};
   usePageTitle([name]);
 
@@ -56,7 +60,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
     );
   }
 
-  const { page, standing } = opened;
+  const { page, standing, manages } = opened;
+  const { id, name: called } = opened.app;
   const why = page ? null : appWithoutPage(t, { opened });
   return (
     <Shell
@@ -69,6 +74,11 @@ export function WorkspaceAppPage({ app }: { app: string }) {
               {t("workspaceApps.draft")}
             </Chip>
           )}
+          {manages && (
+            <Button size="sm" className="app-page__share" onClick={() => setSharing(true)}>
+              {t("workspaceApps.share.open")}
+            </Button>
+          )}
         </>
       }
     >
@@ -79,6 +89,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           <span>{t("workspaceApps.onHold", { workspace: org.name })}</span>
         </p>
       )}
+      {manages && <Asks orgId={org.id} app={id} />}
+      {sharing && <ShareApp app={id} name={called} onClose={() => setSharing(false)} />}
       {page ? (
         <AppFrame
           key={opened.app.id}
@@ -92,6 +104,40 @@ export function WorkspaceAppPage({ app }: { app: string }) {
         why && <State {...why} />
       )}
     </Shell>
+  );
+}
+
+/** What the app asks now, over its page, for whoever manages it. */
+function Asks({ orgId, app }: { orgId: string; app: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState<string | null>(null);
+  const request = useWorkspaceAppAccess(orgId, app).data?.request;
+  return (
+    <>
+      {request && (
+        <div className="app-page__strip ac-actline" role="status">
+          <span className="ac-iconline">
+            <Icon name="waiting" size={16} />
+            <span>{reachTitle(t, request)}</span>
+          </span>
+          <Button variant="link" onClick={() => setOpen(request.id)}>
+            {t("workspaceApps.reach.see")}
+          </Button>
+        </div>
+      )}
+      {open && (
+        <Dialog
+          open
+          onOpenChange={(on) => !on && setOpen(null)}
+          title={t("workspaceApps.share.what")}
+          closeLabel={t("common.close")}
+        >
+          <DialogBody>
+            <ReachRequest id={open} wide gone={t("errors.said.gone")} />
+          </DialogBody>
+        </Dialog>
+      )}
+    </>
   );
 }
 

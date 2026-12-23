@@ -69,7 +69,7 @@ describe("an app's page", () => {
   test("opens in the sealed frame, under the app's name", async () => {
     await opened();
     expect(screen().getByRole("heading", { name: "Orders" })).toBeTruthy();
-    expect(screen().getByText("Rascunho")).toBeTruthy();
+    expect(screen().getByTitle("Só você pode usar este app enquanto ele é um Rascunho.").textContent).toBe("Rascunho");
     // Never with the app's own origin, its windows or its top: each word here is a door.
     expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
     // Its answer is what keeps it off the network (`app-kit.ts`): never a document this window made.

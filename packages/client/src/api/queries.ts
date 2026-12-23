@@ -301,9 +301,11 @@ import type {
   WikiUpdateInput,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppAccessChange,
   WorkspaceAppData,
   WorkspaceAppEntry,
   WorkspaceAppList,
+  WorkspaceAppReachApproval,
   WorkspaceAppToolDecision,
   WorkspaceBoot,
   WorkspaceBootPart,
@@ -808,6 +810,72 @@ export const useDecideAppTool = (orgId: string, app: string) => {
     },
     // It isn't what it was when it was looked at: the row shows what it is now.
     onError: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppTools(orgId, app) }),
+  });
+};
+
+/** Who may use an app and what it asks, for its owner and whoever manages the workspace's apps. */
+export const useWorkspaceAppAccess = (orgId: string, app: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppAccess(orgId, app),
+    queryFn: () => api.workspaceApps.access(orgId, app),
+    enabled,
+    retry: false,
+  });
+};
+
+/** What an app asks to reach. It isn't there for whoever neither owns the app nor manages the workspace's apps. */
+export const useWorkspaceAppRequest = (orgId: string, id: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppRequest(orgId, id),
+    queryFn: () => api.workspaceApps.request(orgId, id),
+    retry: false,
+  });
+};
+
+/** What agents read of an App skill that comes with a request's tools. */
+export const useWorkspaceAppRequestSkill = (orgId: string, id: string, name: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppRequest(orgId, id), "skill", name],
+    queryFn: () => api.workspaceApps.requestSkill(orgId, id, name),
+  });
+};
+
+/** What agents can be given and which apps I have may have changed with an app's Reach. */
+const reachChanged = (qc: QueryClient, orgId: string) => {
+  for (const queryKey of [
+    keys.workspaceAppReach(orgId),
+    keys.workspaceAppsWithTools(orgId),
+    keys.workspaceAppList(orgId),
+    keys.agentAccesses(orgId),
+  ])
+    void qc.invalidateQueries({ queryKey });
+};
+
+/** Changes who may use an app: what narrows at once, what widens in the app's request. */
+export const useChangeAppAccess = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (change: WorkspaceAppAccessChange) => api.workspaceApps.changeAccess(orgId, app, change),
+    onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+/** Decides a request, sends it to who decides, or takes it back. Refused, the card shows what it is now. */
+export const useAnswerAppRequest = (orgId: string, id: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (answer: "send" | "withdraw" | WorkspaceAppReachApproval[]) => {
+      if (answer === "send") return api.workspaceApps.sendRequest(orgId, id);
+      if (answer === "withdraw") return api.workspaceApps.withdrawRequest(orgId, id);
+      return api.workspaceApps.decideRequest(orgId, id, answer);
+    },
+    onSuccess: (request) => qc.setQueryData(keys.workspaceAppRequest(orgId, id), request),
+    onSettled: () => reachChanged(qc, orgId),
   });
 };
 

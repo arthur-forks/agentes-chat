@@ -11,7 +11,7 @@ import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow
 import type { AppLevel } from "./seen";
 import type { AppVersion } from "./versions";
 
-const { organizationMembers, orgRoles, workspaceAppAudience } = schema;
+const { organizationMembers, orgRoles, users, workspaceAppAudience } = schema;
 
 /** Whom an app may be open to beside its owner. */
 export type ReachSubject = { type: "everyone" } | { type: "role"; id: string } | { type: "person"; id: string };
@@ -172,8 +172,19 @@ export interface ReachActor {
   agentId?: string | null;
 }
 
+/** Whom a piece is about, by the name it has now: a log is read long after. */
+async function nameOf(db: Executor, piece: Omit<ReachPiece, "id">): Promise<{ name?: string }> {
+  if (!("who" in piece) || piece.who.type === "everyone") return {};
+  const { type, id } = piece.who;
+  const [found] =
+    type === "person"
+      ? await db.select({ name: users.name }).from(users).where(eq(users.id, id))
+      : await db.select({ name: orgRoles.name }).from(orgRoles).where(eq(orgRoles.id, id));
+  return found ?? {};
+}
+
 /** An entry for one piece asked, approved, declined or taken back (ADR 0414 §12). */
-export const auditReach = (
+export const auditReach = async (
   tx: Executor,
   app: ReachApp,
   what: "requested" | "approved" | "declined" | "taken_back",
@@ -187,5 +198,5 @@ export const auditReach = (
     onBehalfOfUserId: by.agentId ? by.userId : null,
     action: `workspace_app.reach_${what}`,
     target: { type: "workspace_app", id: app.id },
-    details: { app: app.name, handle: app.handle, ...piece, ...more },
+    details: { app: app.name, handle: app.handle, ...piece, ...(await nameOf(tx, piece)), ...more },
   });

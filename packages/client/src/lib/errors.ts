@@ -87,6 +87,14 @@ const KNOWN = {
   "workspace_app.not_open": "errors.workspaceApps.notOpen",
   // What agents may be given of one (ADR 0409).
   "workspace_app.not_manager": "errors.workspaceApps.notManager",
+  // Who may use one, and what it asks to reach (ADR 0401).
+  "workspace_app.request_closed": "errors.workspaceApps.requestClosed",
+  "workspace_app.no_request": "errors.said.gone",
+  "workspace_app.no_skill": "errors.said.gone",
+  "workspace_app.no_such_piece": "errors.said.changed",
+  "workspace_app.no_version": "errors.workspaceApps.noVersion",
+  "workspace_app.no_such_subject": "errors.workspaceApps.subjectGone",
+  "workspace_app.audience_full": "errors.workspaceApps.audienceFull",
   "workspace_app.tool_changed": "errors.workspaceApps.toolChanged",
   "workspace_app.tool_decides_nothing": "errors.workspaceApps.toolChanged",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",

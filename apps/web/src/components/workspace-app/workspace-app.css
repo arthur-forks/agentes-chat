@@ -32,6 +32,9 @@
   font-weight: 650;
   overflow-wrap: anywhere;
 }
+.app-page__share {
+  margin-inline-start: auto;
+}
 .app-page__strip {
   flex: none;
   margin: 0;

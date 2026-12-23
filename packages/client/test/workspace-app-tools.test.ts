@@ -84,3 +84,31 @@ test("the audit log says what changed of a tool, and that a new Version took it 
   expect(said("tool_withdrawn")).toBe("Stopped offering orders.pay of the Workspace app Orders to agents");
   expect(said("tool_withdrawn", { reason: "version" })).toContain("is no longer offered to agents");
 });
+
+test("the audit log says whom an app was opened to and closed to, by the name they had", () => {
+  const said = (what: string, more: Record<string, unknown> = {}) =>
+    auditPhrase(en, {
+      action: `workspace_app.reach_${what}`,
+      target: { type: "workspace_app", id: "a1" },
+      details: {
+        app: "Orders",
+        kind: "audience",
+        who: { type: "person", id: "u1" },
+        name: "Bia",
+        level: "use",
+        ...more,
+      },
+    } as unknown as AuditRow);
+  expect(said("requested")).toBe("Asked to open the Workspace app Orders to Bia");
+  expect(said("approved", { who: { type: "everyone" }, name: undefined })).toBe(
+    "Opened the Workspace app Orders to everyone in the workspace",
+  );
+  expect(said("approved", { level: "edit" })).toBe("Let Bia use and change the Workspace app Orders");
+  expect(said("taken_back", { level: "edit", keeps: "use" })).toBe(
+    "Stopped letting Bia change the Workspace app Orders",
+  );
+  expect(said("taken_back")).toBe("Closed the Workspace app Orders to Bia");
+  expect(said("declined", { kind: "tool", tool: "orders.pay" })).toBe(
+    "Did not offer orders.pay of the Workspace app Orders to agents",
+  );
+});

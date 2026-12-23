@@ -6,11 +6,12 @@ import { APP_PAGE_ERROR_CHARS, APP_PAGE_START_MS } from "@agenteschat/adapters/a
 import type { Look } from "@agenteschat/app-kit-runtime/host";
 import { kitText } from "@agenteschat/app-kit-runtime/text";
 import type { PageErrorKind } from "@agenteschat/app-kit-runtime/wire";
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useApi } from "../api/context";
 import { keys } from "../api/keys";
+import { useWorkspaceApps } from "../api/queries";
 import { AppBridge, type AppBridgeHost } from "./workspace-app-bridge";
 import { type AppWithPage, appPageParts, appPageStart, appRefusalText, type KitTexts } from "./workspace-app-page";
 
@@ -20,6 +21,18 @@ import { type AppWithPage, appPageParts, appPageStart, appRefusalText, type KitT
  */
 export const useWorkspaceAppPage = (orgId: string, app: string) => {
   const api = useApi();
+  const qc = useQueryClient();
+  // It was opened to the person, closed under them, or lets them do something else (ADR 0401 §5): opened again at once.
+  const apps = useWorkspaceApps(orgId).data?.apps;
+  const level = apps && (apps.find(({ id, handle }) => id === app || handle === app)?.level ?? null);
+  const was = useRef({ app, level });
+  useEffect(() => {
+    if (level === undefined) return;
+    const before = was.current;
+    was.current = { app, level };
+    if (before.app === app && before.level !== undefined && before.level !== level)
+      void qc.resetQueries({ queryKey: keys.workspaceAppPage(orgId, app), exact: true });
+  }, [qc, orgId, app, level]);
   return useQuery({
     queryKey: keys.workspaceAppPage(orgId, app),
     queryFn: () => api.workspaceApps.page(orgId, app),

@@ -1,0 +1,102 @@
+/* What a Workspace app asks to reach, inside the approval's card (ADR 0401 §4): a box for each thing, its choice beside. */
+.wa-reach {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  container-type: inline-size;
+}
+.wa-reach__why {
+  margin: 0;
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.wa-reach__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.wa-reach__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-reach__piece {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+/* The box is on the title's first line, which is a control tall where a choice ends it. */
+.wa-reach__box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 20px;
+}
+.wa-reach__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.wa-reach__line {
+  align-items: center;
+}
+.wa-reach__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  line-height: 20px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.wa-reach__title > label {
+  min-width: 0;
+}
+.wa-reach__piece[data-choice] > .wa-reach__box {
+  height: var(--control-h-sm);
+}
+.wa-reach__piece[data-choice] .wa-reach__title {
+  min-height: var(--control-h-sm);
+}
+.wa-reach__piece[data-off] .wa-reach__title > label {
+  color: var(--ink-muted);
+}
+.wa-reach__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.wa-reach__note > b {
+  font-weight: 500;
+  color: var(--ink2);
+}
+.wa-reach__was {
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.wa-reach__skills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.wa-reach__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-raised);
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+  padding-block: var(--space-3);
+  background: var(--msg-card-face, var(--surface-raised));
+}

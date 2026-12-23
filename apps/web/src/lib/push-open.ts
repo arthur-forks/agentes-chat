@@ -88,12 +88,14 @@ export function pushOpenOf(path: string): { orgId: string; notificationId: strin
 
 /**
  * The inbox's route search (`validateSearch`): `open`, a notification to open where the inbox would; `filter`, the
- * filter it starts on; `approval`, a request to open in it; `agent`, whose improvement an old link points at.
+ * filter it starts on; `approval`, a request to open in it; `item`, a notification read right in it; `agent`, whose
+ * improvement an old link points at.
  */
 export function notificationsSearch(search: Record<string, unknown>): {
   open?: string;
   filter?: InboxFilter;
   approval?: string;
+  item?: string;
   agent?: string;
 } {
   const value = search[PUSH_OPEN_PARAM];
@@ -103,6 +105,7 @@ export function notificationsSearch(search: Record<string, unknown>): {
     ...(filter ? { filter } : {}),
     ...(filter === "proposals" && isId(search.agent) ? { agent: search.agent } : {}),
     ...(filter !== "proposals" && isId(search.approval) ? { approval: search.approval } : {}),
+    ...(filter !== "proposals" && isId(search.item) ? { item: search.item } : {}),
   };
 }
 
