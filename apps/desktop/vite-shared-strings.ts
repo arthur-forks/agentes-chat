@@ -51,6 +51,7 @@ const groups = [
   "widgets",
   "wiki",
   "work",
+  "workspaceApps",
 ] satisfies (keyof typeof en)[];
 const keep = new Set<string>(groups);
 
