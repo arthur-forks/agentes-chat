@@ -1,21 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { singleStoreResolver } from "@agenteschat/adapters";
-import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { schema } from "@agenteschat/db";
-import {
-  type AppDatabaseStatus,
-  type AppDatabases,
-  areAppsOn,
-  createAppDatabases,
-  submitAppVersion,
-} from "@agenteschat/engine";
+import { type AppDatabaseStatus, type AppDatabases, areAppsOn, submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
 import { watchAppDatabases } from "../src/app-database";
 import { watchAppSandbox } from "../src/app-sandbox";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
+import { fakeAppDatabases } from "./fake-app-databases";
 import { type Browser, browser, createTestServer, listen, ORIGIN, seedOrg, signUp, type TestServer } from "./harness";
 
 const OLD = {
@@ -213,12 +207,7 @@ test("the owner takes an app's data out, also while the workspace waits to be de
     .insert(schema.workspaceApps)
     .values({ orgId, handle: "orders", name: "Orders", ownerUserId: user.id })
     .returning();
-  const databases = createAppDatabases({
-    db,
-    connections: createFakeAppConnections(t.pglite as NonNullable<typeof t.pglite>),
-    login: null,
-  });
-  await databases.start();
+  const databases = await fakeAppDatabases().start(t);
   await databases.changeTables({ id: app?.id as string, orgId }, ["create table items (id int)"]);
   await db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
 
@@ -266,21 +255,9 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
   /** A server with one app, live, and its owner signed in. */
   async function desk() {
     const sandbox = createFakeAppSandbox();
-    // They stand on the server's own database, which is there once it runs.
-    let databases: AppDatabases | undefined;
-    const appDatabases = {
-      run: (...asked) => (databases as AppDatabases).run(...asked),
-      written: (id) => (databases as AppDatabases).written(id),
-      status: () => ({ state: "on" }),
-    } as Partial<AppDatabases> as AppDatabases;
+    const { appDatabases, start } = fakeAppDatabases();
     t = await createTestServer({ appSandbox: sandbox, appDatabases });
-    databases = createAppDatabases({
-      db: t.db,
-      connections: createFakeAppConnections(t.pglite as NonNullable<typeof t.pglite>),
-      login: null,
-      pubsub: t.adapters.pubsub,
-    });
-    await databases.start();
+    const databases = await start(t);
     const owner = browser(t);
     await signUp(owner, "owner@example.com");
     const org = await newOrg(owner);
