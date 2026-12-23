@@ -9,6 +9,10 @@
  *   request the code made, whole, with the call's ticket in a header. The supervisor copies its bytes, and reads of it
  *   only the headers that are the platform's own (`INTERNAL_HEADERS`).
  *
+ * - The server has a Version built with `POST /build`: a line of JSON (`BuildMessage`), then the source's files one after the
+ *   other. The answer is a line of JSON (`BuildReply`), then the files built, the same way (`build/wire.ts`). The build's
+ *   npm packages come from the building process's own listener, under `/npm/<ticket>/`.
+ *
  * Nothing here reaches people or agents: `app-sandbox.ts` is the adapter the server uses.
  */
 import { APP_ANSWER_BYTES, type APP_CALL_MS, APP_LOG_BYTES } from "../app-guards";
@@ -58,6 +62,8 @@ export interface AppVersionRef {
 export interface AppProgram {
   /** `YYYY-MM-DD`, kept with the Version (ADR 0402 §13). */
   compatibilityDate: string;
+  /** The runtime's compatibility flags, named with the Version as its date is. */
+  compatibilityFlags: string[];
   /** The module the runtime starts from: its default export answers the calls (`runtime.js`). */
   main: string;
   /** Source by module name, `main` among them. ES modules, named as a flat list of files. */
@@ -97,6 +103,9 @@ export interface AppFailure {
   what?: string;
   /** Why, as a word of a list in the code. */
   reason?: string;
+  /** With `app_error`: the app's own code and its own words, as it wrote them. */
+  appCode?: string;
+  message?: string;
   /** With `rate_limited`: how many seconds to wait before the next try. */
   seconds?: number;
   /** The same call may work if made again. */
@@ -178,3 +187,61 @@ export interface SandboxFacts {
   /** The apps with kills in a row, since the App sandbox started. */
   killed: AppKills[];
 }
+
+/** What a build found wrong, as a word of this list: what in the source has to change. */
+export type AppBuildProblemKind =
+  /** The source as a whole: no `index.ts`, a `package.json` that is none. */
+  | "source"
+  | "path"
+  | "secret"
+  /** An npm package or a lockfile that is refused, or could not be installed. */
+  | "packages"
+  | "bundle"
+  /** The bundle was built and did not load. */
+  | "load"
+  /** What the app declares. */
+  | "declaration"
+  | "types"
+  /** `limit` names it. */
+  | "limit";
+export interface AppBuildProblem {
+  kind: AppBuildProblemKind;
+  /** For whoever wrote the source: the compiler's, the installer's or the runtime's own words where they are its. */
+  text: string;
+  file?: string;
+  line?: number;
+  limit?: string;
+}
+
+/** The head of `POST /build`. */
+export interface BuildMessage {
+  orgId: string;
+  /** Names the build at the server's own listener, for its npm packages. */
+  ticket: string;
+  /** As in `CallMessage`. */
+  callback: string;
+  files: { name: string; size: number }[];
+}
+/** The platform's own parts a Version was built with, kept with it (ADR 0403 §5, §10). */
+export interface AppMadeWith {
+  /** The number its bundle speaks to the server. */
+  protocol: number;
+  /** The Authoring package's version. */
+  app: string;
+  /** The App kit's major, for a Version with a page. */
+  kit: number | null;
+}
+/** What a build made, beside its files: whatever the app's own code could have written is checked again by the server. */
+export interface BuildFacts {
+  declaration: unknown;
+  /** The opt-in pieces of the App kit its page imports: `table`, `chart`, `date`. */
+  pieces: string[];
+  madeWith: AppMadeWith;
+  /** The most its processes held at any one time, in bytes. */
+  peakBytes: number;
+}
+export type BuildReply =
+  | { ok: true; facts: BuildFacts; files: { name: string; size: number }[] }
+  | { ok: false; problems: AppBuildProblem[] }
+  /** No build was made, for no fault of the source's. */
+  | { ok: false; error: AppFailure };

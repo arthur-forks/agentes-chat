@@ -19404,6 +19404,13 @@ export const ptBR = {
       filesGone: "Um arquivo que você anexou sumiu. Anexe de novo.",
       filesPending: "Há arquivos demais esperando para ser enviados. Envie ou tire alguns e tente de novo.",
     },
+    workspaceApps: {
+      noMemory:
+        "O servidor está sem memória livre para construir o app. Não há nada de errado com o app: envie de novo mais tarde.",
+      notBuilding:
+        "O servidor não está construindo apps agora. Não há nada de errado com o app: envie de novo mais tarde.",
+      staleBase: "O app tem uma Versão mais nova. Faça a mudança nela e envie de novo.",
+    },
   },
   agentProxy: {
     title: "Proxy dos agentes",

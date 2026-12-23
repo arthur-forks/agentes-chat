@@ -71,6 +71,7 @@ const {
   skillFiles,
   usageRecords,
   liveAssets,
+  workspaceAppFiles,
   connectorUsageDays,
 } = schema;
 
@@ -237,7 +238,7 @@ export async function storageUsage(
   db: Executor,
   orgId: string,
 ): Promise<{ usedBytes: number; uploadBytes24h: number }> {
-  const [stored, [files], [skills], [pictures]] = await Promise.all([
+  const [stored, [files], [skills], [pictures], [apps]] = await Promise.all([
     storedBytes(db, orgId),
     db
       .select({ day: sql<string>`coalesce(sum(${artifactVersions.size}), 0)` })
@@ -265,8 +266,18 @@ export async function storageUsage(
       .select({ day: sql<string>`coalesce(sum(${liveAssets.size}), 0)` })
       .from(liveAssets)
       .where(and(eq(liveAssets.orgId, orgId), isNull(liveAssets.storageConfigId), gt(liveAssets.createdAt, LAST_DAY))),
+    db
+      .select({ day: sql<string>`coalesce(sum(${workspaceAppFiles.size}), 0)` })
+      .from(workspaceAppFiles)
+      .where(
+        and(
+          eq(workspaceAppFiles.orgId, orgId),
+          isNull(workspaceAppFiles.storageConfigId),
+          gt(workspaceAppFiles.createdAt, LAST_DAY),
+        ),
+      ),
   ]);
-  const day = Number(files?.day ?? 0) + Number(skills?.day ?? 0) + Number(pictures?.day ?? 0);
+  const day = [files, skills, pictures, apps].reduce((sum, one) => sum + Number(one?.day ?? 0), 0);
   return { usedBytes: stored.platformBytes, uploadBytes24h: day };
 }
 

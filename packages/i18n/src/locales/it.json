@@ -19180,6 +19180,11 @@
     "feedback": {
       "filesGone": "Un file che hai aggiunto non c'è più. Aggiungilo di nuovo.",
       "filesPending": "Troppi file aspettano di essere inviati. Inviane o togline alcuni e riprova."
+    },
+    "workspaceApps": {
+      "noMemory": "Il server non ha memoria libera per compilare l'app. L'app non ha nessun problema: inviala di nuovo più tardi.",
+      "notBuilding": "Il server al momento non sta compilando app. L'app non ha nessun problema: inviala di nuovo più tardi.",
+      "staleBase": "L'app ha una Versione più recente. Fai la modifica su quella e inviala di nuovo."
     }
   },
   "agentProxy": {

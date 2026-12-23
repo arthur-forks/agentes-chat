@@ -4,6 +4,7 @@ import { type AppProgram, KEY_HEADER } from "@agenteschat/adapters/app-sandbox/p
 /** A module's name as a build writes it: text in the config needs no escaping, and no name leads out of a folder. */
 const MODULE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const FLAG = /^[a-z0-9_]+$/;
 
 /**
  * What V8 is held to, for each of the process's isolates (ADR 0402 §9): code that fills its heap meets this limit before
@@ -20,12 +21,14 @@ export function processFiles(program: AppProgram, dir: string, key: string | nul
   const bad = names.find((name) => !MODULE_NAME.test(name) || program.modules[name] === undefined);
   if (bad !== undefined) throw new BadProgram(`not a module of the program: ${bad}`);
   if (!DATE.test(program.compatibilityDate)) throw new BadProgram(`not a date: ${program.compatibilityDate}`);
+  if (!program.compatibilityFlags.every((flag) => FLAG.test(flag)))
+    throw new BadProgram(`not the runtime's flags: ${program.compatibilityFlags}`);
   const files: Record<string, string> = {};
   const modules = names.map((name, i) => {
     files[`module-${i}`] = program.modules[name] as string;
     return `(name = "${name}", esModule = embed "module-${i}")`;
   });
-  files["config.capnp"] = config(modules, program.compatibilityDate, dir, key);
+  files["config.capnp"] = config(modules, program, dir, key);
   return files;
 }
 
@@ -35,7 +38,12 @@ export function processFiles(program: AppProgram, dir: string, key: string | nul
  * workers of the platform stand at the sockets with this process's key: one refuses a call that comes without it, the
  * other adds it to everything the app sends out (ADR 0402 §4).
  */
-function config(modules: string[], date: string, dir: string, key: string | null): string {
+function config(
+  modules: string[],
+  { compatibilityDate: date, compatibilityFlags }: AppProgram,
+  dir: string,
+  key: string | null,
+): string {
   const gates = key
     ? `
 const inGate :Workerd.Worker = (
@@ -64,7 +72,7 @@ const config :Workerd.Config = (
 const app :Workerd.Worker = (
   modules = [ ${modules.join(", ")} ],
   compatibilityDate = "${date}",
-  compatibilityFlags = [ "nodejs_compat" ],
+  compatibilityFlags = [ ${compatibilityFlags.map((flag) => `"${flag}"`).join(", ")} ],
   globalOutbound = "${key ? "out-gate" : "out"}",
 );
 ${gates}`;

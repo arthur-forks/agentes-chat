@@ -1,0 +1,321 @@
+/**
+ * The Versions of a Workspace app (ADR 0403 §5): source files go in, and either a stored Version with its Declaration
+ * comes out or what the source is refused for, with nothing kept.
+ */
+import { createHash } from "node:crypto";
+import {
+  APP_BUILDS_AN_HOUR,
+  APP_ORG_BUILDS_AN_HOUR,
+  type AppBuildProblem,
+  type AppDeclaration,
+  type AppFailure,
+  type AppMadeWith,
+  type AppProgram,
+  type AppSandbox,
+  type AppSourceFile,
+  type BlobStoreResolver,
+  type BuiltApp,
+  limitHit,
+  type RateLimiter,
+} from "@agenteschat/adapters";
+import { and, type Database, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { mapInBatches } from "../batches";
+import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
+import { assertStorageRoom } from "../limits";
+import { assertCanWork } from "../standing";
+import { secretProblems } from "./secrets";
+import { type AppSkill, appSkills } from "./skills";
+
+const { workspaceAppFiles, workspaceAppVersionFiles, workspaceAppVersions } = schema;
+type Role = schema.WorkspaceAppFileRole;
+
+export interface AppVersionDeps {
+  db: Database;
+  blobs: BlobStoreResolver;
+  appSandbox: Pick<AppSandbox, "build">;
+  rateLimiter: RateLimiter;
+}
+
+export interface AppSubmission {
+  orgId: string;
+  appId: string;
+  /** The number of the Version the source was changed from, which has to be the app's newest. Null: its first. */
+  base: number | null;
+  /** The whole source as it is after the change. */
+  files: readonly AppSourceFile[];
+  /** What changed, in its maker's words. */
+  message: string;
+  /** A person, or an agent and whom it did it for. */
+  by: { userId: string | null; agentId?: string | null };
+  signal?: AbortSignal;
+}
+
+export interface AppVersion {
+  id: string;
+  orgId: string;
+  appId: string;
+  number: number;
+  base: number | null;
+  declaration: AppDeclaration & { skills: AppSkill[] };
+  /** The opt-in pieces of the App kit its page imports. */
+  pieces: string[];
+  madeWith: AppMadeWith;
+  message: string;
+  by: { userId: string | null; agentId: string | null };
+  createdAt: Date;
+}
+
+/** `problems`: what in the source has to change, for whoever wrote it. */
+export type AppSubmissionAnswer = { ok: true; version: AppVersion } | { ok: false; problems: AppBuildProblem[] };
+
+const staleBase = (newest: number | null) =>
+  new ConflictError(
+    newest === null
+      ? "The app has no Version yet: its first is made from none. Nothing was kept."
+      : `The app's newest Version is ${newest}, and this change was made from another. Read Version ${newest}, make the change there and submit it again. Nothing was kept.`,
+    "workspace_app.stale_base",
+    { newest },
+  );
+
+/** No build was made and the source is not at fault. */
+const notBuilt = ({ reason }: AppFailure) =>
+  reason === "server_memory"
+    ? new UnavailableError(
+        "The server has no memory free for builds. Nothing is wrong with the app: submit it again later.",
+        "workspace_app.no_memory",
+      )
+    : new UnavailableError(
+        "The server's App sandbox isn't building apps right now. Nothing is wrong with the app: submit it again later. If it goes on, whoever runs the server has to look at it.",
+        "workspace_app.not_building",
+        reason ? { reason } : undefined,
+      );
+
+/** Counts a build against the app's hour and the workspace's. */
+async function consumeBuild(limiter: RateLimiter, orgId: string, appId: string) {
+  for (const [what, key, limit] of [
+    ["this app", `app:${appId}`, APP_BUILDS_AN_HOUR],
+    ["this workspace's apps", `org:${orgId}`, APP_ORG_BUILDS_AN_HOUR],
+  ] as const) {
+    const rule = { limit, windowMs: 60 * 60_000 };
+    const { allowed, resetAt } = await limiter.consume(`workspace-app-build:${key}`, rule);
+    if (allowed) continue;
+    const { words, retryAfter } = limitHit(rule, resetAt);
+    throw new TooManyError(`Too many builds of ${what}: at most ${words}`, "rate_limited", { retryAfter, words });
+  }
+}
+
+/**
+ * Builds a change and keeps it as the app's next Version. The caller has checked that whoever is behind it may change
+ * the app. Throws where no build was made: `workspace_app.stale_base`, `workspace_app.no_memory` (the wait for it is up
+ * to 5 minutes), `workspace_app.not_building`, `rate_limited`, a workspace that may not work now, a full storage.
+ */
+export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmission): Promise<AppSubmissionAnswer> {
+  const { db } = deps;
+  const { orgId, appId, base, by } = change;
+  await assertCanWork(db, orgId, by.agentId);
+  const newest = await newestNumber(db, orgId, appId);
+  if (newest !== base) throw staleBase(newest);
+
+  const { skills, problems } = appSkills(change.files);
+  problems.push(...secretProblems(change.files));
+  if (problems.length > 0) return { ok: false, problems };
+
+  await consumeBuild(deps.rateLimiter, orgId, appId);
+  const answer = await deps.appSandbox.build({ orgId, files: change.files, signal: change.signal });
+  if (!answer.ok) {
+    if ("error" in answer) throw notBuilt(answer.error);
+    return answer;
+  }
+  // A build and its wait take minutes, and the workspace may have been stopped in them.
+  await assertCanWork(db, orgId, by.agentId);
+  return { ok: true, version: await keep(deps, change, answer.built, skills) };
+}
+
+async function newestNumber(db: Executor, orgId: string, appId: string) {
+  const [newest] = await db
+    .select({ number: workspaceAppVersions.number })
+    .from(workspaceAppVersions)
+    .where(and(eq(workspaceAppVersions.orgId, orgId), eq(workspaceAppVersions.appId, appId)))
+    .orderBy(desc(workspaceAppVersions.number))
+    .limit(1);
+  return newest?.number ?? null;
+}
+
+const bytes = (text: string) => new TextEncoder().encode(text);
+
+/** All a Version holds, by its role and its path there. */
+function filesOf(source: readonly AppSourceFile[], built: BuiltApp): { role: Role; path: string; data: Uint8Array }[] {
+  const { program, page, maps, lockfile, packages } = built;
+  return [
+    // The install wrote the lockfile anew: that one is the source's from here on, and none where there are no packages.
+    ...source.flatMap(({ path, data }) => (path === "bun.lock" ? [] : [{ role: "source" as const, path, data }])),
+    ...(lockfile ? [{ role: "source" as const, path: "bun.lock", data: lockfile }] : []),
+    ...packages.map(({ name, data }) => ({ role: "package" as const, path: name, data })),
+    ...Object.entries(program.modules).map(([path, text]) => ({ role: "program" as const, path, data: bytes(text) })),
+    { role: "map" as const, path: "app.js.map", data: maps.app },
+    ...(page ? [{ role: "page" as const, path: "page.js", data: page }] : []),
+    ...(maps.page ? [{ role: "map" as const, path: "page.js.map", data: maps.page }] : []),
+  ];
+}
+
+/** Object storage takes them side by side; more at a time holds more connections than one build may. */
+const AT_A_TIME = 16;
+
+/** Stores what the app doesn't have yet, and then the Version in one transaction. */
+async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp, skills: AppSkill[]) {
+  const { db } = deps;
+  const { orgId, appId, base, by } = change;
+  const files = filesOf(change.files, built).map((file) => ({
+    ...file,
+    sha256: createHash("sha256").update(file.data).digest("hex"),
+  }));
+  const known = await db
+    .select({ id: workspaceAppFiles.id, sha256: workspaceAppFiles.sha256 })
+    .from(workspaceAppFiles)
+    .where(
+      and(
+        eq(workspaceAppFiles.orgId, orgId),
+        eq(workspaceAppFiles.appId, appId),
+        inArray(
+          workspaceAppFiles.sha256,
+          files.map(({ sha256 }) => sha256),
+        ),
+      ),
+    );
+  const ids = new Map(known.map(({ id, sha256 }) => [sha256, id]));
+  const { store, prefix, storageConfigId } = await deps.blobs.forOrg(orgId);
+  const added: (typeof workspaceAppFiles.$inferInsert & { data: Uint8Array })[] = [];
+  for (const { sha256, data } of files) {
+    if (ids.has(sha256)) continue;
+    const id = Bun.randomUUIDv7();
+    ids.set(sha256, id);
+    const blobKey = `${prefix}workspace-apps/${appId}/${id}`;
+    added.push({ id, orgId, appId, sha256, size: data.byteLength, storageConfigId, blobKey, data });
+  }
+  const incoming = added.reduce((sum, { size }) => sum + size, 0);
+  // The workspace's own bucket counts against no limit of ours.
+  if (storageConfigId === null && incoming > 0) await assertStorageRoom(db, orgId, incoming);
+  change.signal?.throwIfAborted();
+  try {
+    await mapInBatches(added, AT_A_TIME, ({ blobKey, data }) =>
+      store.put(blobKey, data, { contentType: "application/octet-stream" }),
+    );
+    const row = await db.transaction(async (tx) => {
+      const { compatibilityDate, compatibilityFlags } = built.program;
+      const [version] = await tx
+        .insert(workspaceAppVersions)
+        .values({
+          orgId,
+          appId,
+          number: (base ?? 0) + 1,
+          baseNumber: base,
+          declaration: { ...built.declaration, skills },
+          pieces: built.pieces,
+          protocol: built.madeWith.protocol,
+          appPackage: built.madeWith.app,
+          kitMajor: built.madeWith.kit,
+          compatibilityDate,
+          compatibilityFlags,
+          message: change.message,
+          userId: by.userId,
+          agentId: by.agentId ?? null,
+        })
+        .onConflictDoNothing()
+        .returning();
+      // Another change made from the same Version was built meanwhile, and is the next one.
+      if (!version) throw staleBase(await newestNumber(tx, orgId, appId));
+      if (added.length > 0) await tx.insert(workspaceAppFiles).values(added.map(({ data: _, ...file }) => file));
+      await tx.insert(workspaceAppVersionFiles).values(
+        files.map(({ role, path, sha256 }) => ({
+          orgId,
+          versionId: version.id,
+          role,
+          path,
+          fileId: ids.get(sha256) as string,
+        })),
+      );
+      return version;
+    });
+    return versionOf(row);
+  } catch (error) {
+    // Not after a commit whose answer was lost, nor where that can't be asked: a Version's files are never deleted.
+    const isKept = await db
+      .select({ id: workspaceAppFiles.id })
+      .from(workspaceAppFiles)
+      .where(eq(workspaceAppFiles.id, added[0]?.id ?? Bun.randomUUIDv7()))
+      .then(
+        ([row]) => row !== undefined,
+        () => true,
+      );
+    if (!isKept) await mapInBatches(added, AT_A_TIME, ({ blobKey }) => store.delete(blobKey).catch(() => {}));
+    throw error;
+  }
+}
+
+const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVersion => ({
+  id: row.id,
+  orgId: row.orgId,
+  appId: row.appId,
+  number: row.number,
+  base: row.baseNumber,
+  declaration: row.declaration as unknown as AppVersion["declaration"],
+  pieces: row.pieces,
+  madeWith: { protocol: row.protocol, app: row.appPackage, kit: row.kitMajor },
+  message: row.message,
+  by: { userId: row.userId, agentId: row.agentId },
+  createdAt: row.createdAt,
+});
+
+type ReadDeps = Pick<AppVersionDeps, "db" | "blobs">;
+interface VersionRef {
+  orgId: string;
+  /** The Version's id. */
+  id: string;
+}
+
+/** The files of one role in a Version, by their paths: its source, or its page's script. */
+export async function appVersionFiles(
+  { db, blobs }: ReadDeps,
+  { orgId, id }: VersionRef,
+  role: Role,
+): Promise<AppSourceFile[]> {
+  const rows = await db
+    .select({
+      path: workspaceAppVersionFiles.path,
+      blobKey: workspaceAppFiles.blobKey,
+      storageConfigId: workspaceAppFiles.storageConfigId,
+    })
+    .from(workspaceAppVersionFiles)
+    .innerJoin(workspaceAppFiles, eq(workspaceAppFiles.id, workspaceAppVersionFiles.fileId))
+    .where(
+      and(
+        eq(workspaceAppVersionFiles.versionId, id),
+        eq(workspaceAppVersionFiles.orgId, orgId),
+        eq(workspaceAppVersionFiles.role, role),
+      ),
+    )
+    .orderBy(workspaceAppVersionFiles.path);
+  return mapInBatches(rows, AT_A_TIME, async ({ path, blobKey, storageConfigId }) => {
+    const found = await (await blobs.forConfig(orgId, storageConfigId)).get(blobKey);
+    if (!found) throw new Error(`the storage has no ${role} file of the Version ${id}`);
+    return { path, data: found.body };
+  });
+}
+
+/** What a process of the Version runs: `AppCall.program`. */
+export async function appVersionProgram(deps: ReadDeps, ref: VersionRef): Promise<AppProgram> {
+  const [version] = await deps.db
+    .select({
+      compatibilityDate: workspaceAppVersions.compatibilityDate,
+      compatibilityFlags: workspaceAppVersions.compatibilityFlags,
+    })
+    .from(workspaceAppVersions)
+    .where(and(eq(workspaceAppVersions.id, ref.id), eq(workspaceAppVersions.orgId, ref.orgId)));
+  if (!version) throw new NotFoundError("This app has no such Version");
+  const modules = await appVersionFiles(deps, ref, "program");
+  return {
+    ...version,
+    main: "main.js",
+    modules: Object.fromEntries(modules.map(({ path, data }) => [path, new TextDecoder().decode(data)])),
+  };
+}

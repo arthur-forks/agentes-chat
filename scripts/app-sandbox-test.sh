@@ -8,6 +8,7 @@
 #   scripts/app-sandbox-test.sh limits 1g    what one app may hold and compute, in a container of 1 GB
 #   scripts/app-sandbox-test.sh together 1g  what all of them may hold together
 #   scripts/app-sandbox-test.sh lasting 2g   what takes five minutes to happen
+#   scripts/app-sandbox-test.sh build 2g     builds of Versions: their stages closed, their memory and its wait
 #
 # What follows a container's memory goes to `bun test` (`-t "a loop"`).
 set -euo pipefail
@@ -24,8 +25,9 @@ suite=""
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting)
+  limits | together | lasting | build)
     suite=$1
+    if [ "$suite" = build ]; then export BUILD_WAIT_MS=8000; fi
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
     shift 2
@@ -38,7 +40,8 @@ esac
 # docker-compose.yml asks for these; the canary is what the App sandbox must not get from the server's .env.
 printf 'POSTGRES_PASSWORD=stand-in\nCANARY=of-the-server\n' > "$built/.env"
 export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
-compose() { docker compose --project-directory "$built" -p "${APP_SANDBOX_TEST_PROJECT:-agentes-app-sandbox-$$}" "${files[@]}" "$@"; }
+project=${APP_SANDBOX_TEST_PROJECT:-agentes-app-sandbox-$$}
+compose() { docker compose --project-directory "$built" -p "$project" "${files[@]}" "$@"; }
 
 finish() {
   status=$?
@@ -54,6 +57,9 @@ docker build --quiet --target app-launcher -t "$builder" . > /dev/null
 docker run --rm --memory 512m --memory-swap 512m --user "$(id -u):$(id -g)" -v "$PWD/$tests:/tests:ro" -v "$built:/built" "$builder" \
   sh -c 'cp /agentes-app-launcher /built/ && gcc -static -O2 -Wall -Wextra -Werror -o /built/attack /tests/attack.c'
 
+# What the image does for the volume of builds, which this checkout's stand-in for it can't.
+compose create app-sandbox 2> /dev/null
+docker run --rm --memory 64m --memory-swap 64m -v "${project}_app-builds:/builds" "$base" chown bun:bun /builds
 compose up --detach --wait app-sandbox agentes postgres
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(compose ps --quiet postgres)")
 in_server() { compose exec -T -e APP_SANDBOX_TEST_URL=http://app-sandbox:3200 -e POSTGRES_ADDRESS="$address" agentes "$@"; }

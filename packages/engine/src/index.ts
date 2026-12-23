@@ -537,6 +537,7 @@ export * from "./working";
 export * from "./works";
 export * from "./workspace-actions";
 export * from "./workspace-approvals";
+export * from "./workspace-apps";
 export * from "./workspace-deletion";
 export * from "./workspace-mode";
 export * from "./workspace-reset";

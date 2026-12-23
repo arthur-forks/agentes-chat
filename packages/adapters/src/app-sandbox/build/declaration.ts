@@ -1,0 +1,165 @@
+/**
+ * An app's Declaration as the build's run of its code gave it (ADR 0403 §4), checked: the code that answered is the app's
+ * own, so nothing of it is taken as it comes. The shape is the record kept with a Version. What a key means, and what
+ * more it may hold, is the ADR's that owns it.
+ */
+import { z } from "zod";
+import { APP_DESCRIPTION_CHARS, APP_NAME_CHARS, APP_TOOLS } from "../../app-guards";
+import type { AppBuildProblem } from "../protocol";
+
+/** What code writes behind a dot: `ctx.needs.results`. */
+const name = z.string().regex(/^[A-Za-z][A-Za-z0-9_]*$/, "a name is letters, digits and _, a letter first");
+const named = <T extends z.ZodType>(of: T) => z.record(name, of);
+const words = (most: number) =>
+  z.string().refine((text) => text.trim() !== "" && text.length <= most, `it is text of 1 to ${most} characters`);
+const label = words(APP_DESCRIPTION_CHARS);
+const schema = z.record(z.string(), z.unknown());
+const duration = z.union([z.number(), z.string()]);
+const secretOf = z.union([z.string(), z.strictObject({ generated: z.literal(true) })]);
+const method = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+const labelled = <K extends string, T extends z.ZodRawShape>(need: K, more: T) =>
+  z.strictObject({ need: z.literal(need), label, ...more });
+const field = <K extends string, T extends z.ZodRawShape>(kind: K, more: T) =>
+  z.strictObject({ field: z.literal(kind), label: label.optional(), ...more });
+
+/** Any language can be named, not only those the product speaks (ADR 0416 §2). */
+const language = z
+  .string({ error: 'the app names no language: add language: "en", the one its words are written in' })
+  .refine((tag) => {
+    try {
+      return /^[a-z]{2,3}(-|$)/i.test(tag) && Intl.getCanonicalLocales(tag).length === 1;
+    } catch {
+      return false;
+    }
+  }, 'it is a language tag, such as "en" or "pt-BR"');
+
+export const appDeclaration = z.strictObject({
+  name: words(APP_NAME_CHARS),
+  description: words(APP_DESCRIPTION_CHARS),
+  language,
+  mark: z.strictObject({ color: z.enum(["teal", "blue", "red", "amber", "green", "violet"]) }).nullable(),
+  needs: named(
+    z.discriminatedUnion("need", [
+      labelled("agent", {}),
+      labelled("channel", { post: z.boolean().optional(), read: z.enum(["from_now", "history"]).optional() }),
+      labelled("person", {}),
+      labelled("browser", { sites: z.array(z.string()) }),
+      labelled("folder", {}),
+      labelled("wiki", {}),
+      labelled("directory", { emails: z.boolean().optional() }),
+    ]),
+  ),
+  accounts: named(
+    z.strictObject({
+      scope: z.enum(["app", "person"]),
+      many: z.boolean(),
+      hosts: z.array(z.string()).min(1),
+      auth: z.enum(["secrets", "oauth2", "held"]),
+      signIn: z
+        .strictObject({
+          authorizationUrl: z.url(),
+          tokenUrl: z.url(),
+          scopes: z.array(z.string()),
+          discoveryUrl: z.url().optional(),
+        })
+        .optional(),
+      fields: named(
+        z.discriminatedUnion("field", [
+          field("secret", { readable: z.boolean() }),
+          field("plain", {}),
+          field("certificate", {}),
+        ]),
+      ),
+      reconnectAt: z.string().optional(),
+      check: z.boolean(),
+      onChange: z.boolean(),
+    }),
+  ),
+  hosts: z.array(
+    z.union([
+      z.string(),
+      z.strictObject({ host: z.string(), postReads: z.boolean().optional() }),
+      z.strictObject({ publicWeb: z.literal(true) }),
+    ]),
+  ),
+  tools: z
+    .array(
+      z.strictObject({
+        path: z
+          .array(name)
+          .min(1)
+          .refine(
+            (path) => path.join("_").length <= APP_NAME_CHARS,
+            `its name is at most ${APP_NAME_CHARS} characters`,
+          ),
+        kind: z.enum(["read", "change"]),
+        title: words(APP_NAME_CHARS).optional(),
+        description: words(APP_DESCRIPTION_CHARS),
+        input: schema,
+        output: schema.nullable(),
+        /** `code`: the app's own function says. */
+        approval: z.enum(["ask", "never", "code"]).nullable(),
+        /** False: only the app's own page may call it. */
+        agents: z.boolean(),
+      }),
+    )
+    .refine(
+      (tools) => new Set(tools.map(({ path }) => path.join("_"))).size === tools.length,
+      "two tools have one name for an agent, who reads a.b as a_b",
+    ),
+  durable: named(
+    z.strictObject({
+      input: schema,
+      atOnce: z.strictObject({ total: z.number().optional(), per: z.boolean() }).optional(),
+      moves: z.boolean(),
+      cleanup: z.boolean(),
+    }),
+  ),
+  schedules: named(
+    z.union([z.strictObject({ every: duration }), z.strictObject({ cron: z.string(), timezone: z.string() })]),
+  ),
+  webhooks: named(
+    z.strictObject({
+      methods: z.array(method).min(1),
+      signature: z.discriminatedUnion("signature", [
+        z.strictObject({
+          signature: z.literal("hmac"),
+          header: z.string(),
+          prefix: z.string().optional(),
+          secret: secretOf,
+        }),
+        z.strictObject({ signature: z.literal("standard-webhooks"), secret: secretOf }),
+        z.strictObject({ signature: z.literal("none") }),
+      ]),
+      deliveryId: z.strictObject({ header: z.string() }).optional(),
+      maxBody: z.string().optional(),
+      /** The methods the app's code answers itself. */
+      respond: z.array(method),
+    }),
+  ),
+  listeners: named(z.strictObject({ keyed: z.boolean() })),
+  /** The Needs its message handler listens on. */
+  messages: z.array(name),
+  takenBack: z.boolean(),
+});
+export type AppDeclaration = z.infer<typeof appDeclaration>;
+
+/** Where in the definition a problem is, in the words its author wrote: `tools.orders.list.description`. */
+function placeOf(path: readonly PropertyKey[], given: unknown): string {
+  const [first, at, ...rest] = path;
+  if (first !== "tools" || typeof at !== "number") return path.join(".");
+  const tool = (given as { tools?: { path?: unknown }[] }).tools?.[at]?.path;
+  return ["tools", ...(Array.isArray(tool) ? tool : [at]), ...rest].join(".");
+}
+
+export function checkDeclaration(given: unknown): { declaration: AppDeclaration } | { problems: AppBuildProblem[] } {
+  const problem = (text: string): AppBuildProblem => ({ kind: "declaration", text });
+  const { tools } = given as { tools?: unknown[] };
+  if (Array.isArray(tools) && tools.length > APP_TOOLS) {
+    const text = `The app declares ${tools.length} tools. An app may have ${APP_TOOLS}.`;
+    return { problems: [{ kind: "limit", limit: "tools", text }] };
+  }
+  const read = appDeclaration.safeParse(given);
+  if (read.success) return { declaration: read.data };
+  return { problems: read.error.issues.map(({ path, message }) => problem(`${placeOf(path, given)}: ${message}`)) };
+}

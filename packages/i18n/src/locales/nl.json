@@ -18620,6 +18620,11 @@
     "feedback": {
       "filesGone": "Een bestand dat je hebt toegevoegd is weg. Voeg het opnieuw toe.",
       "filesPending": "Er wachten te veel bestanden om verstuurd te worden. Verstuur of verwijder er een paar en probeer het opnieuw."
+    },
+    "workspaceApps": {
+      "noMemory": "De server heeft geen geheugen vrij om de app te bouwen. Er is niets mis met de app: dien hem later opnieuw in.",
+      "notBuilding": "De server bouwt op dit moment geen apps. Er is niets mis met de app: dien hem later opnieuw in.",
+      "staleBase": "De app heeft een nieuwere Versie. Maak de wijziging daarin en dien hem opnieuw in."
     }
   },
   "agentProxy": {

@@ -23,8 +23,9 @@ FROM oven/bun:1.4.4 AS base
 WORKDIR /app
 # The wiki sync worker uses Git's smart HTTP transport for connected repositories.
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-# A named volume mounted on an empty image directory takes its owner: FILES_DIR in docker-compose.yml.
-RUN install -d -o bun -g bun /data/files /data/speech
+# A named volume mounted on an empty image directory takes its owner: FILES_DIR in docker-compose.yml, and the App
+# sandbox's folder for builds.
+RUN install -d -o bun -g bun /data/files /data/speech /builds
 COPY --from=fonts /fonts /app/fonts
 COPY --from=app-launcher /agentes-app-launcher /usr/local/bin/agentes-app-launcher
 

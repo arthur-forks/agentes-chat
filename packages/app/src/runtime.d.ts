@@ -1,0 +1,21 @@
+/** Thrown by a call on `ctx` and by `fetch` when the platform refuses. Catching it does not undo the refusal. */
+export class PlatformError extends Error {
+  private constructor();
+  /** One of the platform's closed list. */
+  readonly code: string;
+  /** What it is about, where the code takes one. */
+  readonly what?: string;
+  readonly reason?: string;
+  /** The same call may work if made again. */
+  readonly retryable: boolean;
+}
+
+/** An error of the app's own: a page reads its code, an agent its code and message. */
+export class AppError extends Error {
+  constructor(code: string, message: string);
+  readonly code: string;
+}
+
+/** For the server, which imports the module as text (`with { type: "text" }`) and puts it beside each app's bundle. */
+declare const source: string;
+export default source;

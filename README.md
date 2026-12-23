@@ -103,8 +103,9 @@ Architecture decisions are in [docs/adr](docs/adr).
 agentes.chat is licensed under the [GNU AGPL-3.0-only](LICENSE). [NOTICE](NOTICE) adds a permission
 to distribute the phone and desktop apps through app stores, and an attribution term (section 7(b)):
 copies and modified versions keep "Based on agentes.chat by AGENTESCHAT, LLC" in their About
-screen. The setup CLI in `packages/setup` (`@agenteschat/setup`) and the App kit's types in
-`packages/app-kit` (`@agenteschat/app-kit`) are MIT. Contributions come in under
+screen. The setup CLI in `packages/setup` (`@agenteschat/setup`), and what a Workspace app is written
+with, `packages/app` (`@agenteschat/app`) and the App kit's types in `packages/app-kit`
+(`@agenteschat/app-kit`), are MIT. Contributions come in under
 the same terms and require our [Contributor License Agreement](CLA.md), which the CLA bot asks you
 to accept on your first pull request. Third-party notices are in [NOTICE](NOTICE) too.
 

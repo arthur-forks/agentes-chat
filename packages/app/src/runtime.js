@@ -3,7 +3,8 @@
  * the program, loaded before the app's (`main.js`), and speaks the protocol below to whoever calls the process.
  *
  * In:  POST, the ticket in `x-agentes-ticket`, a JSON body `{ kind, name, input, caller }`.
- * Out: JSON, `{ ok: true, value, logs }` or `{ ok: false, error: { code, what?, reason?, retryable }, logs }`.
+ * Out: JSON, `{ ok: true, value, logs }` or `{ ok: false, error: { code, what?, reason?, appCode?, message?, retryable },
+ * logs }`.
  *
  * A POST with `x-agentes-stop` is no call: it tells the Listener's copy with that ticket to stop, and why. Anything but a
  * POST is the supervisor's small call, answered 204 as soon as the app's code lets go of the thread (ADR 0402 §10).
@@ -29,6 +30,15 @@ export class PlatformError extends Error {
     this.what = what;
     this.reason = reason;
     this.retryable = retryable;
+  }
+}
+
+/** What the app refuses in its own words, which reach whoever called: anything else it throws goes to its log alone. */
+export class AppError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.name = "AppError";
+    this.code = code;
   }
 }
 
@@ -105,6 +115,10 @@ export function serve(app, { logBytes, lineBytes }) {
           if (error instanceof PlatformError) {
             const { code, what, reason, retryable } = error;
             return `{"ok":false,"error":${JSON.stringify({ code, what, reason, retryable })}`;
+          }
+          if (error instanceof AppError) {
+            const failure = { code: "app_error", appCode: error.code, message: error.message, retryable: false };
+            return `{"ok":false,"error":${JSON.stringify(failure)}`;
           }
           log("error", error instanceof Error ? (error.stack ?? String(error)) : format(error));
           return `{"ok":false,"error":{"code":"failed","retryable":false}`;
