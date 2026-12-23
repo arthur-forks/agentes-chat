@@ -341,6 +341,54 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     await sandbox.close();
   });
 
+  test("its tools are read and offered to agents by whoever manages the workspace's apps", async () => {
+    const sandbox = createFakeAppSandbox();
+    t = await createTestServer({
+      env: { ALLOW_SIGNUP: "true" },
+      appSandbox: sandbox,
+      appDatabases: { status: () => ({ state: "on" }) } as Partial<AppDatabases> as AppDatabases,
+    });
+    const owner = browser(t);
+    await signUp(owner, "owner@example.com");
+    const org = await newOrg(owner);
+    const [user] = await t.db.select().from(schema.users);
+    const [app] = await t.db
+      .insert(schema.workspaceApps)
+      .values({ orgId: org.id, handle: "front-desk", name: "Front desk", ownerUserId: user?.id })
+      .returning();
+    const blobs = singleStoreResolver(t.adapters.platformBlobs);
+    await submitAppVersion(
+      { db: t.db, blobs, appSandbox: sandbox, rateLimiter: t.adapters.rateLimiter },
+      { orgId: org.id, appId: app?.id ?? "", base: null, files: source(FILES), message: "First", by: { userId: null } },
+    );
+
+    const path = `/api/app/organizations/${org.id}`;
+    const tools = `${path}/workspace-apps/front-desk/tools`;
+    expect(await (await owner(`${path}/workspace-app-tools`)).json()).toMatchObject({
+      apps: [{ handle: "front-desk", ownerName: user?.name, tools: 2, offered: 0 }],
+    });
+    expect(await (await owner(tools)).json()).toMatchObject({
+      manages: true,
+      tools: [
+        { tool: "list", kind: "read", offered: false },
+        { tool: "add", kind: "internal", offered: false },
+      ],
+    });
+    const decide = (body: object) => owner(`${tools}/add`, { method: "PUT", json: body });
+    expect(await (await decide({ kind: "read", offered: true })).json()).toMatchObject({
+      error: { code: "workspace_app.tool_changed" },
+    });
+    expect(await (await decide({ kind: "internal", offered: true, approval: "ask" })).json()).toMatchObject({
+      tools: [{ offered: false }, { tool: "add", offered: true, choice: "ask" }],
+    });
+
+    const stranger = browser(t);
+    await signUp(stranger, "stranger@example.com");
+    expect((await stranger(tools)).status).toBe(403);
+    expect((await browser(t)(tools)).status).toBe(401);
+    await sandbox.close();
+  });
+
   test("isn't there where the server runs no apps, nor for whoever isn't signed in", async () => {
     t = await createTestServer();
     const owner = browser(t);
@@ -349,5 +397,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
     expect(await (await owner(path)).json()).toMatchObject({ error: { code: "workspace_app.off" } });
     expect((await browser(t)(path)).status).toBe(401);
+    const apps = await owner(`/api/app/organizations/${org.id}/workspace-app-tools`);
+    expect(await apps.json()).toEqual({ apps: [] });
   });
 });

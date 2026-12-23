@@ -85,6 +85,10 @@ const KNOWN = {
   "workspace_app.off": "workspaceApps.states.off.title",
   "workspace_app.not_found": "errors.said.gone",
   "workspace_app.not_open": "errors.workspaceApps.notOpen",
+  // What agents may be given of one (ADR 0409).
+  "workspace_app.not_manager": "errors.workspaceApps.notManager",
+  "workspace_app.tool_changed": "errors.workspaceApps.toolChanged",
+  "workspace_app.tool_decides_nothing": "errors.workspaceApps.toolChanged",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",

@@ -14,6 +14,7 @@ import {
   describeCapabilities,
   drainOutbox,
   insertMessage,
+  listApprovals,
   loadedApps,
   markThreadConfidential,
   postPersonMessage,
@@ -295,6 +296,18 @@ describe("a tool set to never ask", () => {
     expect((await invoke("orders_orders_cancel", { why: WHY })).type).toBe("approval");
   });
 
+  test("still asks where text from outside the team is behind the run", async () => {
+    await submit();
+    await offer("cancel", "never");
+    await grant();
+    const ctx = await run();
+    await f.db
+      .update(schema.messages)
+      .set({ authorType: "app", authorUserId: null, origin: "integration", meta: { app: { id: crypto.randomUUID() } } })
+      .where(eq(schema.messages.id, ctx.triggerMessageId as string));
+    expect((await invoke("orders_orders_cancel", { why: WHY }, ctx)).type).toBe("approval");
+  });
+
   test("an agent that never asks runs it too, and Always approve on a card holds for that tool", async () => {
     await given(["cancel"]);
     await level("never");
@@ -313,6 +326,19 @@ describe("a tool set to never ask", () => {
       createdByUserId: f.owner.id,
     } as never);
     expect((await call("orders_orders_cancel")).content).toContain("canceled");
+  });
+});
+
+describe("in the chat and on its card", () => {
+  test("a call goes by the app's name and the title it gave its tool", async () => {
+    await given(["list", "cancel"]);
+    const ctx = await run();
+    await call("orders_orders_list", {}, ctx);
+    await invoke("orders_orders_cancel", { why: WHY }, ctx);
+    const steps = await f.db.select().from(schema.agentRunSteps).where(eq(schema.agentRunSteps.kind, "tool_call"));
+    expect(steps[0]?.data).toMatchObject({ detail: "List the orders", service: "workspace_app:orders" });
+    const [card] = await listApprovals(f.db, f.owner.id, f.org.id, {});
+    expect(card).toMatchObject({ connector: "workspace_app", connectorAccount: "Orders" });
   });
 });
 

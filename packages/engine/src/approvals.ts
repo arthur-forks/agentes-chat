@@ -68,6 +68,7 @@ import { AHEAD_GRACE_MS, type Approval, asksByChoice, isSensitive, readsSqlOnly,
 import { canonicalJson } from "./tools/json-schema";
 import { REQUEST_PERMISSION_TOOL } from "./tools/permission";
 import { type ApprovalOrigin, type ApprovalsLevel, outsideWrite } from "./tools/run-policy";
+import { WORKSPACE_APP } from "./workspace-apps/offers";
 
 const {
   approvalCovers,
@@ -86,6 +87,7 @@ const {
   notifications,
   routines,
   users,
+  workspaceApps,
 } = schema;
 
 /** The email a mail approval would write (a draft, a send, a reply or a forward), as its card shows it. */
@@ -139,7 +141,10 @@ export interface ApprovalView {
    * asked before it on its card (that id) was refused or expired after it was approved (`approval-order.ts`).
    */
   result: { ok: boolean; text: string; notRunAfter?: string } | null;
-  /** The connector the action goes through (`github`), and its account (`acme`); null for built-in tools. */
+  /**
+   * The connector the action goes through (`github`), and its account (`acme`); null for built-in tools. A Workspace
+   * app is `workspace_app`, and its account the app's name.
+   */
   connector: string | null;
   connectorAccount: string | null;
   /** The email itself (From, To, Subject, text), for mail drafts and sends; null for every other action. */
@@ -308,7 +313,7 @@ async function approvalContexts(db: Database, rows: Approval[], trail = false): 
   // Mission approvals (ADR 0029) have no run.
   const runIds = [...new Set(rows.map((r) => r.runId).filter((id): id is string => !!id))];
   const connectionIds = [...new Set(rows.map((r) => r.connectionId).filter((id): id is string => !!id))];
-  const [connections, mailboxes, trails, runs] = await Promise.all([
+  const [connections, mailboxes, apps, trails, runs] = await Promise.all([
     connectionIds.length
       ? db
           .select({
@@ -332,6 +337,13 @@ async function approvalContexts(db: Database, rows: Approval[], trail = false): 
           })
           .from(mailAccounts)
           .where(inArray(mailAccounts.id, connectionIds))
+      : Promise.resolve([]),
+    // A Workspace app's tool names its app (ADR 0409).
+    connectionIds.length
+      ? db
+          .select({ id: workspaceApps.id, name: workspaceApps.name })
+          .from(workspaceApps)
+          .where(inArray(workspaceApps.id, connectionIds))
       : Promise.resolve([]),
     trail && runIds.length
       ? approvalTrails(
@@ -361,17 +373,19 @@ async function approvalContexts(db: Database, rows: Approval[], trail = false): 
     : [];
   const connectionOf = new Map(connections.map((c) => [c.id, c]));
   const mailboxOf = new Map(mailboxes.map((m) => [m.id, m]));
+  const appOf = new Map(apps.map((a) => [a.id, a.name]));
   const issueOfRun = new Map(runs.map((r) => [r.id, issueRows.find((i) => i.id === r.issueId) ?? null]));
   for (const row of rows) {
     const connection = row.connectionId ? connectionOf.get(row.connectionId) : undefined;
     const mailbox = row.connectionId ? mailboxOf.get(row.connectionId) : undefined;
+    const app = row.connectionId ? appOf.get(row.connectionId) : undefined;
     // A person's own connection: its tools named the card as others read it (`auditLabel`), and so does the card.
     const others = connection?.ownerUserId
       ? { ...connection, label: auditLabel({ ...connection, accountLabel: connection.account }), account: null }
       : connection;
     out.set(row.id, {
-      connector: connection?.connector ?? (mailbox ? "email" : null),
-      connectorAccount: others ? accountNote(others) : (mailbox?.address ?? null),
+      connector: connection?.connector ?? (mailbox ? "email" : app ? WORKSPACE_APP : null),
+      connectorAccount: others ? accountNote(others) : (mailbox?.address ?? app ?? null),
       ...(connection?.ownerUserId && others
         ? {
             own: {

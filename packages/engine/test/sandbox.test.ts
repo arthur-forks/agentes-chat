@@ -518,6 +518,14 @@ describe("Drive and skills", () => {
     expect(new TextDecoder().decode(runner.files.get(".skills/graficos/scripts/plot.py"))).not.toContain("changed");
   });
 
+  test("run_skill_script runs nothing of a skill that comes with a Workspace app", async () => {
+    f = await setup({ machines: true, skillTools: true, reply: () => ({ chunks: ["ok"] }) });
+    const { runner } = await connectedComputer(f);
+    const out = await call(await runCtx(), "run_skill_script", { skill: "orders/closing", path: "scripts/close.sh" });
+    expect(out).toMatchObject({ isError: true, content: expect.stringContaining("none of its files runs") });
+    expect(runner.sent.filter((s) => s.type === "request")).toEqual([]);
+  });
+
   test("an older runner: what it can't receive stays behind and is said, and comes once it is updated", async () => {
     f = await setup({ machines: true, skillTools: true, reply: () => ({ chunks: ["ok"] }) });
     const { runner, paired } = await connectedComputer(f, { protocol: FILE_PULL_PROTOCOL - 1 });

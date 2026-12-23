@@ -1783,7 +1783,7 @@ export function createToolGateway(deps: {
       // What the live chip shows (the short label of a built-in tool, never a connector's input; the app and its
       // service): the chat's line of this call says the same after the run. A permission check also keeps its
       // command, masked, to open.
-      const detail = toolDetail(call.name, call.input);
+      const detail = tool?.workspaceApp?.title ?? toolDetail(call.name, call.input);
       const command = toolCommand(call.name, call.input);
       const widgetRead = widget && tool && !ctx.confidential ? widgetReadOf(tool) : null;
       await record(ctx.db, step, "tool_call", {

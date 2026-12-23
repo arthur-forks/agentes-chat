@@ -346,6 +346,8 @@ import type {
   WorkspaceAppData,
   WorkspaceAppDownload,
   WorkspaceAppPage,
+  WorkspaceAppTools,
+  WorkspaceAppWithTools,
   WorkspaceBoot,
   WorkspaceLimits,
   WorkThreadResult,
@@ -1844,6 +1846,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<AppPageAnswer>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),
       reportError: (orgId, app, error) =>
         request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
+      withTools: async (orgId) =>
+        (await request<{ apps: WorkspaceAppWithTools[] }>(`${org(orgId)}/workspace-app-tools`)).apps,
+      tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),
+      decideTool: (orgId, app, tool, decision) =>
+        request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools/${enc(tool)}`, {
+          method: "PUT",
+          json: decision,
+        }),
       kitFile: (path) => files.text(path),
     },
     skills: {

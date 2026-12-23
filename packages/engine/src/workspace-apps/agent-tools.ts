@@ -20,7 +20,14 @@ import type { JsonSchema } from "../tools/json-schema";
 import { areAppsOn, grantedScopeKeys } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { type AppCallDeps, appToolName, callAppTool } from "./call";
-import { type AppOffering, appOfferings, appToolScope, heldConnections, type OfferedAppTool } from "./offers";
+import {
+  type AppOffering,
+  appOfferings,
+  appToolScope,
+  heldConnections,
+  type OfferedAppTool,
+  WORKSPACE_APP,
+} from "./offers";
 import { standingOf, valueNestsPast } from "./page";
 
 export type AppAgentDeps = Omit<AppCallDeps, "db">;
@@ -98,6 +105,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     const { tool, name, kind, approval } = offered;
     const { language, skills, description } = version.declaration;
     const path = appToolName(tool);
+    const title = tool.title ?? path;
     const asks = approval === "ask" || (approval === "app" && (tool.approval === "ask" || kind === "external"));
     return {
       name,
@@ -106,6 +114,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
       scope: appToolScope(kind),
       connectionId: app.id,
       connectorLabel: app.name,
+      service: `${WORKSPACE_APP}:${app.handle}`,
       toolPrefix: app.handle,
       workspaceApp: {
         handle: app.handle,
@@ -113,6 +122,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
         description,
         language,
         tool: path,
+        title,
         kind,
         neverAsks: approval === "never",
         skills,
@@ -121,7 +131,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
       rememberAs: path,
       // Whatever the app returns is somebody's words, a visitor's of its App webhook among them.
       external: true,
-      describe: (input) => ({ title: `${app.name}: ${tool.title ?? path}`, detail: JSON.stringify(input) }),
+      describe: (input) => ({ title: `${app.name}: ${title}`, detail: JSON.stringify(input) }),
       ...(tool.approval === "code"
         ? {
             asksWhen: async (input: Record<string, unknown>, ctx: ToolContext) => {

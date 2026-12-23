@@ -302,6 +302,7 @@ import type {
   WorkspaceActionCard,
   WorkspaceActionCardView,
   WorkspaceAppData,
+  WorkspaceAppToolDecision,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkView,
@@ -770,6 +771,41 @@ export function useSetServerTelemetry() {
 export const useServerWorkspaceApps = () => {
   const api = useApi();
   return useQuery({ queryKey: keys.workspaceApps, queryFn: () => api.system.workspaceApps() });
+};
+
+/** The apps whose tools I may look at. None where the server runs no apps. */
+export const useWorkspaceAppsWithTools = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppsWithTools(orgId),
+    queryFn: () => api.workspaceApps.withTools(orgId),
+  });
+};
+
+export const useWorkspaceAppTools = (orgId: string, app: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppTools(orgId, app),
+    queryFn: () => api.workspaceApps.tools(orgId, app),
+  });
+};
+
+/** Offers one of an app's tools to agents or stops, or says whether it asks. */
+export const useDecideAppTool = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tool, ...decision }: WorkspaceAppToolDecision & { tool: string }) =>
+      api.workspaceApps.decideTool(orgId, app, tool, decision),
+    onSuccess: (tools) => {
+      void qc.invalidateQueries({ queryKey: keys.workspaceAppsWithTools(orgId) });
+      qc.setQueryData(keys.workspaceAppTools(orgId, app), tools);
+      // What an agent can be given, and what one that had it lost.
+      void qc.invalidateQueries({ queryKey: keys.agentAccesses(orgId) });
+    },
+    // It isn't what it was when it was looked at: the row shows what it is now.
+    onError: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppTools(orgId, app) }),
+  });
 };
 
 /** The apps whose data I may take out, read again while a file of one is being prepared. */
@@ -6064,6 +6100,7 @@ export const useCustomServers = (orgId: string, enabled = true, { others = false
 export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
   void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
   void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
+  void qc.invalidateQueries({ queryKey: keys.workspaceAppsWithTools(orgId) });
 }
 
 export function useCustomServerAction(orgId: string) {

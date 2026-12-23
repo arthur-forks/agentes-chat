@@ -107,6 +107,7 @@ import { waitingRoutes } from "./routes/app/waiting";
 import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
 import { workspaceAppDataRoutes } from "./routes/app/workspace-app-data";
+import { workspaceAppToolsRoutes } from "./routes/app/workspace-app-tools";
 import { workspaceAppsRoutes } from "./routes/app/workspace-apps";
 import { browserDeviceRoutes, browserDeviceSettings } from "./routes/browser-devices";
 import {
@@ -329,6 +330,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", telemetryRoutes(deps));
     api.route("/app", workspaceAppsRoutes(deps, appKit));
     api.route("/app", workspaceAppDataRoutes(deps));
+    api.route("/app", workspaceAppToolsRoutes(deps));
     api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));
     api.route("/app", jevRoutes(deps));

@@ -430,6 +430,8 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  "PUT /workspace-apps/:app/tools/:tool":
+    "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
   // A large file in parts (ADR 0328): bytes on their way from a device. An AI app sends its files with file_upload.
   "POST /uploads": "bytes from a device, in parts",
   "POST /uploads/:uploadId/links": "bytes from a device, in parts",
