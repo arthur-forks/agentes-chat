@@ -66750,6 +66750,9 @@
   "workspaceApps.refusals.notARead": {
     "value": "Only a read can be kept fresh."
   },
+  "workspaceApps.refusals.denied": {
+    "value": "The app doesn't allow this."
+  },
   "workspaceApps.refusals.tooManyWatches": {
     "value": "A page can keep at most 20 reads fresh."
   },

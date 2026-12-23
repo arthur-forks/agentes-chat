@@ -29075,6 +29075,7 @@
       "unknownTool": "Ta aplikacja nie ma takiego narzędzia.",
       "invalidInput": "Wysłane dane nie są tym, co przyjmuje to narzędzie.",
       "notARead": "Tylko odczyt można utrzymywać na bieżąco.",
+      "denied": "Aplikacja na to nie pozwala.",
       "tooManyWatches": "Strona może utrzymywać na bieżąco najwyżej 20 odczytów.",
       "messageTooLarge": "To więcej, niż aplikacja przyjmuje naraz.",
       "answerTooLarge": "Odpowiedź była za duża, aby ją pokazać.",

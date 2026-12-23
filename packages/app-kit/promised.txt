@@ -538,6 +538,7 @@ EmptyProps: an object
 ErrorCode: "ambiguous_columns"
 ErrorCode: "answer_too_large"
 ErrorCode: "app_error"
+ErrorCode: "denied"
 ErrorCode: "element_not_found"
 ErrorCode: "failed"
 ErrorCode: "field_masked"

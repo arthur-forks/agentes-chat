@@ -27652,6 +27652,7 @@
       "unknownTool": "Deze app heeft die tool niet.",
       "invalidInput": "Wat is verstuurd, is niet wat deze tool aanneemt.",
       "notARead": "Alleen een leesactie kan actueel worden gehouden.",
+      "denied": "De app staat dit niet toe.",
       "tooManyWatches": "Een pagina kan hooguit 20 leesacties actueel houden.",
       "messageTooLarge": "Dit is groter dan de app in één keer aanneemt.",
       "answerTooLarge": "Het antwoord was te groot om te tonen.",

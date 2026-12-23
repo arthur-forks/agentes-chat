@@ -29921,6 +29921,8 @@ export const en = {
       invalidInput: "What was sent is not what this tool takes.",
       /** A "read" is a tool that only reads, asked again by itself while the page is open. */
       notARead: "Only a read can be kept fresh.",
+      /** The app's own code allows no such call, by this person or right now. */
+      denied: "The app doesn't allow this.",
       tooManyWatches: "A page can keep at most 20 reads fresh.",
       messageTooLarge: "This is larger than the app takes at once.",
       answerTooLarge: "The answer was too large to show.",

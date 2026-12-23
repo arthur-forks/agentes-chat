@@ -26661,6 +26661,7 @@
       "unknownTool": "이 앱에는 그런 도구가 없어요.",
       "invalidInput": "보낸 내용이 이 도구가 받는 것과 달라요.",
       "notARead": "읽기만 최신 상태로 유지할 수 있어요.",
+      "denied": "앱에서 허용하지 않아요.",
       "tooManyWatches": "한 페이지는 읽기를 최대 20개까지 최신 상태로 유지할 수 있어요.",
       "messageTooLarge": "앱이 한 번에 받는 크기보다 커요.",
       "answerTooLarge": "답변이 너무 커서 표시할 수 없었어요.",

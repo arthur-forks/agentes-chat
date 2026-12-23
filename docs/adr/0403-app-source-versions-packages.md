@@ -21,8 +21,7 @@
   0404), which each ADR that owns a part of it adds with a protocol of its own (a call to one is refused by name);
   making a Version live by a person's hand (§6; a Draft's goes live as it is built, `submitAppVersion`), and letting go
   of the output of all but the live one and the 5 newest (§14); the build's report of deprecated names (§7); the
-  server's asking where a tool's approval answers `"ask"` to an agent, and a code of its own for `"denied"`, which is
-  `failed` until ADR 0410's list has one (§2, §3); taking an app's stored files along when a workspace changes its
+  caller's language on `ctx` (§2); taking an app's stored files along when a workspace changes its
   storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
   package (§11), which has `packages/engine/src/zip.ts` to read and write with; a Version's page (§13).
 
@@ -109,7 +108,7 @@ through its building tools (ADR 0412), and the Building guide does not restate t
 - **A tool's options** are `description`, `input`, `output`, `approval`, `title` (its name for people) and
   `agents: false` (a tool for the app's own page, never among those agents can be offered). There are no MCP hints.
 - **Approval** is `"ask"`, `"never"`, or `(ctx, input) => "approved" | "ask" | "denied"`. The function runs for
-  every caller: `"denied"` refuses everyone, and `"ask"` matters only when an agent calls. Left out, a tool never
+  every caller: `"denied"` refuses everyone with the code `denied`, and `"ask"` matters only when an agent calls. Left out, a tool never
   asks by itself, and the Tool Gateway's own ask for an outside action still applies (ADR 0409).
 - **Context first, everywhere:** a tool is `(ctx, input)`, a schedule `(ctx, firing)`, an App webhook
   `(ctx, call)`, a Listener `(ctx, run)`, a Step `(ctx)`. A Durable function's body is `(step, input)` and gets no

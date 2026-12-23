@@ -135,9 +135,9 @@ the platform pauses an app for (ADR 0401).
 
 ### 8. The sentence for each refusal code
 
-This is what a person reads when a call is refused. The list of codes is closed and has 37: the App kit's (ADR
+This is what a person reads when a call is refused. The list of codes is closed and has 38: the App kit's (ADR
 0410), the Authoring package's (ADR 0403), a Visit's (ADR 0411), the socket relay's (ADR 0408) and the limits' (ADR
-0413). 36 have a sentence here, one of them a second for a special case, and `app_error` shows the app's own words.
+0413). 37 have a sentence here, one of them a second for a special case, and `app_error` shows the app's own words.
 `{…}` is filled in.
 
 | Code | English | Portuguese |
@@ -145,6 +145,7 @@ This is what a person reads when a call is refused. The list of codes is closed 
 | `unknown_tool` | This app has no such tool. | Este app não tem essa ferramenta. |
 | `invalid_input` | What was sent is not what this tool takes. | O que foi enviado não é o que esta ferramenta aceita. |
 | `not_a_read` | Only a read can be kept fresh. | Só uma leitura pode ser mantida atualizada. |
+| `denied` | The app doesn't allow this. | O app não permite isso. |
 | `too_many_watches` | A page can keep at most 20 reads fresh. | Uma página mantém no máximo 20 leituras atualizadas. |
 | `message_too_large` | This is larger than the app takes at once. | Isto é maior do que o app aceita de uma vez. |
 | `answer_too_large` | The answer was too large to show. | A resposta ficou grande demais para mostrar. |

@@ -27389,6 +27389,7 @@
       "unknownTool": "Bu uygulamada böyle bir araç yok.",
       "invalidInput": "Gönderilen, bu aracın kabul ettiği şey değil.",
       "notARead": "Yalnızca bir okuma güncel tutulabilir.",
+      "denied": "Uygulama buna izin vermiyor.",
       "tooManyWatches": "Bir sayfa en fazla 20 okumayı güncel tutabilir.",
       "messageTooLarge": "Bu, uygulamanın bir kerede kabul ettiğinden büyük.",
       "answerTooLarge": "Yanıt gösterilemeyecek kadar büyüktü.",

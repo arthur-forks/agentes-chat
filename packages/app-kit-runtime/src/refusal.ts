@@ -6,6 +6,7 @@ const CODES: Record<ErrorCode, true> = {
   unknown_tool: true,
   invalid_input: true,
   not_a_read: true,
+  denied: true,
   too_many_watches: true,
   message_too_large: true,
   answer_too_large: true,

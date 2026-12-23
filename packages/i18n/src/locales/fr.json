@@ -28323,6 +28323,7 @@
       "unknownTool": "Cette app n'a pas cet outil.",
       "invalidInput": "Ce qui a été envoyé n'est pas ce que cet outil accepte.",
       "notARead": "Seule une lecture peut être tenue à jour.",
+      "denied": "L'app ne permet pas cela.",
       "tooManyWatches": "Une page peut tenir à jour au plus 20 lectures.",
       "messageTooLarge": "C'est plus grand que ce que l'app accepte en une fois.",
       "answerTooLarge": "La réponse était trop grande pour être affichée.",

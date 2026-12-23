@@ -288,6 +288,7 @@ export type ErrorCode =
   | "unknown_tool"
   | "invalid_input"
   | "not_a_read"
+  | "denied"
   | "too_many_watches"
   | "message_too_large"
   | "answer_too_large"

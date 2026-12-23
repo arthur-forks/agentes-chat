@@ -27474,6 +27474,7 @@
       "unknownTool": "Diese App hat kein solches Tool.",
       "invalidInput": "Was gesendet wurde, passt nicht zu dem, was dieses Tool annimmt.",
       "notARead": "Nur ein Lesevorgang kann aktuell gehalten werden.",
+      "denied": "Die App erlaubt das nicht.",
       "tooManyWatches": "Eine Seite kann höchstens 20 Lesevorgänge aktuell halten.",
       "messageTooLarge": "Das ist größer, als die App auf einmal annimmt.",
       "answerTooLarge": "Die Antwort war zu groß, um sie zu zeigen.",

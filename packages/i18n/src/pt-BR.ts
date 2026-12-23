@@ -28918,6 +28918,7 @@ export const ptBR = {
       unknownTool: "Este app não tem essa ferramenta.",
       invalidInput: "O que foi enviado não é o que esta ferramenta aceita.",
       notARead: "Só uma leitura pode ser mantida atualizada.",
+      denied: "O app não permite isso.",
       tooManyWatches: "Uma página mantém no máximo 20 leituras atualizadas.",
       messageTooLarge: "Isto é maior do que o app aceita de uma vez.",
       answerTooLarge: "A resposta ficou grande demais para mostrar.",

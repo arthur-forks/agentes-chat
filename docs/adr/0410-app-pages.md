@@ -218,6 +218,7 @@ ways, is `{agentes: 1, type, …}`.
 | Code | When |
 | --- | --- |
 | `unknown_tool`, `invalid_input`, `not_a_read` | the request itself is wrong |
+| `denied` | the tool's own approval refused the call (ADR 0403 §2) |
 | `too_many_watches`, `message_too_large`, `answer_too_large` | a limit of the page |
 | `rate_limited`, `limit_reached` | a rate, with the seconds to wait, or a limit, by a listed word (ADR 0413) |
 | `not_lent` + `what` | the person lent no view of it |

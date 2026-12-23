@@ -26772,6 +26772,7 @@
       "unknownTool": "Aplikasi ini tidak punya alat itu.",
       "invalidInput": "Yang dikirim bukan yang diterima alat ini.",
       "notARead": "Hanya pembacaan yang bisa terus diperbarui.",
+      "denied": "Aplikasi tidak mengizinkan ini.",
       "tooManyWatches": "Satu halaman bisa terus memperbarui paling banyak 20 pembacaan.",
       "messageTooLarge": "Ini lebih besar dari yang diterima aplikasi sekaligus.",
       "answerTooLarge": "Jawabannya terlalu besar untuk ditampilkan.",

@@ -26853,6 +26853,7 @@
       "unknownTool": "此应用没有这个工具。",
       "invalidInput": "发送的内容不是此工具接受的内容。",
       "notARead": "只有读取可以保持最新。",
+      "denied": "应用不允许此操作。",
       "tooManyWatches": "一个页面最多可以让 20 个读取保持最新。",
       "messageTooLarge": "这超过了应用一次接受的大小。",
       "answerTooLarge": "回答太大，无法显示。",
