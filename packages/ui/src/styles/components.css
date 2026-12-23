@@ -187,7 +187,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
    the app (the geometry check's `scrollthumb` finds one that isn't). A question to the column, not a selector under its
    `:hover`: a hover restyles whatever any `:hover` rule could reach below, half a conversation. */
 @container scroll-column style(--scroll-thumb: transparent) {
-  :is(pre, textarea, .ac-approval__detail, .ac-diff, .ac-menu, .ac-tabpanel, .ac-tools__io) {
+  :is(pre, textarea, .ac-approval__detail, .ac-diff, .ac-menu, .ac-table__scroll, .ac-tabpanel, .ac-tools__io) {
     --scroll-thumb: transparent;
   }
 }
