@@ -30,7 +30,8 @@ export function callAppTool(
     input,
     caller,
     signal,
-    // What the build kept of the tool says whether it only reads, not whoever calls nor the running code.
-    ask: answerApp(deps, { id: appId, orgId }, { readOnly: tool.kind === "read" }),
+    // What the build kept of the tool says whether it only reads, not whoever calls nor the running code. Asking whether
+    // a call needs a person changes nothing either.
+    ask: answerApp(deps, { id: appId, orgId }, { readOnly: tool.kind === "read" || kind === "approval" }),
   });
 }

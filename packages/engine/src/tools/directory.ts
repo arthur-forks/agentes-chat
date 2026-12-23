@@ -4,6 +4,7 @@ import { oneLine } from "../mail/text";
 import { place } from "../places";
 import { findPlugins } from "../plugins/context";
 import { PASS_TOOL } from "../reply-policy";
+import { appSkillLines, appsAmong } from "../workspace-apps/told";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
 
@@ -398,8 +399,14 @@ export function presentTools(
 
 // ── Tools on demand (ADR 0043) ───────────────────────────────────────────────
 
-/** A tool's group: its scope's prefix (`drive:write` → `drive`), each custom connector on its own; "" = conversation. */
-export function toolGroupKey(tool: Pick<ToolDefinition, "scope" | "connectionId"> & { name?: string }) {
+/**
+ * A tool's group: its scope's prefix (`drive:write` → `drive`), each custom connector and each Workspace app on its own;
+ * "" = conversation.
+ */
+export function toolGroupKey(
+  tool: Pick<ToolDefinition, "scope" | "connectionId" | "workspaceApp"> & { name?: string },
+) {
+  if (tool.workspaceApp) return `app:${tool.connectionId}`;
   if (tool.name && RARE_TOOLS.has(tool.name)) return RARE_GROUP;
   if (tool.name && DASHBOARD_TOOLS.has(tool.name) && !tool.connectionId) return DASHBOARD_GROUP;
   if (tool.name && LIVE_FILE_TOOLS.has(tool.name) && !tool.connectionId) return LIVE_FILES_GROUP;
@@ -498,14 +505,14 @@ export const LIVE_FILE_TOOLS: ReadonlySet<string> = new Set([
 ]);
 export const LIVE_FILES_GROUP = "files";
 
-export const isCore = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
+export const isCore = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "workspaceApp">) =>
   !RARE_TOOLS.has(tool.name) && (CORE_GROUPS.has(toolGroupKey(tool)) || CORE_TOOLS.has(tool.name));
 
 /**
  * A core tool whose definition is the same in every run of the agent (`ToolSpec.stable`, the cached start of the
  * tool list): not the on-demand pair (it names what isn't loaded) nor `pass` (only a run nobody called gets it).
  */
-export const isStableTool = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) =>
+export const isStableTool = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "workspaceApp">) =>
   isCore(tool) && tool.name !== ON_DEMAND_FIND && tool.name !== ON_DEMAND_USE && tool.name !== PASS_TOOL;
 
 /** How a group is named for the model and the judge ("Browser", "GitHub", a connector's label). */
@@ -529,6 +536,15 @@ const GROUP_LABELS: Record<string, string> = {
   sentry: "Sentry",
   linear: "Linear",
 };
+
+/** The Workspace apps whose tools a run has in hand, as they are or behind the app's own pair. */
+export const loadedApps = (shown: readonly ToolDefinition[]) =>
+  appsAmong(
+    shown.flatMap((t) => {
+      const role = roles.get(t);
+      return role ? (role.prefix ? role.tools : []) : [t];
+    }),
+  );
 
 export interface ToolGroup {
   key: string;
@@ -843,6 +859,14 @@ function findTools(
       `${label} tools for "${query}" (run one with ${useName}: {"tool": "<its name>", "arguments": {…}}):\n${lines.join("\n")}`,
     );
   }
+  // Those whose tools the run has loaded are listed in its prompt.
+  const appSkills = appsAmong(more.filter((t) => !listed.has(t))).flatMap((app) => {
+    const lines = appSkillLines(app).map((s) => `- ${s.name}: ${s.description}`);
+    return lines.length > 0
+      ? [`Skills of ${app.name}, on how to work with it (load one with load_skill):`, ...lines]
+      : [];
+  });
+  if (!prefix && appSkills.length > 0) parts.push(appSkills.join("\n"));
   // What it does in one sentence, never its input: nothing here is a way to call it.
   const named = (t: ToolDefinition) => `- ${t.name}: ${oneLine(t.description.split(/(?<=[.!?])\s/)[0] ?? "", 200)}`;
   const byPermission = new Map<string, string[]>();

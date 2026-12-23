@@ -19,7 +19,7 @@ import {
   type RateLimiter,
   type ReplacedPackage,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { assertStorageRoom } from "../limits";
@@ -342,15 +342,25 @@ interface VersionRef {
   id: string;
 }
 
-/** The files of one role in a Version, by their paths: its source, or its page's script. */
-export async function appVersionFiles(
-  { db, blobs }: ReadDeps,
+/** A file of a Version, where the storage keeps it. */
+export interface StoredAppFile {
+  path: string;
+  size: number;
+  blobKey: string;
+  storageConfigId: string | null;
+}
+
+/** The files of one role in a Version, by their paths, without reading them. `folder`: only what is in it. */
+export async function storedAppFiles(
+  db: Executor,
   { orgId, id }: VersionRef,
   role: Role,
-): Promise<AppSourceFile[]> {
-  const rows = await db
+  folder = "",
+): Promise<StoredAppFile[]> {
+  return db
     .select({
       path: workspaceAppVersionFiles.path,
+      size: workspaceAppFiles.size,
       blobKey: workspaceAppFiles.blobKey,
       storageConfigId: workspaceAppFiles.storageConfigId,
     })
@@ -361,14 +371,29 @@ export async function appVersionFiles(
         eq(workspaceAppVersionFiles.versionId, id),
         eq(workspaceAppVersionFiles.orgId, orgId),
         eq(workspaceAppVersionFiles.role, role),
+        folder ? sql`starts_with(${workspaceAppVersionFiles.path}, ${folder})` : undefined,
       ),
     )
     .orderBy(workspaceAppVersionFiles.path);
-  return mapInBatches(rows, AT_A_TIME, async ({ path, blobKey, storageConfigId }) => {
-    const found = await (await blobs.forConfig(orgId, storageConfigId)).get(blobKey);
-    if (!found) throw new Error(`the storage has no ${role} file of the Version ${id}`);
-    return { path, data: found.body };
-  });
+}
+
+export async function readAppFile(
+  { blobs }: Pick<ReadDeps, "blobs">,
+  orgId: string,
+  { path, blobKey, storageConfigId }: StoredAppFile,
+): Promise<Uint8Array> {
+  const found = await (await blobs.forConfig(orgId, storageConfigId)).get(blobKey);
+  if (!found) throw new Error(`the storage no longer has the app's file ${path}`);
+  return found.body;
+}
+
+/** The files of one role in a Version, by their paths: its source, or its page's script. */
+export async function appVersionFiles(deps: ReadDeps, version: VersionRef, role: Role): Promise<AppSourceFile[]> {
+  const rows = await storedAppFiles(deps.db, version, role);
+  return mapInBatches(rows, AT_A_TIME, async (file) => ({
+    path: file.path,
+    data: await readAppFile(deps, version.orgId, file),
+  }));
 }
 
 /** What a process of the Version runs: `AppCall.program`. */

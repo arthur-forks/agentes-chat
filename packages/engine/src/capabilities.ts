@@ -17,6 +17,7 @@ import {
 } from "./tools/directory";
 import { isSensitive } from "./tools/gateway";
 import type { ToolDefinition } from "./tools/types";
+import { appLine, appsAmong } from "./workspace-apps/told";
 
 /** How tool groups are named in the prompt, by the scope's prefix (`drive:write` → `drive`). */
 const GROUPS: Record<string, string> = {
@@ -98,7 +99,10 @@ export function summarizeGrants(rows: { scope: string; connectionLabel: string |
  * person's approval, and how to behave about anything else.
  */
 export function describeCapabilities(
-  tools: Pick<ToolDefinition, "name" | "description" | "scope" | "sensitive" | "connectionId" | "connectorLabel">[],
+  tools: Pick<
+    ToolDefinition,
+    "name" | "description" | "scope" | "sensitive" | "connectionId" | "connectorLabel" | "workspaceApp"
+  >[],
   pending: { label: string; reason: string }[] = [],
   /** The right hand (ADR 0137) with no computer at all (ADR 0175): no line sends it to a browser, a shell or a clone. */
   noComputer = false,
@@ -121,6 +125,7 @@ export function describeCapabilities(
     // A connector's tools carry their own descriptions: here one line per connector, by name only,
     // and a big one (a directory, tools/directory.ts) says how to find its tools instead of listing them.
     const connectors = new Map<string, { label: string; names: string[]; directory: DirectoryRole | null }>();
+    const apps = new Map<string, NonNullable<ToolDefinition["workspaceApp"]>>();
     for (const t of [...tools].sort((a, b) => a.name.localeCompare(b.name))) {
       if (t.connectionId) {
         const entry = connectors.get(t.connectionId) ?? {
@@ -129,6 +134,8 @@ export function describeCapabilities(
           directory: null,
         };
         const role = directoryRole(t as ToolDefinition);
+        const app = t.workspaceApp ?? role?.tools[0]?.workspaceApp;
+        if (app) apps.set(t.connectionId, app);
         if (role) entry.directory = role;
         else entry.names.push(`\`${t.name}\``);
         connectors.set(t.connectionId, entry);
@@ -150,14 +157,23 @@ export function describeCapabilities(
     const core = [...groups.keys()].filter((g) => coreGroups.has(g));
     if (core.length > 0) lines.push(`- Your tools for: ${core.join(", ")}`);
     for (const [group, items] of groups) if (!coreGroups.has(group)) lines.push(`- ${group}: ${items.join(", ")}`);
-    for (const c of connectors.values()) {
+    for (const [id, c] of connectors) {
       const d = c.directory;
+      const app = apps.get(id);
       lines.push(
-        d
-          ? `- ${c.label} (${d.tools.length} tools): find the one you need with \`${d.prefix}_find_tools\`, then run it with \`${d.prefix}_use_tool\`.`
-          : `- ${c.label}: ${c.names.join(", ")}`,
+        app
+          ? `- ${appLine(app)}\n  ${d ? `${d.tools.length} tools: find the one you need with \`${d.prefix}_find_tools\`, then run it with \`${d.prefix}_use_tool\`.` : `Its tools: ${c.names.join(", ")}`}`
+          : d
+            ? `- ${c.label} (${d.tools.length} tools): find the one you need with \`${d.prefix}_find_tools\`, then run it with \`${d.prefix}_use_tool\`.`
+            : `- ${c.label}: ${c.names.join(", ")}`,
       );
     }
+    // Not loaded, so not one of its skills is listed either: its line says there are some.
+    for (const app of appsAmong(onDemand?.tools ?? []))
+      if (!onDemand?.every)
+        lines.push(
+          `- ${appLine(app)}\n  Its tools are on demand${app.skills.length > 0 ? `, and it has ${app.skills.length} ${app.skills.length === 1 ? "skill" : "skills"} of its own, named beside them when you search` : ""}.`,
+        );
     const webVersion = noComputer
       ? "."
       : "; when none can be connected and it has a web version, use that in your browser.";

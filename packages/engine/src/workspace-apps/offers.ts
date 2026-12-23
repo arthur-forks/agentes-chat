@@ -40,6 +40,12 @@ export const APP_READ_SCOPE = "app:read";
 export const APP_WRITE_SCOPE = "app:write";
 export const appToolScope = (kind: AppToolKind) => (kind === "read" ? APP_READ_SCOPE : APP_WRITE_SCOPE);
 
+const NO_CONNECTION = grantKey(null, "");
+/** The connections an agent holds something of, a Workspace app's among them. */
+export const heldConnections = (granted: Iterable<string>): string[] => [
+  ...new Set([...granted].filter((key) => !key.startsWith(NO_CONNECTION)).map((key) => key.slice(0, key.indexOf("|")))),
+];
+
 /** What every provider takes for a tool's name. */
 const TOOL_NAME_CHARS = 64;
 
@@ -116,11 +122,17 @@ async function takeBack(tx: Executor, app: Pick<WorkspaceApp, "id" | "orgId" | "
   const names = paths.map((path) => toolAllowScope(agentToolName(app.handle, { path: path.split(".") })));
   await tx
     .delete(agentScopes)
-    .where(and(eq(agentScopes.orgId, app.orgId), eq(agentScopes.connectionId, app.id), inArray(agentScopes.scope, names)));
+    .where(
+      and(eq(agentScopes.orgId, app.orgId), eq(agentScopes.connectionId, app.id), inArray(agentScopes.scope, names)),
+    );
   await tx
     .delete(approvalRules)
     .where(
-      and(eq(approvalRules.orgId, app.orgId), eq(approvalRules.connectionId, app.id), inArray(approvalRules.tool, [...paths])),
+      and(
+        eq(approvalRules.orgId, app.orgId),
+        eq(approvalRules.connectionId, app.id),
+        inArray(approvalRules.tool, [...paths]),
+      ),
     );
 }
 
@@ -426,7 +438,10 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
         "workspace_app.tool_changed",
       );
     if (decision.approval === "app" && tool.approval !== "code")
-      throw new ValidationError("This tool has no code that decides whether it asks", "workspace_app.tool_decides_nothing");
+      throw new ValidationError(
+        "This tool has no code that decides whether it asks",
+        "workspace_app.tool_decides_nothing",
+      );
     // One offered as doing less isn't an offer of this.
     const offer = stored && WIDTH[kind] <= WIDTH[stored.kind] ? stored : undefined;
     const asks = tool.approval === "ask" || kind === "external";

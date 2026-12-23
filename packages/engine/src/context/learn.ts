@@ -31,6 +31,7 @@ import { lodiPrefsOf } from "../right-hand-prefs";
 import { addRunStep } from "../runs";
 import type { ToolContext } from "../tools/types";
 import { agentBudgetState } from "../usage";
+import { isAppSkill } from "../workspace-apps/told";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
   accessSubject,
@@ -595,7 +596,8 @@ export async function learnRun(
         .filter((c) => c.name === "load_skill" && !c.result?.isError)
         .map((c) => String((c.input as { name?: unknown } | null)?.name ?? "").toLowerCase()),
     ),
-  ].filter(Boolean);
+    // A Workspace app's skill changes only with the app.
+  ].filter((name) => name && !isAppSkill(name));
   const ownSkills = await db
     .select({ slug: skills.slug })
     .from(skills)

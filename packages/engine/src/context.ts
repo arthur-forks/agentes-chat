@@ -910,6 +910,8 @@ export async function buildRunContext(
     capabilities?: string | Promise<string>;
     /** Skills enabled for the agent (name and description; the body loads on demand). */
     skills?: { name: string; description: string }[];
+    /** The skills of the Workspace apps whose tools the run has loaded (ADR 0409 §4). */
+    appSkills?: { name: string; description: string }[];
     /** `find_agent` is available: name the other agents in "# Your team". */
     team?: boolean;
     /** `expand` is available: long old messages come cut short, reopened with it (token-trim B9). */
@@ -1695,6 +1697,20 @@ export async function buildRunContext(
               "# Available skills",
               ...options.skills.map((s) => `- ${s.name}: ${s.description}`),
               "When the task matches a skill, load it with `load_skill` before acting and follow its instructions.",
+            ].join("\n"),
+          },
+        ]
+      : []),
+    // Apart from the ones above, which are the same in every run: these follow the run's tools, as "What you can do".
+    ...(options.appSkills && options.appSkills.length > 0
+      ? [
+          {
+            conversation: true,
+            refresh: true,
+            text: [
+              "# Skills of your Workspace apps",
+              ...options.appSkills.map((s) => `- ${s.name}: ${s.description}`),
+              "Each is the app's own text on how to work with it: load the one that covers what you are about to do with `load_skill`.",
             ].join("\n"),
           },
         ]

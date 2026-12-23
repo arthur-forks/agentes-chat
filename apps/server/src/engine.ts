@@ -50,6 +50,7 @@ import {
   connectorsInReview,
   createAgentGifPoster,
   createAgentStyleToolSource,
+  createAppAgentToolSource,
   createApprovalRequestToolSource,
   createAppToolSource,
   createArtifactToolSource,
@@ -227,9 +228,9 @@ export interface EngineOptions {
   adapters: Adapters;
   modelProviders: Record<string, ModelProvider>;
   /** Where Workspace apps are built and run (ADR 0402); null or absent: apps are off. */
-  appSandbox?: Pick<AppSandbox, "build"> | null;
+  appSandbox?: Pick<AppSandbox, "build" | "call"> | null;
   /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
-  appDatabases?: Pick<AppDatabases, "status"> | null;
+  appDatabases?: Pick<AppDatabases, "status" | "run"> | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
   toolSources?: ToolSource[];
   mcpConnect?: McpConnect;
@@ -724,6 +725,12 @@ export function buildEngine(o: EngineOptions) {
               blobs: artifacts.blobs,
               appSandbox: o.appSandbox,
               rateLimiter: adapters.rateLimiter,
+            }),
+            // And the tools of the ones an agent was given (ADR 0409).
+            createAppAgentToolSource({
+              blobs: artifacts.blobs,
+              appSandbox: o.appSandbox,
+              appDatabases: o.appDatabases,
             }),
           ]
         : []),

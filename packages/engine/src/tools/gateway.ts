@@ -131,6 +131,7 @@ import {
   WHY_REFUSAL,
   widgetRefreshCantUse,
   withWhy,
+  withWhyIfAsked,
 } from "./run-policy";
 import {
   accessWithNeeds,
@@ -167,8 +168,11 @@ const sensitiveByName = (name: string, scope = "") =>
   !opensPullRequestName(name) && (ALWAYS_SENSITIVE.test(name) || ALWAYS_SENSITIVE.test(scope));
 
 export const isSensitive = (
-  tool: Pick<ToolDefinition, "name" | "scope" | "sensitive" | "unasked" | "alwaysApproved">,
-) => !tool.unasked && !tool.alwaysApproved && (tool.sensitive === true || sensitiveByName(tool.name, tool.scope));
+  tool: Pick<ToolDefinition, "name" | "scope" | "sensitive" | "unasked" | "alwaysApproved" | "workspaceApp">,
+) =>
+  !tool.unasked &&
+  !tool.alwaysApproved &&
+  (tool.sensitive === true || (!tool.workspaceApp && sensitiveByName(tool.name, tool.scope)));
 
 /**
  * Pin a widget's read to the tool the gateway actually resolved. The name alone can move to another connection.
@@ -240,7 +244,11 @@ export const highRisk = (tool: string, scope: string, own = tool) =>
   (alwaysAsks(tool) || ALWAYS_SENSITIVE.test(scope) || RISKY_WORDS.test(`${own} ${scope}`));
 
 /** The server's own name of a connected app's tool (`create_broadcast`), without its connection's prefix. */
-export const ownToolName = (tool: Pick<ToolDefinition, "name" | "connector">) => tool.connector?.tool ?? tool.name;
+export const ownToolName = (tool: Pick<ToolDefinition, "name" | "connector" | "workspaceApp">) =>
+  tool.workspaceApp?.tool ?? tool.connector?.tool ?? tool.name;
+/** A Workspace app's handle is a name people chose, so only what the app calls the tool says how risky it is. */
+const isHighRisk = (tool: ToolDefinition) =>
+  highRisk(tool.workspaceApp?.tool ?? tool.name, tool.scope, ownToolName(tool));
 
 /**
  * The kinds "Aprovar sempre" keeps for this call (`approval_rules`), the narrowest first: a saved rule of any of them
@@ -351,10 +359,13 @@ export const asksByChoice = (tool: Pick<ToolDefinition, "name" | "scope" | "conn
  * feeds). Everything the agent may already use: merge, deploy, rollback, a tool that runs whatever its arguments say,
  * someone's mailbox, a command the computer holds, a workspace where every command asks. Only our tools whose job is
  * asking keep their card. It is the one place that says so: the call, the listing, a held command and the autonomy
- * brakes all read it. It lifts asking and nothing else: the policy's refusals, scopes, a tool turned off, the budget
+ * brakes all read it. A Workspace app's tool that someone who manages the apps set to never ask is the other way in,
+ * for every agent but one that always asks, and never where text from outside the team is behind the run (ADR 0409 §2).
+ * It lifts asking and nothing else: the policy's refusals, scopes, a tool turned off, the budget
  * and the tools' own checks all come before or apart from it. A call outside a run (a mission task's) has no level.
  */
 export function unaskedAtNever(level: ApprovalsLevel, tool: ToolDefinition, authority: RunAuthority | null): boolean {
+  if (tool.workspaceApp?.neverAsks && level !== "always" && !outsideFed(authority)) return true;
   return level === "never" && authority !== null && !asksByChoice(tool) && !outsideWrite(authority, tool);
 }
 
@@ -565,7 +576,7 @@ const wholeToolKey = (tool: ToolDefinition) =>
   tool.actions ||
   tool.scope.startsWith("mail:") ||
   asksByChoice(tool) ||
-  sensitiveByName(tool.name, tool.scope)
+  (!tool.workspaceApp && sensitiveByName(tool.name, tool.scope))
     ? null
     : `${tool.connectionId ?? ""}|${tool.rememberAs ?? tool.name}`;
 
@@ -724,6 +735,9 @@ function asListed(tool: ToolDefinition, decision: PolicyDecision, never = false,
   // A rule someone kept for the whole tool runs every call without a card: listed so, or the agent tells people one
   // opens.
   if (ruled && needsApproval(tool, decision)) return { ...tool, sensitive: false, alwaysApproved: true };
+  // Its own code may ask at a call: the reason is asked for then, so the agent has to know it can give one.
+  if (tool.asksWhen && !never && !ruled && !asksPerson(tool, decision))
+    return { ...tool, inputSchema: withWhyIfAsked(tool.inputSchema) };
   if (!asksPerson(tool, decision)) return tool;
   return {
     ...tool,
@@ -1165,7 +1179,7 @@ export function createToolGateway(deps: {
         ownerUserId: owner.ownerUserId,
         ownerRoleId: owner.ownerRoleId,
         requestedByUserId: authority.personId,
-        highRisk: highRisk(tool.name, tool.scope, ownToolName(tool)),
+        highRisk: isHighRisk(tool),
         // Decided by its time at the latest (else its run asks then), and within a day like any request.
         expiresAt: new Date(Math.min(slot.runAt.getTime(), now().getTime() + APPROVAL_TTL_MS)),
         // One exact action for one run's time: approving it ahead is for that time only.
@@ -2025,7 +2039,7 @@ export function createToolGateway(deps: {
       let why = "";
       let whyMissing = false;
       // `askedNobody`: listed as a tool that asks, it came with the reason its schema required.
-      if (asksPerson(tool, decision) || saysWhy(tool, call.input) || askedNobody) {
+      if (asksPerson(tool, decision) || saysWhy(tool, call.input) || askedNobody || tool.asksWhen) {
         const taken = takeWhy(tool.inputSchema, call.input);
         why = onCard(taken.why ?? "");
         whyMissing = !taken.why && !unasked && asksPerson(tool, decision);
@@ -2089,6 +2103,23 @@ export function createToolGateway(deps: {
       // The call's arguments (GitHub repositories, mail folders and recipients…), before running or asking anyone.
       const check = await checkToolCall(tool, call.input, ctx);
       if (!check.ok) return finish({ content: check.message, isError: true, data: check.data ?? {} }, "refused");
+      // Before a card too: what the app refuses is never put to a person.
+      if (tool.asksWhen && !never) {
+        const says = await tool.asksWhen(call.input, { ...ctx, toolUseId: call.toolUseId, readRun: undefined });
+        if (typeof says !== "string") return finish(says, "refused");
+        if (says === "ask") {
+          // A script and a widget's refresh have nobody to answer.
+          if (ctx.byScript || expectedWidgetRead !== undefined)
+            return finish({ content: "The read now needs approval.", isError: true }, "refused");
+          if (refreshesWidget(authority) && !(await widgetGranted(ctx, authority, tool, level)))
+            return finish(
+              { content: REFUSALS.widgetGrant, isError: true, data: { code: "tool.not_allowed", refusal: "policy" } },
+              "refused",
+            );
+          approves = true;
+          whyMissing = !why;
+        }
+      }
       // "Aprovar sempre": a call of a kind someone approved for good runs like an allowed one, why or not.
       const ruled = tool;
       /** The first saved rule that covers the call, kept for its line in the chat and the audit. */
@@ -2380,7 +2411,7 @@ export function createToolGateway(deps: {
             approveAlwaysOff: remember ? null : (alwaysOffAt(tool, call.input, authority, level) ?? "once"),
             approvers: asked?.approvers ?? null,
             requestedByUserId: authority ? (authority.personId ?? routineCreatorOf(authority)) : null,
-            highRisk: highRisk(tool.name, tool.scope, ownToolName(tool)),
+            highRisk: isHighRisk(tool),
           })
           .onConflictDoNothing()
           .returning();

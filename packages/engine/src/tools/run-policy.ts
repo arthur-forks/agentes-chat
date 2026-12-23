@@ -105,7 +105,9 @@ export type InternalArea =
   | "dashboards"
   | "vault"
   | "skills"
-  | "meetings";
+  | "meetings"
+  /** A Workspace app's own data (ADR 0409 §2). */
+  | "apps";
 
 /** How much an agent asks before acting (`agents.approvals_level`, ADR 0173). */
 export const APPROVALS_LEVELS = ["always", "risky", "never"] as const;
@@ -125,7 +127,10 @@ export async function approvalsLevelOf(db: Executor, orgId: string, agentId: str
 export const asksOf = (level: ApprovalsLevel): { asks?: "always" | "never" } =>
   level === "risky" ? {} : { asks: level };
 
-export type PolicyTool = Pick<ToolDefinition, "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest">;
+export type PolicyTool = Pick<
+  ToolDefinition,
+  "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest" | "workspaceApp"
+>;
 
 const ALLOW: PolicyDecision = { action: "allow" };
 const APPROVE: PolicyDecision = { action: "approve" };
@@ -374,6 +379,7 @@ export const opensPullRequestName = (name: string) => /(^|_)(create|open)_(a_)?(
 /** A connected app's tool that opens a pull request, by its name or by the actions this call runs (the gateway's mark). */
 export const opensPullRequest = (tool: PolicyTool) =>
   Boolean(tool.connectionId) &&
+  !tool.workspaceApp &&
   !isReadScope(tool.scope) &&
   (tool.opensPullRequest === true || opensPullRequestName(tool.name));
 
@@ -382,6 +388,11 @@ export function toolKind(tool: PolicyTool): ToolKind {
   if (directoryRole(tool as ToolDefinition)) return { kind: "directory" };
   // A way in like a directory's: the gateway runs the action approved ahead it names, judged as that action.
   if (tool.name === "run_approved_action" && !tool.connectionId && tool.scope === "") return { kind: "directory" };
+  // What a Workspace app's tool does was worked out from the app itself: a read stays one when a call of it asks.
+  if (tool.workspaceApp) {
+    const { kind } = tool.workspaceApp;
+    return kind === "internal" ? { kind, area: "apps" } : { kind };
+  }
   // These Git tools carry a connection ID for credentials, but they are our own
   // workspace-changing actions. Their exact scopes distinguish them from MCP tools.
   const git = gitVerbOf(tool);
@@ -639,9 +650,11 @@ function widgetRunPolicy(what: ToolKind, asks: boolean, tool: PolicyTool, grante
   switch (what.kind) {
     case "directory":
     case "computer":
-    case "read":
     case "widget":
       return ALLOW;
+    case "read":
+      // A Workspace app's read may ask, and nobody is here to answer.
+      return tool.sensitive && tool.workspaceApp && !granted ? refuse(REFUSALS.widgetGrant) : ALLOW;
     // A connected app's tool its server doesn't mark as a read: what the conversation that built the widget was let
     // use without asking (an "Aprovar sempre" rule, or an agent that never asks) its refresh uses too; else nobody is
     // here to ask.
@@ -765,6 +778,14 @@ export function withWhy(schema: JsonSchema, replace = false): JsonSchema {
     properties: { ...properties, why: WHY_PROPERTY },
     required: [...required, "why"],
   };
+}
+
+/** The same for a tool that may ask at a call: the reason can be given, and is asked for when a call turns out to need it. */
+export function withWhyIfAsked(schema: JsonSchema): JsonSchema {
+  if (ownsWhy(schema)) return schema;
+  const properties = (schema.properties ?? {}) as Record<string, unknown>;
+  const why = { ...WHY_PROPERTY, description: `Only when this call may need a person's approval. ${WHY_GUIDANCE}` };
+  return { ...schema, type: "object", properties: { ...properties, why } };
 }
 
 /**

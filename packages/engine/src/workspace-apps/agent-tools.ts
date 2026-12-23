@@ -1,0 +1,152 @@
+/**
+ * The tools of the workspace's own apps, for the agents they were given to (ADR 0409 §2, §3): a source of the Tool
+ * Gateway beside the connectors', which checks each call as it does theirs. An agent that was given nothing of any app
+ * lists none, and where apps are off nobody does.
+ */
+import {
+  APP_DESCRIPTION_CHARS,
+  APP_INPUT_BYTES,
+  APP_INPUT_DEPTH,
+  type AppAnswer,
+  type AppCaller,
+  type AppFailure,
+} from "@agenteschat/adapters";
+import { eq, schema } from "@agenteschat/db";
+import { getAgentCached } from "../agents";
+import { cutText } from "../format";
+import { personBehindCall } from "../requester";
+import { orgStanding } from "../standing";
+import type { JsonSchema } from "../tools/json-schema";
+import { areAppsOn, grantedScopeKeys } from "../tools/scopes";
+import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import { type AppCallDeps, appToolName, callAppTool } from "./call";
+import { type AppOffering, appOfferings, appToolScope, heldConnections, type OfferedAppTool } from "./offers";
+import { standingOf, valueNestsPast } from "./page";
+
+export type AppAgentDeps = Omit<AppCallDeps, "db">;
+
+/** What a refusal of the platform's says to the agent that called. Any other is a failure of the app's. */
+const REFUSED: Record<string, string> = {
+  denied: "The app doesn't allow this call. Nobody can approve it from here: say so, and don't try another way.",
+  paused: "The app is paused, so it does nothing now. Say so: trying again won't help until it goes on.",
+  invalid_input: "The app doesn't take this input. Nothing ran.",
+  message_too_large: "The input is too large for the app. Nothing ran.",
+  answer_too_large: "The app's answer is too large to return. Ask it for less.",
+  timed_out: "The app took too long and was stopped. It may have done part of it: look before you call it again.",
+  rate_limited: "The app was called too often.",
+  limit_reached: "The app has reached one of its limits.",
+  unreachable: "The app can't be reached now.",
+  read_only: "This tool only reads, and its code tried to change something. The app's builder has to fix it.",
+  store_full: "The app has no room left for its data.",
+};
+
+function refusal(app: string, { code, what, reason, appCode, message, seconds, retryable }: AppFailure): ToolOutput {
+  const again =
+    seconds !== undefined ? ` Try again in ${seconds} s.` : retryable ? " It may work if you call it again." : "";
+  const words =
+    code === "app_error"
+      ? `${app} refused: ${message ?? ""} (${appCode})`
+      : `${REFUSED[code] ?? "The app failed. Say so: whoever builds it has to look into it."} (${[code, what, reason].filter(Boolean).join(", ")})`;
+  return { content: `${words}${again}`, isError: true, data: { code: `workspace_app.${code}` } };
+}
+const platformRefuses = (app: string, code: string, reason?: string) =>
+  refusal(app, { code, retryable: false, ...(reason ? { reason } : {}) });
+
+const said = (value: unknown) => (typeof value === "string" ? value : JSON.stringify(value));
+
+export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
+  async function callerOf(ctx: ToolContext): Promise<AppCaller> {
+    const [agent, personId] = await Promise.all([
+      getAgentCached(ctx.db, ctx.orgId, ctx.agentId),
+      personBehindCall(ctx),
+    ]);
+    const [person] = personId
+      ? await ctx.db
+          .select({ id: schema.users.id, name: schema.users.name })
+          .from(schema.users)
+          .where(eq(schema.users.id, personId))
+      : [];
+    return { via: "agent", agent: { id: ctx.agentId, name: agent?.name ?? "" }, ...(person ? { person } : {}) };
+  }
+
+  /** Runs the tool, or only asks its approval function. An answer, or the refusal the agent reads. */
+  async function ask(
+    ctx: ToolContext,
+    { app, version }: AppOffering,
+    { tool }: OfferedAppTool,
+    kind: "tool" | "approval",
+    input: Record<string, unknown>,
+  ): Promise<Extract<AppAnswer, { ok: true }> | ToolOutput> {
+    const { state, reason } = standingOf(await orgStanding(ctx.db, ctx.orgId));
+    if (state === "paused") return platformRefuses(app.name, "paused", reason);
+    // Looked at before anything goes down into it: writing what nests too deep can hold the server.
+    if (valueNestsPast(input, APP_INPUT_DEPTH)) return platformRefuses(app.name, "message_too_large", "depth");
+    if (Buffer.byteLength(JSON.stringify(input)) > APP_INPUT_BYTES)
+      return platformRefuses(app.name, "message_too_large");
+    const caller = await callerOf(ctx);
+    const answer = await callAppTool({ ...deps, db: ctx.db }, version, tool, {
+      kind,
+      input,
+      caller,
+      signal: ctx.signal,
+    });
+    return answer.ok ? answer : refusal(app.name, answer.error);
+  }
+
+  function definition(offering: AppOffering, offered: OfferedAppTool): ToolDefinition {
+    const { app, version } = offering;
+    const { tool, name, kind, approval } = offered;
+    const { language, skills, description } = version.declaration;
+    const path = appToolName(tool);
+    const asks = approval === "ask" || (approval === "app" && (tool.approval === "ask" || kind === "external"));
+    return {
+      name,
+      description: cutText(`[${app.name}] ${tool.description}`, APP_DESCRIPTION_CHARS),
+      inputSchema: tool.input as JsonSchema,
+      scope: appToolScope(kind),
+      connectionId: app.id,
+      connectorLabel: app.name,
+      toolPrefix: app.handle,
+      workspaceApp: {
+        handle: app.handle,
+        name: app.name,
+        description,
+        language,
+        tool: path,
+        kind,
+        neverAsks: approval === "never",
+        skills,
+      },
+      sensitive: asks,
+      rememberAs: path,
+      // Whatever the app returns is somebody's words, a visitor's of its App webhook among them.
+      external: true,
+      describe: (input) => ({ title: `${app.name}: ${tool.title ?? path}`, detail: JSON.stringify(input) }),
+      ...(tool.approval === "code"
+        ? {
+            asksWhen: async (input: Record<string, unknown>, ctx: ToolContext) => {
+              const answer = await ask(ctx, offering, offered, "approval", input);
+              if (!("ok" in answer)) return answer;
+              if (answer.value === "denied") return platformRefuses(app.name, "denied");
+              return answer.value === "approved" ? "approved" : "ask";
+            },
+          }
+        : {}),
+      execute: async (input, ctx) => {
+        const answer = await ask(ctx, offering, offered, "tool", input);
+        if (!("ok" in answer)) return answer;
+        return { content: said(answer.value) ?? "Done." };
+      },
+    };
+  }
+
+  return {
+    name: "workspace-apps",
+    async tools(ctx) {
+      if (!areAppsOn()) return [];
+      const ids = heldConnections(await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId));
+      const offerings = await appOfferings(ctx.db, ctx.orgId, ids);
+      return offerings.flatMap((offering) => offering.tools.map((offered) => definition(offering, offered)));
+    },
+  };
+}

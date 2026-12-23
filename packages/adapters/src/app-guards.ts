@@ -49,10 +49,10 @@ export const APP_ANSWER_BYTES = MiB;
  */
 export const APP_ANSWER_DEPTH = 100;
 /**
- * And how deep what a page sends to a tool may, before the server looks inside: the reason is the answer's. Chosen, not
- * yet measured.
+ * And how deep what a page or an agent sends to a tool may, before the server looks inside: the reason is the answer's.
+ * Chosen, not yet measured.
  */
-export const APP_PAGE_INPUT_DEPTH = 100;
+export const APP_INPUT_DEPTH = 100;
 /** What one call may write to the console; the rest is dropped, and a last line says so. Chosen, not yet measured. */
 export const APP_LOG_BYTES = 64 * KiB;
 /** What a line of the log counts for besides its text, so that empty ones end too. About what it takes as JSON. */
@@ -185,6 +185,8 @@ export const APP_DESCRIPTION_CHARS = 1024;
 /** The skills an app carries, and one's body. */
 export const APP_SKILLS = 20;
 export const APP_SKILL_CHARS = 50_000;
+/** Of an app's description, and of one of its skills', in what an agent is always told. Chosen, not yet measured. */
+export const APP_LINE_CHARS = 300;
 
 /** Drafts one person owns at a time. Chosen, not yet measured. */
 export const APP_DRAFTS = 5;
