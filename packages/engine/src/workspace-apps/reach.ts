@@ -174,8 +174,8 @@ export interface ReachActor {
 }
 
 /** Whom a piece is about, by the name it has now: a log is read long after. */
-async function nameOf(db: Executor, piece: Omit<ReachPiece, "id">): Promise<{ name?: string }> {
-  if (!("who" in piece) || piece.who.type === "everyone") return {};
+async function nameOf(db: Executor, piece: ReachPiece): Promise<{ name?: string }> {
+  if (piece.kind !== "audience" || piece.who.type === "everyone") return {};
   const { type, id } = piece.who;
   const [found] =
     type === "person"
@@ -185,19 +185,21 @@ async function nameOf(db: Executor, piece: Omit<ReachPiece, "id">): Promise<{ na
 }
 
 /** An entry for one piece asked, approved, declined or taken back (ADR 0414 §12). */
-export const auditReach = async (
+export async function auditReach(
   tx: Executor,
   app: ReachApp,
   what: "requested" | "approved" | "declined" | "taken_back",
-  { id: _, ...piece }: ReachPiece,
+  piece: ReachPiece,
   by: ReachActor,
   more: Record<string, unknown> = {},
-) =>
-  recordAudit(tx, {
+) {
+  const { id: _, ...asked } = piece;
+  await recordAudit(tx, {
     orgId: app.orgId,
     actor: by.agentId ? { type: "agent", id: by.agentId } : { type: "person", id: by.userId },
     onBehalfOfUserId: by.agentId ? by.userId : null,
     action: `workspace_app.reach_${what}`,
     target: { type: "workspace_app", id: app.id },
-    details: { app: app.name, handle: app.handle, ...piece, ...(await nameOf(tx, piece)), ...more },
+    details: { app: app.name, handle: app.handle, ...asked, ...(await nameOf(tx, piece)), ...more },
   });
+}
