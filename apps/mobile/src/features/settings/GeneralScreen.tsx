@@ -4,6 +4,7 @@ import {
   type Memory,
   useApi,
   useServerTelemetry,
+  useServerWorkspaceApps,
   useSetServerTelemetry,
   useSettings,
   useTeamMemories,
@@ -457,6 +458,7 @@ export function GeneralScreen() {
       )}
 
       <TeamMemory />
+      <WorkspaceApps />
       <UsageStatistics />
       <ProblemReport />
     </SettingsPage>
@@ -556,6 +558,27 @@ function UsageStatistics() {
         <GroupedRow label={t("settings.telemetry.see")} chevron onPress={() => router.push("/settings/telemetry")} />
       </GroupedList>
       {envOff ? <GroupedFooter>{envOff}</GroupedFooter> : null}
+    </>
+  );
+}
+
+/** Whether this server runs Workspace apps, for the installation's owner (the API answers null to everyone else). */
+function WorkspaceApps() {
+  const { t } = useTranslation();
+  const apps = useServerWorkspaceApps().data;
+  if (!apps) return null;
+  return (
+    <>
+      <GroupedHeader>{t("settings.workspaceApps.title")}</GroupedHeader>
+      <GroupedList>
+        <GroupedRow
+          label={t("settings.workspaceApps.sandbox")}
+          value={t(`settings.workspaceApps.state.${apps.state}` as const)}
+        />
+      </GroupedList>
+      <GroupedFooter>
+        {t(`settings.workspaceApps.line.${apps.state}` as const, { kernel: apps.kernel ?? "" })}
+      </GroupedFooter>
     </>
   );
 }

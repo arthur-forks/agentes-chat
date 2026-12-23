@@ -378,6 +378,7 @@ import type {
   SecretRequest,
   SeriesScope,
   ServerTelemetry,
+  ServerWorkspaceApps,
   SetupStep,
   SharedLocationInput,
   SidebarItem,
@@ -490,6 +491,8 @@ export interface ApiClient {
     /** `null` unless I am the installation's owner (and not on agentes.chat itself). */
     telemetry(): Promise<ServerTelemetry | null>;
     setTelemetry(enabled: boolean): Promise<ServerTelemetry>;
+    /** `null` unless I am the installation's owner (and not on agentes.chat itself). */
+    workspaceApps(): Promise<ServerWorkspaceApps | null>;
     /** How fast this app ran (`ClientVitalsReport`); absent from fakes that don't take it. */
     reportVitals?(report: ClientVitalsReport): Promise<void>;
     /** A problem report to show in full before it's sent (self-hosted servers; 404 on agentes.chat itself). */

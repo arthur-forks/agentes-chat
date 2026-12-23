@@ -12,6 +12,7 @@ import {
 } from "@agenteschat/engine";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
+import type { AppSandboxWatch } from "../app-sandbox";
 import type { EventLoopLag } from "../event-loop-lag";
 import { trustPeer } from "../http/client-ip";
 import { apiError, domainErrorResponse, routeOf, validationHook } from "../http/errors";
@@ -63,6 +64,8 @@ export interface OperatorDeps {
   humanCheck?: HumanCheck | null;
   /** This process's last reading of its event loop's delay, reported by `/health`; absent: null. */
   eventLoopLag?: () => EventLoopLag | null;
+  /** This process's last reading of the App sandbox, reported by `/health`; absent: Workspace apps are off. */
+  appSandbox?: Pick<AppSandboxWatch, "latest">;
   /** Counts the reveal door's calls a minute; absent: this process counts its own. */
   rateLimiter?: RateLimiter;
   /** Screened sessions (ADR 0076), read through the review door; absent: none, so every one is a 404. */

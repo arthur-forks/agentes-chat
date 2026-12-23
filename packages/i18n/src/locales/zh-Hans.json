@@ -19919,6 +19919,22 @@
       "toTeam": "切换为团队",
       "toPersonal": "切换为个人"
     },
+    "workspaceApps": {
+      "title": "工作区应用",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "已关闭",
+        "on": "已开启",
+        "unreachable": "没有响应",
+        "unsupported": "无法在此运行"
+      },
+      "line": {
+        "off": "此服务器上的应用已关闭。要启用它们，请让运行此服务器的人启动 App sandbox（见 `SELF_HOSTING.md`）。",
+        "on": "它们的代码在 App sandbox 中运行，与此服务器分开。",
+        "unreachable": "App sandbox 没有响应，因此应用无法运行。恢复响应后，应用会自动恢复。",
+        "unsupported": "App sandbox 需要带 Landlock 的 Linux 6.7 或更高版本。它目前运行在 Linux {{kernel}} 上，因此应用已关闭。"
+      }
+    },
     "telemetry": {
       "title": "使用统计",
       "label": "向 agentes.chat 发送匿名使用统计",

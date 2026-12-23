@@ -28,6 +28,7 @@ export interface EnvVarDefinition {
     | "Chat"
     | "Storage"
     | "Sandbox"
+    | "Workspace apps"
     | "Email"
     | "Composio"
     | "Email for agents"
@@ -1435,6 +1436,20 @@ export const envVars = {
     description:
       "GitHub repository (`owner/repo`) whose releases tagged `desktop-v<version>` hold the desktop app, and `v<version>` the packages without Docker.",
     section: "Sandbox",
+  },
+  APP_SANDBOX_URL: {
+    schema: z.url({ protocol: /^https?$/ }).optional(),
+    description:
+      "Address of the App sandbox, the service that runs the code of Workspace apps apart from this server (ADR 0402): the compose file's `apps` profile. It must be reachable by this server alone, and it needs Linux 6.7 or later. Unset (default): Workspace apps are off.",
+    section: "Workspace apps",
+    example: "http://app-sandbox:3200",
+  },
+  APP_SANDBOX_CALLBACK_URL: {
+    schema: z.url({ protocol: /^http$/ }).optional(),
+    description:
+      "Where the App sandbox reaches this server, for what an app's code asks for: `http`, this process's own address and a free port on it, which it then listens on. Only for an App sandbox behind a firewall or another network's address: unset, it answers to the address each call came from, on a port the system picks.",
+    section: "Workspace apps",
+    example: "http://10.0.0.5:3201",
   },
   OPERATOR_API_TOKEN: {
     schema: z

@@ -55,9 +55,12 @@
             },
             "required": ["p50Ms", "p99Ms", "maxMs", "at"],
             "description": "How late this process ran what was due over its last minute, from the runtime's own sampling (also logged as `event loop lag`). Null: no minute ended yet."
+          },
+          "appSandbox": {
+            "$ref": "#/components/schemas/OperatorAppSandbox"
           }
         },
-        "required": ["ok", "version", "botCheck", "eventLoopLag"]
+        "required": ["ok", "version", "botCheck", "eventLoopLag", "appSandbox"]
       },
       "OperatorBotCheck": {
         "type": "object",
@@ -89,6 +92,42 @@
         },
         "required": ["state", "since", "blocked", "passed", "testing"],
         "description": "The bot check before public forms (ADR 0075)."
+      },
+      "OperatorAppSandbox": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": ["string", "null"],
+            "enum": ["off", "on", "unsupported", "unreachable", null],
+            "description": "`off`: no `APP_SANDBOX_URL`, so there are no Workspace apps. `unsupported`: it answers and runs no apps, because its Linux is older than 6.7 or has no Landlock. `unreachable`: it doesn't answer, and apps' calls fail until it does. Null: not asked yet."
+          },
+          "at": {
+            "type": ["string", "null"],
+            "description": "When this process last asked it: every half minute."
+          },
+          "kernel": {
+            "type": ["string", "null"]
+          },
+          "landlockAbi": {
+            "type": ["integer", "null"],
+            "description": "The version of Landlock its kernel has, 0 where there is none."
+          },
+          "sockets": {
+            "type": ["string", "null"],
+            "enum": ["landlock", "key", "none", null],
+            "description": "What keeps apps off each other's sockets: `landlock` (Linux 7.1 and later), a `key` for each app (6.7 to 7.0), or `none`, and then it runs no apps."
+          },
+          "runtime": {
+            "type": ["string", "null"],
+            "description": "The version of workerd it runs apps in."
+          },
+          "processes": {
+            "type": ["integer", "null"],
+            "description": "How many apps' processes it holds."
+          }
+        },
+        "required": ["state", "at", "kernel", "landlockAbi", "sockets", "runtime", "processes"],
+        "description": "The service that runs Workspace apps' code (ADR 0402), as this process last read it."
       },
       "Error": {
         "type": "object",

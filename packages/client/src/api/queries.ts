@@ -765,6 +765,12 @@ export function useSetServerTelemetry() {
   });
 }
 
+/** Whether this server runs Workspace apps: `null` for everyone but the installation's owner. */
+export const useServerWorkspaceApps = () => {
+  const api = useApi();
+  return useQuery({ queryKey: keys.workspaceApps, queryFn: () => api.system.workspaceApps() });
+};
+
 /** A problem report gathered for the person to read before sending; asked again each time the dialog opens. */
 export const useProblemReportPreview = (input: ProblemReportPreviewInput, enabled: boolean) => {
   const api = useApi();

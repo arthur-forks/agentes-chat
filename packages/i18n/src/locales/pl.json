@@ -21830,6 +21830,22 @@
       "toTeam": "Przełącz na zespół",
       "toPersonal": "Przełącz na osobistą"
     },
+    "workspaceApps": {
+      "title": "Aplikacje przestrzeni roboczej",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Wyłączone",
+        "on": "Włączone",
+        "unreachable": "Nie odpowiada",
+        "unsupported": "Nie działają tutaj"
+      },
+      "line": {
+        "off": "Aplikacje są wyłączone na tym serwerze. Aby je włączyć, osoba zarządzająca serwerem uruchamia App sandbox (zobacz `SELF_HOSTING.md`).",
+        "on": "Ich kod działa w App sandbox, oddzielnie od tego serwera.",
+        "unreachable": "App sandbox nie odpowiada, więc aplikacje nie działają. Wrócą same, gdy znowu odpowie.",
+        "unsupported": "App sandbox wymaga Linuksa 6.7 lub nowszego z Landlock. Działa na Linuksie {{kernel}}, więc aplikacje są wyłączone."
+      }
+    },
     "telemetry": {
       "title": "Statystyki użycia",
       "label": "Wysyłaj anonimowe statystyki użycia do agentes.chat",

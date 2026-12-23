@@ -21166,6 +21166,22 @@
       "toTeam": "Passer en équipe",
       "toPersonal": "Passer en personnel"
     },
+    "workspaceApps": {
+      "title": "Apps de l'espace de travail",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Désactivées",
+        "on": "Activées",
+        "unreachable": "Ne répond pas",
+        "unsupported": "Impossible ici"
+      },
+      "line": {
+        "off": "Les apps sont désactivées sur ce serveur. Pour les activer, la personne qui le gère démarre App sandbox (voir `SELF_HOSTING.md`).",
+        "on": "Leur code s'exécute dans App sandbox, à part de ce serveur.",
+        "unreachable": "App sandbox ne répond pas, donc les apps ne fonctionnent pas. Elles reviennent d'elles-mêmes dès qu'il répond.",
+        "unsupported": "App sandbox a besoin de Linux 6.7 ou plus récent avec Landlock. Il est sur Linux {{kernel}}, donc les apps sont désactivées."
+      }
+    },
     "telemetry": {
       "title": "Statistiques d'utilisation",
       "label": "Envoyer des statistiques d'utilisation anonymes à agentes.chat",

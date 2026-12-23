@@ -19907,6 +19907,22 @@
       "toTeam": "Beralih ke tim",
       "toPersonal": "Beralih ke pribadi"
     },
+    "workspaceApps": {
+      "title": "Aplikasi ruang kerja",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Mati",
+        "on": "Aktif",
+        "unreachable": "Tidak menjawab",
+        "unsupported": "Tidak bisa di sini"
+      },
+      "line": {
+        "off": "Aplikasi dimatikan di server ini. Untuk mengaktifkannya, pengelola server menjalankan App sandbox (lihat `SELF_HOSTING.md`).",
+        "on": "Kodenya berjalan di App sandbox, terpisah dari server ini.",
+        "unreachable": "App sandbox tidak menjawab, jadi aplikasi tidak berjalan. Aplikasi kembali sendiri begitu App sandbox menjawab.",
+        "unsupported": "App sandbox membutuhkan Linux 6.7 atau lebih baru dengan Landlock. Saat ini berjalan di Linux {{kernel}}, jadi aplikasi dimatikan."
+      }
+    },
     "telemetry": {
       "title": "Statistik pemakaian",
       "label": "Kirim statistik pemakaian anonim ke agentes.chat",

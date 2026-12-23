@@ -19842,6 +19842,22 @@
       "toTeam": "팀으로 바꾸기",
       "toPersonal": "개인으로 바꾸기"
     },
+    "workspaceApps": {
+      "title": "워크스페이스 앱",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "꺼짐",
+        "on": "켜짐",
+        "unreachable": "응답 없음",
+        "unsupported": "여기서는 실행할 수 없음"
+      },
+      "line": {
+        "off": "이 서버에서는 앱이 꺼져 있어요. 켜려면 서버를 운영하는 사람이 App sandbox를 시작해야 해요(`SELF_HOSTING.md` 참고).",
+        "on": "앱의 코드는 이 서버와 분리된 App sandbox에서 실행돼요.",
+        "unreachable": "App sandbox가 응답하지 않아 앱이 실행되지 않아요. 응답이 돌아오면 저절로 다시 실행돼요.",
+        "unsupported": "App sandbox에는 Landlock이 있는 Linux 6.7 이상이 필요해요. 지금은 Linux {{kernel}}에 있어서 앱이 꺼져 있어요."
+      }
+    },
     "telemetry": {
       "title": "사용 통계",
       "label": "agentes.chat에 익명 사용 통계 보내기",

@@ -20604,6 +20604,22 @@
       "toTeam": "Naar team wisselen",
       "toPersonal": "Naar persoonlijk wisselen"
     },
+    "workspaceApps": {
+      "title": "Werkruimte-apps",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Uit",
+        "on": "Aan",
+        "unreachable": "Reageert niet",
+        "unsupported": "Kan hier niet"
+      },
+      "line": {
+        "off": "Apps staan uit op deze server. Om ze aan te zetten, start wie deze server beheert de App sandbox (zie `SELF_HOSTING.md`).",
+        "on": "Hun code draait in de App sandbox, los van deze server.",
+        "unreachable": "De App sandbox reageert niet, dus apps werken niet. Ze komen vanzelf terug zodra hij weer reageert.",
+        "unsupported": "De App sandbox heeft Linux 6.7 of nieuwer met Landlock nodig. Hij draait op Linux {{kernel}}, dus apps staan uit."
+      }
+    },
     "telemetry": {
       "title": "Gebruiksstatistieken",
       "label": "Anonieme gebruiksstatistieken naar agentes.chat sturen",

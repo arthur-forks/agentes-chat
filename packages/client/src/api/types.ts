@@ -93,6 +93,14 @@ export interface ServerTelemetry {
   report: Record<string, unknown>;
 }
 
+/** Whether this server runs Workspace apps, for the installation's owner (`GET /api/app/workspace-apps`, ADR 0402). */
+export interface ServerWorkspaceApps {
+  /** `unsupported`: the App sandbox's Linux is too old. `unreachable`: it doesn't answer. */
+  state: "off" | "on" | "unsupported" | "unreachable";
+  /** The Linux it runs on, while it answers. */
+  kernel: string | null;
+}
+
 /** Where a problem report comes from (`POST /api/app/problem-reports/preview`). */
 export type ProblemReportPlace = "browser" | "computer" | "run" | "settings";
 

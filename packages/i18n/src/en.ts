@@ -22120,6 +22120,19 @@ export const en = {
       toTeam: "Switch to team",
       toPersonal: "Switch to personal",
     },
+    /** Whether this server runs Workspace apps, for whoever installed it. "App sandbox" is the service that runs them. */
+    workspaceApps: {
+      title: "Workspace apps",
+      sandbox: "App sandbox",
+      state: { off: "Off", on: "On", unreachable: "Not answering", unsupported: "Can't run here" },
+      line: {
+        off: "Apps are off on this server. To turn them on, whoever runs it starts the App sandbox (see `SELF_HOSTING.md`).",
+        on: "Their code runs in the App sandbox, apart from this server.",
+        unreachable: "The App sandbox isn't answering, so apps don't run. They come back by themselves when it does.",
+        unsupported:
+          "The App sandbox needs Linux 6.7 or later with Landlock. It is on Linux {{kernel}}, so apps are off.",
+      },
+    },
     telemetry: {
       title: "Usage statistics",
       label: "Send anonymous usage statistics to agentes.chat",

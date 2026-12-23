@@ -20463,6 +20463,22 @@
       "toTeam": "Ekibe geç",
       "toPersonal": "Kişisele geç"
     },
+    "workspaceApps": {
+      "title": "Çalışma alanı uygulamaları",
+      "sandbox": "App sandbox",
+      "state": {
+        "off": "Kapalı",
+        "on": "Açık",
+        "unreachable": "Yanıt vermiyor",
+        "unsupported": "Burada çalışmaz"
+      },
+      "line": {
+        "off": "Bu sunucuda uygulamalar kapalı. Açmak için sunucuyu yöneten kişi App sandbox'ı başlatır (bkz. `SELF_HOSTING.md`).",
+        "on": "Kodları, bu sunucudan ayrı olarak App sandbox'ta çalışır.",
+        "unreachable": "App sandbox yanıt vermiyor, bu yüzden uygulamalar çalışmıyor. Yanıt verdiğinde kendiliğinden geri gelirler.",
+        "unsupported": "App sandbox, Landlock içeren Linux 6.7 veya sonrasını gerektirir. Şu an Linux {{kernel}} üzerinde, bu yüzden uygulamalar kapalı."
+      }
+    },
     "telemetry": {
       "title": "Kullanım istatistikleri",
       "label": "agentes.chat'e anonim kullanım istatistikleri gönder",

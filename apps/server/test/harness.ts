@@ -54,6 +54,7 @@ import { createMachineSockets } from "../src/realtime/machines";
 import { createStreamSockets } from "../src/realtime/streams";
 import { createRealtime, type SocketData } from "../src/realtime/ws";
 import type { AppDeps } from "../src/routes/app/context";
+import type { AppExtras } from "../src/routes/app/extras";
 
 export const ORIGIN = "http://localhost:3000";
 
@@ -99,6 +100,8 @@ export async function createTestServer(
     appleRevoke?: AppleTokenRevoker;
     /** Fake GitHub for the desktop app's releases. */
     desktopFetch?: typeof fetch;
+    /** Where Workspace apps' code runs (`createFakeAppSandbox`); absent: apps are off. */
+    appSandbox?: AppExtras["appSandbox"];
     /** Fake mail adapters (Composio, IMAP); absent = no email connectors. */
     mail?: MailAdapters;
     /** Fake database driver (ADR 0039); absent = no database connector. */
@@ -254,6 +257,7 @@ export async function createTestServer(
       sandbox: engine.sandbox,
       gitProxy: engine.gitProxy,
       desktopFetch: options.desktopFetch,
+      appSandbox: options.appSandbox,
       browserLive: engine.browserLive,
       router: engine.router,
       streams: engine.streams,

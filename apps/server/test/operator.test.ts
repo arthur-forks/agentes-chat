@@ -279,12 +279,14 @@ test("health, with the bot check: off without its keys, else its state, since wh
     version: string;
     botCheck: Record<string, unknown> & { since: string };
     eventLoopLag: unknown;
+    appSandbox: unknown;
   }>(await op("/health"));
   expect(off).toEqual({
     ok: true,
     version: "test",
     botCheck: { state: "off", since: off.botCheck.since, blocked: 0, passed: 0, testing: false },
     eventLoopLag: null,
+    appSandbox: expect.objectContaining({ state: "off" }),
   });
   expect(off.botCheck.since).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
 
@@ -303,6 +305,7 @@ test("health, with the bot check: off without its keys, else its state, since wh
     version: "test",
     botCheck: { state: "unreachable", since: "2026-10-27T12:00:00.000Z", blocked: 21, passed: 3, testing: false },
     eventLoopLag,
+    appSandbox: expect.objectContaining({ state: "off" }),
   });
 });
 
