@@ -1,11 +1,13 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { Credential } from "@agenteschat/client";
+import { ApiError } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
 import { localeInfo } from "@agenteschat/i18n/locale";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { fileSaver } from "@/components/artifacts/fileSaver";
 import { detectedLocale } from "@/i18n";
 import { setNavigateAway } from "@/lib/navigate";
 import { addKey, chooseAi } from "./ai-picker";
@@ -119,16 +121,60 @@ describe("Configurações do workspace", () => {
     expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ actionCheck: false });
   });
 
+  test("Import and export: an app's data is prepared, then downloaded; who has no such app gets no card", async () => {
+    const card = () => screen().queryByRole("region", { name: "Dados dos apps do workspace" }) as HTMLElement;
+    const state = seedState();
+    const app = { id: "app-1", name: "Pedidos", handle: "pedidos", mine: true, bytes: 1, download: null };
+    state.workspaceAppData = [app];
+    await go(state, "settings/import");
+    await click(within(card()).getByRole("button", { name: "Preparar o arquivo: Pedidos" }));
+    await settle(5);
+    expect(
+      within(card())
+        .getByRole("button", { name: /^Preparando o arquivo/ })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    cleanup();
+
+    const at = new Date().toISOString();
+    const ready = { state: "ready", size: 3 * 1024 ** 2, createdAt: at, expiresAt: at } as const;
+    await go(seedState({ workspaceAppData: [{ ...app, download: ready }] }), "settings/import");
+    expect(card().textContent).toContain("Pronto, 3 MB. Fica aqui até");
+    const save = spyOn(fileSaver, "save").mockImplementation(() => {});
+    await click(within(card()).getByRole("button", { name: "Baixar o arquivo: Pedidos" }));
+    expect(save.mock.calls).toEqual([
+      [`/api/app/organizations/${ORG_ID}/workspace-apps/app-1/download`, "pedidos.zip"],
+    ]);
+    save.mockRestore();
+    cleanup();
+    await go(seedState(), "settings/import");
+    expect(card()).toBeNull();
+    cleanup();
+
+    // A list that didn't load isn't a workspace without apps.
+    const api = createFakeApi(seedState());
+    api.imports.apps = async () => {
+      throw new ApiError(503, "unavailable", "Try again");
+    };
+    await renderApp(`/org/${ORG_ID}/settings/import`, { api });
+    await settle(5);
+    expect(within(card()).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
   test("Workspace apps: the installation's owner reads whether they run here, and why not; others get no card", async () => {
     const card = () => screen().queryByRole("region", { name: "Apps do workspace" });
-    await go(seedState({ workspaceApps: { state: "off", kernel: null } }));
+    await go(seedState({ workspaceApps: { state: "off", database: null, kernel: null } }));
     expect(card()?.textContent).toContain("até quem cuida deste servidor iniciar o App sandbox");
     cleanup();
-    await go(seedState({ workspaceApps: { state: "unsupported", kernel: "6.1.0" } }));
+    await go(seedState({ workspaceApps: { state: "unsupported", database: null, kernel: "6.1.0" } }));
     expect(card()?.textContent).toContain("está no Linux 6.1.0");
     cleanup();
-    await go(seedState({ workspaceApps: { state: "unreachable", kernel: null } }));
+    await go(seedState({ workspaceApps: { state: "unreachable", database: null, kernel: null } }));
     expect(card()?.textContent).toContain("Sem resposta");
+    cleanup();
+    await go(seedState({ workspaceApps: { state: "database", database: "pooler", kernel: "6.18.0" } }));
+    expect(card()?.textContent).toContain("DesligadosBanco de dados");
+    expect(card()?.textContent).toContain("Ponha em APPS_DATABASE_URL um endereço que mantenha");
     cleanup();
     await go();
     expect(card()).toBeNull();

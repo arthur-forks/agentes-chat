@@ -5,6 +5,8 @@ import { message, openChat } from "../chat";
 import { ADA_ID, controls, phone, press, seedState, show, words } from "../render";
 
 const { SkillsScreen } = await import("../../src/features/settings/SkillsScreen");
+const { GeneralScreen } = await import("../../src/features/settings/GeneralScreen");
+const { ImportScreen } = await import("../../src/features/settings/ImportScreen");
 const { BuildingGuideScreen } = await import("../../src/features/settings/BuildingGuideScreen");
 
 describe("Workspace apps on the phone", () => {
@@ -38,6 +40,24 @@ describe("Workspace apps on the phone", () => {
     await show(<BuildingGuideScreen topic={topic} />, { server });
     expect(words()).toContain("A tool is what an app does.");
     expect(controls()).not.toContain("Pages");
+  });
+
+  test("the installation's owner reads why this server runs none", async () => {
+    const apps = { state: "database", database: "roles", kernel: "6.18.0" } as const;
+    await show(<GeneralScreen />, { state: seedState({ workspaceApps: apps }) });
+    expect(words()).toMatch(/Workspace apps.*Database.*Off.*this server's database user may not create roles/s);
+  });
+
+  test("an app's data is prepared, and downloads once it is ready", async () => {
+    const app = { id: "app-1", name: "Orders", handle: "orders", mine: true, bytes: 1, download: null };
+    const state = seedState({ workspaceAppData: [app] });
+    await show(<ImportScreen />, { state });
+    await press(/^Orders/);
+    expect(state.workspaceAppData?.[0]?.download?.state).toBe("making");
+    const at = new Date().toISOString();
+    const ready = { state: "ready", size: 3 * 1024 ** 2, createdAt: at, expiresAt: at } as const;
+    await show(<ImportScreen />, { state: seedState({ workspaceAppData: [{ ...app, download: ready }] }) });
+    expect(words()).toMatch(/Workspace apps' data.*Orders.*Ready, 3 MB\. It stays here until.*Download the file/s);
   });
 
   test("a server that runs no Workspace apps lists no guide", async () => {

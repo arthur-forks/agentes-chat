@@ -20741,6 +20741,7 @@
         "removed": "Quitó a un colaborador externo de {{outsideOf}}",
         "left": "Salió del espacio de trabajo, colaborador externo de {{outsideOf}}"
       },
+      "workspaceAppData": "Pidió un archivo con todos los datos de la app del espacio de trabajo {{app}}",
       "role": {
         "permission_set": "Cambió quién puede {{short}}",
         "permission_set_computers": "Cambió quién usa las computadoras de los agentes"
@@ -21172,6 +21173,7 @@
     "workspaceApps": {
       "title": "Apps del espacio de trabajo",
       "sandbox": "App sandbox",
+      "database": "Base de datos",
       "state": {
         "off": "Desactivadas",
         "on": "Activadas",
@@ -21183,6 +21185,16 @@
         "on": "El código de las apps del espacio de trabajo se ejecuta en App sandbox, separado de este servidor.",
         "unreachable": "Las apps del espacio de trabajo no funcionan mientras App sandbox no responde, y vuelven solas en cuanto lo haga.",
         "unsupported": "Las apps del espacio de trabajo necesitan Linux 6.7 o posterior con Landlock, y App sandbox está en Linux {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Las apps del espacio de trabajo están desactivadas: guardan sus datos en PostgreSQL, y este servidor usa la base de datos que trae incluida.",
+        "version": "Las apps del espacio de trabajo están desactivadas: la base de datos de este servidor es anterior a PostgreSQL 17.",
+        "roles": "Las apps del espacio de trabajo están desactivadas: el usuario de la base de datos de este servidor no puede crear roles (consulta `SELF_HOSTING.md`).",
+        "open": "Las apps del espacio de trabajo están desactivadas: el usuario de la base de datos de este servidor no puede cerrar el esquema `public` a los demás (consulta `SELF_HOSTING.md`).",
+        "pooler": "Las apps del espacio de trabajo están desactivadas: el pooler delante de la base de datos no mantiene la sesión. Pon en `APPS_DATABASE_URL` una dirección que sí la mantenga (consulta `SELF_HOSTING.md`).",
+        "pooler_small": "Las apps del espacio de trabajo están desactivadas: el pooler delante de la base de datos no tenía ninguna conexión libre para ellas. Amplía su número de conexiones.",
+        "unreachable": "Las apps del espacio de trabajo están desactivadas: la base de datos no acepta su conexión. Este servidor vuelve a intentarlo cada minuto.",
+        "unsafe": "Las apps del espacio de trabajo están desactivadas: sus datos no pasaron una comprobación de seguridad, y el registro de este servidor dice por qué. Vuelven solas cuando la pasen."
       }
     },
     "telemetry": {
@@ -21206,7 +21218,16 @@
       "exportTitle": "Exportar",
       "download": "Descargar el archivo",
       "neverLine": "Nunca incluye claves, contraseñas, sesiones ni conversaciones.",
-      "whatsIn": "Qué hay en el archivo"
+      "whatsIn": "Qué hay en el archivo",
+      "apps": {
+        "title": "Datos de las apps del espacio de trabajo",
+        "line": "Un zip con todas las tablas de una app, que se queda aquí un día.",
+        "prepare": "Preparar el archivo",
+        "preparing": "Preparando el archivo",
+        "ready": "Listo, {{size}}. Se queda aquí hasta el {{date}}.",
+        "failed": "No se pudo preparar el archivo.",
+        "again": "Preparar un archivo nuevo"
+      }
     },
     "readOnly": "Solo los admins cambian la configuración.",
     "default": "Predeterminada del espacio de trabajo",

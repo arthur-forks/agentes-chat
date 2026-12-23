@@ -46,6 +46,7 @@ import {
 } from "@/components/ImportSheet";
 import { arrivals } from "@/components/lodi-cursor/arrivals";
 import { useOrg } from "@/components/org-context";
+import { WorkspaceAppsDataCard } from "@/components/WorkspaceAppsData";
 import {
   type AgentFile,
   type ImportFile,
@@ -1476,6 +1477,7 @@ export function ImportExportSection() {
           </HelpLink>
         </p>
       </Card>
+      <WorkspaceAppsDataCard orgId={org.id} />
     </>
   );
 }

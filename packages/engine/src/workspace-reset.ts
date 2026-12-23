@@ -24,6 +24,7 @@ import { lockOrgMembers } from "./organizations";
 import { enqueue } from "./outbox";
 import { ensureRightHand } from "./right-hand";
 import { closedRefusal, STANDING_COLUMNS } from "./standing";
+import { dropAppDatabases } from "./workspace-apps/database/records";
 import { keptFromDeletion, keptOrg } from "./workspace-deletion";
 
 const { agents, channels, channelMembers, organizations, organizationMembers, rightHandSeats } = schema;
@@ -287,6 +288,8 @@ export const RESET_ERASES = [
   "wiki_page_reads",
   "wiki_page_versions",
   "wiki_pages",
+  "workspace_app_databases",
+  "workspace_app_downloads",
   "workspace_apps",
   "workspace_app_version_files",
   "workspace_app_versions",
@@ -307,6 +310,7 @@ export const RESET_STORED_FILES = [
   "machine_file_pulls",
   "file_uploads",
   "workspace_app_files",
+  "workspace_app_downloads",
 ] as const;
 
 /** Messages deleted per statement before the reset's transaction. */
@@ -427,6 +431,8 @@ export async function resetWorkspace(deps: ResetDeps, orgId: string, { messageBa
           notInArray(schema.outbox.kind, [...RESET_KEEPS_JOBS]),
         ),
       );
+    // With the tables in them, which no row here names.
+    await dropAppDatabases(tx, { orgId });
     // ponytail: one transaction for every table but the messages' bulk; batch others if a reset outlives the job's lease.
     for (const table of RESET_ERASES) {
       if (table === "messages") {

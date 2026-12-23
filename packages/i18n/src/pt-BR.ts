@@ -21119,6 +21119,7 @@ export const ptBR = {
         removed: "Removeu um colaborador externo de {{outsideOf}}",
         left: "Saiu do workspace, colaborador externo de {{outsideOf}}",
       },
+      workspaceAppData: "Pediu um arquivo com todos os dados do app do workspace {{app}}",
       role: {
         /** Todos and the roles at once ("Quem pode…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Mudou quem pode {{short}}",
@@ -21561,6 +21562,7 @@ export const ptBR = {
     workspaceApps: {
       title: "Apps do workspace",
       sandbox: "App sandbox",
+      database: "Banco de dados",
       state: { off: "Desligados", on: "Ligados", unreachable: "Sem resposta", unsupported: "Não rodam aqui" },
       line: {
         off: "Os apps do workspace ficam desligados até quem cuida deste servidor iniciar o App sandbox (veja o `SELF_HOSTING.md`).",
@@ -21569,6 +21571,22 @@ export const ptBR = {
           "Os apps do workspace não rodam enquanto o App sandbox não responde, e voltam sozinhos quando ele voltar.",
         unsupported:
           "Os apps do workspace precisam do Linux 6.7 ou mais novo com Landlock, e o App sandbox está no Linux {{kernel}}.",
+      },
+      databaseLine: {
+        built_in:
+          "Os apps do workspace estão desligados: eles guardam os dados no PostgreSQL, e este servidor usa o banco de dados que já vem nele.",
+        version: "Os apps do workspace estão desligados: o banco de dados deste servidor é anterior ao PostgreSQL 17.",
+        roles:
+          "Os apps do workspace estão desligados: o usuário do banco de dados deste servidor não pode criar papéis (veja o `SELF_HOSTING.md`).",
+        open: "Os apps do workspace estão desligados: o usuário do banco de dados deste servidor não consegue fechar o esquema `public` para os outros (veja o `SELF_HOSTING.md`).",
+        pooler:
+          "Os apps do workspace estão desligados: o pooler na frente do banco de dados não mantém a sessão. Ponha em `APPS_DATABASE_URL` um endereço que mantenha (veja o `SELF_HOSTING.md`).",
+        pooler_small:
+          "Os apps do workspace estão desligados: o pooler na frente do banco de dados não tinha conexão livre para eles. Aumente o número de conexões dele.",
+        unreachable:
+          "Os apps do workspace estão desligados: o banco de dados não está aceitando a conexão deles. Este servidor tenta de novo a cada minuto.",
+        unsafe:
+          "Os apps do workspace estão desligados: os dados deles não passaram numa verificação de segurança, e o log deste servidor diz por quê. Eles voltam sozinhos quando passarem.",
       },
     },
     telemetry: {
@@ -21593,6 +21611,15 @@ export const ptBR = {
       download: "Baixar o arquivo",
       neverLine: "Nunca leva chaves, senhas, logins nem conversas.",
       whatsIn: "O que vai no arquivo",
+      apps: {
+        title: "Dados dos apps do workspace",
+        line: "Um zip com todas as tabelas de um app, que fica aqui por um dia.",
+        prepare: "Preparar o arquivo",
+        preparing: "Preparando o arquivo",
+        ready: "Pronto, {{size}}. Fica aqui até {{date}}.",
+        failed: "Não deu para preparar o arquivo.",
+        again: "Preparar um arquivo novo",
+      },
     },
     readOnly: "Só admins mudam as configurações.",
     default: "Padrão do workspace",

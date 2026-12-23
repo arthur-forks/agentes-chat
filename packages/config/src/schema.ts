@@ -1463,6 +1463,23 @@ export const envVars = {
     section: "Workspace apps",
     example: "http://10.0.0.5:3201",
   },
+  APPS_DATABASE_URL: {
+    schema: z
+      .string()
+      .regex(/^postgres(ql)?:\/\//, "must be a postgres:// or postgresql:// URL")
+      .optional(),
+    description:
+      "Another address of the same database, for the statements of Workspace apps (ADR 0404): its own, or that of a pooler in session mode, where `DATABASE_URL` goes through a pooler in transaction mode. The user and the password in it aren't used: apps sign in with a role of their own, which the server makes. Unset (default): `DATABASE_URL`'s.",
+    section: "Workspace apps",
+    example: "postgres://db.example.com:5432/agenteschat?sslmode=require",
+    secret: true,
+  },
+  APPS_DATABASE_POOL_MAX: {
+    schema: z.coerce.number().int().min(3).default(10),
+    description:
+      "Maximum number of connections for the statements of Workspace apps, per agentes.chat process and beside `DATABASE_POOL_MAX`. They open as apps need them and close once idle. The last 2 are kept for an app that holds none.",
+    section: "Workspace apps",
+  },
   APPS_NPM_REGISTRY: {
     schema: z.union([z.literal("off"), z.url({ protocol: /^https?$/ })]).default("https://registry.npmjs.org"),
     description:

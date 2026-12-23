@@ -49291,6 +49291,9 @@
   "audit.change.outside.left": {
     "value": "Left the workspace, an outside collaborator for {{outsideOf}}"
   },
+  "audit.change.workspaceAppData": {
+    "value": "Asked for a file with all the data of the Workspace app {{app}}"
+  },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
   },
@@ -50389,6 +50392,9 @@
   "settings.workspaceApps.sandbox": {
     "value": "App sandbox"
   },
+  "settings.workspaceApps.database": {
+    "value": "Database"
+  },
   "settings.workspaceApps.state.off": {
     "value": "Off"
   },
@@ -50412,6 +50418,30 @@
   },
   "settings.workspaceApps.line.unsupported": {
     "value": "Workspace apps need Linux 6.7 or later with Landlock, and the App sandbox is on Linux {{kernel}}."
+  },
+  "settings.workspaceApps.databaseLine.built_in": {
+    "value": "Workspace apps are off: they keep their data in PostgreSQL, and this server uses the database built into it."
+  },
+  "settings.workspaceApps.databaseLine.version": {
+    "value": "Workspace apps are off: this server's database is older than PostgreSQL 17."
+  },
+  "settings.workspaceApps.databaseLine.roles": {
+    "value": "Workspace apps are off: this server's database user may not create roles (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.open": {
+    "value": "Workspace apps are off: this server's database user can't close the `public` schema to everyone else (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.pooler": {
+    "value": "Workspace apps are off: the pooler in front of the database doesn't keep a session. Set `APPS_DATABASE_URL` to an address that does (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.pooler_small": {
+    "value": "Workspace apps are off: the pooler in front of the database had no free connection for them. Give it a larger pool."
+  },
+  "settings.workspaceApps.databaseLine.unreachable": {
+    "value": "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute."
+  },
+  "settings.workspaceApps.databaseLine.unsafe": {
+    "value": "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does."
   },
   "settings.telemetry.title": {
     "value": "Usage statistics"
@@ -50460,6 +50490,27 @@
   },
   "settings.import.whatsIn": {
     "value": "What's in the file"
+  },
+  "settings.import.apps.title": {
+    "value": "Workspace apps' data"
+  },
+  "settings.import.apps.line": {
+    "value": "A zip of all of an app's tables, kept here for a day."
+  },
+  "settings.import.apps.prepare": {
+    "value": "Prepare the file"
+  },
+  "settings.import.apps.preparing": {
+    "value": "Preparing the file"
+  },
+  "settings.import.apps.ready": {
+    "value": "Ready, {{size}}. It stays here until {{date}}."
+  },
+  "settings.import.apps.failed": {
+    "value": "The file couldn't be prepared."
+  },
+  "settings.import.apps.again": {
+    "value": "Prepare a new file"
   },
   "settings.readOnly": {
     "value": "Only admins change settings."

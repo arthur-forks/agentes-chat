@@ -47,6 +47,7 @@ const {
   liveAssets,
   liveDocs,
   workspaceAppFiles,
+  workspaceAppDatabases,
 } = schema;
 
 type StorageConfigRow = typeof storageConfigs.$inferSelect;
@@ -527,6 +528,11 @@ export const storedBytesQueries = (db: Executor, orgId: string) =>
       .from(liveDocs)
       .innerJoin(artifacts, eq(artifacts.id, liveDocs.artifactId))
       .where(and(eq(liveDocs.orgId, orgId), eq(artifacts.orgId, orgId), isNull(artifacts.deletedAt))),
+    // Its apps' own tables, in this server's database whatever storage the workspace uses (ADR 0404 §10).
+    db
+      .select({ platform: sql<string>`coalesce(sum(${workspaceAppDatabases.bytes}), 0)`, own: sql<string>`0` })
+      .from(workspaceAppDatabases)
+      .where(eq(workspaceAppDatabases.orgId, orgId)),
     // What the Versions of its apps are made of (ADR 0403 §9), a file they share once.
     db
       .select({
@@ -572,7 +578,7 @@ export interface InstanceStoredBytes {
  * `storedBytes`' platform bytes for the whole instance: the rows `storedBytesQueries` sums for one workspace, summed
  * for all of them at once, so a change to what one counts is a change to the other. A workspace with a bucket of its
  * own is left out with whatever it still keeps here (files written before the bucket and not copied to it, live
- * files' documents). No index holds a file's size, so every row of the six tables is read: it runs as a `heavyRead`.
+ * files' documents, apps' tables). No index holds a file's size, so every row of the seven tables is read: it runs as a `heavyRead`.
  */
 export async function instanceStoredBytes(db: Database): Promise<InstanceStoredBytes> {
   // Out of the Drive's trash, the workspace matched on both sides as for one workspace.
@@ -605,6 +611,8 @@ export async function instanceStoredBytes(db: Database): Promise<InstanceStoredB
         union all
         select ${workspaceAppFiles.orgId}, ${workspaceAppFiles.size} from ${workspaceAppFiles}
           where ${workspaceAppFiles.storageConfigId} is null
+        union all
+        select ${workspaceAppDatabases.orgId}, ${workspaceAppDatabases.bytes} from ${workspaceAppDatabases}
       ), per_org as (
         select org_id, sum(bytes) as bytes from files
         where org_id not in (select org_id from own)

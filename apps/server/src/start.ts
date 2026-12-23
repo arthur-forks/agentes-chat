@@ -42,6 +42,7 @@ import {
   MAIL_PRESETS,
   type MailAdapters,
   postgresJsNotifier,
+  signedNotifier,
   type WebPushSender,
 } from "@agenteschat/adapters";
 import { createAppSandbox } from "@agenteschat/adapters/app-sandbox";
@@ -74,6 +75,7 @@ import {
   createLocalKeyWrapper,
   createSiteIcons,
   defaultEmailFrom,
+  deriveSecret,
   drainLocalRuns,
   EMAIL_PICTURES,
   emailArtFor,
@@ -95,6 +97,7 @@ import {
   meterComposio,
   moveIssueComments,
   noticeLendingComputers,
+  openAppDatabases,
   poolNeededFor,
   publicHostAddress,
   publicHttpsFetch,
@@ -127,6 +130,7 @@ import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters }
 import { createModelProviders, enableModelFeeds, enableOpenRouterModels } from "@agenteschat/providers";
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { createApp } from "./app";
+import { watchAppDatabases } from "./app-database";
 import { watchAppSandbox } from "./app-sandbox";
 import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
@@ -325,17 +329,23 @@ async function boot(
     // PGlite (native mode) is one process: nothing to tell other replicas. A break in delivery stops every app's live
     // updates, so it is reported as an error (ADR 0104), and its end says how long it lasted (ADR 0010).
     pubsub: database.client
-      ? await createPostgresPubSub(postgresJsNotifier(database.client, database.listenClient), {
-          onTrouble: (kind, detail) => {
-            if (kind === "resumed") log.warn("realtime events reach their subscribers again", { kind, ...detail });
-            else
-              log.error("realtime events stopped reaching their subscribers", {
-                kind,
-                ...detail,
-                error: detail.error ?? kind,
-              });
+      ? await createPostgresPubSub(
+          signedNotifier(
+            postgresJsNotifier(database.client, database.listenClient),
+            deriveSecret(config.AGENTES_SECRET, "notifications"),
+          ),
+          {
+            onTrouble: (kind, detail) => {
+              if (kind === "resumed") log.warn("realtime events reach their subscribers again", { kind, ...detail });
+              else
+                log.error("realtime events stopped reaching their subscribers", {
+                  kind,
+                  ...detail,
+                  error: detail.error ?? kind,
+                });
+            },
           },
-        })
+        )
       : createMemoryPubSub(),
     // On Postgres, several processes may each hold some of the open apps and answer some of the requests: who is
     // online and how many tries a limit has left are counted where all of them read. The built-in database is one
@@ -545,9 +555,22 @@ async function boot(
         npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
       })
     : null;
+  // Where they keep their data (ADR 0404), on connections of their own.
+  const appDatabases = appSandbox
+    ? await openAppDatabases({
+        db: database.db,
+        masterSecret: config.AGENTES_SECRET,
+        url: database.client && (config.APPS_DATABASE_URL ?? config.DATABASE_URL),
+        size: config.APPS_DATABASE_POOL_MAX,
+        applicationName: `agentes:apps:${hostname()}`,
+        log,
+      })
+    : null;
+  const appDatabasesWatch = appDatabases ? watchAppDatabases(appDatabases, log) : undefined;
   const engine = buildEngine({
     siteIcons,
     appSandbox,
+    appDatabases,
     db: database.db,
     config,
     adapters,
@@ -813,6 +836,7 @@ async function boot(
       context: engine.context,
       sandbox: engine.sandbox,
       appSandbox,
+      appDatabases,
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
@@ -952,6 +976,7 @@ async function boot(
         humanCheck: adapters.humanCheck,
         eventLoopLag,
         appSandbox: appSandboxWatch,
+        appDatabases,
         rateLimiter: adapters.rateLimiter,
         sessions: engine.sessions,
         surface: services,
@@ -987,6 +1012,7 @@ async function boot(
     poolWatch?.stop();
     processHealth.stop();
     appSandboxWatch?.stop();
+    appDatabasesWatch?.stop();
     void server?.stop();
     void operator?.stop();
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
@@ -1022,6 +1048,7 @@ async function boot(
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
     await appSandbox?.close();
+    await appDatabases?.close();
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();
     await database.close();

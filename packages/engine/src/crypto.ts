@@ -30,7 +30,10 @@ export type KeyPurpose =
   | "browser-device-calls"
   | "connector-media"
   | "drive-public-link"
-  | "surface-sign-up";
+  | "surface-sign-up"
+  | "apps-database-login"
+  | "apps-database-login-salt"
+  | "notifications";
 
 function deriveKey(masterSecret: string, purpose: KeyPurpose): Buffer {
   return Buffer.from(hkdfSync("sha256", masterSecret, "agentes.chat", `agentes.chat/${purpose}/v1`, 32));

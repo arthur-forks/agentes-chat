@@ -20116,6 +20116,7 @@
         "removed": "{{outsideOf}} adına bir harici çalışanı çıkardı",
         "left": "Çalışma alanından ayrıldı, {{outsideOf}} adına harici çalışan"
       },
+      "workspaceAppData": "{{app}} çalışma alanı uygulamasının tüm verilerini içeren bir dosya istedi",
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
         "permission_set_computers": "Ajanların bilgisayarlarını kimin kullandığını değiştirdi"
@@ -20543,6 +20544,7 @@
     "workspaceApps": {
       "title": "Çalışma alanı uygulamaları",
       "sandbox": "App sandbox",
+      "database": "Veritabanı",
       "state": {
         "off": "Kapalı",
         "on": "Açık",
@@ -20554,6 +20556,16 @@
         "on": "Çalışma alanı uygulamalarının kodu, bu sunucudan ayrı olarak App sandbox'ta çalışır.",
         "unreachable": "App sandbox yanıt vermediği sürece çalışma alanı uygulamaları çalışmaz, yanıt verdiğinde kendiliğinden geri gelir.",
         "unsupported": "Çalışma alanı uygulamaları Landlock içeren Linux 6.7 veya sonrasını gerektirir, App sandbox ise Linux {{kernel}} üzerinde."
+      },
+      "databaseLine": {
+        "built_in": "Çalışma alanı uygulamaları kapalı: verilerini PostgreSQL'de tutarlar, bu sunucu ise yerleşik veritabanını kullanıyor.",
+        "version": "Çalışma alanı uygulamaları kapalı: bu sunucunun veritabanı PostgreSQL 17'den eski.",
+        "roles": "Çalışma alanı uygulamaları kapalı: bu sunucunun veritabanı kullanıcısı rol oluşturamıyor (bkz. `SELF_HOSTING.md`).",
+        "open": "Çalışma alanı uygulamaları kapalı: bu sunucunun veritabanı kullanıcısı `public` şemasını diğerlerine kapatamıyor (bkz. `SELF_HOSTING.md`).",
+        "pooler": "Çalışma alanı uygulamaları kapalı: veritabanının önündeki havuzlayıcı oturumu korumuyor. `APPS_DATABASE_URL` için oturumu koruyan bir adres girin (bkz. `SELF_HOSTING.md`).",
+        "pooler_small": "Çalışma alanı uygulamaları kapalı: veritabanının önündeki havuzlayıcıda onlar için boş bağlantı yoktu. Havuzunu büyütün.",
+        "unreachable": "Çalışma alanı uygulamaları kapalı: veritabanı bağlantılarını kabul etmiyor. Bu sunucu her dakika yeniden dener.",
+        "unsafe": "Çalışma alanı uygulamaları kapalı: verileri bir güvenlik denetiminden geçemedi, nedeni bu sunucunun günlüğünde yazıyor. Geçtiğinde kendiliğinden geri gelirler."
       }
     },
     "telemetry": {
@@ -20576,7 +20588,16 @@
       "exportTitle": "Dışa aktar",
       "download": "Dosyayı indir",
       "neverLine": "Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
-      "whatsIn": "Dosyada neler var"
+      "whatsIn": "Dosyada neler var",
+      "apps": {
+        "title": "Çalışma alanı uygulamalarının verileri",
+        "line": "Bir uygulamanın tüm tablolarını içeren, burada bir gün kalan bir zip dosyası.",
+        "prepare": "Dosyayı hazırla",
+        "preparing": "Dosya hazırlanıyor",
+        "ready": "Hazır, {{size}}. {{date}} tarihine kadar burada kalır.",
+        "failed": "Dosya hazırlanamadı.",
+        "again": "Yeni dosya hazırla"
+      }
     },
     "readOnly": "Ayarları yalnızca yöneticiler değiştirir.",
     "default": "Çalışma alanı varsayılanı",

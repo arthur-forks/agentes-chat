@@ -102,6 +102,8 @@ export async function createTestServer(
     desktopFetch?: typeof fetch;
     /** Where Workspace apps' code runs (`createFakeAppSandbox`); absent: apps are off. */
     appSandbox?: AppExtras["appSandbox"];
+    /** Where they keep their data; absent: nothing is said of it. */
+    appDatabases?: AppExtras["appDatabases"];
     /** Fake mail adapters (Composio, IMAP); absent = no email connectors. */
     mail?: MailAdapters;
     /** Fake database driver (ADR 0039); absent = no database connector. */
@@ -153,7 +155,7 @@ export async function createTestServer(
     voice?: VoiceService;
   } = {},
 ) {
-  const { db, close } = await createTestDatabase();
+  const { db, close, pglite } = await createTestDatabase();
   if (!options.unconfirmedSignUps) for (const statement of CONFIRMED_SIGN_UPS) await db.execute(sql.raw(statement));
   const config = testConfig({
     PUBLIC_URL: ORIGIN,
@@ -227,6 +229,7 @@ export async function createTestServer(
     jevFetch: options.jevFetch,
     routerQuietMs: 0,
     appSandbox: options.appSandbox,
+    appDatabases: options.appDatabases,
   });
   // As at boot: the saved Jev and GIPHY keys and GitHub App are read before anything serves.
   await engine.jevKey.ready();
@@ -259,6 +262,7 @@ export async function createTestServer(
       gitProxy: engine.gitProxy,
       desktopFetch: options.desktopFetch,
       appSandbox: options.appSandbox,
+      appDatabases: options.appDatabases,
       browserLive: engine.browserLive,
       router: engine.router,
       streams: engine.streams,
@@ -316,6 +320,7 @@ export async function createTestServer(
   });
   return {
     db,
+    pglite,
     close: async () => {
       await engine.machineHub.stop();
       engine.streams.stop();

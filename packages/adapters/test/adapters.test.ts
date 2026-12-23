@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createHmac } from "node:crypto";
 import { createTestDatabase, pgliteNotifier } from "@agenteschat/db/testing";
 import {
   createMemoryPresence,
@@ -11,6 +12,7 @@ import {
   type PgNotifier,
   type PubSub,
   type RealtimeEvent,
+  signedNotifier,
 } from "../src";
 
 const tick = () => new Promise((r) => setTimeout(r, 20));
@@ -65,6 +67,35 @@ contract("postgres LISTEN/NOTIFY (PGlite)", async () => {
       await ctx.close();
     },
   };
+});
+
+test("each payload carries a check made with the server's key, and is heard as it was", async () => {
+  const sent: string[] = [];
+  let hear = (_: string) => {};
+  const plain: PgNotifier = {
+    listen: async (_, onPayload) => {
+      hear = onPayload;
+      return async () => {};
+    },
+    notify: async (_, payload) => void sent.push(payload),
+    notifyMany: async (_, payloads) => void sent.push(...payloads),
+  };
+  const pubsub = await createPostgresPubSub(signedNotifier(plain, "the server's key"));
+  const heard: unknown[] = [];
+  pubsub.subscribe("channel:1", (event) => heard.push(event));
+  // The longest one that goes out still fits what PostgreSQL takes.
+  const room = 7900 - JSON.stringify({ t: "channel:1", e: { type: "long", text: "" } }).length;
+  const events = [{ type: "one" }, { type: "two", text: "ação" }, { type: "long", text: "x".repeat(room) }];
+  await Promise.all(events.map((event) => pubsub.publish("channel:1", event)));
+  await pubsub.close?.();
+  for (const payload of sent) {
+    const { k, ...signed } = JSON.parse(payload);
+    const check = createHmac("sha256", "the server's key").update(JSON.stringify(signed)).digest("hex").slice(0, 32);
+    expect(Buffer.from(k, "base64url").toString("hex")).toBe(check);
+    expect(Buffer.byteLength(payload)).toBeLessThan(8000);
+    hear(payload);
+  }
+  expect(heard).toEqual(events);
 });
 
 test("postgres pub/sub rejects payloads over the NOTIFY limit", async () => {

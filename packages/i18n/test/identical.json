@@ -1897,6 +1897,7 @@
     ],
     "it": [
       "settings.workspaceApps.sandbox",
+      "settings.workspaceApps.database",
       "meetingInvite.answer.no",
       "call.voice.noise.standard",
       "approval.planAsk.no",
@@ -2357,6 +2358,7 @@
     ],
     "nl": [
       "settings.workspaceApps.sandbox",
+      "settings.workspaceApps.database",
       "call.voice.camera",
       "call.camera.device",
       "call.camera.numbered",

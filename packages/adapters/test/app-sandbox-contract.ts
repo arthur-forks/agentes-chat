@@ -191,7 +191,8 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
     });
 
     test("a refused fetch throws the platform's error in the code", async () => {
-      const refusal = { code: "host_not_approved", what: "example.com", retryable: false };
+      // What was refused may be in any language.
+      const refusal = { code: "host_not_approved", what: "ação — 例え", retryable: false };
       const ask = () => {
         throw new AppRefusal(refusal);
       };

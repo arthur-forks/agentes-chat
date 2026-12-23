@@ -1,4 +1,4 @@
-import { deflateRawSync, inflateRawSync } from "node:zlib";
+import { createDeflateRaw, deflateRawSync, inflateRawSync, crc32 as runningCrc32 } from "node:zlib";
 import { ValidationError } from "./errors";
 
 export interface ZipEntry {
@@ -181,4 +181,137 @@ export function zip(files: [string, string | Uint8Array][], options: { store?: (
     at += part.length;
   }
   return out;
+}
+
+/** The largest number a field of the classic format holds; past it the entry says so, and zip64 holds it. */
+const MAX32 = 0xffffffff;
+
+/**
+ * A zip written as it goes, none of it held: `write` gets each piece in order, and is waited for. A file's size is not
+ * known before it ends, so it follows the file's bytes, and one past 4 GiB (or an archive past it) is written as zip64.
+ * `max32`: for tests, a size to call past the classic format.
+ */
+export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 = MAX32 } = {}) {
+  const centrals: Uint8Array[] = [];
+  let offset = 0;
+  const put = async (piece: Uint8Array) => {
+    offset += piece.length;
+    await write(piece);
+  };
+  const record = (length: number, fill: (view: DataView) => void) => {
+    const bytes = new Uint8Array(length);
+    fill(new DataView(bytes.buffer));
+    return bytes;
+  };
+  const long = (view: DataView, at: number, value: number) => view.setBigUint64(at, BigInt(value), true);
+
+  return {
+    /** One file, deflated as its pieces come. */
+    async file(path: string, pieces: AsyncIterable<Uint8Array>) {
+      const name = new TextEncoder().encode(path);
+      const at = offset;
+      const flags = 0x0808; // UTF-8 names; the sizes come after the bytes.
+      await put(
+        record(30, (v) => {
+          v.setUint32(0, 0x04034b50, true);
+          v.setUint16(4, 20, true);
+          v.setUint16(6, flags, true);
+          v.setUint16(8, 8, true);
+          v.setUint16(26, name.length, true);
+        }),
+      );
+      await put(name);
+      let crc = 0;
+      let size = 0;
+      const from = offset;
+      const deflate = createDeflateRaw();
+      const feed = async () => {
+        for await (const bytes of pieces) {
+          crc = runningCrc32(bytes, crc);
+          size += bytes.length;
+          if (!deflate.write(bytes)) await new Promise((drained) => deflate.once("drain", drained));
+        }
+        deflate.end();
+      };
+      const fed = feed().catch((error) => void deflate.destroy(error));
+      for await (const piece of deflate) await put(piece);
+      await fed;
+      const compressed = offset - from;
+      const big = size >= max32 || compressed >= max32;
+      await put(
+        record(big ? 24 : 16, (v) => {
+          v.setUint32(0, 0x08074b50, true);
+          v.setUint32(4, crc, true);
+          if (big) {
+            long(v, 8, compressed);
+            long(v, 16, size);
+          } else {
+            v.setUint32(8, compressed, true);
+            v.setUint32(12, size, true);
+          }
+        }),
+      );
+      const zip64 = big || at >= max32;
+      const central = record(46 + name.length + (zip64 ? 28 : 0), (v) => {
+        v.setUint32(0, 0x02014b50, true);
+        v.setUint16(4, zip64 ? 45 : 20, true);
+        v.setUint16(6, zip64 ? 45 : 20, true);
+        v.setUint16(8, flags, true);
+        v.setUint16(10, 8, true);
+        v.setUint32(16, crc, true);
+        v.setUint32(20, zip64 ? MAX32 : compressed, true);
+        v.setUint32(24, zip64 ? MAX32 : size, true);
+        v.setUint16(28, name.length, true);
+        v.setUint16(30, zip64 ? 28 : 0, true);
+        v.setUint32(42, zip64 ? MAX32 : at, true);
+        if (zip64) {
+          const extra = 46 + name.length;
+          v.setUint16(extra, 1, true);
+          v.setUint16(extra + 2, 24, true);
+          long(v, extra + 4, size);
+          long(v, extra + 12, compressed);
+          long(v, extra + 20, at);
+        }
+      });
+      central.set(name, 46);
+      centrals.push(central);
+    },
+
+    /** The list of its files, which ends it. Answers the whole archive's size. */
+    async end(): Promise<number> {
+      const at = offset;
+      const size = centrals.reduce((sum, { length }) => sum + length, 0);
+      const count = centrals.length;
+      for (const central of centrals) await put(central);
+      const zip64 = at >= max32 || size >= max32;
+      if (zip64) {
+        const where = offset;
+        await put(
+          record(76, (v) => {
+            v.setUint32(0, 0x06064b50, true);
+            long(v, 4, 44);
+            v.setUint16(12, 45, true);
+            v.setUint16(14, 45, true);
+            long(v, 24, count);
+            long(v, 32, count);
+            long(v, 40, size);
+            long(v, 48, at);
+            v.setUint32(56, 0x07064b50, true);
+            long(v, 64, where);
+            v.setUint32(72, 1, true);
+          }),
+        );
+      }
+      await put(
+        record(22, (v) => {
+          v.setUint32(0, 0x06054b50, true);
+          v.setUint16(8, count, true);
+          v.setUint16(10, count, true);
+          v.setUint32(12, zip64 ? MAX32 : size, true);
+          v.setUint32(16, zip64 ? MAX32 : at, true);
+        }),
+      );
+      return offset;
+    },
+  };
 }

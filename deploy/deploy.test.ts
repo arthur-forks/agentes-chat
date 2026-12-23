@@ -817,6 +817,8 @@ describe("docker-compose.yml", () => {
       "basic_archive.archive_directory=/wal-spool",
       "-c",
       "archive_timeout=60",
+      "-c",
+      "max_locks_per_transaction=256",
     ]);
     expect(mounts(off.postgres)).toEqual(["pgdata:/var/lib/postgresql", "walspool:/wal-spool"]);
     expect(off.backup.user).toBe("999:999");
