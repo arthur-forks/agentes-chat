@@ -166,7 +166,7 @@ import { proto } from "zapo-js/proto";`,
   },
 };
 
-const objects = new Map<string, Blob>();
+const objects = new Map<string, ArrayBuffer>();
 const FILES = { files: [{ id: "1", name: "a.txt", mimeType: "text/plain" }], nextPageToken: "2" };
 const chunk = (content: string) => `data: ${JSON.stringify({ choices: [{ index: 0, delta: { content } }] })}\n\n`;
 const service = Bun.serve({
@@ -187,7 +187,7 @@ const service = Bun.serve({
     if (pathname === "/socket") return server.upgrade(request) ? undefined : new Response(null, { status: 426 });
     if (pathname.startsWith("/s3/")) {
       if (request.method !== "PUT") return new Response(objects.get(pathname));
-      objects.set(pathname, await request.blob());
+      objects.set(pathname, await request.arrayBuffer());
       return new Response(null, { headers: { etag: '"an-etag"' } });
     }
     if (pathname === "/drive/v3/files") return Response.json(FILES);

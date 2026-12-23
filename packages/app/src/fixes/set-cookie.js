@@ -7,7 +7,7 @@
  * What stays: the text is cut where a comma is followed by a name and an equals sign, so the comma of an `Expires` date
  * is kept, and a cookie whose own value holds `,name=` is cut wrongly. RFC 6265 allows no comma in a value.
  *
- * Upstream: not reported yet.
+ * Upstream: not reported yet, and due before a release (ADR 0402 §12).
  */
 import http from "node:http";
 

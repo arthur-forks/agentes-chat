@@ -7,7 +7,7 @@
  * What stays: the names are in lower case, in alphabetical order, and a header sent twice is one entry with its values
  * joined, cookies apart (`set-cookie.js`). The way around is to read `headers`.
  *
- * Upstream: not reported yet.
+ * Upstream: not reported yet, and due before a release (ADR 0402 §12).
  */
 import http from "node:http";
 
