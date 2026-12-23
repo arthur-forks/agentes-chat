@@ -1,5 +1,5 @@
 import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
-import { useApi } from "@agenteschat/client";
+import { useApi, useWorkspaceAppAccess } from "@agenteschat/client";
 import { useAppFrame, useKitTexts, useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import {
   type AppWithPage,
@@ -7,6 +7,7 @@ import {
   appPageDocument,
   appWithoutPage,
 } from "@agenteschat/client/lib/workspace-app-page";
+import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useMemo, useRef, useState } from "react";
@@ -25,6 +26,7 @@ import { ISOLATED_WEB_VIEW } from "../blocks/logic";
 import { mixHex } from "../dashboards/logic";
 import { PageBones } from "../files/PageBones";
 import { ownLinkHref } from "../links/app-links";
+import { appAccessHref, appRequestHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
@@ -48,7 +50,20 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
       <PushedHeader
         title={opened?.app.name ?? ""}
         subtitle={opened?.app.draft ? t("workspaceApps.draft") : undefined}
+        actions={
+          opened?.manages
+            ? [
+                {
+                  icon: "share",
+                  sf: "square.and.arrow.up",
+                  label: t("workspaceApps.share.open"),
+                  onPress: () => router.push(appAccessHref(opened.app.id)),
+                },
+              ]
+            : undefined
+        }
       />
+      {opened?.manages ? <Asks app={opened.app.id} /> : null}
       {opened?.standing.reason === "workspace_hold" ? (
         <View style={[styles.strip, { backgroundColor: c.plate }]} accessibilityRole="alert">
           <Icon name="pause" size={16} color={c.ink2} />
@@ -66,6 +81,27 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
       ) : (
         <PageBones />
       )}
+    </View>
+  );
+}
+
+/** What the app asks now, over its page, for whoever manages it. */
+function Asks({ app }: { app: string }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const request = useWorkspaceAppAccess(useOrg().orgId, app).data?.request;
+  if (!request) return null;
+  return (
+    <View style={[styles.asks, { backgroundColor: c.plate }]}>
+      <Text variant="footnote" tone="ink2" style={styles.fill}>
+        {reachTitle(t, request)}
+      </Text>
+      <Button
+        variant="text"
+        size="sm"
+        label={t("workspaceApps.reach.see")}
+        onPress={() => router.push(appRequestHref(request.id))}
+      />
     </View>
   );
 }
@@ -228,5 +264,6 @@ function BarScrim({ onPress, label }: { onPress: () => void; label: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   strip: { flexDirection: "row", gap: SPACE[2], paddingHorizontal: SCREEN_X, paddingVertical: SPACE[2] },
+  asks: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SCREEN_X, paddingRight: SPACE[2] },
   scrim: { position: "absolute", top: 0, left: 0, right: 0 },
 });

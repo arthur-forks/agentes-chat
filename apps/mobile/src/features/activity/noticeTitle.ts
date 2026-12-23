@@ -13,6 +13,14 @@ import { deviceNoticeOf, deviceNoticeTitle } from "../devices/logic";
 import { useNoticePerson } from "../devices/notices";
 import { runFailedLines, whoOf } from "./logic";
 
+/** Notices about something of the workspace, by its name (`workspaceHeadline`). */
+const WORKSPACE_WORDS = new Set<string>([
+  "skill_update",
+  "agents_no_internet",
+  "workspace_app_request",
+  "workspace_app_decided",
+]);
+
 /** Stands in for the names in the translated title, so they can be drawn bold. */
 const NAMES = "⁣names⁣";
 
@@ -89,7 +97,7 @@ export function useNoticeTitle(n: AppNotification) {
           ? appCreatedLine(t, n)
           : isDashboardNotice(n.kind)
             ? t(`mobile.dashboards.notice.${n.kind}`, { names: NAMES, count: who.total, defaultValue: NAMES })
-            : n.kind === "skill_update" || n.kind === "agents_no_internet"
+            : WORKSPACE_WORDS.has(n.kind)
               ? t(workspaceHeadline(n) ?? "skills.notice.updated", { name: n.source.label ?? "" })
               : t(`mobile.activity.kind.${kind}`, {
                   names: NAMES,

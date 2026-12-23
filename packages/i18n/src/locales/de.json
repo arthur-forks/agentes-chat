@@ -16955,6 +16955,7 @@
       "create_app": "Workspace-App beginnen",
       "read_app": "Workspace-App lesen",
       "change_app": "Workspace-App ändern",
+      "share_app": "Um Freigabe einer Workspace-App bitten",
       "update_skill": "Skill ändern",
       "set_status": "Status setzen",
       "react": "Auf eine Nachricht reagieren",
@@ -18602,6 +18603,10 @@
       "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen.",
       "notManager": "Deine Rollen erlauben dir nicht, Workspace-Apps zu verwalten. Bitte jemanden, der Apps verwaltet.",
       "toolChanged": "Die App hat eine neue Version, und dieses Tool hat sich geändert. Sieh es dir noch einmal an, bevor du entscheidest.",
+      "requestClosed": "Diese Anfrage ist nicht mehr offen. Sieh dir an, was daraus geworden ist.",
+      "noVersion": "Die App hat noch nichts zum Teilen. Zuerst muss ihre erste Version gebaut werden.",
+      "subjectGone": "Eine Person oder Rolle, die du gewählt hast, ist nicht mehr im Workspace.",
+      "audienceFull": "Eine App kann höchstens {{max}} Personen und Rollen nennen. Eine Rolle kann beliebig viele Personen haben.",
       "off": "Workspace-Apps sind aus"
     }
   },
@@ -20210,6 +20215,17 @@
         "ask": "Hat festgelegt, dass {{tool}} der Workspace-App {{app}} jedes Mal fragt",
         "app": "Lässt die Workspace-App {{app}} entscheiden, wann {{tool}} fragt",
         "never": "Hat festgelegt, dass {{tool}} der Workspace-App {{app}} nie fragt"
+      },
+      "workspaceAppReach": {
+        "everyone": "alle im Workspace",
+        "requested": "Hat darum gebeten, die Workspace-App {{app}} zu öffnen für: {{who}}",
+        "approved": "Hat die Workspace-App {{app}} geöffnet für: {{who}}",
+        "approvedEdit": "Darf jetzt die Workspace-App {{app}} nutzen und ändern: {{who}}",
+        "declined": "Hat die Workspace-App {{app}} nicht geöffnet für: {{who}}",
+        "takenBack": "Hat die Workspace-App {{app}} geschlossen für: {{who}}",
+        "lowered": "Darf die Workspace-App {{app}} nicht mehr ändern: {{who}}",
+        "toolRequested": "Hat darum gebeten, {{tool}} der Workspace-App {{app}} den Agenten anzubieten",
+        "toolDeclined": "Hat {{tool}} der Workspace-App {{app}} den Agenten nicht angeboten"
       },
       "role": {
         "permission_set": "Hat geändert, wer {{short}} darf",
@@ -21829,6 +21845,7 @@
         "writingWiki": "Im Wiki geschrieben",
         "readingWiki": "Das Wiki gelesen",
         "buildingApp": "Hat eine Workspace-App gebaut",
+        "sharingApp": "Hat darum gebeten, eine Workspace-App zu teilen",
         "readingApp": "Hat sich eine Workspace-App angesehen",
         "linkingWiki": "Eine Wiki-Seite verlinkt",
         "creatingChannel": "Einen Kanal erstellt",
@@ -21970,6 +21987,7 @@
       "writingWiki": "Schreiben im Wiki",
       "readingWiki": "Lesen im Wiki",
       "buildingApp": "baut eine Workspace-App",
+      "sharingApp": "bittet darum, eine Workspace-App zu teilen",
       "readingApp": "sieht sich eine Workspace-App an",
       "linkingWiki": "Verlinken einer Wiki-Seite",
       "creatingChannel": "Erstellen eines Kanals",
@@ -22081,6 +22099,7 @@
       "notMade": "Nicht erstellt",
       "onlyYou": "Nur du kannst sie nutzen.",
       "onlyThem": "Nur {{name}} kann sie nutzen.",
+      "shared": "Alle, mit denen sie geteilt ist, haben diese Version.",
       "needsApproval": "Sie braucht etwas, das genehmigt werden muss, bevor sie live geht.",
       "codeErrors": "Ihr Code enthält Fehler.",
       "dataUnchanged": "Die Änderung an ihren Daten ist fehlgeschlagen, daher wurde nichts geändert.",
@@ -22519,11 +22538,15 @@
     },
     "read_app": {
       "label": "Workspace-App lesen",
-      "description": "Liest den Code einer App, die der Person gehört, die gefragt hat."
+      "description": "Liest den Code einer App, die der Person gehört, die gefragt hat, oder die sie ändern lassen darf."
     },
     "change_app": {
       "label": "Workspace-App ändern",
-      "description": "Ändert den Code einer App, die der Person gehört, die gefragt hat, und baut sie."
+      "description": "Ändert den Code einer App, die der Person gehört, die gefragt hat, oder die sie ändern lassen darf, und baut sie."
+    },
+    "share_app": {
+      "label": "Um das Teilen einer Workspace-App bitten",
+      "description": "Bereitet die Anfrage vor, eine App für andere zu öffnen. Jemand, der Apps verwaltet, genehmigt sie."
     },
     "read_skill_file": {
       "label": "Skill-Datei lesen",
@@ -27649,6 +27672,70 @@
         "app": "Die App entscheidet",
         "never": "Nie fragen"
       }
+    },
+    "share": {
+      "open": "Teilen",
+      "title": "{{name}} teilen",
+      "hint": "Was du wegnimmst, endet sofort. Was du hinzufügst, genehmigst du danach.",
+      "hintAsk": "Was du wegnimmst, endet sofort. Was du hinzufügst, wird erst angefragt.",
+      "everyoneText": "Auch wer später dazukommt",
+      "level": {
+        "use": "Kann nutzen",
+        "edit": "Kann nutzen und ändern"
+      },
+      "waiting": "Wartet auf Genehmigung",
+      "tools_one": "Ihr Tool den Agenten anbieten",
+      "tools_other": "Ihre {{count}} Tools den Agenten anbieten",
+      "why": "Wofür sie gebraucht wird",
+      "who": "Wer sie nutzen kann",
+      "nobody": "Nur wem sie gehört",
+      "nobodyYou": "Nur du",
+      "what": "Was sie erreichen darf"
+    },
+    "reach": {
+      "asks_one": "{{app}} bittet um {{count}} Sache",
+      "asks_other": "{{app}} bittet um {{count}} Sachen",
+      "notice": "{{name}} bittet um deine Genehmigung",
+      "noticeDecided": "Die Anfrage für {{name}} wurde beantwortet",
+      "version": "Version {{version}}",
+      "by": "Version {{version}}, angefragt von {{name}}",
+      "byFor": "Version {{version}}, angefragt von {{agent}} für {{name}}",
+      "use": "{{who}}: kann sie nutzen",
+      "edit": "{{who}}: kann sie nutzen und ändern",
+      "editToo": "{{who}}: kann sie auch ändern",
+      "role": "Alle mit der Rolle {{role}}",
+      "tool": "Agenten können „{{tool}}“ nutzen",
+      "skills": "Was Agenten darüber lesen:",
+      "anywhere": "Erreicht jede Adresse",
+      "anywhereLine": "Sie kann jede Adresse erreichen. Wähle das nur, wenn du es wirklich willst.",
+      "groups": {
+        "audience": "Im Workspace",
+        "tool": "Für Agenten"
+      },
+      "tickAll": "Alle auswählen",
+      "untickAll": "Alle abwählen",
+      "ticked": "{{count}} von {{total}} ausgewählt",
+      "approve": "Genehmigen",
+      "approveCount": "{{count}} genehmigen",
+      "ask": "{{name}} fragen",
+      "askManager": "Jemanden fragen, der Apps verwaltet",
+      "withdraw": "Anfrage zurückziehen",
+      "see": "Anfrage ansehen",
+      "waitsForYou": "Wartet auf dich",
+      "notSent": "Noch nicht gesendet",
+      "sentTo": "An {{name}} gesendet",
+      "sent": "An alle gesendet, die Apps verwalten",
+      "approved": "Genehmigt",
+      "approvedYou": "Von dir genehmigt",
+      "approvedBy": "Von {{name}} genehmigt",
+      "some": "{{count}} von {{total}} genehmigt",
+      "declined": "Nicht genehmigt",
+      "withdrawn": "Zurückgezogen",
+      "outOfDate": "Veraltet",
+      "stale": "Diese Anfrage war für Version {{version}}. Version {{next}} bittet um etwas anderes.",
+      "staleSame": "Die App bittet jetzt um etwas anderes.",
+      "next": "Neue Anfrage ansehen",
+      "asked": "Worum sie gebeten hat"
     }
   },
   "appKit": {

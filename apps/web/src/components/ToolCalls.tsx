@@ -95,6 +95,7 @@ const KIND_ICON: Partial<Record<ActivityKind, IconName>> = {
   updatingRoutine: "routines",
   listingRoutines: "routines",
   buildingApp: "code",
+  sharingApp: "audiencePeople",
   readingApp: "code",
   writingWiki: "book",
   readingWiki: "book",

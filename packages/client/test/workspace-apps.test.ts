@@ -7,6 +7,7 @@ const app = (name: string, place: WorkspaceAppPlace = "shown"): WorkspaceAppEntr
   handle: name.toLowerCase(),
   name,
   draft: true,
+  level: "edit",
   state: "live",
   place,
 });
