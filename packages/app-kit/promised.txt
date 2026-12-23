@@ -1,0 +1,1771 @@
+@agenteschat/app-kit has Alert
+@agenteschat/app-kit has AlertProps
+@agenteschat/app-kit has BackRow
+@agenteschat/app-kit has BackRowProps
+@agenteschat/app-kit has Button
+@agenteschat/app-kit has ButtonProps
+@agenteschat/app-kit has CallResult
+@agenteschat/app-kit has CallState
+@agenteschat/app-kit has Card
+@agenteschat/app-kit has CardProps
+@agenteschat/app-kit has Checkbox
+@agenteschat/app-kit has CheckboxProps
+@agenteschat/app-kit has Chip
+@agenteschat/app-kit has ChipProps
+@agenteschat/app-kit has ChipsInput
+@agenteschat/app-kit has ChipsInputProps
+@agenteschat/app-kit has Confirm
+@agenteschat/app-kit has ConfirmProps
+@agenteschat/app-kit has Count
+@agenteschat/app-kit has CountProps
+@agenteschat/app-kit has Dialog
+@agenteschat/app-kit has DialogProps
+@agenteschat/app-kit has Disclosure
+@agenteschat/app-kit has DisclosureProps
+@agenteschat/app-kit has Divider
+@agenteschat/app-kit has Empty
+@agenteschat/app-kit has EmptyProps
+@agenteschat/app-kit has ErrorCode
+@agenteschat/app-kit has ExecutionChip
+@agenteschat/app-kit has ExecutionChipProps
+@agenteschat/app-kit has Field
+@agenteschat/app-kit has FieldProps
+@agenteschat/app-kit has Form
+@agenteschat/app-kit has FormProps
+@agenteschat/app-kit has Gap
+@agenteschat/app-kit has Grid
+@agenteschat/app-kit has GridProps
+@agenteschat/app-kit has Hint
+@agenteschat/app-kit has HintProps
+@agenteschat/app-kit has HoverCard
+@agenteschat/app-kit has HoverCardProps
+@agenteschat/app-kit has Icon
+@agenteschat/app-kit has IconName
+@agenteschat/app-kit has IconProps
+@agenteschat/app-kit has InputProps
+@agenteschat/app-kit has Key
+@agenteschat/app-kit has KeyProps
+@agenteschat/app-kit has Lay
+@agenteschat/app-kit has Link
+@agenteschat/app-kit has LinkProps
+@agenteschat/app-kit has List
+@agenteschat/app-kit has ListAndPage
+@agenteschat/app-kit has ListAndPageProps
+@agenteschat/app-kit has ListProps
+@agenteschat/app-kit has ListRow
+@agenteschat/app-kit has ListRowProps
+@agenteschat/app-kit has LongText
+@agenteschat/app-kit has LongTextProps
+@agenteschat/app-kit has Markdown
+@agenteschat/app-kit has MarkdownProps
+@agenteschat/app-kit has Menu
+@agenteschat/app-kit has MenuItem
+@agenteschat/app-kit has MenuItemProps
+@agenteschat/app-kit has MenuProps
+@agenteschat/app-kit has Meter
+@agenteschat/app-kit has MeterProps
+@agenteschat/app-kit has Moment
+@agenteschat/app-kit has MoreMenu
+@agenteschat/app-kit has MoreMenuProps
+@agenteschat/app-kit has NavTabs
+@agenteschat/app-kit has NavTabsProps
+@agenteschat/app-kit has NotLent
+@agenteschat/app-kit has NotLentProps
+@agenteschat/app-kit has NumberInput
+@agenteschat/app-kit has NumberInputProps
+@agenteschat/app-kit has OpenKind
+@agenteschat/app-kit has Option
+@agenteschat/app-kit has Page
+@agenteschat/app-kit has PageProps
+@agenteschat/app-kit has Popover
+@agenteschat/app-kit has PopoverProps
+@agenteschat/app-kit has RadioGroup
+@agenteschat/app-kit has RadioGroupProps
+@agenteschat/app-kit has ReadToolName
+@agenteschat/app-kit has Refusal
+@agenteschat/app-kit has Row
+@agenteschat/app-kit has RowProps
+@agenteschat/app-kit has ScrollArea
+@agenteschat/app-kit has ScrollAreaProps
+@agenteschat/app-kit has SearchInput
+@agenteschat/app-kit has SearchInputProps
+@agenteschat/app-kit has SearchSelect
+@agenteschat/app-kit has Section
+@agenteschat/app-kit has SectionProps
+@agenteschat/app-kit has Segmented
+@agenteschat/app-kit has SegmentedProps
+@agenteschat/app-kit has Select
+@agenteschat/app-kit has SelectProps
+@agenteschat/app-kit has Skeleton
+@agenteschat/app-kit has SkeletonProps
+@agenteschat/app-kit has Spinner
+@agenteschat/app-kit has SpinnerProps
+@agenteschat/app-kit has SplitButton
+@agenteschat/app-kit has SplitButtonProps
+@agenteschat/app-kit has Stack
+@agenteschat/app-kit has StackProps
+@agenteschat/app-kit has StepTrack
+@agenteschat/app-kit has StepTrackProps
+@agenteschat/app-kit has Switch
+@agenteschat/app-kit has SwitchProps
+@agenteschat/app-kit has Tabs
+@agenteschat/app-kit has TabsProps
+@agenteschat/app-kit has TextInput
+@agenteschat/app-kit has TextInputProps
+@agenteschat/app-kit has TimeInput
+@agenteschat/app-kit has TimeInputProps
+@agenteschat/app-kit has Tip
+@agenteschat/app-kit has TipProps
+@agenteschat/app-kit has TokenName
+@agenteschat/app-kit has ToolArgs
+@agenteschat/app-kit has ToolInput
+@agenteschat/app-kit has ToolName
+@agenteschat/app-kit has ToolOutput
+@agenteschat/app-kit has Tools
+@agenteschat/app-kit has WatchResult
+@agenteschat/app-kit has WatchView
+@agenteschat/app-kit has WatchViewProps
+@agenteschat/app-kit has connect
+@agenteschat/app-kit has copy
+@agenteschat/app-kit has open
+@agenteschat/app-kit has useCall
+@agenteschat/app-kit has useLocale
+@agenteschat/app-kit has useRoute
+@agenteschat/app-kit has useViewer
+@agenteschat/app-kit has useWatch
+@agenteschat/app-kit/chart has Chart
+@agenteschat/app-kit/chart has ChartDelta
+@agenteschat/app-kit/chart has ChartProps
+@agenteschat/app-kit/chart has ChartSpec
+@agenteschat/app-kit/date has DateInput
+@agenteschat/app-kit/date has DateInputProps
+@agenteschat/app-kit/table has Table
+@agenteschat/app-kit/table has TableColumn
+@agenteschat/app-kit/table has TableProps
+@agenteschat/app-kit/table has TableSelection
+@agenteschat/app-kit/table has TableSort
+Alert(): ReactNode
+Alert(0): AlertProps
+AlertProps.actions may be left out
+AlertProps.actions: ReactNode
+AlertProps.children may be left out
+AlertProps.children: ReactNode
+AlertProps.className may be left out
+AlertProps.className: string
+AlertProps.title may be left out
+AlertProps.title: string
+AlertProps.tone may be left out
+AlertProps.tone: "danger"
+AlertProps.tone: "neutral"
+AlertProps.tone: "warn"
+AlertProps: an object
+BackRow(): ReactNode
+BackRow(0): BackRowProps
+BackRowProps.className may be left out
+BackRowProps.className: string
+BackRowProps.title: string
+BackRowProps.to: string
+BackRowProps: an object
+Button(): ReactNode
+Button(0): ButtonProps
+ButtonProps.call may be left out
+ButtonProps.call: CallState
+ButtonProps.children may be left out
+ButtonProps.children: ReactNode
+ButtonProps.className may be left out
+ButtonProps.className: string
+ButtonProps.disabled may be left out
+ButtonProps.disabled: boolean
+ButtonProps.icon may be left out
+ButtonProps.icon: IconName
+ButtonProps.label may be left out
+ButtonProps.label: string
+ButtonProps.loading may be left out
+ButtonProps.loading: boolean
+ButtonProps.onPress may be left out
+ButtonProps.onPress(): void
+ButtonProps.onPress: a function
+ButtonProps.size may be left out
+ButtonProps.size: "md"
+ButtonProps.size: "sm"
+ButtonProps.variant may be left out
+ButtonProps.variant: "danger"
+ButtonProps.variant: "main"
+ButtonProps.variant: "quiet"
+ButtonProps: an object
+CallResult.error is always there
+CallResult.error: Refusal
+CallResult.error: null
+CallResult.pending is always there
+CallResult.pending: boolean
+CallResult.refused is always there
+CallResult.refused: null
+CallResult.refused: string
+CallResult.reset is always there
+CallResult.reset(): void
+CallResult.reset: a function
+CallResult.run is always there
+CallResult.run(): Promise<ToolOutput<N>>
+CallResult.run(0): ToolArgs
+CallResult.run: a function
+CallResult: an object
+CallState.error: Refusal
+CallState.error: null
+CallState.pending: boolean
+CallState.refused: null
+CallState.refused: string
+CallState: an object
+Card(): ReactNode
+Card(0): CardProps
+CardProps.actions may be left out
+CardProps.actions: ReactNode
+CardProps.children may be left out
+CardProps.children: ReactNode
+CardProps.className may be left out
+CardProps.className: string
+CardProps.icon may be left out
+CardProps.icon: IconName
+CardProps.meta may be left out
+CardProps.meta: ReactNode
+CardProps.title may be left out
+CardProps.title: string
+CardProps: an object
+Chart(): ReactNode
+Chart(0): ChartProps
+ChartDelta.text: string
+ChartDelta.up: boolean
+ChartDelta: an object
+ChartProps.className may be left out
+ChartProps.className: string
+ChartProps.empty may be left out
+ChartProps.empty: ReactNode
+ChartProps.label: string
+ChartProps.size may be left out
+ChartProps.size: "lg"
+ChartProps.size: "md"
+ChartProps.size: "sm"
+ChartProps.spec: ChartSpec
+ChartProps: an object
+ChartSpec[bars].alertIndex may be left out
+ChartSpec[bars].alertIndex: number
+ChartSpec[bars].kind: "bars"
+ChartSpec[bars].labels: a list
+ChartSpec[bars].labels[]: string
+ChartSpec[bars].note may be left out
+ChartSpec[bars].note: string
+ChartSpec[bars].unit may be left out
+ChartSpec[bars].unit: string
+ChartSpec[bars].values: a list
+ChartSpec[bars].values[]: number
+ChartSpec[bars]: an object
+ChartSpec[days].end: string
+ChartSpec[days].kind: "days"
+ChartSpec[days].note may be left out
+ChartSpec[days].note: string
+ChartSpec[days].unit may be left out
+ChartSpec[days].unit: string
+ChartSpec[days].values: a list
+ChartSpec[days].values[]: number
+ChartSpec[days]: an object
+ChartSpec[funnel].kind: "funnel"
+ChartSpec[funnel].note may be left out
+ChartSpec[funnel].note: string
+ChartSpec[funnel].steps: a list
+ChartSpec[funnel].steps[].label: string
+ChartSpec[funnel].steps[].value: number
+ChartSpec[funnel].steps[]: an object
+ChartSpec[funnel]: an object
+ChartSpec[goal].kind: "goal"
+ChartSpec[goal].line: string
+ChartSpec[goal].note may be left out
+ChartSpec[goal].note: string
+ChartSpec[goal].pct: number
+ChartSpec[goal]: an object
+ChartSpec[kpi].delta may be left out
+ChartSpec[kpi].delta: ChartDelta
+ChartSpec[kpi].kind: "kpi"
+ChartSpec[kpi].note may be left out
+ChartSpec[kpi].note: string
+ChartSpec[kpi].prefix may be left out
+ChartSpec[kpi].prefix: string
+ChartSpec[kpi].spark may be left out
+ChartSpec[kpi].spark: a list
+ChartSpec[kpi].sparkLabels may be left out
+ChartSpec[kpi].sparkLabels: a list
+ChartSpec[kpi].sparkLabels[]: string
+ChartSpec[kpi].spark[]: number
+ChartSpec[kpi].suffix may be left out
+ChartSpec[kpi].suffix: string
+ChartSpec[kpi].value: number
+ChartSpec[kpi]: an object
+ChartSpec[line].kind: "line"
+ChartSpec[line].labels: a list
+ChartSpec[line].labels[]: string
+ChartSpec[line].note may be left out
+ChartSpec[line].note: string
+ChartSpec[line].unit may be left out
+ChartSpec[line].unit: string
+ChartSpec[line].values: a list
+ChartSpec[line].values[]: number
+ChartSpec[line]: an object
+ChartSpec[rank].kind: "rank"
+ChartSpec[rank].note may be left out
+ChartSpec[rank].note: string
+ChartSpec[rank].rows: a list
+ChartSpec[rank].rows[].delta may be left out
+ChartSpec[rank].rows[].delta: ChartDelta
+ChartSpec[rank].rows[].label: string
+ChartSpec[rank].rows[].value: number
+ChartSpec[rank].rows[]: an object
+ChartSpec[rank].unit may be left out
+ChartSpec[rank].unit: string
+ChartSpec[rank]: an object
+ChartSpec[share].kind: "share"
+ChartSpec[share].note may be left out
+ChartSpec[share].note: string
+ChartSpec[share].parts: a list
+ChartSpec[share].parts[].label: string
+ChartSpec[share].parts[].value: number
+ChartSpec[share].parts[]: an object
+ChartSpec[share].unit may be left out
+ChartSpec[share].unit: string
+ChartSpec[share]: an object
+ChartSpec[stats].items: a list
+ChartSpec[stats].items[].delta may be left out
+ChartSpec[stats].items[].delta: ChartDelta
+ChartSpec[stats].items[].label: string
+ChartSpec[stats].items[].prefix may be left out
+ChartSpec[stats].items[].prefix: string
+ChartSpec[stats].items[].spark may be left out
+ChartSpec[stats].items[].spark: a list
+ChartSpec[stats].items[].spark[]: number
+ChartSpec[stats].items[].suffix may be left out
+ChartSpec[stats].items[].suffix: string
+ChartSpec[stats].items[].value: number
+ChartSpec[stats].items[]: an object
+ChartSpec[stats].kind: "stats"
+ChartSpec[stats].note may be left out
+ChartSpec[stats].note: string
+ChartSpec[stats]: an object
+ChartSpec[status].kind: "status"
+ChartSpec[status].note may be left out
+ChartSpec[status].note: string
+ChartSpec[status].rows: a list
+ChartSpec[status].rows[].checks: a list
+ChartSpec[status].rows[].checks[]: number
+ChartSpec[status].rows[].label: string
+ChartSpec[status].rows[].state: "down"
+ChartSpec[status].rows[].state: "ok"
+ChartSpec[status].rows[].state: "warn"
+ChartSpec[status].rows[].value: string
+ChartSpec[status].rows[]: an object
+ChartSpec[status]: an object
+Checkbox(): ReactNode
+Checkbox(0): CheckboxProps
+CheckboxProps.children may be left out
+CheckboxProps.children: ReactNode
+CheckboxProps.className may be left out
+CheckboxProps.className: string
+CheckboxProps.disabled may be left out
+CheckboxProps.disabled: boolean
+CheckboxProps.label may be left out
+CheckboxProps.label: string
+CheckboxProps.onChange(): void
+CheckboxProps.onChange(0) is always there
+CheckboxProps.onChange(0): boolean
+CheckboxProps.onChange: a function
+CheckboxProps.value: "some"
+CheckboxProps.value: boolean
+CheckboxProps: an object
+Chip(): ReactNode
+Chip(0): ChipProps
+ChipProps.children may be left out
+ChipProps.children: ReactNode
+ChipProps.className may be left out
+ChipProps.className: string
+ChipProps.icon may be left out
+ChipProps.icon: IconName
+ChipProps.size may be left out
+ChipProps.size: "md"
+ChipProps.size: "sm"
+ChipProps.tone may be left out
+ChipProps.tone: "done"
+ChipProps.tone: "info"
+ChipProps.tone: "neutral"
+ChipProps.tone: "waiting"
+ChipProps: an object
+ChipsInput(): ReactNode
+ChipsInput(0): ChipsInputProps
+ChipsInputProps.className may be left out
+ChipsInputProps.className: string
+ChipsInputProps.disabled may be left out
+ChipsInputProps.disabled: boolean
+ChipsInputProps.label may be left out
+ChipsInputProps.label: string
+ChipsInputProps.onChange(): void
+ChipsInputProps.onChange(0) is always there
+ChipsInputProps.onChange(0): a list
+ChipsInputProps.onChange(0)[]: string
+ChipsInputProps.onChange: a function
+ChipsInputProps.options may be left out
+ChipsInputProps.options: a list
+ChipsInputProps.options[]: Option
+ChipsInputProps.placeholder may be left out
+ChipsInputProps.placeholder: string
+ChipsInputProps.value: a list
+ChipsInputProps.value[]: string
+ChipsInputProps: an object
+Confirm(): ReactNode
+Confirm(0): ConfirmProps
+ConfirmProps.action: string
+ConfirmProps.call may be left out
+ConfirmProps.call: CallState
+ConfirmProps.children may be left out
+ConfirmProps.children: ReactNode
+ConfirmProps.className may be left out
+ConfirmProps.className: string
+ConfirmProps.onClose(): void
+ConfirmProps.onClose: a function
+ConfirmProps.onPress(): void
+ConfirmProps.onPress: a function
+ConfirmProps.open: boolean
+ConfirmProps.title: string
+ConfirmProps.variant may be left out
+ConfirmProps.variant: "danger"
+ConfirmProps.variant: "main"
+ConfirmProps: an object
+Count(): ReactNode
+Count(0): CountProps
+CountProps.className may be left out
+CountProps.className: string
+CountProps.label may be left out
+CountProps.label: string
+CountProps.value: number
+CountProps: an object
+DateInput(): ReactNode
+DateInput(0): DateInputProps
+DateInputProps.className may be left out
+DateInputProps.className: string
+DateInputProps.clears may be left out
+DateInputProps.clears: boolean
+DateInputProps.disabled may be left out
+DateInputProps.disabled: boolean
+DateInputProps.label may be left out
+DateInputProps.label: string
+DateInputProps.max may be left out
+DateInputProps.max: string
+DateInputProps.min may be left out
+DateInputProps.min: string
+DateInputProps.onChange(): void
+DateInputProps.onChange(0) is always there
+DateInputProps.onChange(0): null
+DateInputProps.onChange(0): string
+DateInputProps.onChange: a function
+DateInputProps.placeholder may be left out
+DateInputProps.placeholder: string
+DateInputProps.size may be left out
+DateInputProps.size: "md"
+DateInputProps.size: "sm"
+DateInputProps.value: null
+DateInputProps.value: string
+DateInputProps: an object
+Dialog(): ReactNode
+Dialog(0): DialogProps
+DialogProps.actions may be left out
+DialogProps.actions: ReactNode
+DialogProps.children may be left out
+DialogProps.children: ReactNode
+DialogProps.className may be left out
+DialogProps.className: string
+DialogProps.meta may be left out
+DialogProps.meta: string
+DialogProps.onClose(): void
+DialogProps.onClose: a function
+DialogProps.open: boolean
+DialogProps.size may be left out
+DialogProps.size: "lg"
+DialogProps.size: "md"
+DialogProps.size: "sm"
+DialogProps.title: string
+DialogProps.unsaved may be left out
+DialogProps.unsaved: boolean
+DialogProps: an object
+Disclosure(): ReactNode
+Disclosure(0): DisclosureProps
+DisclosureProps.children may be left out
+DisclosureProps.children: ReactNode
+DisclosureProps.className may be left out
+DisclosureProps.className: string
+DisclosureProps.onClose may be left out
+DisclosureProps.onClose(): void
+DisclosureProps.onClose: a function
+DisclosureProps.onOpen may be left out
+DisclosureProps.onOpen(): void
+DisclosureProps.onOpen: a function
+DisclosureProps.open may be left out
+DisclosureProps.open: boolean
+DisclosureProps.title: string
+DisclosureProps: an object
+Divider(): ReactNode
+Divider(0): Boxed
+Empty(): ReactNode
+Empty(0): EmptyProps
+EmptyProps.actions may be left out
+EmptyProps.actions: ReactNode
+EmptyProps.children may be left out
+EmptyProps.children: ReactNode
+EmptyProps.className may be left out
+EmptyProps.className: string
+EmptyProps.icon may be left out
+EmptyProps.icon: IconName
+EmptyProps.size may be left out
+EmptyProps.size: "line"
+EmptyProps.size: "page"
+EmptyProps.size: "panel"
+EmptyProps.title: string
+EmptyProps: an object
+ErrorCode: "ambiguous_columns"
+ErrorCode: "answer_too_large"
+ErrorCode: "app_error"
+ErrorCode: "element_not_found"
+ErrorCode: "failed"
+ErrorCode: "field_masked"
+ErrorCode: "handshake_failed"
+ErrorCode: "host_not_approved"
+ErrorCode: "insecure_address"
+ErrorCode: "invalid_input"
+ErrorCode: "limit_reached"
+ErrorCode: "message_too_large"
+ErrorCode: "navigation_stalled"
+ErrorCode: "needs_approval"
+ErrorCode: "needs_reconnect"
+ErrorCode: "no_browser"
+ErrorCode: "not_a_read"
+ErrorCode: "not_bound"
+ErrorCode: "not_lent"
+ErrorCode: "not_running"
+ErrorCode: "paused"
+ErrorCode: "rate_limited"
+ErrorCode: "read_only"
+ErrorCode: "redirected"
+ErrorCode: "scheme_refused"
+ErrorCode: "sql_error"
+ErrorCode: "sql_refused"
+ErrorCode: "step_failed"
+ErrorCode: "stopping"
+ErrorCode: "store_full"
+ErrorCode: "timed_out"
+ErrorCode: "too_many_sockets"
+ErrorCode: "too_many_watches"
+ErrorCode: "unknown_tool"
+ErrorCode: "unreachable"
+ErrorCode: "updating"
+ErrorCode: "visit_expired"
+ExecutionChip(): ReactNode
+ExecutionChip(0): ExecutionChipProps
+ExecutionChipProps.className may be left out
+ExecutionChipProps.className: string
+ExecutionChipProps.size may be left out
+ExecutionChipProps.size: "md"
+ExecutionChipProps.size: "sm"
+ExecutionChipProps.state: "cancelled"
+ExecutionChipProps.state: "done"
+ExecutionChipProps.state: "halted"
+ExecutionChipProps.state: "running"
+ExecutionChipProps.state: "sleeping"
+ExecutionChipProps.state: "waiting"
+ExecutionChipProps: an object
+Field(): ReactNode
+Field(0): FieldProps
+FieldProps.children may be left out
+FieldProps.children: ReactNode
+FieldProps.className may be left out
+FieldProps.className: string
+FieldProps.error may be left out
+FieldProps.error: null
+FieldProps.error: string
+FieldProps.example may be left out
+FieldProps.example: string
+FieldProps.hint may be left out
+FieldProps.hint: string
+FieldProps.label: string
+FieldProps: an object
+Form(): ReactNode
+Form(0): FormProps
+FormProps.actions may be left out
+FormProps.actions: ReactNode
+FormProps.call may be left out
+FormProps.call: CallState
+FormProps.children may be left out
+FormProps.children: ReactNode
+FormProps.className may be left out
+FormProps.className: string
+FormProps.disabled may be left out
+FormProps.disabled: boolean
+FormProps.onSubmit(): void
+FormProps.onSubmit: a function
+FormProps.submit: string
+FormProps: an object
+Gap: 1
+Gap: 2
+Gap: 3
+Gap: 4
+Gap: 6
+Gap: 8
+Grid(): ReactNode
+Grid(0): GridProps
+GridProps.cells may be left out
+GridProps.cells: "narrow"
+GridProps.cells: "regular"
+GridProps.cells: "wide"
+GridProps.children may be left out
+GridProps.children: ReactNode
+GridProps.className may be left out
+GridProps.className: string
+GridProps.gap may be left out
+GridProps.gap: Gap
+GridProps: an object
+Hint(): ReactNode
+Hint(0): HintProps
+HintProps.children: string
+HintProps.className may be left out
+HintProps.className: string
+HintProps.label: string
+HintProps: an object
+HoverCard(): ReactNode
+HoverCard(0): HoverCardProps
+HoverCardProps.card may be left out
+HoverCardProps.card: ReactNode
+HoverCardProps.children may be left out
+HoverCardProps.children: ReactNode
+HoverCardProps.className may be left out
+HoverCardProps.className: string
+HoverCardProps.label: string
+HoverCardProps: an object
+Icon(): ReactNode
+Icon(0): IconProps
+IconName: "activity"
+IconName: "agent"
+IconName: "alert"
+IconName: "alignCenter"
+IconName: "alignLeft"
+IconName: "alignRight"
+IconName: "approve"
+IconName: "apps"
+IconName: "archive"
+IconName: "archiveBox"
+IconName: "arrowBoth"
+IconName: "arrowDown"
+IconName: "arrowRight"
+IconName: "arrowStart"
+IconName: "arrowTool"
+IconName: "arrowUp"
+IconName: "at"
+IconName: "attach"
+IconName: "audienceEveryone"
+IconName: "audienceOwner"
+IconName: "audiencePeople"
+IconName: "bell"
+IconName: "block"
+IconName: "bold"
+IconName: "bolt"
+IconName: "book"
+IconName: "borders"
+IconName: "brainAgent"
+IconName: "brainClaudeCode"
+IconName: "brainCodex"
+IconName: "bringFront"
+IconName: "bulb"
+IconName: "bulletList"
+IconName: "calendar"
+IconName: "call"
+IconName: "camera"
+IconName: "cameraOff"
+IconName: "canvas"
+IconName: "captions"
+IconName: "channel"
+IconName: "chart"
+IconName: "check"
+IconName: "checks"
+IconName: "chevronDown"
+IconName: "chevronLeft"
+IconName: "chevronRight"
+IconName: "chevronUp"
+IconName: "clock"
+IconName: "close"
+IconName: "cloud"
+IconName: "code"
+IconName: "codeBlock"
+IconName: "cog"
+IconName: "coin"
+IconName: "comment"
+IconName: "computer"
+IconName: "computerImac"
+IconName: "computerLaptop"
+IconName: "computerLinux"
+IconName: "computerMac"
+IconName: "computerMacMini"
+IconName: "computerMacStudio"
+IconName: "computerWindows"
+IconName: "copy"
+IconName: "corners"
+IconName: "crop"
+IconName: "crown"
+IconName: "curve"
+IconName: "dash"
+IconName: "dashed"
+IconName: "database"
+IconName: "decimalsLess"
+IconName: "decimalsMore"
+IconName: "diagram"
+IconName: "diamond"
+IconName: "document"
+IconName: "download"
+IconName: "drive"
+IconName: "edit"
+IconName: "elbow"
+IconName: "ellipse"
+IconName: "executorClaude"
+IconName: "executorCodex"
+IconName: "expand"
+IconName: "external"
+IconName: "eye"
+IconName: "eyeOff"
+IconName: "file"
+IconName: "fillColor"
+IconName: "filter"
+IconName: "flag"
+IconName: "follow"
+IconName: "formula"
+IconName: "frame"
+IconName: "freeze"
+IconName: "fullscreen"
+IconName: "fullscreenExit"
+IconName: "gitPull"
+IconName: "globe"
+IconName: "grid"
+IconName: "grip"
+IconName: "hand"
+IconName: "headphones"
+IconName: "headphonesOff"
+IconName: "home"
+IconName: "image"
+IconName: "inbox"
+IconName: "indent"
+IconName: "info"
+IconName: "issue"
+IconName: "issues"
+IconName: "italic"
+IconName: "key"
+IconName: "keyboard"
+IconName: "layers"
+IconName: "leave"
+IconName: "line"
+IconName: "link"
+IconName: "list"
+IconName: "lock"
+IconName: "mail"
+IconName: "marker"
+IconName: "members"
+IconName: "menu"
+IconName: "merge"
+IconName: "message"
+IconName: "mic"
+IconName: "micOff"
+IconName: "more"
+IconName: "move"
+IconName: "mute"
+IconName: "note"
+IconName: "numberFormat"
+IconName: "numberedList"
+IconName: "outdent"
+IconName: "page"
+IconName: "pause"
+IconName: "pen"
+IconName: "person"
+IconName: "personAdd"
+IconName: "phone"
+IconName: "pin"
+IconName: "play"
+IconName: "plug"
+IconName: "plus"
+IconName: "pointer"
+IconName: "pointerTool"
+IconName: "power"
+IconName: "preference"
+IconName: "present"
+IconName: "pullRequest"
+IconName: "question"
+IconName: "quote"
+IconName: "recordCall"
+IconName: "rectangle"
+IconName: "redo"
+IconName: "refresh"
+IconName: "repeat"
+IconName: "replay"
+IconName: "reply"
+IconName: "repo"
+IconName: "routines"
+IconName: "screenShare"
+IconName: "search"
+IconName: "send"
+IconName: "sendBack"
+IconName: "settings"
+IconName: "shape"
+IconName: "shield"
+IconName: "shrink"
+IconName: "shuffle"
+IconName: "sidebar"
+IconName: "sigma"
+IconName: "signal"
+IconName: "slides"
+IconName: "smile"
+IconName: "sortAsc"
+IconName: "sortDesc"
+IconName: "sound"
+IconName: "sparkle"
+IconName: "spinner"
+IconName: "spreadsheet"
+IconName: "stageDone"
+IconName: "stageProgress"
+IconName: "stageReview"
+IconName: "stageTodo"
+IconName: "star"
+IconName: "sticker"
+IconName: "sticky"
+IconName: "stop"
+IconName: "strike"
+IconName: "subheading"
+IconName: "swap"
+IconName: "table"
+IconName: "textColor"
+IconName: "textTool"
+IconName: "thread"
+IconName: "thumbDown"
+IconName: "thumbUp"
+IconName: "trash"
+IconName: "triangle"
+IconName: "unarchive"
+IconName: "underline"
+IconName: "undo"
+IconName: "unreads"
+IconName: "upload"
+IconName: "video"
+IconName: "volume"
+IconName: "waiting"
+IconName: "wallet"
+IconName: "windowClose"
+IconName: "windowMaximize"
+IconName: "windowMinimize"
+IconName: "windowRestore"
+IconName: "wrap"
+IconName: "zoomIn"
+IconName: "zoomOut"
+IconProps.className may be left out
+IconProps.className: string
+IconProps.label may be left out
+IconProps.label: string
+IconProps.name: IconName
+IconProps.size may be left out
+IconProps.size: "lg"
+IconProps.size: "md"
+IconProps.size: "sm"
+IconProps.tone may be left out
+IconProps.tone: "danger"
+IconProps.tone: "muted"
+IconProps.tone: "ok"
+IconProps.tone: "warn"
+IconProps: an object
+InputProps.className: string
+InputProps.disabled: boolean
+InputProps.label: string
+InputProps.onChange is always there
+InputProps.onChange(): void
+InputProps.onChange(0): Value
+InputProps.onChange: a function
+InputProps.value is always there
+InputProps.value: Value
+InputProps: an object
+Key(): ReactNode
+Key(0): KeyProps
+KeyProps.children: string
+KeyProps.className may be left out
+KeyProps.className: string
+KeyProps: an object
+Lay(): void
+Lay(0): N
+Lay(1)(): ToolOutput
+Lay(1)(0) is always there
+Lay(1)(0): ToolOutput
+Lay(1)(1): NonNullable
+Lay(1): a function
+Lay: a function
+Link(): ReactNode
+Link(0): LinkProps
+LinkProps.children may be left out
+LinkProps.children: ReactNode
+LinkProps.className may be left out
+LinkProps.className: string
+LinkProps.to: string
+LinkProps: an object
+List(): ReactNode
+List(0): ListProps
+ListAndPage(): ReactNode
+ListAndPage(0): ListAndPageProps
+ListAndPageProps.children may be left out
+ListAndPageProps.children: ReactNode
+ListAndPageProps.className may be left out
+ListAndPageProps.className: string
+ListAndPageProps.empty may be left out
+ListAndPageProps.empty: ReactNode
+ListAndPageProps.list may be left out
+ListAndPageProps.list: ReactNode
+ListAndPageProps.title: string
+ListAndPageProps.to: string
+ListAndPageProps: an object
+ListProps.children may be left out
+ListProps.children: ReactNode
+ListProps.className may be left out
+ListProps.className: string
+ListProps.label may be left out
+ListProps.label: string
+ListProps: an object
+ListRow(): ReactNode
+ListRow(0): ListRowProps
+ListRowProps.actions may be left out
+ListRowProps.actions: ReactNode
+ListRowProps.className may be left out
+ListRowProps.className: string
+ListRowProps.lead may be left out
+ListRowProps.lead: ReactNode
+ListRowProps.meta may be left out
+ListRowProps.meta: ReactNode
+ListRowProps.onPress may be left out
+ListRowProps.onPress(): void
+ListRowProps.onPress: a function
+ListRowProps.title: string
+ListRowProps.to may be left out
+ListRowProps.to: string
+ListRowProps.trailing may be left out
+ListRowProps.trailing: ReactNode
+ListRowProps: an object
+LongText(): ReactNode
+LongText(0): LongTextProps
+LongTextProps.className may be left out
+LongTextProps.className: string
+LongTextProps.disabled may be left out
+LongTextProps.disabled: boolean
+LongTextProps.label may be left out
+LongTextProps.label: string
+LongTextProps.maxLength may be left out
+LongTextProps.maxLength: number
+LongTextProps.onChange(): void
+LongTextProps.onChange(0) is always there
+LongTextProps.onChange(0): string
+LongTextProps.onChange: a function
+LongTextProps.placeholder may be left out
+LongTextProps.placeholder: string
+LongTextProps.rows may be left out
+LongTextProps.rows: number
+LongTextProps.value: string
+LongTextProps: an object
+Markdown(): ReactNode
+Markdown(0): MarkdownProps
+MarkdownProps.className may be left out
+MarkdownProps.className: string
+MarkdownProps.text: string
+MarkdownProps: an object
+Menu(): ReactNode
+Menu(0): MenuProps
+MenuItem(): ReactNode
+MenuItem(0): MenuItemProps
+MenuItemProps.call may be left out
+MenuItemProps.call: CallState
+MenuItemProps.children may be left out
+MenuItemProps.children: ReactNode
+MenuItemProps.disabled may be left out
+MenuItemProps.disabled: boolean
+MenuItemProps.icon may be left out
+MenuItemProps.icon: IconName
+MenuItemProps.meta may be left out
+MenuItemProps.meta: ReactNode
+MenuItemProps.onPress may be left out
+MenuItemProps.onPress(): void
+MenuItemProps.onPress: a function
+MenuItemProps.tone may be left out
+MenuItemProps.tone: "danger"
+MenuItemProps.tone: "neutral"
+MenuItemProps: an object
+MenuProps.children may be left out
+MenuProps.children: ReactNode
+MenuProps.className may be left out
+MenuProps.className: string
+MenuProps.disabled may be left out
+MenuProps.disabled: boolean
+MenuProps.icon may be left out
+MenuProps.icon: IconName
+MenuProps.size may be left out
+MenuProps.size: "md"
+MenuProps.size: "sm"
+MenuProps.title: string
+MenuProps.variant may be left out
+MenuProps.variant: "danger"
+MenuProps.variant: "main"
+MenuProps.variant: "quiet"
+MenuProps: an object
+Meter(): ReactNode
+Meter(0): MeterProps
+MeterProps.className may be left out
+MeterProps.className: string
+MeterProps.label: string
+MeterProps.max: number
+MeterProps.size may be left out
+MeterProps.size: "md"
+MeterProps.size: "sm"
+MeterProps.value: number
+MeterProps: an object
+Moment: Date
+Moment: number
+Moment: string
+MoreMenu(): ReactNode
+MoreMenu(0): MoreMenuProps
+MoreMenuProps.children may be left out
+MoreMenuProps.children: ReactNode
+MoreMenuProps.className may be left out
+MoreMenuProps.className: string
+MoreMenuProps.disabled may be left out
+MoreMenuProps.disabled: boolean
+MoreMenuProps.label may be left out
+MoreMenuProps.label: string
+MoreMenuProps.loading may be left out
+MoreMenuProps.loading: boolean
+MoreMenuProps: an object
+NavTabs(): ReactNode
+NavTabs(0): NavTabsProps
+NavTabsProps.className may be left out
+NavTabsProps.className: string
+NavTabsProps.items: a list
+NavTabsProps.items[].count may be left out
+NavTabsProps.items[].count: number
+NavTabsProps.items[].title: string
+NavTabsProps.items[].to: string
+NavTabsProps.items[]: an object
+NavTabsProps.label: string
+NavTabsProps: an object
+NotLent(): ReactNode
+NotLent(0): NotLentProps
+NotLentProps.className may be left out
+NotLentProps.className: string
+NotLentProps.size may be left out
+NotLentProps.size: "line"
+NotLentProps.size: "panel"
+NotLentProps.what may be left out
+NotLentProps.what: string
+NotLentProps: an object
+NumberInput(): ReactNode
+NumberInput(0): NumberInputProps
+NumberInputProps.className may be left out
+NumberInputProps.className: string
+NumberInputProps.digits may be left out
+NumberInputProps.digits: number
+NumberInputProps.disabled may be left out
+NumberInputProps.disabled: boolean
+NumberInputProps.label may be left out
+NumberInputProps.label: string
+NumberInputProps.max may be left out
+NumberInputProps.max: number
+NumberInputProps.min may be left out
+NumberInputProps.min: number
+NumberInputProps.onChange(): void
+NumberInputProps.onChange(0) is always there
+NumberInputProps.onChange(0): null
+NumberInputProps.onChange(0): number
+NumberInputProps.onChange: a function
+NumberInputProps.placeholder may be left out
+NumberInputProps.placeholder: string
+NumberInputProps.unit may be left out
+NumberInputProps.unit: string
+NumberInputProps.value: null
+NumberInputProps.value: number
+NumberInputProps: an object
+OpenKind: "channel"
+OpenKind: "file"
+OpenKind: "message"
+OpenKind: "person"
+OpenKind: "task"
+OpenKind: "wiki"
+Option.disabled may be left out
+Option.disabled: boolean
+Option.group may be left out
+Option.group: string
+Option.icon may be left out
+Option.icon: IconName
+Option.meta may be left out
+Option.meta: string
+Option.title: string
+Option.value: Value
+Option: an object
+Page(): ReactNode
+Page(0): PageProps
+PageProps.actions may be left out
+PageProps.actions: ReactNode
+PageProps.children may be left out
+PageProps.children: ReactNode
+PageProps.className may be left out
+PageProps.className: string
+PageProps.lead may be left out
+PageProps.lead: ReactNode
+PageProps.meta may be left out
+PageProps.meta: ReactNode
+PageProps.title: string
+PageProps.width may be left out
+PageProps.width: "regular"
+PageProps.width: "wide"
+PageProps: an object
+Popover(): ReactNode
+Popover(0): PopoverProps
+PopoverProps.children may be left out
+PopoverProps.children: ReactNode
+PopoverProps.className may be left out
+PopoverProps.className: string
+PopoverProps.disabled may be left out
+PopoverProps.disabled: boolean
+PopoverProps.icon may be left out
+PopoverProps.icon: IconName
+PopoverProps.onClose may be left out
+PopoverProps.onClose(): void
+PopoverProps.onClose: a function
+PopoverProps.onOpen may be left out
+PopoverProps.onOpen(): void
+PopoverProps.onOpen: a function
+PopoverProps.open may be left out
+PopoverProps.open: boolean
+PopoverProps.size may be left out
+PopoverProps.size: "md"
+PopoverProps.size: "sm"
+PopoverProps.title: string
+PopoverProps.variant may be left out
+PopoverProps.variant: "danger"
+PopoverProps.variant: "main"
+PopoverProps.variant: "quiet"
+PopoverProps: an object
+RadioGroup(): ReactNode
+RadioGroup(0): RadioGroupProps
+RadioGroupProps.className may be left out
+RadioGroupProps.className: string
+RadioGroupProps.disabled may be left out
+RadioGroupProps.disabled: boolean
+RadioGroupProps.label may be left out
+RadioGroupProps.label: string
+RadioGroupProps.onChange(): void
+RadioGroupProps.onChange(0) is always there
+RadioGroupProps.onChange(0): Value
+RadioGroupProps.onChange: a function
+RadioGroupProps.options: a list
+RadioGroupProps.options[]: Option
+RadioGroupProps.value: Value
+RadioGroupProps.value: null
+RadioGroupProps: an object
+ReadToolName: "get_order"
+ReadToolName: "list_orders"
+Refusal.appCode may be left out
+Refusal.appCode: string
+Refusal.cause may be left out
+Refusal.cause: unknown
+Refusal.code is always there
+Refusal.code: ErrorCode
+Refusal.message is always there
+Refusal.message: string
+Refusal.name is always there
+Refusal.name: string
+Refusal.reason may be left out
+Refusal.reason: string
+Refusal.retryable is always there
+Refusal.retryable: boolean
+Refusal.stack may be left out
+Refusal.stack: string
+Refusal.what may be left out
+Refusal.what: string
+Refusal: an object
+Row(): ReactNode
+Row(0): RowProps
+RowProps.align may be left out
+RowProps.align: "baseline"
+RowProps.align: "center"
+RowProps.align: "end"
+RowProps.align: "start"
+RowProps.children may be left out
+RowProps.children: ReactNode
+RowProps.className may be left out
+RowProps.className: string
+RowProps.gap may be left out
+RowProps.gap: Gap
+RowProps.justify may be left out
+RowProps.justify: "between"
+RowProps.justify: "end"
+RowProps.justify: "start"
+RowProps.wrap may be left out
+RowProps.wrap: boolean
+RowProps: an object
+ScrollArea(): ReactNode
+ScrollArea(0): ScrollAreaProps
+ScrollAreaProps.children may be left out
+ScrollAreaProps.children: ReactNode
+ScrollAreaProps.className may be left out
+ScrollAreaProps.className: string
+ScrollAreaProps.label: string
+ScrollAreaProps.size may be left out
+ScrollAreaProps.size: "lg"
+ScrollAreaProps.size: "md"
+ScrollAreaProps.size: "sm"
+ScrollAreaProps: an object
+SearchInput(): ReactNode
+SearchInput(0): SearchInputProps
+SearchInputProps.className may be left out
+SearchInputProps.className: string
+SearchInputProps.disabled may be left out
+SearchInputProps.disabled: boolean
+SearchInputProps.label: string
+SearchInputProps.onChange(): void
+SearchInputProps.onChange(0) is always there
+SearchInputProps.onChange(0): string
+SearchInputProps.onChange: a function
+SearchInputProps.placeholder may be left out
+SearchInputProps.placeholder: string
+SearchInputProps.size may be left out
+SearchInputProps.size: "md"
+SearchInputProps.size: "sm"
+SearchInputProps.value: string
+SearchInputProps: an object
+SearchSelect(): ReactNode
+SearchSelect(0): SelectProps
+Section(): ReactNode
+Section(0): SectionProps
+SectionProps.actions may be left out
+SectionProps.actions: ReactNode
+SectionProps.children may be left out
+SectionProps.children: ReactNode
+SectionProps.className may be left out
+SectionProps.className: string
+SectionProps.hint may be left out
+SectionProps.hint: string
+SectionProps.title may be left out
+SectionProps.title: string
+SectionProps: an object
+Segmented(): ReactNode
+Segmented(0): SegmentedProps
+SegmentedProps.className may be left out
+SegmentedProps.className: string
+SegmentedProps.disabled may be left out
+SegmentedProps.disabled: boolean
+SegmentedProps.label may be left out
+SegmentedProps.label: string
+SegmentedProps.onChange(): void
+SegmentedProps.onChange(0) is always there
+SegmentedProps.onChange(0): Value
+SegmentedProps.onChange: a function
+SegmentedProps.options: a list
+SegmentedProps.options[].count may be left out
+SegmentedProps.options[].count: number
+SegmentedProps.options[].disabled may be left out
+SegmentedProps.options[].disabled: boolean
+SegmentedProps.options[].title: string
+SegmentedProps.options[].value: Value
+SegmentedProps.options[]: an object
+SegmentedProps.size may be left out
+SegmentedProps.size: "md"
+SegmentedProps.size: "sm"
+SegmentedProps.value: Value
+SegmentedProps: an object
+Select(): ReactNode
+Select(0): SelectProps
+SelectProps.className may be left out
+SelectProps.className: string
+SelectProps.disabled may be left out
+SelectProps.disabled: boolean
+SelectProps.label may be left out
+SelectProps.label: string
+SelectProps.onChange(): void
+SelectProps.onChange(0) is always there
+SelectProps.onChange(0): Value
+SelectProps.onChange: a function
+SelectProps.options: a list
+SelectProps.options[]: Option
+SelectProps.placeholder may be left out
+SelectProps.placeholder: string
+SelectProps.size may be left out
+SelectProps.size: "md"
+SelectProps.size: "sm"
+SelectProps.value: Value
+SelectProps.value: null
+SelectProps: an object
+Skeleton(): ReactNode
+Skeleton(0): SkeletonProps
+SkeletonProps.className may be left out
+SkeletonProps.className: string
+SkeletonProps.count may be left out
+SkeletonProps.count: number
+SkeletonProps.kind may be left out
+SkeletonProps.kind: "cards"
+SkeletonProps.kind: "lines"
+SkeletonProps.kind: "list"
+SkeletonProps: an object
+Spinner(): ReactNode
+Spinner(0): SpinnerProps
+SpinnerProps.className may be left out
+SpinnerProps.className: string
+SpinnerProps.label may be left out
+SpinnerProps.label: string
+SpinnerProps.size may be left out
+SpinnerProps.size: "lg"
+SpinnerProps.size: "md"
+SpinnerProps.size: "sm"
+SpinnerProps: an object
+SplitButton(): ReactNode
+SplitButton(0): SplitButtonProps
+SplitButtonProps.call may be left out
+SplitButtonProps.call: CallState
+SplitButtonProps.children may be left out
+SplitButtonProps.children: ReactNode
+SplitButtonProps.className may be left out
+SplitButtonProps.className: string
+SplitButtonProps.disabled may be left out
+SplitButtonProps.disabled: boolean
+SplitButtonProps.icon may be left out
+SplitButtonProps.icon: IconName
+SplitButtonProps.label: string
+SplitButtonProps.loading may be left out
+SplitButtonProps.loading: boolean
+SplitButtonProps.menu may be left out
+SplitButtonProps.menu: ReactNode
+SplitButtonProps.onPress may be left out
+SplitButtonProps.onPress(): void
+SplitButtonProps.onPress: a function
+SplitButtonProps.size may be left out
+SplitButtonProps.size: "md"
+SplitButtonProps.size: "sm"
+SplitButtonProps.variant may be left out
+SplitButtonProps.variant: "danger"
+SplitButtonProps.variant: "main"
+SplitButtonProps.variant: "quiet"
+SplitButtonProps: an object
+Stack(): ReactNode
+Stack(0): StackProps
+StackProps.align may be left out
+StackProps.align: "center"
+StackProps.align: "end"
+StackProps.align: "start"
+StackProps.align: "stretch"
+StackProps.children may be left out
+StackProps.children: ReactNode
+StackProps.className may be left out
+StackProps.className: string
+StackProps.gap may be left out
+StackProps.gap: Gap
+StackProps: an object
+StepTrack(): ReactNode
+StepTrack(0): StepTrackProps
+StepTrackProps.className may be left out
+StepTrackProps.className: string
+StepTrackProps.label: string
+StepTrackProps.steps: a list
+StepTrackProps.steps[].icon may be left out
+StepTrackProps.steps[].icon: IconName
+StepTrackProps.steps[].id: string
+StepTrackProps.steps[].meta may be left out
+StepTrackProps.steps[].meta: string
+StepTrackProps.steps[].state: "after"
+StepTrackProps.steps[].state: "done"
+StepTrackProps.steps[].state: "halted"
+StepTrackProps.steps[].state: "now"
+StepTrackProps.steps[].title: string
+StepTrackProps.steps[]: an object
+StepTrackProps: an object
+Switch(): ReactNode
+Switch(0): SwitchProps
+SwitchProps.children may be left out
+SwitchProps.children: ReactNode
+SwitchProps.className may be left out
+SwitchProps.className: string
+SwitchProps.disabled may be left out
+SwitchProps.disabled: boolean
+SwitchProps.label may be left out
+SwitchProps.label: string
+SwitchProps.onChange(): void
+SwitchProps.onChange(0) is always there
+SwitchProps.onChange(0): boolean
+SwitchProps.onChange: a function
+SwitchProps.value: boolean
+SwitchProps: an object
+Table(): ReactNode
+Table(0): TableProps
+TableColumn.align may be left out
+TableColumn.align: "end"
+TableColumn.align: "start"
+TableColumn.cell(): ReactNode
+TableColumn.cell(0) is always there
+TableColumn.cell(0): Row
+TableColumn.cell: a function
+TableColumn.hint may be left out
+TableColumn.hint: string
+TableColumn.id: string
+TableColumn.sorts may be left out
+TableColumn.sorts: "asc"
+TableColumn.sorts: "desc"
+TableColumn.title: string
+TableColumn.width may be left out
+TableColumn.width: "narrow"
+TableColumn.width: "regular"
+TableColumn.width: "wide"
+TableColumn: an object
+TableProps.className may be left out
+TableProps.className: string
+TableProps.columns: a list
+TableProps.columns[]: TableColumn
+TableProps.empty may be left out
+TableProps.empty: ReactNode
+TableProps.label: string
+TableProps.loading may be left out
+TableProps.loading: boolean
+TableProps.more may be left out
+TableProps.more: boolean
+TableProps.onMore may be left out
+TableProps.onMore(): void
+TableProps.onMore: a function
+TableProps.onOpen may be left out
+TableProps.onOpen(): void
+TableProps.onOpen(0) is always there
+TableProps.onOpen(0): Row
+TableProps.onOpen: a function
+TableProps.onSort may be left out
+TableProps.onSort(): void
+TableProps.onSort(0) is always there
+TableProps.onSort(0): TableSort
+TableProps.onSort: a function
+TableProps.rowId(): string
+TableProps.rowId(0) is always there
+TableProps.rowId(0): Row
+TableProps.rowId: a function
+TableProps.rows: a list
+TableProps.rows[]: Row
+TableProps.selection may be left out
+TableProps.selection: TableSelection
+TableProps.sort may be left out
+TableProps.sort: TableSort
+TableProps: an object
+TableSelection.actions(): ReactNode
+TableSelection.actions(0) is always there
+TableSelection.actions(0): a list
+TableSelection.actions(0)[]: Row
+TableSelection.actions: a function
+TableSelection.nameOf(): string
+TableSelection.nameOf(0) is always there
+TableSelection.nameOf(0): Row
+TableSelection.nameOf: a function
+TableSelection.onChange(): void
+TableSelection.onChange(0) is always there
+TableSelection.onChange(0): a list
+TableSelection.onChange(0)[]: string
+TableSelection.onChange: a function
+TableSelection.value: a list
+TableSelection.value[]: string
+TableSelection: an object
+TableSort.by is always there
+TableSort.by: string
+TableSort.order is always there
+TableSort.order: "asc"
+TableSort.order: "desc"
+TableSort: an object
+Tabs(): ReactNode
+Tabs(0): TabsProps
+TabsProps.children may be left out
+TabsProps.children: ReactNode
+TabsProps.className may be left out
+TabsProps.className: string
+TabsProps.items: a list
+TabsProps.items[].count may be left out
+TabsProps.items[].count: number
+TabsProps.items[].title: string
+TabsProps.items[].value: Value
+TabsProps.items[]: an object
+TabsProps.label: string
+TabsProps.onChange(): void
+TabsProps.onChange(0) is always there
+TabsProps.onChange(0): Value
+TabsProps.onChange: a function
+TabsProps.value: Value
+TabsProps: an object
+TextInput(): ReactNode
+TextInput(0): TextInputProps
+TextInputProps.className may be left out
+TextInputProps.className: string
+TextInputProps.disabled may be left out
+TextInputProps.disabled: boolean
+TextInputProps.kind may be left out
+TextInputProps.kind: "email"
+TextInputProps.kind: "phone"
+TextInputProps.kind: "text"
+TextInputProps.kind: "url"
+TextInputProps.label may be left out
+TextInputProps.label: string
+TextInputProps.maxLength may be left out
+TextInputProps.maxLength: number
+TextInputProps.onChange(): void
+TextInputProps.onChange(0) is always there
+TextInputProps.onChange(0): string
+TextInputProps.onChange: a function
+TextInputProps.placeholder may be left out
+TextInputProps.placeholder: string
+TextInputProps.value: string
+TextInputProps: an object
+TimeInput(): ReactNode
+TimeInput(0): TimeInputProps
+TimeInputProps.className may be left out
+TimeInputProps.className: string
+TimeInputProps.disabled may be left out
+TimeInputProps.disabled: boolean
+TimeInputProps.label may be left out
+TimeInputProps.label: string
+TimeInputProps.onChange(): void
+TimeInputProps.onChange(0) is always there
+TimeInputProps.onChange(0): string
+TimeInputProps.onChange: a function
+TimeInputProps.step may be left out
+TimeInputProps.step: number
+TimeInputProps.value: null
+TimeInputProps.value: string
+TimeInputProps: an object
+Tip(): ReactNode
+Tip(0): TipProps
+TipProps.children may be left out
+TipProps.children: ReactNode
+TipProps.className may be left out
+TipProps.className: string
+TipProps.title: string
+TipProps: an object
+TokenName: "--action"
+TokenName: "--agent"
+TokenName: "--agent-soft"
+TokenName: "--agent2"
+TokenName: "--bg"
+TokenName: "--control-h-md"
+TokenName: "--control-h-sm"
+TokenName: "--danger"
+TokenName: "--dur-base"
+TokenName: "--dur-fast"
+TokenName: "--e1"
+TokenName: "--e2"
+TokenName: "--e3"
+TokenName: "--faint"
+TokenName: "--focus-ring"
+TokenName: "--focus-ring-inset"
+TokenName: "--font-mono"
+TokenName: "--font-sans"
+TokenName: "--info"
+TokenName: "--ink"
+TokenName: "--ink2"
+TokenName: "--line"
+TokenName: "--line-strong"
+TokenName: "--line2"
+TokenName: "--muted"
+TokenName: "--ok"
+TokenName: "--on-action"
+TokenName: "--on-agent"
+TokenName: "--on-warn"
+TokenName: "--out"
+TokenName: "--plate"
+TokenName: "--plate-soft"
+TokenName: "--radius-btn"
+TokenName: "--radius-full"
+TokenName: "--radius-lg"
+TokenName: "--radius-md"
+TokenName: "--radius-sm"
+TokenName: "--radius-xl"
+TokenName: "--radius-xs"
+TokenName: "--raised"
+TokenName: "--raised-2"
+TokenName: "--space-1"
+TokenName: "--space-2"
+TokenName: "--space-3"
+TokenName: "--space-4"
+TokenName: "--space-6"
+TokenName: "--space-8"
+TokenName: "--sunken"
+TokenName: "--text-base"
+TokenName: "--text-h1"
+TokenName: "--text-h2"
+TokenName: "--text-h3"
+TokenName: "--text-lg"
+TokenName: "--text-md"
+TokenName: "--text-sm"
+TokenName: "--text-xs"
+TokenName: "--touch-target"
+TokenName: "--warn"
+TokenName: "--warn-soft"
+ToolArgs: ToolArgs<N>
+ToolInput: ToolInput<N>
+ToolName: "get_order"
+ToolName: "list_orders"
+ToolName: "rename_order"
+ToolOutput: ToolOutput<N>
+Tools.get_order is always there
+Tools.get_order.input is always there
+Tools.get_order.input.id is always there
+Tools.get_order.input.id: string
+Tools.get_order.input: an object
+Tools.get_order.output is always there
+Tools.get_order.output: Order
+Tools.get_order.reads is always there
+Tools.get_order.reads: true
+Tools.get_order: an object
+Tools.list_orders is always there
+Tools.list_orders.input is always there
+Tools.list_orders.input.status: string
+Tools.list_orders.input: an object
+Tools.list_orders.output is always there
+Tools.list_orders.output: a list
+Tools.list_orders.output[]: Order
+Tools.list_orders.reads is always there
+Tools.list_orders.reads: true
+Tools.list_orders: an object
+Tools.rename_order is always there
+Tools.rename_order.input is always there
+Tools.rename_order.input.id is always there
+Tools.rename_order.input.id: string
+Tools.rename_order.input.name is always there
+Tools.rename_order.input.name: string
+Tools.rename_order.input: an object
+Tools.rename_order.output is always there
+Tools.rename_order.output: null
+Tools.rename_order.reads is always there
+Tools.rename_order.reads: false
+Tools.rename_order: an object
+Tools: an object
+WatchResult[error].data is always there
+WatchResult[error].data: NonNullable
+WatchResult[error].data: null
+WatchResult[error].error is always there
+WatchResult[error].error: Refusal
+WatchResult[error].retry is always there
+WatchResult[error].retry(): void
+WatchResult[error].retry: a function
+WatchResult[error].status is always there
+WatchResult[error].status: "error"
+WatchResult[error]: an object
+WatchResult[loading].data is always there
+WatchResult[loading].data: NonNullable
+WatchResult[loading].data: null
+WatchResult[loading].error is always there
+WatchResult[loading].error: null
+WatchResult[loading].retry is always there
+WatchResult[loading].retry(): void
+WatchResult[loading].retry: a function
+WatchResult[loading].status is always there
+WatchResult[loading].status: "loading"
+WatchResult[loading].status: "slow"
+WatchResult[loading]: an object
+WatchResult[ok].data is always there
+WatchResult[ok].data: Data
+WatchResult[ok].error is always there
+WatchResult[ok].error: null
+WatchResult[ok].retry is always there
+WatchResult[ok].retry(): void
+WatchResult[ok].retry: a function
+WatchResult[ok].status is always there
+WatchResult[ok].status: "ok"
+WatchResult[ok]: an object
+WatchView(): ReactNode
+WatchView(0): WatchViewProps
+WatchViewProps.children(): ReactNode
+WatchViewProps.children(0) is always there
+WatchViewProps.children(0): Data
+WatchViewProps.children: a function
+WatchViewProps.className may be left out
+WatchViewProps.className: string
+WatchViewProps.empty may be left out
+WatchViewProps.empty: ReactNode
+WatchViewProps.isEmpty may be left out
+WatchViewProps.isEmpty(): boolean
+WatchViewProps.isEmpty(0) is always there
+WatchViewProps.isEmpty(0): Data
+WatchViewProps.isEmpty: a function
+WatchViewProps.size may be left out
+WatchViewProps.size: "line"
+WatchViewProps.size: "panel"
+WatchViewProps.skeleton may be left out
+WatchViewProps.skeleton: ReactNode
+WatchViewProps.watch: WatchResult
+WatchViewProps: an object
+connect(): void
+connect(0): string
+copy(): void
+copy(0): string
+open(): void
+open(0): OpenKind
+open(1): string
+useCall(): CallResult
+useCall(0): N
+useCall(1) may be left out
+useCall(1).update may be left out
+useCall(1).update(): void
+useCall(1).update(0) is always there
+useCall(1).update(0): ToolInput
+useCall(1).update(1) is always there
+useCall(1).update(1): Lay
+useCall(1).update: a function
+useCall(1): an object
+useLocale().date is always there
+useLocale().date(): string
+useLocale().date(0): Moment
+useLocale().date(1) may be left out
+useLocale().date(1): "long"
+useLocale().date(1): "short"
+useLocale().date: a function
+useLocale().dir is always there
+useLocale().dir: "ltr"
+useLocale().dir: "rtl"
+useLocale().language is always there
+useLocale().language: string
+useLocale().number is always there
+useLocale().number(): string
+useLocale().number(0): number
+useLocale().number(1) may be left out
+useLocale().number(1).currency may be left out
+useLocale().number(1).currency: string
+useLocale().number(1).digits may be left out
+useLocale().number(1).digits: number
+useLocale().number(1).unit may be left out
+useLocale().number(1).unit: "percent"
+useLocale().number(1): an object
+useLocale().number: a function
+useLocale().time is always there
+useLocale().time(): string
+useLocale().time(0): Moment
+useLocale().time: a function
+useLocale().when is always there
+useLocale().when(): string
+useLocale().when(0): Moment
+useLocale().when: a function
+useLocale(): an object
+useRoute().back is always there
+useRoute().back(): void
+useRoute().back(0): string
+useRoute().back: a function
+useRoute().go is always there
+useRoute().go(): void
+useRoute().go(0): string
+useRoute().go: a function
+useRoute().route is always there
+useRoute().route: string
+useRoute(): an object
+useViewer().id is always there
+useViewer().id: string
+useViewer().level is always there
+useViewer().level: "edit"
+useViewer().level: "use"
+useViewer().name is always there
+useViewer().name: string
+useViewer(): an object
+useWatch(): WatchResult
+useWatch(0): N
+useWatch(1): null extends N ? [input?: ToolInput<NonNullable<N>> | undefined] : ToolArgs<NonNullable<N>>

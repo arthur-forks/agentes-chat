@@ -28798,5 +28798,21 @@
     "watch": "Obejrzyj",
     "handUp": "(ręka w górę)",
     "handDown": "(ręka w dół)"
+  },
+  "appKit": {
+    "choose": "Wybierz",
+    "stillLoading": "Nadal się wczytuje",
+    "notShown": "Nie pokazano",
+    "review": "Sprawdź",
+    "paused": "Ta aplikacja jest wstrzymana. Do wznowienia nie można nic zmienić.",
+    "crashed": "Kod aplikacji zawiódł.",
+    "execution": {
+      "running": "W toku",
+      "sleeping": "Uśpione",
+      "waiting": "Oczekuje",
+      "halted": "Zatrzymane",
+      "done": "Gotowe",
+      "cancelled": "Anulowane"
+    }
   }
 }

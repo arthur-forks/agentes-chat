@@ -27112,5 +27112,21 @@
     "watch": "İzle",
     "handUp": "(el kaldırdı)",
     "handDown": "(elini indirdi)"
+  },
+  "appKit": {
+    "choose": "Seç",
+    "stillLoading": "Hâlâ yükleniyor",
+    "notShown": "Gösterilmiyor",
+    "review": "İncele",
+    "paused": "Bu uygulama duraklatıldı. Devam ettirilene kadar hiçbir şey değiştirilemez.",
+    "crashed": "Uygulamanın kodu hata verdi.",
+    "execution": {
+      "running": "Çalışıyor",
+      "sleeping": "Uykuda",
+      "waiting": "Bekliyor",
+      "halted": "Durdu",
+      "done": "Bitti",
+      "cancelled": "İptal edildi"
+    }
   }
 }

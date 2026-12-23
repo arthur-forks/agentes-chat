@@ -29564,6 +29564,30 @@ export const en = {
     handUp: "(raised a hand)",
     handDown: "(lowered their hand)",
   },
+  /** What the parts of a Workspace app's page say by themselves (ADR 0410), in the viewer's language. */
+  appKit: {
+    /** A field nothing was picked in yet. */
+    choose: "Choose",
+    /** A read that takes more than two seconds. */
+    stillLoading: "Still loading",
+    /** In place of something the viewer didn't lend the app a view of. */
+    notShown: "Not shown",
+    /** Beside it: opens the card where the viewer lends it. */
+    review: "Review",
+    /** Over a locked button, and for a change refused while the app is Paused. */
+    paused: "This app is paused. Nothing can be changed until it is resumed.",
+    /** In place of a page whose own code threw. */
+    crashed: "The app's code failed.",
+    /** Where a Durable execution stands. Halted: a Step kept failing, and it waits for a person. */
+    execution: {
+      running: "Running",
+      sleeping: "Sleeping",
+      waiting: "Waiting",
+      halted: "Halted",
+      done: "Done",
+      cancelled: "Cancelled",
+    },
+  },
 };
 
 export type Translations = Widen<typeof en>;
