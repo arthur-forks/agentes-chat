@@ -18387,6 +18387,8 @@
       "proxyForbidden": "Bu bilgisayarın proxy'sini yalnızca onu bağlayan kişi ya da bir admin ayarlar.",
       "proxySourceGone": "Proxy adresinin olduğu mesaj artık yok. Yeniden gönder.",
       "accountMethodUnsupported": "Bu bilgisayar Claude'u henüz bu şekilde bağlayamıyor. Üzerindeki agentes.chat programını güncelleyin ya da bir API anahtarı kullanın.",
+      "signInCliMissing": "{{program}}, {{computer}} üzerinde yüklü değil. Oradaki agentes.chat programını güncelleyin ya da {{program}} programını yükleyin ve yeniden deneyin.",
+      "signInNoLink": "{{program}}, {{computer}} üzerinde oturum açmayı başlatmadı. {{program}} programını orada güncelleyip yeniden deneyin.",
       "windowsOneGemini": "Windows'ta bir bilgisayar aynı anda tek bir Gemini hesabı kullanır. Bu hesapla giriş yapmak için diğer Gemini hesabını bu bilgisayardan kaldırın.",
       "signedInAsGone": "{{email}} o bilgisayarda artık oturum açık değil. Yeniden oturum açın.",
       "brainUnavailable": "Bu yapay zekâ {{computer}} üzerinde henüz kurulmadı. Orada kurun ya da başka birini seçin.",
@@ -27510,6 +27512,10 @@
       "ask": "Neye ihtiyacınız olduğunu söyleyin, bir ajan bunun için küçük bir uygulama yapsın. Yalnızca sizin kullanabileceğiniz bir Taslak olarak başlar.",
       "noBuilder": "Konuşabileceğiniz hiçbir ajan henüz uygulama yapmıyor. Bir ajanı yöneten kişi, ajanın kullanabileceklerinde {{area}} seçeneğini açar."
     },
+    "newVersion": {
+      "line": "Bu uygulamanın yeni bir Sürümü var. Açtığınızda burada kaydetmedikleriniz silinir.",
+      "open": "Yeni Sürümü aç"
+    },
     "states": {
       "off": {
         "line": "Açılana kadar kimse bir uygulamayı açamaz."
@@ -27553,6 +27559,13 @@
       "timedOut": "Bu çok uzun sürdü ve durduruldu.",
       "failed": "Uygulamanın kodu başarısız oldu.",
       "hostNotApproved": "Uygulamanın {{host}} adresini çağırma onayı yok.",
+      "stopping": "Uygulama duruyor ve yeni bir şey kabul etmiyor.",
+      "readOnly": "Bu çağrı yalnızca okuyabilir.",
+      "sqlRefused": "Uygulamanın verileri bir komutu reddetti: {{what}}.",
+      "sqlError": "Uygulamanın verileri üzerindeki bir komut başarısız oldu.",
+      "ambiguousColumns": "Bir yanıtın iki sütunu aynı ada sahip.",
+      "workspaceFull": "Çalışma alanının depolama alanı dolu.",
+      "appFull": "Bu uygulamanın verileri dolu.",
       "rateLimited": "Aynı anda çok fazla. {{seconds}} sn sonra tekrar deneyin.",
       "limitReached": "Uygulama bir sınıra ulaştı: {{what}}."
     },

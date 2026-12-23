@@ -110,6 +110,8 @@ import type {
   AppConsentDecision,
   AppNotification,
   AppPageAnswer,
+  AppPageAsk,
+  AppPageNews,
   Approval,
   ApprovalCoverInput,
   ApprovalCovers,
@@ -473,6 +475,7 @@ import type {
   WorkspaceAppDownload,
   WorkspaceAppList,
   WorkspaceAppPage,
+  WorkspaceAppPageNow,
   WorkspaceAppPlace,
   WorkspaceAppReachApproval,
   WorkspaceAppReachRequest,
@@ -1762,7 +1765,9 @@ export interface ApiClient {
     arrange(orgId: string, apps: { id: string; place: WorkspaceAppPlace }[]): Promise<WorkspaceAppList>;
     page(orgId: string, app: string): Promise<WorkspaceAppPage>;
     /** Runs one of the app's tools once. A refusal is an answer. */
-    call(orgId: string, app: string, ask: { tool: string; input: unknown; watch: boolean }): Promise<AppPageAnswer>;
+    call(orgId: string, app: string, ask: AppPageAsk): Promise<AppPageAnswer & AppPageNews>;
+    /** The live Version and the standing, for a page that is open. Throws as `page` where it isn't open to me any more. */
+    now(orgId: string, app: string): Promise<WorkspaceAppPageNow>;
     /** Keeps what went wrong in the page for whoever builds the app. */
     reportError(
       orgId: string,

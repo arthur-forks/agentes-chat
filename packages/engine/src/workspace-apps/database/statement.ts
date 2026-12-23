@@ -35,6 +35,18 @@ export interface CheckedStatement {
   grows: boolean;
   /** The enum it makes, or gives this name: what comes after it in its transaction may use it. */
   makes?: string;
+  /** Every table and view it names to read, bare. A name `with` gives is among them: the parser knows no difference. */
+  reads: string[];
+  /** Every table and view it names to change, one inside a `with` too. */
+  writes: TableWrite[];
+  /** Its count says whether it changed anything: nothing in it writes beside what is counted. */
+  counted: boolean;
+}
+
+/** One change a statement asks for. An upsert asks for two, and `merge` for all it might do. */
+export interface TableWrite {
+  table: string;
+  how: "insert" | "update" | "delete" | "truncate";
 }
 
 export type StatementVerdict =
@@ -56,6 +68,15 @@ const WRITES_ALONE = words("TruncateStmt");
 const SHAPES_ALONE = words(
   "CreateStmt IndexStmt ViewStmt AlterTableStmt RenameStmt DropStmt CreateEnumStmt AlterEnumStmt CommentStmt",
 );
+/** The statement whose `relation` is what it changes, and how. */
+const CHANGES: Record<string, (body: Node) => TableWrite["how"][]> = {
+  InsertStmt: ({ onConflictClause }) => (onConflictClause === undefined ? ["insert"] : ["insert", "update"]),
+  UpdateStmt: () => ["update"],
+  DeleteStmt: () => ["delete"],
+  MergeStmt: () => ["insert", "update", "delete"],
+  TruncateStmt: () => ["truncate"],
+};
+const COUNTED = words("InsertStmt UpdateStmt DeleteStmt MergeStmt");
 const GROWS = words("InsertStmt UpdateStmt MergeStmt IndexStmt AlterTableStmt");
 
 /** The tree's other nodes, its capitalised keys. */
@@ -231,6 +252,9 @@ class Reader {
   readonly params = new Map<number, number>();
   grows = false;
   makes: string | undefined;
+  readonly reads = new Set<string>();
+  readonly writes: TableWrite[] = [];
+  readonly targets = new Set<unknown>();
 
   constructor(
     private readonly mode: StatementMode,
@@ -284,8 +308,12 @@ class Reader {
   }
 
   private visit(key: string, node: Node) {
+    this.changes(key, node);
     // Wherever a table is named: what an INSERT writes to is no `RangeVar`.
-    if (typeof node.relname === "string") this.table(node);
+    if (typeof node.relname === "string") {
+      this.table(node);
+      if (!this.targets.has(node)) this.reads.add(node.relname);
+    }
     if (node.funcname !== undefined) {
       const names = namesOf(node.funcname);
       if (!isBuiltIn(names, FUNCTIONS)) refuse(`the function ${names.join(".")}()`);
@@ -351,6 +379,18 @@ class Reader {
       case "CommentStmt":
         this.comment(node);
         return;
+    }
+  }
+
+  /** What a statement changes, met before the names in it are. */
+  private changes(key: string, node: Node) {
+    const how = CHANGES[key]?.(node) ?? [];
+    if (how.length === 0) return;
+    for (const one of [node.relation ?? node.relations].flat()) {
+      const target = isNode(one) && isNode(one.RangeVar) ? one.RangeVar : one;
+      if (!isNode(target)) continue;
+      this.targets.add(target);
+      for (const each of how) this.writes.push({ table: String(target.relname), how: each });
     }
   }
 
@@ -440,7 +480,11 @@ async function read(text: string, mode: StatementMode, schema: string, known: Kn
   if (statements.length > 1) refuse(`${statements.length} statements in one text`);
   const reader = new Reader(mode, schema, known);
   const { kind, body } = reader.top(first.stmt);
+  const { reads, writes } = reader;
   return {
+    reads: [...reads],
+    writes,
+    counted: COUNTED.has(kind) && reader.targets.size === 1,
     rows: kind === "SelectStmt" || Array.isArray(body.returningList),
     grows: reader.grows || GROWS.has(kind),
     makes: reader.makes,
@@ -473,8 +517,8 @@ export async function checkStatement(
     if (size > APP_SQL_STATEMENT_BYTES) refuse(TOO_LARGE);
     const given = await read(text, mode, schema, known);
     if (given.params.size === 0) {
-      const { rows, grows, makes } = given;
-      return { ok: true, text, rows, grows, makes };
+      const { params: _, ...checked } = given;
+      return { ok: true, text, ...checked };
     }
     const source = Buffer.from(text);
     const parts: string[] = [];
@@ -490,8 +534,8 @@ export async function checkStatement(
       from = at + 1 + String(number).length;
     }
     const written = parts.join("") + source.toString("utf8", from);
-    const { rows, grows } = await read(written, mode, schema, known);
-    return { ok: true, text: written, rows, grows };
+    const { params: _, ...checked } = await read(written, mode, schema, known);
+    return { ok: true, text: written, ...checked };
   } catch (error) {
     if (error instanceof Refused) return { ok: false, what: error.what, ...error.why };
     if (error instanceof RangeError) return { ok: false, what: "a statement nested that deep" };

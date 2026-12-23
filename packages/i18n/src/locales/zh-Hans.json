@@ -17869,6 +17869,8 @@
       "proxyForbidden": "只有连接这台电脑的人或管理员可以设置它的代理。",
       "proxySourceGone": "包含代理地址的消息已不在了。请重新发送。",
       "accountMethodUnsupported": "这台电脑暂时无法用这种方式连接 Claude。请更新电脑上的 agentes.chat 程序，或使用 API 密钥。",
+      "signInCliMissing": "{{computer}} 上没有安装 {{program}}。请更新那台电脑上的 agentes.chat 程序，或安装 {{program}}，然后重试。",
+      "signInNoLink": "{{computer}} 上的 {{program}} 没有打开登录。请在那里更新 {{program}}，然后重试。",
       "windowsOneGemini": "在 Windows 上，一台电脑一次只能使用一个 Gemini 账号。要用这个账号登录，请先从这台电脑移除另一个 Gemini 账号。",
       "signedInAsGone": "{{email}} 已不在那台电脑上登录。请重新登录。",
       "brainUnavailable": "{{computer}} 上还没有设置这个 AI。请在那里设置，或选择另一个。",
@@ -26972,6 +26974,10 @@
       "ask": "说出你的需要，智能体会为此做一个小应用。它起初是只有你能使用的草稿。",
       "noBuilder": "你能对话的智能体中还没有能做应用的。管理智能体的人在智能体可使用的内容中开启“{{area}}”。"
     },
+    "newVersion": {
+      "line": "此应用有新版本。打开新版本会清除你在这里未保存的内容。",
+      "open": "打开新版本"
+    },
     "states": {
       "off": {
         "line": "在开启之前，没有人能打开应用。"
@@ -27015,6 +27021,13 @@
       "timedOut": "耗时过长，已停止。",
       "failed": "应用的代码出错了。",
       "hostNotApproved": "此应用未获批准调用 {{host}}。",
+      "stopping": "应用正在停止，不再接受新的内容。",
+      "readOnly": "此调用只能读取。",
+      "sqlRefused": "应用的数据拒绝了一条语句：{{what}}。",
+      "sqlError": "对应用数据的一条语句失败了。",
+      "ambiguousColumns": "回答中有两列同名。",
+      "workspaceFull": "工作区的存储空间已满。",
+      "appFull": "此应用的数据已满。",
       "rateLimited": "一次太多了。请在 {{seconds}} 秒后重试。",
       "limitReached": "应用达到了限制：{{what}}。"
     },

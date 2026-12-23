@@ -2,6 +2,7 @@ import type { PushSender } from "@agenteschat/adapters";
 import type { AppSandbox } from "@agenteschat/adapters/app-sandbox";
 import type {
   AppDatabases,
+  AppWatchers,
   ArtifactDeps,
   BrowserLive,
   CallsEngine,
@@ -54,6 +55,8 @@ export interface AppExtras {
   appSandbox?: Pick<AppSandbox, "status" | "build" | "call"> | null;
   /** Where apps keep their data (ADR 0404); null/absent with no App sandbox. */
   appDatabases?: AppDatabases | null;
+  /** Tells apps' open pages what of theirs is out of date (ADR 0410 §4); null/absent with no App sandbox. */
+  appWatchers?: AppWatchers | null;
   /** The git proxy for agents' computers (ADR 0024); absent = off. */
   gitProxy?: GitProxyDeps;
   /** Outbound HTTP to GitHub for the desktop app's releases (ADR 0036; tests inject a fake GitHub). */

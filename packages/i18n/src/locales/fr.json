@@ -19062,6 +19062,8 @@
       "proxyForbidden": "Seule la personne qui a connecté cet ordinateur, ou un admin, définit son proxy.",
       "proxySourceGone": "Le message avec l’adresse du proxy n’existe plus. Renvoie-la.",
       "accountMethodUnsupported": "Cet ordinateur ne peut pas encore connecter Claude de cette façon. Mettez à jour le programme agentes.chat dessus ou utilisez une clé API.",
+      "signInCliMissing": "{{program}} n'est pas installé sur {{computer}}. Mettez-y à jour le programme agentes.chat ou installez {{program}}, puis réessayez.",
+      "signInNoLink": "{{program}} n'a pas ouvert la connexion sur {{computer}}. Mettez-y à jour {{program}} et réessayez.",
       "windowsOneGemini": "Sous Windows, un ordinateur utilise un seul compte Gemini à la fois. Retirez l'autre compte Gemini de cet ordinateur pour vous connecter avec celui-ci.",
       "signedInAsGone": "{{email}} n'est plus connecté sur cet ordinateur. Reconnectez-vous.",
       "brainUnavailable": "Cette IA n'est pas encore configurée sur {{computer}}. Configurez-la là-bas, ou choisissez-en une autre.",
@@ -28446,6 +28448,10 @@
       "ask": "Dites ce dont vous avez besoin et un agent crée une petite app pour cela. Elle commence comme un Brouillon que vous seul pouvez utiliser.",
       "noBuilder": "Aucun agent à qui vous pouvez parler ne crée d'apps pour l'instant. La personne qui en gère un active {{area}} dans ce que l'agent peut utiliser."
     },
+    "newVersion": {
+      "line": "Cette app a une nouvelle Version. L'ouvrir efface ce que vous n'avez pas enregistré ici.",
+      "open": "Ouvrir la nouvelle Version"
+    },
     "states": {
       "off": {
         "line": "Personne ne peut ouvrir une app tant qu'elles ne sont pas activées."
@@ -28489,6 +28495,13 @@
       "timedOut": "Cela a pris trop de temps et a été arrêté.",
       "failed": "Le code de l'app a échoué.",
       "hostNotApproved": "L'app n'est pas autorisée à appeler {{host}}.",
+      "stopping": "L'app est en train de s'arrêter et n'accepte plus rien.",
+      "readOnly": "Cet appel ne peut que lire.",
+      "sqlRefused": "Les données de l'app ont refusé une instruction : {{what}}.",
+      "sqlError": "Une instruction sur les données de l'app a échoué.",
+      "ambiguousColumns": "Deux colonnes d'une réponse portent le même nom.",
+      "workspaceFull": "Le stockage de l'espace de travail est plein.",
+      "appFull": "Les données de cette app sont pleines.",
       "rateLimited": "Trop de demandes à la fois. Réessayez dans {{seconds}} s.",
       "limitReached": "L'app a atteint une limite : {{what}}."
     },

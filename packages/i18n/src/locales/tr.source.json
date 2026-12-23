@@ -44966,6 +44966,12 @@
   "errors.machine.accountMethodUnsupported": {
     "value": "This computer can't connect Claude this way yet. Update the agentes.chat program on it, or use an API key."
   },
+  "errors.machine.signInCliMissing": {
+    "value": "{{program}} isn't installed on {{computer}}. Update the agentes.chat program there, or install {{program}} on it, then try again."
+  },
+  "errors.machine.signInNoLink": {
+    "value": "{{program}} on {{computer}} didn't open the sign-in. Update {{program}} there and try again."
+  },
   "errors.machine.windowsOneGemini": {
     "value": "On Windows, a computer uses one Gemini account at a time. Remove the other Gemini account from this computer to sign in with this one."
   },
@@ -67068,6 +67074,12 @@
   "workspaceApps.none.noBuilder": {
     "value": "No agent you can talk to builds apps yet. Whoever manages one turns on {{area}} in what the agent can use."
   },
+  "workspaceApps.newVersion.line": {
+    "value": "This app has a new Version. Opening it clears what you haven't saved here."
+  },
+  "workspaceApps.newVersion.open": {
+    "value": "Open new Version"
+  },
   "workspaceApps.states.off.line": {
     "value": "Nobody can open an app until they are turned on."
   },
@@ -67145,6 +67157,27 @@
   },
   "workspaceApps.refusals.hostNotApproved": {
     "value": "The app is not approved to call {{host}}."
+  },
+  "workspaceApps.refusals.stopping": {
+    "value": "The app is stopping and takes nothing new."
+  },
+  "workspaceApps.refusals.readOnly": {
+    "value": "This call may only read."
+  },
+  "workspaceApps.refusals.sqlRefused": {
+    "value": "The app's data refused a statement: {{what}}."
+  },
+  "workspaceApps.refusals.sqlError": {
+    "value": "A statement on the app's data failed."
+  },
+  "workspaceApps.refusals.ambiguousColumns": {
+    "value": "Two columns of an answer have the same name."
+  },
+  "workspaceApps.refusals.workspaceFull": {
+    "value": "The workspace's storage is full."
+  },
+  "workspaceApps.refusals.appFull": {
+    "value": "This app's data is full."
   },
   "workspaceApps.refusals.rateLimited": {
     "value": "Too many at once. Try again in {{seconds}} s."

@@ -3,7 +3,7 @@ import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { type FakeWorkspaceApp, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
+import { type FakeWorkspaceApp, fakeAppEntry, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen } from "../app";
 
 const meta = {
@@ -57,6 +57,18 @@ export const WorkspaceOnHold: StoryObj = screen(at, {
   play: drawn,
 });
 
+/** Another Version went live while this page was open. A call the server refuses makes the screen ask how the app is. */
+const outdated = {
+  newer: 2,
+  answer: () => Promise.reject(new ApiError(403, "workspace_app.not_open", "")),
+  page: {
+    ...page,
+    script: `document.body.textContent = "Orders";
+setTimeout(() => parent.postMessage('{"agentes":1,"type":"call","id":1,"tool":"add_order"}', "*"), 50);`,
+  },
+};
+export const NewVersion: StoryObj = screen(at, { ...app(outdated), play: says("Open new Version") });
+
 /** Its script broke before it drew. */
 export const DidNotOpen: StoryObj = screen(at, {
   ...app({
@@ -75,10 +87,14 @@ export const NothingLiveYet: StoryObj = screen(at, {
 
 export const NoPage: StoryObj = screen(at, { ...app({ page: null, without: "no_page" }), play: says(/has no page/) });
 
+/** By a link somebody sent: nothing else of the product names an app that isn't open to me, my sidebar neither. */
 export const NotOpenToYou: StoryObj = screen(at, {
   ...app(
     {},
-    { workspaceAppRefusal: new ApiError(403, "workspace_app.not_open", "", { app: "Orders", owner: "Ana Souza" }) },
+    {
+      workspaceAppRefusal: new ApiError(403, "workspace_app.not_open", "", { app: "Orders", owner: "Ana Souza" }),
+      workspaceAppList: { on: true, ask: null, apps: [fakeAppEntry("stock", { name: "Stock", draft: false })] },
+    },
   ),
   play: says(/isn't open to you/),
 });
@@ -102,6 +118,11 @@ export const LongName: StoryObj = screen(at, {
     standing: { state: "paused", reason: "workspace_hold" },
   }),
   play: drawn,
+});
+
+export const LongNameNewVersion: StoryObj = screen(at, {
+  ...app({ ...outdated, app: { id: "app-orders", handle: "orders", name: LONG, draft: true } }),
+  play: says("Open new Version"),
 });
 
 /** The same name where there is no page to show. */

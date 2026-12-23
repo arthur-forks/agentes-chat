@@ -14,8 +14,10 @@
   `packages/engine/src/workspace-apps/ask.ts` answers it. Whether this server can keep apps is told by
   `apps/server/src/app-database.ts`. The download (§12) is `packages/engine/src/workspace-apps/download.ts`, for now in
   Settings, Import and export. Tried on a real PostgreSQL
-  by `scripts/app-database-test.sh`. Not written yet: Test
-  databases (§8), revisions (§9), the deletion in stages and its turn with a backup (§13: an app's tables go in one
+  by `scripts/app-database-test.sh`. The revisions (§9) are
+  `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
+  `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. Not written
+  yet: Test databases (§8), the deletion in stages and its turn with a backup (§13: an app's tables go in one
   transaction today) and the operator's reads of apps' sizes. The guide's restore has no step for the apps' login role:
   the start makes it, and closes the functions' schema to everyone else, before any app runs. The server signs its
   notifications (ADR 0010), and the next version drops the ones that aren't.
@@ -305,6 +307,21 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
   touched.
 - A write runs again only the Watches that read those tables, each at most once a second as a starting value, as
   the person who is watching.
+- **What a write changed is more than what it names.** The rows a foreign key deletes, clears or follows, the tables
+  under a view written through, the views over any of them and the sequences of their columns count too. PostgreSQL's
+  own catalog is asked for them. It is counted by table and never by row, so a write may wake a Watch whose answer stays
+  the same, and its page then hears nothing. An `insert`, `update`, `delete` or `merge` that changed no row wakes
+  nobody. A `truncate`, or a write inside `with`, always counts: PostgreSQL doesn't say how many rows it changed.
+- **Only what was kept counts.** The revision is written once the write's transaction has ended, in the server's own
+  table, so every process sees it whichever ran the write, and an agent's call counts as a page's does. A write nobody
+  knows the end of (the connection was lost at its commit) counts as kept. A Version that goes live, with or without App
+  migrations, counts as a change of the whole app.
+- **A Watch is compared with what its last run read,** from the revision the app had before that run began. One whose
+  last run failed, or read no table, is run again after any change of the app's, and after any changing call of its
+  own page: nobody can say what would change its answer.
+- **The gap that is left.** The revision isn't in the write's own transaction, because an app's role may not write in
+  the server's tables (§2). A server process that dies between the two loses that one wake-up, and a page then shows the
+  old answer until the next write to those tables or until it is opened again. No data is lost.
 - An answer has a limit on its size. A read over it fails with a clear error and is never cut short (ADR 0410).
 
 ### 10. Size and limits
@@ -453,8 +470,7 @@ check (2 to 3 µs each) and the pooler check against PgBouncer and PgDog. Anothe
 busy apps. Times came from shared machines, so the counts and verdicts hold and the times are rough.
 
 Not yet measured: any real managed service, and whether its admin may grant `pg_read_all_data`; the remedies on PGlite;
-more than ten busy apps, or two server processes on one database; the guide's restore command as it is changed; what
-running every open Watch again costs; the rewrite of the list for the parser's next version; and backups ageing out
+more than ten busy apps, or two server processes on one database; the guide's restore command as it is changed; the rewrite of the list for the parser's next version; and backups ageing out
 after a deletion. The sizes, the counts and the time limits of §10 are chosen values that no real workspace has tried.
 
 ## Alternatives turned down

@@ -86,6 +86,9 @@ export const liveTopic = (fileId: string) => `live:${fileId}`;
  */
 export const livePresenceTopic = "live-presence";
 
+/** Server-side: something of a Workspace app changed (ADR 0404 §9). What did is in the database. Never forwarded. */
+export const appChangesTopic = (appId: string) => `app-changes:${appId}`;
+
 function deliver(handlers: Set<(event: RealtimeEvent) => void> | undefined, event: RealtimeEvent) {
   for (const handler of handlers ?? []) {
     try {

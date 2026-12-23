@@ -29,6 +29,7 @@ import { eq, isNotNull, like, rowsOf, schema, sql, tracingLogger } from "@agente
 import { createTestDatabase } from "@agenteschat/db/testing";
 import {
   CHANNEL_JOINED_JOB,
+  createAppWatchers,
   createFakeJudge,
   createFakeScheduleReader,
   createGifKey,
@@ -245,6 +246,9 @@ export async function createTestServer(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
+  const appWatchers = options.appSandbox
+    ? createAppWatchers({ db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })
+    : null;
   const services: AppDeps = {
     db,
     auth,
@@ -263,6 +267,7 @@ export async function createTestServer(
       desktopFetch: options.desktopFetch,
       appSandbox: options.appSandbox,
       appDatabases: options.appDatabases,
+      appWatchers,
       browserLive: engine.browserLive,
       router: engine.router,
       streams: engine.streams,
@@ -311,6 +316,7 @@ export async function createTestServer(
     ...adapters,
     machines: createMachineSockets(engine.machineHub),
     browserLive: engine.browserLive,
+    appWatchers,
     streams: createStreamSockets({ db, auth, config, broker: engine.streams }),
     live,
     overloaded: options.overloaded,
@@ -325,6 +331,7 @@ export async function createTestServer(
       await engine.machineHub.stop();
       engine.streams.stop();
       live.stop();
+      appWatchers?.close();
       await engine.live.stop();
       await close();
     },

@@ -9,6 +9,7 @@ import {
   AppRefusal,
   createAppConnections,
   createMemoryBlobStore,
+  createMemoryPubSub,
   createMemoryRateLimiter,
   singleStoreResolver,
 } from "@agenteschat/adapters";
@@ -17,9 +18,11 @@ import { createDatabase, type Database, type DatabaseHandle, eq, schema } from "
 import {
   type AppDatabases,
   appDownloadFile,
+  appRevision,
   askAppDownload,
   callFromPage,
   createAppAgentToolSource,
+  createAppWatchers,
   dropAppDatabases,
   openAppDatabases,
   setAppsOn,
@@ -364,6 +367,38 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
   });
 });
 
+describe.skipIf(!SERVER)("what an app's pages read", () => {
+  test("is known to have changed after every write of two processes at once, through what the tables do by themselves", async () => {
+    for (const world of Object.values(worlds)) {
+      const [one, two] = [await serve(world), await serve(world)];
+      for (const process of [one, two]) await process.start();
+      const app = await appOf(world);
+      await one.changeTables(app, [
+        "create table teams (id int primary key)",
+        "create table people (id int primary key, team int references teams on delete cascade)",
+        "create table quiet (id int)",
+        "create view staff as select * from people",
+        "insert into teams select generate_series(1, 40)",
+        "insert into people select id, id from teams",
+      ]);
+      await one.written(app.id);
+      const before = await appRevision(world.db, app.id);
+      const each = Array.from({ length: 40 }, (_, i) => i + 1);
+      await Promise.all(each.map((id) => write(id % 2 ? one : two, app, "delete from teams where id = $1", id)));
+      expect(await Promise.all([one.written(app.id), two.written(app.id)])).toEqual([true, true]);
+      const after = await appRevision(world.db, app.id);
+      expect(after.everything).toBe(before.everything);
+      const changed = Object.keys(after.tables).filter((name) => (after.tables[name] ?? 0) > before.revision);
+      expect(changed.sort()).toEqual(["people", "staff", "teams"]);
+      await write(two, app, "insert into quiet values (1)");
+      await two.written(app.id);
+      const last = await appRevision(world.db, app.id);
+      expect(last.tables.quiet).toBeGreaterThan(after.revision);
+      expect(last.tables.teams).toBe(after.tables.teams as number);
+    }
+  }, 60_000);
+});
+
 describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
   const { build, seen, close } = builtOnce();
   afterAll(close);
@@ -398,8 +433,10 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
         { ...shared, appSandbox: { build }, appDatabases: by },
         { orgId: app.orgId, appId: app.id, base, files: sourceWith(migrations), message: "Orders", by: { userId } },
       );
+    const watchers = createAppWatchers({ db: world.db, pubsub: createMemoryPubSub(), masterSecret: SECRET });
     const calling: Omit<Parameters<typeof callFromPage>[0], "db"> & typeof shared = {
       ...shared,
+      watchers,
       appDatabases: databases,
       appSandbox: {
         call: async ({ version, kind }) => {

@@ -7,9 +7,10 @@
 - Code: the first strings are `settings.workspaceApps`, whether apps run on this server (ADR 0402, 0404),
   `settings.import.apps`, the download of an app's tables (ADR 0404), `errors.workspaceApps`, why a change was not
   built (ADR 0412), `chat.workspaceApp`, the card of an app under a reply, `workspaceApps`, an app's page and what
-  stands in its place, with a refused call's sentences (§8), the sidebar's section and the page that lists a person's
-  apps, and what is offered of its tools to agents (`workspaceApps.tools`, ADR 0409), `audit.change.workspaceAppTool`, who may use an app and what it asks (`workspaceApps.share`,
-  `workspaceApps.reach` and `audit.change.workspaceAppReach`, ADR 0401),
+  stands in its place, with a refused call's sentences (§8) and the line that says it has a new Version (ADR 0410 §4),
+  the sidebar's section and the page that lists a person's apps, and what is offered of its tools to agents
+  (`workspaceApps.tools`, ADR 0409), `audit.change.workspaceAppTool`, who may use an app and what it asks
+  (`workspaceApps.share`, `workspaceApps.reach` and `audit.change.workspaceAppReach`, ADR 0401),
   and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
@@ -141,6 +142,13 @@ This is what a person reads when a call is refused. The list of codes is closed 
 0410), the Authoring package's (ADR 0403), a Visit's (ADR 0411), the socket relay's (ADR 0408) and the limits' (ADR
 0413). 37 have a sentence here, one of them a second for a special case, and `app_error` shows the app's own words.
 `{…}` is filled in.
+
+The codes that a page can meet today have their sentences in all fourteen languages, and
+`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 16 belong to parts that aren't built,
+and get theirs with the part: `not_lent`, `needs_approval`, `not_bound`, `needs_reconnect`, `redirected`,
+`scheme_refused`, `handshake_failed`, `step_failed`, `not_running`, `too_many_sockets`, `navigation_stalled`,
+`insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
+read as `failed`.
 
 | Code | English | Portuguese |
 | --- | --- | --- |

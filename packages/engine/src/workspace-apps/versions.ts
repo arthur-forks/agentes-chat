@@ -40,6 +40,7 @@ import { assertStorageRoom } from "../limits";
 import { assertCanWork } from "../standing";
 import { editsApp } from "./apps";
 import { away } from "./database/answers";
+import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
 import { type AppHeldBack, makeLive, migrationProblem } from "./live";
 import {
@@ -289,6 +290,7 @@ export async function putLive(
     { id, declaration: of, by },
     { declaration: (before?.declaration ?? null) as AppVersion["declaration"] | null, offered },
   );
+  await enqueueAppChanged(tx, live);
   return true;
 }
 

@@ -19699,6 +19699,8 @@
       "proxyForbidden": "Proxy tego komputera ustawia tylko osoba, która go połączyła, albo admin.",
       "proxySourceGone": "Wiadomości z adresem proxy już nie ma. Wyślij go ponownie.",
       "accountMethodUnsupported": "Ten komputer nie może jeszcze połączyć Claude w ten sposób. Zaktualizuj na nim program agentes.chat albo użyj klucza API.",
+      "signInCliMissing": "{{program}} nie jest zainstalowany na {{computer}}. Zaktualizuj tam program agentes.chat albo zainstaluj {{program}} i spróbuj ponownie.",
+      "signInNoLink": "{{program}} nie otworzył logowania na {{computer}}. Zaktualizuj tam {{program}} i spróbuj ponownie.",
       "windowsOneGemini": "W systemie Windows komputer używa jednego konta Gemini naraz. Usuń drugie konto Gemini z tego komputera, aby zalogować się tym.",
       "signedInAsGone": "{{email}} nie jest już zalogowane na tym komputerze. Zaloguj się ponownie.",
       "brainUnavailable": "Ta AI nie jest jeszcze skonfigurowana na {{computer}}. Skonfiguruj ją tam albo wybierz inną.",
@@ -29200,6 +29202,10 @@
       "ask": "Powiedz, czego potrzebujesz, a agent zbuduje do tego małą aplikację. Na początku jest to Szkic, którego tylko Ty możesz używać.",
       "noBuilder": "Żaden agent, z którym możesz rozmawiać, nie buduje jeszcze aplikacji. Osoba zarządzająca agentem włącza {{area}} w tym, czego agent może używać."
     },
+    "newVersion": {
+      "line": "Ta aplikacja ma nową Wersję. Otwarcie jej usunie to, czego tu nie zapisano.",
+      "open": "Otwórz nową Wersję"
+    },
     "states": {
       "off": {
         "line": "Nikt nie otworzy aplikacji, dopóki nie zostaną włączone."
@@ -29243,6 +29249,13 @@
       "timedOut": "Trwało to za długo i zostało zatrzymane.",
       "failed": "Kod aplikacji zawiódł.",
       "hostNotApproved": "Aplikacja nie ma zgody na łączenie się z {{host}}.",
+      "stopping": "Aplikacja się zatrzymuje i nie przyjmuje niczego nowego.",
+      "readOnly": "To wywołanie może tylko czytać.",
+      "sqlRefused": "Dane aplikacji odrzuciły polecenie: {{what}}.",
+      "sqlError": "Polecenie na danych aplikacji nie powiodło się.",
+      "ambiguousColumns": "Dwie kolumny odpowiedzi mają tę samą nazwę.",
+      "workspaceFull": "Miejsce na pliki przestrzeni roboczej jest pełne.",
+      "appFull": "Dane tej aplikacji są pełne.",
       "rateLimited": "Za dużo naraz. Spróbuj ponownie za {{seconds}} s.",
       "limitReached": "Aplikacja osiągnęła limit: {{what}}."
     },

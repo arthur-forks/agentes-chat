@@ -18987,6 +18987,8 @@
       "proxyForbidden": "Solo quien conectó este ordenador, o un admin, define su proxy.",
       "proxySourceGone": "El mensaje con la dirección del proxy ya no está. Envíalo de nuevo.",
       "accountMethodUnsupported": "Esta computadora todavía no puede conectar Claude de esta forma. Actualiza el programa de agentes.chat en ella o usa una clave de API.",
+      "signInCliMissing": "{{program}} no está instalado en {{computer}}. Actualiza allí el programa de agentes.chat o instala {{program}}, y vuelve a intentarlo.",
+      "signInNoLink": "{{program}} no abrió el inicio de sesión en {{computer}}. Actualiza {{program}} allí y vuelve a intentarlo.",
       "windowsOneGemini": "En Windows, una computadora usa una sola cuenta de Gemini a la vez. Quita la otra cuenta de Gemini de esta computadora para iniciar sesión con esta.",
       "signedInAsGone": "{{email}} ya no tiene la sesión iniciada en ese ordenador. Inicia sesión de nuevo.",
       "brainUnavailable": "Esta IA todavía no está configurada en {{computer}}. Configúrala allí o elige otra.",
@@ -28295,6 +28297,10 @@
       "ask": "Di qué necesitas y un agente crea una app pequeña para eso. Empieza como un Borrador que solo tú puedes usar.",
       "noBuilder": "Ningún agente con el que puedas hablar crea apps todavía. Quien administra uno activa {{area}} en lo que el agente puede usar."
     },
+    "newVersion": {
+      "line": "Esta app tiene una Versión nueva. Al abrirla se borra lo que no hayas guardado aquí.",
+      "open": "Abrir Versión nueva"
+    },
     "states": {
       "off": {
         "line": "Nadie puede abrir una app hasta que se activen."
@@ -28338,6 +28344,13 @@
       "timedOut": "Esto tardó demasiado y se detuvo.",
       "failed": "El código de la app falló.",
       "hostNotApproved": "La app no tiene aprobación para llamar a {{host}}.",
+      "stopping": "La app se está deteniendo y no acepta nada nuevo.",
+      "readOnly": "Esta llamada solo puede leer.",
+      "sqlRefused": "Los datos de la app rechazaron una instrucción: {{what}}.",
+      "sqlError": "Una instrucción sobre los datos de la app falló.",
+      "ambiguousColumns": "Dos columnas de una respuesta tienen el mismo nombre.",
+      "workspaceFull": "El almacenamiento del espacio de trabajo está lleno.",
+      "appFull": "Los datos de esta app están llenos.",
       "rateLimited": "Demasiadas a la vez. Inténtalo de nuevo en {{seconds}} s.",
       "limitReached": "La app llegó a un límite: {{what}}."
     },

@@ -17,6 +17,7 @@ import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } fro
 import { publishListChanged } from "../events";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { enqueueAppChanged } from "./database/changes";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
@@ -399,6 +400,7 @@ export async function removeWorkspaceApp(
       );
     await dropAppDatabases(tx, { orgId, appId: id });
     await dropAppGrants(tx, app);
+    await enqueueAppChanged(tx, app);
     await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
     return kept;
   });

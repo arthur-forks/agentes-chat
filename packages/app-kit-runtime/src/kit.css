@@ -79,6 +79,18 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* Words that wrap start beside their icon, which stays on the first line: centred, they would leave it behind. */
+.ac-btn--wrap:has(> .ac-icon:first-child):not(.ac-btn--icon) {
+  align-items: flex-start;
+  text-align: start;
+  text-wrap: wrap;
+}
+.ac-btn--wrap:not(.ac-btn--icon) > .ac-icon:first-child {
+  height: 1lh;
+}
+.ac-btn--wrap:not(.ac-btn--icon) > .ac-icon:last-child {
+  align-self: center;
+}
 .app-split {
   display: inline-flex;
   gap: 1px;
@@ -170,6 +182,11 @@ body {
   font-size: var(--text-sm);
   line-height: 18px;
 }
+/* Its track scrolls when the choices are too many, so none is squeezed to a word a line. */
+.ac-seg.ac-seg > .ac-seg__item.ac-seg__item {
+  min-width: max-content;
+  white-space: nowrap;
+}
 .app-radios {
   display: flex;
   flex-direction: column;
@@ -186,13 +203,27 @@ body {
 .app-item {
   position: relative;
 }
+.app-item__main {
+  display: flex;
+  flex: 1 1 140px;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
 .app-item__lead {
   display: inline-flex;
   flex: none;
 }
+/* An icon belongs to the first line, a face to the whole. */
+.app-item__lead:has(> .ac-icon) {
+  align-self: flex-start;
+  align-items: center;
+  height: 1lh;
+  translate: 0 calc(-1 * var(--cap-mid));
+}
 .app-item__text {
   display: flex;
-  flex: 1 1 140px;
+  flex: 1 1 0%;
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -221,7 +252,7 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   border-radius: inherit;
   box-shadow: var(--focus-ring-inset);
 }
-.app-item:has(> .app-item__text > .app-item__press):hover {
+.app-item:has(.app-item__press):hover {
   background: var(--plate-soft);
 }
 .app-item[data-here] {
@@ -383,6 +414,15 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+.app-watch--line > .app-slow {
+  align-self: center;
+  line-height: inherit;
+}
+/* A read that ends a row is the whole of its line, not a word in it: on the row's middle. */
+.app-item__trailing :is(.app-watch--line, .app-line) {
+  min-height: 1lh;
+  vertical-align: top;
+}
 /* What the kit says by itself about a call, over the page's foot. */
 .app-foot {
   position: fixed;
@@ -427,12 +467,12 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
 }
 .app-back {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   align-self: flex-start;
   gap: var(--space-1);
   min-height: var(--control-h-sm);
   max-width: 100%;
-  padding-block: 0;
+  padding-block: calc((var(--control-h-sm) - 1lh) / 2);
   padding-inline: 0 var(--space-2);
   border: 0;
   border-radius: var(--radius-sm);
@@ -444,6 +484,10 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   text-align: start;
   overflow-wrap: anywhere;
   cursor: pointer;
+}
+.app-back > .ac-icon {
+  flex: none;
+  margin-block: calc((1lh - 16px) / 2);
 }
 .app-back:hover {
   color: var(--ink);
@@ -462,8 +506,12 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   display: none;
 }
 .app-pair__back {
-  margin-block: var(--space-2) calc(-1 * var(--space-3));
+  margin-block-start: var(--space-2);
   margin-inline: var(--page-x);
+}
+/* The way back is the head of what it leads out of: closer than a page's top. */
+.app-pair__back + .app-page {
+  padding-top: calc(var(--page-top) - var(--space-3));
 }
 @container app-pair (min-width: 760px) {
   .app-pair__sides {
@@ -486,6 +534,9 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   .app-pair__back {
     display: none;
   }
+  .app-pair__back + .app-page {
+    padding-top: var(--page-top);
+  }
 }
 
 /* ── The chart ──────────────────────────────────────────────────────────── */
@@ -495,6 +546,17 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   margin: 0;
 }
 /* Its figures side by side take the size that keeps the longest in its own column, as on a board. */
+/* On the narrowest phone every second day under a line: all seven would end in "…". Each keeps its place. */
+@media (max-width: 360px) {
+  .app-chart .wk-axis--line > :nth-child(even) {
+    flex: 0 0 0%;
+    visibility: hidden;
+  }
+}
+/* A page has more room for a name than a card on a board. */
+.app-chart .wk-rank ol {
+  grid-template-columns: fit-content(40%) minmax(0, 1fr) auto auto;
+}
 .app-chart .wk-stat {
   container-type: inline-size;
 }

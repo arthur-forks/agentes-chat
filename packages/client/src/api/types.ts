@@ -137,8 +137,8 @@ export interface WorkspaceAppList {
   apps: WorkspaceAppEntry[];
 }
 
-/** A Workspace app's page for the person who opens it (`GET …/workspace-apps/{app}/page`, ADR 0410). */
-export interface WorkspaceAppPage {
+/** What stands around an app's page, and may change while it is open. */
+interface AroundAppPage {
   /** Its owner's alone while it is a Draft. */
   app: { id: string; handle: string; name: string; draft: boolean };
   viewer: { id: string; name: string; level: WorkspaceAppLevel };
@@ -148,6 +148,18 @@ export interface WorkspaceAppPage {
   asks: boolean;
   /** `deleting`: the workspace's own line says it. */
   standing: { state: "live" | "paused"; reason?: "workspace_hold" | "deleting" };
+  /** To hold on the realtime socket, where it says when `GET …/page/now` may answer something else. */
+  seen: string;
+}
+
+/** What an open page's host asks once that may have changed (`GET …/workspace-apps/{app}/page/now`). */
+export interface WorkspaceAppPageNow extends AroundAppPage {
+  /** The live Version's number. */
+  version: number | null;
+}
+
+/** A Workspace app's page for the person who opens it (`GET …/workspace-apps/{app}/page`, ADR 0410). */
+export interface WorkspaceAppPage extends AroundAppPage {
   /** Null: there is none to open, for `without`'s reason. */
   page: {
     version: number;
@@ -161,6 +173,25 @@ export interface WorkspaceAppPage {
   } | null;
   /** `needs_update`: it was built for an App kit this server no longer has. */
   without: "nothing_live" | "no_page" | "needs_update" | null;
+}
+
+/** A page's asking, as its host puts it to the server (`POST …/page/call`). */
+export interface AppPageAsk {
+  tool: string;
+  input: unknown;
+  /** The page keeps the answer fresh. */
+  watch: boolean;
+  /** With a Watch: somebody waits for this answer. */
+  first?: true;
+  /** With a call: the page's Watches as they were last answered. */
+  watches?: { id: number; seen: string }[];
+}
+/** What the server tells the page's host alone with an answer. */
+export interface AppPageNews {
+  /** With a Watch's: what it was read from, sealed, to hold on the realtime socket (`app-pages.ts`). */
+  seen?: string;
+  /** With a call's that ran: which of `watches` to run again. Left out: all of them. */
+  stale?: number[];
 }
 
 /** What an app answered its page, or the code it was refused with (ADR 0410 §4). */

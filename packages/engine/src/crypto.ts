@@ -33,6 +33,7 @@ export type KeyPurpose =
   | "surface-sign-up"
   | "apps-database-login"
   | "apps-database-login-salt"
+  | "app-watches"
   | "notifications";
 
 function deriveKey(masterSecret: string, purpose: KeyPurpose): Buffer {

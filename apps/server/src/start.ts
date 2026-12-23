@@ -71,6 +71,7 @@ import {
   allowsPrivateEndpoints,
   backfillMemoryTrust,
   composioUsageHook,
+  createAppWatchers,
   createGifKey,
   createLocalKeyWrapper,
   createSiteIcons,
@@ -564,8 +565,12 @@ async function boot(
         size: config.APPS_DATABASE_POOL_MAX,
         applicationName: `agentes:apps:${hostname()}`,
         log,
+        pubsub: adapters.pubsub,
         blobs: () => engine.artifacts.blobs,
       })
+    : null;
+  const appWatchers = appSandbox
+    ? createAppWatchers({ db: database.db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })
     : null;
   const appDatabasesWatch = appDatabases ? watchAppDatabases(appDatabases, log) : undefined;
   const engine = buildEngine({
@@ -838,6 +843,7 @@ async function boot(
       sandbox: engine.sandbox,
       appSandbox,
       appDatabases,
+      appWatchers,
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
@@ -890,6 +896,7 @@ async function boot(
     ...adapters,
     machines: createMachineSockets(engine.machineHub),
     browserLive: engine.browserLive,
+    appWatchers,
     overloaded,
     streams: createStreamSockets({ db: database.db, auth, config, broker: engine.streams }),
     live: liveSockets,
@@ -1049,6 +1056,7 @@ async function boot(
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
     await appSandbox?.close();
+    appWatchers?.close();
     await appDatabases?.close();
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();

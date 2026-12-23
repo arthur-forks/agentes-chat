@@ -274,7 +274,7 @@ export function createAppConnections(options: AppConnectionsOptions): AppConnect
       const told = (error: unknown, unsure = false) => {
         if (!(error instanceof AppDatabaseError) || error.kind !== "unreachable") return error;
         if (performance.now() - started >= tripMs - 50)
-          return new AppDatabaseError("timed_out", "the trip took too long", "25P04");
+          return new AppDatabaseError("timed_out", "the trip took too long", "25P04", unsure);
         return new AppDatabaseError("unreachable", error.message, error.state, unsure);
       };
       try {

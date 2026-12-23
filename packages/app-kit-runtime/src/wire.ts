@@ -2,8 +2,10 @@
  * What a page and its host say to each other (ADR 0410 §3). Every message, both ways, is the JSON text of `{agentes: 1,
  * type, …}`: as text the host can weigh one before it looks inside. Promised to nobody but the two ends.
  */
+export type { ErrorCode } from "@agenteschat/app-kit";
+
 import type { OpenKind } from "@agenteschat/app-kit";
-import type { Answer, Look, PageStart, Standing } from "./host";
+import type { Answer, Look, PageStart, Standing, Viewer } from "./host";
 
 /** The wire this kit speaks, said in `ready`: the phone keeps kits on disk, so the two ends can be of different ages. */
 export const WIRE = 1;
@@ -19,6 +21,8 @@ export type ToHost =
   | { type: "error"; kind: PageErrorKind; message: string; stack?: string }
   /** `id` comes first: the host finds it in a message too large to read. */
   | { type: "call" | "watch"; id: number; tool: string; input: unknown }
+  /** Its input can't be written as JSON, so it can't be run. */
+  | { type: "call" | "watch"; id: number; tool: string; noJson: true }
   | { type: "unwatch"; id: number }
   | { type: "go"; path: string }
   | { type: "back"; fallback: string }
@@ -35,6 +39,7 @@ export type ToPage =
   | ({ type: "theme" } & Look)
   | { type: "inset"; bottom: number }
   | ({ type: "standing" } & Standing)
+  | { type: "level"; level: Viewer["level"] }
   | { type: "undim" };
 
 /** What the host writes into the page's document for `agentesKit.open`. */

@@ -18,9 +18,16 @@ export interface Standing {
   reason?: string;
 }
 
+/** Who is looking, and what they may do with the app. */
+export interface Viewer {
+  id: string;
+  name: string;
+  level: "use" | "edit";
+}
+
 /** What a page is told as it starts. */
 export interface PageStart {
-  viewer: { id: string; name: string; level: "use" | "edit" };
+  viewer: Viewer;
   /** The viewer's language: the kit's own words, dates and numbers. */
   language: string;
   /** The app's one language (ADR 0416): the page's direction. */
@@ -53,6 +60,8 @@ export type HostEvent =
   | { type: "route"; route: string }
   | { type: "look"; look: Look }
   | { type: "standing"; standing: Standing }
+  /** The person may do something else with the app now. */
+  | { type: "viewer"; viewer: Viewer }
   | { type: "inset"; inset: number }
   /** The person cleared the dim over the rest of the window: what is open over the page closes. */
   | { type: "undim" };

@@ -7,15 +7,23 @@ import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema } from "@agenteschat/db";
 import { submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
+import { fakeAppDatabases } from "./fake-app-databases";
 import { browser, createTestServer, signUp, type TestServer } from "./harness";
 
 const ORDERS = {
-  "index.ts": `import { defineApp, mutation, query, z } from "@agenteschat/app";
-let orders = [{ id: "1", what: "Tea" }, { id: "2", what: "Rice" }];
+  "migrations/0001_orders.sql": `create table orders (id int generated always as identity primary key, what text not null);
+insert into orders (what) values ('Tea'), ('Rice');
+`,
+  "index.ts": `import { AppError, defineApp, mutation, query, z } from "@agenteschat/app";
 export default defineApp({ name: "Orders", description: "What we ordered", language: "en", tools: {
-  list: query({ description: "Every order", input: z.object({}), output: z.array(z.object({ id: z.string(), what: z.string() })) }, async () => orders),
+  list: query({ description: "Every order", input: z.object({}), output: z.array(z.object({ id: z.string(), what: z.string() })) }, async (ctx) =>
+    (await ctx.sql.exec<{ id: string; what: string }>("select id::text, what from orders order by orders.id")).rows),
   add: mutation({ description: "Orders something", input: z.object({ what: z.string() }), output: z.string() }, async (ctx, { what }) => {
-    orders = [...orders, { id: String(orders.length + 1), what }];
+    if (what === "Stones") {
+      await new Promise((done) => setTimeout(done, 1500));
+      throw new AppError("stones", "The shop sells no stones");
+    }
+    await ctx.sql.exec("insert into orders (what) values ($1)", what);
     return ctx.caller.person?.name ?? "";
   }),
 } });
@@ -25,7 +33,7 @@ import { useState } from "react";
 export default function Orders() {
   const { route } = useRoute();
   const orders = useWatch("list", {});
-  const add = useCall("add");
+  const add = useCall("add", { update: ({ what }, lay) => lay("list", (rows) => [...rows, { id: "new", what }]) });
   const [asking, ask] = useState(false);
   const id = /^\\/orders\\/(\\d+)$/.exec(route)?.[1];
   if (id) return <Page title={\`Order \${id}\`} lead={<BackRow to="/" title="Orders" />}><Card><p id="one">{orders.data?.find((one) => one.id === id)?.what}</p></Card></Page>;
@@ -34,6 +42,8 @@ export default function Orders() {
       <WatchView watch={orders} isEmpty={(rows) => rows.length === 0}>
         {(rows) => <Card>{rows.map((row) => <p key={row.id}><Link to={\`/orders/\${row.id}\`}>{row.what}</Link></p>)}</Card>}
       </WatchView>
+      {add.error && <p>{add.error.message}</p>}
+      <Button onPress={() => void add.run({ what: "Stones" })}>Order stones</Button>
       <Button onPress={() => ask(true)}>Clear the list</Button>
       <Confirm open={asking} onClose={() => ask(false)} title="Clear every order?" action="Clear" onPress={() => ask(false)} />
     </Page>
@@ -225,6 +235,8 @@ export interface AppPageSeed {
   orgId: string;
   cookie: string;
   close(): Promise<void>;
+  /** The app of orders gets another Version, whose page has another title. */
+  update(): Promise<void>;
   /** What the page's own errors left, for its builder. */
   errors(): Promise<{ kind: string; message: string; route: string }[]>;
 }
@@ -232,7 +244,9 @@ export interface AppPageSeed {
 /** A server with both apps, live, and the person who made them signed in. */
 export async function seedAppPages(webDir: string, origin: string): Promise<AppPageSeed> {
   const sandbox = createFakeAppSandbox();
-  const t = await createTestServer({ webDir, signedBlobs: false, env: { PUBLIC_URL: origin }, appSandbox: sandbox });
+  const { appDatabases, start } = fakeAppDatabases();
+  const env = { PUBLIC_URL: origin };
+  const t = await createTestServer({ webDir, signedBlobs: false, env, appSandbox: sandbox, appDatabases });
   const owner = browser(t, origin);
   await signUp(owner, "ana@example.com");
   const created = await owner("/api/app/organizations", { json: { name: "Acme" } });
@@ -247,6 +261,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
     blobs: singleStoreResolver(t.adapters.platformBlobs),
     appSandbox: sandbox,
     rateLimiter: t.adapters.rateLimiter,
+    appDatabases: await start(t),
   };
   const make = async (handle: string, files: Record<string, string>) => {
     const [app] = await t.db
@@ -254,23 +269,25 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
       .values({ orgId, handle, name: handle, ownerUserId: user.id })
       .returning();
     if (!app) throw new Error(`no app ${handle}`);
-    const made = await submitAppVersion(deps, {
-      orgId,
-      appId: app.id,
-      base: null,
-      files: source(files),
-      message: "First",
-      by: { userId: user.id },
-    });
-    if (!made.ok) throw new Error(`${handle} didn't build: ${JSON.stringify(made)}`);
+    await submit(app.id, null, files);
     return app.id;
   };
-  await make("orders", ORDERS);
+  const submit = async (appId: string, base: number | null, files: Record<string, string>) => {
+    const by = { userId: user.id };
+    const made = await submitAppVersion(deps, { orgId, appId, base, files: source(files), message: "Orders", by });
+    if (!made.ok || !made.live) throw new Error(`It didn't build, or isn't live: ${JSON.stringify(made)}`);
+  };
+  const orders = await make("orders", ORDERS);
   const hostile = await make("hostile", HOSTILE);
   return {
     t,
     orgId,
     cookie: owner.cookie(),
+    update: async () => {
+      const page = ORDERS["page.tsx"].replace('title="Orders" a', 'title="All orders" a');
+      await submit(orders, 1, { ...ORDERS, "page.tsx": page });
+      await t.drain();
+    },
     errors: () =>
       t.db.select().from(schema.workspaceAppPageErrors).where(eq(schema.workspaceAppPageErrors.appId, hostile)),
     close: async () => {

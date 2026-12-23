@@ -17857,6 +17857,8 @@
       "proxyForbidden": "Hanya orang yang menghubungkan komputer ini, atau admin, yang mengatur proxy-nya.",
       "proxySourceGone": "Pesan berisi alamat proxy sudah tidak ada. Kirim lagi.",
       "accountMethodUnsupported": "Komputer ini belum bisa menghubungkan Claude dengan cara ini. Perbarui program agentes.chat di komputer ini, atau pakai kunci API.",
+      "signInCliMissing": "{{program}} belum terpasang di {{computer}}. Perbarui program agentes.chat di sana, atau pasang {{program}}, lalu coba lagi.",
+      "signInNoLink": "{{program}} tidak membuka proses masuk di {{computer}}. Perbarui {{program}} di sana, lalu coba lagi.",
       "windowsOneGemini": "Di Windows, satu komputer memakai satu akun Gemini dalam satu waktu. Hapus akun Gemini yang lain dari komputer ini untuk masuk dengan akun ini.",
       "signedInAsGone": "{{email}} tidak lagi masuk di komputer itu. Masuk lagi.",
       "brainUnavailable": "AI ini belum disiapkan di {{computer}}. Siapkan di sana, atau pilih yang lain.",
@@ -26891,6 +26893,10 @@
       "ask": "Katakan apa yang kamu butuhkan dan agen membuat aplikasi kecil untuk itu. Aplikasi dimulai sebagai Draf yang hanya bisa kamu gunakan.",
       "noBuilder": "Belum ada agen yang bisa kamu ajak bicara yang membuat aplikasi. Pengelola agen menyalakan {{area}} di bagian yang bisa digunakan agen."
     },
+    "newVersion": {
+      "line": "Aplikasi ini punya Versi baru. Membukanya menghapus yang belum Anda simpan di sini.",
+      "open": "Buka Versi baru"
+    },
     "states": {
       "off": {
         "line": "Tidak ada yang bisa membuka aplikasi sampai dinyalakan."
@@ -26934,6 +26940,13 @@
       "timedOut": "Ini terlalu lama dan dihentikan.",
       "failed": "Kode aplikasi gagal.",
       "hostNotApproved": "Aplikasi ini tidak disetujui untuk memanggil {{host}}.",
+      "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
+      "readOnly": "Panggilan ini hanya boleh membaca.",
+      "sqlRefused": "Data aplikasi menolak sebuah perintah: {{what}}.",
+      "sqlError": "Sebuah perintah pada data aplikasi gagal.",
+      "ambiguousColumns": "Dua kolom dalam satu jawaban memiliki nama yang sama.",
+      "workspaceFull": "Penyimpanan ruang kerja penuh.",
+      "appFull": "Data aplikasi ini penuh.",
       "rateLimited": "Terlalu banyak sekaligus. Coba lagi dalam {{seconds}} dtk.",
       "limitReached": "Aplikasi mencapai suatu batas: {{what}}."
     },

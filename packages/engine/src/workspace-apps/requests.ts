@@ -26,6 +26,7 @@ import { notificationSnippet, notify, resolveNotifications } from "../notificati
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { parseSkillMarkdown } from "../skills";
 import { areAppsOn } from "../tools/scopes";
+import { enqueueAppChanged } from "./database/changes";
 import { makeLive } from "./live";
 import { type AppToolApproval, forgetAppGrants, offeredTools } from "./offers";
 import {
@@ -195,6 +196,7 @@ export async function changeAppAccess(
     const open = await openRequest(tx, app.id);
     const pieces = new Map(piecesOf(open).map((piece) => [piece.id, piece]));
     const now = new Map((await audienceOf(tx, app.id)).map((row) => [subjectId(subjectOf(row)), row.level]));
+    let narrowed = false;
     for (const { who, level } of change.changes) {
       // The owner is never in it: the app is theirs.
       if (who.type === "person" && who.id === app.ownerUserId) continue;
@@ -212,9 +214,11 @@ export async function changeAppAccess(
           await tx.delete(workspaceAppAudience).where(row);
           now.delete(id);
         }
+        narrowed = true;
         await auditReach(tx, app, "taken_back", audiencePiece(who, has), by, level ? { keeps: level } : {});
       }
     }
+    if (narrowed) await enqueueAppChanged(tx, app);
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
     if (audience.size > APP_AUDIENCE)
@@ -546,7 +550,9 @@ export async function decideReachRequest(
         decidedAt: new Date(),
       })
       .where(eq(workspaceAppRequests.id, row.id));
-    if (approved.length > 0 && !app.liveVersionId) waited = version;
+    if (approved.length === 0) return;
+    await enqueueAppChanged(tx, app);
+    if (!app.liveVersionId) waited = version;
   });
   await notify(deps, {
     orgId: asking.orgId,

@@ -44,6 +44,7 @@ import {
   type RolePermission,
   roleGrants,
 } from "./permissions";
+import { enqueueRoleAppsChanged } from "./workspace-apps/database/changes";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 /**
@@ -603,6 +604,7 @@ export async function deleteRole(
       .select({ id: schema.agents.id })
       .from(schema.agents)
       .where(and(eq(schema.agents.orgId, orgId), eq(schema.agents.ownerRoleId, role.id)));
+    await enqueueRoleAppsChanged(tx, orgId, [role.id]);
     await tx.delete(orgRoles).where(eq(orgRoles.id, role.id));
     // Its holders leave the channels they were in through it alone (ADR 0125); then the channels forget it.
     const left = await dropRoleLeavers(tx, orgId, { people: holders, roleIds: [role.id] });
@@ -769,6 +771,7 @@ export async function addMemberRolesInTx(
   // Loaded here: audience builds on this module.
   const { dropMailForNewRoleMember } = await import("./audience");
   const added = there.map((r) => r.id).filter((id) => !before.includes(id));
+  await enqueueRoleAppsChanged(tx, orgId, added);
   await dropMailForNewRoleMember(tx, orgId, userId, before, added, actorId);
 }
 
@@ -829,6 +832,7 @@ export async function setMemberRoles(
     // Added before the others go: the mailboxes drop by the roles held before, as the check above and the preview
     // count them, so swapping one role for another that opens the same agent takes nothing.
     await addMemberRolesInTx(tx, orgId, targetUserId, added, actorId);
+    await enqueueRoleAppsChanged(tx, orgId, removed);
     if (removed.length > 0)
       await tx
         .delete(organizationMemberRoles)

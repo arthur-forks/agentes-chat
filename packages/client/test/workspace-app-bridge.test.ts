@@ -1,18 +1,21 @@
 import { afterEach, beforeEach, describe, expect, jest, setSystemTime, test } from "bun:test";
-import type { AppPageAnswer } from "../src/api/types";
+import type { AppPageAnswer, AppPageNews } from "../src/api/types";
 import { AppBridge, type AppBridgeHost, type AppPageTold } from "../src/lib/workspace-app-bridge";
+import type { AppPageStale } from "../src/realtime/app-pages";
 
 type Ask = Parameters<AppBridgeHost["call"]>[0];
 const TOLD: AppPageTold = {
   route: "/",
   look: { theme: "light", accent: null },
   standing: { state: "live" },
+  level: "edit",
   inset: 0,
 };
 const LIMITS = { bytes: 64 * 1024, messages: 200, watches: 20, reports: 10 };
 
 /** A host that keeps what was asked of it, over an app whose answers `answer` gives. */
-function opened(answer: (ask: Ask) => AppPageAnswer | Promise<AppPageAnswer> = () => ({ ok: true, value: 1 })) {
+type Answer = AppPageAnswer & AppPageNews;
+function opened(answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: true, value: 1 })) {
   const did: unknown[][] = [];
   const said: Record<string, unknown>[] = [];
   const asked: Ask[] = [];
@@ -187,6 +190,189 @@ describe("a Watch", () => {
   });
 });
 
+describe("a Watch whose tables others write", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const seconds = async (n: number) => {
+    for (let i = 0; i < n; i++) {
+      jest.advanceTimersByTime(1000);
+      await settle();
+    }
+  };
+  /** An app of two tables. Each read is answered with how often its table was written and the stamp of that. */
+  function twoTables() {
+    const at: Record<string, number> = { list: 0, read: 0 };
+    const page = opened(({ tool, watch, watches = [] }) => {
+      if (watch) return { ok: true, value: at[tool], seen: `${tool}@${at[tool]}` };
+      at.list = (at.list ?? 0) + 1;
+      return {
+        ok: true,
+        value: "done",
+        stale: watches.filter(({ seen }) => seen.startsWith("list")).map(({ id }) => id),
+      };
+    });
+    const held = new Map<number, string>();
+    let tell: AppPageStale | undefined;
+    const line = {
+      hold: (id: number, seen: string) => void held.set(id, seen),
+      drop: (id: number) => void held.delete(id),
+      close: () => held.clear(),
+    };
+    /** Another person wrote it: whoever holds what was read of it before hears so. */
+    const written = (tool: string) => {
+      at[tool] = (at[tool] ?? 0) + 1;
+      const ids = [...held].filter(([, seen]) => seen.startsWith(tool)).map(([id]) => id);
+      for (const id of ids) held.delete(id);
+      tell?.(ids);
+    };
+    page.bridge.follow((onStale) => {
+      tell = onStale;
+      return line;
+    });
+    page.hear({ type: "watch", id: 1, tool: "list", input: {} });
+    page.hear({ type: "watch", id: 2, tool: "read", input: {} });
+    const ran = () => page.asked.splice(0).map(({ tool }) => tool);
+    return { ...page, held, written, ran };
+  }
+
+  test("only the one that read the table runs again, and again after the next write", async () => {
+    const { said, ran, written } = twoTables();
+    await seconds(1);
+    expect(ran()).toEqual(["list", "read"]);
+    written("read");
+    await settle();
+    expect(ran()).toEqual(["read"]);
+    written("read");
+    await seconds(1);
+    expect(ran()).toEqual(["read"]);
+    expect(said.map(({ id, value }) => [id, value])).toEqual([
+      [1, 0],
+      [2, 0],
+      [2, 1],
+      [2, 2],
+    ]);
+  });
+
+  test("the page's own write runs only what the server says it put out of date", async () => {
+    const { hear, ran } = twoTables();
+    await seconds(1);
+    ran();
+    hear({ type: "call", id: 3, tool: "add", input: {} });
+    await seconds(2);
+    expect(ran()).toEqual(["add", "list"]);
+  });
+
+  test("while nobody can see the page nothing runs, and what changed meanwhile runs once it shows", async () => {
+    const { bridge, ran, written } = twoTables();
+    await seconds(1);
+    ran();
+    bridge.show(false);
+    written("list");
+    written("list");
+    await seconds(5);
+    expect(ran()).toEqual([]);
+    bridge.show(true);
+    await seconds(2);
+    expect(ran()).toEqual(["list"]);
+  });
+
+  test("the page's own write is answered over fresh Watches, even out of sight", async () => {
+    const { bridge, hear, ran, said } = twoTables();
+    await seconds(1);
+    ran();
+    said.splice(0);
+    bridge.show(false);
+    hear({ type: "call", id: 3, tool: "add", input: {} });
+    await seconds(1);
+    expect(ran()).toEqual(["add", "list"]);
+    expect(said.map(({ type, value }) => [type, value])).toEqual([
+      ["data", 1],
+      ["reply", "done"],
+    ]);
+  });
+
+  test("a Watch that ended is let go, and a closed page holds nothing", async () => {
+    const { bridge, hear, held } = twoTables();
+    await seconds(1);
+    expect(held.size).toBe(2);
+    hear({ type: "unwatch", id: 1 });
+    expect([...held.values()]).toEqual(["read@0"]);
+    bridge.close();
+    expect(held.size).toBe(0);
+  });
+
+  test("the page's own write doesn't wait behind a run others' changes asked for", async () => {
+    const late = Promise.withResolvers<Answer>();
+    const { bridge, hear, said, asked } = opened(({ watch, first }) => {
+      if (!watch) return { ok: true, value: "done", stale: [] };
+      if (!first) return late.promise;
+      return { ok: true, value: asked.length, seen: "a" };
+    });
+    let tell: AppPageStale | undefined;
+    bridge.follow((onStale) => {
+      tell = onStale;
+      return { hold: () => {}, drop: () => {}, close: () => {} };
+    });
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await seconds(1);
+    tell?.([1]);
+    await seconds(1);
+    hear({ type: "call", id: 2, tool: "add", input: {} });
+    await seconds(1);
+    late.resolve({ ok: true, value: "of before", seen: "b" });
+    await seconds(1);
+    expect(asked.map(({ first }) => first)).toEqual([true, undefined, undefined, true]);
+    expect(said.map(({ type, value }) => [type, value])).toEqual([
+      ["data", 1],
+      ["data", 4],
+      ["reply", "done"],
+    ]);
+  });
+
+  test("a new line is told of what is held already", async () => {
+    const { bridge } = twoTables();
+    await seconds(1);
+    const heard: string[] = [];
+    bridge.follow(() => ({ hold: (_, seen) => void heard.push(seen), drop: () => {}, close: () => {} }));
+    expect(heard).toEqual(["list@0", "read@0"]);
+  });
+
+  test("one held back by a limit keeps its last answer and runs again by itself", async () => {
+    const answers: Answer[] = [
+      { ok: true, value: "first", seen: "a" },
+      { ok: false, error: { code: "rate_limited", seconds: 3, retryable: true } },
+      { ok: false, error: { code: "limit_reached", what: "calls_in_flight", retryable: true }, seen: "b" },
+      { ok: true, value: "second", seen: "c" },
+    ];
+    const { bridge, hear, said, asked } = opened(() => answers.shift() as Answer);
+    let tell: AppPageStale | undefined;
+    bridge.follow((onStale) => {
+      tell = onStale;
+      return { hold: () => {}, drop: () => {}, close: () => {} };
+    });
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await seconds(1);
+    tell?.([1]);
+    await seconds(2);
+    expect(asked).toHaveLength(2);
+    await seconds(4);
+    expect(said.map(({ value }) => value)).toEqual(["first", "second"]);
+  });
+
+  test("one that never reached the server is asked again by itself", async () => {
+    let up = false;
+    const { hear, said } = opened(() =>
+      up ? { ok: true, value: "here", seen: "a" } : Promise.reject(new Error("offline")),
+    );
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await seconds(2);
+    expect(said.map(errorOf)).toEqual(["unreachable"]);
+    up = true;
+    await seconds(4);
+    expect(said.at(-1)).toMatchObject({ ok: true, value: "here" });
+  });
+});
+
 describe("what is not to be believed", () => {
   test("anything that isn't one of the page's messages is nothing", async () => {
     const { bridge, did, said, asked } = opened();
@@ -276,6 +462,8 @@ describe("what the page is told", () => {
       { type: "inset", bottom: 34 },
       { type: "standing", state: "paused", reason: "workspace_hold" },
     ]);
+    bridge.update({ level: "use" });
+    expect(said.slice(4)).toEqual([{ type: "level", level: "use" }]);
   });
 
   test("once it is closed nothing is heard or answered", async () => {

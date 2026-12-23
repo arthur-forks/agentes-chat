@@ -1,22 +1,16 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { orgTopic, singleStoreResolver } from "@agenteschat/adapters";
-import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { schema } from "@agenteschat/db";
-import {
-  type AppDatabaseStatus,
-  type AppDatabases,
-  areAppsOn,
-  createAppDatabases,
-  submitAppVersion,
-} from "@agenteschat/engine";
+import { type AppDatabaseStatus, type AppDatabases, areAppsOn, submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
 import { watchAppDatabases } from "../src/app-database";
 import { watchAppSandbox } from "../src/app-sandbox";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
-import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+import { fakeAppDatabases } from "./fake-app-databases";
+import { type Browser, browser, createTestServer, listen, ORIGIN, seedOrg, signUp, type TestServer } from "./harness";
 
 const OLD = {
   state: "unsupported",
@@ -213,12 +207,7 @@ test("the owner takes an app's data out, also while the workspace waits to be de
     .insert(schema.workspaceApps)
     .values({ orgId, handle: "orders", name: "Orders", ownerUserId: user.id })
     .returning();
-  const databases = createAppDatabases({
-    db,
-    connections: createFakeAppConnections(t.pglite as NonNullable<typeof t.pglite>),
-    login: null,
-  });
-  await databases.start();
+  const databases = await fakeAppDatabases().start(t);
   await databases.changeTables({ id: app?.id as string, orgId }, ["create table items (id int)"]);
   await db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
 
@@ -263,19 +252,12 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     ((await (await b("/api/app/organizations", { json: { name: "Acme" } })).json()) as { organization: { id: string } })
       .organization;
 
-  test("is written with this server's kit, and what it asks for is answered as its person", async () => {
+  /** A server with one app, live, and its owner signed in. */
+  async function desk() {
     const sandbox = createFakeAppSandbox();
-    // They stand on the server's own database, which is there once it runs.
-    let databases: AppDatabases | undefined;
-    const run: AppDatabases["run"] = (...asked) => (databases as AppDatabases).run(...asked);
-    const appDatabases = { run, status: () => ({ state: "on" }) } as Partial<AppDatabases> as AppDatabases;
+    const { appDatabases, start } = fakeAppDatabases();
     t = await createTestServer({ appSandbox: sandbox, appDatabases });
-    databases = createAppDatabases({
-      db: t.db,
-      connections: createFakeAppConnections(t.pglite as NonNullable<typeof t.pglite>),
-      login: null,
-    });
-    await databases.start();
+    const databases = await start(t);
     const owner = browser(t);
     await signUp(owner, "owner@example.com");
     const org = await newOrg(owner);
@@ -293,8 +275,14 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     );
     expect(kept.ok).toBe(true);
     await databases.changeTables({ id: app.id, orgId: org.id }, ["create table visits (name text)"]);
-
+    await databases.written(app.id);
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
+    const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
+    return { t, owner, user, app, path, call, close: sandbox.close };
+  }
+
+  test("is written with this server's kit, and what it asks for is answered as its person", async () => {
+    const { t, owner, user, app, path, call, close } = await desk();
     const { page, viewer } = (await (await owner(path)).json()) as {
       page: { kit: { frame: string; scripts: [string, string]; styles: [string, string] } };
       viewer: { id: string };
@@ -324,8 +312,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     for (const rule of ["default-src 'none'", "sandbox allow-scripts allow-forms", "frame-ancestors 'self'"])
       expect(policy).toContain(rule);
 
-    const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
-    expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toEqual({
+    expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({
       ok: true,
       value: `Bruno, said ${user.name}`,
     });
@@ -334,7 +321,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect(await (await owner(`${path}/errors`, { method: "POST", json: error })).json()).toEqual({ kept: true });
 
     // In their sidebar, where they put it and nowhere else.
-    const lists = `/api/app/organizations/${org.id}`;
+    const lists = `/api/app/organizations/${app.orgId}`;
     const listed = { id: app.id, handle: "front-desk", name: "Front desk", draft: true, state: "live" };
     expect(await (await owner(`${lists}/workspace-apps`)).json()).toMatchObject({
       on: true,
@@ -353,7 +340,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const agent = agents[0];
     if (!agent) throw new Error("no agent");
     const heard: unknown[] = [];
-    t.adapters.pubsub.subscribe(orgTopic(org.id), (event) => heard.push(event));
+    t.adapters.pubsub.subscribe(orgTopic(app.orgId), (event) => heard.push(event));
     const none = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
     const saved = await owner(`${lists}/agents/${agent.id}/access`, { method: "PUT", json: none });
     expect(saved.status).toBe(200);
@@ -361,11 +348,92 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
 
     // While the workspace is being deleted its page still reads, and changes nothing.
     await t.db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
-    expect(await call({ tool: "list", input: {}, watch: true })).toEqual({ ok: true, value: ["Bruno"] });
+    expect(await call({ tool: "list", input: {}, watch: true })).toMatchObject({ ok: true, value: ["Bruno"] });
     expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({
       error: { code: "paused", reason: "deleting" },
     });
-    await sandbox.close();
+    expect(await (await owner(`${path}/now`)).json()).toMatchObject({
+      version: 1,
+      standing: { state: "paused", reason: "deleting" },
+    });
+    await close();
+  });
+
+  test("hears on its person's connection which of its Watches to run again, and nothing of why", async () => {
+    const { t, owner, app, call, close } = await desk();
+    const server = listen(t);
+    const heard: string[] = [];
+    const connect = async () => {
+      const url = `ws://127.0.0.1:${server.port}/api/ws?orgId=${app.orgId}`;
+      const socket = new WebSocket(url, { headers: { cookie: owner.cookie(), origin: ORIGIN } } as unknown as string[]);
+      const ready = Promise.withResolvers<void>();
+      socket.onmessage = ({ data }) => {
+        if (data.includes('"ready"')) ready.resolve();
+        if (data.includes("app.") || data.includes('"error"')) heard.push(data);
+      };
+      await ready.promise;
+      return socket;
+    };
+    const next = async () => {
+      for (const until = Date.now() + 10_000; heard.length === 0; await Bun.sleep(10))
+        if (Date.now() > until) throw new Error("it heard nothing");
+      return JSON.parse(heard.shift() as string);
+    };
+    const hold = (socket: WebSocket, watches: [number, string][]) =>
+      socket.send(JSON.stringify({ type: "app.watch", page: "p1", app: app.id, watches }));
+    const run = async (id: number, tool: string): Promise<[number, string]> => [
+      id,
+      ((await call({ tool, input: {}, watch: true })) as { seen: string }).seen,
+    ];
+    const add = () => call({ tool: "add", input: { name: "Bruno" }, watch: false });
+
+    const socket = await connect();
+    const list = await run(7, "list");
+    hold(socket, [list]);
+    await add();
+    expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [7] });
+    // Its connection was lost while it changed again.
+    const again = await run(7, "list");
+    socket.close();
+    await add();
+    const back = await connect();
+    hold(back, [again]);
+    expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [7] });
+    // A page that is gone hears nothing.
+    hold(back, [await run(7, "list")]);
+    back.send(JSON.stringify({ type: "app.unwatch", page: "p1" }));
+    await Bun.sleep(100);
+    await add();
+    await Bun.sleep(300);
+    expect(heard).toEqual([]);
+    // More than a page may hold, or something that is no Watch, is held by nobody.
+    hold(
+      back,
+      Array.from({ length: 30 }, (_, id) => [id, "x"]),
+    );
+    expect(await next()).toEqual({ type: "error", code: "bad_frame" });
+    hold(back, [[1, "x"]]);
+    expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [1] });
+    // What it said too often is run again and not held, and leaves the room it had to what comes after.
+    await Bun.sleep(1100);
+    const seen = (await run(0, "list"))[1];
+    const held = (from: number) => Array.from({ length: 11 }, (_, n): [number, string] => [from + n, seen]);
+    for (let n = 0; n < 20; n++) hold(back, held(0));
+    await Bun.sleep(1100);
+    heard.length = 0;
+    hold(back, held(100));
+    await Bun.sleep(200);
+    expect(heard).toEqual([]);
+    await add();
+    expect((await next()).watches).toHaveLength(11);
+    // One that never stops is let go before it is read.
+    const closed = new Promise<number>((done) => {
+      back.onclose = ({ code }) => done(code);
+    });
+    for (let n = 0; n < 200; n++) back.send('{"type":"app.unwatch","page":"p1"}');
+    expect(await closed).toBe(1008);
+    await Promise.race([server.stop(true), Bun.sleep(500)]);
+    await close();
   });
 
   test("its tools are read and offered to agents by whoever manages the workspace's apps", async () => {

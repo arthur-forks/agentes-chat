@@ -18464,6 +18464,8 @@
       "proxyForbidden": "Nur wer diesen Computer verbunden hat oder ein Admin legt seinen Proxy fest.",
       "proxySourceGone": "Die Nachricht mit der Adresse des Proxys ist weg. Sende sie noch einmal.",
       "accountMethodUnsupported": "Dieser Computer kann Claude noch nicht auf diese Weise verbinden. Aktualisiere das agentes.chat-Programm darauf oder verwende einen API-Schlüssel.",
+      "signInCliMissing": "{{program}} ist auf {{computer}} nicht installiert. Aktualisiere dort das agentes.chat-Programm oder installiere {{program}} und versuche es erneut.",
+      "signInNoLink": "{{program}} hat die Anmeldung auf {{computer}} nicht geöffnet. Aktualisiere {{program}} dort und versuche es erneut.",
       "windowsOneGemini": "Unter Windows nutzt ein Computer jeweils nur ein Gemini-Konto. Entferne das andere Gemini-Konto von diesem Computer, um dich mit diesem anzumelden.",
       "signedInAsGone": "{{email}} ist auf diesem Computer nicht mehr angemeldet. Melde dich erneut an.",
       "brainUnavailable": "Diese KI ist auf {{computer}} noch nicht eingerichtet. Richte sie dort ein oder wähle eine andere.",
@@ -27595,6 +27597,10 @@
       "ask": "Sag, was du brauchst, und ein Agent baut dafür eine kleine App. Sie beginnt als Entwurf, den nur du nutzen kannst.",
       "noBuilder": "Noch baut kein Agent, mit dem du sprechen kannst, Apps. Wer einen verwaltet, schaltet {{area}} bei dem ein, was der Agent nutzen kann."
     },
+    "newVersion": {
+      "line": "Diese App hat eine neue Version. Beim Öffnen geht verloren, was du hier nicht gespeichert hast.",
+      "open": "Neue Version öffnen"
+    },
     "states": {
       "off": {
         "line": "Niemand kann eine App öffnen, bis sie eingeschaltet werden."
@@ -27638,6 +27644,13 @@
       "timedOut": "Das hat zu lange gedauert und wurde gestoppt.",
       "failed": "Der Code der App ist fehlgeschlagen.",
       "hostNotApproved": "Die App darf {{host}} nicht aufrufen, weil das nicht genehmigt ist.",
+      "stopping": "Die App wird gerade beendet und nimmt nichts Neues an.",
+      "readOnly": "Dieser Aufruf darf nur lesen.",
+      "sqlRefused": "Die Daten der App haben eine Anweisung abgelehnt: {{what}}.",
+      "sqlError": "Eine Anweisung an die Daten der App ist fehlgeschlagen.",
+      "ambiguousColumns": "Zwei Spalten einer Antwort haben denselben Namen.",
+      "workspaceFull": "Der Speicher des Workspace ist voll.",
+      "appFull": "Die Daten dieser App sind voll.",
       "rateLimited": "Zu viele auf einmal. Versuche es in {{seconds}} s noch einmal.",
       "limitReached": "Die App hat ein Limit erreicht: {{what}}."
     },

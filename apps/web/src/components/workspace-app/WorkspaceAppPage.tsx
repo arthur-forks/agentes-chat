@@ -3,7 +3,7 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import { type AppWithPage, appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
-import { AppMark, Button, Chip, Dialog, DialogBody, EmptyState, Icon } from "@agenteschat/ui";
+import { AppMark, Button, Chip, Dialog, DialogBody, EmptyState, Icon, Notice } from "@agenteschat/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { appPath, useAppRoute } from "@/hooks/useAppRoute";
 import { usePageTitle } from "@/lib/page-title";
+import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
 import { ReachRequest } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
@@ -25,7 +26,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { history } = useRouter();
-  const { data: opened, error, refetch } = useWorkspaceAppPage(org.id, app);
+  const pages = useRealtimeConnection()?.appPages;
+  const { data: opened, error, refetch, hasNew, refused, isFetching } = useWorkspaceAppPage(org.id, app, pages);
   const { route, go, back } = useAppRoute(org.id, app);
   const api = useApi();
   const [sharing, setSharing] = useState(false);
@@ -68,12 +70,14 @@ export function WorkspaceAppPage({ app }: { app: string }) {
       head={
         <>
           <AppMark color={workspaceAppColor(opened.app.id)} name={opened.app.name} size={24} />
-          <h1 className="app-page__name">{opened.app.name}</h1>
-          {opened.app.draft && (
-            <Chip tone="neutral" title={t("workspaceApps.draftLine")}>
-              {t("workspaceApps.draft")}
-            </Chip>
-          )}
+          <div className="app-page__title">
+            <h1 className="app-page__name">{opened.app.name}</h1>
+            {opened.app.draft && (
+              <Chip tone="neutral" title={t("workspaceApps.draftLine")}>
+                {t("workspaceApps.draft")}
+              </Chip>
+            )}
+          </div>
           {manages && !opened.app.draft && (
             <Button size="sm" className="app-page__share" onClick={() => setSharing(true)}>
               {t("workspaceApps.share.open")}
@@ -91,10 +95,25 @@ export function WorkspaceAppPage({ app }: { app: string }) {
       )}
       {manages && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />}
       {sharing && <ShareApp app={id} name={called} onClose={() => setSharing(false)} />}
+      {hasNew && (
+        <Notice
+          icon="refresh"
+          className="app-page__news"
+          action={
+            <Button size="sm" loading={isFetching} onClick={() => void refetch()}>
+              {t("workspaceApps.newVersion.open")}
+            </Button>
+          }
+        >
+          {t("workspaceApps.newVersion.line")}
+        </Notice>
+      )}
       {page ? (
         <AppFrame
           key={opened.app.id}
           opened={{ ...opened, page }}
+          pages={pages}
+          onRefused={refused}
           route={route}
           go={go}
           back={back}

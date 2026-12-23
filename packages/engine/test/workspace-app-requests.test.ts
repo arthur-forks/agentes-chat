@@ -14,6 +14,7 @@ import {
   appTools,
   callFromPage,
   changeAppAccess,
+  createAppWatchers,
   createRole,
   createWorkspaceApp,
   decideAppTool,
@@ -84,6 +85,7 @@ beforeEach(async () => {
     appDatabases: null,
     rateLimiter: createMemoryRateLimiter(),
     pubsub: f.pubsub,
+    watchers: createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" }),
   };
   ana = (await addMember(f.db, f.org.id, "member", "Ana")).id;
   bia = (await addMember(f.db, f.org.id, "member", "Bia")).id;
@@ -334,6 +336,13 @@ describe("the audience", () => {
     await open([to(EVERYONE)]);
     expect(await levelOf(bia)).toBe("use");
     expect(await levelOf(caio)).toBe("edit");
+    // Gone with the role, and every screen hears of a role's change.
+    await changeAppAccess(deps, by(ana), { changes: [to(EVERYONE, null)] });
+    const heard: string[] = [];
+    f.pubsub.subscribe(orgTopic(f.org.id), (message) => heard.push(JSON.stringify(message)));
+    await setMemberRoles(f.db, f.owner.id, f.org.id, caio, [], { pubsub: f.pubsub });
+    expect(await levelOf(caio)).toBeNull();
+    expect(heard.some((one) => one.includes('"org.members"'))).toBe(true);
   });
 
   test("outside it the app isn't there, and a direct link names the owner to ask", async () => {
@@ -342,6 +351,8 @@ describe("the audience", () => {
       code: "workspace_app.not_open",
       params: { app: "Orders", owner: "Ana" },
     });
+    // Not in the one list that the sidebar, "More apps", "Go to…" and search are drawn from, though Bia manages apps.
+    expect((await listWorkspaceApps(f.db, f.org.id, bia)).apps).toEqual([]);
     await expect(editableApp(f.db, { orgId: f.org.id, userId: caio, handle: "orders" })).rejects.toMatchObject({
       code: "workspace_app.not_found",
     });
@@ -374,6 +385,7 @@ describe("the audience", () => {
       code: "workspace_app.not_open",
     });
     expect(heard.some((one) => one.includes("workspace_apps.changed"))).toBe(true);
+    expect((await listWorkspaceApps(f.db, f.org.id, caio)).apps).toEqual([]);
     expect((await audited()).slice(-3)).toMatchObject([
       { action: "reach_taken_back", actorId: ana, who: person(caio), level: "edit", keeps: "use" },
       { action: "reach_taken_back", actorId: bia, who: EVERYONE, level: "use" },

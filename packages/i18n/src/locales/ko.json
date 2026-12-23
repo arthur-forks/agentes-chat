@@ -17795,6 +17795,8 @@
       "proxyForbidden": "이 컴퓨터의 프록시는 컴퓨터를 연결한 사람이나 관리자만 설정할 수 있어요.",
       "proxySourceGone": "프록시 주소가 있던 메시지가 없어요. 다시 보내 주세요.",
       "accountMethodUnsupported": "이 컴퓨터에서는 아직 이 방식으로 Claude를 연결할 수 없어요. 컴퓨터의 agentes.chat 프로그램을 업데이트하거나 API 키를 쓰세요.",
+      "signInCliMissing": "{{computer}}에 {{program}}이(가) 설치되어 있지 않아요. 그 컴퓨터의 agentes.chat 프로그램을 업데이트하거나 {{program}}을(를) 설치한 뒤 다시 시도하세요.",
+      "signInNoLink": "{{computer}}의 {{program}}이(가) 로그인을 열지 못했어요. 거기서 {{program}}을(를) 업데이트한 뒤 다시 시도하세요.",
       "windowsOneGemini": "Windows에서는 컴퓨터 한 대가 한 번에 Gemini 계정 하나만 써요. 이 계정으로 로그인하려면 이 컴퓨터에서 다른 Gemini 계정을 삭제하세요.",
       "signedInAsGone": "{{email}}은(는) 그 컴퓨터에서 더 이상 로그인되어 있지 않아요. 다시 로그인해 주세요.",
       "brainUnavailable": "이 AI는 아직 {{computer}}에 설정되지 않았어요. 거기서 설정하거나 다른 AI를 고르세요.",
@@ -26780,6 +26782,10 @@
       "ask": "필요한 것을 말하면 에이전트가 작은 앱을 만들어요. 처음에는 나만 사용할 수 있는 초안이에요.",
       "noBuilder": "대화할 수 있는 에이전트 중 앱을 만드는 에이전트가 아직 없어요. 에이전트를 관리하는 사람이 에이전트가 사용할 수 있는 항목에서 {{area}}을(를) 켜요."
     },
+    "newVersion": {
+      "line": "이 앱에 새 버전이 있어요. 새 버전을 열면 여기에서 저장하지 않은 내용이 사라져요.",
+      "open": "새 버전 열기"
+    },
     "states": {
       "off": {
         "line": "켜질 때까지 아무도 앱을 열 수 없어요."
@@ -26823,6 +26829,13 @@
       "timedOut": "너무 오래 걸려서 중단했어요.",
       "failed": "앱의 코드가 실패했어요.",
       "hostNotApproved": "이 앱은 {{host}} 호출을 승인받지 않았어요.",
+      "stopping": "앱이 중지되는 중이라 새로운 것을 받지 않아요.",
+      "readOnly": "이 호출은 읽기만 할 수 있어요.",
+      "sqlRefused": "앱의 데이터가 명령을 거부했어요: {{what}}.",
+      "sqlError": "앱의 데이터에 대한 명령이 실패했어요.",
+      "ambiguousColumns": "답변의 두 열이 같은 이름이에요.",
+      "workspaceFull": "워크스페이스 저장 공간이 가득 찼어요.",
+      "appFull": "이 앱의 데이터가 가득 찼어요.",
       "rateLimited": "한 번에 너무 많아요. {{seconds}}초 후에 다시 시도하세요.",
       "limitReached": "앱이 한도에 도달했어요: {{what}}."
     },
