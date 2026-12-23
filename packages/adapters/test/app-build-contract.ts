@@ -3,11 +3,45 @@
  * suite and the real service in CI's `app-sandbox` job, as with `app-sandbox-contract.ts`.
  */
 import { describe, expect, test } from "bun:test";
-import type { AppBuildAnswer, AppCaller, AppSandbox, BuiltApp } from "../src/app-sandbox";
+import type { AppBuildAnswer, AppCall, AppCaller, AppSandbox, BuiltApp } from "../src/app-sandbox";
 import { AppRefusal } from "../src/app-sandbox";
 import type { StandInPackage } from "./npm-registry";
 
 const MiB = 1024 * 1024;
+const REPLACED_TYPES = `declare const fetch: typeof globalThis.fetch;
+export default fetch;
+export class FetchError extends Error {}
+export class AbortError extends Error {}
+`;
+/** A library as they are written for Node: CommonJS, a stream of the oldest kind for a body, and the answer's as one. */
+const CLIENT = `
+const fetch = require("node-fetch");
+const inherits = require("inherits");
+const { Stream } = require("stream");
+let watch;
+try { watch = require("fsevents").watch; } catch { watch = null; }
+function Form() { Stream.call(this); this.readable = true; }
+inherits(Form, Stream);
+Form.prototype.getBoundary = () => "cut";
+Form.prototype.pipe = (to) => { to.write("one "); to.end("two"); return to; };
+exports.use = async () => {
+  const sent = await fetch("http://files.example.com/upload", { method: "POST", body: new Form() });
+  const list = await fetch("http://files.example.com/list");
+  const bytes = await new Promise((done, failed) => {
+    let all = "";
+    list.body.on("data", (chunk) => { all += chunk; }).on("end", () => done(all)).on("error", failed);
+  });
+  const again = await fetch("http://files.example.com/list");
+  return {
+    sent: await sent.json(),
+    list: JSON.parse(bytes),
+    buffer: Buffer.isBuffer(await again.buffer()),
+    cookies: again.headers.raw()["set-cookie"],
+    watch: typeof watch,
+    super: Form.super_ === Stream,
+  };
+};
+`;
 /** The packages the registry of these tests has. */
 export const PACKAGES: StandInPackage[] = [
   {
@@ -38,6 +72,23 @@ export const PACKAGES: StandInPackage[] = [
       "index.d.ts": "export const text: string;",
     },
     more: { types: "index.d.ts" },
+  },
+  { name: "outsider", dependencies: { hidden: "http://files.example.invalid/hidden.tgz" } },
+  // A name Bun has for itself and the runtime doesn't.
+  { name: "ws", files: { "index.js": 'exports.from = "the package";', "index.d.ts": "export const from: string;" } },
+  // Packages the platform has a module of its own for: none of their code may run.
+  ...["node-fetch", "inherits"].map((name) => ({
+    name,
+    version: "3.3.2",
+    files: { "index.js": 'throw new Error("the package itself ran");', "index.d.ts": REPLACED_TYPES },
+    more: { types: "index.d.ts" },
+  })),
+  {
+    name: "client",
+    version: "7.1.3",
+    files: { "index.js": CLIENT, "index.d.ts": "export function use(): Promise<unknown>;" },
+    more: { types: "index.d.ts" },
+    dependencies: { "node-fetch": "^3.0.0", inherits: "*" },
   },
   ...Array.from({ length: 101 }, (_, i) => ({ name: `one-of-${i}` })),
 ];
@@ -92,7 +143,10 @@ export const refused = (answer: AppBuildAnswer) => {
 let versions = 0;
 export function appBuildContract(name: string, sandbox: () => AppSandbox) {
   const build = (files: Record<string, string>, orgId = "org-1") => sandbox().build({ orgId, files: source(files) });
-  const call = async ({ program }: BuiltApp, tool: string, input: unknown = {}) => {
+  const nobody = (): never => {
+    throw new AppRefusal({ code: "host_not_approved", retryable: false });
+  };
+  const call = async ({ program }: BuiltApp, tool: string, input: unknown = {}, ask: AppCall["ask"] = nobody) => {
     const id = `built-${process.pid}-${++versions}`;
     const caller: AppCaller = { via: "agent" };
     const answer = await sandbox().call({
@@ -102,9 +156,7 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
       name: tool,
       input,
       caller,
-      ask: () => {
-        throw new AppRefusal({ code: "host_not_approved", retryable: false });
-      },
+      ask,
     });
     return answer.ok ? answer.value : { ...answer.error, logs: answer.logs };
   };
@@ -200,6 +252,56 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
       expect(again.program).toEqual(app.program);
     });
 
+    test("a package with the name of something of Bun's is the package", async () => {
+      const files = {
+        "index.ts": running("return from;", 'import { from } from "ws";'),
+        "package.json": JSON.stringify({ dependencies: { ws: "*" } }),
+      };
+      expect(await call(built(await build(files)), "run")).toBe("the package");
+    });
+
+    test("a package the platform replaces works, whoever asks for it, and the build names it", async () => {
+      const code = `
+        const own = await (await fetch("http://files.example.com/list")).json();
+        const refused = await fetch("http://nowhere.example.com/").catch((error) => error.code);
+        const gone = new AbortController();
+        gone.abort();
+        const aborted = await fetch("http://files.example.com/list", { signal: gone.signal }).catch((error) => error);
+        return { ...(await use() as object), own, refused, aborted: aborted instanceof AbortError };`;
+      const files = {
+        "index.ts": running(code, 'import fetch, { AbortError } from "node-fetch";\nimport { use } from "client";'),
+        "package.json": JSON.stringify({ dependencies: { client: "*", "node-fetch": "3.3.2" } }),
+      };
+      const app = built(await build(files));
+      expect(app.replaced).toEqual([
+        { name: "fsevents", version: null, askedBy: ["client 7.1.3"] },
+        { name: "inherits", version: "3.3.2", askedBy: ["client 7.1.3"] },
+        { name: "node-fetch", version: "3.3.2", askedBy: ["client 7.1.3", "the app"] },
+      ]);
+      const answer = await call(app, "run", {}, async (request) => {
+        const { hostname, pathname } = new URL(request.url);
+        if (hostname !== "files.example.com") return nobody();
+        if (pathname === "/upload")
+          return Response.json({ type: request.headers.get("content-type"), body: await request.text() });
+        const headers = new Headers({ "content-type": "application/json" });
+        for (const cookie of ["a=1; Expires=Wed, 23 Dec 2026 10:00:00 GMT", "b=2"])
+          headers.append("set-cookie", cookie);
+        return new Response('{"files":["a.txt"]}', { headers });
+      });
+      expect(answer).toEqual({
+        own: { files: ["a.txt"] },
+        refused: "host_not_approved",
+        aborted: true,
+        sent: { type: "multipart/form-data;boundary=cut", body: "one two" },
+        list: { files: ["a.txt"] },
+        buffer: true,
+        cookies: ["a=1; Expires=Wed, 23 Dec 2026 10:00:00 GMT", "b=2"],
+        watch: "function",
+        super: true,
+      });
+      expect(built(await build(APP)).replaced).toEqual([]);
+    });
+
     test("a native addon, too many packages and one that isn't there are refused by name", async () => {
       const asking = (dependencies: Record<string, string>) => ({
         "index.ts": running(""),
@@ -212,6 +314,17 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
         text: expect.stringContaining("more than 100"),
       });
       expect(refused(await build(asking({ nowhere: "*" }))).text).toContain("nowhere");
+    });
+
+    test("a package that asks for another from elsewhere is refused, and that one is named", async () => {
+      const files = {
+        "index.ts": running(""),
+        "package.json": JSON.stringify({ dependencies: { outsider: "*" } }),
+      };
+      expect(refused(await build(files))).toEqual({
+        kinds: ["packages"],
+        text: `One of the app's npm packages asks for hidden from "http://files.example.invalid/hidden.tgz". An app's packages come from the npm registry alone, those its own packages need among them.`,
+      });
     });
 
     test("a bundle over its limit is refused with its largest packages", async () => {

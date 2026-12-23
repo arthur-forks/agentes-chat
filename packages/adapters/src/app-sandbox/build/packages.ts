@@ -60,8 +60,20 @@ export function askedPackages(
   return { asked: { manifest: JSON.stringify({ name: "app", private: true, ...kept }), lockfile: lockfile ?? null } };
 }
 
+/** What of a failed install's words is about a package that one of the app's packages asks for from elsewhere. */
+export function elsewhereProblems(said: string): AppBuildProblem[] {
+  return [...said.matchAll(/^error: (.[^@\s]*)@(\S+) failed to resolve$/gm)]
+    .filter(([, , from]) => !FROM_REGISTRY.test(from as string))
+    .map(([, name, from]) =>
+      problem(
+        `One of the app's npm packages asks for ${name} from ${JSON.stringify(from)}. An app's packages come from the npm registry alone, those its own packages need among them.`,
+        "package.json",
+      ),
+    );
+}
+
 /** A lockfile names no server: an entry is a package's name and version, an empty address and a hash. */
-function lockProblems(text: string): AppBuildProblem[] {
+export function lockProblems(text: string): AppBuildProblem[] {
   let packages: unknown;
   try {
     packages = (Bun.JSONC.parse(text) as Record<string, unknown>).packages ?? {};

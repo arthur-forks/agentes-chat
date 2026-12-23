@@ -5,11 +5,12 @@
  *
  *     bun bundle.ts '<BundleJob>'
  */
-import { writeSync } from "node:fs";
-import { isBuiltin } from "node:module";
-import { join, relative } from "node:path";
+import { readFileSync, writeSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import type { BuildArtifact, BunPlugin } from "bun";
+import type { ReplacedPackage } from "../protocol";
 import { toAscii } from "./ascii";
+import { REPLACED } from "./replaced";
 import type { BUNDLE_LIMITS } from "./wire";
 
 export interface BundleJob {
@@ -17,7 +18,9 @@ export interface BundleJob {
   source: string;
   page: boolean;
   /** The Authoring package's own files, by what a source imports them as. */
-  app: { entry: string; serve: string; runtime: string };
+  app: { entry: string; serve: string; runtime: string; replaced: string };
+  /** The names of Node's modules that a package may ask for without `node:`. */
+  builtins: string[];
   /** The most of each file: this process may read no module outside its own folder, where they are. */
   limits: typeof BUNDLE_LIMITS;
 }
@@ -30,6 +33,8 @@ export interface BundleReport {
   pieces: string[];
   /** The npm packages in the server bundle, or the page's script, by the bytes they take there. */
   packages: { app: [name: string, bytes: number][]; page: [name: string, bytes: number][] };
+  /** The npm packages the platform's own modules stand in for in the server bundle, by name. */
+  replaced: ReplacedPackage[];
 }
 
 const KIT = "@agenteschat/app-kit";
@@ -37,8 +42,29 @@ const KIT = "@agenteschat/app-kit";
 const FRAME = /^(react|react\/jsx-(dev-)?runtime|@agenteschat\/app-kit(\/(table|chart|date))?)$/;
 const PACKAGE = /^.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//;
 
-/** What the runtime has by itself, and what no bundle may ask for. */
-const forRuntime = ({ app }: BundleJob): BunPlugin => ({
+/** A package's version by its folder, null where there is none. */
+function versionIn(folder: string): string | null {
+  try {
+    return String(JSON.parse(readFileSync(join(folder, "package.json"), "utf8")).version);
+  } catch {
+    return null;
+  }
+}
+/** The version of `name` that a file gets, found as Node finds it. */
+function versionFor(file: string, name: string): string | null {
+  for (let at = dirname(file); ; at = dirname(at)) {
+    const version = versionIn(join(at, "node_modules", name));
+    if (version !== null || at === dirname(at)) return version;
+  }
+}
+/** Who a file belongs to: a package with its version, or the app itself. */
+function ownerOf(file: string): string {
+  const [inside, name] = PACKAGE.exec(file) ?? [];
+  return inside && name ? `${name} ${versionIn(inside) ?? ""}`.trim() : "the app";
+}
+
+/** What the runtime has by itself, what the platform has a module of its own for, and what no bundle may ask for. */
+const forRuntime = ({ app, builtins }: BundleJob, replaced: Map<string, ReplacedPackage>): BunPlugin => ({
   name: "for-the-runtime",
   setup(build) {
     build.onResolve({ filter: /^@agenteschat\/app$/ }, () => ({ path: app.entry }));
@@ -49,12 +75,26 @@ const forRuntime = ({ app }: BundleJob): BunPlugin => ({
       throw new Error(`${path} is Bun's own, and an app doesn't run on Bun`);
     });
     build.onResolve({ filter: /^cloudflare:/ }, ({ path }) => ({ path, external: true }));
-    build.onResolve({ filter: /^[^./]/ }, ({ path, kind }) => {
-      if (!isBuiltin(path)) return undefined;
+    build.onResolve({ filter: /^[^./]/ }, ({ path, kind, importer }) => {
+      const ours = Object.hasOwn(REPLACED, path) ? REPLACED[path] : undefined;
+      if (ours) {
+        const name = path.replace(/\/polyfill$/, "");
+        const known = replaced.get(path) ?? { name: path, version: versionFor(importer, name), askedBy: [] };
+        replaced.set(path, { ...known, askedBy: [...new Set([...known.askedBy, ownerOf(importer)])].sort() });
+        const module = join(app.replaced, ours.module);
+        // By one path Bun takes the two for one module, and a package gets an object where it calls a function.
+        return kind === "require-call" ? { path: `required:${module}`, namespace: "replaced" } : { path: module };
+      }
+      if (!path.startsWith("node:") && !builtins.includes(path)) return undefined;
       const name = path.startsWith("node:") ? path : `node:${path}`;
       // The runtime refuses a `require()` it finds in a bundle, and answers this one.
       return kind === "require-call" ? { path: name, namespace: "builtin" } : { path: name, external: true };
     });
+    // As a CommonJS package hands itself out: its main thing, with every other name on it and itself as `default`.
+    build.onLoad({ filter: /.*/, namespace: "replaced" }, ({ path }) => ({
+      contents: `import * as all from ${JSON.stringify(path.replace("required:", ""))};\nmodule.exports = Object.assign(all.default ?? {}, all);`,
+      loader: "js",
+    }));
     build.onLoad({ filter: /.*/, namespace: "builtin" }, ({ path }) => ({
       contents: `module.exports = process.getBuiltinModule(${JSON.stringify(path)});`,
       loader: "js",
@@ -138,6 +178,7 @@ if (import.meta.main) {
   const { source, app } = job;
   const at = (file: string) => JSON.stringify(join(source, file));
 
+  const replaced = new Map<string, ReplacedPackage>();
   const server = await bundle(
     job,
     `import app from ${at("index.ts")};\nimport { serve } from ${JSON.stringify(app.serve)};\nexport default serve(app);\n`,
@@ -146,7 +187,7 @@ if (import.meta.main) {
       // A bundle has no address of its own in the runtime, and libraries take one from it as they load.
       define: { "import.meta.url": '"file:///app/app.js"' },
     },
-    forRuntime(job),
+    forRuntime(job, replaced),
   );
   const pieces = new Set<string>();
   const page = job.page
@@ -171,6 +212,7 @@ if (import.meta.main) {
     sizes: Object.fromEntries(names.map((name, i) => [name, files[i]?.byteLength])) as BundleReport["sizes"],
     pieces: [...pieces].sort(),
     packages: { app: server.packages, page: page?.packages ?? [] },
+    replaced: [...replaced.values()].sort((a, b) => (a.name < b.name ? -1 : 1)),
   };
   const isOver = names.some((name) => report.sizes[name] > job.limits[name]);
   for (const [i, data] of [Buffer.from(JSON.stringify(report)), ...(isOver ? [] : files)].entries())
