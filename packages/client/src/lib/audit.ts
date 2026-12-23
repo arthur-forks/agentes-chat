@@ -119,6 +119,9 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     if (key === COMPUTERS_ROW) return t("audit.change.role.permission_set_computers");
     if (key) return t("audit.change.role.permission_set", { short: t(`permissions.${key}.short` as never) });
   }
+  // An app's data taken out (ADR 0404): the app's name as it was then.
+  if (row.action === "workspace_app.data_downloaded")
+    return t("audit.change.workspaceAppData", { app: auditStr(row.details.app) ?? "" });
   // AI apps (ADR 0119): the app's or the token's name, as it was shown when it happened.
   if (area === "apps") {
     const what = (

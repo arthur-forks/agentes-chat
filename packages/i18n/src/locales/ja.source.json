@@ -49291,6 +49291,9 @@
   "audit.change.outside.left": {
     "value": "Left the workspace, an outside collaborator for {{outsideOf}}"
   },
+  "audit.change.workspaceAppData": {
+    "value": "Asked for a file with all the data of the app {{app}}"
+  },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
   },
@@ -50487,6 +50490,27 @@
   },
   "settings.import.whatsIn": {
     "value": "What's in the file"
+  },
+  "settings.import.apps.title": {
+    "value": "Workspace apps' data"
+  },
+  "settings.import.apps.line": {
+    "value": "Every table of an app in one zip, as the tables are when you ask. It stays here for a day, and the audit log records it."
+  },
+  "settings.import.apps.prepare": {
+    "value": "Prepare the file"
+  },
+  "settings.import.apps.preparing": {
+    "value": "Preparing the file"
+  },
+  "settings.import.apps.ready": {
+    "value": "Ready, {{size}}. It stays here until {{date}}."
+  },
+  "settings.import.apps.failed": {
+    "value": "The file couldn't be prepared."
+  },
+  "settings.import.apps.again": {
+    "value": "Prepare a new file"
   },
   "settings.readOnly": {
     "value": "Only admins change settings."

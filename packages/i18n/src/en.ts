@@ -21759,6 +21759,7 @@ export const en = {
         removed: "Removed an outside collaborator for {{outsideOf}}",
         left: "Left the workspace, an outside collaborator for {{outsideOf}}",
       },
+      workspaceAppData: "Asked for a file with all the data of the app {{app}}",
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Changed who can {{short}}",
@@ -22238,14 +22239,19 @@ export const en = {
       },
       /** Why this server's database can't keep apps' data, by the reason the server gives. */
       databaseLine: {
-        built_in: "Workspace apps are off: they keep their data in PostgreSQL, and this server uses the database built into it.",
+        built_in:
+          "Workspace apps are off: they keep their data in PostgreSQL, and this server uses the database built into it.",
         version: "Workspace apps are off: this server's database is older than PostgreSQL 17.",
         roles: "Workspace apps are off: this server's database user may not create roles (see `SELF_HOSTING.md`).",
         open: "Workspace apps are off: this server's database user can't close the `public` schema to everyone else (see `SELF_HOSTING.md`).",
-        pooler: "Workspace apps are off: the pooler in front of the database doesn't keep a session. Set `APPS_DATABASE_URL` to an address that does (see `SELF_HOSTING.md`).",
-        pooler_small: "Workspace apps are off: the pooler in front of the database had no free connection for them. Give it a larger pool.",
-        unreachable: "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute.",
-        unsafe: "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does.",
+        pooler:
+          "Workspace apps are off: the pooler in front of the database doesn't keep a session. Set `APPS_DATABASE_URL` to an address that does (see `SELF_HOSTING.md`).",
+        pooler_small:
+          "Workspace apps are off: the pooler in front of the database had no free connection for them. Give it a larger pool.",
+        unreachable:
+          "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute.",
+        unsafe:
+          "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does.",
       },
     },
     telemetry: {
@@ -22270,6 +22276,16 @@ export const en = {
       download: "Download the file",
       neverLine: "Never includes keys, passwords, logins or conversations.",
       whatsIn: "What's in the file",
+      /** An app's data taken out (ADR 0404): `date` with its time; `size` as "3 MB". */
+      apps: {
+        title: "Workspace apps' data",
+        line: "Every table of an app in one zip, as the tables are when you ask. It stays here for a day, and the audit log records it.",
+        prepare: "Prepare the file",
+        preparing: "Preparing the file",
+        ready: "Ready, {{size}}. It stays here until {{date}}.",
+        failed: "The file couldn't be prepared.",
+        again: "Prepare a new file",
+      },
     },
     readOnly: "Only admins change settings.",
     default: "Workspace default",

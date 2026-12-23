@@ -20116,6 +20116,7 @@
         "removed": "{{outsideOf}} adına bir harici çalışanı çıkardı",
         "left": "Çalışma alanından ayrıldı, {{outsideOf}} adına harici çalışan"
       },
+      "workspaceAppData": "{{app}} uygulamasının tüm verilerini içeren bir dosya istedi",
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
         "permission_set_computers": "Ajanların bilgisayarlarını kimin kullandığını değiştirdi"
@@ -20587,7 +20588,16 @@
       "exportTitle": "Dışa aktar",
       "download": "Dosyayı indir",
       "neverLine": "Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
-      "whatsIn": "Dosyada neler var"
+      "whatsIn": "Dosyada neler var",
+      "apps": {
+        "title": "Çalışma alanı uygulamalarının verileri",
+        "line": "Bir uygulamanın tüm tabloları, istediğiniz andaki haliyle tek bir zip dosyasında. Dosya burada bir gün kalır ve denetim kaydına yazılır.",
+        "prepare": "Dosyayı hazırla",
+        "preparing": "Dosya hazırlanıyor",
+        "ready": "Hazır, {{size}}. {{date}} tarihine kadar burada kalır.",
+        "failed": "Dosya hazırlanamadı.",
+        "again": "Yeni dosya hazırla"
+      }
     },
     "readOnly": "Ayarları yalnızca yöneticiler değiştirir.",
     "default": "Çalışma alanı varsayılanı",

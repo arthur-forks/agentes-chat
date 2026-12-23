@@ -301,6 +301,7 @@ import type {
   WikiUpdateInput,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppData,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkView,
@@ -769,6 +770,28 @@ export function useSetServerTelemetry() {
 export const useServerWorkspaceApps = () => {
   const api = useApi();
   return useQuery({ queryKey: keys.workspaceApps, queryFn: () => api.system.workspaceApps() });
+};
+
+/** The apps whose data I may take out, read again while a file of one is being prepared. */
+export const useWorkspaceAppsData = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppData(orgId),
+    queryFn: () => api.imports.apps(orgId),
+    refetchInterval: (q) => (q.state.data?.some(({ download }) => download?.state === "making") ? 3000 : false),
+  });
+};
+
+export const usePrepareAppData = (orgId: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (appId: string) => api.imports.prepareApp(orgId, appId),
+    onSuccess: (download, appId) =>
+      qc.setQueryData<WorkspaceAppData[]>(keys.workspaceAppData(orgId), (apps) =>
+        apps?.map((app) => (app.id === appId ? { ...app, download } : app)),
+      ),
+  });
 };
 
 /** A problem report gathered for the person to read before sending; asked again each time the dialog opens. */

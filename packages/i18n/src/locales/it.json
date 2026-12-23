@@ -20840,6 +20840,7 @@
         "removed": "Ha rimosso un collaboratore esterno per {{outsideOf}}",
         "left": "È uscito dallo spazio di lavoro, collaboratore esterno per {{outsideOf}}"
       },
+      "workspaceAppData": "Ha chiesto un file con tutti i dati dell'app {{app}}",
       "role": {
         "permission_set": "Ha cambiato chi può {{short}}",
         "permission_set_computers": "Ha cambiato chi usa i computer degli agenti"
@@ -21316,7 +21317,16 @@
       "exportTitle": "Esporta",
       "download": "Scarica il file",
       "neverLine": "Non include mai chiavi, password, accessi o conversazioni.",
-      "whatsIn": "Cosa c'è nel file"
+      "whatsIn": "Cosa c'è nel file",
+      "apps": {
+        "title": "Dati delle app dello spazio di lavoro",
+        "line": "Tutte le tabelle di un'app in uno zip, così come sono quando lo chiedi. Resta qui per un giorno e il registro attività lo annota.",
+        "prepare": "Prepara il file",
+        "preparing": "Preparazione del file",
+        "ready": "Pronto, {{size}}. Resta qui fino al {{date}}.",
+        "failed": "Non è stato possibile preparare il file.",
+        "again": "Prepara un nuovo file"
+      }
     },
     "readOnly": "Solo gli admin modificano le impostazioni.",
     "default": "Predefinita dello spazio di lavoro",

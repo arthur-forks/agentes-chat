@@ -19561,6 +19561,7 @@
         "removed": "Mengeluarkan kolaborator eksternal untuk {{outsideOf}}",
         "left": "Keluar dari ruang kerja, kolaborator eksternal untuk {{outsideOf}}"
       },
+      "workspaceAppData": "Meminta file berisi semua data aplikasi {{app}}",
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
         "permission_set_computers": "Mengubah siapa yang memakai komputer agen"
@@ -20027,7 +20028,16 @@
       "exportTitle": "Ekspor",
       "download": "Unduh file",
       "neverLine": "Tidak pernah menyertakan kunci, kata sandi, login, atau percakapan.",
-      "whatsIn": "Isi file ini"
+      "whatsIn": "Isi file ini",
+      "apps": {
+        "title": "Data aplikasi ruang kerja",
+        "line": "Semua tabel sebuah aplikasi dalam satu zip, sesuai keadaannya saat Anda memintanya. File tersimpan di sini selama sehari, dan log audit mencatatnya.",
+        "prepare": "Siapkan file",
+        "preparing": "Menyiapkan file",
+        "ready": "Siap, {{size}}. Tersimpan di sini sampai {{date}}.",
+        "failed": "File tidak bisa disiapkan.",
+        "again": "Siapkan file baru"
+      }
     },
     "readOnly": "Hanya admin yang bisa mengubah pengaturan.",
     "default": "Default ruang kerja",

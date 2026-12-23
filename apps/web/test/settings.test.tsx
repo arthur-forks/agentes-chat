@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { Credential } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
@@ -6,6 +6,7 @@ setupDom();
 
 import { localeInfo } from "@agenteschat/i18n/locale";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { fileSaver } from "@/components/artifacts/fileSaver";
 import { detectedLocale } from "@/i18n";
 import { setNavigateAway } from "@/lib/navigate";
 import { addKey, chooseAi } from "./ai-picker";
@@ -117,6 +118,36 @@ describe("Configurações do workspace", () => {
     await click(toggle);
     await settle(4);
     expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ actionCheck: false });
+  });
+
+  test("Import and export: an app's data is prepared, then downloaded; who has no such app gets no card", async () => {
+    const card = () => screen().queryByRole("region", { name: "Dados dos apps do workspace" }) as HTMLElement;
+    const state = seedState();
+    const app = { id: "app-1", name: "Pedidos", handle: "pedidos", mine: true, bytes: 1, download: null };
+    state.workspaceAppData = [app];
+    await go(state, "settings/import");
+    await click(within(card()).getByRole("button", { name: "Preparar o arquivo: Pedidos" }));
+    await settle(5);
+    expect(
+      within(card())
+        .getByRole("button", { name: /^Preparando o arquivo/ })
+        .hasAttribute("disabled"),
+    ).toBe(true);
+    cleanup();
+
+    const at = new Date().toISOString();
+    const ready = { state: "ready", size: 3 * 1024 ** 2, createdAt: at, expiresAt: at } as const;
+    await go(seedState({ workspaceAppData: [{ ...app, download: ready }] }), "settings/import");
+    expect(card().textContent).toContain("Pronto, 3 MB. Fica aqui até");
+    const save = spyOn(fileSaver, "save").mockImplementation(() => {});
+    await click(within(card()).getByRole("button", { name: "Baixar o arquivo: Pedidos" }));
+    expect(save.mock.calls).toEqual([
+      [`/api/app/organizations/${ORG_ID}/workspace-apps/app-1/download`, "pedidos.zip"],
+    ]);
+    save.mockRestore();
+    cleanup();
+    await go(seedState(), "settings/import");
+    expect(card()).toBeNull();
   });
 
   test("Workspace apps: the installation's owner reads whether they run here, and why not; others get no card", async () => {

@@ -465,6 +465,8 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppData,
+  WorkspaceAppDownload,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkspaceLimits,
@@ -1217,6 +1219,12 @@ export interface ApiClient {
     copyFile(orgId: string, input: ImportFileInput): Promise<ImportedFile>;
     /** Same-origin URL that downloads this workspace as a bundle (`.json`). */
     exportUrl(orgId: string): string;
+    /** The Workspace apps whose data I may take out (ADR 0404). */
+    apps(orgId: string): Promise<WorkspaceAppData[]>;
+    /** Asks for a zip of all of an app's tables: a job writes it. */
+    prepareApp(orgId: string, appId: string): Promise<WorkspaceAppDownload>;
+    /** Same-origin URL of that zip, once ready. */
+    appUrl(orgId: string, appId: string): string;
   };
   /**
    * The first agents my own AI proposed (ADR 0264): sent through `propose_first_agents` or pasted, one picked into an

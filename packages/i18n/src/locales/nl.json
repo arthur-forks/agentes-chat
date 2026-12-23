@@ -20256,6 +20256,7 @@
         "removed": "Een externe medewerker voor {{outsideOf}} verwijderd",
         "left": "De werkruimte verlaten, externe medewerker voor {{outsideOf}}"
       },
+      "workspaceAppData": "Een bestand met alle gegevens van de app {{app}} aangevraagd",
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
         "permission_set_computers": "Gewijzigd wie de computers van agents gebruikt"
@@ -20727,7 +20728,16 @@
       "exportTitle": "Exporteren",
       "download": "Het bestand downloaden",
       "neverLine": "Bevat nooit sleutels, wachtwoorden, logins of gesprekken.",
-      "whatsIn": "Wat er in het bestand zit"
+      "whatsIn": "Wat er in het bestand zit",
+      "apps": {
+        "title": "Gegevens van werkruimte-apps",
+        "line": "Alle tabellen van een app in één zip, zoals ze zijn wanneer je erom vraagt. Het bestand blijft hier een dag staan en de auditlog legt het vast.",
+        "prepare": "Het bestand voorbereiden",
+        "preparing": "Bestand wordt voorbereid",
+        "ready": "Klaar, {{size}}. Het blijft hier tot {{date}}.",
+        "failed": "Het bestand kon niet worden voorbereid.",
+        "again": "Een nieuw bestand voorbereiden"
+      }
     },
     "readOnly": "Alleen beheerders wijzigen instellingen.",
     "default": "Standaard van de werkruimte",

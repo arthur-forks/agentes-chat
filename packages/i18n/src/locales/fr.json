@@ -20816,6 +20816,7 @@
         "removed": "A retiré un collaborateur externe pour {{outsideOf}}",
         "left": "A quitté l'espace de travail, collaborateur externe pour {{outsideOf}}"
       },
+      "workspaceAppData": "A demandé un fichier avec toutes les données de l'app {{app}}",
       "role": {
         "permission_set": "A modifié qui peut {{short}}",
         "permission_set_computers": "A modifié qui utilise les ordinateurs des agents"
@@ -21292,7 +21293,16 @@
       "exportTitle": "Exporter",
       "download": "Télécharger le fichier",
       "neverLine": "N'inclut jamais de clés, mots de passe, connexions ou conversations.",
-      "whatsIn": "Ce que contient le fichier"
+      "whatsIn": "Ce que contient le fichier",
+      "apps": {
+        "title": "Données des apps de l'espace de travail",
+        "line": "Toutes les tables d'une app dans un zip, telles qu'elles sont au moment de la demande. Il reste ici un jour, et le journal d'audit le note.",
+        "prepare": "Préparer le fichier",
+        "preparing": "Préparation du fichier",
+        "ready": "Prêt, {{size}}. Il reste ici jusqu'au {{date}}.",
+        "failed": "Le fichier n'a pas pu être préparé.",
+        "again": "Préparer un nouveau fichier"
+      }
     },
     "readOnly": "Seuls les admins modifient les paramètres.",
     "default": "Par défaut de l'espace de travail",

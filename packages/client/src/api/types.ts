@@ -106,6 +106,25 @@ export interface ServerWorkspaceApps {
   kernel: string | null;
 }
 
+/** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and for an administrator any. */
+export interface WorkspaceAppData {
+  id: string;
+  name: string;
+  handle: string;
+  mine: boolean;
+  /** What its tables take, as last read. */
+  bytes: number;
+  /** The last zip of its tables I asked for, until it goes. */
+  download: WorkspaceAppDownload | null;
+}
+export interface WorkspaceAppDownload {
+  state: "making" | "ready" | "failed";
+  /** Bytes of the zip, once ready. */
+  size: number | null;
+  createdAt: string;
+  expiresAt: string;
+}
+
 /** Where a problem report comes from (`POST /api/app/problem-reports/preview`). */
 export type ProblemReportPlace = "browser" | "computer" | "run" | "settings";
 
