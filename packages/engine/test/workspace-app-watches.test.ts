@@ -4,7 +4,6 @@ import {
   APP_WATCHES_AT_ONCE,
   APP_WATCHES_TOLD_A_SECOND,
   createMemoryBlobStore,
-  createMemoryPubSub,
   createMemoryRateLimiter,
   listenResumedTopic,
   singleStoreResolver,
@@ -22,12 +21,12 @@ import {
   createAppAgentToolSource,
   createAppDatabases,
   createAppWatchers,
+  drainOutbox,
   openAppPage,
   setAppsOn,
   submitAppVersion,
   type ToolContext,
 } from "../src/index";
-import { allOfAppChanged } from "../src/workspace-apps/database/changes";
 import { type Fixture, setup } from "./fixtures";
 
 const NAME = "input: z.object({ name: z.string() })";
@@ -57,7 +56,7 @@ let built: ReturnType<typeof sandbox.build> | undefined;
 afterAll(() => sandbox.close());
 
 let f: Fixture;
-const pubsub = createMemoryPubSub();
+let pubsub: Fixture["pubsub"];
 let app: { id: string; orgId: string };
 /** One is where the page's calls go, and the other holds its connection. */
 let here: AppPageDeps & AppVersionDeps;
@@ -94,6 +93,7 @@ const submit = (base: number | null) =>
   });
 beforeEach(async () => {
   f = await setup();
+  pubsub = f.pubsub;
   [here, there] = [await process(), await process()];
   const [row] = await f.db
     .insert(schema.workspaceApps)
@@ -216,11 +216,8 @@ describe("a Watch is out of date", () => {
     await until(() => page.told.length > 0);
     expect(page.told.splice(0)).toEqual([[1]]);
 
-    await f.db.delete(schema.outbox);
     expect(await submit(1)).toMatchObject({ ok: true });
-    const jobs = await f.db.select().from(schema.outbox);
-    expect(jobs.map(({ kind, payload }) => [kind, payload])).toEqual([["workspace_app.changed", { appId: app.id }]]);
-    await allOfAppChanged(f.db, pubsub, app);
+    await drainOutbox(f.db, f.handlers);
     await until(() => page.told.length > 0);
     expect(page.told).toEqual([[0]]);
     const now = await appPageNow(here, asking());
@@ -254,25 +251,25 @@ describe("a page's own call", () => {
 });
 
 describe("many Watches of one app", () => {
-  test("run a few at a time, in the order they came, and one that waited too long is told so", async () => {
+  test("run a few at a time, first what somebody waits for, and one that waited too long is told so", async () => {
     let [going, most] = [0, 0];
     const order: number[] = [];
-    const run = (n: number) =>
-      here.watchers.inLine(app.id, undefined, async (waited) => {
+    const run = (n: number, first = false) =>
+      here.watchers.inLine(app.id, { first }, async (waited) => {
         most = Math.max(most, ++going);
         order.push(n);
         await Bun.sleep(5);
         going--;
         return waited;
       });
-    const waited = await Promise.all(Array.from({ length: 10 }, (_, n) => run(n)));
+    const waited = await Promise.all(Array.from({ length: 10 }, (_, n) => run(n, n >= 8)));
     expect(most).toBe(APP_WATCHES_AT_ONCE);
-    expect(order).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(order).toEqual([0, 1, 2, 8, 9, 3, 4, 5, 6, 7]);
     expect(waited.map(Boolean).indexOf(true)).toBe(APP_WATCHES_AT_ONCE);
     // Whoever left gives nobody's place away.
     const gone = AbortSignal.abort();
     const three = [run(1), run(2), run(3)];
-    expect(await here.watchers.inLine(app.id, gone, async () => true)).toBeNull();
+    expect(await here.watchers.inLine(app.id, { signal: gone }, async () => true)).toBeNull();
     await Promise.all(three);
     expect(await run(4)).toBe(false);
   });

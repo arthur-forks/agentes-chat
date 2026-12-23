@@ -1059,7 +1059,8 @@ export function createRealtime(deps: RealtimeDeps) {
             }
           });
         }
-        const appFrame = deps.appWatchers ? parseAppPageFrame(raw) : undefined;
+        const appFrame = deps.appWatchers ? parseAppPageFrame(raw, ws.data.appPages) : undefined;
+        if (appFrame === "flood") return ws.close(1008, "too many frames");
         if (appFrame && deps.appWatchers) {
           const mine = { orgId: ws.data.orgId, userId: ws.data.user.id, open: ws.data.appPages };
           return takeAppPageFrame(deps.appWatchers, mine, appFrame, (stale) => {

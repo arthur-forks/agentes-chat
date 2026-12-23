@@ -300,6 +300,34 @@ describe("a Watch whose tables others write", () => {
     expect(held.size).toBe(0);
   });
 
+  test("the page's own write doesn't wait behind a run others' changes asked for", async () => {
+    const late = Promise.withResolvers<Answer>();
+    const { bridge, hear, said, asked } = opened(({ watch, first }) => {
+      if (!watch) return { ok: true, value: "done", stale: [] };
+      if (!first) return late.promise;
+      return { ok: true, value: asked.length, seen: "a" };
+    });
+    let tell: AppPageStale | undefined;
+    bridge.follow((onStale) => {
+      tell = onStale;
+      return { hold: () => {}, drop: () => {}, close: () => {} };
+    });
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await seconds(1);
+    tell?.([1]);
+    await seconds(1);
+    hear({ type: "call", id: 2, tool: "add", input: {} });
+    await seconds(1);
+    late.resolve({ ok: true, value: "of before", seen: "b" });
+    await seconds(1);
+    expect(asked.map(({ first }) => first)).toEqual([true, undefined, undefined, true]);
+    expect(said.map(({ type, value }) => [type, value])).toEqual([
+      ["data", 1],
+      ["data", 4],
+      ["reply", "done"],
+    ]);
+  });
+
   test("a new line is told of what is held already", async () => {
     const { bridge } = twoTables();
     await seconds(1);

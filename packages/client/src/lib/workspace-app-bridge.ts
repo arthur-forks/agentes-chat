@@ -42,6 +42,11 @@ export interface AppBridgeHost {
   report(error: { kind: PageErrorKind; message: string; stack?: string }): void;
 }
 
+/** `first`: somebody waits for it, and not only for what others changed. */
+interface Run {
+  first: boolean;
+  done: Promise<void>;
+}
 interface Watch {
   id: number;
   tool: string;
@@ -57,10 +62,10 @@ interface Watch {
   due: boolean;
   /** Runs in a row that a limit held back, or that never reached the server. */
   tries: number;
-  running?: Promise<void>;
+  running?: Run;
   startedAt?: number;
   /** The run that starts once the one going has ended, and it may be read again. */
-  next?: Promise<void>;
+  next?: Run;
 }
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
@@ -99,7 +104,7 @@ export class AppBridge {
   private readonly wait = { call: 0, watch: 0 };
   private line: AppPageLine | null = null;
   private lastHeld = 0;
-  private seen = true;
+  private visible = true;
   /** Calls of the page's that may change something and aren't answered yet. */
   private acting = 0;
 
@@ -152,6 +157,10 @@ export class AppBridge {
       case "call":
       case "watch":
         if (typeof m.id !== "number" || typeof m.tool !== "string") return;
+        if (m.noJson === true) {
+          this.answer(m.type === "call" ? "reply" : "data", m.id, { code: "invalid_input", retryable: false });
+          return;
+        }
         if (m.type === "call") void this.call(m.id, m.tool, m.input);
         else this.watch(m.id, m.tool, m.input);
         break;
@@ -232,7 +241,7 @@ export class AppBridge {
     // began to run meanwhile may have read what was there before.
     if (answer.ok || !NEVER_RAN.has(answer.error.code)) {
       const same = new Set(stale && held.filter((one) => !stale.includes(one.id)));
-      await this.refresh((watch) => watch.due || !watch.held || !same.has(watch.held));
+      await this.refresh((watch) => watch.due || !watch.held || !same.has(watch.held), true);
     }
     this.runDue();
     this.send({ type: "reply", id, ...this.saying(answer) });
@@ -261,12 +270,12 @@ export class AppBridge {
   }
 
   /** Runs those Watches again, and is done once the page heard what differs. */
-  private async refresh(which: (watch: Watch) => boolean): Promise<void> {
-    await Promise.all([...this.watches.values()].filter(which).map((watch) => this.fresh(watch)));
+  private async refresh(which: (watch: Watch) => boolean, first = false): Promise<void> {
+    await Promise.all([...this.watches.values()].filter(which).map((watch) => this.fresh(watch, first)));
   }
   /** What waited runs, unless nobody would see it. */
   private runDue(): void {
-    if (this.seen) void this.refresh((watch) => watch.due);
+    if (this.visible) void this.refresh((watch) => watch.due);
   }
 
   /** The person's connection, which says when an answer is out of date. Null: there is none for now. */
@@ -289,38 +298,54 @@ export class AppBridge {
   }
 
   /** Whether anybody can see the page. While nobody can, what others change waits. */
-  show(seen: boolean): void {
-    this.seen = seen;
+  show(visible: boolean): void {
+    this.visible = visible;
     this.runDue();
   }
 
-  /** One run that starts from now on: one that is already going may have read what was there before. */
-  private fresh(watch: Watch): Promise<void> {
-    if (watch.next) return watch.next;
-    const start = () => {
-      watch.next = undefined;
-      watch.due = false;
-      watch.startedAt = Date.now();
-      // From here on the server tells of what comes after this run, once it is held under what it reads.
-      this.letGo(watch);
-      const running = this.read(watch).finally(() => {
-        if (watch.running === running) watch.running = undefined;
-      });
-      watch.running = running;
-      return running;
-    };
+  /**
+   * One run that starts from now on: one that is already going may have read what was there before. One somebody waits
+   * for doesn't wait for that one, which may stand in line behind everybody else's.
+   */
+  private fresh(watch: Watch, first = false): Promise<void> {
+    if (watch.next && (watch.next.first || !first)) return watch.next.done;
+    const going = first && !watch.running?.first ? undefined : watch.running;
     const wait = (watch.startedAt ?? 0) + APP_PAGE_WATCH_EVERY_MS - Date.now();
-    if (!watch.running && wait <= 0) return start();
+    if (!going && wait <= 0) return this.start(watch, first);
     const rest = wait > 0 && new Promise((done) => setTimeout(done, wait));
-    watch.next = Promise.all([watch.running, rest]).then(start);
-    return watch.next;
+    const next: Run = {
+      first,
+      done: Promise.all([going?.done, rest]).then(() => (watch.next === next ? this.start(watch, first) : undefined)),
+    };
+    watch.next = next;
+    return next.done;
   }
 
-  private async read(watch: Watch): Promise<void> {
+  private start(watch: Watch, first: boolean): Promise<void> {
+    watch.next = undefined;
+    watch.due = false;
+    watch.startedAt = Date.now();
+    // From here on the server tells of what comes after this run, once it is held under what it reads.
+    this.letGo(watch);
+    // The page has nothing to show until its first answer.
+    const run: Run = { first: first || watch.sent === undefined, done: Promise.resolve() };
+    watch.running = run;
+    run.done = this.read(watch, run).finally(() => {
+      if (watch.running === run) watch.running = undefined;
+    });
+    return run.done;
+  }
+
+  private async read(watch: Watch, run: Run): Promise<void> {
     const gone = () => this.watches.get(watch.id) !== watch;
     if (gone()) return;
-    const { seen, ...answer } = await this.run({ tool: watch.tool, input: watch.input, watch: true });
-    if (gone()) return;
+    const { seen, ...answer } = await this.run({
+      tool: watch.tool,
+      input: watch.input,
+      watch: true,
+      ...(run.first && { first: true as const }),
+    });
+    if (gone() || watch.running !== run) return;
     const noRoom = !answer.ok && NO_ROOM.has(answer.error.code);
     if (noRoom || (!answer.ok && !seen && answer.error.code === "unreachable")) {
       const seconds = answer.error.seconds ?? AGAIN_S[Math.min(watch.tries++, AGAIN_S.length - 1)] ?? 1;

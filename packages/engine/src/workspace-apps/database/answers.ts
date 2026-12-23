@@ -31,7 +31,7 @@ export const isOfServer = ({ kind, state }: AppDatabaseError, { readOnly }: Plac
 const NO_ROOM = "it needs more room to sort or gather rows than the server has: ask for less, or for a part at a time";
 
 export function databaseRefusal(error: AppDatabaseError, place: Place): AppRefusal {
-  if (error.kind === "timed_out") return refusal("timed_out", { retryable: true });
+  if (error.kind === "timed_out") return refusal("timed_out", { retryable: !error.unsure });
   if (isOfServer(error, place)) return refusal("unreachable", { reason: "database", retryable: !error.unsure });
   if (error.kind === "no_room")
     return refusal("sql_error", { what: placed(NO_ROOM, place), reason: error.state ?? undefined });

@@ -21,6 +21,8 @@ export type ToHost =
   | { type: "error"; kind: PageErrorKind; message: string; stack?: string }
   /** `id` comes first: the host finds it in a message too large to read. */
   | { type: "call" | "watch"; id: number; tool: string; input: unknown }
+  /** Its input can't be written as JSON, so it can't be run. */
+  | { type: "call" | "watch"; id: number; tool: string; noJson: true }
   | { type: "unwatch"; id: number }
   | { type: "go"; path: string }
   | { type: "back"; fallback: string }

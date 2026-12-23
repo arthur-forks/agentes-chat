@@ -163,3 +163,31 @@ test("a change shown before it lands stays once it does, and is taken back when 
   await end(true);
   expect(body.getByText("Tea, Salt")).toBeTruthy();
 });
+
+test("what can't be sent is refused in the person's words, and its error goes to the app's builder", async () => {
+  const asked: string[] = [];
+  const Page = () => {
+    const add = useCall("add" as never) as unknown as {
+      run: (input: object) => Promise<unknown>;
+      error: { message: string } | null;
+    };
+    return (
+      <>
+        <p>{add.error?.message ?? "nothing"}</p>
+        <button type="button" onClick={() => void add.run({ size: 1n })}>
+          Add
+        </button>
+      </>
+    );
+  };
+  const call: AppBridgeHost["call"] = async ({ tool }) => {
+    asked.push(tool);
+    return { ok: true, value: null };
+  };
+  const { body, press, reports } = wired(call, Page);
+  await settle(4);
+  await press("Add");
+  expect(body.getByText("Refused: invalid_input")).toBeTruthy();
+  expect(asked).toEqual([]);
+  expect(reports).toMatchObject([{ kind: "code", message: expect.stringContaining("BigInt") }]);
+});

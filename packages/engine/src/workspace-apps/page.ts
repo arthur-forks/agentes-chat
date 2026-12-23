@@ -162,12 +162,19 @@ export interface AppPageNews {
 /**
  * Runs a tool of the app's live Version for the person whose page asks. A refusal is an answer; only an app that isn't
  * theirs, or a workspace they can't use, throws. `watch`: the page keeps the answer fresh, which only a read can be.
- * `held`: the page's Watches, to hear which of them the call put out of date.
+ * `first`: somebody waits for that answer. `held`: the page's Watches, to hear which of them the call put out of date.
  */
 export async function callFromPage(
   deps: AppPageDeps,
   asking: Asking,
-  call: { tool: string; input: unknown; watch: boolean; held?: readonly HeldWatch[]; signal?: AbortSignal },
+  call: {
+    tool: string;
+    input: unknown;
+    watch: boolean;
+    first?: boolean;
+    held?: readonly HeldWatch[];
+    signal?: AbortSignal;
+  },
 ): Promise<AppPageAnswer & AppPageNews> {
   const open = await openTo(deps.db, asking);
   const { app } = open;
@@ -192,7 +199,7 @@ export async function callFromPage(
   const reads = (names: string[]) => {
     for (const name of names) tables.add(name);
   };
-  const { answer, revision } = (await deps.watchers.inLine(app.id, call.signal, async (waited) =>
+  const { answer, revision } = (await deps.watchers.inLine(app.id, call, async (waited) =>
     runFromPage(deps, asking, waited ? await openTo(deps.db, asking) : open, call, reads),
   )) ?? { answer: refused("limit_reached", { what: "calls_in_flight", retryable: true }), revision: open.revision };
   // One that failed, or read no table, may have another answer after any change.

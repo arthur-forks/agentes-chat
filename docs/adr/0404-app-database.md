@@ -310,14 +310,15 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
 - **What a write changed is more than what it names.** The rows a foreign key deletes, clears or follows, the tables
   under a view written through, the views over any of them and the sequences of their columns count too. PostgreSQL's
   own catalog is asked for them. It is counted by table and never by row, so a write may wake a Watch whose answer stays
-  the same, and its page then hears nothing. A statement that changed no row wakes nobody.
+  the same, and its page then hears nothing. An `insert`, `update`, `delete` or `merge` that changed no row wakes
+  nobody. A `truncate`, or a write inside `with`, always counts: PostgreSQL doesn't say how many rows it changed.
 - **Only what was kept counts.** The revision is written once the write's transaction has ended, in the server's own
   table, so every process sees it whichever ran the write, and an agent's call counts as a page's does. A write nobody
-  knows the end of (the connection was lost at its commit) counts as a change of the whole app. So does a Version that
-  goes live, with or without App migrations.
+  knows the end of (the connection was lost at its commit) counts as kept. A Version that goes live, with or without App
+  migrations, counts as a change of the whole app.
 - **A Watch is compared with what its last run read,** from the revision the app had before that run began. One whose
-  last run failed, or read no table, is run again after any change of the app's: nobody can say what would change its
-  answer.
+  last run failed, or read no table, is run again after any change of the app's, and after any changing call of its
+  own page: nobody can say what would change its answer.
 - **The gap that is left.** The revision isn't in the write's own transaction, because an app's role may not write in
   the server's tables (§2). A server process that dies between the two loses that one wake-up, and a page then shows the
   old answer until the next write to those tables or until it is opened again. No data is lost.

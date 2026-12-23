@@ -47,8 +47,15 @@ export interface AppWatchers {
   seal(reader: AppReader, seen: AppSeen): string;
   /** Of these, the ones to run again now that a call of the same page has changed something. */
   stale(reader: AppReader, watches: readonly HeldWatch[]): Promise<number[]>;
-  /** Runs a Watch once its turn among the app's has come, telling it if it waited. Null: its turn didn't come in time. */
-  inLine<T>(appId: string, signal: AbortSignal | undefined, run: (waited: boolean) => Promise<T>): Promise<T | null>;
+  /**
+   * Runs a Watch once its turn among the app's has come, telling it if it waited. `first`: somebody waits for it, so it
+   * goes ahead of the ones that only follow what others change. Null: its turn didn't come in time.
+   */
+  inLine<T>(
+    appId: string,
+    how: { first?: boolean; signal?: AbortSignal },
+    run: (waited: boolean) => Promise<T>,
+  ): Promise<T | null>;
   /** Says which of a page's Watches are out of date, each once, until it is held again. */
   follow(reader: AppReader, tell: (ids: number[]) => void): FollowedPage;
   close(): void;
@@ -181,7 +188,7 @@ export function createAppWatchers({
   });
 
   /** The runs going now of each app, and who waits for one to end. */
-  const lines = new Map<string, { going: number; waiting: Set<() => void> }>();
+  const lines = new Map<string, { going: number; first: Set<() => void>; rest: Set<() => void> }>();
 
   return {
     seal(reader, { revision, tables }) {
@@ -198,18 +205,19 @@ export function createAppWatchers({
       });
     },
 
-    async inLine(appId, signal, run) {
-      const line = lines.get(appId) ?? { going: 0, waiting: new Set() };
+    async inLine(appId, { first, signal }, run) {
+      const line = lines.get(appId) ?? { going: 0, first: new Set(), rest: new Set() };
       lines.set(appId, line);
       const waits = line.going >= APP_WATCHES_AT_ONCE;
       if (waits) {
+        const mine = first ? line.first : line.rest;
         const { promise, resolve } = Promise.withResolvers<boolean>();
         const turn = () => resolve(true);
         const leave = () => {
-          line.waiting.delete(turn);
+          mine.delete(turn);
           resolve(false);
         };
-        line.waiting.add(turn);
+        mine.add(turn);
         const late = setTimeout(leave, APP_WATCH_LINE_MS);
         signal?.addEventListener("abort", leave, { once: true });
         if (signal?.aborted) leave();
@@ -222,9 +230,10 @@ export function createAppWatchers({
         return await run(waits);
       } finally {
         // Whoever is next takes this one's place, so that nobody new gets in between.
-        const [next] = line.waiting;
+        const [next] = [...line.first, ...line.rest];
         if (next) {
-          line.waiting.delete(next);
+          line.first.delete(next);
+          line.rest.delete(next);
           next();
         } else if (--line.going === 0) lines.delete(appId);
       }

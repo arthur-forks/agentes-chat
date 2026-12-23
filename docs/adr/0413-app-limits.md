@@ -537,6 +537,8 @@ of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet m
 | How often the server's processes tell each other that one app's tables changed | every 100 ms at most |
 | How long until a change that couldn't be written down is tried again | 1 s |
 | What one tab's connection may say of the Watches it holds, past which they are run again and not held | 10 times a second |
+| The same, past which the connection is closed before any more is read | 100 times a second |
+| Pages one tab's connection may speak for, each app's screen counted beside its page | 8 |
 | How often the host says it | every 500 ms at most |
 | Names of tables kept of what a Watch read, past which any change of the app's runs it again | 1,000 bytes |
 | The App kit's core | 500 KB of script, 120 KB of styles |
@@ -563,7 +565,7 @@ Measured for the Watches: one server process, a PostgreSQL of 2 processors and t
 with the App sandbox left out. 100 people with a page of 5 Watches open, and one write a second to the table that all of
 them read, for 10 seconds:
 
-| Told in a second, run at once | Runs a second | Of one processor | A change is seen after (median, 95%) | A person's own press (median, longest) |
+| Told in a second, run at once | Runs a second | Of one processor | A change is seen after (median, 95%) | The write of a person's own press (median, longest) |
 | --- | --- | --- | --- | --- |
 | **100, 3** | 106 | 48% | 2.3 s, 4.7 s | 58 ms, 98 ms |
 | no limit, 3 | 187 | 80% | 1.4 s, 3.0 s | 40 ms, 67 ms |
@@ -572,7 +574,11 @@ them read, for 10 seconds:
 
 A run cost the server about 4.5 ms of a processor. So with no limit one busy app takes nearly all of the one processor a
 server process has, and at 100 a second it takes half. With 10 people and 5 writes a second a change was seen after 0.5 s
-(1.0 s for 95%), at a third of a processor. The machine was busy with other work, so the times are an upper bound. What
+(1.0 s for 95%), at a third of a processor.
+
+A press is answered once its own page's Watches are fresh. With reads that take 100 ms, 3 at once are 30 a second, so
+the 500 Watches stand in line for longer than a Watch may, and are asked again. There a press took 0.3 s (0.4 s at most)
+when the runs somebody waits for go first, and 6.7 s (15 s at most) when they stood in line with the rest. The machine was busy with other work, so the times are an upper bound. What
 the app's own code costs in the App sandbox comes on top, and its Guards hold it. The other values of this table's
 Watches are chosen.
 

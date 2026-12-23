@@ -6,17 +6,19 @@
  *   → {"type":"app.unwatch","page":"…","watches":[1]}                          without `watches`: the page is gone
  *   ← {"type":"app.stale","page":"…","watches":[1]}
  */
-import { APP_PAGE_WATCHES, APP_WATCH_FRAMES_A_SECOND, APP_WATCH_TABLES_BYTES } from "@agenteschat/adapters";
+import {
+  APP_PAGE_WATCHES,
+  APP_WATCH_FLOOD_A_SECOND,
+  APP_WATCH_FRAMES_A_SECOND,
+  APP_WATCH_LINES,
+  APP_WATCH_TABLES_BYTES,
+} from "@agenteschat/adapters";
 import type { AppWatchers, FollowedPage, HeldWatch } from "@agenteschat/engine";
 import { z } from "zod";
 
-/** The page's own state is held beside its Watches. */
-const HELD = APP_PAGE_WATCHES + 1;
 /** What `seal` makes of the most a Watch may have read: a third longer as text, and what the cipher adds. */
 export const SEEN_CHARS = 2 * APP_WATCH_TABLES_BYTES;
-const FRAME_CHARS = HELD * (SEEN_CHARS + 32) + 1000;
-/** Lines one tab of the product has open, two for each app: its screen and its page. More than one app while it moves on. */
-const PAGES = 8;
+const FRAME_CHARS = APP_PAGE_WATCHES * (SEEN_CHARS + 32) + 1000;
 
 const id = z.number().int().nonnegative();
 const page = z.string().min(1).max(40);
@@ -25,15 +27,21 @@ const AppPageFrame = z.discriminatedUnion("type", [
     type: z.literal("app.watch"),
     page,
     app: z.uuid(),
-    watches: z.array(z.tuple([id, z.string().max(SEEN_CHARS)])).max(HELD),
+    watches: z.array(z.tuple([id, z.string().max(SEEN_CHARS)])).max(APP_PAGE_WATCHES),
   }),
   z.object({ type: z.literal("app.unwatch"), page, watches: z.array(id).max(1000).optional() }),
 ]);
 export type AppPageFrame = z.infer<typeof AppPageFrame>;
 
-/** Undefined: the frame is about something else. Null: it is one of these, and wrong. */
-export function parseAppPageFrame(raw: string | Buffer): AppPageFrame | null | undefined {
+/** Undefined: the frame is about something else. Null: it is one of these, and wrong. `flood`: one too many to read. */
+export function parseAppPageFrame(
+  raw: string | Buffer,
+  { heard }: OpenAppPages,
+): AppPageFrame | null | "flood" | undefined {
   if (!String(raw.slice(0, 40)).startsWith('{"type":"app.')) return undefined;
+  const now = Date.now();
+  if (now - heard.from >= 1000) Object.assign(heard, { from: now, frames: 0 });
+  if (++heard.frames > APP_WATCH_FLOOD_A_SECOND) return "flood";
   if (raw.length > FRAME_CHARS) return null;
   try {
     return AppPageFrame.parse(JSON.parse(String(raw)));
@@ -69,18 +77,20 @@ export function takeAppPageFrame(
     return;
   }
   const stale = (watches: number[]) => send({ type: "app.stale", page: frame.page, watches });
-  const now = Date.now();
-  if (now - heard.from >= 1000) Object.assign(heard, { from: now, frames: 0 });
   const watches = frame.watches.map(([id, seen]): HeldWatch => ({ id, seen }));
   const known = there?.app === frame.app ? there : undefined;
   const held = known?.held ?? new Set<number>();
-  for (const { id } of watches) held.add(id);
+  const ids = watches.map(({ id }) => id);
+  const size = new Set([...held, ...ids]).size;
+  const noRoom = size > APP_PAGE_WATCHES || (!there && pages.size >= APP_WATCH_LINES);
   // Not held, so nobody would tell of them: their host runs them again, a second later at the soonest.
-  const refused = ++heard.frames > APP_WATCH_FRAMES_A_SECOND || held.size > HELD || (!there && pages.size >= PAGES);
-  if (refused) {
-    stale(watches.map(({ id }) => id));
+  if (noRoom || heard.frames > APP_WATCH_FRAMES_A_SECOND) {
+    for (const id of ids) held.delete(id);
+    known?.page.drop(ids);
+    stale(ids);
     return;
   }
+  for (const id of ids) held.add(id);
   if (known) {
     known.page.hold(watches);
     return;

@@ -215,12 +215,16 @@ ways, is `{agentes: 1, type, …}`.
   itself, after 1 second and then less and less often, 15 seconds apart at most.
 - **Many people on one page.** Each Watch is run for each person, since an answer can depend on who asks. So a server
   process runs 3 of one app's at once, with the rest in line, and says to 100 in a second that they are out of date.
-  Three leaves one of the app's four connections (ADR 0404) to what people do in it. Many pages open on a busy app
-  therefore get fresh a few seconds late, and a person's press doesn't wait for them. ADR 0413 §12 has the
-  measurement.
-- **When the app itself changes.** The host holds one note more, of the app: when its Version, its state or who may open
-  it changes, it asks the server how the app stands. The page then hears `standing`, and the page of a person who may no
-  longer open the app closes and says so.
+  Three leaves one of the app's four connections (ADR 0404) to what people do in it. In that line, the runs somebody
+  waits for go first: a page that opens, and the ones read again before the `reply` of a page's own call. Many pages
+  open on a busy app therefore get fresh a few seconds late, and a person's press doesn't stand behind them. ADR 0413
+  §12 has the measurement.
+- **When the app itself changes.** The host holds one note more, of the app, and asks the server how the app stands
+  once it is out of date. The page then hears `standing`, and the page of a person who may no longer open the app closes
+  and says so. Today a Version that goes live is all that puts that note out of date, for nothing pauses one app, hands
+  it on or closes it to someone yet. Whatever does has to say so the same way (`enqueueAppChanged`). A workspace put on
+  hold or being deleted is heard with the rest a person hears of their workspace. And a run or a call that is refused as
+  one of somebody who may not open the app has the host ask at once.
 - **A new Version leaves an open page as it is,** a recommendation still to be confirmed. The page keeps the look it was
   opened with, its calls run the live Version as they always do, and its Watches run again. A line over the page says
   that there is a new Version and that opening it clears what wasn't saved, with a button that opens it on the same
@@ -263,6 +267,8 @@ ways, is `{agentes: 1, type, …}`.
 | `app_error` + `appCode` | the app's code refused in its own words |
 | `failed` | the app's code threw, and any code the kit does not know |
 
+- Input that can't be written as JSON never leaves the page. The page tells the host so, which answers `invalid_input`
+  in the viewer's language, and the error goes to the app's builder.
 - The list also holds the codes an app's code can meet on the server's side, named with the Authoring package (ADR
   0403). A tool that lets one escape hands it to the page under the same code.
 - **The kit handles four by itself:** `not_lent`, `paused`, `updating` and `unreachable`. The rest reach the page.

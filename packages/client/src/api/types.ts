@@ -144,6 +144,8 @@ export interface AppPageAsk {
   input: unknown;
   /** The page keeps the answer fresh. */
   watch: boolean;
+  /** With a Watch: somebody waits for this answer. */
+  first?: true;
   /** With a call: the page's Watches as they were last answered. */
   watches?: { id: number; seen: string }[];
 }

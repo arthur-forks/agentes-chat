@@ -219,7 +219,7 @@ export const APP_PAGE_WATCH_RUNS_A_MINUTE = 1200;
 /**
  * Watches of one app that run at once in a server process. The rest stand in line, so that however many people have its
  * page open, one of the app's connections to its database (`APP_SQL_AT_ONCE`) is left for what they do in it. Measured
- * with 500 Watches and a write a second: a person's press then took 58 ms, 98 at most.
+ * with 500 Watches and a write a second: the write of a person's press then took 58 ms, 98 at most.
  */
 export const APP_WATCHES_AT_ONCE = 3;
 /** How long a Watch stands in that line before its host is told to ask again. */
@@ -235,6 +235,10 @@ export const APP_WATCHES_TOLD_A_SECOND = 100;
  * twice at most (`APP_WATCH_SAY_EVERY_MS`); a few pages may be open in one tab for a moment.
  */
 export const APP_WATCH_FRAMES_A_SECOND = 10;
+/** Past this many it is no page of ours: its connection is closed before any more is read. */
+export const APP_WATCH_FLOOD_A_SECOND = 100;
+/** Lines one tab has open, two for each app: its screen and its page. More than one app while it moves on. */
+export const APP_WATCH_LINES = 8;
 export const APP_WATCH_SAY_EVERY_MS = 500;
 /** How much of what a Watch read its host is given to keep. One that read more is run again after any change of the app's. */
 export const APP_WATCH_TABLES_BYTES = 1000;

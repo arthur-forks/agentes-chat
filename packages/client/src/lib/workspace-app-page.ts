@@ -139,7 +139,7 @@ export async function appOpenPath(
  * The sentence of each code a page can meet (ADR 0416 §8). The codes of parts not built yet have none, and read as the
  * app's own failure.
  */
-export const REFUSAL_SENTENCES = {
+const REFUSAL_SENTENCES = {
   unknown_tool: "unknownTool",
   invalid_input: "invalidInput",
   not_a_read: "notARead",

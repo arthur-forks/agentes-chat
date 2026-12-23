@@ -373,7 +373,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const back = await connect();
     hold(back, [again]);
     expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [7] });
-    // Another page's, or a page's that is gone, hears nothing.
+    // A page that is gone hears nothing.
     hold(back, [await run(7, "list")]);
     back.send(JSON.stringify({ type: "app.unwatch", page: "p1" }));
     await Bun.sleep(100);
@@ -388,7 +388,24 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect(await next()).toEqual({ type: "error", code: "bad_frame" });
     hold(back, [[1, "x"]]);
     expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [1] });
-    back.close();
+    // What it said too often is run again and not held, and leaves the room it had to what comes after.
+    await Bun.sleep(1100);
+    const seen = (await run(0, "list"))[1];
+    const held = (from: number) => Array.from({ length: 11 }, (_, n): [number, string] => [from + n, seen]);
+    for (let n = 0; n < 20; n++) hold(back, held(0));
+    await Bun.sleep(1100);
+    heard.length = 0;
+    hold(back, held(100));
+    await Bun.sleep(200);
+    expect(heard).toEqual([]);
+    await add();
+    expect((await next()).watches).toHaveLength(11);
+    // One that never stops is let go before it is read.
+    const closed = new Promise<number>((done) => {
+      back.onclose = ({ code }) => done(code);
+    });
+    for (let n = 0; n < 200; n++) back.send('{"type":"app.unwatch","page":"p1"}');
+    expect(await closed).toBe(1008);
     await Promise.race([server.stop(true), Bun.sleep(500)]);
     await close();
   });

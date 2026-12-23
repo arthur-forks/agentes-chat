@@ -173,6 +173,9 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
                 watch: z
                   .boolean()
                   .openapi({ description: "The page keeps the answer fresh, which only a read can be" }),
+                first: z.boolean().optional().openapi({
+                  description: "With `watch`: somebody waits for this answer, so it goes ahead of the ones that don't",
+                }),
                 watches: z
                   .array(z.object({ id: z.number(), seen: z.string().max(SEEN_CHARS) }))
                   .max(APP_PAGE_WATCHES)
@@ -186,9 +189,10 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       responses: { 200: json(AppPageAnswer), ...errors },
     }),
     async (c) => {
-      const { tool, input, watch, watches: held } = c.req.valid("json");
+      const { watches: held, tool, input, watch, first } = c.req.valid("json");
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
-      return c.json(await callFromPage(pages(), asking, { tool, input, watch, held, signal: c.req.raw.signal }), 200);
+      const call = { tool, input, watch, first, held, signal: c.req.raw.signal };
+      return c.json(await callFromPage(pages(), asking, call), 200);
     },
   );
 

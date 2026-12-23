@@ -30084,7 +30084,7 @@ export const en = {
       hostNotApproved: "The app is not approved to call {{host}}.",
       stopping: "The app is stopping and takes nothing new.",
       readOnly: "This call may only read.",
-      /** `what`: the database's own words, in English. */
+      /** `what`: the part of the statement that isn't allowed, always in English: it is for whoever builds the app. */
       sqlRefused: "The app's data refused a statement: {{what}}.",
       /** "Statement": a command to a database. */
       sqlError: "A statement on the app's data failed.",
