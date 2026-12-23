@@ -5,7 +5,8 @@
 - Builds on: ADR 0401 (the states of a Workspace app), ADR 0056 (a workspace's standing, the agent hold, the account
   block, the operator API and its reveal door), ADR 0088 (deleting a workspace), ADR 0079 (billing holds and Workspace
   limits), ADR 0055 (the workspace's export), ADR 0274 (product analytics), ADR 0321 (backups), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: the standing's one predicate in
+- Code: the App sandbox's kernel case is in `GET /health` (`appSandbox`, `apps/server/src/operator/orgs.ts`). None of the
+  rest is written yet. Where the decision already names a place: the standing's one predicate in
   `packages/engine/src/standing.ts`, the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract
