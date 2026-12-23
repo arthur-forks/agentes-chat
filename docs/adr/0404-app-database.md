@@ -7,13 +7,14 @@
   0003 (tests on PGlite), ADR 0060 (native mode)
 - Code: `packages/engine/src/workspace-apps/database/` holds an app's schema, role and functions (`shape.ts`), the list
   (`statement.ts`), the standing check (`check.ts`), the making and dropping with the app's record (`records.ts`) and
-  the service itself (`service.ts`, `openAppDatabases` in `open.ts`). The apps' own connections are
+  the service itself (`service.ts`, `openAppDatabases` in `open.ts`). App migrations (§7) are
+  `packages/engine/src/workspace-apps/migrations.ts` (the files, what was applied, the mark and the lock) and `live.ts`
+  (`makeLive`), run by the service's `migrate`. The apps' own connections are
   `packages/adapters/src/app-database.ts`, `ctx.sql` is `packages/app/src/sql.ts`, and `answerApp` in
   `packages/engine/src/workspace-apps/ask.ts` answers it. Whether this server can keep apps is told by
   `apps/server/src/app-database.ts`. The download (§12) is `packages/engine/src/workspace-apps/download.ts`, for now in
   Settings, Import and export, and administrators stand in for whoever holds `manage_apps`. Tried on a real PostgreSQL
-  by `scripts/app-database-test.sh`. Not written yet: App migrations (§7, and with them the second look at the applied
-  ones when a name leaves the list, §5; until then an app's tables are made only by the service's `changeTables`), Test
+  by `scripts/app-database-test.sh`. Not written yet: Test
   databases (§8), revisions (§9), the deletion in stages and its turn with a backup (§13: an app's tables go in one
   transaction today) and the operator's reads of apps' sizes. The guide's restore has no step for the apps' login role:
   the start makes it, and closes the functions' schema to everyone else, before any app runs. The server signs its
@@ -101,8 +102,9 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
 - **JSON:** `JSON_TABLE`, `JSON_VALUE` and `IS JSON`. `JSON_QUERY` and `JSON_EXISTS` stay refused.
 - **Full-text search** is in (`tsvector`, GIN indexes).
 - **Enums**, in App migrations only. A type's name is taken when it is written with the app's schema or is one the
-  server knows as the app's, never when it is a catalog type's name. A value added cannot be used in the same
-  migration, and an app cannot drop an enum in the first version.
+  server knows as the app's, never when it is a catalog type's name. A value added to one that was there
+  cannot be used until the next Version, since a Version's migrations are one transaction. An app cannot drop an enum
+  in the first version.
 - **`COMMENT`** on a table, a view, a column, an index or a constraint of the app's own, up to 1,024 bytes.
 - **`EXPLAIN`** is not something app code runs. It is the builder's SQL tool's alone, on a Test database (§8): a
   fixed set of options, never `ANALYZE`, `SERIALIZE` or `SETTINGS`, with a way back of its own, since PostgreSQL
@@ -193,7 +195,9 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
   owner and the operator are told (ADR 0414). Its page opens with the notice, and its data cannot be read. When the
   check passes, the platform resumes it by itself.
 - **When a function's name leaves the list,** the server checks every live app's applied App migrations again. An
-  app that fails is stopped in the same way.
+  app that fails is stopped in the same way. Beside each app the server keeps a digest of the lists its migrations last
+  passed. A start and the hourly check read again those of every app whose digest isn't the server's own, from the
+  Version's stored source. Files that can't be read count as a failure.
 - **The server drops an app's schema as the app's role.** It cannot as itself.
 - **Checked at start.** A server whose database user cannot create roles, or cannot close `public`, has no apps,
   with a message that says why. There is no weaker fallback.
@@ -246,11 +250,31 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
   tool or a page never changes the shape.
 - **One list for both.** A migration's check is never looser than a statement's.
 - **They run in one transaction when a Version goes live.** If one fails nothing is applied and the previous Version
-  stays live. The failure comes back naming the file and the database's error.
-- A file already applied may not change.
-- While they run the app is "updating". A call that arrives then waits, or is refused with `updating`, a code that
-  can be tried again and that the App kit handles by itself (ADR 0410). Whether the server makes a call wait before
-  it refuses it is not decided.
+  stays live. The failure comes back naming the file, its line and the database's error.
+- **The Version whose migration failed is kept, and is not live.** The next one is made on it. What was never applied
+  may still be mended where it stands.
+- **What can be told without running anything is told before the build**, and keeps nothing: a wrong name, a number left
+  out or used twice, a statement that is not on the list, and an applied file that changed, moved or is gone.
+- **A file already applied may not change.** What was applied is the `migrations` folder of the Version the server has on
+  record as the one the tables are of, whose stored files never change. It is never read from the source a change was
+  made on: a Version that never went live says nothing about the tables.
+- **The migrations and the going live end together, though they are on two connections.** The migrations' transaction
+  runs as the app's role on the apps' connection, and which Version is live is in a table that role can't reach. So the
+  transaction also writes a mark, a comment on the app's schema that names the Version, which is kept with the tables or
+  not at all. The list has no `COMMENT` on a schema, so no app writes one. Then the server puts the Version on record and
+  makes it live, in one transaction of its own. A server that ends between the two leaves a mark that names another
+  Version than the record does. Whoever comes next finishes it: a start, the hourly check, the app's next change, or an
+  agent that reads the app. A server that ends before the mark is kept leaves nothing.
+- **For the moment between the two the old Version runs on the new shape**, as it does after going back. After a server
+  ended there, that lasts until someone finishes it.
+- **One change of an app's tables at a time, across every process**, by an advisory lock the migrations' transaction
+  takes. PostgreSQL lets it go with the transaction, so a server that ends leaves no app "updating". Whoever had to wait
+  finds another mark than it knew and begins again from what is applied by then. All apps' migrations together wait in
+  one line of the pool (§6), so they hold 4 of a process's connections at most.
+- **While they run the app is "updating", and a call that arrives waits up to 5 s** (a starting value, ADR 0413) and then
+  runs on the Version that is live by then. So nobody notices a short change. Past it the call is refused with
+  `updating`, a code that can be tried again and that the App kit handles by itself (ADR 0410). Opening the page never
+  waits. A call that was already running goes on: one statement of it may meet a changed table, or end as `timed_out`.
 - A statement of a migration has a longer time limit than a call's: 60 s a statement, 10 s waiting on a lock and 10
   minutes for a Version's migrations in all, as starting values (ADR 0413).
 - **Going back reverses nothing.** Making an older Version live again leaves the shape as it is. Old code, and
@@ -487,7 +511,5 @@ after a deletion. The sizes, the counts and the time limits of §10 are chosen v
   statement's shape, whose text holds names too, is open.
 - **An App migration that drops a table while a dump runs.** It can fail the dump as a deletion could (§13). Whether it
   waits for the dump to end, or the dump is taken again, is open.
-- Whether the server makes a call that arrives while an app is "updating" wait before it refuses it with `updating`, and
-  for how long. The refusal and its code are decided (§7).
 - The way back `EXPLAIN` has in the builder's SQL tool, and whether `COMMENT` runs only in an App migration.
 - The names of the settings: the apps' pool's own address is an environment variable named when it is built.

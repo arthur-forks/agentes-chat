@@ -13,7 +13,7 @@
   any of them, `packages.ts` and `npm.ts` the npm packages and the mirror, `bundle.ts` and `ascii.ts` the bundle,
   `replaced.ts` the packages the platform replaces, `declaration.ts` the Declaration's shape, `types.ts` the types written from it, `ask.ts` what the server gets. Where it
   runs is ADR 0402's (`AppSandbox.build`). Versions are `packages/engine/src/workspace-apps/`: `submitAppVersion`,
-  `appVersionFiles`, `appVersionProgram`, `secrets.ts` and `skills.ts`; tables `workspace_app_versions`,
+  `appVersionFiles`, `appVersionProgram`, `secrets.ts`, `skills.ts` and `makeLive` (`live.ts`); tables `workspace_app_versions`,
   `workspace_app_version_files` and `workspace_app_files`, in the blob store under `workspace-apps/<app>/`. Config
   `APPS_NPM_REGISTRY`. Tests: `packages/adapters/test/app-build-*`, `packages/engine/test/workspace-app-versions.test.ts`,
   and on the real service `scripts/app-sandbox-test.sh build 2g`.

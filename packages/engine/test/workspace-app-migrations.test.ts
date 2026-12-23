@@ -138,6 +138,13 @@ describe("a Version that brings App migrations", () => {
   });
 });
 
+test("the Building guide's own example makes its tables", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/data.md", import.meta.url)).text();
+  const [, file, text] = /```sql\n-- migrations\/(\S+)\n([\s\S]*?)```/.exec(guide) ?? [];
+  expect(await submit(null, { [file as string]: text as string })).toMatchObject({ ok: true, live: true });
+  expect(await hasTable("visits")).toBe(true);
+});
+
 describe("before anything is built", () => {
   test.each<[string, Record<string, string>, string]>([
     ["a number left out", { "0001_a.sql": "select 1", "0003_c.sql": "select 1" }, "migrations/0002_… is missing"],

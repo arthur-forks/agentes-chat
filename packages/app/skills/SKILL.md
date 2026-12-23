@@ -23,11 +23,11 @@ The types show the whole product. This server serves a part of it so far:
 
 - It checks an app, builds it and keeps every Version. The app's owner can open its page, on the web and on the phone,
   and the page calls the app's tools as them. Nobody else can open it, and no agent can call its tools yet.
-- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools` and `ctx.sql`. An app can't make a table yet, so
-  `ctx.sql` has nothing to keep things in (`data.md`).
+- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools` and `ctx.sql`. What the app has to remember goes in
+  tables of its own, which its migrations make (`data.md`).
 - Anything else on `ctx` (`files`, `needs`, `accounts`, `durable`, `webhooks`, `listeners`, `workspace`,
   `notifications`, `openSocket`) passes the type check and throws when it is reached, and a `fetch` to anywhere is
-  refused. So an app keeps nothing and reaches nothing yet.
+  refused. So an app reaches nothing outside yet.
 - A Version that declares a Need, an account, a host, an App webhook or a Listener is kept and does not go live, because
   a person has to approve those and can't be asked yet.
 
@@ -38,7 +38,8 @@ Tell the person plainly when what they ask for needs one of these. Never write a
 1. `create_app` with a name people will read. It makes an empty Draft that only the person who asked can use. One person
    has at most 5 Drafts, so change the one they have when they mean that one.
 2. `change_app` with every file of the first Version in one call, and no `base_version`. One call is one build.
-3. Read what comes back. Errors mean nothing was kept: mend what they name and send the call again. A report means the
+3. Read what comes back. A failed build means nothing was kept: mend what it names and send the call again. Failed
+   migrations mean the Version is kept and not live: mend the file and send it on that Version. A report means the
    Version is kept, with its number.
 4. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
    Version you read. `replace` takes a text that is in the file exactly once, so give enough of what is around it.

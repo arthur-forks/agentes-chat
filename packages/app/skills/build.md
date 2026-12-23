@@ -8,6 +8,7 @@ Read this when a build fails.
   choosing, such as `lib/`. Import them without an extension: `./lib/split`.
 - `skills/<name>/SKILL.md` is an App skill: what an agent that uses the app's tools should know. It starts with `name`,
   the folder's own, and `description` between two `---` lines, as any skill.
+- `migrations/0001_<name>.sql` and on make the app's tables. Read `data.md` before you write or change one.
 - There is no `tsconfig.json` to write. The type check is strict and can't be turned off: `@ts-nocheck` and `.d.ts` files
   are refused.
 
