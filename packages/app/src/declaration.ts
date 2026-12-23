@@ -99,7 +99,7 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
     durable: named(of.durable, (one: Durable, name) => ({
       input: schema(one.input, "input", `durable ${name}, input`),
       atOnce: one.atOnce && { total: one.atOnce.total, per: one.atOnce.per !== undefined },
-      moves: one.moves ?? true,
+      moves: one.moves ?? false,
       cleanup: one.cleanup !== undefined,
     })),
     schedules: named(of.schedules, (one: Schedule) =>

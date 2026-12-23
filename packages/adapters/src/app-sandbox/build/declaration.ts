@@ -110,7 +110,7 @@ export const appDeclaration = z.strictObject({
   durable: named(
     z.strictObject({
       input: schema,
-      atOnce: z.strictObject({ total: z.number().optional(), per: z.boolean() }).optional(),
+      atOnce: z.strictObject({ total: z.number().int().min(1).optional(), per: z.boolean() }).optional(),
       moves: z.boolean(),
       cleanup: z.boolean(),
     }),

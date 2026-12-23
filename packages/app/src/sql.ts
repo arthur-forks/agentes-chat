@@ -8,6 +8,8 @@ export const PLATFORM_URL = "http://platform.invalid";
 export type SentStatement = [text: string, ...values: (string | null)[]];
 export interface SqlRequest {
   statements: SentStatement[];
+  /** In a Step: how many trips with these same texts it made before. It tells a write done already from the next one. */
+  nth?: number;
 }
 /** A statement that answers rows, each value as PostgreSQL wrote it, or one that answers a count alone. */
 export type SqlAnswer =
@@ -96,18 +98,21 @@ export function received(answer: SqlAnswer): { rows: UntypedRow[]; count: number
   return { rows, count: answer.count };
 }
 
-async function ask(statements: readonly (readonly [string, ...unknown[]])[]) {
-  const body: SqlRequest = {
-    statements: statements.map(([text, ...values]) => [String(text), ...values.map(sent)] as SentStatement),
+/** `nthOf`: counts what a Step asks for, by what it asks. Left out: no Step asks. */
+export function sqlWith(nthOf?: (what: string) => number): Sql {
+  const ask = async (statements: readonly (readonly [string, ...unknown[]])[]) => {
+    const body: SqlRequest = {
+      statements: statements.map(([text, ...values]) => [String(text), ...values.map(sent)] as SentStatement),
+      nth: nthOf?.(JSON.stringify(["sql", ...statements.map(([text]) => String(text))])),
+    };
+    const response = await fetch(`${PLATFORM_URL}/sql`, { method: "POST", body: JSON.stringify(body) });
+    return ((await response.json()) as SqlAnswer[]).map(received);
   };
-  const response = await fetch(`${PLATFORM_URL}/sql`, { method: "POST", body: JSON.stringify(body) });
-  return ((await response.json()) as SqlAnswer[]).map(received);
+  return Object.freeze({
+    async exec(query: string, ...params: unknown[]) {
+      const [answer] = await ask([[query, ...params]]);
+      return answer as { rows: never[]; count: number };
+    },
+    batch: (statements: [query: string, ...params: unknown[]][]) => ask(statements),
+  });
 }
-
-export const sql: Sql = Object.freeze({
-  async exec(query: string, ...params: unknown[]) {
-    const [answer] = await ask([[query, ...params]]);
-    return answer as { rows: never[]; count: number };
-  },
-  batch: (statements: [query: string, ...params: unknown[]][]) => ask(statements),
-});

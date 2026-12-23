@@ -24,7 +24,7 @@ export interface AppTrip {
 }
 
 /** One statement of the server's own on a trip, its rows as lists. */
-export type AppTripQuery = (text: string, params?: (string | number)[]) => Promise<unknown[][]>;
+export type AppTripQuery = (text: string, params?: (string | number | null)[]) => Promise<unknown[][]>;
 
 /**
  * `timed_out`: at a limit of its own, for a lock, or for a connection. `sql`: PostgreSQL refused the statement, in
@@ -104,7 +104,7 @@ class Session {
     });
   }
 
-  async query(text: string, params?: (string | number)[]): Promise<unknown[][]> {
+  async query(text: string, params?: (string | number | null)[]): Promise<unknown[][]> {
     if (this.ended) throw new AppDatabaseError("unreachable", "the connection has ended");
     try {
       // With no parameters the driver sends a text whole, which may then hold several statements.

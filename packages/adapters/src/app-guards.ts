@@ -321,3 +321,43 @@ export const APP_CHANGE_RETRY_MS = SECOND;
 export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
 /** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
 export const APP_DOWNLOAD_WRITING_MS = 120 * MINUTE;
+
+/*
+ * Durable executions (ADR 0405). A Step's own time is `APP_CALL_MS.step`, and one pass of a body `APP_CALL_MS.body`.
+ */
+
+/** How often a Step is tried again that asks for nothing else, the first wait, which doubles, and the longest one. */
+export const APP_STEP_RETRIES = 3;
+export const APP_STEP_RETRY_MS = 10 * SECOND;
+export const APP_STEP_RETRY_MAX_MS = 60 * MINUTE;
+/** The most tries again a Step may ask for. Chosen, not yet measured. */
+export const APP_STEP_MAX_RETRIES = 20;
+/** Steps, sleeps and waits of one execution: each pass of its body reads them all. Chosen, not yet measured. */
+export const APP_EXECUTION_STEPS = 10_000;
+/** Events kept for an execution that didn't come to wait for them yet, and what one carries. Chosen, not yet measured. */
+export const APP_EXECUTION_EVENTS = 1000;
+export const APP_EVENT_BYTES = 256 * KiB;
+/** The longest life of an execution, and so its longest sleep and wait. Chosen, not yet measured. */
+export const APP_EXECUTION_MS = 365 * 24 * 60 * MINUTE;
+/** Executions of one app that haven't ended. 20,000 added about 50 MB. */
+export const APP_EXECUTIONS_IN_FLIGHT = 20_000;
+/** What one app starts in a minute: twice a history sync's 5,000 at once. */
+export const APP_STARTS_A_MINUTE = 10_000;
+/** One `startMany`, and all its inputs together. Chosen, not yet measured. */
+export const APP_STARTS_AT_ONCE = 1000;
+export const APP_STARTS_BYTES = 8 * MiB;
+/** An app's Steps and passes that run or wait for a slot at once. The rest stand in the app's own line. */
+export const APP_STEPS_AT_ONCE = 10;
+/** Executions one read lists. */
+export const APP_EXECUTIONS_LISTED = 100;
+/** In characters: a start key, the name of a Step or an event, a title. A link is held to a page's route. Chosen. */
+export const APP_START_KEY_CHARS = 500;
+export const APP_STEP_NAME_CHARS = 200;
+export const APP_EXECUTION_TITLE_CHARS = 200;
+/** What a pass is handed at once of the results recorded so far. Chosen, not yet measured. */
+export const APP_HISTORY_BYTES = 4 * MiB;
+/** How long work waits that met no App sandbox, before it asks again. Chosen, not yet measured. */
+export const APP_SANDBOX_AWAY_MS = 10 * SECOND;
+/** Tries kept of a Step, its last ones, and of what one said as it failed, in characters. Chosen, not yet measured. */
+export const APP_STEP_TRIES_KEPT = 30;
+export const APP_STEP_ERROR_CHARS = 2000;
