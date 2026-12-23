@@ -1,7 +1,7 @@
 # The catalog
 
-Every part of the kit, every screen of the web app and every window of the desktop app, in each of its states, as a
-story: one place to see the interface.
+Every part of the kit and of the App kit, every screen of the web app and every window of the desktop app, in each
+of its states, as a story: one place to see the interface.
 
 It is a Storybook (React and Vite). It is not a workspace of the monorepo: it has its own `bun.lock`, so the app's
 install and build never pay for it.
@@ -12,6 +12,7 @@ install and build never pay for it.
 | --- | --- |
 | Storybook's settings | `tools/catalog/.storybook` |
 | Kit stories | `packages/ui/stories/<Component>.stories.tsx`, title `Kit/<Group>/<Name>` |
+| App kit stories (the parts a Workspace app's page is made of) | `packages/app-kit-runtime/stories/<Group>.stories.tsx`, title `App kit/<Group>` |
 | Screen stories | `apps/web/stories/<area>/<Screen>.stories.tsx`, title `Web/<Area>/<Screen>` |
 | Email stories | `apps/web/stories/emails/<Area>.stories.tsx`, title `Email/<Area>`, rendered by `scripts/catalog/emails.ts` |
 | The web app inside the desktop app | `apps/web/stories/desktop/<Screen>.stories.tsx`, title `Desktop/Web app/<Screen>` |
@@ -75,6 +76,14 @@ export const Loading: Story = { args: { loading: true } };
   A look that hides something until hover, written as `:not(:hover)` or `:not(:focus-within)`, cannot be forced: the
   addon keeps the original rule beside its copy, and with no real pointer that rule still matches and still hides it.
 - A state that draws nothing on purpose (a closed palette, an empty list): tag the story `renders-nothing`.
+
+## An App kit story
+
+One file for each group of parts (ADR 0410 §6). `inApp` (`packages/app-kit-runtime/stories/page.tsx`), spread into the
+meta, puts the parts in a page whose host answers from memory; `parameters.app` says what differs: its tools' answers, the
+open route, `standing`, the workspace's accent, the app's language. `words.ts` holds one set of words three times over,
+in English, in Arabic and at its worst, and each group draws all of its parts with each: the same scene plain, with an
+accent, right to left and with the longest words.
 
 ## A screen story
 
@@ -265,7 +274,7 @@ hold still. What it has been so far:
 
 ## Coverage
 
-`scripts/catalog/coverage.ts` lists what exists in code with no story: kit components, the web app's routes, its
+`scripts/catalog/coverage.ts` lists what exists in code with no story: kit components, the App kit's parts, the web app's routes, its
 files that open a dialog, a menu, a popover or a sheet, its looks inside the desktop app, and the desktop app's own
-windows and their states. `bun run check:catalog` prints the five counts, and fails on a story whose `covers` names a
+windows and their states. `bun run check:catalog` prints the six counts, and fails on a story whose `covers` names a
 route, a file or a state that does not exist.

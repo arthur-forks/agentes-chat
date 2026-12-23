@@ -57,6 +57,7 @@ describe("coverage", () => {
   test("with no stories everything is uncovered", () => {
     expect(coverage(tree(base))).toEqual({
       kit: { covered: [], uncovered: ["Button", "Dialog", "DialogBody", "DialogFooter", "Group", "Menu"] },
+      appKit: { covered: [], uncovered: [] },
       routes: { covered: [], uncovered: ["/", "/$org/c/$channel", "/settings"] },
       overlays: {
         covered: [],
@@ -89,6 +90,26 @@ describe("coverage", () => {
     expect(c.routes).toEqual({ covered: ["/settings"], uncovered: ["/", "/$org/c/$channel"] });
     expect(c.overlays.uncovered).toEqual(["apps/web/src/components/Row.tsx"]);
   });
+});
+
+test("the App kit's parts, apart from the kit's of the same name", () => {
+  const root = tree({
+    ...base,
+    "packages/app-kit-runtime/src/index.ts": `export { useCall } from "./hooks";
+export { Button, Link } from "./parts/acting";`,
+    "packages/app-kit-runtime/src/parts/acting.tsx": "",
+    "packages/app-kit-runtime/src/pieces/chart.tsx": "export const Chart: typeof Kit.Chart = () => null;",
+    "packages/app-kit-runtime/stories/Acting.stories.tsx":
+      "const meta = { component: Link, subcomponents: { Chart } };",
+    "packages/ui/stories/Button.stories.tsx": "const meta = { component: Button };",
+  });
+  const c = coverage(root);
+  expect(c.appKit).toEqual({ covered: ["Chart", "Link"], uncovered: ["Button"] });
+  expect(c.kit.covered).toEqual(["Button"]);
+});
+
+test("every part of the App kit has a story", () => {
+  expect(coverage(join(import.meta.dir, "../..")).appKit.uncovered).toEqual([]);
 });
 
 test("a story's covers naming a route or a file that does not exist", () => {

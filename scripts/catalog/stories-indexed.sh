@@ -4,7 +4,8 @@
 set -euo pipefail
 index=tools/catalog/dist/index.json
 test -s "$index"
-files=$(git ls-files 'packages/ui/stories/*.stories.tsx' 'apps/web/stories/*.stories.tsx' 'apps/desktop/stories/*.stories.tsx')
+files=$(git ls-files 'packages/ui/stories/*.stories.tsx' 'packages/app-kit-runtime/stories/*.stories.tsx' \
+  'apps/web/stories/*.stories.tsx' 'apps/desktop/stories/*.stories.tsx')
 test -n "$files"
 jq -c '[.entries[] | select(.type == "story")][0]' "$index"
 missing=0
