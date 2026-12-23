@@ -12,12 +12,17 @@ import { parse } from "libpg-query";
 /** `read`: a tool declared a read. `migration`: also makes and changes tables, views, indexes and enums. */
 export type StatementMode = "read" | "write" | "migration";
 
-/** Names of types beyond the list's: the parser can't tell an app's enum from a type of the catalog's. */
-export interface KnownTypes {
+/** What the parser can't tell: it reads names, and knows nothing of what a server has by them. */
+export interface KnownNames {
   /** The app's enums. */
-  own: ReadonlySet<string>;
+  enums: ReadonlySet<string>;
   /** Every type of `pg_catalog`, where PostgreSQL looks for a bare name first. */
-  catalog: ReadonlySet<string>;
+  types: ReadonlySet<string>;
+  /**
+   * Every function of `pg_catalog` that one value is enough to call. Where `x.name` and `(x).name` name no column,
+   * PostgreSQL calls the function of that name with `x`.
+   */
+  functions: ReadonlySet<string>;
 }
 
 export interface CheckedStatement {
@@ -32,7 +37,12 @@ export interface CheckedStatement {
 export type StatementVerdict =
   | ({ ok: true } & CheckedStatement)
   /** What was refused, to stand after "refused a statement:". `type`: a bare name of a type nobody vouched for. */
-  | { ok: false; what: string; type?: string };
+  /** `inRead`: it changes something, and what asks may only read. */
+  | ({ ok: false; what: string } & Why);
+interface Why {
+  type?: string;
+  inRead?: boolean;
+}
 
 const words = (text: string) => new Set(text.trim().split(/\s+/));
 
@@ -127,14 +137,20 @@ const FUNCTIONS = words(`
   range_intersect_agg multirange
 `);
 
+/** Of the functions that only compute, those off the list whose names people give to columns. */
+const COLUMN_NAMES = words(`
+  name area center degrees diagonal diameter family gamma height host money network oid path point polygon radius scale
+  slope width xml
+`);
+
 /** Types of a column, and the ones a cast may name. */
 const TYPES = words(`
-  text varchar bpchar char int2 int4 int8 smallint integer bigint int serial serial4 serial8 bigserial smallserial
-  numeric decimal float4 float8 real bool boolean date time timetz timestamp timestamptz interval uuid jsonb json bytea
+  text varchar bpchar char int2 int4 int8 smallint integer bigint int numeric decimal float4 float8 real bool boolean date time timetz timestamp timestamptz interval uuid jsonb json bytea
   tsvector tsquery
   int4range int8range numrange tsrange tstzrange daterange int4multirange int8multirange nummultirange tsmultirange
   tstzmultirange datemultirange
 `);
+const SERIALS = words("serial serial2 serial4 serial8 bigserial smallserial");
 const INDEX_METHODS = words("btree hash gin gist");
 /** `CURRENT_DATE` and its like, and no `CURRENT_USER`. */
 const VALUE_FUNCTIONS = words(`
@@ -178,14 +194,15 @@ const spoken = (name: string) =>
 class Refused extends Error {
   constructor(
     readonly what: string,
-    readonly type?: string,
+    readonly why: Why,
   ) {
     super(what);
   }
 }
-const refuse = (what: string, type?: string): never => {
-  throw new Refused(what, type);
+const refuse = (what: string, why: Why = {}): never => {
+  throw new Refused(what, why);
 };
+const refuseInRead = (what: string) => refuse(`${what} in a read`, { inRead: true });
 
 /** The names a list of strings spells; anything else in it is a way of writing one that isn't allowed. */
 function namesOf(list: unknown): string[] {
@@ -207,13 +224,14 @@ const notPostgres = (name: string | undefined) => {
 
 /** What of a parsed statement the lists don't have a place for throws `Refused`. */
 class Reader {
-  readonly params: { number: number; at: number }[] = [];
+  /** By their place: the parser holds one of them twice in `set (a, b) = ($1, $2)`. */
+  readonly params = new Map<number, number>();
   grows = false;
 
   constructor(
     private readonly mode: StatementMode,
     private readonly schema: string,
-    private readonly types: KnownTypes,
+    private readonly known: KnownNames,
   ) {}
 
   /** The one statement of a text. */
@@ -222,14 +240,10 @@ class Reader {
     const inside = this.mode === "read" ? READS : WRITES;
     const alone =
       (this.mode !== "read" && WRITES_ALONE.has(kind)) || (this.mode === "migration" && SHAPES_ALONE.has(kind));
-    if (!alone && !inside.has(kind))
-      refuse(
-        WRITES.has(kind) || WRITES_ALONE.has(kind)
-          ? `${spoken(kind)} in a read`
-          : SHAPES_ALONE.has(kind)
-            ? `${spoken(kind)} outside a migration`
-            : spoken(kind),
-      );
+    if (!alone && !inside.has(kind)) {
+      if (WRITES.has(kind) || WRITES_ALONE.has(kind)) refuseInRead(spoken(kind));
+      refuse(SHAPES_ALONE.has(kind) ? `${spoken(kind)} outside an App migration` : spoken(kind));
+    }
     if (alone) {
       const body = statement[kind] as Node;
       this.visit(kind, body);
@@ -255,14 +269,14 @@ class Reader {
   private node(key: string, parent: string) {
     if (key.endsWith("Stmt")) {
       if (!WRITES.has(key)) refuse(spoken(key));
-      if (this.mode === "read" && !READS.has(key)) refuse(`${spoken(key)} in a read`);
+      if (this.mode === "read" && !READS.has(key)) refuseInRead(spoken(key));
       if (GROWS.has(key)) this.grows = true;
       return;
     }
     if (!NODES.has(key)) refuse(spoken(key));
     // The columns of a function's rows, `as x(a int, b text)`, are the same node as a table's.
     if (SHAPE_NODES.has(key) && this.mode !== "migration" && !(key === "ColumnDef" && parent === "RangeFunction"))
-      refuse(`${spoken(key)} outside a migration`);
+      refuse(`${spoken(key)} outside an App migration`);
   }
 
   private visit(key: string, node: Node) {
@@ -275,13 +289,19 @@ class Reader {
     if (node.collname !== undefined) this.ofPostgres("collation", namesOf(node.collname));
     switch (key) {
       case "ParamRef":
-        this.params.push({ number: Number(node.number ?? 0), at: Number(node.location ?? 0) });
+        this.params.set(Number(node.location ?? 0), Number(node.number ?? 0));
+        return;
+      case "ColumnRef":
+        this.afterDot(node.fields, 1);
+        return;
+      case "A_Indirection":
+        this.afterDot(node.indirection, 0);
         return;
       case "SQLValueFunction":
         if (!VALUE_FUNCTIONS.has(String(node.op))) refuse(spoken(String(node.op)));
         return;
       case "LockingClause":
-        if (this.mode === "read") refuse("FOR UPDATE in a read");
+        if (this.mode === "read") refuseInRead("FOR UPDATE");
         return;
       case "A_Expr":
         this.ofPostgres("operator", namesOf(node.name));
@@ -337,6 +357,17 @@ class Reader {
     notPostgres(relname as string);
   }
 
+  /** The names from `first` on of what stands after a dot, any of which PostgreSQL may read as a call. */
+  private afterDot(names: unknown, first: number) {
+    if (!Array.isArray(names)) return refuse("a name written that way");
+    for (const one of names.slice(first)) {
+      if (!isNode(one) || !isNode(one.String)) continue;
+      const name = String(one.String.sval ?? "");
+      if (!this.known.functions.has(name) || FUNCTIONS.has(name) || TYPES.has(name) || COLUMN_NAMES.has(name)) continue;
+      refuse(`the name ${name} after a dot, as PostgreSQL has a function of that name`);
+    }
+  }
+
   /** A thing of the app's own, named by `bare` names or by one more, its schema in front. */
   private own(names: string[], bare: number) {
     if (names.length < bare || names.length > bare + 1) refuse("a name written that way");
@@ -350,7 +381,8 @@ class Reader {
   }
   /** PostgreSQL would take the catalog's type wherever such a name is written bare. */
   private freeTypeName(name: string) {
-    if (TYPES.has(name) || this.types.catalog.has(name)) refuse(`the name ${name} for a type, as PostgreSQL has one`);
+    if (TYPES.has(name) || SERIALS.has(name) || this.known.types.has(name))
+      refuse(`the name ${name} for a type, as PostgreSQL has one`);
   }
 
   private type(node: Node) {
@@ -358,10 +390,11 @@ class Reader {
     if (node.pct_type || node.setof) refuse("a type named that way");
     if (isBuiltIn(names, TYPES)) return;
     const name = names.at(-1) as string;
-    const taken = this.types.catalog.has(name) || name.startsWith("pg_");
+    if (SERIALS.has(name)) refuse(`the type ${name}, in place of which there are identity columns`);
+    const taken = this.known.types.has(name) || name.startsWith("pg_");
     if (!taken && names.length === 2 && names[0] === this.schema) return;
-    if (!taken && names.length === 1 && this.types.own.has(name)) return;
-    refuse(`the type ${names.join(".")}`, taken || names.length > 1 ? undefined : name);
+    if (!taken && names.length === 1 && this.known.enums.has(name)) return;
+    refuse(`the type ${names.join(".")}`, taken || names.length > 1 ? {} : { type: name });
   }
 
   private ofPostgres(what: string, names: string[]) {
@@ -386,7 +419,7 @@ class Reader {
 }
 const spaced = (subtype: string) => subtype.replace(/([a-z])([A-Z])/g, "$1_$2");
 
-async function read(text: string, mode: StatementMode, schema: string, types: KnownTypes) {
+async function read(text: string, mode: StatementMode, schema: string, known: KnownNames) {
   let tree: { stmts?: { stmt?: Node }[] };
   try {
     tree = (await parse(text)) as typeof tree;
@@ -399,7 +432,7 @@ async function read(text: string, mode: StatementMode, schema: string, types: Kn
   const [first] = statements;
   if (!first?.stmt) return refuse("an empty text");
   if (statements.length > 1) refuse(`${statements.length} statements in one text`);
-  const reader = new Reader(mode, schema, types);
+  const reader = new Reader(mode, schema, known);
   const { kind, body } = reader.top(first.stmt);
   return {
     rows: kind === "SelectStmt" || Array.isArray(body.returningList),
@@ -407,6 +440,8 @@ async function read(text: string, mode: StatementMode, schema: string, types: Kn
     params: reader.params,
   };
 }
+
+const TOO_LARGE = `a statement of more than ${APP_SQL_STATEMENT_BYTES / 1024 / 1024} MB with its values`;
 
 /** A value as an untyped literal: PostgreSQL works out its type from where it stands, as it does for a parameter. */
 function literal(value: string | null): string {
@@ -423,32 +458,32 @@ function literal(value: string | null): string {
 export async function checkStatement(
   text: string,
   values: readonly (string | null)[],
-  { mode, schema, types }: { mode: StatementMode; schema: string; types: KnownTypes },
+  { mode, schema, known }: { mode: StatementMode; schema: string; known: KnownNames },
 ): Promise<StatementVerdict> {
   try {
     if (values.length > APP_SQL_PARAMETERS) refuse(`more than ${APP_SQL_PARAMETERS} parameters`);
     const size = values.reduce((sum, value) => sum + Buffer.byteLength(value ?? ""), Buffer.byteLength(text));
-    if (size > APP_SQL_STATEMENT_BYTES) refuse("a statement of more than 1 MiB with its values");
-    const given = await read(text, mode, schema, types);
-    if (given.params.length === 0) return { ok: true, text, rows: given.rows, grows: given.grows };
+    if (size > APP_SQL_STATEMENT_BYTES) refuse(TOO_LARGE);
+    const given = await read(text, mode, schema, known);
+    if (given.params.size === 0) return { ok: true, text, rows: given.rows, grows: given.grows };
     const source = Buffer.from(text);
     const parts: string[] = [];
     let from = 0;
     let bytes = 0;
-    for (const { number, at } of given.params.sort((a, b) => a.at - b.at)) {
+    for (const [at, number] of [...given.params].sort(([a], [b]) => a - b)) {
       if (number < 1 || number > values.length) refuse(`$${number}, which has no value`);
       const written = literal(values[number - 1] as string | null);
       bytes += written.length;
       // One value may stand in many places.
-      if (bytes > APP_SQL_STATEMENT_BYTES) refuse("a statement of more than 1 MiB with its values");
+      if (bytes > APP_SQL_STATEMENT_BYTES) refuse(TOO_LARGE);
       parts.push(source.toString("utf8", from, at), written);
       from = at + 1 + String(number).length;
     }
     const written = parts.join("") + source.toString("utf8", from);
-    const { rows, grows } = await read(written, mode, schema, types);
+    const { rows, grows } = await read(written, mode, schema, known);
     return { ok: true, text: written, rows, grows };
   } catch (error) {
-    if (error instanceof Refused) return { ok: false, what: error.what, type: error.type };
+    if (error instanceof Refused) return { ok: false, what: error.what, ...error.why };
     if (error instanceof RangeError) return { ok: false, what: "a statement nested that deep" };
     throw error;
   }

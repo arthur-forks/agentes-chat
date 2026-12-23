@@ -6,7 +6,7 @@
  * Every name here is the server's own, made of an id, so it stands in a statement's text.
  */
 import { createHash } from "node:crypto";
-import { type Executor, rowsOf, sql, type Transaction } from "@agenteschat/db";
+import { type Executor, rowsOf, type SQL, sql, type Transaction } from "@agenteschat/db";
 
 /** The schema of every app's functions. The apps' login role may use it, and no app's role. */
 export const FUNCTIONS_SCHEMA = "agentes_apps_run";
@@ -37,6 +37,8 @@ export function namesOf(id: string): AppDatabaseNames {
   const schema = `app_${hex}`;
   return { schema, run: `${schema}_run`, rows: `${schema}_rows` };
 }
+/** Its schema's name, and its role's, in a statement of the server's: `id` is the record's. */
+export const schemaNameOf = (id: SQL) => sql`'app_' || replace(${id}::text, '-', '')`;
 /** What `namesOf` makes, for reading the catalog. */
 export const SCHEMA_PATTERN = "^app_[0-9a-f]{32}$";
 

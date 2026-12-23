@@ -3,13 +3,15 @@
  * read of the catalog, over every app at once.
  */
 import { type Executor, rowsOf, sql } from "@agenteschat/db";
-import { FUNCTIONS, FUNCTIONS_SCHEMA, namesOf, pinsOf, SCHEMA_PATTERN } from "./shape";
+import { FUNCTIONS, FUNCTIONS_SCHEMA, namesOf, pinsOf, SCHEMA_PATTERN, schemaNameOf } from "./shape";
 
 export interface Finding {
   /** The id of the database it was found in. Null: it is no one app's, and lets none run. */
   id: string | null;
   /** What is wrong, for the log and the operator: names of the server's own and of roles, nothing of an app's. */
   wrong: string;
+  /** What is wrong is a right everyone has in this database, which its owner alone can take back. */
+  open?: true;
 }
 
 const STAND_IN = "00000000-0000-0000-0000-000000000000";
@@ -30,7 +32,7 @@ const kinds = JSON.stringify(
 export async function findDrift(db: Executor, login: string | null): Promise<Finding[]> {
   const mark = standIn.schema;
   const apps = sql`
-    app as (select d.id, 'app_' || replace(d.id::text, '-', '') as name from workspace_app_databases d),
+    app as (select d.id, ${schemaNameOf(sql`d.id`)} as name from workspace_app_databases d),
     kind as (select k.* from jsonb_to_recordset(${kinds}::jsonb) as k(kind text, args text, source text, pins text[])),
     fn as (
       select p.oid, p.proname, pg_get_userbyid(p.proowner) as owner, p.prosecdef, p.proconfig, p.prosrc,
@@ -121,27 +123,27 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
 
 /** The apps' login role, and what everyone may do where the server's own tables are. */
 async function findLoginDrift(db: Executor, login: string): Promise<Finding[]> {
-  return rowsOf<Finding>(
+  const rows = rowsOf<{ wrong: string; open: boolean }>(
     await db.execute(sql`
-    select null::uuid as id, 'the apps'' login role ' || case
+    select 'the apps'' login role ' || case
         when r.rolname is null then 'is missing'
         when r.rolconfig is not null then 'has settings of its own'
         when not r.rolcanlogin then 'may not log in'
         when r.rolinherit then 'inherits'
-        else 'may do more than call the apps'' functions' end as wrong
+        else 'may do more than call the apps'' functions' end as wrong, false as open
       from (select 1) one left join pg_roles r on r.rolname = ${login}
       where r.rolname is null or r.rolconfig is not null or not r.rolcanlogin or r.rolinherit or r.rolsuper
         or r.rolcreaterole or r.rolcreatedb or r.rolbypassrls or r.rolreplication
     union all
-    select null, 'the apps'' login role has settings of its own in a database'
+    select 'the apps'' login role has settings of its own in a database', false
       from pg_db_role_setting s join pg_roles r on r.oid = s.setrole where r.rolname = ${login} and s.setdatabase <> 0
     union all
-    select null, case when member.rolname = ${login} then 'the apps'' login role is a member of ' || held.rolname
-        else member.rolname || ' has what the apps'' login role has' end
+    select case when member.rolname = ${login} then 'the apps'' login role is a member of ' || held.rolname
+        else member.rolname || ' has what the apps'' login role has' end, false
       from pg_auth_members m join pg_roles held on held.oid = m.roleid join pg_roles member on member.oid = m.member
       where member.rolname = ${login} or (held.rolname = ${login} and (member.rolname <> current_user or m.inherit_option))
     union all
-    select null, 'the apps'' login role ' || case s.deptype when 'o' then 'owns something' else 'was given a right' end
+    select 'the apps'' login role ' || case s.deptype when 'o' then 'owns something' else 'was given a right' end, false
       from pg_roles r join pg_shdepend s on s.refclassid = 'pg_authid'::regclass and s.refobjid = r.oid
       where r.rolname = ${login} and s.deptype in ('o', 'a')
         and s.dbid = (select oid from pg_database where datname = current_database())
@@ -150,12 +152,13 @@ async function findLoginDrift(db: Executor, login: string): Promise<Finding[]> {
           or (s.classid = 'pg_proc'::regclass and exists (
             select 1 from pg_proc p where p.oid = s.objid and p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA})))))
     union all
-    select null, 'everyone may ' || case g.privilege_type when 'USAGE' then 'use' else 'write to' end || ' the schema public'
+    select 'everyone may ' || case g.privilege_type when 'USAGE' then 'use' else 'write to' end || ' the schema public', true
       from pg_namespace n, aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) g
       where n.nspname = 'public' and g.grantee = 0
     union all
-    select null, 'everyone may make temporary tables'
+    select 'everyone may make temporary tables', true
       from pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) g
       where d.datname = current_database() and g.grantee = 0 and g.privilege_type = 'TEMPORARY'`),
   );
+  return rows.map(({ wrong, open }) => ({ id: null, wrong, ...(open && { open }) }));
 }

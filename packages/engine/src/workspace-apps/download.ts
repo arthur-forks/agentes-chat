@@ -4,6 +4,7 @@
  * waits to be deleted (ADR 0414), and never for a suspended one.
  */
 import type { BlobStore, BlobStoreResolver, PartedUpload } from "@agenteschat/adapters";
+import { APP_DOWNLOAD_KEPT_MS, APP_DOWNLOAD_WRITING_MS } from "@agenteschat/adapters/app-guards";
 import { and, type Database, eq, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import type { StoredDownload } from "../artifacts";
@@ -13,7 +14,7 @@ import { can, getMembership, type Membership, requireActiveMembership } from "..
 import { enqueue, PermanentJobError } from "../outbox";
 import { readRefusal } from "../standing";
 import { zipStream } from "../zip";
-import { namesOf, quoted } from "./database/shape";
+import { namesOf, quoted, schemaNameOf } from "./database/shape";
 import { noSuchApp } from "./versions";
 
 const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps } = schema;
@@ -21,10 +22,6 @@ const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps } = schema;
 export const APP_DOWNLOAD_JOB = "workspace_app.download";
 export const APP_DOWNLOAD_DROP_JOB = "workspace_app.download_drop";
 
-/** A download goes this long after it was asked for. */
-const KEPT_MS = 24 * 60 * 60_000;
-/** One still not written after this long won't be: another may be asked for. */
-const MAKING_MS = 2 * 60 * 60_000;
 /** Rows leave the database in pieces of this size, so that no row is ever whole in memory, however wide. */
 const PIECE_BYTES = 64 * 1024;
 const PIECES_AT_ONCE = 500;
@@ -60,12 +57,16 @@ export interface AppDownloadDeps {
 
 const viewOf = (row: Row): AppDownload => ({
   id: row.id,
-  state: row.readyAt ? "ready" : row.failedAt || Date.now() - row.createdAt.getTime() > MAKING_MS ? "failed" : "making",
+  state: row.readyAt
+    ? "ready"
+    : row.failedAt || Date.now() - row.createdAt.getTime() > APP_DOWNLOAD_WRITING_MS
+      ? "failed"
+      : "making",
   size: row.size,
   createdAt: row.createdAt,
   expiresAt: expiryOf(row),
 });
-const expiryOf = (row: Row) => new Date(row.createdAt.getTime() + KEPT_MS);
+const expiryOf = (row: Row) => new Date(row.createdAt.getTime() + APP_DOWNLOAD_KEPT_MS);
 
 /** Administrators stand in for whoever manages the workspace's apps until that right has a key of its own (ADR 0401). */
 const reachesAll = (membership: Membership) => can(membership, "administrator");
@@ -86,7 +87,7 @@ export async function appsWithData(db: Database, { orgId, userId }: { orgId: str
         eq(workspaceApps.orgId, orgId),
         reachesAll(membership) ? undefined : eq(workspaceApps.ownerUserId, userId),
         sql`exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-          where c.relkind = 'r' and n.nspname = 'app_' || replace(${workspaceAppDatabases.id}::text, '-', ''))`,
+          where c.relkind = 'r' and n.nspname = ${schemaNameOf(sql`${workspaceAppDatabases.id}`)})`,
       ),
     )
     .orderBy(workspaceApps.name, workspaceApps.handle);
@@ -208,12 +209,17 @@ export async function writeAppDownload(
   // Asked again as it is written: they may have left since, or the workspace been suspended.
   const membership = await getMembership(db, row.userId, row.orgId);
   const [app] = await db
-    .select({ ownerUserId: workspaceApps.ownerUserId, databaseId: workspaceAppDatabases.id })
+    .select({
+      ownerUserId: workspaceApps.ownerUserId,
+      databaseId: workspaceAppDatabases.id,
+      broken: workspaceAppDatabases.broken,
+    })
     .from(workspaceApps)
     .innerJoin(workspaceAppDatabases, eq(workspaceAppDatabases.appId, workspaceApps.id))
     .where(and(eq(workspaceApps.id, row.appId), eq(workspaceApps.orgId, row.orgId)));
+  // Nobody reads the tables of an app the standing check found a fault with (ADR 0404 §5).
   const may =
-    app &&
+    app?.broken === null &&
     membership &&
     !readRefusal(membership.standing) &&
     (reachesAll(membership) || app.ownerUserId === row.userId);

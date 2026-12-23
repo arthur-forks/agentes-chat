@@ -194,3 +194,12 @@ test("one cut short is written again, and a table that can't be read says so in 
   const [data] = await appsWithData(f.db, { orgId: f.org.id, userId: f.owner.id });
   expect(data?.download).toMatchObject({ state: "failed" });
 });
+
+test("nothing leaves an app whose database isn't as the server made it", async () => {
+  const app = await appOf(f.owner.id, "orders", "create table t (id int)");
+  await f.db.update(schema.workspaceAppDatabases).set({ broken: "its role may log in", brokenAt: new Date() });
+  await askAppDownload(deps, by(f.owner.id, app));
+  await work();
+  const [data] = await appsWithData(f.db, { orgId: f.org.id, userId: f.owner.id });
+  expect(data?.download).toMatchObject({ state: "failed" });
+});

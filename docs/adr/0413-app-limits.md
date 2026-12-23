@@ -304,6 +304,7 @@ together cost the app's process nothing and the server 18 MB, and one the code h
 | Test databases | 3 per app, dropped when the Version goes live or after 7 days unused, the oldest first |
 | A connection of the pool is retired after | 500 calls |
 | Lock room in the compose file's PostgreSQL (`max_locks_per_transaction`) | 256 |
+| The download of an app's tables | kept a day from when it is asked for, given up after 2 hours of writing |
 | Deleting an app | 100 tables or 2,000 locks a batch, whichever comes first |
 
 Measured: PostgreSQL's time limit is the only limit a statement meets. Inside 2 s one allowed statement took up to 2.2

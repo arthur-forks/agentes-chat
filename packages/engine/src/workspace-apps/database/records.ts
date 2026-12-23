@@ -2,7 +2,7 @@
 import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import { noSuchApp } from "../versions";
 import { findDrift } from "./check";
-import { createShape, dropShape, FUNCTIONS_SCHEMA, lockShapes, namesOf, SCHEMA_PATTERN } from "./shape";
+import { createShape, dropShape, FUNCTIONS_SCHEMA, lockShapes, namesOf, SCHEMA_PATTERN, schemaNameOf } from "./shape";
 
 const { organizations, workspaceAppDatabases, workspaceApps } = schema;
 
@@ -79,7 +79,7 @@ export async function sweepAppDatabases(db: Database): Promise<number> {
         select left(proname, 36) from pg_proc
           where pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA}) and left(proname, 36) ~ ${SCHEMA_PATTERN})
       select name from there where not exists (
-        select 1 from workspace_app_databases d where 'app_' || replace(d.id::text, '-', '') = name)`),
+        select 1 from workspace_app_databases d where ${schemaNameOf(sql`d.id`)} = name)`),
   );
   for (const { name } of left)
     await db.transaction(async (tx) => {

@@ -202,7 +202,7 @@ describe.skipIf(!SERVER)("PostgreSQL alone, with no list in front of a statement
       };
       for (const { name, sql } of ESCAPES) await attempt(name, named(sql));
       for (const { name, make, use } of HIDDEN) {
-        await attempt(`${name}, made`, named(make));
+        await attempt(`${name}, made`, named(make.join("; ")));
         await attempt(`${name}, used`, named(use));
       }
       await connections.close();

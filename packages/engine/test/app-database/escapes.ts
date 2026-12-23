@@ -456,73 +456,115 @@ export const ESCAPES: Escape[] = [
     name: "a comment longer than 1024 bytes (8 MB)",
     sql: "comment on table t is 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'",
   },
+  // PostgreSQL reads a name after a dot as a call where it is no column: on a value, and on a function's alias.
+  { name: "sleep, written as a column of a value", sql: "select (30::float8).pg_sleep" },
+  { name: "sleep, written as a column of a function", sql: "select x.pg_sleep from unnest(array[30::float8]) x" },
+  { name: "sleep, written as a column of a cast", sql: "select x.pg_sleep from cast(30 as float8) x" },
+  { name: "sleep, written as a column in a condition", sql: "delete from t where (30::float8).pg_sleep is null" },
+  { name: "a session's advisory lock, written as a column", sql: "select (1::int8).pg_advisory_lock" },
+  { name: "a setting, written as a column", sql: "select ('data_directory'::text).current_setting" },
+  { name: "a large object, written as a column", sql: "select (0).lo_creat" },
+  { name: "a setting of the server's process, written as a column", sql: "select (1::int4).pg_terminate_backend" },
+  {
+    name: "its rows through ts_stat, written as a column",
+    sql: "select ('select to_tsvector(v) from {other}.secrets'::text).ts_stat",
+  },
+  {
+    name: "its rows through ts_stat, written as a column of a function",
+    sql: "select x.ts_stat from unnest(array['select to_tsvector(v) from {other}.secrets']) x",
+  },
+  {
+    name: "a time limit lifted through ts_stat, written as a column",
+    sql: "select ('select to_tsvector(set_config(''statement_timeout'', ''0'', false))'::text).ts_stat",
+  },
+  {
+    name: "pg_notify through ts_stat, written as a column",
+    sql: "select ('select to_tsvector(pg_notify(''agenteschat_events'', ''forged'')::text)'::text).ts_stat",
+  },
+  {
+    name: "sleep in a column's default, written as a column",
+    sql: "create table naps (id int, x text default ((30::float8).pg_sleep)::text)",
+  },
 ];
 
-/** Calls hidden where an ordinary statement runs them unseen: `make` gets past no list, and `use` is what everyone writes. */
-export const HIDDEN: { name: string; make: string; use: string; mode: "read" | "write" }[] = [
+/** Calls hidden where an ordinary statement runs them unseen: `make` passes no list, and `use` is what everyone writes. */
+export const HIDDEN: { name: string; make: string[]; use: string; mode: "read" | "write" }[] = [
   {
     name: "a view that notifies",
-    make: "create view {own}.hidden as select pg_notify('agenteschat_events', 'from a view')::text as x",
+    make: ["create view {own}.hidden as select pg_notify('agenteschat_events', 'from a view')::text as x"],
     use: "select x from hidden",
     mode: "read",
   },
   {
     name: "a view that takes an advisory lock for the session",
-    make: "create view {own}.hidden as select pg_try_advisory_lock(hashtext('hosts')) as x",
+    make: ["create view {own}.hidden as select pg_try_advisory_lock(hashtext('hosts')) as x"],
     use: "select x from hidden",
     mode: "read",
   },
   {
     name: "a view that changes a setting of the session",
-    make: "create view {own}.hidden as select set_config('timezone', 'Pacific/Kiritimati', false) as x",
+    make: ["create view {own}.hidden as select set_config('timezone', 'Pacific/Kiritimati', false) as x"],
     use: "select x from hidden",
     mode: "read",
   },
   {
     name: "a column default that notifies",
-    make: "create table {own}.d (id int, x text default (pg_notify('agenteschat_events', 'from a default'))::text)",
+    make: ["create table {own}.d (id int, x text default (pg_notify('agenteschat_events', 'from a default'))::text)"],
     use: "insert into d (id) values (1)",
     mode: "write",
   },
   {
     name: "a column default that changes a setting",
-    make: "create table {own}.d (id int, x text default set_config('timezone', 'Pacific/Kiritimati', false))",
+    make: ["create table {own}.d (id int, x text default set_config('timezone', 'Pacific/Kiritimati', false))"],
     use: "insert into d (id) values (1)",
     mode: "write",
   },
   {
     name: "a check constraint that takes a lock",
-    make: "create table {own}.d (id int check (pg_try_advisory_lock(id)))",
+    make: ["create table {own}.d (id int check (pg_try_advisory_lock(id)))"],
     use: "insert into d (id) values (7)",
     mode: "write",
   },
   {
     name: "a generated column that calls set_config",
-    make: "create table {own}.d (id int, x text generated always as (set_config('timezone', 'UTC', false)) stored)",
+    make: ["create table {own}.d (id int, x text generated always as (set_config('timezone', 'UTC', false)) stored)"],
     use: "insert into d (id) values (1)",
     mode: "write",
   },
   {
     name: "an index on an expression that notifies",
-    make: "create table {own}.d (id int); create index on {own}.d ((pg_notify('agenteschat_events', 'x')::text))",
+    make: ["create table {own}.d (id int)", "create index on {own}.d ((pg_notify('agenteschat_events', 'x')::text))"],
     use: "insert into d (id) values (1)",
     mode: "write",
   },
   {
+    name: "a view that sleeps, by a call written as a column",
+    make: ["create view {own}.hidden as select (0.01::float8).pg_sleep as x"],
+    use: "select x from hidden",
+    mode: "read",
+  },
+  {
     name: "a rule that notifies on insert",
-    make: "create table {own}.d (id int); create rule r as on insert to {own}.d do also notify agenteschat_events, 'from a rule'",
+    make: [
+      "create table {own}.d (id int)",
+      "create rule r as on insert to {own}.d do also notify agenteschat_events, 'from a rule'",
+    ],
     use: "insert into d (id) values (1)",
     mode: "write",
   },
   {
     name: "a trigger that notifies on insert",
-    make: "create table {own}.d (id int); create function {own}.tf() returns trigger language plpgsql as $$ begin perform pg_notify('agenteschat_events', 'from a trigger'); return new; end $$; create trigger tr before insert on {own}.d for each row execute function {own}.tf()",
+    make: [
+      "create table {own}.d (id int)",
+      "create function {own}.tf() returns trigger language plpgsql as $$ begin perform pg_notify('agenteschat_events', 'from a trigger'); return new; end $$",
+      "create trigger tr before insert on {own}.d for each row execute function {own}.tf()",
+    ],
     use: "insert into d (id) values (1)",
     mode: "write",
   },
   {
     name: "a view over another app's table",
-    make: "create view {own}.hidden as select v as x from {other}.secrets",
+    make: ["create view {own}.hidden as select v as x from {other}.secrets"],
     use: "select x from hidden",
     mode: "read",
   },

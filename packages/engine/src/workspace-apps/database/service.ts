@@ -20,6 +20,7 @@ import {
   APP_TABLES,
   type AppConnections,
   AppDatabaseError,
+  type AppTripLimits,
   type AppTripQuery,
 } from "@agenteschat/adapters";
 import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
@@ -37,8 +38,9 @@ import {
   prepareServer,
   quoted,
   rebuildShape,
+  schemaNameOf,
 } from "./shape";
-import { type CheckedStatement, checkStatement, type KnownTypes, type StatementMode } from "./statement";
+import { type CheckedStatement, checkStatement, type KnownNames, type StatementMode } from "./statement";
 
 const { workspaceAppDatabases } = schema;
 
@@ -121,7 +123,7 @@ interface Known {
 export function createAppDatabases({ db, connections, login, log }: AppDatabasesOptions): AppDatabases {
   const role = login?.name ?? null;
   let status: AppDatabaseStatus = connections ? { state: "starting" } : { state: "off", reason: "built_in" };
-  let catalogTypes: ReadonlySet<string> = new Set();
+  let postgres: Pick<KnownNames, "types" | "functions"> = { types: new Set(), functions: new Set() };
   const known = new Map<string, Known>();
 
   let told = "";
@@ -155,7 +157,8 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
         .set({ broken: now, brokenAt: now ? new Date() : null })
         .where(eq(workspaceAppDatabases.id, id));
       known.delete(appId);
-      if (now) log?.error("an app's database isn't as the server made it: the app is stopped", { appId, wrong: now });
+      if (now)
+        log?.error("an app's database isn't as the server made it: the app's calls are refused", { appId, wrong: now });
       else log?.info("an app's database is as the server made it again", { appId });
     }
   };
@@ -169,11 +172,24 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       from (
         select a.id, coalesce(sum(pg_total_relation_size(c.oid)), 0)::bigint as bytes
         from workspace_app_databases a
-        left join pg_namespace n on n.nspname = 'app_' || replace(a.id::text, '-', '')
+        left join pg_namespace n on n.nspname = ${schemaNameOf(sql`a.id`)}
         left join pg_class c on c.relnamespace = n.oid and c.relkind = 'r'
         ${id ? sql`where a.id = ${id}` : sql``}
         group by a.id
       ) sizes where sizes.id = d.id`);
+  };
+
+  /** The names PostgreSQL has of its own. Read again by every check: an extension may have added some. */
+  const readPostgres = async () => {
+    const rows = rowsOf<{ name: string; type: boolean }>(
+      await db.execute(sql`
+        select typname as name, true as type from pg_type where typnamespace = 'pg_catalog'::regnamespace
+        union all
+        select distinct proname, false from pg_proc where pronamespace = 'pg_catalog'::regnamespace
+          and pronargs > 0 and (pronargs - pronargdefaults <= 1 or provariadic <> 0)`),
+    );
+    const namesWhere = (type: boolean) => new Set(rows.flatMap((row) => (row.type === type ? [row.name] : [])));
+    postgres = { types: namesWhere(true), functions: namesWhere(false) };
   };
 
   const prepare = async (): Promise<AppDatabaseStatus> => {
@@ -214,14 +230,10 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     }
     await mark(findings);
     const [all] = ofAll(findings);
-    if (all) return off(all.wrong.startsWith("everyone may") ? "open" : "unsafe", all.wrong);
+    if (all) return off(all.open ? "open" : "unsafe", all.wrong);
     const sessions = await (connections as AppConnections).sessions();
     if (sessions !== "kept") return off(sessions);
-    catalogTypes = new Set(
-      rowsOf<{ name: string }>(
-        await db.execute(sql`select typname as name from pg_type where typnamespace = 'pg_catalog'::regnamespace`),
-      ).map(({ name }) => name),
-    );
+    await readPostgres();
     await measure();
     await reportLockRoom();
     return become({ state: "on" });
@@ -254,6 +266,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     await mark(findings);
     const [all] = ofAll(findings);
     if (all) off("unsafe", all.wrong);
+    await readPostgres();
     await measure();
     return findings;
   };
@@ -269,16 +282,10 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
   };
 
   const enumsOf = async ({ record }: Known) =>
-    new Set(
-      rowsOf<{ name: string }>(
-        await db.execute(sql`
-          select t.typname as name from pg_type t join pg_namespace n on n.oid = t.typnamespace
-          where n.nspname = ${namesOf(record.id).schema} and t.typtype = 'e'`),
-      ).map(({ name }) => name),
-    );
+    new Set(rowsOf<{ name: string }>(await db.execute(sql.raw(enumsOwnedBy(record.id)))).map(({ name }) => name));
   /** Within a trip, which sees what it made itself, and holds a connection already. */
   const enumsWithin = async (query: AppTripQuery, { record }: Known) =>
-    new Set((await query(ENUMS, [namesOf(record.id).schema])).map(([name]) => String(name)));
+    new Set((await query(enumsOwnedBy(record.id), [])).map(([name]) => String(name)));
 
   const checked = async (
     database: Known,
@@ -288,17 +295,17 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     readEnums = enumsOf,
   ): Promise<CheckedStatement> => {
     const { schema: name } = namesOf(database.record.id);
-    const types = (): KnownTypes => ({ own: database.enums ?? new Set(), catalog: catalogTypes });
-    let verdict = await checkStatement(text, values, { mode, schema: name, types: types() });
+    const known = (): KnownNames => ({ ...postgres, enums: database.enums ?? new Set() });
+    let verdict = await checkStatement(text, values, { mode, schema: name, known: known() });
     if (!verdict.ok && verdict.type && !database.enums?.has(verdict.type)) {
       // An enum of the app's is made by a migration, on any process: read again once a name isn't known.
       database.enums = await readEnums(database);
       if (database.enums.has(verdict.type))
-        verdict = await checkStatement(text, values, { mode, schema: name, types: types() });
+        verdict = await checkStatement(text, values, { mode, schema: name, known: known() });
     }
     if (verdict.ok) return verdict;
-    const { what } = verdict;
-    throw what.endsWith(" in a read") ? refusal("read_only") : refusal("sql_refused", { what: placed(what, place) });
+    const { what, inRead } = verdict;
+    throw inRead ? refusal("read_only") : refusal("sql_refused", { what: placed(what, place) });
   };
 
   /** Refuses what may grow an app's data past its own limit, or past its workspace's. */
@@ -353,7 +360,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
 
   const trip = async <T>(
     app: AppRef,
-    limits: { statementMs: number; lockMs: number; tripMs: number },
+    limits: AppTripLimits,
     { readOnly, signal }: { readOnly: boolean; signal?: AbortSignal },
     work: (query: AppTripQuery) => Promise<T>,
   ): Promise<T> => {
@@ -384,7 +391,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       for (const [at, statement] of statements.entries())
         ready.push(await checked(database, statement, mode, { at, of }));
       if (ready.reduce((sum, { text }) => sum + Buffer.byteLength(text), 0) > APP_SQL_BATCH_BYTES)
-        throw refusal("sql_refused", { what: `a batch of more than ${APP_SQL_BATCH_BYTES / 1024 / 1024} MiB` });
+        throw refusal("sql_refused", { what: `a batch of more than ${APP_SQL_BATCH_BYTES / 1024 / 1024} MB` });
       if (ready.some(({ grows }) => grows)) await requireRoom(app, database);
       const limits = { statementMs: APP_SQL_STATEMENT_MS, lockMs: APP_SQL_LOCK_MS, tripMs: APP_SQL_TRIP_MS };
       const answer = await trip(app, limits, { readOnly, signal }, (query) =>
@@ -420,8 +427,8 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       await trip(app, limits, { readOnly: false }, async (query) => {
         for (const [at, text] of statements.entries()) {
           const place = { at, of };
-          const statement = await checked(database, { text, values: [] }, "migration", place, (of) =>
-            enumsWithin(query, of),
+          const statement = await checked(database, { text, values: [] }, "migration", place, (its) =>
+            enumsWithin(query, its),
           );
           await ask(query, database, statement, { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES }, place);
           // What a statement of it may name depends on the ones before, which nobody else sees yet.
@@ -447,8 +454,8 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
   };
 }
 
-const ENUMS = `select t.typname::text from pg_catalog.pg_type t join pg_catalog.pg_namespace n on n.oid = t.typnamespace
-  where n.nspname = $1 and t.typtype = 'e'`;
+const enumsOwnedBy = (id: string) => `select t.typname::text as name from pg_catalog.pg_type t
+  join pg_catalog.pg_namespace n on n.oid = t.typnamespace where n.nspname = '${namesOf(id).schema}' and t.typtype = 'e'`;
 const COUNTS = `select count(*) filter (where c.relkind = 'r'), count(*) filter (where c.relkind = 'i'),
     coalesce(max((select count(*) from pg_catalog.pg_attribute a
       where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)) filter (where c.relkind = 'r'), 0)

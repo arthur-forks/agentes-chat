@@ -207,7 +207,7 @@ export default defineApp({ name: "Types", description: "Every type there and bac
       said("sql_refused", { what: "the function pg_sleep()" }),
       said("sql_error", { what: 'column "no_such" does not exist', reason: "42703" }),
       said("ambiguous_columns", { what: "a" }),
-      said("sql_refused", { what: "CREATE outside a migration" }),
+      said("sql_refused", { what: "CREATE outside an App migration" }),
       said("sql_error", { what: type, reason: "22P02" }),
       "ran",
       said("answer_too_large", { reason: "bytes" }),

@@ -229,3 +229,8 @@ export const APP_SQL_COMMENT_BYTES = 1024;
 export const APP_DATABASE_BYTES = 5 * 1024 * MiB;
 /** How old a reading of that size may be when a write ends, before it is read again. */
 export const APP_DATABASE_READ_EVERY_MS = MINUTE;
+
+/** How long the zip of an app's tables is kept, from when it was asked for. Chosen, not measured. */
+export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
+/** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
+export const APP_DOWNLOAD_WRITING_MS = 120 * MINUTE;
