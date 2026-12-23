@@ -132,7 +132,7 @@ export function SkillsPage({
   const guideShown =
     guide.data &&
     (!forAgent || guide.data.agentIds.includes(forAgent.id)) &&
-    fold(`${t("skills.guide.title")} ${t("skills.guide.line")}`).includes(fold(q.trim()))
+    [t("skills.guide.title"), t("skills.guide.line")].some((text) => fold(text).includes(fold(q.trim())))
       ? guide.data
       : null;
 
