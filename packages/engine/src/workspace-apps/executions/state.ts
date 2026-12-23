@@ -1,0 +1,196 @@
+/**
+ * What changes an execution (ADR 0405), each within a transaction of its caller's.
+ *
+ * Whatever takes several rows takes them in one order, so that nothing waits in a circle: the workspace and the app, as
+ * whatever deletes one does (`holdApp`); the app's starts (`lockStarts`); the execution (`lockExecution`); its work.
+ */
+import type { AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
+import { and, type Database, eq, inArray, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import { appsPause, STANDING_COLUMNS } from "../../standing";
+import type { AppDatabases, AppRef, StepWrite } from "../database";
+import { superseded } from "../database/answers";
+
+export const {
+  organizations,
+  workspaceAppExecutionEvents: events,
+  workspaceAppExecutions: executions,
+  workspaceAppExecutionSteps: steps,
+  workspaceAppExecutionWork: work,
+  workspaceAppStepReceipts: receipts,
+  workspaceApps,
+  workspaceAppVersions,
+} = schema;
+
+export interface AppExecutionDeps {
+  db: Database;
+  blobs: BlobStoreResolver;
+  appSandbox: Pick<AppSandbox, "call" | "status">;
+  /** Null, or left out: this server's database keeps no apps' data. */
+  appDatabases?: Pick<AppDatabases, "run" | "changed" | "status"> | null;
+  /** Tells the workers that something new is in the outbox. */
+  wake?: () => void;
+  log?: { [level in "warn" | "error"]: (message: string, fields?: Record<string, unknown>) => void };
+  now?: () => Date;
+}
+
+export type Execution = typeof executions.$inferSelect;
+export type ExecutionStep = typeof steps.$inferSelect;
+export type ExecutionWork = typeof work.$inferSelect;
+export type OpRef = [kind: schema.WorkspaceAppStepKind, name: string, nth: number];
+export const opOf = ({ kind, name, nth }: Pick<ExecutionStep, "kind" | "name" | "nth">): OpRef => [kind, name, nth];
+
+/** What a page's Watch over the executions of a Durable function reads: no table has a name like it (ADR 0410). */
+export const watchName = (name: string) => `durable ${name}`;
+
+/** The app as it is now, held against its deletion until the transaction ends. Null: it is gone. */
+export async function holdApp(tx: Transaction, { id, orgId }: AppRef) {
+  const [found] = await tx
+    .select({ liveVersionId: workspaceApps.liveVersionId, ...STANDING_COLUMNS })
+    .from(workspaceApps)
+    .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
+    .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
+    .for("key share");
+  return found ? { liveVersionId: found.liveVersionId, pause: appsPause(found) } : null;
+}
+
+const lock = (tx: Transaction, what: "starts" | "line", appId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`workspace_app.${what}:${appId}`}, 0))`);
+/** One at a time per app: its starts, which are counted, and the turns its executions take (`atOnce`). */
+export const lockStarts = (tx: Transaction, appId: string) => lock(tx, "starts", appId);
+/** One at a time per app: what goes from its line into the outbox. */
+export const lockLine = (tx: Transaction, appId: string) => lock(tx, "line", appId);
+
+/** Not against rows that point at it: a start made in one of its Steps may be under way as that Step is ended. */
+export async function lockExecution(tx: Transaction, id: string): Promise<Execution | null> {
+  const [found] = await tx.select().from(executions).where(eq(executions.id, id)).for("no key update");
+  return found ?? null;
+}
+
+/**
+ * What a Step already did of the server's own, by `once`: its answer, or null where this try is to do it. Throws where
+ * the try isn't the Step's any more. Held until the transaction ends, so no other try takes over meanwhile.
+ */
+export async function receiptOf(tx: Transaction, once: StepWrite): Promise<string | null> {
+  const [mine] = await tx
+    .select({ id: work.id })
+    .from(work)
+    .where(and(eq(work.id, once.step), eq(work.claim, once.claim)))
+    .for("share");
+  if (!mine) throw superseded();
+  const [kept] = await tx
+    .select({ answer: receipts.answer })
+    .from(receipts)
+    .where(and(eq(receipts.stepId, once.step), eq(receipts.what, once.what)));
+  return kept?.answer ?? null;
+}
+export const keepReceipt = (tx: Transaction, orgId: string, once: StepWrite, answer: string) =>
+  tx.insert(receipts).values({ orgId, stepId: once.step, what: once.what, answer });
+
+/** Something an execution's body came to, and how it ended. `value` is JSON. */
+export interface EndedOp {
+  id: string;
+  value?: string;
+  error?: schema.WorkspaceAppStepError;
+}
+
+/**
+ * Records what ended, after everything that ended before it, and has the body run again. Halted, the execution keeps
+ * what ended and stays where it is.
+ */
+export async function endOps(tx: Transaction, ex: Execution, ended: EndedOp[], now: Date): Promise<void> {
+  if (ended.length === 0) return;
+  for (const { id, value, error } of ended) {
+    ex.seq++;
+    const how = error ? { state: "failed" as const, error } : { state: "done" as const, result: value ?? "null" };
+    await tx
+      .update(steps)
+      .set({ ...how, seq: ex.seq, endedAt: now })
+      .where(eq(steps.id, id));
+  }
+  if (ex.state !== "halted") ex.state = "running";
+  await tx.update(executions).set({ seq: ex.seq, state: ex.state }).where(eq(executions.id, ex.id));
+  if (ex.state === "running") await passDue(tx, ex, now);
+}
+
+/** Another pass of its body, unless one is due: the one under way sees by itself that more has ended (`run.ts`). */
+export const passDue = (tx: Transaction, ex: Pick<Execution, "id" | "orgId" | "appId">, now: Date) =>
+  tx
+    .insert(work)
+    .values({ id: ex.id, orgId: ex.orgId, appId: ex.appId, executionId: ex.id, dueAt: now })
+    .onConflictDoNothing();
+
+/** It goes on no more by itself. A Step of it that runs now is let end, and its result kept. */
+export async function haltExecution(tx: Transaction, ex: Execution, halt: schema.WorkspaceAppExecutionHalt) {
+  ex.state = "halted";
+  await tx.delete(work).where(eq(work.id, ex.id));
+  await tx.update(executions).set({ state: "halted", halt }).where(eq(executions.id, ex.id));
+}
+
+/** It is over: what it still waited for is left, and nothing of it is done any more. */
+export async function endExecution(tx: Transaction, ex: Execution, result: string, now: Date) {
+  ex.state = "done";
+  await tx.delete(work).where(eq(work.executionId, ex.id));
+  await tx.delete(events).where(eq(events.executionId, ex.id));
+  const all = tx.select({ id: steps.id }).from(steps).where(eq(steps.executionId, ex.id));
+  await tx.delete(receipts).where(inArray(receipts.stepId, all));
+  await tx
+    .update(steps)
+    .set({ state: "left", endedAt: now })
+    .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open")));
+  await tx.update(executions).set({ state: "done", result, endedAt: now }).where(eq(executions.id, ex.id));
+}
+
+/** By what its open Steps, sleeps and waits say: a Step runs or is to be tried again, or else something is to come. */
+export async function standingStill(tx: Transaction, ex: Execution): Promise<Execution["state"]> {
+  const kinds = await tx
+    .selectDistinct({ kind: steps.kind })
+    .from(steps)
+    .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open")));
+  const has = (kind: schema.WorkspaceAppStepKind) => kinds.some((one) => one.kind === kind);
+  return has("do") ? "running" : has("wait") ? "waiting" : has("sleep") ? "sleeping" : "running";
+}
+
+/**
+ * Gives the turns of one Durable function that are free to the first in line (ADR 0405 §4): so many of its executions
+ * in all, one for each key of the app's own. The caller holds the app's starts. Answers how many began.
+ */
+export async function beginTurns(tx: Transaction, app: AppRef, name: string, now: Date): Promise<number> {
+  const at = sql`${now.toISOString()}::timestamptz`;
+  const its = sql`e.app_id = ${app.id} and e.name = ${name} and e.ended_at is null and e.state <> 'halted'`;
+  const begun = await tx.execute(sql`
+    with held as materialized (
+      select e.per, count(*)::int as n from workspace_app_executions e where ${its} and e.began_at is not null group by 1
+    ), line as (
+      select e.id, e.per, e.at_once, e.starts_at, row_number() over (partition by e.per order by e.starts_at, e.id) as nth
+      from workspace_app_executions e where ${its} and e.began_at is null and e.starts_at <= ${at}
+    ), free as (
+      select l.id, l.at_once, row_number() over (order by l.starts_at, l.id) as place from line l
+      where l.per is null or (l.nth = 1 and not exists (select 1 from held h where h.per = l.per))
+    ), begun as (
+      update workspace_app_executions e set began_at = ${at}, state = 'running' from free f
+      where e.id = f.id and (f.at_once is null or f.place + coalesce((select sum(n) from held), 0) <= f.at_once)
+      returning e.id
+    )
+    insert into workspace_app_execution_work (id, org_id, app_id, execution_id, due_at)
+      select id, ${app.orgId}::uuid, ${app.id}::uuid, id, ${at} from begun
+      on conflict do nothing returning id`);
+  // What has its time but no turn stands in line.
+  await tx
+    .update(executions)
+    .set({ state: "waiting" })
+    .where(
+      and(
+        eq(executions.appId, app.id),
+        eq(executions.name, name),
+        isNull(executions.beganAt),
+        isNull(executions.endedAt),
+        eq(executions.state, "sleeping"),
+        sql`${executions.startsAt} <= ${at}`,
+      ),
+    );
+  return rowsOf(begun).length;
+}
+
+/** What a wait for an execution is told of its end, as JSON. */
+export const endOf = ({ state, result }: Pick<Execution, "state" | "result">) =>
+  state === "done" ? `{"state":"done","result":${result ?? "null"}}` : `{"state":"cancelled"}`;

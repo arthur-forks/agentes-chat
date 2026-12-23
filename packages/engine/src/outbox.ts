@@ -127,6 +127,9 @@ export interface ClaimOptions {
 /** A claimed job, and its lane: long work and background work count against the pump's slots for them. */
 export type ClaimedJob = OutboxJob & { long: boolean; background: boolean };
 
+/** One piece of an app's own line of work (`workspace-apps/executions/line.ts`): the row goes as it ends. */
+export const EXECUTION_JOB = "workspace_app.execution";
+
 /**
  * Kinds that can hold a slot for minutes, or that sweeps queue by the hundred with nobody waiting on them
  * (ADR 0053 §10). They share the long slots, so a quick job (a message's routing, its notifications, search
@@ -168,6 +171,8 @@ export const LONG_JOB_KINDS = [
   "file.hash",
   // All of an app's tables, read and zipped.
   "workspace_app.download",
+  // A pass of an app's Durable function, or one of its Steps, which may run for half an hour.
+  EXECUTION_JOB,
 ];
 
 const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);
@@ -200,12 +205,14 @@ export const jobsOfRun = (runId: string) =>
 
 /**
  * Background work (ADR 0053 §10): a routine firing (`routine.run`), or the execution of a routine's
- * background run (`agent_run.execute` of a run with `agent_runs.background`). A person's message never
- * waits behind it: it holds at most half of a worker's long slots. Both kinds are in `LONG_JOB_KINDS`.
+ * background run (`agent_run.execute` of a run with `agent_runs.background`), or what a Workspace app does by itself
+ * (`EXECUTION_JOB`, ADR 0405 §5). A person's message never waits behind it: it holds at most half of a worker's long
+ * slots. All of its kinds are in `LONG_JOB_KINDS`.
  * A widget's test before it is made (a draft, ADR 0135 §16) isn't: its creator watches the preview build, so its
  * routine's firing and its run take a person's slots.
  */
-const backgroundJobSql = sql`((${outbox.kind} = 'routine.run' and not exists (
+const backgroundJobSql = sql`(${outbox.kind} = '${sql.raw(EXECUTION_JOB)}'
+  or (${outbox.kind} = 'routine.run' and not exists (
     select 1 from ${schema.routineRuns} rr join ${schema.dashboardWidgets} w on w.routine_id = rr.routine_id and w.draft
     where rr.id = ${payloadId("routineRunId")}))
   or (${outbox.kind} = 'agent_run.execute' and exists (

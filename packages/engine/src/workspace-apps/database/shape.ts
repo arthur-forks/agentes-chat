@@ -121,6 +121,34 @@ export const FUNCTIONS = [
   },
 ] as const;
 
+/** Raised by `receipt` for a try that isn't the Step's any more. */
+export const SUPERSEDED_STATE = "APOLD";
+
+/**
+ * The server's own function on the apps' connections, which alone may write a row of the server's there (ADR 0405 §2):
+ * `receipt(step, claim, what, answer)`. With no answer it gives the one kept for `what`, if any; with one it keeps it, in
+ * the transaction of the write it answers. The Step's row stays held as this try's until that ends, so a write of a try
+ * that another took over is never kept. No app's role may call it, and none knows a claim.
+ */
+export const RECEIPT = {
+  name: "receipt",
+  params: "a_step uuid, a_claim uuid, a_what uuid, a_answer text",
+  args: "uuid, uuid, uuid, text",
+  pins: [["search_path", "pg_catalog, pg_temp"]],
+  source: `
+begin
+  perform 1 from public.workspace_app_execution_work w where w.id = a_step and w.claim = a_claim for share;
+  if not found then raise exception 'superseded' using errcode = '${SUPERSEDED_STATE}'; end if;
+  if a_answer is null then
+    return (select r.answer from public.workspace_app_step_receipts r where r.step_id = a_step and r.what = a_what);
+  end if;
+  insert into public.workspace_app_step_receipts (step_id, what, org_id, answer)
+    select s.id, a_what, s.org_id, a_answer from public.workspace_app_execution_steps s where s.id = a_step;
+  return null;
+end
+`,
+} as const;
+
 const run = (db: Executor, statement: string) => db.execute(sql.raw(statement));
 
 /** Whether the server's user is a superuser, which needs no right to the functions' schema for a role it hands one to. */
@@ -242,6 +270,17 @@ export async function createFunctionsSchema(tx: Transaction, login: string | nul
   await run(tx, `create schema if not exists ${FUNCTIONS_SCHEMA}`);
   await run(tx, `revoke all on schema ${FUNCTIONS_SCHEMA} from public`);
   if (login) await run(tx, `grant usage on schema ${FUNCTIONS_SCHEMA} to ${quoted(login)}`);
+  const receipt = `${FUNCTIONS_SCHEMA}.${RECEIPT.name}(${RECEIPT.args})`;
+  // Dropped first: one that somebody else came to own, or opened to others, is put right with it.
+  await run(tx, `drop function if exists ${receipt}`);
+  await run(
+    tx,
+    `create function ${FUNCTIONS_SCHEMA}.${RECEIPT.name}(${RECEIPT.params}) returns text language plpgsql security definer ${RECEIPT.pins
+      .map(([setting, value]) => `set ${setting} = ${value}`)
+      .join(" ")} as ${literal(RECEIPT.source)}`,
+  );
+  await run(tx, `revoke all on function ${receipt} from public`);
+  if (login) await run(tx, `grant execute on function ${receipt} to ${quoted(login)}`);
 }
 
 export interface AppsLogin {

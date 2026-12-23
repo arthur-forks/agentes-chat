@@ -145,7 +145,7 @@ import { NO_INTERNET_NOTICE_JOB, noticeAgentsNoInternet } from "./no-internet-no
 import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
-import { enqueue, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
+import { EXECUTION_JOB, enqueue, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
 import { checkParkedRun, EARLY_CHECK_JOB, scheduleParkedChecks } from "./parked-asks";
 import { PARTNER_WAITLIST_CONTACT_JOB, savePartnerWaitlistContact } from "./partner-waitlist";
 import { notifyPersonLimit, PERSON_LIMIT_JOB } from "./person-usage";
@@ -211,6 +211,7 @@ import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
 import { APP_CHANGED_JOB, allOfAppChanged } from "./workspace-apps/database/changes";
 import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
+import type { AppExecutions } from "./workspace-apps/executions";
 import {
   ACCOUNT_DELETE_JOB,
   type DeletionDeps,
@@ -241,6 +242,8 @@ async function maybeEnqueueReflection(deps: JobDeps, orgId: string, threadId: st
 
 export interface JobDeps extends RunExecutorDeps {
   maxHops: number;
+  /** Workspace apps' Durable executions (job `EXECUTION_JOB`); null or absent where apps are off. */
+  appExecutions?: Pick<AppExecutions, "run"> | null;
   /** Search index (jobs `search.index`, `search.reindex`). */
   search?: SearchIndexResolver;
   /** Transactional email (job `email.send`). */
@@ -1225,6 +1228,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         blobKey: String(blobKey),
       });
     },
+    // With no App sandbox here it is left to a process that has one.
+    ...(deps.appExecutions ? { [EXECUTION_JOB]: deps.appExecutions.run } : {}),
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");
       await runMigration(deps.storage, String(job.payload.migrationId));

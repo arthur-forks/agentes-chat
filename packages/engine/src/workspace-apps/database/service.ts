@@ -55,6 +55,7 @@ import {
   namesOf,
   prepareServer,
   quoted,
+  RECEIPT,
   rebuildShape,
   schemaNameOf,
 } from "./shape";
@@ -130,6 +131,8 @@ export interface AppDatabases {
    * before it can be told from what wasn't. False: it couldn't be written down yet.
    */
   written(appId: string): Promise<boolean>;
+  /** Something of the app's that no table holds changed, by names no table has: whatever read it is out of date. */
+  changed(app: AppRef, names: readonly string[]): void;
   /** Makes and changes an app's tables, views, indexes and enums, all or none. Tests alone call it: apps `migrate`. */
   changeTables(app: AppRef, statements: string[]): Promise<void>;
   /** What of an app's migrations is refused before any runs, null if nothing is. Reads the app's enums and changes nothing. */
@@ -161,6 +164,16 @@ export interface AppStatementsCall<T> {
   whole?: (run: () => Promise<string>) => Promise<T>;
   /** Hears the tables and views the statements name to read, before they run. */
   reads?: (tables: string[]) => void;
+  /** A try of a Step asks: what they write is kept once, whichever try gets there, and answers the same after. */
+  once?: StepWrite;
+}
+
+/** Which write of which Step, for its receipt (ADR 0405 §2). */
+export interface StepWrite {
+  step: string;
+  /** The try's own, which the server alone knows. */
+  claim: string;
+  what: string;
 }
 
 /** How long what is known of one app's database stands: another process may have found a fault with it. */
@@ -550,7 +563,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     async run<T = string>(
       app: AppRef,
       statements: AskedStatement[],
-      { readOnly, signal, whole = (run) => run() as Promise<T>, reads }: AppStatementsCall<T>,
+      { readOnly, signal, whole = (run) => run() as Promise<T>, reads, once }: AppStatementsCall<T>,
     ) {
       const of = statements.length;
       if (of > APP_SQL_BATCH)
@@ -568,10 +581,20 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
       const limits = { statementMs: APP_SQL_STATEMENT_MS, lockMs: APP_SQL_LOCK_MS, tripMs: APP_SQL_TRIP_MS };
       const writes: TableWrite[] = [];
       const kept = () => {
-        if (writes.length > 0) changes.changed(app, namesOf(database.record.id).schema, writes);
+        if (writes.length > 0) changes.changed(app, { schemaName: namesOf(database.record.id).schema, writes });
       };
       const answer = await trip(app, limits, { readOnly, signal, kept }, (query) =>
         whole(async () => {
+          // Reads change nothing, and a Step that runs again reads afresh.
+          const kept = once && ready.some((statement) => statement.writes.length > 0) ? once : null;
+          const receipt = async (answer: string | null) =>
+            kept && (await query(TAKE_RECEIPT, [kept.step, kept.claim, kept.what, answer]))[0]?.[0];
+          const before = await receipt(null);
+          if (typeof before === "string") {
+            // The try that wrote it may have ended before anybody was told.
+            writes.push(...ready.flatMap((statement) => statement.writes));
+            return before;
+          }
           const left = { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES };
           const answers: string[] = [];
           for (const [at, statement] of ready.entries()) {
@@ -579,7 +602,9 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
             if (!(statement.counted && answer.endsWith(NONE_COUNTED))) writes.push(...statement.writes);
             answers.push(answer);
           }
-          return `[${answers.join(",")}]`;
+          const all = `[${answers.join(",")}]`;
+          await receipt(all);
+          return all;
         }),
       );
       const read = database.record.measuredAt?.getTime() ?? 0;
@@ -594,6 +619,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     },
 
     written: changes.written,
+    changed: (app, names) => changes.changed(app, names),
 
     async changeTables(app, statements) {
       const database = await databaseOf(app);
@@ -607,7 +633,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
         steps.push({ place, statement });
       }
       await requireRoom(app, database);
-      const kept = () => changes.changed(app, namesOf(database.record.id).schema, null);
+      const kept = () => changes.changed(app, null);
       await trip(app, MIGRATION_LIMITS, { readOnly: false, kept }, (query) =>
         changeWithin(query, database, steps, ({ place, statement }) => ask(query, database, statement, room(), place)),
       ).finally(() => known.delete(app.id));
@@ -636,7 +662,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
         const tripMs = Math.min(APP_MIGRATION_MS, Math.max(1, Math.floor((until ?? Infinity) - performance.now())));
         // Everyone's migrations wait in one line, so that they never hold more connections than one app may.
         const turn = "migrations";
-        const kept = () => changes.changed(app, name, null);
+        const kept = () => changes.changed(app, null);
         await trip(app, { ...MIGRATION_LIMITS, tripMs }, { readOnly: false, signal, turn, kept }, async (query) => {
           waits.for = "the lock";
           await query(TAKE_CHANGE_LOCK, [app.id]);
@@ -685,6 +711,8 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     },
   };
 }
+
+const TAKE_RECEIPT = `select ${FUNCTIONS_SCHEMA}.${RECEIPT.name}($1::uuid, $2::uuid, $3::uuid, $4::text)`;
 
 /** One statement of a migration, checked, and where it stands. */
 interface Step {

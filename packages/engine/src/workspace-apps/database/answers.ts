@@ -1,6 +1,6 @@
 /** What a trip to an app's database answers, and how it says no. */
 import { type AppDatabaseError, type AppFailure, AppRefusal } from "@agenteschat/adapters";
-import { FUNCTIONS_SCHEMA, TOO_LARGE_STATE } from "./shape";
+import { FUNCTIONS_SCHEMA, SUPERSEDED_STATE, TOO_LARGE_STATE } from "./shape";
 
 export const refusal = (code: string, more: Partial<AppFailure> = {}) =>
   new AppRefusal({ code, retryable: false, ...more });
@@ -10,6 +10,9 @@ export const notSafe = () => refusal("paused", { reason: "database" });
 
 /** The database takes no statement of an app's now, and may in a moment. */
 export const away = () => refusal("unreachable", { reason: "database", retryable: true });
+
+/** What asked is a try of a Step that another try has taken the place of, or that was stopped. */
+export const superseded = () => refusal("failed", { reason: "superseded" });
 
 /** Long enough for a database's own words, and short enough for an answer's header. */
 const WHAT_CHARS = 500;
@@ -36,6 +39,7 @@ export function databaseRefusal(error: AppDatabaseError, place: Place): AppRefus
   if (error.kind === "no_room")
     return refusal("sql_error", { what: placed(NO_ROOM, place), reason: error.state ?? undefined });
   if (error.state === TOO_LARGE_STATE) return refusal("answer_too_large", { reason: error.message });
+  if (error.state === SUPERSEDED_STATE) return superseded();
   if (error.state === "25006") return refusal("read_only");
   if (isOwnFault(error)) return notSafe();
   // PostgreSQL's own code, by which an app tells a row that is there already from a mistake.

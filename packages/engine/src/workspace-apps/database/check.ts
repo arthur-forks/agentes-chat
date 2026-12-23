@@ -3,7 +3,7 @@
  * read of the catalog, over every app at once.
  */
 import { type Executor, rowsOf, sql } from "@agenteschat/db";
-import { FUNCTIONS, FUNCTIONS_SCHEMA, namesOf, pinsOf, SCHEMA_PATTERN, schemaNameOf } from "./shape";
+import { FUNCTIONS, FUNCTIONS_SCHEMA, namesOf, pinsOf, RECEIPT, SCHEMA_PATTERN, schemaNameOf } from "./shape";
 
 export interface Finding {
   /** The id of the database it was found in. Null: it is no one app's, and lets none run. */
@@ -63,6 +63,19 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
     union all
     select null, 'a function of no app is among the apps'' functions: ' || f.proname from fn f
       where not exists (select 1 from want w where w.proname = f.proname and w.args = f.args)
+        and (f.proname, f.args) <> (${RECEIPT.name}, ${RECEIPT.args})
+    union all
+    select null, 'the server''s own function for receipts ' || case
+        when f.oid is null then 'is missing'
+        when f.owner <> current_user then 'belongs to ' || f.owner
+        when f.grants is distinct from r.grants then 'is open to others, or closed to the apps'
+        else 'is not as the server writes it' end
+      from (select array(select g from unnest(array[current_user || ' EXECUTE', ${login}::text || ' EXECUTE']) g
+          where g is not null order by g) as grants) r
+        left join fn f on f.proname = ${RECEIPT.name} and f.args = ${RECEIPT.args}
+      where f.oid is null or f.owner <> current_user or not f.prosecdef or f.prosrc <> ${RECEIPT.source}
+        or f.proconfig is distinct from ${sql.raw(`array['${RECEIPT.pins.map(([name, value]) => `${name}=${value}`).join("','")}']`)}
+        or f.grants is distinct from r.grants
     union all
     select a.id, 'its role ' || case
         when r.rolname is null then 'is missing'
