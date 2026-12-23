@@ -170,12 +170,14 @@ services:
   app-sandbox:
     # Where the code of Workspace apps runs, apart from the app (ADR 0402): the same image in another role. On with
     # apps in COMPOSE_PROFILES and APP_SANDBOX_URL=http://app-sandbox:3200 in .env: SELF_HOSTING.md, Workspace apps.
-    # It gets no .env, no volume and no network but the one the app reaches it on, and needs Linux 6.7 or later.
+    # It gets no .env, no network but the one the app reaches it on and no volume but its own, which holds the files of a
+    # build while it runs: its memory is the apps'. It needs Linux 6.7 or later.
     # Nothing waits for it: while it is down apps fail with an error that may be tried again, and come back with it.
     image: "${AGENTES_IMAGE:-ghcr.io/agentes-chat/agentes:latest}"
     profiles: ["apps"]
     entrypoint: ["bun", "/app/apps/server/app-sandbox/main.ts"]
     networks: [apps]
+    volumes: [app-builds:/builds]
     # A share of the processors and never pinned ones (cpuset): the sandbox reads from it how much there is to divide.
     cpus: "${APP_SANDBOX_CPUS:-2}"
     # 1g is the least it works in, for a few light apps (SELF_HOSTING.md).
@@ -520,6 +522,7 @@ volumes:
   pgdata:
   walspool:
   files:
+  app-builds:
   speech-local:
   embeddings-models:
   caddy-data:

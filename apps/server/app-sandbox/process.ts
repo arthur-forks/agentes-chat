@@ -42,7 +42,7 @@ export interface ProcessCall {
   /** Always in flight, and told to stop before its process is ended for a new one. */
   listener: boolean;
   /** Where the code's requests go. */
-  callback: URL;
+  callback: URL | null;
   request: string;
   /** Fires at the call's time limit, or when the server gave it up. */
   over: AbortSignal;
@@ -133,6 +133,9 @@ export class AppProcess implements MemoryHolder, Sharer {
     this.ready.catch(() => {});
   }
 
+  get pid(): number {
+    return this.child.pid;
+  }
   get idle(): boolean {
     return this.loaded && !this.old && this.calls.size === 0;
   }

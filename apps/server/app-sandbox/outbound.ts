@@ -10,7 +10,8 @@ import {
 
 /** Where one call's requests go, and what it has open. */
 export interface OutboundCall {
-  callback: URL;
+  /** Null: nowhere. */
+  callback: URL | null;
   open: Set<Socket>;
   /** What was refused here for want of a server to ask: the server never saw that request. */
   refused?: AppFailure;
@@ -50,7 +51,7 @@ export function serveOutbound(path: string, key: string | null, callOf: (ticket:
       const call = callOf(header(text, TICKET_HEADER) ?? "");
       // A program is the supervisor's to ask for (`apps.ts`).
       const asksProgram = text.toLowerCase().includes(`\r\n${PROGRAM_HEADER}:`);
-      if (!call || asksProgram || (key !== null && header(text, KEY_HEADER) !== key))
+      if (!call?.callback || asksProgram || (key !== null && header(text, KEY_HEADER) !== key))
         return refuse({ code: "failed", reason: "no_call", retryable: false });
       const { hostname, port } = call.callback;
       const toServer = connect({

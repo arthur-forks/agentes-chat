@@ -5,7 +5,7 @@
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import {
   type AppAnswer,
   type AppCall,
@@ -21,6 +21,9 @@ import {
   type Refusals,
   withCallLimits,
 } from "./app-sandbox";
+import { type AppBuild, withBuildChecks } from "./app-sandbox/build/ask";
+import type { NpmMirror } from "./app-sandbox/build/npm";
+import { type BuildPlace, BuildRefused, buildApp, openFiles } from "./app-sandbox/build/pipeline";
 import type { AskMessage, FromWorker, ToWorker } from "./app-sandbox/fake-worker";
 import { type CallInFlight, InFlight } from "./app-sandbox/in-flight";
 import type { AppProgram } from "./app-sandbox/protocol";
@@ -31,6 +34,8 @@ export interface FakeAppSandbox extends AppSandbox {
   up(): void;
   /** Kills an app's processes, as at a limit it passed: with every call they hold, and one more kill in a row. */
   kill(appId: string, reason: AppKillReason): void;
+  /** While `none`, a build answers as one that found no memory for 5 minutes. */
+  noMemoryForBuilds(none: boolean): void;
 }
 
 interface RunningCall {
@@ -41,8 +46,10 @@ interface RunningCall {
   done: (answer: AppAnswer) => void;
 }
 
-export function createFakeAppSandbox(): FakeAppSandbox {
+/** `npmRegistry`: a stand-in's address (`packages/adapters/test/npm-registry.ts`). Left out, apps bring no packages. */
+export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: string | null } = {}): FakeAppSandbox {
   let running = true;
+  let noMemory = false;
   let next = 0;
   let root: string | null = null;
   const processes = new Map<string, FakeProcess>();
@@ -63,7 +70,11 @@ export function createFakeAppSandbox(): FakeAppSandbox {
         const call = this.inFlight.get(data.call);
         if (!call) return;
         if ("reply" in data) call.done(processReply(data.reply, call.refusals));
-        else if ("broken" in data) this.end(appFailed("failed", false, { reason: "did_not_load" }));
+        else if ("broken" in data)
+          this.end({
+            ...appFailed("failed", false, { reason: "did_not_load" }),
+            logs: [{ level: "error", text: data.broken, at: Date.now() }],
+          });
         else void this.answer(call, data);
       };
       this.worker.onerror = () => this.end(appFailed("unreachable", true));
@@ -153,10 +164,81 @@ export function createFakeAppSandbox(): FakeAppSandbox {
     }
   };
 
+  /** The build's real stages, with nothing around them. */
+  const build = async ({ files }: AppBuild, mirror: NpmMirror) => {
+    root ??= mkdtempSync(join(tmpdir(), "agentes-fake-apps-"));
+    const dir = join(root, String(++next));
+    const received = join(dir, "received");
+    for (const { path, data } of files) {
+      mkdirSync(dirname(join(received, path)), { recursive: true });
+      writeFileSync(join(received, path), data);
+    }
+    const registry = Bun.serve({
+      port: 0,
+      hostname: "127.0.0.1",
+      fetch: (req) => mirror.answer(new URL(req.url).pathname.slice(1), `${registry.url}`, req.headers.get("accept")),
+    });
+    const place: BuildPlace = {
+      dir,
+      async run(stage) {
+        const { stdio, close } = openFiles(stage);
+        const env = { HOME: dir, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", ...stage.env };
+        const child = Bun.spawn(stage.command, { cwd: stage.cwd, env, stdio: stdio as ["ignore", number, number] });
+        close();
+        return { code: await child.exited };
+      },
+      async declare(program) {
+        const version = { id: `build-${++next}`, appId: `build-${next}`, orgId: "" };
+        const ask = () => {
+          throw new AppRefusal({ code: "failed", reason: "no_call", retryable: false });
+        };
+        const caller = { via: "execution" } as const;
+        const answer = await sandbox.call({
+          version,
+          program: () => program,
+          kind: "declaration",
+          name: "",
+          caller,
+          ask,
+        });
+        processes.get(version.id)?.end(appFailed("unreachable", true));
+        return answer;
+      },
+    };
+    try {
+      const names = new Set(files.map(({ path }) => path));
+      const built = await buildApp(place, { source: received, files: names, registry: registry.url });
+      const made = new Map<string, Uint8Array>();
+      for (const { name, path } of built.files) made.set(name, await Bun.file(path).bytes());
+      return { reply: { ok: true, facts: { ...built.facts, peakBytes: 0 }, files: [] } as const, files: made };
+    } catch (error) {
+      if (!(error instanceof BuildRefused)) throw error;
+      return { reply: { ok: false, problems: error.problems } as const, files: new Map<string, Uint8Array>() };
+    } finally {
+      await registry.stop(true);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
   const endAll = () => {
     for (const process of [...processes.values()]) process.end(appFailed("unreachable", true));
   };
-  return {
+  const sandbox: FakeAppSandbox = {
+    build: async (asked) => {
+      const answer = await withBuildChecks(asked, npmRegistry, async (mirror) =>
+        running && !noMemory
+          ? build(asked, mirror)
+          : {
+              reply: {
+                ok: false,
+                error: { code: "unreachable", retryable: true, reason: noMemory ? "server_memory" : undefined },
+              },
+              files: new Map(),
+            },
+      );
+      asked.signal?.throwIfAborted();
+      return answer;
+    },
     call: (call) => withCallLimits(call, (request, timeoutMs) => run(call, request, timeoutMs)),
     status: async (): Promise<AppSandboxStatus> =>
       running
@@ -186,6 +268,9 @@ export function createFakeAppSandbox(): FakeAppSandbox {
         process.end(appFailed("unreachable", true, { reason }));
       }
     },
+    noMemoryForBuilds(none) {
+      noMemory = none;
+    },
     async close() {
       running = false;
       endAll();
@@ -193,4 +278,5 @@ export function createFakeAppSandbox(): FakeAppSandbox {
       root = null;
     },
   };
+  return sandbox;
 }

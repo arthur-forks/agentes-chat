@@ -17,8 +17,20 @@ import {
   APP_STEP_MAX_MS,
 } from "./app-guards";
 import {
+  type AppBuild,
+  type AppBuildAnswer,
+  BUILD_ANSWER_MS,
+  type BuiltApp,
+  readBuilt,
+  withBuildChecks,
+} from "./app-sandbox/build/ask";
+import type { NpmMirror } from "./app-sandbox/build/npm";
+import type { AppSourceFile } from "./app-sandbox/build/source";
+import { Incoming, written } from "./app-sandbox/build/wire";
+import {
   APP_KILL_REASONS,
   type AppAnswer,
+  type AppBuildProblem,
   type AppCaller,
   type AppCallKind,
   type AppEndReason,
@@ -31,6 +43,7 @@ import {
   type AppRequest,
   type AppStopReason,
   type AppVersionRef,
+  type BuildMessage,
   type CallMessage,
   type HeldMessage,
   INTERNAL_HEADERS,
@@ -49,6 +62,9 @@ export * from "./app-guards";
 export { APP_COMPATIBILITY_DATE, appProgram } from "./app-sandbox/program";
 export type {
   AppAnswer,
+  AppBuild,
+  AppBuildAnswer,
+  AppBuildProblem,
   AppCaller,
   AppCallKind,
   AppEndReason,
@@ -59,8 +75,10 @@ export type {
   AppLogLine,
   AppProgram,
   AppRequest,
+  AppSourceFile,
   AppStopReason,
   AppVersionRef,
+  BuiltApp,
   SandboxFacts,
 };
 export { APP_KILL_REASONS };
@@ -114,6 +132,11 @@ export interface AppSandbox {
    * told to stop and has ended, which is no ending of its own; its next call lands where it should run.
    */
   call(call: AppCall): Promise<AppAnswer>;
+  /**
+   * Builds a Version from its source (ADR 0403 §7). Nothing of a build is kept by the App sandbox: what it made is all in
+   * the answer, and where it made nothing there is nothing left.
+   */
+  build(build: AppBuild): Promise<AppBuildAnswer>;
   /** Asked now, answered within seconds whatever the App sandbox does. */
   status(): Promise<AppSandboxStatus>;
   close(): Promise<void>;
@@ -327,11 +350,15 @@ export interface AppSandboxOptions {
   callbackUrl?: string;
   /** The interface the listener for the code's requests binds to. */
   hostname?: string;
+  /** The npm registry's address (`APPS_NPM_REGISTRY`). Null, or left out: apps bring no npm packages. */
+  npmRegistry?: string | null;
 }
 
-export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptions): AppSandbox {
+export function createAppSandbox({ url, callbackUrl, hostname, npmRegistry = null }: AppSandboxOptions): AppSandbox {
   /** The calls in flight, by ticket. A ticket is good for as long as its call and names nothing by itself. */
   const calls = new Map<string, RunningCall>();
+  /** The builds in flight, the same way: a build's ticket is in the address its installer is told. */
+  const builds = new Map<string, NpmMirror>();
 
   /** Asks or tells the App sandbox what a call is handed whole. */
   const held = async (message: HeldMessage) => {
@@ -350,6 +377,12 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
     // A request waits as long as its call does.
     idleTimeout: 0,
     async fetch(req) {
+      const { pathname } = new URL(req.url);
+      const [, building = "", path = ""] = /^\/npm\/([\w-]+)\/(.+)$/.exec(pathname) ?? [];
+      const mirror = req.headers.has(TICKET_HEADER) ? undefined : builds.get(building);
+      // Its own address is the one the installer wrote: the App sandbox may know this server by another name.
+      if (mirror)
+        return mirror.answer(path, `http://${req.headers.get("host")}/npm/${building}/`, req.headers.get("accept"));
       const ticket = req.headers.get(TICKET_HEADER) ?? "";
       const call = calls.get(ticket);
       if (!call) return new Response(null, { status: 403, headers: { connection: "close" } });
@@ -419,7 +452,36 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
     return stopped ? { ...appFailed("stopping", true, { reason: stopped }), logs: reply.logs } : reply;
   };
 
+  const postBuild = async ({ orgId, files }: AppBuild, ticket: string, signal: AbortSignal) => {
+    const listed = files.map(({ path, data }) => ({ name: path, size: data.byteLength }));
+    const res = await fetch(new URL("/build", url).href, {
+      method: "POST",
+      body: written({ orgId, ticket, callback, files: listed } satisfies BuildMessage, files),
+      signal,
+      keepalive: false,
+      timeout: false,
+    } as BunFetchRequestInit);
+    if (!res.ok || !res.body) throw new Error(`the App sandbox answered ${res.status} to a build`);
+    return readBuilt(new Incoming(res.body));
+  };
+
   return {
+    build: (build) =>
+      withBuildChecks(build, npmRegistry, async (mirror) => {
+        const ticket = crypto.randomUUID() + crypto.randomUUID();
+        builds.set(ticket, mirror);
+        try {
+          if (!(await takesConnections(url))) throw new Error("nothing takes a connection there");
+          const signals = [AbortSignal.timeout(BUILD_ANSWER_MS), ...(build.signal ? [build.signal] : [])];
+          return await postBuild(build, ticket, AbortSignal.any(signals));
+        } catch {
+          build.signal?.throwIfAborted();
+          return { reply: { ok: false, error: { code: "unreachable", retryable: true } }, files: new Map() };
+        } finally {
+          builds.delete(ticket);
+        }
+      }),
+
     call: (call) =>
       withCallLimits(call, async (request, timeoutMs) => {
         const ticket = crypto.randomUUID() + crypto.randomUUID();

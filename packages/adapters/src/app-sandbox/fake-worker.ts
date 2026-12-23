@@ -14,7 +14,7 @@ export interface AskMessage {
   headers: [string, string][];
   body: ArrayBuffer | null;
 }
-export type FromWorker = { call: number; reply: string } | { call: number; broken: true } | AskMessage;
+export type FromWorker = { call: number; reply: string } | { call: number; broken: string } | AskMessage;
 
 declare const self: Worker & { fetch: unknown };
 
@@ -47,11 +47,12 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
     return;
   }
   const { call, request } = data;
-  const worker = await program.then(
-    (module) => module.default,
-    () => null,
-  );
-  if (!worker) return send({ call, broken: true });
+  let worker: Awaited<typeof program>["default"];
+  try {
+    worker = (await program).default;
+  } catch (error) {
+    return send({ call, broken: String(error) });
+  }
   const headers = { [TICKET_HEADER]: String(call) };
   const response = await worker.fetch(new Request("http://app/", { method: "POST", headers, body: request }));
   send({ call, reply: await response.text() });

@@ -1,6 +1,6 @@
+import runtime from "@agenteschat/app/runtime.js" with { type: "text" };
 import { APP_LOG_BYTES, APP_LOG_LINE_BYTES } from "../app-guards";
 import type { AppProgram } from "./protocol";
-import runtime from "./runtime.js" with { type: "text" };
 
 /**
  * The runtime's date for new builds: a constant of the release, never later than the date of the workerd it ships

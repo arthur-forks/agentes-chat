@@ -2,12 +2,18 @@
  * The App sandbox's launcher (ADR 0402 §3): closes the calling process with Landlock and a seccomp filter, then runs one
  * program in it. What it applies is for code that has escaped the isolate and makes system calls of its own.
  *
- *   agentes-app-launcher [--abi N] [--data BYTES] [--rx PATH] [--ro PATH] [--rw DIR] ... -- PROGRAM ARGS...
+ *   agentes-app-launcher [--abi N] [--data BYTES] [--file BYTES] [--tcp PORT] [--rx PATH] [--ro PATH] [--rw DIR]
+ *                        [--fill DIR] ... -- PROGRAM ARGS...
  *   agentes-app-launcher --probe        prints the kernel's Landlock ABI, 0 where there is none
  *
  *   --rx   read, list and execute        --ro   read and list        --rw   read and write, sockets included
  *   --abi  use no more of Landlock than ABI N: how the tests run an older kernel's case on a newer one
  *   --data the most data the program may ask the kernel for (ADR 0402 §9), for good
+ *
+ * Of a build's stages alone (§11), and never given to an app:
+ *   --file the largest file it may write
+ *   --fill a folder it may fill with files, folders and links, as a package install does
+ *   --tcp  the one TCP port it may connect to, and with it TCP's sockets: no app's process can have either
  *
  * Always on, with no way to leave one out: every Landlock right this kernel has (what no rule grants is refused), no new
  * privileges, and the filter. A program closed this way can only close itself further. Nothing is granted in /proc.
@@ -40,9 +46,13 @@
 #define FS_WRITE_FILE (1ULL << 1)
 #define FS_READ_FILE (1ULL << 2)
 #define FS_READ_DIR (1ULL << 3)
+#define FS_REMOVE_DIR (1ULL << 4)
 #define FS_REMOVE_FILE (1ULL << 5)
+#define FS_MAKE_DIR (1ULL << 7)
 #define FS_MAKE_REG (1ULL << 8)
 #define FS_MAKE_SOCK (1ULL << 9)
+#define FS_MAKE_SYM (1ULL << 12)
+#define FS_REFER (1ULL << 13)
 #define FS_TRUNCATE (1ULL << 14)
 #define FS_IOCTL_DEV (1ULL << 15)
 #define FS_RESOLVE_UNIX (1ULL << 16)
@@ -56,6 +66,9 @@ struct path_beneath {
   uint64_t allowed;
   int32_t fd;
 } __attribute__((packed));
+struct net_port {
+  uint64_t allowed, port;
+};
 
 static void die(const char *what, const char *arg) {
   fprintf(stderr, "agentes-app-launcher: %s%s%s: %s\n", what, arg ? " " : "", arg ? arg : "", strerror(errno));
@@ -98,6 +111,11 @@ static void allow(int rules, int abi, const char *path, uint64_t rights) {
   struct path_beneath rule = {rights & fs_rights(abi), fd};
   if (syscall(SYS_landlock_add_rule, rules, 1 /* LANDLOCK_RULE_PATH_BENEATH */, &rule, 0)) die("landlock_add_rule", path);
   close(fd);
+}
+
+static void allow_port(int rules, const char *port) {
+  struct net_port rule = {1ULL << 1 /* connecting */, strtoull(port, NULL, 10)};
+  if (syscall(SYS_landlock_add_rule, rules, 2 /* LANDLOCK_RULE_NET_PORT */, &rule, 0)) die("landlock_add_rule port", port);
 }
 
 /* ---- The filter ---- */
@@ -149,7 +167,27 @@ static void refuse_when(int nr, int arg, uint32_t value) {
   load_number();
 }
 
-static void filter(void) {
+/*
+ * Unix sockets and TCP's: of the internet's families a stream, and of the streams TCP by name. Landlock's port rule
+ * knows no other protocol, so MPTCP or SCTP would pass it by.
+ */
+static void only_unix_and_tcp(void) {
+  when(SYS_socket, 0, 12);
+  load(ARG(0));
+  when(1 /* AF_UNIX */, 9, 0);
+  when(2 /* AF_INET */, 1, 0);
+  when(10 /* AF_INET6 */, 0, 6);
+  load(ARG(1));
+  put(BPF_ALU | BPF_AND | BPF_K, 0xf, 0, 0); /* less its flags */
+  when(1 /* SOCK_STREAM */, 0, 3);
+  load(ARG(2));
+  when(0, 2, 0);
+  when(6 /* IPPROTO_TCP */, 1, 0);
+  answer(REFUSE);
+  load_number();
+}
+
+static void filter(int tcp) {
   load(offsetof(struct seccomp_data, arch));
   when(THIS_ARCH, 1, 0);
   answer(SECCOMP_RET_KILL_PROCESS);
@@ -160,7 +198,8 @@ static void filter(void) {
 #endif
 
   /* Every socket family but Unix. */
-  only(SYS_socket, 0, 1 /* AF_UNIX */);
+  if (tcp) only_unix_and_tcp();
+  else only(SYS_socket, 0, 1 /* AF_UNIX */);
 
   /* Signals, and the calls that reach into another process. A process may signal its own threads. */
   refuse(SYS_kill);
@@ -269,11 +308,16 @@ int main(int argc, char **argv) {
     if (setrlimit(RLIMIT_DATA, &(struct rlimit){most, most})) die("setrlimit", argv[i + 1]);
     i += 2;
   }
+  if (i + 1 < argc && !strcmp(argv[i], "--file")) {
+    const rlim_t most = strtoull(argv[i + 1], NULL, 10);
+    if (setrlimit(RLIMIT_FSIZE, &(struct rlimit){most, most})) die("setrlimit", argv[i + 1]);
+    i += 2;
+  }
   if (abi < ABI_FLOOR) {
     errno = ENOSYS;
     die("this kernel's Landlock is older than Linux 6.7's", NULL);
   }
-  int rules = ruleset(abi);
+  int rules = ruleset(abi), tcp = 0;
   for (; i + 1 < argc && strcmp(argv[i], "--"); i += 2) {
     const uint64_t read = FS_READ_FILE | FS_READ_DIR;
     const char *flag = argv[i], *path = argv[i + 1];
@@ -281,7 +325,12 @@ int main(int argc, char **argv) {
     else if (!strcmp(flag, "--ro")) allow(rules, abi, path, read);
     else if (!strcmp(flag, "--rw"))
       allow(rules, abi, path, read | FS_WRITE_FILE | FS_TRUNCATE | FS_MAKE_REG | FS_MAKE_SOCK | FS_REMOVE_FILE | FS_RESOLVE_UNIX);
-    else {
+    else if (!strcmp(flag, "--fill"))
+      allow(rules, abi, path, read | FS_WRITE_FILE | FS_TRUNCATE | FS_MAKE_REG | FS_MAKE_DIR | FS_MAKE_SYM | FS_REMOVE_FILE | FS_REMOVE_DIR | FS_REFER);
+    else if (!strcmp(flag, "--tcp") && !tcp) {
+      allow_port(rules, path);
+      tcp = 1;
+    } else {
       errno = EINVAL;
       die("unknown option", flag);
     }
@@ -293,7 +342,7 @@ int main(int argc, char **argv) {
   if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0)) die("no_new_privs", NULL);
   if (syscall(SYS_landlock_restrict_self, rules, 0)) die("landlock_restrict_self", NULL);
   close(rules);
-  filter();
+  filter(tcp);
   execv(argv[i + 1], argv + i + 1);
   die("exec", argv[i + 1]);
 }

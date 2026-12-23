@@ -1,0 +1,510 @@
+/**
+ * What an app's code is given and gives back. `ctx` is made of the names the app declares: the build reads them off
+ * `defineApp` and writes them into the `Declared…` interfaces below, so nothing here has to be annotated by hand.
+ */
+import type { z } from "zod";
+
+// Each app's build adds the app's own names to these six.
+// biome-ignore-start lint/suspicious/noEmptyInterface: filled in by each app's build
+export interface DeclaredNeeds {}
+export interface DeclaredAccounts {}
+export interface DeclaredListeners {}
+export interface DeclaredDurable {}
+export interface DeclaredWebhooks {}
+export interface DeclaredTools {}
+// biome-ignore-end lint/suspicious/noEmptyInterface: filled in by each app's build
+
+/** Milliseconds, or words: `"30 seconds"`. */
+export type Duration = number | `${number} ${"second" | "minute" | "hour" | "day"}${"" | "s"}`;
+
+/** A file among the app's own: where a download, a picked upload or an Assignment's answer landed. */
+export interface FileRef {
+  path: string;
+  name: string;
+  type: string;
+  size: number;
+  width?: number;
+  height?: number;
+  sha256: string;
+}
+
+// Needs: things of the workspace the source asks for by a name of its own, bound to a real one by a person.
+
+export interface Label {
+  /** What the person who approves it reads. */
+  label: string;
+}
+export interface AgentNeed extends Label {
+  need: "agent";
+}
+export interface ChannelNeed extends Label {
+  need: "channel";
+  /** The app may post there, and hears the replies to its own posts. */
+  post?: boolean;
+  /** The app may read it: what is said from now on, or its history too. */
+  read?: "from_now" | "history";
+}
+export interface PersonNeed extends Label {
+  need: "person";
+}
+export interface BrowserNeed extends Label {
+  need: "browser";
+  sites: string[];
+}
+export interface FolderNeed extends Label {
+  need: "folder";
+}
+export interface WikiNeed extends Label {
+  need: "wiki";
+}
+export interface DirectoryNeed extends Label {
+  need: "directory";
+  emails?: boolean;
+}
+export type Need = AgentNeed | ChannelNeed | PersonNeed | BrowserNeed | FolderNeed | WikiNeed | DirectoryNeed;
+
+/** Work given to an agent. A Durable function waits for its answer with `step.waitFor`. */
+export interface Assignment<A> {
+  assignment: string;
+  /** Never there: it carries the answer's type. */
+  answers?: A;
+}
+export type Outcome<A> =
+  | { status: "answered"; answer: A; files: FileRef[] }
+  | { status: "failed"; reason: string }
+  | { status: "stopped" | "out_of_budget" | "unavailable" };
+export interface AgentHandle {
+  /** Only in a Step. Repeated by the Step, it is still one Assignment. */
+  assign<S extends z.ZodType>(assignment: {
+    brief: string;
+    files?: (string | FileRef)[];
+    answer: S;
+  }): Promise<Assignment<z.output<S>>>;
+}
+export interface Post {
+  text: string;
+  /** A path inside the app. */
+  link?: string;
+  /** Paths of the app's own files. */
+  files?: string[];
+}
+export interface ChannelHandle {
+  post(post: Post): Promise<{ id: string }>;
+  reply(postId: string, post: Post): Promise<{ id: string }>;
+  edit(postId: string, post: Post): Promise<void>;
+  delete(postId: string): Promise<void>;
+  history(options?: { before?: string; limit?: number }): Promise<{ id: string; text: string; at: string }[]>;
+}
+export interface PersonHandle {
+  readonly id: string;
+}
+export interface FolderHandle {
+  list(): Promise<{ id: string; name: string }[]>;
+  read(id: string): Promise<string>;
+}
+export interface DirectoryHandle {
+  list(): Promise<{ id: string; name: string }[]>;
+}
+
+/** An element of a page: a selector, or its role and name. */
+export type Target = string | { role: string; name: string };
+export interface VisitFile {
+  name: string;
+  size: number;
+  file: FileRef;
+}
+/** One session in which the app's code drives a browser. */
+export interface Visit {
+  goto(url: string): Promise<void>;
+  click(target: Target): Promise<void>;
+  fill(target: Target, value: string): Promise<void>;
+  /** Types a field of the Visit's account, which the code never sees. */
+  fillSecret(target: Target, field: string): Promise<void>;
+  select(target: Target, value: string): Promise<void>;
+  press(key: string): Promise<void>;
+  waitFor(target: Target, options?: { timeout?: Duration }): Promise<void>;
+  text(target: Target): Promise<string>;
+  attr(target: Target, name: string): Promise<string | null>;
+  all(target: string): Promise<{ rows: string[]; cut: boolean }>;
+  html(): Promise<string>;
+  screenshot(): Promise<VisitFile>;
+  pdf(): Promise<VisitFile>;
+  upload(target: Target, path: string): Promise<void>;
+  download(target: Target): Promise<VisitFile>;
+  /** Leaves it open and gives the handle a later Step resumes it with. */
+  keep(): Promise<string>;
+  close(): Promise<void>;
+  handTo(need: string, options: { doing: string }): Promise<void>;
+}
+export interface BrowserHandle {
+  open(options?: { profile?: string; account?: string | [account: string, key: string] }): Promise<Visit>;
+  resume(handle: string): Promise<Visit>;
+  deleteProfile(key: string): Promise<void>;
+}
+
+// App accounts: credentials for an outside service, kept by the platform.
+
+/** Stands for a secret. The code sends it to the account's hosts and never reads it. */
+export type StandIn = string & { readonly __standIn?: true };
+export type SignatureScheme = "rsa-pkcs1-sha256" | "rsa-pss-sha256" | "rsa-pkcs1-sha1" | "ecdsa-sha256";
+export interface CertificateHandle {
+  sign(bytes: Uint8Array, scheme: SignatureScheme): Promise<Uint8Array>;
+  read(): Promise<{ certificate: string; chain: string[] }>;
+}
+export interface SecretField<R extends boolean = boolean> {
+  field: "secret";
+  label?: string;
+  readable: R;
+}
+export interface PlainField {
+  field: "plain";
+  label?: string;
+}
+export interface CertificateField {
+  field: "certificate";
+  label?: string;
+}
+export type Fields = Record<string, SecretField | PlainField | CertificateField>;
+export type FieldValues<F> = {
+  [K in keyof F]: F[K] extends CertificateField
+    ? CertificateHandle
+    : F[K] extends SecretField<false>
+      ? StandIn
+      : string;
+};
+export interface SignIn {
+  authorizationUrl: string;
+  tokenUrl: string;
+  scopes: string[];
+  discoveryUrl?: string;
+}
+export type Auth<F extends Fields> =
+  | { auth: "secrets"; fields: F }
+  | { auth: "oauth2"; signIn: SignIn; fields: F }
+  | { auth: "held"; fields: F };
+export type AccountState = "connected" | "replaced" | "disconnected" | "removed" | "needs_reconnect";
+export interface AccountOptions<S extends "app" | "person", M extends boolean, F extends Fields> {
+  /** One the workspace shares, or each person's own. */
+  scope: S;
+  /** A collection keyed by the app's own key. */
+  many?: M;
+  hosts: string[];
+  auth: Auth<F>;
+  /** With `held()`: the app's page a person signs in again on. */
+  reconnectAt?: string;
+  /** Run after connecting, to say who it is connected as. */
+  check?: (ctx: Ctx, key: string) => Promise<{ as: string }>;
+  onChange?: (ctx: Ctx, change: { key: string; state: AccountState }) => Promise<void> | void;
+}
+export type Account<
+  S extends "app" | "person" = "app" | "person",
+  M extends boolean = boolean,
+  F extends Fields = Fields,
+> = Omit<AccountOptions<S, M, F>, "many"> & { many: M };
+export interface OneAccount<V> {
+  get(): Promise<V>;
+  connected(who: { as: string }): Promise<void>;
+  needsReconnect(reason: string): Promise<void>;
+}
+export interface ManyAccounts<V> {
+  get(key: string): Promise<V>;
+  list(): Promise<{ key: string; state: AccountState }[]>;
+  remove(key: string): Promise<void>;
+  connected(key: string, who: { as: string }): Promise<void>;
+  needsReconnect(key: string, reason: string): Promise<void>;
+}
+export interface PersonAccount<V> {
+  /** The account of whoever is behind the call, or while they are away of the person named, if they lent it. */
+  get(who?: { person: string }): Promise<V>;
+  needsReconnect(reason: string): Promise<void>;
+}
+
+// Tools.
+
+export interface Caller {
+  via: "page" | "agent" | "schedule" | "webhook" | "execution" | "listener" | "event";
+  agent?: { id: string; name: string };
+  /** `level` only on a page. */
+  person?: { id: string; name: string; level?: "use" | "edit" };
+}
+export type ApprovalAnswer = "approved" | "ask" | "denied";
+export interface ToolOptions<I extends z.ZodType, O extends z.ZodType> {
+  /** What agents read of it. */
+  description: string;
+  /** Its name for people. */
+  title?: string;
+  input: I;
+  /** Declare it on a tool whose answer a page reads: without it the answer has no type there. */
+  output?: O;
+  approval?: "ask" | "never" | ((ctx: Ctx, input: z.output<I>) => ApprovalAnswer | Promise<ApprovalAnswer>);
+  /** A tool for the app's own page, never offered to agents. */
+  agents?: false;
+}
+export interface Tool<I extends z.ZodType = z.ZodType, O extends z.ZodType = z.ZodType> extends ToolOptions<I, O> {
+  tool: "read" | "change";
+  // Each tool's handler takes an input of its own, so the tools of one tree have only this in common.
+  handler(ctx: Ctx, input: unknown): unknown;
+}
+export interface ToolTree {
+  [name: string]: Tool | ToolTree;
+}
+
+// Durable functions.
+
+export interface StartOptions {
+  /** The same key starts it once. */
+  key: string;
+  title?: string;
+  link?: string;
+}
+export type ExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";
+export interface Execution {
+  id: string;
+  key: string;
+  state: ExecutionState;
+  result: unknown;
+}
+export interface DurableHandle<I> {
+  start(input: I, options: StartOptions): Promise<{ id: string; started: boolean }>;
+  startMany(list: (StartOptions & { input: I })[]): Promise<{ id: string; started: boolean }[]>;
+  send(to: { key: string } | { id: string }, event: string, payload?: unknown): Promise<void>;
+  list(options?: {
+    state?: ExecutionState;
+    limit?: number;
+    cursor?: string;
+  }): Promise<{ executions: Execution[]; cursor: string | null }>;
+  get(id: string): Promise<Execution | null>;
+  retry(id: string): Promise<void>;
+  cancel(id: string): Promise<void>;
+}
+export interface StepOptions {
+  retries?: { limit: number; delay?: Duration; backoff?: "constant" | "linear" | "exponential" };
+  timeout?: Duration;
+}
+export interface StepCtx extends Ctx {
+  readonly step: { name: string; key: string; attempt: number };
+  readonly execution: { describe(what: { title?: string; link?: string }): Promise<void> };
+}
+/** A Durable function reaches the outside only through a Step, which gets the `ctx`. */
+export interface Step {
+  do<T>(name: string, run: (ctx: StepCtx) => Promise<T> | T): Promise<T>;
+  do<T>(name: string, options: StepOptions, run: (ctx: StepCtx) => Promise<T> | T): Promise<T>;
+  sleep(name: string, duration: Duration): Promise<void>;
+  sleepUntil(name: string, date: Date | string): Promise<void>;
+  /** Null once the time is up. */
+  waitFor<A>(what: Assignment<A>, options?: { timeout?: Duration }): Promise<Outcome<A> | null>;
+  waitFor(event: string, options?: { timeout?: Duration }): Promise<unknown>;
+}
+export interface DurableOptions<I extends z.ZodType> {
+  input: I;
+  atOnce?: { total?: number; per?: (input: z.output<I>) => string };
+  /** False: an execution stays on the Version it started on. */
+  moves?: boolean;
+  /** Run after a cancel. */
+  cleanup?: (ctx: Ctx, input: z.output<I>) => Promise<void> | void;
+}
+export interface Durable {
+  durable: true;
+  input: z.ZodType;
+  atOnce?: { total?: number; per?: unknown };
+  moves?: boolean;
+  cleanup?: unknown;
+  body: unknown;
+}
+
+// What starts code with nobody there: schedules, App webhooks, messages, Listeners.
+
+export type Timing = { cron: string; timezone?: string } | { every: Duration };
+export interface Firing {
+  /** The slot it stands for: use it as a start key. */
+  slot: string;
+  missed: number;
+}
+export type Schedule = Timing & {
+  schedule: true;
+  handler(ctx: Ctx, firing: Firing): Promise<void> | void;
+};
+/** `secret`: a field of an App account as `"account.field"`, or `generated()`. */
+export type SignatureSecret = string | { generated: true };
+export type Signature =
+  | { signature: "hmac"; header: string; prefix?: string; secret: SignatureSecret }
+  | { signature: "standard-webhooks"; secret: SignatureSecret }
+  | { signature: "none" };
+export interface WebhookCall {
+  method: string;
+  /** What follows the address's token. */
+  path: string;
+  query: Record<string, string | undefined>;
+  headers: Record<string, string | undefined>;
+  body: Uint8Array;
+  receivedAt: string;
+  deliveryId: string | null;
+  json(): unknown;
+}
+export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+export interface WebhookAnswer {
+  status: number;
+  headers?: Record<string, string>;
+  body?: string;
+}
+export interface WebhookOptions {
+  methods: Method[];
+  signature: Signature;
+  deliveryId?: { header: string };
+  maxBody?: `${number} ${"KiB" | "MiB"}`;
+  /** Methods answered by the code itself, within 5 seconds. Any other is kept, answered at once and handled after. */
+  respond?: { [M in Method]?: (ctx: Ctx, call: WebhookCall) => Promise<WebhookAnswer> | WebhookAnswer };
+  handle(ctx: Ctx, call: WebhookCall): Promise<void> | void;
+}
+export interface Webhook extends WebhookOptions {
+  webhook: true;
+}
+export interface WebhookHandle {
+  /** Its public address, with `path` behind it. */
+  url(path?: string): Promise<string>;
+}
+export interface ListenerRun {
+  key: string;
+  /** Why this copy started. */
+  reason: string;
+  attempt: number;
+  /** Fires when the copy has to stop, its reason a word of a closed list. */
+  signal: AbortSignal;
+  status(text: string): void;
+  /** Ends it on purpose: it is not started again by itself. */
+  stop(reason: string): void;
+  /** What another call sent with `ctx.listeners.<name>.send`: `unknown` until the code checks it. */
+  onMessage(handler: (message: unknown) => unknown): void;
+}
+export interface Listener<K extends boolean = boolean> {
+  listener: true;
+  keyed: K;
+  run(ctx: Ctx, run: ListenerRun): Promise<void>;
+}
+export type ListenerHandle<K extends boolean> = K extends true
+  ? {
+      start(key: string): Promise<void>;
+      stop(key: string): Promise<void>;
+      send(key: string, message: unknown): Promise<unknown>;
+    }
+  : { start(): Promise<void>; stop(): Promise<void>; send(message: unknown): Promise<unknown> };
+/** A message in a channel the app reads. */
+export interface Message {
+  id: string;
+  /** The Need its channel is bound to. */
+  need: string;
+  channel: string;
+  thread: string | null;
+  author: { kind: "person" | "agent" | "app"; id: string; name: string };
+  text: string;
+  replyTo: string | null;
+  at: string;
+  attachments: FileRef[];
+  change?: "edited" | "deleted";
+  /** Some before it could not be delivered. */
+  gap?: boolean;
+}
+export interface Handlers {
+  message?(ctx: Ctx, message: Message): Promise<void> | void;
+  takenBack?(ctx: Ctx, what: { need: string } | { person: string }): Promise<void> | void;
+}
+
+// `ctx`: what the platform does for the code.
+
+export interface UntypedRow {
+  [column: string]: unknown;
+}
+export interface Sql {
+  /** One statement, with `$1` placeholders. Name what a row holds, or every column is `unknown`. */
+  exec<R extends object = UntypedRow>(query: string, ...params: unknown[]): Promise<{ rows: R[]; count: number }>;
+  /** All of them or none. */
+  batch(statements: [query: string, ...params: unknown[]][]): Promise<{ rows: UntypedRow[]; count: number }[]>;
+}
+export interface AppSocket {
+  readonly protocol: string;
+  send(data: string | Uint8Array): void;
+  close(code?: number, reason?: string): void;
+  onmessage: ((event: { data: string | ArrayBuffer }) => void) | null;
+  onclose: ((event: { code: number; reason: string }) => void) | null;
+}
+export interface Workspace {
+  search(text: string): Promise<{ kind: string; id: string; title: string }[]>;
+  people(): Promise<{ id: string; name: string }[]>;
+  canSee(personId: string, thing: { kind: string; id: string }): Promise<boolean>;
+  lent(personId: string): Promise<boolean>;
+  /** What that person sees, if they lent it to the app. */
+  as(personId: string): Pick<Workspace, "search" | "people">;
+}
+export interface FileStream extends ReadableStream<Uint8Array> {
+  bytes(): Promise<Uint8Array>;
+  text(): Promise<string>;
+}
+export interface AppFiles {
+  write(path: string, body: string | Uint8Array | ReadableStream<Uint8Array>): Promise<FileRef>;
+  read(path: string): Promise<FileStream>;
+  stat(path: string): Promise<FileRef | null>;
+  list(prefix: string, options?: { cursor?: string }): Promise<{ files: FileRef[]; cursor: string | null }>;
+  delete(path: string): Promise<void>;
+  deletePrefix(prefix: string): Promise<void>;
+  move(from: string, to: string): Promise<void>;
+  thumbnail(path: string, width: number): Promise<FileStream>;
+  pack(zip: { to: string; from: string[] }): Promise<FileRef>;
+  /** What is said in a recording. */
+  words(path: string): Promise<string>;
+}
+export interface Notifications {
+  /** The same key again updates it. */
+  raise(notification: {
+    key: string;
+    to: "audience" | { person: string } | { level: "use" | "edit" };
+    title: string;
+    line?: string;
+    link?: string;
+    waits?: boolean;
+  }): Promise<void>;
+  resolve(key: string): Promise<void>;
+}
+export interface Ctx {
+  readonly caller: Caller;
+  /** Fires when the call has to stop. */
+  readonly signal: AbortSignal;
+  readonly needs: DeclaredNeeds;
+  readonly accounts: DeclaredAccounts;
+  readonly listeners: DeclaredListeners;
+  readonly durable: DeclaredDurable;
+  readonly webhooks: DeclaredWebhooks;
+  /** The app's own tools, run in this call and as its caller. */
+  readonly tools: DeclaredTools;
+  readonly sql: Sql;
+  readonly files: AppFiles;
+  readonly workspace: Workspace;
+  readonly notifications: Notifications;
+  /** Closed when the call is over, so only a Listener keeps one. */
+  openSocket(url: string, options?: { headers?: Record<string, string>; protocols?: string[] }): Promise<AppSocket>;
+}
+
+// The definition.
+
+/** An outside host the code calls with no credential. `postReads`: its POST only reads. */
+export type Host = string | { host: string; postReads?: boolean } | { publicWeb: true };
+export type MarkColor = "teal" | "blue" | "red" | "amber" | "green" | "violet";
+export interface Definition {
+  name: string;
+  /** One or two sentences on what it does: people and agents read it. */
+  description: string;
+  /** The one language its words are written in, as a language tag: `"en"`, `"pt-BR"`. */
+  language: string;
+  mark?: { color: MarkColor };
+  needs?: Record<string, Need>;
+  accounts?: Record<string, Account>;
+  hosts?: Host[];
+  tools?: ToolTree;
+  durable?: Record<string, Durable>;
+  schedules?: Record<string, Schedule>;
+  webhooks?: Record<string, Webhook>;
+  listeners?: Record<string, Listener>;
+  on?: Handlers;
+}
+export interface App {
+  app: Definition;
+}
