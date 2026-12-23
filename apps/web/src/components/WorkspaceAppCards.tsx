@@ -36,7 +36,9 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
       >
         <div className="ac-actline">
           <span className="wa-card__name ac-iconline">
-            <AppMark color={workspaceAppColor(card.appId)} name={card.name} size={24} />
+            <span className="wa-card__mark">
+              <AppMark color={workspaceAppColor(card.appId)} name={card.name} size={24} />
+            </span>
             <b>{card.name}</b>
           </span>
           <Chip {...LOOK[card.state]}>{chip}</Chip>

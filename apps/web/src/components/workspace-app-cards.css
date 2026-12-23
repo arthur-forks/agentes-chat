@@ -11,6 +11,10 @@
   line-height: 22px;
   overflow-wrap: anywhere;
 }
+/* The mark's letter has a type of its own: this box takes the name's, which `.ac-iconline` centres on. */
+.wa-card__mark {
+  display: flex;
+}
 .wa-card__name > b {
   min-width: 0;
   font-weight: 600;

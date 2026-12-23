@@ -822,7 +822,8 @@ html:not([data-pointer]) .sk-line__open:focus-visible {
   .sk-one__titles {
     display: contents;
   }
-  .sk-one__lines {
+  .sk-one__lines,
+  .sk-one__line--whole {
     grid-column: 1 / -1;
   }
 }
