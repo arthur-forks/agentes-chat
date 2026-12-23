@@ -3043,7 +3043,7 @@
     "retrySend": "Coba lagi",
     "thinking": "{{name}} sedang berpikir…",
     "typing_other": "{{names}} sedang mengetik…",
-    "callAgent": "Panggil agen",
+    "callAgent": "Sebut agen",
     "callAgentMenu": "Agen di kanal ini",
     "toLatest": "Ke pesan terbaru",
     "newPill": {
@@ -11063,8 +11063,8 @@
         "long": "Minggu"
       }
     },
-    "onDay": "Pada tanggal",
-    "onThe": "Pada",
+    "onDay": "Tanggal",
+    "onThe": "Hari",
     "nth": {
       "one": "ke-{{n}}",
       "two": "ke-{{n}}",
@@ -11072,12 +11072,12 @@
       "other": "ke-{{n}}"
     },
     "last": "terakhir",
-    "lastBusinessDay": "Pada hari kerja terakhir",
+    "lastBusinessDay": "Hari kerja terakhir",
     "yearlyOn": "Setiap tahun pada {{date}}",
     "times": "Waktu",
     "addTime": "Waktu",
     "removeTime": "Hapus waktu",
-    "from": "Mulai pukul",
+    "from": "Pertama berjalan pukul",
     "period": "Periode",
     "starts": "Mulai pada",
     "ends": "Berakhir",
@@ -12092,7 +12092,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agen",
       "tipCommand": "perintah",
-      "mention": "Panggil agen"
+      "mention": "Sebut agen"
     },
     "format": {
       "toolbar": "Format",
@@ -12295,6 +12295,7 @@
       "sticker": "Stiker"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF tidak tersedia lagi",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Stiker {{name}}: {{mood}}",
@@ -12334,7 +12335,7 @@
       "results": "GIF",
       "loading": "Memuat GIF",
       "empty": "GIF tidak ditemukan. Coba kata lain.",
-      "error": "Tidak bisa mencari GIF saat ini.",
+      "error": "GIF tidak bisa dimuat. Periksa koneksimu.",
       "retry": "Coba lagi",
       "attribution": "Didukung oleh GIPHY",
       "categories": {
@@ -12354,7 +12355,8 @@
     "stickers": {
       "search": "Cari stiker",
       "clear": "Hapus pencarian",
-      "empty": "Stiker tidak ditemukan."
+      "empty": "Stiker tidak ditemukan.",
+      "noAgents": "Tambahkan agen untuk mendapatkan stikernya."
     }
   },
   "correctionAsk": {

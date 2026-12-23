@@ -3167,7 +3167,7 @@
     "thinking": "{{name}} denkt nach…",
     "typing_one": "{{names}} schreibt…",
     "typing_other": "{{names}} schreiben…",
-    "callAgent": "Agenten rufen",
+    "callAgent": "Einen Agenten erwähnen",
     "callAgentMenu": "Agenten in diesem Kanal",
     "toLatest": "Zu den neuesten Nachrichten",
     "newPill": {
@@ -11481,8 +11481,8 @@
         "long": "Sonntag"
       }
     },
-    "onDay": "Am Tag",
-    "onThe": "Am",
+    "onDay": "Datum",
+    "onThe": "Wochentag",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",
@@ -11490,12 +11490,12 @@
       "other": "{{n}}."
     },
     "last": "letzten",
-    "lastBusinessDay": "Am letzten Werktag",
+    "lastBusinessDay": "Letzter Werktag",
     "yearlyOn": "Jedes Jahr am {{date}}",
     "times": "Uhrzeit",
     "addTime": "Uhrzeit",
     "removeTime": "Uhrzeit entfernen",
-    "from": "Ab",
+    "from": "Erster Lauf um",
     "period": "Zeitraum",
     "starts": "Beginnt am",
     "ends": "Endet",
@@ -12546,7 +12546,7 @@
       "tipEmoji": "Emoji",
       "tipAgent": "Agent",
       "tipCommand": "Befehl",
-      "mention": "Einen Agenten rufen"
+      "mention": "Einen Agenten erwähnen"
     },
     "format": {
       "toolbar": "Formatierung",
@@ -12749,6 +12749,7 @@
       "sticker": "Sticker"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF nicht mehr verfügbar",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Sticker von {{name}}: {{mood}}",
@@ -12788,7 +12789,7 @@
       "results": "GIFs",
       "loading": "GIFs werden geladen",
       "empty": "Keine GIFs gefunden. Probier ein anderes Wort.",
-      "error": "GIFs konnten gerade nicht gesucht werden.",
+      "error": "GIFs konnten nicht geladen werden. Prüf deine Verbindung.",
       "retry": "Erneut versuchen",
       "attribution": "Bereitgestellt von GIPHY",
       "categories": {
@@ -12808,7 +12809,8 @@
     "stickers": {
       "search": "Sticker suchen",
       "clear": "Suche löschen",
-      "empty": "Keine Sticker gefunden."
+      "empty": "Keine Sticker gefunden.",
+      "noAgents": "Füge einen Agenten hinzu, um seine Sticker zu bekommen."
     }
   },
   "correctionAsk": {

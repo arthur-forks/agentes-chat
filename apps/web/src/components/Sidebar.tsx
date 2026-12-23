@@ -1980,7 +1980,7 @@ function MoreTools({
             onCustomize();
           }}
         >
-          <Icon name="settings" />
+          <Icon name="sliders" />
           <span className="ac-menu__label">{t("shell.customizeSidebar")}</span>
         </button>
       </Popover>

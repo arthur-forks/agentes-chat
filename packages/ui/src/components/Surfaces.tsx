@@ -227,11 +227,11 @@ export function EmptyState({
   );
 }
 
-/** Inline error (or neutral notice) with an icon: `info` for a notice that suggests rather than warns. */
+/** A `Notice` of words alone, an error by default: `info` for a neutral one that suggests rather than warns. */
 export function Alert({
   tone = "danger",
   icon = "alert",
-  iconTone,
+  iconTone = tone === "neutral" ? "muted" : undefined,
   children,
   className,
 }: {
@@ -243,13 +243,9 @@ export function Alert({
   className?: string;
 }) {
   return (
-    <p
-      role={tone === "danger" ? "alert" : "status"}
-      className={cx("ac-alert ac-iconline", tone === "neutral" && "ac-alert--neutral", className)}
-    >
-      <Icon name={icon} tone={iconTone} />
-      <span>{children}</span>
-    </p>
+    <Notice tone={tone} icon={icon} iconTone={iconTone} className={cx("ac-alert", className)}>
+      {children}
+    </Notice>
   );
 }
 
@@ -261,6 +257,7 @@ export function Alert({
 export function Notice({
   tone = "neutral",
   icon,
+  iconTone,
   title,
   action,
   children,
@@ -269,6 +266,8 @@ export function Notice({
   tone?: "neutral" | "warn" | "danger";
   /** None where a sign beside the notice says its state already (a status pill). */
   icon?: IconName;
+  /** The icon's own tone; the notice's without it. */
+  iconTone?: IconTone;
   title?: ReactNode;
   /** One button, or a group of them in an `.ac-acts`. */
   action?: ReactNode;
@@ -281,7 +280,7 @@ export function Notice({
       className={cx("ac-notice ac-actline", tone !== "neutral" && `ac-notice--${tone}`, className)}
     >
       <p className={cx("ac-notice__text", icon && "ac-iconline")}>
-        {icon && <Icon name={icon} size={16} />}
+        {icon && <Icon name={icon} size={16} tone={iconTone} />}
         <span>
           {title && <b>{title}</b>}
           {title && children ? " " : null}
