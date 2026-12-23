@@ -8,7 +8,12 @@ import { asMember, settingsScreen } from "./page";
 
 const meta = {
   title: "Web/Settings/Usage",
-  parameters: { covers: { route: "/org/$orgId/settings/$section", files: ["components/usage/UsageOverview.tsx", "components/PeopleUsage.tsx"] } },
+  parameters: {
+    covers: {
+      route: "/org/$orgId/settings/$section",
+      files: ["components/usage/UsageOverview.tsx", "components/PeopleUsage.tsx"],
+    },
+  },
 } satisfies Meta;
 export default meta;
 
