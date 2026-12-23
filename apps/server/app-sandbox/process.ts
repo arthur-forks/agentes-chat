@@ -1,22 +1,33 @@
-import { once } from "node:events";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:net";
 import { join } from "node:path";
-import { APP_START_MS } from "@agenteschat/adapters/app-guards";
+import { APP_DATA_BYTES, APP_START_MS } from "@agenteschat/adapters/app-guards";
 import {
+  type AppEndReason,
   type AppFailure,
   type AppProgram,
+  type AppStopReason,
+  type AppVersionRef,
   KEY_HEADER,
   REPLY_BYTES,
+  STOP_HEADER,
   TICKET_HEADER,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import { readCapped } from "@agenteschat/adapters/read-capped";
+import { Computing, type ThreadTime } from "./computing";
 import { type Confinement, WORKERD } from "./confine";
+import { kernelKills, ProcessReader } from "./kernel";
+import type { MemoryHolder } from "./memory";
 import { type OutboundCall, serveOutbound } from "./outbound";
+import type { Sharer } from "./sharing";
 import { processFiles } from "./workerd-config";
 
 /** The end of what the runtime wrote about itself, kept to say why a program didn't load. */
 const STDERR_CHARS = 4000;
+/** What V8 writes as it ends a process whose heap is full. */
+const HEAP_FULL = /heap out of memory|heap limit/i;
+/** A process that is gone gives its memory back a moment later, by the container's count. */
+const BACK_MS = 50;
 
 /** Why a call got no reply from its process. */
 export class CallStopped extends Error {
@@ -30,6 +41,8 @@ export class CallStopped extends Error {
 
 export interface ProcessCall {
   ticket: string;
+  /** Always in flight, and told to stop before its process is ended for a new one. */
+  listener: boolean;
   /** Where the code's requests go. */
   callback: URL;
   request: string;
@@ -37,79 +50,192 @@ export interface ProcessCall {
   over: AbortSignal;
 }
 
+export interface ProcessReply {
+  reply: Uint8Array;
+  /** What this service itself refused on the call's way out. */
+  refused?: AppFailure;
+  /** The copy ended because it was told to. */
+  stopped?: AppStopReason;
+}
+
+/** Why a process ended: at a limit, for its program, or (`idle`, `replaced`, `closed`) for no fault of anybody's. */
+export type EndReason = AppEndReason | "idle" | "replaced" | "closed" | "did_not_load";
+
+interface Running extends OutboundCall {
+  listener: boolean;
+  stopped?: AppStopReason;
+  cut: AbortController;
+}
+
 /** One Version's process: workerd, closed from outside (ADR 0402 §2, §3), with a folder and two sockets of its own. */
-export class AppProcess {
-  private readonly calls = new Map<string, OutboundCall>();
+export class AppProcess implements MemoryHolder, Sharer {
+  readonly orgId: string;
+  readonly appId: string;
+  /** What is resident, and what of it is its own, in bytes. As last read, like `thread`. */
+  resident = 0;
+  own = 0;
+  thread: ThreadTime = { ran: 0, waited: 0 };
+  lastUsed = performance.now();
+  /** New calls go to another process of its app: it finishes those it has. */
+  old = false;
+  /** Null while it runs, and once it vanished: nobody ended it, and no limit did. */
+  ended: EndReason | null = null;
+  readonly startedAt = performance.now();
+  /** It ran long enough to end a row of kills (ADR 0402 §8). */
+  lasted = false;
+  /** It answers calls. Fails with a `CallStopped` where it never came to that. */
+  readonly ready: Promise<void>;
+
+  private readonly calls = new Map<string, Running>();
   private readonly out: Server;
   private readonly child: Bun.Subprocess<"ignore", "ignore", "pipe">;
+  private readonly reader: ProcessReader;
   private readonly key: string | null;
-  private readonly ready: Promise<void>;
+  private readonly computing = new Computing();
+  private readonly gone = Promise.withResolvers<void>();
+  private readonly kernelKillsBefore = kernelKills();
+  /** The small call waits for its answer. */
+  private asking = false;
+  private stoppedAt: number | null = null;
+  private stoppedMs = 0;
   private stderr = "";
+  private heapFull = false;
   /** It answered once, so its program loads: an end that comes before is the app's fault, and told in its call. */
   private loaded = false;
-  /** Set when this service ended it: anything else that ends is not the service's doing. */
-  private ending = false;
   private exited = false;
+  private emptied?: () => void;
 
   constructor(
+    { orgId, appId }: AppVersionRef,
     program: AppProgram,
     private readonly dir: string,
     confinement: Confinement,
-    private readonly onEnd: (how: {
-      byItself: boolean;
-      code: number | null;
-      signal: NodeJS.Signals | number | null;
-    }) => void,
+    /** Once it is gone, before any of its calls fails; and once its memory is back too. */
+    private readonly onEnd: (how: { code: number | null; signal: NodeJS.Signals | number | null }) => void,
+    private readonly onBack: () => void,
   ) {
+    this.orgId = orgId;
+    this.appId = appId;
     this.key = confinement.facts.sockets === "key" ? crypto.randomUUID() + crypto.randomUUID() : null;
     const files = processFiles(program, dir, this.key);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text, { mode: 0o600 });
     this.out = serveOutbound(join(dir, "out.sock"), this.key, (ticket) => this.calls.get(ticket));
-    this.child = Bun.spawn([...confinement.closed(dir), WORKERD, "serve", join(dir, "config.capnp")], {
+    const command = [...confinement.closed(dir, { dataBytes: APP_DATA_BYTES }), WORKERD, "serve"];
+    this.child = Bun.spawn([...command, join(dir, "config.capnp")], {
       env: {},
       cwd: dir,
       stdin: "ignore",
       stdout: "ignore",
       stderr: "pipe",
     });
-    void this.readStderr();
-    void this.child.exited.then(() => this.gone());
+    this.reader = new ProcessReader(this.child.pid);
+    const told = this.readStderr();
+    void this.child.exited.then(() => told).then(() => this.settle());
     this.ready = this.whenReady(Object.keys(files));
     this.ready.catch(() => {});
   }
 
-  /**
-   * Runs one call and gives its reply as the process wrote it, with what this service itself refused on its way out.
-   */
-  async call(call: ProcessCall): Promise<{ reply: Uint8Array; refused?: AppFailure }> {
-    const outbound: OutboundCall = { callback: call.callback, open: new Set() };
+  get idle(): boolean {
+    return this.loaded && !this.old && this.calls.size === 0;
+  }
+  get leaving(): boolean {
+    return this.ended !== null || this.exited;
+  }
+  /** The ticket of one of its calls in flight. */
+  get anyCall(): string | undefined {
+    return this.calls.keys().next().value;
+  }
+  /** Milliseconds the supervisor has let it run. */
+  get letRun(): number {
+    return (this.stoppedAt ?? performance.now()) - this.startedAt - this.stoppedMs;
+  }
+
+  /** Reads what it holds and computes. True: it computed too long on end (ADR 0402 §10). */
+  read(): boolean {
+    const read = this.exited ? null : this.reader.read();
+    if (!read) return false;
+    Object.assign(this, read);
+    const { letRun } = this;
+    const computed = this.computing.read(letRun, read.thread);
+    if (this.loaded && !this.asking && this.computing.due(letRun)) void this.smallCall();
+    return computed;
+  }
+
+  /** Runs one call and gives its reply as the process wrote it. */
+  async call({ ticket, listener, callback, request, over }: ProcessCall): Promise<ProcessReply> {
+    const call: Running = { callback, open: new Set(), listener, cut: new AbortController() };
+    this.calls.set(ticket, call);
     try {
-      await Promise.race([this.ready, rejectWhen(call.over)]);
-      this.calls.set(call.ticket, outbound);
-      const res = await this.send({ method: "POST", body: call.request, signal: call.over }, call.ticket);
+      const signal = AbortSignal.any([over, call.cut.signal]);
+      const res = await this.send({ method: "POST", body: request, signal }, { [TICKET_HEADER]: ticket });
       const reply = await readCapped(res, REPLY_BYTES);
       if (!reply) throw new CallStopped({ code: "answer_too_large", retryable: false });
-      return { reply, refused: outbound.refused };
+      this.computing.finished(this.letRun);
+      return { reply, refused: call.refused, stopped: call.stopped };
     } catch (error) {
       if (error instanceof CallStopped) throw error;
+      if (over.aborted) throw new CallStopped({ code: "timed_out", retryable: true });
+      if (call.stopped) throw new CallStopped({ code: "stopping", reason: call.stopped, retryable: true });
       // The connection broke with the call in it: its process is gone, whoever ended it (ADR 0402 §8).
-      throw new CallStopped({ code: call.over.aborted ? "timed_out" : "unreachable", retryable: true });
+      await Promise.race([this.gone.promise, Bun.sleep(1000)]);
+      throw this.failure();
     } finally {
-      this.calls.delete(call.ticket);
-      for (const socket of outbound.open) socket.destroy();
+      this.calls.delete(ticket);
+      this.lastUsed = performance.now();
+      for (const socket of call.open) socket.destroy();
+      if (this.calls.size === 0) this.emptied?.();
     }
   }
 
   /** Ends it at once, with every call it holds. */
-  async end(): Promise<void> {
-    this.ending = true;
+  async end(why: EndReason): Promise<void> {
+    this.ended ??= why;
     this.child.kill("SIGKILL");
-    await this.child.exited;
+    await this.gone.promise;
   }
 
-  private send(init: RequestInit, ticket = ""): Promise<Response> {
-    const headers: Record<string, string> = { [TICKET_HEADER]: ticket };
+  /**
+   * Its Listeners' copies are told to stop and cut off `stopMs` later; every other call finishes. Back once it has none,
+   * or is gone.
+   */
+  async drain(why: AppStopReason, stopMs: number): Promise<void> {
+    this.old = true;
+    for (const [ticket, call] of this.calls) {
+      if (!call.listener) continue;
+      call.stopped = why;
+      const headers = { [TICKET_HEADER]: ticket, [STOP_HEADER]: why };
+      this.send({ method: "POST", signal: call.cut.signal }, headers).catch(() => {});
+      setTimeout(() => call.cut.abort(), stopMs);
+    }
+    const { promise, resolve } = Promise.withResolvers<void>();
+    this.emptied = resolve;
+    if (this.calls.size === 0) resolve();
+    await Promise.race([promise, this.gone.promise]);
+  }
+
+  stop() {
+    if (this.stoppedAt !== null || this.leaving) return;
+    this.child.kill("SIGSTOP");
+    this.stoppedAt = performance.now();
+  }
+  go() {
+    if (this.stoppedAt === null || this.leaving) return;
+    this.child.kill("SIGCONT");
+    this.stoppedMs += performance.now() - this.stoppedAt;
+    this.stoppedAt = null;
+  }
+
+  /** What its calls fail with once it ended. */
+  private failure(): CallStopped {
+    const { ended } = this;
+    if (ended === "did_not_load")
+      return new CallStopped({ code: "failed", reason: "did_not_load", retryable: false }, this.stderr);
+    const reason = ended === "memory" || ended === "computing" || ended === "server_memory" ? ended : undefined;
+    return new CallStopped({ code: "unreachable", reason, retryable: true });
+  }
+
+  private send(init: RequestInit, headers: Record<string, string> = {}): Promise<Response> {
     if (this.key) headers[KEY_HEADER] = this.key;
     // `keepalive: false`: Bun sends a request again by itself when a kept connection turns out to be gone, and a call is
     // never made twice.
@@ -124,14 +250,24 @@ export class AppProcess {
     } as BunFetchRequestInit);
   }
 
+  /** The supervisor's own call, answered by the runtime part as soon as the app lets go of the thread (ADR 0402 §10). */
+  private async smallCall(signal?: AbortSignal): Promise<boolean> {
+    this.asking = true;
+    try {
+      const answered = (await this.send({ method: "GET", signal })).status === 204;
+      if (answered) this.computing.finished(this.letRun);
+      return answered;
+    } catch {
+      return false;
+    } finally {
+      this.asking = false;
+    }
+  }
+
   private async whenReady(files: string[]): Promise<void> {
-    const deadline = performance.now() + APP_START_MS;
-    while (performance.now() < deadline && !this.exited) {
-      const up = await this.send({ method: "GET", signal: AbortSignal.timeout(APP_START_MS) }).then(
-        (res) => res.status === 204,
-        () => false,
-      );
-      if (up) {
+    const deadline = AbortSignal.timeout(APP_START_MS);
+    while (!deadline.aborted && !this.leaving) {
+      if (await this.smallCall(deadline)) {
         this.loaded = true;
         // Read whole at the start. Left behind, they would be memory of the container's: the folder is in its /tmp.
         for (const name of files) rmSync(join(this.dir, name), { force: true });
@@ -139,28 +275,34 @@ export class AppProcess {
       }
       await Bun.sleep(2);
     }
-    const detail = this.stderr;
-    void this.end();
-    throw new CallStopped({ code: "failed", reason: "did_not_load", retryable: false }, detail);
+    if (!this.exited) await this.end("did_not_load");
+    throw this.failure();
   }
 
   private async readStderr() {
     const decoder = new TextDecoder();
     for await (const chunk of this.child.stderr) {
-      this.stderr = (this.stderr + decoder.decode(chunk, { stream: true })).slice(-STDERR_CHARS);
+      this.stderr += decoder.decode(chunk, { stream: true });
+      this.heapFull ||= HEAP_FULL.test(this.stderr);
+      this.stderr = this.stderr.slice(-STDERR_CHARS);
     }
   }
 
-  private gone() {
+  private settle() {
+    const { exitCode: code, signalCode: signal } = this.child;
+    // V8 ends a process whose heap is full, and the kernel may end one before the watch does: both are the app's own
+    // doing (ADR 0402 §8).
+    const byKernel = signal === "SIGKILL" && kernelKills() > this.kernelKillsBefore;
+    if (this.heapFull || byKernel) this.ended ??= "memory";
+    if (!this.loaded) this.ended ??= "did_not_load";
     this.exited = true;
+    this.reader.close();
     this.out.close();
+    this.own = 0;
     for (const { open } of this.calls.values()) for (const socket of open) socket.destroy();
     rmSync(this.dir, { recursive: true, force: true });
-    this.onEnd({ byItself: this.loaded && !this.ending, code: this.child.exitCode, signal: this.child.signalCode });
+    this.onEnd({ code, signal });
+    this.gone.resolve();
+    setTimeout(this.onBack, BACK_MS);
   }
-}
-
-async function rejectWhen(signal: AbortSignal): Promise<never> {
-  if (!signal.aborted) await once(signal, "abort");
-  throw new CallStopped({ code: "timed_out", retryable: true });
 }

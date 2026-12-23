@@ -84,7 +84,9 @@ function appSandboxHealth(watch: OperatorDeps["appSandbox"]): z.infer<typeof App
   const nothing = { kernel: null, landlockAbi: null, sockets: null, runtime: null, processes: null, vanished: null };
   if (!watch) return { state: "off", at: null, ...nothing };
   const latest = watch.latest();
-  return { ...nothing, state: null, ...latest?.status, at: latest?.at.toISOString() ?? null };
+  // Which apps were killed is the server's to act on, and no fact of the instance's health.
+  const { killed: _, ...status } = { killed: null, state: null, ...latest?.status };
+  return { ...nothing, ...status, at: latest?.at.toISOString() ?? null };
 }
 
 const Health = z

@@ -9,8 +9,9 @@ import runtime from "./runtime.js" with { type: "text" };
 export const APP_COMPATIBILITY_DATE = "2026-12-01";
 
 /**
- * A program from an app's bundle, an ES module whose default export is `{ call(request: AppRequest) }`. The runtime part
- * is a module beside it that loads first.
+ * A program from an app's bundle, an ES module whose default export is `{ call(request: AppRequest, { signal }) }`: the
+ * signal fires when a Listener's copy has to stop, its reason an `AppStopReason`. The runtime part is a module beside it
+ * that loads first.
  */
 export function appProgram(bundle: string, compatibilityDate = APP_COMPATIBILITY_DATE): AppProgram {
   return {

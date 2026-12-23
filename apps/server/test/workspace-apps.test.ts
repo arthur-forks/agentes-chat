@@ -6,7 +6,7 @@ import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
 import { browser, createTestServer, signUp, type TestServer } from "./harness";
 
-const OLD: AppSandboxStatus = {
+const OLD = {
   state: "unsupported",
   kernel: "6.1.0",
   landlockAbi: 2,
@@ -14,7 +14,8 @@ const OLD: AppSandboxStatus = {
   runtime: "1.20261209.1",
   processes: 0,
   vanished: 0,
-};
+  killed: [],
+} satisfies AppSandboxStatus;
 
 let t: TestServer | undefined;
 afterEach(async () => {
@@ -125,5 +126,6 @@ test("the operator reads which case of the kernel floor it runs under", async ()
   expect(await health()).toMatchObject({ state: "off", sockets: null });
   expect(await health({ latest: () => null })).toMatchObject({ state: null, at: null });
   const at = new Date();
-  expect(await health({ latest: () => ({ status: OLD, at }) })).toEqual({ ...OLD, at: at.toISOString() });
+  const { killed: _, ...told } = OLD;
+  expect(await health({ latest: () => ({ status: OLD, at }) })).toEqual({ ...told, at: at.toISOString() });
 });

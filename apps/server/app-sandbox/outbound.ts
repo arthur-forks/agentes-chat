@@ -1,6 +1,12 @@
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { APP_REQUEST_HEAD_BYTES } from "@agenteschat/adapters/app-guards";
-import { type AppFailure, KEY_HEADER, REFUSED_HEADER, TICKET_HEADER } from "@agenteschat/adapters/app-sandbox/protocol";
+import {
+  type AppFailure,
+  KEY_HEADER,
+  PROGRAM_HEADER,
+  REFUSED_HEADER,
+  TICKET_HEADER,
+} from "@agenteschat/adapters/app-sandbox/protocol";
 
 /** Where one call's requests go, and what it has open. */
 export interface OutboundCall {
@@ -42,7 +48,9 @@ export function serveOutbound(path: string, key: string | null, callOf: (ticket:
       app.pause();
       const text = head.subarray(0, Math.max(end, 0)).toString("latin1");
       const call = callOf(header(text, TICKET_HEADER) ?? "");
-      if (!call || (key !== null && header(text, KEY_HEADER) !== key))
+      // A program is the supervisor's to ask for (`apps.ts`).
+      const asksProgram = text.toLowerCase().includes(`\r\n${PROGRAM_HEADER}:`);
+      if (!call || asksProgram || (key !== null && header(text, KEY_HEADER) !== key))
         return refuse({ code: "failed", reason: "no_call", retryable: false });
       const { hostname, port } = call.callback;
       const toServer = connect({

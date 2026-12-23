@@ -1,8 +1,15 @@
+import { APP_HEAP_MB } from "@agenteschat/adapters/app-guards";
 import { type AppProgram, KEY_HEADER } from "@agenteschat/adapters/app-sandbox/protocol";
 
 /** A module's name as a build writes it: text in the config needs no escaping, and no name leads out of a folder. */
 const MODULE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * What V8 is held to, for each of the process's isolates (ADR 0402 §9): code that fills its heap meets this limit before
+ * the supervisor's watch, and from a small heap V8 collects sooner than it would by itself.
+ */
+const V8_FLAGS = [`--max-old-space-size=${APP_HEAP_MB}`, "--initial-heap-size=8", "--max-semi-space-size=2"];
 
 /** A program that no process can start from: its build's fault, and told in its call. */
 export class BadProgram extends Error {}
@@ -52,6 +59,7 @@ const config :Workerd.Config = (
     (name = "internet", network = (allow = [])),
   ],
   sockets = [ (name = "in", address = "unix:${dir}/in.sock", http = (), service = "${key ? "in-gate" : "app"}") ],
+  v8Flags = [ ${V8_FLAGS.map((flag) => `"${flag}"`).join(", ")} ],
 );
 const app :Workerd.Worker = (
   modules = [ ${modules.join(", ")} ],

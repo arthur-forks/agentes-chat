@@ -10,6 +10,7 @@
     "./app-guards": "./src/app-guards.ts",
     "./app-sandbox": "./src/app-sandbox.ts",
     "./app-sandbox-fake": "./src/app-sandbox-fake.ts",
+    "./app-sandbox/in-flight": "./src/app-sandbox/in-flight.ts",
     "./app-sandbox/protocol": "./src/app-sandbox/protocol.ts",
     "./read-capped": "./src/read-capped.ts",
     "./machine-protocol": "./src/machine-protocol.ts",

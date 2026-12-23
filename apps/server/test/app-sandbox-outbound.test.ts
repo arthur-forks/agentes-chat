@@ -74,6 +74,12 @@ test("no ticket, one of no call here, or two of them: refused, and the server he
   expect(asked).toEqual([]);
 });
 
+test("an app can't ask for its program, which is the supervisor's to ask for", async () => {
+  await start(null);
+  expect(await send(head("x-agentes-ticket: good", "X-Agentes-Program: 1"))).toStartWith("HTTP/1.1 403");
+  expect(asked).toEqual([]);
+});
+
 test("where apps hold keys, a good ticket without this app's key is refused", async () => {
   await start("the-key");
   const ticket = "x-agentes-ticket: good";

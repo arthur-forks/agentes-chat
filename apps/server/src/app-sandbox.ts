@@ -20,8 +20,8 @@ export interface AppSandboxWatch {
 /**
  * Asks the App sandbox how it is, now and every half minute, for the log and the operator (ADR 0402 §4, §14): that it
  * went down or came back, which case of the kernel floor it runs under, and that apps' processes ended with nobody ending
- * them (§8). One reading without an answer is no news
- * yet: it is how a restart looks.
+ * them (§8). One reading without an answer is no news yet: it is
+ * how a restart looks.
  */
 export function watchAppSandbox(
   sandbox: Pick<AppSandbox, "status">,
@@ -39,14 +39,15 @@ export function watchAppSandbox(
     if (stopped) return;
     const again = latest?.status.state === status.state;
     latest = { status, at: new Date() };
+    const { killed: _, ...facts } = { killed: null, ...status };
     if (status.state !== told && (status.state !== "unreachable" || again)) {
       told = status.state;
       if (status.state === "unreachable") {
         log.error("the App sandbox doesn't answer: Workspace apps don't run until it does");
       } else if (status.state === "unsupported") {
-        log.error("the App sandbox runs no apps: its Linux is older than 6.7 or has no Landlock", { ...status });
+        log.error("the App sandbox runs no apps: its Linux is older than 6.7 or has no Landlock", facts);
       } else {
-        log.info("the App sandbox runs Workspace apps", { ...status });
+        log.info("the App sandbox runs Workspace apps", facts);
       }
     }
     if (status.state !== "unreachable") {

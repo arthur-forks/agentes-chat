@@ -10,7 +10,14 @@ import {
   type AppSandbox,
   createAppSandbox,
 } from "../src/app-sandbox";
-import { type CallMessage, REPLY_HEADER, type ReplyFrom } from "../src/app-sandbox/protocol";
+import {
+  type CallMessage,
+  PROGRAM_HEADER,
+  REPLY_HEADER,
+  type ReplyFrom,
+  STOP_HEADER,
+  TICKET_HEADER,
+} from "../src/app-sandbox/protocol";
 import { toolCall } from "./app-sandbox-contract";
 
 // The server's side alone, against a stand-in for the service. The two together: apps/server/test/app-sandbox.
@@ -83,18 +90,44 @@ test("a ticket is worth nothing once its call is over", async () => {
   expect(await raw(message as CallMessage, request((message as CallMessage).ticket, "/"))).toStartWith("HTTP/1.1 403");
 });
 
-test("the program is read only when the App sandbox asks for it, and sent once", async () => {
-  const sent: boolean[] = [];
-  const sandbox = pair((message) => {
-    sent.push(message.program !== undefined);
-    return message.program || sent.length > 2 ? ok("ran") : says("needs-program");
+/** As the App sandbox asks for the program of `message`'s Version, to start a process of it. */
+const asksProgram = ({ callback, ticket }: CallMessage) =>
+  fetch(`http://127.0.0.1${callback}`, { headers: { [TICKET_HEADER]: ticket, [PROGRAM_HEADER]: "1" } });
+
+test("the program is read only when the App sandbox asks for it, and what its reading throws is thrown", async () => {
+  let read = 0;
+  const call: AppCall = {
+    ...toolCall("x"),
+    program: () => {
+      read++;
+      return { compatibilityDate: "2026-12-01", main: "main.js", modules: {} };
+    },
+  };
+  expect(await pair(() => ok("ran")).call(call)).toMatchObject({ value: "ran" });
+  expect(read).toBe(0);
+  const starts = pair(async (message) => ok(await (await asksProgram(message)).json()));
+  expect(await starts.call(call)).toMatchObject({ value: { main: "main.js" } });
+  expect(read).toBe(1);
+
+  const unread = pair(async (message) => {
+    expect((await asksProgram(message)).status).toBe(500);
+    return says("supervisor", JSON.stringify({ ok: false, error: { code: "unreachable", retryable: true }, logs: [] }));
   });
-  const call: AppCall = toolCall("x");
-  expect(await sandbox.call(call)).toMatchObject({ value: "ran" });
-  expect(await sandbox.call({ ...call, program: () => Promise.reject(new Error("read again")) })).toMatchObject({
-    value: "ran",
+  const program = () => Promise.reject(new Error("no such Version"));
+  await expect(unread.call({ ...call, program })).rejects.toThrow("no such Version");
+});
+
+test("a Listener's copy that was told to stop has not ended by itself", async () => {
+  const stopped = pair(() => {
+    const reply = ok("bye");
+    reply.headers.set(STOP_HEADER, "new_process");
+    return reply;
   });
-  expect(sent).toEqual([false, true, false]);
+  expect(await stopped.call(toolCall("listen", null, { kind: "listener" }))).toEqual({
+    ok: false,
+    error: { code: "stopping", reason: "new_process", retryable: true },
+    logs: [],
+  });
 });
 
 /** What the server makes of `body`, written in an app's process by the app's own code. */
