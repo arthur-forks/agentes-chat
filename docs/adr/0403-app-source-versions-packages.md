@@ -11,7 +11,7 @@
   (`packages/app-kit-runtime/test/package.test.ts`), each held to MIT and to no AGPL code. The build is
   `packages/adapters/src/app-sandbox/build/`: `pipeline.ts` the stages, `source.ts` what a source is refused for before
   any of them, `packages.ts` and `npm.ts` the npm packages and the mirror, `bundle.ts` and `ascii.ts` the bundle,
-  `declaration.ts` the Declaration's shape, `types.ts` the types written from it, `ask.ts` what the server gets. Where it
+  `replaced.ts` the packages the platform replaces, `declaration.ts` the Declaration's shape, `types.ts` the types written from it, `ask.ts` what the server gets. Where it
   runs is ADR 0402's (`AppSandbox.build`). Versions are `packages/engine/src/workspace-apps/`: `submitAppVersion`,
   `appVersionFiles`, `appVersionProgram`, `secrets.ts` and `skills.ts`; tables `workspace_app_versions`,
   `workspace_app_version_files` and `workspace_app_files`, in the blob store under `workspace-apps/<app>/`. Config
@@ -20,7 +20,7 @@
 - Built: §1 to §5, §7 to §9 and §14, but for what follows. Not built yet: what `ctx` reaches, which each ADR that owns
   a part of it adds with a protocol of its own (a call to one is refused by name); making a Version live by a
   person's hand (§6; a Draft's goes live as it is built, `submitAppVersion`), and letting go of the output of all but
-  the live one and the 5 newest (§14); the aliases and the build's report of what they replaced, and of deprecated names (§7, ADR 0402 §12);
+  the live one and the 5 newest (§14); the build's report of deprecated names (§7);
   the server's asking where a tool's approval answers `"ask"` to an agent, and a code of its own for `"denied"`, which
   is `failed` until ADR 0410's list has one (§2, §3); taking an app's stored files along when a workspace changes its
   storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
@@ -346,7 +346,9 @@ export default defineApp({
 - **Lifecycle scripts never run.** The installer is told not to run them, and the confinement refuses to run any
   program but Bun.
 - **The server itself refuses**, before the install, a dependency that is not a registry package (a tarball
-  address, a GitHub repository, a git address, `file:` or `link:`) and a lockfile that names another server. After
+  address, a GitHub repository, a git address, `file:` or `link:`) and a lockfile that names another server. One that a
+  package asks for is refused in the same way, by its name, once the install meets it: the install reaches nothing but the
+  mirror. After
   it, the server refuses a native addon, found in the installed tree by its `.node` files and `binding.gyp`. The
   installer does none of this by itself.
 - **The registry's address is an env var**, so a self-hoster can point it at a mirror or turn packages off.

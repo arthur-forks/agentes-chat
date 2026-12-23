@@ -3,6 +3,7 @@ import { createMemoryBlobStore, createMemoryRateLimiter, singleStoreResolver } f
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema } from "@agenteschat/db";
 import { APP } from "../../adapters/test/app-build-contract";
+import { npmRegistry } from "../../adapters/test/npm-registry";
 import {
   bridgeToolsFor,
   createAgentRuns,
@@ -18,8 +19,15 @@ import {
 } from "../src/index";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 
-const sandbox = createFakeAppSandbox();
-afterAll(() => sandbox.close());
+const registry = await npmRegistry([
+  { name: "asks", version: "2.0.0", files: { "index.js": 'require("inherits");' }, dependencies: { inherits: "*" } },
+  { name: "inherits", version: "2.0.4" },
+]);
+const sandbox = createFakeAppSandbox({ npmRegistry: registry.url });
+afterAll(async () => {
+  await sandbox.close();
+  await registry.stop();
+});
 
 let f: Fixture;
 let store: ReturnType<typeof createMemoryBlobStore>;
@@ -290,6 +298,18 @@ describe("a change", () => {
     expect((await call(ctx, "read_app", { app: "orders", version: 1, path: "lib/total.ts" })).content).toContain(
       APP["lib/total.ts"] as string,
     );
+  });
+
+  test("says which of its packages the platform put its own in place of, and who asked for them", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    const files = {
+      ...APP,
+      "index.ts": `import "asks";\n${APP["index.ts"]}`,
+      "package.json": JSON.stringify({ dependencies: { asks: "2.0.0" } }),
+    };
+    const { content } = await call(ctx, "change_app", first("orders", files));
+    expect(content).toContain("inherits 2.0.4 was replaced by the runtime's util.inherits. Asked for by asks 2.0.0.");
   });
 
   test("made on a Version that isn't the newest is refused, and says which one is", async () => {

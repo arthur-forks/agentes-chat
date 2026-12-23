@@ -55,6 +55,7 @@ import {
   REFUSED_HEADER,
   REPLY_BYTES,
   REPLY_HEADER,
+  type ReplacedPackage,
   type ReplyFrom,
   type SandboxFacts,
   STOP_HEADER,
@@ -64,6 +65,7 @@ import { readCapped } from "./read-capped";
 
 export * from "./app-guards";
 export type { AppDeclaration } from "./app-sandbox/build/declaration";
+export { replacedLine } from "./app-sandbox/build/replaced";
 export { APP_COMPATIBILITY_DATE, APP_COMPATIBILITY_FLAGS, appProgram } from "./app-sandbox/program";
 export type {
   AppAnswer,
@@ -85,6 +87,7 @@ export type {
   AppStopReason,
   AppVersionRef,
   BuiltApp,
+  ReplacedPackage,
   SandboxFacts,
 };
 export { APP_KILL_REASONS };

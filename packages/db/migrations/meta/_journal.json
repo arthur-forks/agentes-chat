@@ -3372,8 +3372,15 @@
     {
       "idx": 518,
       "version": "7",
-      "when": 1798027446938,
-      "tag": "0518_workspace_apps",
+      "when": 1798027717494,
+      "tag": "0518_workspace_app_replaced",
+      "breakpoints": true
+    },
+    {
+      "idx": 519,
+      "version": "7",
+      "when": 1798030893861,
+      "tag": "0519_workspace_apps",
       "breakpoints": true
     }
   ]

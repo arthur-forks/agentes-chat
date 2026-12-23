@@ -1,6 +1,6 @@
 # The source and its build
 
-Read this when a build fails, or before an app brings an npm package.
+Read this when a build fails.
 
 ## The files
 
@@ -13,11 +13,12 @@ Read this when a build fails, or before an app brings an npm package.
 
 ## npm packages
 
+`what-code-runs-on.md` says which packages work, which are refused or replaced, and what to use instead.
+
 - Name them under `dependencies` in `package.json`, each with a version. Never name `@agenteschat/app`,
   `@agenteschat/app-kit` or `react`: the server puts its own in.
 - The build writes `bun.lock` and keeps it in the source. Leave it as it is.
-- Packages come from the npm registry alone, never from Git or an address. No install script runs. A package with a native
-  addon is refused, and the server's operator may take no packages at all: the build says so.
+- The server's operator may take no packages at all: the build says so.
 - Bring a package for what is hard to write well, never for a few lines. Each makes the app slower to start.
 
 ## What a build tells you
@@ -28,11 +29,6 @@ Read this when a build fails, or before an app brings an npm package.
   needs something this runtime doesn't have shows here.
 - A limit names itself: a Version has at most 4,096 files, 16 MiB of source with 4 MiB of TypeScript in it, 100 npm
   packages, 12 MiB of server bundle, 2 MiB of page script and 200 tools. Large data doesn't belong in the source.
+- What looks like a secret is refused by its line, a made-up one in an example too. Write `"<your key>"` there.
 - "No memory free for builds": the source is fine. Don't change it. Tell the person, and send the same call again later.
 - One app builds at most 60 times an hour. Read all the errors of a build before you send the next one.
-
-## Two surprises
-
-- The bundle is plain ASCII, so the build writes `é` as `\u00e9` inside strings, where it reads the same. It doesn't in
-  `String.raw`, in a regular expression's `.source` or in a function's `toString()`. Don't build on those three.
-- What looks like a secret is refused by its line, a made-up one in an example too. Write `"<your key>"` there.

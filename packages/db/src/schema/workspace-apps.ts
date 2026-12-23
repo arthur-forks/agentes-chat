@@ -94,6 +94,8 @@ export const workspaceAppVersions = pgTable(
     declaration: jsonb().$type<Record<string, unknown>>().notNull(),
     /** The opt-in pieces of the App kit its page imports (ADR 0410 §10). */
     pieces: jsonb().$type<string[]>().notNull(),
+    /** Its npm packages that a module of the platform's stands in for (ADR 0402 §12). Their shape is `ReplacedPackage`. */
+    replaced: jsonb().$type<{ name: string; version: string | null; askedBy: string[] }[]>().notNull().default([]),
     /** What its bundle runs against (ADR 0402 §13, ADR 0403 §10). */
     protocol: integer().notNull(),
     appPackage: text().notNull(),
@@ -136,7 +138,7 @@ export const workspaceAppVersionFiles = pgTable(
       columns: [t.versionId],
       foreignColumns: [workspaceAppVersions.id],
     }).onDelete("cascade"),
-    // Checked as a transaction ends (migration 0518): an app's files may go before what of its Versions points at them.
+    // Checked as a transaction ends (migration 0519): an app's files may go before what of its Versions points at them.
     foreignKey({
       name: "workspace_app_version_files_file_fk",
       columns: [t.fileId],

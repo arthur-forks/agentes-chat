@@ -231,11 +231,20 @@ export interface AppMadeWith {
   /** The App kit's major, for a Version with a page. */
   kit: number | null;
 }
+/** An npm package that a module of the platform's stands in for in a Version (ADR 0402 §12): `build/replaced.ts` says by what. */
+export interface ReplacedPackage {
+  name: string;
+  /** Null: it isn't installed, and was asked for all the same. */
+  version: string | null;
+  /** The packages that import it, each with its version, or "the app". */
+  askedBy: string[];
+}
 /** What a build made, beside its files: whatever the app's own code could have written is checked again by the server. */
 export interface BuildFacts {
   declaration: unknown;
   /** The opt-in pieces of the App kit its page imports: `table`, `chart`, `date`. */
   pieces: string[];
+  replaced: ReplacedPackage[];
   madeWith: AppMadeWith;
   /** The most its processes held at any one time, in bytes. */
   peakBytes: number;

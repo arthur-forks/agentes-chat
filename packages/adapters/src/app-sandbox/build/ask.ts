@@ -1,7 +1,7 @@
 /** A build as the server asks for one, and what is the same whoever makes it: the App sandbox or the tests' fake. */
 import { APP_BUILD_MS, APP_BUILD_WAIT_MS } from "../../app-guards";
 import { appProgram } from "../program";
-import type { AppBuildProblem, AppFailure, AppMadeWith, AppProgram, BuildReply } from "../protocol";
+import type { AppBuildProblem, AppFailure, AppMadeWith, AppProgram, BuildReply, ReplacedPackage } from "../protocol";
 import type { AppDeclaration } from "./declaration";
 import { NpmMirror } from "./npm";
 import { askedPackages } from "./packages";
@@ -19,6 +19,8 @@ export interface BuiltApp {
   declaration: AppDeclaration;
   /** The opt-in pieces of the App kit its page imports. */
   pieces: string[];
+  /** Its npm packages that the platform's own modules stand in for (`replacedLine` says one in words). */
+  replaced: ReplacedPackage[];
   madeWith: AppMadeWith;
   /** What a process of it runs. */
   program: AppProgram;
@@ -98,6 +100,7 @@ export async function withBuildChecks(
       built: {
         declaration: checked.declaration,
         pieces: reply.facts.pieces,
+        replaced: reply.facts.replaced,
         madeWith: reply.facts.madeWith,
         program: appProgram(new TextDecoder("latin1").decode(app)),
         page: made.get("page.js") ?? null,

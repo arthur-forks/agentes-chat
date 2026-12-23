@@ -43,6 +43,7 @@
     "@cloudflare/workerd-linux-arm64": "1.20261209.1"
   },
   "devDependencies": {
+    "@agenteschat/app": "workspace:*",
     "@electric-sql/pglite": "0.5.8",
     "@modelcontextprotocol/sdk": "^1.32.1"
   },

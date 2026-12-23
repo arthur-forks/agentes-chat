@@ -25,12 +25,14 @@ let program: Promise<{ default: { fetch(request: Request): Promise<Response> } }
 
 // The runtime part puts the ticket of the running call on every request: here it is the call's number.
 self.fetch = async (request: Request) => {
+  request.signal.throwIfAborted();
   const headers = [...request.headers].filter(([name]) => name !== TICKET_HEADER) as [string, string][];
   const body = request.body ? await request.arrayBuffer() : null;
   const call = Number(request.headers.get(TICKET_HEADER));
   const ask = ++asks;
-  const { promise, resolve } = Promise.withResolvers<Response>();
+  const { promise, resolve, reject } = Promise.withResolvers<Response>();
   waiting.set(ask, resolve);
+  request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
   send({ call, ask, url: request.url, method: request.method, headers, body });
   return promise;
 };

@@ -13,8 +13,8 @@
   `packages/client/src/lib/workspace-app-cards.ts` (web `components/WorkspaceAppCards.tsx`, phone
   `features/chat/WorkspaceAppCards.tsx`). Not built yet: the other tools of §2 (`ctx.bridge` in
   `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); asking for "build only"
-  (§4), so a Draft's Version is live at once unless it asks for Reach; of the report (§3), the approval card's words,
-  the replaced packages and the retired names; and all of the rest.
+  (§4), so a Draft's Version is live at once unless it asks for Reach; of the report (§3), the approval card's words
+  and the retired names; and all of the rest.
 
 ## Context
 

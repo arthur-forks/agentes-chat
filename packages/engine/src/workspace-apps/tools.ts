@@ -13,6 +13,7 @@ import {
   APP_SOURCE_BYTES,
   APP_SOURCE_FILES,
   type AppBuildProblem,
+  replacedLine,
 } from "@agenteschat/adapters";
 import { authoringTypes } from "@agenteschat/adapters/app-sandbox/authoring";
 import {
@@ -457,6 +458,7 @@ function buildReport(app: WorkspaceApp, answer: Extract<AppSubmissionAnswer, { o
       ...(sizes.pageBytes === null ? [] : [size("page script", sizes.pageBytes, APP_PAGE_SCRIPT_BYTES)]),
       ...(sizes.packages > 0 ? [`npm packages ${sizes.packages} of ${APP_PACKAGES}`] : []),
     ].join("; "),
+    ...version.replaced.map(replacedLine),
     `The next change is made on base_version ${version.number}. Your reply already shows a card with the app's state.`,
   ].join("\n");
 }

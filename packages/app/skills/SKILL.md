@@ -14,6 +14,8 @@ the server, not on your computer: you read it with `read_app` and change it with
 3. Read the types. `read_app` with no app lists them. `@agenteschat/app/types.ts` and `@agenteschat/app/index.ts` are
    what `index.ts` is written against, and `@agenteschat/app-kit/…` what a page is. They are the contract. This guide
    doesn't repeat them, and what you remember of other frameworks is not in them.
+4. Before the app brings an npm package or imports one of Node's modules, read `what-code-runs-on.md`. The code doesn't
+   run on Node: some packages build and then fail in use, and that topic says which, and what to do instead.
 
 ## What the server does for an app today
 
