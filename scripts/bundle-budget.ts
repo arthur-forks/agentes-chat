@@ -54,9 +54,10 @@ export const BUDGET = {
    * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
    * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
    * 0298; 396: a Workspace app's card in the chat with every way its build can end, and why a server has no apps, ADR
-   * 0412 and 0402.
+   * 0412 and 0402; 397: an app's page, what stands in its place, why a call of it was refused, and the App kit's own
+   * words, ADR 0410 and 0416.
    */
-  locale: 396,
+  locale: 397,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
