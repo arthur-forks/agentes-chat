@@ -18557,6 +18557,11 @@
     "feedback": {
       "filesGone": "Eine Datei, die du hinzugefügt hast, ist weg. Füg sie noch einmal hinzu.",
       "filesPending": "Zu viele Dateien warten darauf, gesendet zu werden. Sende oder entferne einige und versuch es noch einmal."
+    },
+    "workspaceApps": {
+      "noMemory": "Der Server hat keinen freien Speicher, um die App zu bauen. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
+      "notBuilding": "Der Server baut gerade keine Apps. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
+      "staleBase": "Die App hat eine neuere Version. Nimm die Änderung an dieser vor und reiche sie noch einmal ein."
     }
   },
   "agentProxy": {

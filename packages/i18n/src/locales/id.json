@@ -17949,6 +17949,11 @@
     "feedback": {
       "filesGone": "File yang ditambahkan sudah hilang. Tambahkan lagi.",
       "filesPending": "Terlalu banyak file menunggu dikirim. Kirim atau hapus beberapa, lalu coba lagi."
+    },
+    "workspaceApps": {
+      "noMemory": "Server tidak punya memori kosong untuk membangun aplikasi ini. Tidak ada yang salah dengan aplikasinya: kirim lagi nanti.",
+      "notBuilding": "Server sedang tidak membangun aplikasi. Tidak ada yang salah dengan aplikasinya: kirim lagi nanti.",
+      "staleBase": "Aplikasi ini punya Versi yang lebih baru. Buat perubahannya di versi itu, lalu kirim lagi."
     }
   },
   "agentProxy": {

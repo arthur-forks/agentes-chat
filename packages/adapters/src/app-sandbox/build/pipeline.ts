@@ -3,10 +3,11 @@
  * memory is the App sandbox's (`BuildPlace`, `apps/server/app-sandbox/builds.ts`); the tests' fake runs the same stages
  * with nothing around them. Everything a stage left is read as an app's own words.
  */
-import { closeSync, mkdirSync, openSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
+import { PROTOCOL } from "@agenteschat/app/serve";
 import { APP_BUILD_WORDS, APP_BUNDLE_BYTES, APP_MAP_BYTES, APP_PAGE_SCRIPT_BYTES } from "../../app-guards";
 import { appProgram } from "../program";
 import type { AppAnswer, AppBuildProblem, AppProgram, BuildFacts } from "../protocol";
@@ -58,6 +59,7 @@ export class BuildRefused extends Error {
 
 const resolved = (name: string, from = import.meta.dir) => realpathSync(Bun.resolveSync(name, from));
 const folderOf = (name: string, from?: string) => dirname(resolved(`${name}/package.json`, from));
+const versionOf = (folder: string): string => JSON.parse(readFileSync(join(folder, "package.json"), "utf8")).version;
 
 /** What the platform puts into every build, wherever its image keeps it. */
 function toolchain() {
@@ -80,6 +82,7 @@ function toolchain() {
     kit,
     compiler: join(compiler, "tsc"),
     bundler: join(import.meta.dir, "bundle.ts"),
+    versions: { app: versionOf(app), kit: Number.parseInt(versionOf(kit), 10) },
     names: [
       ["@agenteschat/app", app],
       ["@agenteschat/app-kit", kit],
@@ -294,7 +297,8 @@ export async function buildApp(
   if (wrong.length > 0) throw new BuildRefused(wrong);
   const kept = page ? BUNDLE_FILES.slice(1) : BUNDLE_FILES.slice(1, 3);
   for (const name of kept) made.push({ name, path: join(out, name) });
-  return { facts: { declaration, pieces: report.pieces }, files: made };
+  const madeWith = { protocol: PROTOCOL, app: tools.versions.app, kit: page ? tools.versions.kit : null };
+  return { facts: { declaration, pieces: report.pieces, madeWith }, files: made };
 }
 
 const isReport = (given: unknown): given is BundleReport => {

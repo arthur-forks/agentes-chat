@@ -19883,6 +19883,13 @@ export const en = {
       filesGone: "A file you added is gone. Add it again.",
       filesPending: "Too many files are waiting to be sent. Send or remove some, then try again.",
     },
+    /** A change to a Workspace app that was not built: nothing in the app has to be fixed. */
+    workspaceApps: {
+      noMemory: "The server has no memory free to build the app. Nothing is wrong with the app: submit it again later.",
+      notBuilding: "The server isn't building apps right now. Nothing is wrong with the app: submit it again later.",
+      /** Someone made a newer Version ("Versão" in Portuguese) while this change was on its way. */
+      staleBase: "The app has a newer Version. Make the change on that one and submit it again.",
+    },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
   agentProxy: {

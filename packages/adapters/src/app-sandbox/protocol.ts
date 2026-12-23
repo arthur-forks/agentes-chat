@@ -62,6 +62,8 @@ export interface AppVersionRef {
 export interface AppProgram {
   /** `YYYY-MM-DD`, kept with the Version (ADR 0402 §13). */
   compatibilityDate: string;
+  /** The runtime's compatibility flags, named with the Version as its date is. */
+  compatibilityFlags: string[];
   /** The module the runtime starts from: its default export answers the calls (`runtime.js`). */
   main: string;
   /** Source by module name, `main` among them. ES modules, named as a flat list of files. */
@@ -217,11 +219,21 @@ export interface BuildMessage {
   callback: string;
   files: { name: string; size: number }[];
 }
+/** The platform's own parts a Version was built with, kept with it (ADR 0403 §5, §10). */
+export interface AppMadeWith {
+  /** The number its bundle speaks to the server. */
+  protocol: number;
+  /** The Authoring package's version. */
+  app: string;
+  /** The App kit's major, for a Version with a page. */
+  kit: number | null;
+}
 /** What a build made, beside its files: whatever the app's own code could have written is checked again by the server. */
 export interface BuildFacts {
   declaration: unknown;
   /** The opt-in pieces of the App kit its page imports: `table`, `chart`, `date`. */
   pieces: string[];
+  madeWith: AppMadeWith;
   /** The most its processes held at any one time, in bytes. */
   peakBytes: number;
 }

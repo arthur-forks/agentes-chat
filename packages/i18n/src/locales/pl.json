@@ -19794,6 +19794,11 @@
     "feedback": {
       "filesGone": "Dodany plik zniknął. Dodaj go ponownie.",
       "filesPending": "Zbyt wiele plików czeka na wysłanie. Wyślij lub usuń część i spróbuj ponownie."
+    },
+    "workspaceApps": {
+      "noMemory": "Serwer nie ma wolnej pamięci, aby zbudować aplikację. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
+      "notBuilding": "Serwer teraz nie buduje aplikacji. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
+      "staleBase": "Aplikacja ma nowszą Wersję. Wprowadź zmianę w tej wersji i prześlij ją ponownie."
     }
   },
   "agentProxy": {

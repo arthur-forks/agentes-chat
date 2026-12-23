@@ -7,7 +7,7 @@ import {
   APP_PAGE_SCRIPT_BYTES,
 } from "../../app-guards";
 import { appProgram } from "../program";
-import type { AppBuildProblem, AppFailure, AppProgram, BuildReply } from "../protocol";
+import type { AppBuildProblem, AppFailure, AppMadeWith, AppProgram, BuildReply } from "../protocol";
 import type { AppDeclaration } from "./declaration";
 import { NpmMirror } from "./npm";
 import { askedPackages } from "./packages";
@@ -25,6 +25,7 @@ export interface BuiltApp {
   declaration: AppDeclaration;
   /** The opt-in pieces of the App kit its page imports. */
   pieces: string[];
+  madeWith: AppMadeWith;
   /** What a process of it runs. */
   program: AppProgram;
   /** The page's one script. Null: it has no page. */
@@ -109,6 +110,7 @@ export async function withBuildChecks(
       built: {
         declaration: checked.declaration,
         pieces: reply.facts.pieces,
+        madeWith: reply.facts.madeWith,
         program: appProgram(new TextDecoder("latin1").decode(app)),
         page: made.get("page.js") ?? null,
         maps: { app: map, page: made.get("page.js.map") ?? null },

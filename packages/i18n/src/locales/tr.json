@@ -18480,6 +18480,11 @@
     "feedback": {
       "filesGone": "Eklediğiniz bir dosya artık yok. Yeniden ekleyin.",
       "filesPending": "Gönderilmeyi bekleyen çok fazla dosya var. Bazılarını gönderip ya da kaldırıp tekrar deneyin."
+    },
+    "workspaceApps": {
+      "noMemory": "Sunucuda uygulamayı derlemek için boş bellek yok. Uygulamada bir sorun yok: daha sonra yeniden gönderin.",
+      "notBuilding": "Sunucu şu anda uygulama derlemiyor. Uygulamada bir sorun yok: daha sonra yeniden gönderin.",
+      "staleBase": "Uygulamanın daha yeni bir Sürümü var. Değişikliği onda yapıp yeniden gönderin."
     }
   },
   "agentProxy": {

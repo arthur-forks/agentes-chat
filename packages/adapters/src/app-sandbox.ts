@@ -59,7 +59,8 @@ import {
 import { readCapped } from "./read-capped";
 
 export * from "./app-guards";
-export { APP_COMPATIBILITY_DATE, appProgram } from "./app-sandbox/program";
+export type { AppDeclaration } from "./app-sandbox/build/declaration";
+export { APP_COMPATIBILITY_DATE, APP_COMPATIBILITY_FLAGS, appProgram } from "./app-sandbox/program";
 export type {
   AppAnswer,
   AppBuild,
@@ -73,6 +74,7 @@ export type {
   AppKills,
   AppLimitInFlight,
   AppLogLine,
+  AppMadeWith,
   AppProgram,
   AppRequest,
   AppSourceFile,

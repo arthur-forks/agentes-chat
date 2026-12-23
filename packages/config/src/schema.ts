@@ -1451,6 +1451,13 @@ export const envVars = {
     section: "Workspace apps",
     example: "http://10.0.0.5:3201",
   },
+  APPS_NPM_REGISTRY: {
+    schema: z.union([z.literal("off"), z.url({ protocol: /^https?$/ })]).default("https://registry.npmjs.org"),
+    description:
+      "The npm registry this server fetches the packages of Workspace apps from, as an app is built (ADR 0403): a mirror of your own takes its place here. `off`: no app may bring packages. The App sandbox itself never reaches it.",
+    section: "Workspace apps",
+    example: "https://npm.example.com",
+  },
   OPERATOR_API_TOKEN: {
     schema: z
       .string()
