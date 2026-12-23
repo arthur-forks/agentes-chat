@@ -1,8 +1,11 @@
 import { APP_PAGE_ERROR_CHARS, APP_PAGE_STACK_CHARS } from "@agenteschat/adapters/app-guards";
 import {
+  APP_PLACES,
   type AppPageDeps,
+  arrangeWorkspaceApps,
   callFromPage,
   isAgentesCloud,
+  listWorkspaceApps,
   NotFoundError,
   openAppPage,
   pinnedOwner,
@@ -12,7 +15,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { APP_DATABASE_REASONS, APP_DATABASE_WHY, databaseFault } from "../../app-database";
 import { type AppKit, kitOf } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
-import { type AppDeps, createAppRouter, errors, json, requireSession, security } from "./context";
+import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 const WorkspaceApps = z
   .object({
@@ -27,6 +30,29 @@ const WorkspaceApps = z
     kernel: z.string().nullable().openapi({ description: "The Linux the App sandbox runs on, while it answers." }),
   })
   .openapi("ServerWorkspaceApps");
+
+const AppPlace = z.enum(APP_PLACES).openapi({
+  description: 'In sight in the sidebar, in its "More apps", or only on the page that lists every app',
+});
+const AppList = z
+  .object({
+    on: z.boolean().openapi({ description: "Whether this server runs Workspace apps" }),
+    ask: z
+      .object({ agentIds: z.array(z.string()) })
+      .nullable()
+      .openapi({ description: "The agents you may ask for an app, by name. `null`: you may not own one." }),
+    apps: z.array(
+      z.object({
+        id: z.string(),
+        handle: z.string(),
+        name: z.string(),
+        draft: z.boolean(),
+        state: z.enum(["live", "paused"]),
+        place: AppPlace,
+      }),
+    ),
+  })
+  .openapi("WorkspaceAppList");
 
 const AppPage = z
   .object({
@@ -97,6 +123,46 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
     app: z.string().min(1).max(64).openapi({ description: "Its handle, or its id" }),
   });
   const tags = ["Workspace apps"];
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps",
+      tags,
+      summary: "The Workspace apps with a page that you can use, in your own order",
+      description: 'One you never placed comes last: in sight while fewer than six are, in "More apps" after.',
+      security,
+      request: { params: OrgParams },
+      responses: { 200: json(AppList), ...errors },
+    }),
+    async (c) => c.json(await listWorkspaceApps(deps.db, c.req.valid("param").orgId, c.get("user").id), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/me/sidebar/workspace-apps",
+      tags,
+      summary: "Put your Workspace apps where you want them in your sidebar, in this order",
+      description: "Yours alone, on every device. An app you can't use is left out, and one you don't name stays.",
+      security,
+      request: {
+        params: OrgParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({ apps: z.array(z.object({ id: z.uuid(), place: AppPlace })).max(1000) }),
+            },
+          },
+        },
+      },
+      responses: { 200: json(AppList), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(await arrangeWorkspaceApps(deps.db, orgId, c.get("user").id, c.req.valid("json").apps), 200);
+    },
+  );
 
   app.openapi(
     createRoute({

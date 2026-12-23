@@ -2,10 +2,17 @@
  * Workspace apps (ADR 0401): whose one is, what it is called and how its source changes. An app starts as a Draft, which
  * only its owner can use, and its owner is always a person.
  */
-import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type BlobStoreResolver } from "@agenteschat/adapters";
+import {
+  APP_DRAFTS,
+  APP_NAME_CHARS,
+  type AppSourceFile,
+  type BlobStoreResolver,
+  type PubSub,
+} from "@agenteschat/adapters";
 import { and, count, type Database, desc, type Executor, eq, not, schema, sql } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
 import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } from "../errors";
+import { publishListChanged } from "../events";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { dropAppDatabases } from "./database/records";
@@ -80,18 +87,19 @@ const cutHandle = (handle: string, max: number) => handle.slice(0, max).replace(
 const draftsOf = (orgId: string, userId: string) =>
   and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId));
 
-/** Throws unless the person may own a new app: a member who holds `build_apps`, and no outside collaborator. */
-async function requireAppAsker(db: Executor, orgId: string, userId: string) {
+/** Why the person may not own a new app, or null: a member who holds `build_apps`, and no outside collaborator, may. */
+export async function appAskerRefusal(db: Executor, orgId: string, userId: string): Promise<ForbiddenError | null> {
   const membership = await getMembership(db, userId, orgId);
-  if (!membership) throw new ForbiddenError("You are not a member of this organization");
+  if (!membership) return new ForbiddenError("You are not a member of this organization");
   if (!can(membership, "build_apps"))
-    throw new ForbiddenError("Your roles don't let you ask for a Workspace app", "workspace_app.not_allowed");
+    return new ForbiddenError("Your roles don't let you ask for a Workspace app", "workspace_app.not_allowed");
   const [member] = await db
     .select({ outsideOf: organizationMembers.outsideOf })
     .from(organizationMembers)
     .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
-  if (member?.outsideOf != null)
-    throw new ForbiddenError("An outside collaborator can't own a Workspace app", "workspace_app.outside_collaborator");
+  return member?.outsideOf != null
+    ? new ForbiddenError("An outside collaborator can't own a Workspace app", "workspace_app.outside_collaborator")
+    : null;
 }
 
 /** Makes an empty Draft, `ownerUserId`'s own. A handle that isn't asked for comes from the name. */
@@ -106,7 +114,8 @@ export async function createWorkspaceApp(
       max: APP_NAME_CHARS,
     });
   await assertCanWork(db, orgId, agentId);
-  await requireAppAsker(db, orgId, ownerUserId);
+  const refusal = await appAskerRefusal(db, orgId, ownerUserId);
+  if (refusal) throw refusal;
   return db.transaction(async (tx) => {
     // One at a time in a workspace, so that two asked for at once are counted and named one after the other.
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`workspace-apps:${orgId}`}))`);
@@ -210,7 +219,11 @@ export async function freeAppHandle(db: Executor, app: WorkspaceApp, to: string)
 }
 
 /** Changes a Draft's handle. */
-export async function renameAppHandle(db: Executor, app: WorkspaceApp, to: string): Promise<WorkspaceApp> {
+export async function renameAppHandle(
+  { db, pubsub }: { db: Executor; pubsub?: PubSub },
+  app: WorkspaceApp,
+  to: string,
+): Promise<WorkspaceApp> {
   const handle = checkHandle(to);
   try {
     await db
@@ -220,6 +233,7 @@ export async function renameAppHandle(db: Executor, app: WorkspaceApp, to: strin
   } catch (error) {
     throw isUniqueViolation(error) ? handleTaken(handle) : error;
   }
+  await publishListChanged(pubsub, app.orgId, "workspace_apps");
   return { ...app, handle };
 }
 
@@ -303,7 +317,7 @@ export async function changeWorkspaceApp(
 
 /** Deletes an app with its Versions and its database, and then its files from the storage. */
 export async function removeWorkspaceApp(
-  { db, blobs }: { db: Database; blobs: BlobStoreResolver },
+  { db, blobs, pubsub }: { db: Database; blobs: BlobStoreResolver; pubsub?: PubSub },
   { orgId, id }: { orgId: string; id: string },
 ): Promise<void> {
   const files = await db.transaction(async (tx) => {
@@ -325,6 +339,7 @@ export async function removeWorkspaceApp(
     await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
     return kept;
   });
+  await publishListChanged(pubsub, orgId, "workspace_apps");
   await mapInBatches(files, 16, async ({ blobKey, storageConfigId }) => {
     // A file the storage would not give up is left there: the app is gone either way.
     await (await blobs.forConfig(orgId, storageConfigId)).delete(blobKey).catch(() => {});

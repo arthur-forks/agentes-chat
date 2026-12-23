@@ -34,6 +34,7 @@ test("a workspace's first screen in one read: each part exactly what its own rou
     "roles",
     "sidebarView",
     "approvals",
+    "workspaceApps",
   ] as const) {
     const own = await b(`/api/app/organizations/${orgId}${BOOT_PARTS[name]}`);
     expect({ name, body: boot.parts[name]?.body }).toEqual({ name, body: await own.json() });

@@ -333,6 +333,19 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const error = { version: 1, kind: "draw", message: "total is undefined", route: "/7" };
     expect(await (await owner(`${path}/errors`, { method: "POST", json: error })).json()).toEqual({ kept: true });
 
+    // In their sidebar, where they put it and nowhere else.
+    const lists = `/api/app/organizations/${org.id}`;
+    const listed = { id: app.id, handle: "front-desk", name: "Front desk", draft: true, state: "live" };
+    expect(await (await owner(`${lists}/workspace-apps`)).json()).toMatchObject({
+      on: true,
+      apps: [{ ...listed, place: "shown" }],
+    });
+    const put = (body: object) => owner(`${lists}/me/sidebar/workspace-apps`, { method: "PUT", json: body });
+    expect(await (await put({ apps: [{ id: app.id, place: "hidden" }] })).json()).toMatchObject({
+      apps: [{ ...listed, place: "hidden" }],
+    });
+    expect((await put({ apps: [{ id: app.id, place: "column" }] })).status).toBe(400);
+
     // While the workspace is being deleted its page still reads, and changes nothing.
     await t.db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
     expect(await call({ tool: "list", input: {}, watch: true })).toEqual({ ok: true, value: ["Bruno"] });

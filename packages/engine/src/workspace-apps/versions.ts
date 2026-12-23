@@ -16,6 +16,7 @@ import {
   type BlobStoreResolver,
   type BuiltApp,
   limitHit,
+  type PubSub,
   type RateLimiter,
   type ReplacedPackage,
 } from "@agenteschat/adapters";
@@ -34,6 +35,7 @@ import {
 } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
+import { publishListChanged } from "../events";
 import { assertStorageRoom } from "../limits";
 import { getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
@@ -61,6 +63,8 @@ export interface AppVersionDeps {
   /** Null, or left out: this server's database keeps no apps' data, so none with App migrations is built. */
   appDatabases?: Pick<AppDatabases, "checkMigrations" | "migrate"> | null;
   rateLimiter: RateLimiter;
+  /** Tells the screens that list apps when one goes live or is called something else. */
+  pubsub?: PubSub;
 }
 
 export interface AppSubmission {
@@ -198,8 +202,9 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   await assertCanWork(db, orgId, by.agentId);
   if (by.userId !== null && !(await getMembership(db, by.userId, orgId))) throw noSuchApp();
   const kept = await keep(deps, change, answer.built, skills, tables.shape);
-  if (kept.live || waitsFor(kept.version.declaration).length > 0) return { ok: true, ...kept };
-  const heldBack = await makeLive(deps, kept.version, change);
+  if (!kept.live && waitsFor(kept.version.declaration).length > 0) return { ok: true, ...kept };
+  const heldBack = kept.live ? null : await makeLive(deps, kept.version, change);
+  if (!heldBack) await publishListChanged(deps.pubsub, orgId, "workspace_apps");
   return { ok: true, ...kept, ...(heldBack ? { heldBack } : { live: true }) };
 }
 

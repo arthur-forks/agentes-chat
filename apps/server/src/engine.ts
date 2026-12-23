@@ -725,6 +725,7 @@ export function buildEngine(o: EngineOptions) {
               appSandbox: o.appSandbox,
               appDatabases: o.appDatabases,
               rateLimiter: adapters.rateLimiter,
+              pubsub: adapters.pubsub,
             }),
           ]
         : []),

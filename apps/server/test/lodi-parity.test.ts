@@ -259,6 +259,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "PUT /me/sidebar/order": SCREEN_STATE,
   "PUT /me/sidebar/tools": SCREEN_STATE,
   "PUT /me/sidebar/view": SCREEN_STATE,
+  "PUT /me/sidebar/workspace-apps": SCREEN_STATE,
   "PUT /me/start": SCREEN_STATE,
   "PUT /me/wallpaper-photo": UPLOAD,
   "PUT /channels/:channelId/wallpaper": UPLOAD,
