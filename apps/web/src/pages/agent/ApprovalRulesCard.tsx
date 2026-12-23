@@ -44,7 +44,11 @@ export function ApprovalRulesCard() {
             <li key={rule.id} className="level-row ac-mediarow">
               <span className="ac-mediarow__face">
                 <ResourceIcon
-                  resource={{ connectionId: rule.connectionId, area: rule.connectionId ? null : "sandbox" }}
+                  resource={{
+                    connectionId: rule.connectionId,
+                    connector: rule.connector ?? null,
+                    area: rule.connectionId ? null : "sandbox",
+                  }}
                   items={items}
                   name={approvalRuleServer(t, rule)}
                 />

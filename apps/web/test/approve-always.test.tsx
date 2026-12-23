@@ -537,6 +537,29 @@ describe("a custom server's own tool, as Higgsfield's", () => {
     expect(approveCalls(state)).toEqual([[ORG_ID, "ap-merge", undefined, true]]);
   });
 
+  test("a rule for one of the workspace's own apps has the app's mark, not a connector's", async () => {
+    const state = seedState();
+    state.approvalRules = {
+      [ADA_ID]: [
+        {
+          id: "rule-app",
+          connectionId: "app-orders",
+          connector: "workspace_app",
+          server: "Orders",
+          tool: "orders.cancel",
+          toolLabel: "Cancel an order",
+          action: "",
+          createdByUserId: "u-joao",
+          createdAt: new Date().toISOString(),
+        },
+      ],
+    };
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api: createFakeApi(state) });
+    await settle(8);
+    const list = screen().getByRole("region", { name: "Aprovado sempre" });
+    expect(list.querySelector("li .ac-appmark")?.textContent).toBe("O");
+  });
+
   test("on Ada's page its rule reads in words, and × makes her ask again", async () => {
     const state = seedState();
     state.approvalRules = {

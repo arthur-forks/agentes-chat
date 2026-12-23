@@ -53,6 +53,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
 import { apiModelName, autoMakerOf, isAuto } from "@agenteschat/client/lib/providers";
 import { isRightHand, tellsNameStory } from "@agenteschat/client/lib/right-hand";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import { HeaderHeightContext } from "expo-router/react-navigation";
@@ -1294,9 +1295,10 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
             <GroupedRow
               key={rule.id}
               leading={
-                <ConnectorIcon
-                  def={(rule.connectionId && connected.get(rule.connectionId)?.def) || null}
-                  image={rule.connectionId ? connected.get(rule.connectionId)?.image : null}
+                <UsedAppIcon
+                  made={rule.connector === WORKSPACE_APP}
+                  connectionId={rule.connectionId}
+                  item={rule.connectionId ? connected.get(rule.connectionId) : undefined}
                   label={approvalRuleServer(t, rule)}
                   size={30}
                 />

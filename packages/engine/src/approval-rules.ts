@@ -5,7 +5,7 @@ import { recordAudit } from "./audit";
 import { ForbiddenError, NotFoundError } from "./errors";
 import { can, getMembership, requirePermission } from "./organizations";
 import { appToolName } from "./workspace-apps/call";
-import { appOfferings } from "./workspace-apps/offers";
+import { appOfferings, WORKSPACE_APP } from "./workspace-apps/offers";
 
 const { agents, approvalRules, connectorConnections, customTools, routines, users, workspaceApps } = schema;
 
@@ -248,6 +248,8 @@ export interface ApprovalRuleView {
   id: string;
   /** Null: a command on the agent's computer (`COMMAND_RULE_TOOL`). */
   connectionId: string | null;
+  /** The service it connects to (`WORKSPACE_APP`: one of the workspace's own apps); null for a command. */
+  connector: string | null;
   /** The connection's name ("Composio"); null for a command. */
   server: string | null;
   /** The server's own tool name. */
@@ -273,6 +275,7 @@ export async function listApprovalRules(
     .select({
       id: approvalRules.id,
       connectionId: approvalRules.connectionId,
+      connector: connectorConnections.connector,
       server: sql<string | null>`coalesce(${connectorConnections.label}, ${workspaceApps.name})`,
       app: workspaceApps.id,
       tool: approvalRules.tool,
@@ -306,6 +309,7 @@ export async function listApprovalRules(
     .filter((r) => !r.ownerUserId || r.ownerUserId === actorId)
     .map(({ ownerUserId: _, app, ...r }) => ({
       ...r,
+      connector: app ? WORKSPACE_APP : r.connector,
       toolLabel: (app ? titles.get(`${app}|${r.tool}`) : r.toolLabel) || r.tool,
       createdAt: r.createdAt.toISOString(),
     }));

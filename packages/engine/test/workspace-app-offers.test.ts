@@ -386,7 +386,7 @@ describe("giving an agent an app's tools", () => {
       .insert(schema.approvalRules)
       .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, tool: "orders.list", action: "" });
     expect(await listApprovalRules(f.db, f.owner.id, f.org.id, f.agent.id)).toMatchObject([
-      { server: "Orders", tool: "orders.list", toolLabel: "List the orders" },
+      { connector: "workspace_app", server: "Orders", tool: "orders.list", toolLabel: "List the orders" },
     ]);
   });
 

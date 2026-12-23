@@ -3046,6 +3046,8 @@ export interface ApprovalRule {
   id: string;
   /** Null: a command on the agent's computer (`tool` is `command`, `action` its kind: `gh issue create`). */
   connectionId: string | null;
+  /** Its service, `WORKSPACE_APP` for one of the workspace's own apps; null for a command, absent from an older server. */
+  connector?: string | null;
   /** The connection's name ("Composio"); null for a command. */
   server: string | null;
   /** The server's own tool name. */
