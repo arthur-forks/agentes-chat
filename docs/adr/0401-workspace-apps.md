@@ -10,7 +10,7 @@
   `apps:build` in `packages/engine/src/tools/scopes.ts` (in `NOT_IN_ALL`, and listed nowhere while apps are off), and
   the Draft itself, table `workspace_apps`, in `packages/engine/src/workspace-apps/apps.ts` (`createWorkspaceApp`: its
   owner, its handle, the 5 Drafts). A Draft is its owner's alone. Its new Version goes live as it is built, but one that
-  asks for Reach waits: there is no approval yet. None of the rest is written: `manage_apps`, a wider audience,
+  asks for Reach waits: there is no approval yet. Its page opens at `/apps/<handle>`, for its owner alone (ADR 0410). None of the rest is written: `manage_apps`, a wider audience,
   approvals, grants, pausing, archiving and deleting. Where the decision already names a place: the audience in the
   kit's `AccessDialog`, the section in `apps/web/src/components/Sidebar.tsx` and a row on the phone's home. ADRs 0402
   to 0416 name the rest.

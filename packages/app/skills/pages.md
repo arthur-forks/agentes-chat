@@ -2,9 +2,9 @@
 
 Read this before you write `page.tsx`.
 
-An app has at most one page: `page.tsx`, whose default export is a React component. This server checks a page, builds it
-and keeps it with the Version. It has no place to open one yet, so tell the person that the page is there and can't be
-opened so far.
+An app has at most one page: `page.tsx`, whose default export is a React component. The person opens it with the button
+"Open" on the card of your reply, on the web and on the phone, or at `/apps/<handle>`. A page someone has open keeps the
+Version it opened with: tell them to open it again to see a change.
 
 ```tsx page.tsx
 import { Card, Field, Form, Page, TextInput, useCall, useWatch, WatchView } from "@agenteschat/app-kit";
@@ -59,11 +59,30 @@ export default function BillPage() {
   as `call`, which then shows that it is running and what was refused. Put a `Confirm` before what can't be taken back.
 - The page's names and types of the tools come from `index.ts` at each build. When a type is wrong in the page, mend the
   tool's `output`.
+- A Watch is read again after any call of the same page that changes something, so nothing has to be asked for again.
+  What another person changes shows once the page is opened again, for now.
+
+## Moving inside the page
+
+- `useRoute()` gives `route`, the rest of the address after the app's own, which starts with `/`. Draw from it what is
+  open, so that the back button, a reload and a link to one record all work. Keep it out of state of your own.
+- `go("/orders/42")` moves forward. `back("/orders")` goes one step back, or to that route when the page was opened
+  straight on this one. Give `back` to the button that leaves a record, never `go`.
+- A route is written as in an address. Put `encodeURIComponent` around anything of the app's data that goes into one,
+  and `decodeURIComponent` around what you take out.
 
 ## What a page can't do
 
 It runs in a closed frame. `fetch`, cookies, storage, new windows, `alert`, and pictures or fonts from the web are not
-there. What the page needs from outside, a tool of the app gets for it.
+there. What the page needs from outside, a tool of the app gets for it. A plain link to another address, or a
+`<form>` of your own that the browser sends, closes the page. Move with `go`, open something of the workspace with
+`open(kind, id)`, and use the kit's `Form`.
+
+## When a page breaks
+
+What went wrong in it is kept. `read_app` with the app alone ends with its newest errors: the Version, the route, the
+message and a stack. Read them before you ask the person what they saw. The names and lines of a stack are the built
+script's, not your files', so go by the message and the route.
 
 ## Before you call it done
 

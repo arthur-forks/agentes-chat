@@ -13,11 +13,20 @@
   stylesheet, and `bun run check:app-kit-weight` holds the budget. Its pictures are `packages/app-kit-runtime/stories`.
   The product's own `Table` (§6) is `packages/ui/src/components/Table.tsx`: it draws cards where its own box is under
   560 wide; on a card, the column the rows are sorted by always shows, and a row that opens nothing leaves none inside.
-- Not built yet: the frame, the Bridge and the host's side (§1 to §4, §11, §12), the parts for files and for workspace
-  things by id (§6), and majors (§9). Where the decision already names a place: the frame's sandbox and policy in
-  `packages/client/src/lib/isolated-page.ts` (`PAGE_SANDBOX`, `PAGE_CSP`, `isolatedPage`), the envelope in
-  `packages/client/src/lib/blocks.ts`, and the phone's web view in `apps/mobile/src/features/blocks/logic.ts`
-  (`ISOLATED_WEB_VIEW`).
+  The frame and the Bridge of §1 to §4. The server's side is `packages/engine/src/workspace-apps/page.ts` (who opens a
+  page, what its host is told, its calls, its errors in table `workspace_app_page_errors`) and `call.ts`, with the routes
+  in `apps/server/src/routes/app/workspace-apps.ts` and the kit served by hash in `apps/server/src/app-kit.ts`. The
+  page's side is `packages/app-kit-runtime/src/{wire,bridge,page}.ts`. The host's side is shared by the web and the
+  phone: the document `packages/client/src/lib/workspace-app-page.ts`, the messages `workspace-app-bridge.ts`, what an
+  opening goes through `workspace-app-host.ts`, over the frame's sandbox and policy in `isolated-page.ts`. The web draws
+  it in `apps/web/src/components/workspace-app/` at `/org/<org>/apps/<app>/<path>`, the phone in
+  `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page that looks for a way out of the frame, in a real
+  browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
+- Not built yet: of §2, everything around the frame but the app's name and the two notices of a workspace on hold or
+  being deleted; of §3, `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have
+  nothing to open yet, so the host drops them; of §4, a Watch runs again after any call of the same page that changes
+  things, and not yet for what others change; the parts for files and for workspace things by id (§6); majors (§9); of
+  §11, the keyboard, the strip along the iPhone's left edge and a real device.
 
 ## Context
 
@@ -87,6 +96,16 @@ ways, is `{agentes: 1, type, …}`.
 
 - **What a page is told when it starts:** the viewer's id, name and level (use or edit), the language, the theme and
   the route. It is told nothing else about the workspace. A page opened as a test is told nothing of it (ADR 0412).
+- **What the kit is told with it.** Building the Bridge showed that the kit needs five things more before it draws:
+  - the workspace's accent, beside the theme, or every page would first draw in the product's own
+  - the app's language, for the page's direction (§8)
+  - the kit's own words in the viewer's language, since the kit carries none
+  - the names of the app's tools that only read, so that a button on one isn't locked while the app is Paused (§2)
+  - the standing and the bottom inset as they are, so that neither has to arrive after the first drawing
+
+  None is about the workspace but the accent, and a page's own code is taught none of them. They are a recommendation,
+  still to be confirmed, and live in one type (`PageStart` in `packages/app-kit-runtime/src/host.ts`), so taking one
+  back is a small change.
 - **The messages:**
 
 | Page to host | Host to page |
@@ -94,7 +113,7 @@ ways, is `{agentes: 1, type, …}`.
 | `ready {wire}` | `reply {id, ok, value \| error}` |
 | `error {message, stack, kind}` | `data {id, ok, value \| error}` |
 | `call {id, tool, input}`, `watch {id, tool, input}` | `route {path}` |
-| `unwatch {id}` | `theme {theme}` |
+| `unwatch {id}` | `theme {theme, accent}` |
 | `go {path}`, `back {fallback}` | `inset {bottom}` |
 | `open {kind, id}`, `lookup {id, …}` | `standing {state, reason}` |
 | `dim {on}`, `review {what}` | `undim` |
@@ -115,12 +134,15 @@ ways, is `{agentes: 1, type, …}`.
 - **`connect`** asks the host to start connecting an App account (ADR 0408).
 - **`standing`** tells the page the app's state and the reason, a word from the list of ADR 0414. **`inset`** tells
   the bottom inset on the phone (§11).
-- **`error`** reports a page's uncaught error. The host keeps it with the app's log, so a page that crashes is
-  readable to the agent that built it (ADR 0412).
+- **`error`** reports a page's uncaught error, and `kind` says where it came: `load`, before the page drew, `draw`,
+  while it drew, or `code`, anywhere else. The host keeps it with the app's log, so a page that crashes is readable to
+  the agent that built it (ADR 0412). The same error on the same Version is one row with a count. An error's text is
+  what the page wrote, so an agent reads it as outside text.
 - **`mark`**, **`rects`** and **`marked`** let the owner and the people with the edit level mark an element of the
   page and comment on it (ADR 0412). The kit reports each tracked element's place and whether it is in sight, and the
   host draws no pin for one that is not. An app's page uses this envelope for marks. An agent's page keeps the one
   ADR 0208 gave it.
+- **A message is the text of its JSON,** in both directions, so the host weighs it before it reads anything in it.
 - The Bridge gains the messages the five parts for files need (ADR 0415 says what the parts do). They are not
   named yet, and naming them is this ADR's.
 - **The wire carries a number.** A page's `ready` says which wire it speaks (`wire: 1`), and either side ignores a
@@ -129,7 +151,18 @@ ways, is `{agentes: 1, type, …}`.
 - **Only the kit speaks the wire.** A page is taught the hooks and three functions (§5). The raw global the kit
   leaves in the page is taught and promised to nobody.
 - **What the host refuses:** a tool the app does not have, input that fails the tool's schema, a Watch on a tool that
-  changes things, a message that is too large, a Watch past the limit, and a move to an outside address.
+  changes things, a message that is too large, a Watch past the limit, and a move to an outside address. The first
+  three are the server's to refuse, since a host is only a person's browser.
+- **A page that replaces itself is closed.** The frame's sandbox stops a page from moving the window around it and
+  cannot stop it from moving itself. The host's own policy refuses an outside address there, but the page's document
+  would still be gone. So the host writes the page's script as text, and it runs only once the frame has loaded. A second
+  load is then always the page's doing: the host takes the frame down, hears nothing more from it, and shows the panel of
+  a page that failed, with a way to open it again.
+- **A page that takes the focus gets none of what is typed elsewhere.** No browser keeps a frame from taking the focus by
+  itself. On the web the host tells it from a person's press and gives the focus back to the field that had it.
+- **A page that moves in a loop fills no history.** Past 20 moves in 10 seconds a move takes the last one's place. A page
+  can still add steps of its own frame's to the browser's history without asking, and no host can stop that. Chrome's
+  Back passes over the steps a page added with no press in it, and the product's sidebar is always there to leave by.
 - **Three rules of order.** The limit on Watches counts a Watch when it is asked for, not when it is answered. A
   message to a page that is still loading is lost, so the host sends the theme and the route again when the page says
   `ready`, if either changed meanwhile. The host sends a page's fresh answers before a write's `reply`, so a row
@@ -337,17 +370,16 @@ What was weighed, minified, with the core as it was drawn (not the whole list of
 | The table, opt-in: script and styles | 4,044 and 6,392 | 1,915 and 1,202 |
 
 What the kit weighs as built (2026-12-23), with every part of §6 but those for files and for workspace things by id, and
-without the Bridge's page side:
+with the Bridge's page side, which came to 2,160 bytes:
 
 | Piece | Script | Styles |
 | --- | ---: | ---: |
-| The core | 494,793 | 113,433 |
-| `/table` | 8,646 | 6,840 |
+| The core | 496,953 | 113,941 |
+| `/table` | 8,646 | 6,874 |
 | `/chart` | 57,912 | 15,340 |
 | `/date` | 7,501 | 1,780 |
 
-The font is 38,496. So the core's script has about 5 KB left, less than the prototype's Bridge took: what comes next has
-to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
+The font is 38,496. So the core's script has about 3 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 
 ### 11. On the phone
 
@@ -371,11 +403,13 @@ to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 2
   - **On the iPhone** the system's swipe closes the app's page whatever the route. So while a route is under the open
     one that swipe is off, and a strip of 24 points along the left edge goes back one route, as the bar's back button
     does. At the first route the system's swipe leaves the app, as anywhere.
+  - A page can move by itself in answer to a step back. That move takes the place of the route it was on, so a page
+    cannot keep a person from leaving.
   - What the strip does not do: the page does not follow the finger, and a swipe from the middle does nothing while a
     route is under. It is taken for the first version, and its feel is judged on a real iPhone when it is built.
 - **A page's dialog** asks the host to dim, and the phone app dims its bar to match. The page starts below the bar. On
   the iPhone the host lays a scrim over the bar, which dims its button and the status icons too, and a press on it
-  closes the dialog.
+  closes the dialog. On both phones a step back closes the dialog before it goes back a route.
 - **The theme.** The system going dark reaches the page through `theme`.
 
 ### 12. Native mode
@@ -433,7 +467,7 @@ product's viewer and sounds worked, and §11 says what the keyboard, the insets 
 came about a second after the screen mounted, nearly all of it the web view starting, and 0.1 s after the page's first
 script.
 
-Not yet measured. The parts for files, the workspace things and the Bridge weigh nothing yet in §10. The emulator ran on
+Not yet measured. The parts for files and the workspace things weigh nothing yet in §10. The emulator ran on
 a desktop's processor, so its times are a floor and not a phone's. Nothing was run on a real iPhone: how the strip feels
 under a thumb, a press on what lies under it, a third-party keyboard, VoiceOver, larger text and any size but one are
 open. Android's predictive back animation, which the phone app's config turns off, and a bar with buttons while it is
