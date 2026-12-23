@@ -66699,6 +66699,51 @@
   "workspaceApps.onHold": {
     "value": "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed."
   },
+  "workspaceApps.paused": {
+    "value": "Paused"
+  },
+  "workspaceApps.one": {
+    "value": "Workspace app"
+  },
+  "workspaceApps.more": {
+    "value": "More apps"
+  },
+  "workspaceApps.all": {
+    "value": "All apps"
+  },
+  "workspaceApps.ask": {
+    "value": "Ask an agent for an app"
+  },
+  "workspaceApps.askDraft": {
+    "value": "I'd like an app. What it should do:"
+  },
+  "workspaceApps.places.show": {
+    "value": "Show in the sidebar"
+  },
+  "workspaceApps.places.toMore": {
+    "value": "Move to More apps"
+  },
+  "workspaceApps.places.hide": {
+    "value": "Hide from the sidebar"
+  },
+  "workspaceApps.places.shown": {
+    "value": "In the sidebar"
+  },
+  "workspaceApps.places.hidden": {
+    "value": "Hidden from the sidebar"
+  },
+  "workspaceApps.none.title": {
+    "value": "No apps yet"
+  },
+  "workspaceApps.none.line": {
+    "value": "The apps you can use show up here."
+  },
+  "workspaceApps.none.ask": {
+    "value": "Say what you need and an agent builds a small app for it. It starts as a Draft that only you can use."
+  },
+  "workspaceApps.none.noBuilder": {
+    "value": "No agent you can talk to builds apps yet. Whoever manages one turns on {{area}} in what the agent can use."
+  },
   "workspaceApps.states.off.line": {
     "value": "Nobody can open an app until they are turned on."
   },

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Icon } from "@agenteschat/ui";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 
 /**
  * The detailed list's words (the phone's home): the name, its tag and the time on top; under them `line` alone (the
@@ -39,5 +40,26 @@ export function RowLabel({ children, whole }: { children: ReactNode; whole?: str
     <span className="sidebar__item-label" data-tip-whole={whole ?? ""}>
       {children}
     </span>
+  );
+}
+
+/** A row that makes something new where a list has none yet: a plus and what it does. A menu's trigger too. */
+export function CreateRow({ label, ...button }: { label: string } & ComponentPropsWithRef<"button">) {
+  return (
+    <button type="button" {...button} className="sidebar__item sidebar__new-channel">
+      <Icon name="plus" className="sidebar__channel-icon" />
+      <RowLabel>{label}</RowLabel>
+    </button>
+  );
+}
+
+/** What isn't in sight, in a panel beside the sidebar this row opens (`Popover`'s trigger). */
+export function MoreRow({ label, ...button }: { label: string } & ComponentPropsWithRef<"button">) {
+  return (
+    <button type="button" {...button} className="sidebar__item sidebar__more">
+      <Icon name="more" />
+      <RowLabel>{label}</RowLabel>
+      <Icon name="chevronRight" size={16} className="sidebar__more-chevron" />
+    </button>
   );
 }

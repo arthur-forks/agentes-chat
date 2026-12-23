@@ -524,11 +524,13 @@ function prefetchCard(
  * when someone left). `agents.changed` and `channels.changed` (the team, or the channels and who is in them) read
  * again every list that shows them, open or cached, whoever changed them and however, and so do `artifacts.changed`
  * (the Drive), `wiki.page.updated`, `calendar.changed` (with my own `calendar.invited` and `calendar.proposal`),
- * `routines.changed` and `memory.changed` (what agents learned on their own). Returns whether the event was one of
- * these.
+ * `routines.changed`, `memory.changed` (what agents learned on their own) and `workspace_apps.changed`. Returns whether
+ * the event was one of these.
  */
 export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { type: string }): boolean {
   if (event.type === "agents.changed") {
+    // Whom I may ask for a Workspace app.
+    readList(qc, `${orgId}:apps`, { queryKey: keys.workspaceAppList(orgId) });
     // Under `agents`: the former ones. The DMs name each agent as the server knows it.
     readList(qc, `${orgId}:agents`, { queryKey: keys.agents(orgId) });
     // A new agent's face: the statuses' own poll waits minutes while the socket is open.
@@ -566,6 +568,7 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
       keys.agents(orgId),
       keys.routines(orgId),
       keys.channels(orgId),
+      keys.workspaceAppList(orgId),
       // Under `invitations`: the ones sent (one accepted leaves them) and the requests to join.
       keys.invitations(orgId),
     ])
@@ -616,6 +619,7 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
       ...(e.cloud === true ? { cloud: true } : {}),
     };
     const target = typeof e.orgId === "string" ? e.orgId : orgId;
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppList(target) });
     qc.setQueryData<Me>(keys.me, (me) =>
       me ? { ...me, organizations: me.organizations.map((o) => (o.id === target ? { ...o, standing } : o)) } : me,
     );
@@ -651,6 +655,8 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
     });
     // The server's own record replaces this one.
     void qc.invalidateQueries({ queryKey: keys.me });
+    // Its apps are Paused, or run again.
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppList(orgId) });
     return true;
   }
   if (event.type === "org.look") {
@@ -691,6 +697,11 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
         k[2] === "artifacts" &&
         (k[3] === "list" || k[3] === "trash" || k[3] === "folders"),
     });
+    return true;
+  }
+  // A Workspace app with a page was made, is called something else, or went (ADR 0401 §8).
+  if (event.type === "workspace_apps.changed") {
+    readList(qc, `${orgId}:apps`, { queryKey: keys.workspaceAppList(orgId) });
     return true;
   }
   if (event.type === "wiki.page.updated") {

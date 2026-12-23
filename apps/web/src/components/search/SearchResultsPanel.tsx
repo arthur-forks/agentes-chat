@@ -31,6 +31,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { MetaLine } from "@/components/MetaLine";
 import { COMPACT_QUERY } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
+import { FoundApps } from "@/components/search/FoundApps";
 import { useEscClose } from "@/hooks/useEscClose";
 import { useMatchMedia } from "@/hooks/useMatchMedia";
 import { groupHits, hitLink, SEARCH_PAGE, useHeaderSearch } from "@/hooks/useWorkspaceSearch";
@@ -79,7 +80,7 @@ export function SearchResultsPanel({
     return () => setShown(false);
   }, [setShown]);
   if (!ws) return null;
-  const { hits, search, chips } = ws;
+  const { hits, apps, search, chips } = ws;
   const sorts = SEARCH_SORTS.map((s) => ({ value: s, label: t(`searchPage.sort.${s}`) }));
   const terms = searchTerms(ws.q);
   const sectorOf = (id: string) => {
@@ -165,7 +166,7 @@ export function SearchResultsPanel({
   const count =
     hits.length >= SEARCH_PAGE
       ? t("searchPage.countMore", { count: SEARCH_PAGE })
-      : t("searchPage.panel.count", { count: hits.length });
+      : t("searchPage.panel.count", { count: hits.length + apps.length });
   return (
     <section className="shell__main shell__main--chat thread-panel__chat" hidden={hidden}>
       <header className="channel__header thread-head thread-head--panel search-panel__head">
@@ -227,10 +228,22 @@ export function SearchResultsPanel({
           {ws.active && search.isError && !search.data && (
             <ErrorState error={search.error} onRetry={() => void search.refetch()} />
           )}
-          {ws.active && search.isSuccess && hits.length === 0 && (
+          {ws.active && search.isSuccess && hits.length + apps.length === 0 && (
             <EmptyState size="panel" actions={<Button onClick={ws.clear}>{t("filters.clearSearch")}</Button>}>
               {t("searchPage.empty", { q: what })}
             </EmptyState>
+          )}
+          {ws.active && !search.isLoading && apps.length > 0 && (
+            <section className="search-panel__group" aria-label={t("settings.workspaceApps.title")}>
+              <h2 className="search-panel__where">{t("settings.workspaceApps.title")}</h2>
+              <FoundApps
+                apps={apps}
+                onOpen={() => {
+                  ws.remember();
+                  onClose();
+                }}
+              />
+            </section>
           )}
           {groupHits(hits).map(([kind, list]) =>
             kind === "message" ? (

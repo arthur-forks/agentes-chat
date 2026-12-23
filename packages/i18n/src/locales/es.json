@@ -28136,6 +28136,25 @@
     "draft": "Borrador",
     "draftLine": "Solo tú puedes usar esta app mientras sea un Borrador.",
     "onHold": "{{workspace}} está en espera, así que todas las apps están en pausa. Esta se puede leer. No se puede cambiar nada.",
+    "paused": "En pausa",
+    "one": "App del espacio de trabajo",
+    "more": "Más apps",
+    "all": "Todas las apps",
+    "ask": "Pedir una app a un agente",
+    "askDraft": "Quiero una app. Lo que debe hacer:",
+    "places": {
+      "show": "Mostrar en la barra lateral",
+      "toMore": "Mover a Más apps",
+      "hide": "Ocultar de la barra lateral",
+      "shown": "En la barra lateral",
+      "hidden": "Ocultas de la barra lateral"
+    },
+    "none": {
+      "title": "Todavía no hay apps",
+      "line": "Las apps que puedes usar aparecen aquí.",
+      "ask": "Di qué necesitas y un agente crea una app pequeña para eso. Empieza como un Borrador que solo tú puedes usar.",
+      "noBuilder": "Ningún agente con el que puedas hablar crea apps todavía. Quien administra uno activa {{area}} en lo que el agente puede usar."
+    },
     "states": {
       "off": {
         "line": "Nadie puede abrir una app hasta que se activen."

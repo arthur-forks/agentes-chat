@@ -469,7 +469,9 @@ import type {
   WorkspaceActionCardView,
   WorkspaceAppData,
   WorkspaceAppDownload,
+  WorkspaceAppList,
   WorkspaceAppPage,
+  WorkspaceAppPlace,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkspaceLimits,
@@ -1741,6 +1743,10 @@ export interface ApiClient {
   };
   /** Workspace apps for the people who use them (ADR 0410). `app`: its handle, or its id. */
   workspaceApps: {
+    /** The apps with a page that I can use, in my order. */
+    list(orgId: string): Promise<WorkspaceAppList>;
+    /** Puts them where I want them, in this order. An app I don't name keeps its place. */
+    arrange(orgId: string, apps: { id: string; place: WorkspaceAppPlace }[]): Promise<WorkspaceAppList>;
     page(orgId: string, app: string): Promise<WorkspaceAppPage>;
     /** Runs one of the app's tools once. A refusal is an answer. */
     call(orgId: string, app: string, ask: { tool: string; input: unknown; watch: boolean }): Promise<AppPageAnswer>;

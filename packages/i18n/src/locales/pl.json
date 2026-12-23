@@ -29039,6 +29039,25 @@
     "draft": "Szkic",
     "draftLine": "Tylko Ty możesz używać tej aplikacji, dopóki jest Szkicem.",
     "onHold": "Przestrzeń {{workspace}} jest wstrzymana, więc wszystkie aplikacje są wstrzymane. Tę można czytać. Niczego nie można zmienić.",
+    "paused": "Wstrzymana",
+    "one": "Aplikacja przestrzeni roboczej",
+    "more": "Więcej aplikacji",
+    "all": "Wszystkie aplikacje",
+    "ask": "Poproś agenta o aplikację",
+    "askDraft": "Potrzebuję aplikacji. Co ma robić:",
+    "places": {
+      "show": "Pokaż na pasku bocznym",
+      "toMore": "Przenieś do Więcej aplikacji",
+      "hide": "Ukryj na pasku bocznym",
+      "shown": "Na pasku bocznym",
+      "hidden": "Ukryte na pasku bocznym"
+    },
+    "none": {
+      "title": "Nie ma jeszcze aplikacji",
+      "line": "Aplikacje, których możesz używać, pojawiają się tutaj.",
+      "ask": "Powiedz, czego potrzebujesz, a agent zbuduje do tego małą aplikację. Na początku jest to Szkic, którego tylko Ty możesz używać.",
+      "noBuilder": "Żaden agent, z którym możesz rozmawiać, nie buduje jeszcze aplikacji. Osoba zarządzająca agentem włącza {{area}} w tym, czego agent może używać."
+    },
     "states": {
       "off": {
         "line": "Nikt nie otworzy aplikacji, dopóki nie zostaną włączone."

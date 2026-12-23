@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { ActorAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { FoundApps } from "@/components/search/FoundApps";
 import { SearchBox } from "@/components/search/SearchBox";
 import { groupHits, hitLink, SEARCH_PAGE, useWorkspaceSearch } from "@/hooks/useWorkspaceSearch";
 import { usePageTitle } from "@/lib/page-title";
@@ -34,7 +35,7 @@ export function SearchPage({ scope }: { scope?: string }) {
   const { org } = useOrg();
   usePageTitle([t("searchPage.title")]);
   const ws = useWorkspaceSearch();
-  const { chips, setChips, q, filter, setFilter, search, hits, active, filtered, placeOf, dmWith, remember } = ws;
+  const { chips, setChips, q, filter, setFilter, search, hits, apps, active, filtered, placeOf, dmWith, remember } = ws;
   const { places } = ws;
   // The channel or DM it was opened from, once its name is known; only once, so removing the chip sticks
   // when the channel list refetches.
@@ -57,17 +58,17 @@ export function SearchPage({ scope }: { scope?: string }) {
       {active && search.isError && !search.data && (
         <ErrorState error={search.error} onRetry={() => void search.refetch()} />
       )}
-      {active && search.isSuccess && hits.length === 0 && (
+      {active && search.isSuccess && hits.length + apps.length === 0 && (
         <EmptyState size="panel" actions={<Button onClick={ws.clear}>{t("filters.clearSearch")}</Button>}>
           {t("searchPage.empty", { q: formatSearch(chips, q) })}
         </EmptyState>
       )}
-      {active && hits.length > 0 && (
+      {active && !search.isLoading && hits.length + apps.length > 0 && (
         <div className="search-results__bar">
           <p className="small muted" style={{ margin: 0 }} role="status">
             {hits.length >= SEARCH_PAGE
               ? t("searchPage.countMore", { count: SEARCH_PAGE })
-              : t("searchPage.count", { count: hits.length })}
+              : t("searchPage.count", { count: hits.length + apps.length })}
           </p>
           {filtered && (
             <Button size="sm" variant="ghost" icon="close" onClick={() => setChips([])}>
@@ -82,6 +83,12 @@ export function SearchPage({ scope }: { scope?: string }) {
             options={SEARCH_SORTS.map((s) => ({ value: s, label: t(`searchPage.sort.${s}`) }))}
           />
         </div>
+      )}
+      {active && !search.isLoading && apps.length > 0 && (
+        <section className="section section--tight" aria-label={t("settings.workspaceApps.title")}>
+          <GroupHeading title={t("settings.workspaceApps.title")} />
+          <FoundApps apps={apps} onOpen={remember} />
+        </section>
       )}
       {groupHits(hits).map(([kind, list]) =>
         kind === "message" ? (

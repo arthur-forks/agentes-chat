@@ -28287,6 +28287,25 @@
     "draft": "Brouillon",
     "draftLine": "Vous seul pouvez utiliser cette app tant qu'elle est un Brouillon.",
     "onHold": "{{workspace}} est en attente, donc toutes les apps sont en pause. Celle-ci peut être lue. Rien ne peut être modifié.",
+    "paused": "En pause",
+    "one": "App de l'espace de travail",
+    "more": "Plus d'apps",
+    "all": "Toutes les apps",
+    "ask": "Demander une app à un agent",
+    "askDraft": "Je voudrais une app. Ce qu'elle doit faire :",
+    "places": {
+      "show": "Afficher dans la barre latérale",
+      "toMore": "Déplacer vers Plus d'apps",
+      "hide": "Masquer de la barre latérale",
+      "shown": "Dans la barre latérale",
+      "hidden": "Masquées de la barre latérale"
+    },
+    "none": {
+      "title": "Aucune app pour l'instant",
+      "line": "Les apps que vous pouvez utiliser apparaissent ici.",
+      "ask": "Dites ce dont vous avez besoin et un agent crée une petite app pour cela. Elle commence comme un Brouillon que vous seul pouvez utiliser.",
+      "noBuilder": "Aucun agent à qui vous pouvez parler ne crée d'apps pour l'instant. La personne qui en gère un active {{area}} dans ce que l'agent peut utiliser."
+    },
     "states": {
       "off": {
         "line": "Personne ne peut ouvrir une app tant qu'elles ne sont pas activées."

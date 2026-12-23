@@ -76,7 +76,8 @@ export type WorkspaceBootPart =
   | "notificationCount"
   | "unreadThreads"
   | "machineOutages"
-  | "sidebarView";
+  | "sidebarView"
+  | "workspaceApps";
 
 /** Each part exactly as its own route answered it: its status and its JSON body (an error's, when it failed). */
 export interface WorkspaceBoot {
@@ -104,6 +105,29 @@ export interface ServerWorkspaceApps {
   database: "built_in" | "version" | "roles" | "open" | "pooler" | "pooler_small" | "unreachable" | "unsafe" | null;
   /** The Linux it runs on, while it answers. */
   kernel: string | null;
+}
+
+/**
+ * Where I put an app in my sidebar (ADR 0260, addendum of 2026-12-21): in sight, in "More apps", or only on the page
+ * that lists every app.
+ */
+export type WorkspaceAppPlace = "shown" | "more" | "hidden";
+/** A Workspace app with a page that I can use. */
+export interface WorkspaceAppEntry {
+  id: string;
+  handle: string;
+  name: string;
+  draft: boolean;
+  state: "live" | "paused";
+  place: WorkspaceAppPlace;
+}
+/** My Workspace apps in my order (`GET …/workspace-apps`). */
+export interface WorkspaceAppList {
+  /** Whether this server runs Workspace apps. */
+  on: boolean;
+  /** The agents I may ask for an app, by name. Null: I may not own one. */
+  ask: { agentIds: string[] } | null;
+  apps: WorkspaceAppEntry[];
 }
 
 /** A Workspace app's page for the person who opens it (`GET …/workspace-apps/{app}/page`, ADR 0410). */

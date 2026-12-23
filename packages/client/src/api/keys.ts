@@ -193,6 +193,8 @@ export const keys = {
     ["org", orgId, "artifacts", "blob", id, version] as const,
   skills: (orgId: string) => ["org", orgId, "skills"] as const,
   skill: (orgId: string, id: string) => ["org", orgId, "skills", "one", id] as const,
+  /** Not under `workspace-apps`, whose keys are one app's. */
+  workspaceAppList: (orgId: string) => ["org", orgId, "workspace-app-list"] as const,
   workspaceAppPage: (orgId: string, app: string) => ["org", orgId, "workspace-apps", app, "page"] as const,
   buildingGuide: (orgId: string) => ["org", orgId, "skills", "guide"] as const,
   skillSettings: (orgId: string) => ["org", orgId, "skills", "settings"] as const,

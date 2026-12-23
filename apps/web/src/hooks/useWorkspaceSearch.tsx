@@ -1,5 +1,5 @@
 import type { SearchHit, SearchKind, SearchSort } from "@agenteschat/client";
-import { useChannels, useDms, useSearch } from "@agenteschat/client";
+import { useChannels, useDms, useSearch, useWorkspaceApps } from "@agenteschat/client";
 import {
   formatSearch,
   hasSearch,
@@ -12,6 +12,7 @@ import {
   searchSortFor,
   searchWords,
 } from "@agenteschat/client/lib/search-filters";
+import { appsNamed } from "@agenteschat/client/lib/workspace-apps";
 import { linkOptions } from "@tanstack/react-router";
 import {
   createContext,
@@ -80,6 +81,7 @@ export function useWorkspaceSearch(lazy = false) {
   const channels = useChannels(org.id);
   const dms = useDms(org.id);
   const dir = useDirectory(org.id);
+  const myApps = useWorkspaceApps(org.id).data?.apps;
   const words = useMemo(() => searchWords(t), [t]);
   const places = useMemo<SearchPlace[]>(
     () => [
@@ -146,6 +148,8 @@ export function useWorkspaceSearch(lazy = false) {
     setSort,
     search,
     hits: search.data ?? [],
+    /** My Workspace apps with these words in their name: a filter or a kind is about messages, so none then. */
+    apps: filtered || filter !== "all" ? [] : appsNamed(myApps ?? [], q),
     active: hasSearch(chips, q),
     filtered,
     setShown,

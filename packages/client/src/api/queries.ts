@@ -302,6 +302,8 @@ import type {
   WorkspaceActionCard,
   WorkspaceActionCardView,
   WorkspaceAppData,
+  WorkspaceAppEntry,
+  WorkspaceAppList,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkView,
@@ -377,6 +379,7 @@ const BOOT_SEEDS: Record<
   unreadThreads: { key: keys.unreadThreads, of: unreadThreadsOf },
   machineOutages: { key: keys.machineOutages, of: (b) => b },
   sidebarView: { key: keys.sidebarView, of: (b) => b.view },
+  workspaceApps: { key: keys.workspaceAppList, of: (b) => b },
 };
 const BOOT_PART_NAMES = Object.keys(BOOT_SEEDS) as WorkspaceBootPart[];
 /** How long a landed first-screen read keeps its lists fresh: theirs (30 s), so a quick return reads nothing. */
@@ -771,6 +774,55 @@ export const useServerWorkspaceApps = () => {
   const api = useApi();
   return useQuery({ queryKey: keys.workspaceApps, queryFn: () => api.system.workspaceApps() });
 };
+
+/** My Workspace apps with a page, in my order. A server from before them has none. */
+export const useWorkspaceApps = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppList(orgId),
+    queryFn: () => api.workspaceApps.list(orgId),
+    staleTime: 60_000,
+    refetchOnMount: unlessBooting,
+  });
+};
+
+/**
+ * Changes where my Workspace apps are: on screen at once, and the whole arrangement to the server one request at a time,
+ * so the last change is what stays (`useSetSidebarView`).
+ */
+export function useArrangeWorkspaceApps(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = keys.workspaceAppList(orgId);
+  const mutationKey = ["workspace-app-places", orgId];
+  const last = () => qc.isMutating({ mutationKey }) <= 1;
+  const save = useMutation({
+    mutationKey,
+    scope: { id: `workspace-app-places:${orgId}` },
+    mutationFn: (apps: WorkspaceAppEntry[]) =>
+      api.workspaceApps.arrange(
+        orgId,
+        apps.map(({ id, place }) => ({ id, place })),
+      ),
+    onError: () => {
+      if (last()) void qc.invalidateQueries({ queryKey: key });
+    },
+    onSuccess: async (list) => {
+      if (!last()) return;
+      // A read that began before this was kept would put the old places back.
+      await qc.cancelQueries({ queryKey: key });
+      qc.setQueryData(key, list);
+    },
+  });
+  return (change: (apps: WorkspaceAppEntry[]) => WorkspaceAppEntry[]) => {
+    const now = qc.getQueryData<WorkspaceAppList>(key);
+    if (!now) return;
+    void qc.cancelQueries({ queryKey: key });
+    const apps = change(now.apps);
+    qc.setQueryData<WorkspaceAppList>(key, { ...now, apps });
+    save.mutate(apps);
+  };
+}
 
 /** The apps whose data I may take out, read again while a file of one is being prepared. */
 export const useWorkspaceAppsData = (orgId: string) => {
@@ -7747,6 +7799,8 @@ export function useQuickLevels(orgId: string, agentId: string) {
     qc.setQueryData(keys.agentAccess(orgId, agentId), saved);
     void qc.invalidateQueries({ queryKey: keys.scopes(orgId, agentId) });
     refreshConnectionUsers(qc, orgId);
+    // Which agents build apps, and so whom I may ask for one.
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppList(orgId) });
   };
   const set = useMutation({
     mutationKey,

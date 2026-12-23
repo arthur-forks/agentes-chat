@@ -28307,6 +28307,25 @@
     "draft": "Bozza",
     "draftLine": "Solo tu puoi usare questa app finché è una Bozza.",
     "onHold": "{{workspace}} è in attesa, quindi tutte le app sono in pausa. Questa si può leggere. Non si può modificare nulla.",
+    "paused": "In pausa",
+    "one": "App dello spazio di lavoro",
+    "more": "Altre app",
+    "all": "Tutte le app",
+    "ask": "Chiedi un'app a un agente",
+    "askDraft": "Vorrei un'app. Che cosa deve fare:",
+    "places": {
+      "show": "Mostra nella barra laterale",
+      "toMore": "Sposta in Altre app",
+      "hide": "Nascondi dalla barra laterale",
+      "shown": "Nella barra laterale",
+      "hidden": "Nascoste dalla barra laterale"
+    },
+    "none": {
+      "title": "Ancora nessuna app",
+      "line": "Le app che puoi usare compaiono qui.",
+      "ask": "Di' che cosa ti serve e un agente crea una piccola app per farlo. Inizia come una Bozza che solo tu puoi usare.",
+      "noBuilder": "Nessun agente con cui puoi parlare crea ancora app. Chi ne gestisce uno attiva {{area}} tra ciò che l'agente può usare."
+    },
     "states": {
       "off": {
         "line": "Nessuno può aprire un'app finché non vengono attivate."
