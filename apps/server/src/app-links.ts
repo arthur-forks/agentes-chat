@@ -28,6 +28,7 @@ export const APP_LINK_PATHS = [
   "/org/*/threads",
   "/org/*/threads/*",
   "/org/*/agents/*",
+  "/org/*/apps/*",
   "/org/*/approvals",
   "/org/*/proposals",
   "/org/*/task-manager",

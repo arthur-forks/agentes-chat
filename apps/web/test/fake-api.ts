@@ -571,7 +571,7 @@ const NO_NOTEBOOK = { shared: EMPTY_PAGE, mine: EMPTY_PAGE };
 export interface FakeState {
   me: Me | null;
   /** The Workspace apps this person can open (default none), and why the server opens none. */
-  workspaceApps?: FakeWorkspaceApp[];
+  openedApps?: FakeWorkspaceApp[];
   workspaceAppRefusal?: ApiError;
   gitSync?: WikiGitSync | null;
   gitConflict?: WikiGitConflictDetail;
@@ -5718,7 +5718,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     integrationApps: integrationApps.client,
     workspaceApps: createFakeWorkspaceApps(
       (method, ...args) => state.calls.push({ method, args }),
-      () => state.workspaceApps ?? [],
+      () => state.openedApps ?? [],
       () => state.workspaceAppRefusal,
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),

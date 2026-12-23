@@ -73,7 +73,8 @@ export interface AppPlace extends Pick<AppBridgeHost, "post" | "go" | "back" | "
 }
 
 /**
- * One opening of an app's page. `document` is what the frame shows, `hear` takes what it says. `stage` is `failed`
+ * One opening of an app's page. `document` is what the frame shows, in a new frame for each `opening`, and `hear` takes
+ * what it says. `stage` is `failed`
  * where the page left nothing to look at: its script broke before it drew, it never started, or it left its document.
  */
 export function useAppFrame(opened: Opened, kit: KitTexts | null, place: AppPlace) {
@@ -96,7 +97,11 @@ export function useAppFrame(opened: Opened, kit: KitTexts | null, place: AppPlac
     const { language, strings, look, route, inset } = now.current;
     started.current = { route, look, inset };
     const text = kitText(strings.own, strings.english);
-    return appPageDocument(page, kit, appPageStart(opened, { language, look, route, inset, text }));
+    // One of its own for each opening: the text of two can be the same.
+    return {
+      opening: attempt,
+      html: appPageDocument(page, kit, appPageStart(opened, { language, look, route, inset, text })),
+    };
   }, [page, kit, attempt]);
 
   const report = (error: { kind: "load" | "draw" | "code"; message: string; stack?: string }) =>

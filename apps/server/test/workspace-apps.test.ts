@@ -149,7 +149,8 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
   };
 
   const newOrg = async (b: Browser) =>
-    (await (await b("/api/app/organizations", { json: { name: "Acme" } })).json()).organization as { id: string };
+    ((await (await b("/api/app/organizations", { json: { name: "Acme" } })).json()) as { organization: { id: string } })
+      .organization;
 
   test("is written with this server's kit, and what it asks for is answered as its person", async () => {
     const sandbox = createFakeAppSandbox();
@@ -172,7 +173,10 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect(kept.ok).toBe(true);
 
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
-    const { page, viewer } = await (await owner(path)).json();
+    const { page, viewer } = (await (await owner(path)).json()) as {
+      page: { kit: { scripts: [string, string]; styles: [string, string] } };
+      viewer: { id: string };
+    };
     expect(viewer).toMatchObject({ id: user.id, level: "edit" });
     expect(page).toMatchObject({ version: 1, language: "pt-BR", reads: ["list"], kit: { major: 1 } });
     // The core, then the one piece it takes. Its files are for anyone, and for good.
@@ -181,7 +185,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     for (const [file, type] of [
       [page.kit.scripts[0], "text/javascript"],
       [page.kit.styles[1], "text/css"],
-    ]) {
+    ] as const) {
       const res = await anyone(file);
       expect(res.headers.get("content-type")).toStartWith(type);
       expect(res.headers.get("cache-control")).toContain("immutable");

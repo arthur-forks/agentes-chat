@@ -1,9 +1,8 @@
-import { ApiError, useApi } from "@agenteschat/client";
-import { errorCode, isGone } from "@agenteschat/client/lib/errors";
+import { useApi } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
-import { appOpenPath } from "@agenteschat/client/lib/workspace-app-page";
-import { AppMark, Chip, EmptyState, type EmptyStateProps, Icon, PixelSpinner } from "@agenteschat/ui";
+import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
+import { AppMark, Chip, EmptyState, Icon, PixelSpinner } from "@agenteschat/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -43,23 +42,11 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           </div>
         </Shell>
       );
-    const code = errorCode(error);
-    const params = error instanceof ApiError ? error.params : undefined;
-    if (code === "workspace_app.not_open")
-      return (
-        <Shell>
-          <State
-            icon="lock"
-            title={t("workspaceApps.states.notOpen.title", { name: String(params?.app) })}
-            line={t("workspaceApps.states.notOpen.line", { owner: String(params?.owner) })}
-          />
-        </Shell>
-      );
-    const state = code === "workspace_app.off" ? "off" : isGone(error) ? "gone" : null;
+    const why = appWithoutPage(t, { error });
     return (
       <Shell>
-        {state ? (
-          <State title={t(`workspaceApps.states.${state}.title`)} line={t(`workspaceApps.states.${state}.line`)} />
+        {why ? (
+          <State {...why} />
         ) : (
           <div className="app-page__state">
             <ErrorState error={error} onRetry={() => void refetch()} />
@@ -69,9 +56,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
     );
   }
 
-  const { page, standing, without } = opened;
-  const none =
-    without && ({ nothing_live: "nothingLive", no_page: "noPage", needs_update: "needsUpdate" } as const)[without];
+  const { page, standing } = opened;
+  const why = page ? null : appWithoutPage(t, { opened });
   return (
     <Shell
       head={
@@ -103,10 +89,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           onOpen={(kind, id) => void appOpenPath(api, org.id, kind, id).then((path) => path && history.push(path))}
         />
       ) : (
-        <State
-          title={t(`workspaceApps.states.${none ?? "noPage"}.title`, { name: opened.app.name })}
-          line={t(`workspaceApps.states.${none ?? "noPage"}.line`)}
-        />
+        why && <State {...why} />
       )}
     </Shell>
   );
@@ -124,9 +107,9 @@ function Shell({ head, children }: { head?: ReactNode; children: ReactNode }) {
   );
 }
 
-const State = ({ title, line, icon = "info" }: { title: string; line: string } & Pick<EmptyStateProps, "icon">) => (
+const State = ({ title, line, lock }: NonNullable<ReturnType<typeof appWithoutPage>>) => (
   <div className="app-page__state">
-    <EmptyState size="page" icon={icon} title={title}>
+    <EmptyState size="page" icon={lock ? "lock" : "info"} title={title}>
       {line}
     </EmptyState>
   </div>

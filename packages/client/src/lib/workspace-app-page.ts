@@ -7,8 +7,10 @@ import type { KitText } from "@agenteschat/app-kit-runtime/text";
 import { filePath, messagePath } from "@agenteschat/tokens/message-links";
 import type { TFunction } from "i18next";
 import type { ApiClient } from "../api/client";
+import { ApiError } from "../api/http";
 import type { AppPageAnswer, WorkspaceAppPage } from "../api/types";
 import { BLOCK_VIEWPORT } from "./blocks";
+import { errorCode, isGone } from "./errors";
 import { isolatedPage, STORAGE_STANDINS } from "./isolated-page";
 
 /** The kit's files as text, each in the order it is written. */
@@ -42,6 +44,33 @@ export const appPageStart = (
   { page, viewer, standing }: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> },
   here: Pick<PageStart, "language" | "route" | "look" | "inset"> & { text: KitText },
 ): PageStart => ({ viewer, standing, appLanguage: page.language, reads: page.reads, ...here });
+
+const WITHOUT = { nothing_live: "nothingLive", no_page: "noPage", needs_update: "needsUpdate" } as const;
+
+/** Why an app has no page to show, in the product's words. Null for a failure like any other, which can be tried again. */
+export function appWithoutPage(
+  t: TFunction,
+  why: { opened: Pick<WorkspaceAppPage, "app" | "without"> } | { error: unknown },
+): { title: string; line: string; lock?: true } | null {
+  if ("opened" in why) {
+    const state = WITHOUT[why.opened.without ?? "no_page"];
+    return {
+      title: t(`workspaceApps.states.${state}.title`, { name: why.opened.app.name }),
+      line: t(`workspaceApps.states.${state}.line`),
+    };
+  }
+  const code = errorCode(why.error);
+  if (code === "workspace_app.not_open") {
+    const params = why.error instanceof ApiError ? why.error.params : undefined;
+    return {
+      title: t("workspaceApps.states.notOpen.title", { name: String(params?.app) }),
+      line: t("workspaceApps.states.notOpen.line", { owner: String(params?.owner) }),
+      lock: true,
+    };
+  }
+  const state = code === "workspace_app.off" ? "off" : isGone(why.error) ? "gone" : null;
+  return state && { title: t(`workspaceApps.states.${state}.title`), line: t(`workspaceApps.states.${state}.line`) };
+}
 
 const ROUTE_CHARS = 2000;
 

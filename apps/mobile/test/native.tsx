@@ -99,6 +99,8 @@ export const phone = {
   links: [] as string[],
   /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
   copied: [] as (string | { secret: string })[],
+  /** The scripts run in a web page inside the app. */
+  ran: [] as string[],
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
@@ -196,6 +198,7 @@ export function resetPhone() {
     opened: [],
     links: [],
     copied: [],
+    ran: [],
     refusesCopy: false,
     said: [],
     vibrating: false,
@@ -589,14 +592,15 @@ const put = (next: Href[]) => {
 /** What holds a screen with something not saved (`usePreventRemove`), `at` its place in the stack (0, the first). */
 interface Hold {
   at: number;
-  ask: (leaving: { repeat: () => void }) => void;
+  ask: (leaving: { data: { action: { type: string } }; repeat: () => void }) => void;
 }
 const holds = new Set<Hold>();
 /** Takes the screens from this place up down, once each of them that is held lets go: any way out asks them. */
-const leaving = (from: number, go: () => void, freed = new Set<Hold>()) => {
+const leaving = (from: number, go: () => void, by = "REPLACE", freed = new Set<Hold>()) => {
   const held = [...holds].filter((hold) => hold.at >= from && !freed.has(hold));
   if (!held.length) return go();
-  for (const hold of held) hold.ask({ repeat: () => leaving(from, go, freed.add(hold)) });
+  for (const hold of held)
+    hold.ask({ data: { action: { type: by } }, repeat: () => leaving(from, go, by, freed.add(hold)) });
 };
 const open = (to: Href, under: Href[]) => {
   phone.opened.push(to);
@@ -604,10 +608,14 @@ const open = (to: Href, under: Href[]) => {
 };
 /** Back, by the bar's button or the edge's swipe. */
 export const back = (screens = 1) =>
-  leaving(over.length - screens + 1, () => {
-    phone.back++;
-    put(over.slice(0, -screens));
-  });
+  leaving(
+    over.length - screens + 1,
+    () => {
+      phone.back++;
+      put(over.slice(0, -screens));
+    },
+    "GO_BACK",
+  );
 const replace = (to: Href) => leaving(over.length, () => open(to, over.slice(0, -1)));
 /**
  * Down to the last screen of this link's route, which gets its parameters. One the stack doesn't hold takes the top
@@ -1422,8 +1430,15 @@ standIn("expo-screen-orientation", () => ({
   OrientationLock: { DEFAULT: 0, PORTRAIT_UP: 3, LANDSCAPE: 5 },
   lockAsync: async () => {},
 }));
-/** A web page inside the app: nothing of it runs here. */
-standIn("react-native-webview", () => ({ WebView: ({ ref: _, ...p }: Props) => <div ref={useNative(null, p)} /> }));
+/** A web page inside the app: nothing of it runs here. What the app runs in it is kept (`phone.ran`). */
+standIn("react-native-webview", () => ({
+  WebView: ({ ref, ...p }: Props) => {
+    const own = useNative(null, p);
+    useImperativeHandle(ref, () => ({ injectJavaScript: (code: string) => void phone.ran.push(code) }));
+    return <div ref={own} data-web-view="" />;
+  },
+}));
+standIn("react-native-screens", () => ({ FullWindowOverlay: View }));
 standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) => <>{children}</> }));
 /** A permission the person was never asked for. */
 const unasked = async () => ({ status: "undetermined", granted: false, canAskAgain: true });

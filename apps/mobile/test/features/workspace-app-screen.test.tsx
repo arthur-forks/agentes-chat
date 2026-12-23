@@ -1,0 +1,133 @@
+import { describe, expect, test } from "bun:test";
+import { ApiError } from "@agenteschat/client";
+import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "../../../web/test/fakes/workspace-apps";
+import { disk } from "../disk";
+import { given } from "../native";
+import { asked, controls, type FakeState, phone, press, seedState, settle, show, swipeBack, words } from "../render";
+
+const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
+
+const page = () => document.querySelector<HTMLElement>("[data-web-view]");
+const source = () => String(given.get(page() as HTMLElement)?.source.html);
+/** What the page was told last. */
+const heard = () => {
+  const code = phone.ran.at(-1) ?? "";
+  return JSON.parse(JSON.parse(code.slice(code.indexOf('("') + 1, code.lastIndexOf('")') + 1)));
+};
+const post = async (data: string) => {
+  await act(async () => given.get(page() as HTMLElement)?.onMessage({ nativeEvent: { data } }));
+  await settle();
+};
+const say = (message: object) => post(JSON.stringify({ agentes: 1, ...message }));
+const touch = () => act(async () => void fireEvent.touchStart(page() as HTMLElement));
+
+async function open(app: FakeWorkspaceApp | null, at?: string, more: Partial<FakeState> = {}) {
+  const state = seedState({ openedApps: app ? [app] : [], ...more });
+  await show(<AppScreen app="orders" at={at} />, { state });
+  if (page()) await post(READY);
+  return state;
+}
+
+describe("a Workspace app on the phone", () => {
+  test("opens under its name, cut off from the network, and a press in it runs its tool", async () => {
+    const answer = () => ({ ok: true as const, value: ["Tea"] });
+    const state = await open(fakeWorkspaceApp({ answer }), "/orders/3?tab=a");
+    expect(words()).toMatch(/^Orders.*Draft/s);
+    expect(source().slice(0, 400)).toContain("default-src 'none'");
+    expect(source()).toContain('"route":"/orders/3?tab=a"');
+    const { originWhitelist, onShouldStartLoadWithRequest } = given.get(page() as HTMLElement) as {
+      originWhitelist: string[];
+      onShouldStartLoadWithRequest: (to: { url: string }) => boolean;
+    };
+    expect(originWhitelist).toEqual(["*"]);
+    expect(onShouldStartLoadWithRequest({ url: "https://example.com/?secret" })).toBe(false);
+    await say({ type: "call", id: 1, tool: "list_orders", input: {} });
+    expect(asked(state, "workspaceApps.call")).toHaveLength(1);
+    expect(heard()).toMatchObject({ type: "reply", id: 1, value: ["Tea"] });
+  });
+
+  test("back goes back inside the app first, and leaves it after", async () => {
+    await open(fakeWorkspaceApp());
+    await touch();
+    await say({ type: "go", path: "/orders/1" });
+    expect(heard()).toMatchObject({ type: "route", path: "/orders/1" });
+    await swipeBack();
+    expect(phone.back).toBe(0);
+    expect(heard()).toMatchObject({ type: "route", path: "/" });
+    await swipeBack();
+    expect(phone.back).toBe(1);
+  });
+
+  test("a page that moves on by itself each time the person goes back can't keep them in it", async () => {
+    await open(fakeWorkspaceApp());
+    await touch();
+    await say({ type: "go", path: "/1" });
+    await swipeBack();
+    await say({ type: "go", path: "/2" });
+    await swipeBack();
+    expect(phone.back).toBe(1);
+  });
+
+  test("back closes what is open over the page before anything else, and the page can't dim again by itself", async () => {
+    await open(fakeWorkspaceApp());
+    await touch();
+    await say({ type: "dim", on: true });
+    expect(controls()).toContain("Close");
+    await swipeBack();
+    expect(phone.back).toBe(0);
+    expect(heard()).toMatchObject({ type: "undim" });
+    await say({ type: "dim", on: true });
+    expect(controls()).not.toContain("Close");
+  });
+
+  test("it opens a task and copies through the phone", async () => {
+    await open(fakeWorkspaceApp());
+    await say({ type: "open", kind: "task", id: "12" });
+    expect(phone.opened.at(-1)).toBe("/issues/12");
+    await say({ type: "copy", text: "Order 3" });
+    expect(phone.copied).toEqual(["Order 3"]);
+  });
+
+  test("a page that breaks before it draws is written down, says so and opens again", async () => {
+    const state = await open(null);
+    state.openedApps = [fakeWorkspaceApp()];
+    await show(<AppScreen app="orders" />, { state });
+    await say({ type: "error", kind: "load", message: "x is not defined" });
+    expect(asked(state, "workspaceApps.reportError")).toHaveLength(1);
+    expect(words()).toContain("Orders didn't open");
+    await press("Try again");
+    await post(READY);
+    await say({ type: "call", id: 1, tool: "list_orders", input: {} });
+    expect(asked(state, "workspaceApps.call")).toHaveLength(1);
+  });
+
+  test("someone it isn't open to reads whom to ask, and one that is gone says so", async () => {
+    const refused = new ApiError(403, "workspace_app.not_open", "Not open", { app: "Orders", owner: "Ana" });
+    await open(fakeWorkspaceApp(), undefined, { workspaceAppRefusal: refused });
+    expect(words()).toContain("Ana");
+    expect(page()).toBeNull();
+    await open(null);
+    expect(page()).toBeNull();
+    expect(controls()).not.toContain("Try again");
+  });
+
+  test("the kit is downloaded once and kept, the older one it replaces is not", async () => {
+    const kit = (hash: string) =>
+      fakeWorkspaceApp({
+        page: {
+          ...(fakeWorkspaceApp().page as NonNullable<FakeWorkspaceApp["page"]>),
+          kit: { major: 1, scripts: [`/api/app-kit/core.${hash}.js`], styles: [] },
+        },
+      });
+    const kept = () =>
+      [...disk.keys()].filter((uri) => uri.includes("/app-kit/") && uri.includes("/core.") && uri.endsWith(".js"));
+    const first = await open(kit("aaaaaaaaaaaaaaaa"));
+    expect(asked(first, "workspaceApps.kitFile")).toHaveLength(1);
+    const second = await open(kit("aaaaaaaaaaaaaaaa"));
+    expect(asked(second, "workspaceApps.kitFile")).toHaveLength(0);
+    expect(source()).toContain("agentesKit = {");
+    await open(kit("bbbbbbbbbbbbbbbb"));
+    expect(kept().map((uri) => uri.slice(-19))).toEqual(["bbbbbbbbbbbbbbbb.js"]);
+  });
+});

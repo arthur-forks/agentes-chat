@@ -1,7 +1,7 @@
 /** What stands around a page: the host's news as React state, the kit's words, the direction and the look. */
 import type { Refusal } from "@agenteschat/app-kit";
 import { accentPalette } from "@agenteschat/tokens/accent";
-import { ACCENT_ATTR, KitWords, switchTheme } from "@agenteschat/ui";
+import { ACCENT_ATTR, KitWords, type KitWordsValue, switchTheme } from "@agenteschat/ui";
 import { Direction } from "radix-ui";
 import {
   Component,
@@ -16,7 +16,7 @@ import {
 } from "react";
 import { type HostEvent, type Look, type PageHost, reportOf, type Standing } from "./host";
 import { Crashed, Notices } from "./notices";
-import { apart, productWords, type Say, sayIn } from "./text";
+import { apart, type Say, sayIn } from "./text";
 import { Watches } from "./watches";
 
 interface Live {
@@ -161,6 +161,28 @@ function Dress({ page }: { page: PageState }) {
   }, [inset]);
   return null;
 }
+
+/** What the product's own kit says by itself (`KitWords`), in the same words. */
+const productWords = (say: Say): KitWordsValue => ({
+  close: say("close"),
+  more: say("more"),
+  discardChanges: say("discardChanges"),
+  discard: say("discard"),
+  keepEditing: say("keepEditing"),
+  about: (label) => say("about", { label }),
+  table: {
+    sortBy: say("sortBy"),
+    order: say("order"),
+    ascending: say("ascending"),
+    descending: say("descending"),
+    inside: (count) => say("inside", { count }),
+    more: say("showMore"),
+    pick: (name) => say("pick", { name }),
+    pickAll: say("pickAll"),
+    picked: (count) => say("picked", { count }),
+    clear: say("clearPicked"),
+  },
+});
 
 /** What a page whose code threw leaves: the host is told, and the person can draw it again. */
 class Guard extends Component<{ page: PageState; children: ReactNode }> {

@@ -4,7 +4,7 @@ import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
 import type { AppOpenKind } from "@agenteschat/client/lib/workspace-app-page";
 import { Button, EmptyState, PixelSpinner } from "@agenteschat/ui";
-import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Ref, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { usePageUrl } from "@/components/artifacts/HtmlFrame";
@@ -65,8 +65,7 @@ export function AppFrame({
       );
     },
   });
-  const { hear, left, pressed, stage, dimmed, undim } = frame;
-  const { url } = usePageUrl(frame.document ?? "", stage !== "opening", APP_PAGE_START_MS / 2);
+  const { document: page, hear, left, pressed, stage, dimmed, undim } = frame;
 
   // Before the page's first message: a frame speaks as soon as it is in the document.
   const heard = useRef(hear);
@@ -90,13 +89,6 @@ export function AppFrame({
     return () => window.removeEventListener("blur", onBlur);
   }, []);
 
-  /** Each address loads once. A second load is a page that went somewhere else, whatever is there. */
-  const loaded = useRef<string | null>(null);
-  const onLoad = () => {
-    if (loaded.current === url) left();
-    loaded.current = url;
-  };
-
   if (files.failed)
     return (
       <div className="app-page__state">
@@ -118,15 +110,14 @@ export function AppFrame({
     );
   return (
     <div className="app-page__frame" data-ready={stage === "open" || undefined}>
-      {url && (
-        <iframe
+      {page && (
+        <Sealed
+          key={page.opening}
           ref={iframe}
-          key={url}
-          src={url}
+          html={page.html}
           title={t("workspaceApps.page", { name })}
-          sandbox={PAGE_SANDBOX}
-          referrerPolicy="no-referrer"
-          onLoad={onLoad}
+          ready={stage !== "opening"}
+          onLeft={left}
         />
       )}
       {stage === "opening" && (
@@ -136,6 +127,41 @@ export function AppFrame({
       )}
       {dimmed && <Dim around={iframe} onClear={undim} />}
     </div>
+  );
+}
+
+/** The frame itself, once for each opening. */
+function Sealed({
+  ref,
+  html,
+  title,
+  ready,
+  onLeft,
+}: {
+  ref: Ref<HTMLIFrameElement>;
+  html: string;
+  title: string;
+  ready: boolean;
+  onLeft: () => void;
+}) {
+  const { url } = usePageUrl(html, ready, APP_PAGE_START_MS / 2);
+  /** Each address loads once. A second load is a page that went somewhere else, whatever is there. */
+  const loaded = useRef<string | null>(null);
+  const onLoad = () => {
+    if (loaded.current === url) onLeft();
+    loaded.current = url;
+  };
+  if (!url) return null;
+  return (
+    <iframe
+      ref={ref}
+      key={url}
+      src={url}
+      title={title}
+      sandbox={PAGE_SANDBOX}
+      referrerPolicy="no-referrer"
+      onLoad={onLoad}
+    />
   );
 }
 

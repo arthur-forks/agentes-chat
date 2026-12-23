@@ -17,7 +17,7 @@ const dimmed = () => document.querySelector(".app-page__dim");
 
 /** Opens an app and stands in for its page: `say` is what the page posts, `heard` what the host posts to it. */
 async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<FakeState> = {}) {
-  const state = seedState({ workspaceApps: app ? [app] : [], ...more });
+  const state = seedState({ openedApps: app ? [app] : [], ...more });
   const { router } = await renderApp(`${APPS}${path}`, { api: createFakeApi(state) });
   await settle(8);
   const heard: Record<string, unknown>[] = [];
@@ -190,16 +190,19 @@ describe("a page that breaks", () => {
   });
 
   test("before it draws, says it didn't open and opens again when asked", async () => {
-    const { say, post, calls } = await open("/orders", fakeWorkspaceApp());
+    const { say, post, calls, heard } = await open("/orders", fakeWorkspaceApp());
+    await act(async () => void fireEvent.load(frame() as HTMLIFrameElement));
     await say({ type: "error", kind: "load", message: "x is not defined" });
     expect(screen().getByText("Orders não abriu")).toBeTruthy();
     expect(frame()).toBeNull();
     expect(calls("reportError")).toHaveLength(1);
     await act(async () => void fireEvent.click(screen().getByRole("button", { name: "Tentar de novo" })));
     await settle(3);
+    await act(async () => void fireEvent.load(frame() as HTMLIFrameElement));
     await post(READY);
-    expect(frame()).toBeTruthy();
-    expect(screen().queryByText("Orders não abriu")).toBeNull();
+    expect(frame()?.parentElement?.hasAttribute("data-ready")).toBe(true);
+    await say({ type: "call", id: 1, tool: "list_orders", input: {} });
+    expect(heard.at(-1)).toMatchObject({ type: "reply", id: 1, ok: true });
   });
 
   test("a frame that went to another document is taken down, and answers nothing more", async () => {

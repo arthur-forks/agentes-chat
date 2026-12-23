@@ -29,8 +29,9 @@ describe("a Workspace app's card under the reply that made it", () => {
       createdAt: new Date().toISOString(),
       meta: {
         workspaceApps: [
-          { ...made, appId: "app-1", name: "Pedidos", forUserId: me },
-          { ...made, appId: "app-2", name: "Férias", forUserId: other.userId },
+          { ...made, page: true, appId: "app-1", name: "Pedidos", forUserId: me },
+          { ...made, page: true, appId: "app-2", name: "Férias", forUserId: other.userId },
+          { ...made, appId: "app-4", name: "Só ferramentas", forUserId: me },
           { state: "failed", version: 4, appId: "app-3", name: LONG, forUserId: me },
         ],
       },
@@ -43,5 +44,10 @@ describe("a Workspace app's card under the reply that made it", () => {
     expect(card(LONG).getByText("Não foi construído")).toBeTruthy();
     expect(card(LONG).getByText("A Versão 4 continua no ar.")).toBeTruthy();
     expect(card("Férias").getByText(`Só ${other.name} pode usar.`)).toBeTruthy();
+    // Opened by who can use it, and only where there is a page to open.
+    expect(card("Pedidos").getByRole("link", { name: "Abrir Pedidos" }).getAttribute("href")).toMatch(
+      new RegExp(`^/org/${ORG_ID}/apps/app-1/?$`),
+    );
+    for (const name of ["Férias", "Só ferramentas", LONG]) expect(card(name).queryByRole("link")).toBeNull();
   });
 });

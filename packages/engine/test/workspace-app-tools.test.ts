@@ -102,6 +102,7 @@ describe("someone asks for an app", () => {
       name: "Orders",
       version: 1,
       state: "live",
+      page: true,
       forUserId: f.owner.id,
     });
 

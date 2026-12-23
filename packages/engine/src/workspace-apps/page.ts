@@ -53,7 +53,7 @@ function standingOf(standing: WorkspaceStanding): AppStanding {
 }
 
 /** What the host needs to write an app's page and stand around it. */
-export interface AppPage {
+export interface OpenedApp {
   app: { id: string; handle: string; name: string; draft: boolean };
   viewer: { id: string; name: string; level: "use" | "edit" };
   standing: AppStanding;
@@ -100,7 +100,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
 const nameOf = (tool: AppVersion["declaration"]["tools"][number]) => tool.path.join(".");
 
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
-export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<AppPage> {
+export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
   const { app, version, viewer } = await openTo(deps.db, asking);
   const standing = standingOf(await orgStanding(deps.db, asking.orgId));
   const [script] = version ? await appVersionFiles(deps, version, "page") : [];
@@ -189,7 +189,7 @@ export interface AppPageError {
 
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 /** PostgreSQL keeps no NUL, and half of a pair is no letter: a page may write either. */
-const clean = (text: string, most: number) => cut(text.replaceAll("\0", "").toWellFormed(), most);
+const clean = (text: string, most: number) => cut(Buffer.from(text.replaceAll("\0", "")).toString(), most);
 
 /** Keeps what went wrong in a page for its builder. False: this person's pages of the app said enough for now. */
 export async function reportPageError(

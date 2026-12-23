@@ -330,6 +330,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
                 state: live ? "live" : "waiting",
                 name: version.declaration.name,
                 version: version.number,
+                ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
               }),
             },
           };

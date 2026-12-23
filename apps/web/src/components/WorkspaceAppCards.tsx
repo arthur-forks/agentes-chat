@@ -3,8 +3,10 @@ import {
   workspaceAppCardsOf,
   workspaceAppCardWords,
   workspaceAppColor,
+  workspaceAppToOpen,
 } from "@agenteschat/client/lib/workspace-app-cards";
-import { AppMark, Chip, type ChipTone, type IconName } from "@agenteschat/ui";
+import { AppMark, Button, Chip, type ChipTone, type IconName } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -28,6 +30,7 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
   const nameOf = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
   return workspaceAppCardsOf(meta).map((card) => {
     const { chip, lines } = workspaceAppCardWords(t, card, { meId: me.user.id, locale: i18n.language, nameOf });
+    const app = workspaceAppToOpen(card, me.user.id);
     return (
       <section
         key={card.appId ?? card.name}
@@ -48,6 +51,17 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
             {line}
           </p>
         ))}
+        {app && (
+          <Button size="sm" asChild className="wa-card__open">
+            <Link
+              to="/org/$orgId/apps/$app/$"
+              params={{ orgId: org.id, app, _splat: "" }}
+              aria-label={t("chat.workspaceApp.openName", { name: card.name })}
+            >
+              {t("chat.workspaceApp.open")}
+            </Link>
+          </Button>
+        )}
       </section>
     );
   });

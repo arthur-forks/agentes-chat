@@ -220,6 +220,23 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
       expect(text).toContain("page.tsx(6,75): error TS2551: Property 'toFixd' does not exist on type 'number'.");
     });
 
+    test("a page's calls are of the app's own tools: another name, another input or a change to watch refuses it", async () => {
+      const page = `import { useCall, useWatch } from "@agenteschat/app-kit";
+export default function Page() {
+  useWatch("orders.lst", {});
+  useWatch("orders.list", { page: "one" });
+  useWatch("orders.first", {});
+  const first = useCall("orders.frist");
+  return <p>{typeof first}</p>;
+}
+`;
+      const { kinds, text } = refused(await build({ ...APP, "page.tsx": page }));
+      expect(new Set(kinds)).toEqual(new Set(["types"]));
+      expect([...text.matchAll(/page\.tsx\((\d+),/g)].map(([, line]) => line)).toEqual(["3", "4", "5", "6"]);
+      expect(text).toContain("orders.lst");
+      expect(text).toContain("orders.frist");
+    });
+
     test("an app that names no language is refused, and told how to say it", async () => {
       const { kinds, text } = refused(await build({ ...APP, "index.ts": INDEX.replace('language: "en", ', "") }));
       expect(kinds).toEqual(["declaration"]);

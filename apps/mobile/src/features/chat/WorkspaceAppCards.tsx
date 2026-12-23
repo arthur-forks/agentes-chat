@@ -3,10 +3,12 @@ import {
   workspaceAppCardsOf,
   workspaceAppCardWords,
   workspaceAppColor,
+  workspaceAppToOpen,
 } from "@agenteschat/client/lib/workspace-app-cards";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { AppMark, Chip, type IconName, Text } from "@/ui";
+import { AppMark, Button, Chip, type IconName, Text } from "@/ui";
+import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES, SPACE } from "@/ui/rhythm";
 import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
@@ -32,25 +34,38 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
   const nameOf = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
   return workspaceAppCardsOf(meta).map((card) => {
     const { chip, lines } = workspaceAppCardWords(t, card, { meId, locale: i18n.language, nameOf });
+    const app = workspaceAppToOpen(card, meId);
     return (
       <View
         key={card.appId ?? card.name}
-        accessible
-        accessibilityLabel={[t("chat.workspaceApp.label", { name: card.name }), chip, ...lines].join(". ")}
         style={[styles.card, frame.style, { paddingHorizontal: edges.x, paddingVertical: edges.y }, cardTop]}
       >
-        <View style={styles.head}>
-          <AppMark color={workspaceAppColor(card.appId)} name={card.name} size={24} />
-          <Text variant="cardTitle" style={styles.name}>
-            {card.name}
-          </Text>
+        <View
+          accessible
+          accessibilityLabel={[t("chat.workspaceApp.label", { name: card.name }), chip, ...lines].join(". ")}
+          style={styles.said}
+        >
+          <View style={styles.head}>
+            <AppMark color={workspaceAppColor(card.appId)} name={card.name} size={24} />
+            <Text variant="cardTitle" style={styles.name}>
+              {card.name}
+            </Text>
+          </View>
+          <Chip icon={ICON[card.state]} label={chip} />
+          {lines.map((line) => (
+            <Text key={line} variant="footnote" tone="ink2">
+              {line}
+            </Text>
+          ))}
         </View>
-        <Chip icon={ICON[card.state]} label={chip} />
-        {lines.map((line) => (
-          <Text key={line} variant="footnote" tone="ink2">
-            {line}
-          </Text>
-        ))}
+        {app ? (
+          <Button
+            variant="primary"
+            size="card"
+            label={t("chat.workspaceApp.open")}
+            onPress={() => router.push(`/apps/${app}`)}
+          />
+        ) : null}
       </View>
     );
   });
@@ -58,7 +73,8 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
 
 const styles = StyleSheet.create({
   // As every card in a message.
-  card: { borderRadius: 20, gap: SPACE[2] },
+  card: { borderRadius: 20, gap: SPACE[3] },
+  said: { gap: SPACE[2] },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   name: { flex: 1 },
 });

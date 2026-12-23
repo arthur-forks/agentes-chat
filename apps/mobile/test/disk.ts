@@ -26,8 +26,18 @@ class File {
   textSync() {
     return new TextDecoder().decode(this.read());
   }
+  async text() {
+    return this.textSync();
+  }
   async bytes() {
     return this.read();
+  }
+  get name() {
+    return this.uri.slice(this.uri.lastIndexOf("/") + 1);
+  }
+  move(to: File) {
+    disk.set(to.uri, this.read());
+    disk.delete(this.uri);
   }
   write(text: string) {
     if (!folders.has(this.uri.slice(0, this.uri.lastIndexOf("/")))) throw new Error(`no folder for ${this.uri}`);
@@ -52,6 +62,9 @@ class Directory {
   }
   create() {
     folders.add(this.uri);
+  }
+  list() {
+    return [...disk.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri));
   }
 }
 

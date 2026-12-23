@@ -21,6 +21,23 @@ describe("Workspace apps on the phone", () => {
     ];
     await openChat({ state });
     expect(words()).toMatch(/Orders.*Version 1, live.*Only you can use it\./s);
+    expect(controls()).not.toContain("Open");
+  });
+
+  test("an app with a page opens from its card", async () => {
+    const state = seedState();
+    const made = { appId: "app-1", name: "Orders", state: "live", version: 1, page: true };
+    state.messages = [
+      message({
+        body: "It is ready.",
+        author: { type: "agent", id: ADA_ID },
+        agentRunId: "r-app",
+        meta: { workspaceApps: [{ ...made, forUserId: state.me?.user.id }] },
+      }),
+    ];
+    await openChat({ state });
+    await press("Open");
+    expect(phone.opened.at(-1)).toBe("/apps/app-1");
   });
 
   test("the Building guide is in the Skills list, and opens to its topics", async () => {
