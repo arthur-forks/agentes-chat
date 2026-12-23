@@ -19930,6 +19930,7 @@ export const en = {
       /** Someone made a newer Version ("Versão" in Portuguese) while this change was on its way. */
       staleBase: "The app has a newer Version. Make the change on that one and submit it again.",
       notOpen: "This app isn't open to you. Ask its owner to share it with you.",
+      off: "Workspace apps are off",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -29896,7 +29897,8 @@ export const en = {
     onHold: "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed.",
     /** In place of the page: a title and the line under it. */
     states: {
-      off: { title: "Workspace apps are off", line: "Nobody can open an app until they are turned on." },
+      /** Under `errors.workspaceApps.off`. */
+      off: { line: "Nobody can open an app until they are turned on." },
       gone: { title: "This app isn't here", line: "It was deleted, or the address is wrong." },
       notOpen: { title: "{{name}} isn't open to you", line: "Ask {{owner}} to share it with you." },
       nothingLive: { title: "{{name}} has nothing to open yet", line: "It opens here once a Version of it is live." },

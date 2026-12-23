@@ -18594,7 +18594,8 @@
       "noMemory": "Der Server hat keinen freien Speicher, um die App zu bauen. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
       "notBuilding": "Der Server baut gerade keine Apps. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
       "staleBase": "Die App hat eine neuere Version. Nimm die Änderung an dieser vor und reiche sie noch einmal ein.",
-      "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen."
+      "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen.",
+      "off": "Workspace-Apps sind aus"
     }
   },
   "agentProxy": {
@@ -27437,7 +27438,6 @@
     "onHold": "{{workspace}} ist angehalten, daher sind alle Apps pausiert. Diese kann gelesen werden. Nichts kann geändert werden.",
     "states": {
       "off": {
-        "title": "Workspace-Apps sind aus",
         "line": "Niemand kann eine App öffnen, bis sie eingeschaltet werden."
       },
       "gone": {

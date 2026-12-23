@@ -45293,6 +45293,9 @@
   "errors.workspaceApps.notOpen": {
     "value": "This app isn't open to you. Ask its owner to share it with you."
   },
+  "errors.workspaceApps.off": {
+    "value": "Workspace apps are off"
+  },
   "agentProxy.title": {
     "value": "Proxy for agents"
   },
@@ -66689,9 +66692,6 @@
   },
   "workspaceApps.onHold": {
     "value": "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed."
-  },
-  "workspaceApps.states.off.title": {
-    "value": "Workspace apps are off"
   },
   "workspaceApps.states.off.line": {
     "value": "Nobody can open an app until they are turned on."

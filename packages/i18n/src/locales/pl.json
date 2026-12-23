@@ -19831,7 +19831,8 @@
       "noMemory": "Serwer nie ma wolnej pamięci, aby zbudować aplikację. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
       "notBuilding": "Serwer teraz nie buduje aplikacji. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
       "staleBase": "Aplikacja ma nowszą Wersję. Wprowadź zmianę w tej wersji i prześlij ją ponownie.",
-      "notOpen": "Ta aplikacja nie jest dla Ciebie otwarta. Poproś osobę, do której należy, o udostępnienie."
+      "notOpen": "Ta aplikacja nie jest dla Ciebie otwarta. Poproś osobę, do której należy, o udostępnienie.",
+      "off": "Aplikacje przestrzeni roboczej są wyłączone"
     }
   },
   "agentProxy": {
@@ -29038,7 +29039,6 @@
     "onHold": "Przestrzeń {{workspace}} jest wstrzymana, więc wszystkie aplikacje są wstrzymane. Tę można czytać. Niczego nie można zmienić.",
     "states": {
       "off": {
-        "title": "Aplikacje przestrzeni roboczej są wyłączone",
         "line": "Nikt nie otworzy aplikacji, dopóki nie zostaną włączone."
       },
       "gone": {

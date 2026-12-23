@@ -19193,7 +19193,8 @@
       "noMemory": "Le serveur n'a pas de mémoire libre pour construire l'app. L'app n'a aucun problème : renvoyez-la plus tard.",
       "notBuilding": "Le serveur ne construit pas d'apps pour le moment. L'app n'a aucun problème : renvoyez-la plus tard.",
       "staleBase": "L'app a une Version plus récente. Faites la modification sur celle-ci et renvoyez-la.",
-      "notOpen": "Cette app ne vous est pas ouverte. Demandez à la personne à qui elle appartient de la partager avec vous."
+      "notOpen": "Cette app ne vous est pas ouverte. Demandez à la personne à qui elle appartient de la partager avec vous.",
+      "off": "Les apps de l'espace de travail sont désactivées"
     }
   },
   "agentProxy": {
@@ -28286,7 +28287,6 @@
     "onHold": "{{workspace}} est en attente, donc toutes les apps sont en pause. Celle-ci peut être lue. Rien ne peut être modifié.",
     "states": {
       "off": {
-        "title": "Les apps de l'espace de travail sont désactivées",
         "line": "Personne ne peut ouvrir une app tant qu'elles ne sont pas activées."
       },
       "gone": {

@@ -82,7 +82,7 @@ const KNOWN = {
   "workspace_app.not_building": "errors.workspaceApps.notBuilding",
   "workspace_app.stale_base": "errors.workspaceApps.staleBase",
   // Opening one (ADR 0410).
-  "workspace_app.off": "workspaceApps.states.off.title",
+  "workspace_app.off": "errors.workspaceApps.off",
   "workspace_app.not_found": "errors.said.gone",
   "workspace_app.not_open": "errors.workspaceApps.notOpen",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
