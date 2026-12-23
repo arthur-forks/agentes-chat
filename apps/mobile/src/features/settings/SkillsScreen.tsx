@@ -11,6 +11,7 @@ import type {
 import {
   keys,
   useAgents,
+  useBuildingGuide,
   useCatalog,
   useGitHubRepos,
   useMe,
@@ -37,6 +38,7 @@ import { ownerTabOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
 import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
+  BUILDING_GUIDE,
   changedByText,
   changesSinceLink,
   githubRepoLink,
@@ -144,6 +146,28 @@ export function SkillsScreen() {
   const scope: SkillScope = ownerTabOf(split, picked, admin, { team: team.length, mine: mine.length });
   const list = scope === "team" ? team : mine;
   const usage = useSkillUsage(orgId, admin && list.length > 0);
+  const [q, setQ] = useState("");
+  // The skill that comes with the server (ADR 0409), under the team's.
+  const guide = useBuildingGuide(orgId).data;
+  const guideRow =
+    scope === "team" && guide && skills.isSuccess && !q.trim() ? (
+      <>
+        <Gap />
+        <GroupedList>
+          <GroupedRow
+            label={t("skills.guide.title")}
+            sub={t("skills.guide.line")}
+            below={
+              <Text variant="caption" tone="faint">
+                {t("skills.guide.builtIn")}
+              </Text>
+            }
+            chevron
+            onPress={() => openSkill(BUILDING_GUIDE)}
+          />
+        </GroupedList>
+      </>
+    ) : null;
   const settings = useSkillSettings(orgId, admin);
   const action = useSkillAction(orgId);
   // What is being saved shows at once: the switch moves as it is tapped (the action stays pending until the library is
@@ -153,7 +177,6 @@ export function SkillsScreen() {
   const improves = pendingSettings?.agentsImprove ?? settings.data?.agentsImprove ?? true;
   const failed = useErrorToast();
   const dir = useDirectory();
-  const [q, setQ] = useState("");
   const unavailable = skills.isError && (skills.error as { status?: number }).status === 404;
   const failedToLoad = skills.isError && !skills.data;
   const shown = searchSkills(list, q);
@@ -208,7 +231,10 @@ export function SkillsScreen() {
       ) : null}
       {/* Why there is nothing to do here, in the footer's column under it (an icon's note started elsewhere). */}
       {!mayInstall && none ? (
-        <GroupedFooter>{t("settings.readOnly")}</GroupedFooter>
+        <>
+          <GroupedFooter>{t("settings.readOnly")}</GroupedFooter>
+          {guideRow}
+        </>
       ) : unavailable ? (
         <GroupedFooter>{t("skills.unavailable")}</GroupedFooter>
       ) : (
@@ -273,6 +299,7 @@ export function SkillsScreen() {
               ))}
             </GroupedList>
           ) : null}
+          {guideRow}
           {/* Personal's rule under its skills, as a group's footer (Connectors says its own the same way). */}
           {scope === "personal" && shown.length > 0 ? <GroupedFooter>{t("skills.personal.note")}</GroupedFooter> : null}
           {scope === "team" && others.length > 0 ? (

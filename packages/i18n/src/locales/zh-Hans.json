@@ -403,6 +403,11 @@
       "desc": "指令、大脑、预算，以及每个智能体使用的东西，限于此人可以对话的智能体。其他人的私人智能体只显示名称、负责人和用量。",
       "short": "编辑智能体"
     },
+    "build_apps": {
+      "title": "请求工作区应用",
+      "desc": "由会构建应用的智能体为本人编写一个应用。",
+      "short": "请求工作区应用"
+    },
     "pair_computers": {
       "title": "连接电脑",
       "desc": "接入一台供智能体工作的电脑。",
@@ -11431,6 +11436,13 @@
       "taught": "{{name}} 现在会 {{skill}} 了。",
       "taught_female": "{{name}} 现在会 {{skill}} 了。"
     },
+    "guide": {
+      "title": "构建指南",
+      "line": "如何构建工作区应用",
+      "builtIn": "随 agentes.chat 提供",
+      "about": "智能体在构建工作区应用之前阅读的内容。它随 agentes.chat 提供，任何人都不能编辑。",
+      "topics": "主题"
+    },
     "teach": {
       "ask": "团队需要会做什么？",
       "askMine": "你的智能体需要会做什么？",
@@ -13946,7 +13958,8 @@
       "browser": "浏览器",
       "setup": "工作区设置",
       "desktop": "桌面",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "工作区应用"
     },
     "areaText": {
       "context": {
@@ -13990,6 +14003,9 @@
       "desktop": {
         "write": "在他电脑的桌面上使用任意应用，成员可以旁观或接管。还需要“运行代码”权限。",
         "write_female": "在她电脑的桌面上使用任意应用，成员可以旁观或接管。还需要“运行代码”权限。"
+      },
+      "apps": {
+        "write": "为提出请求的人构建工作区应用，并修改归此人所有的应用。"
       },
       "vault": {
         "read": "查看并使用 Vault 与它共享的内容，但看不到密码或密钥。",
@@ -16365,6 +16381,9 @@
       "refresh_widget": "更新小组件",
       "load_skill": "打开技能",
       "read_skill_file": "读取技能文件",
+      "create_app": "开始工作区应用",
+      "read_app": "读取工作区应用",
+      "change_app": "修改工作区应用",
       "update_skill": "更新技能",
       "set_status": "设置状态",
       "react": "回应消息",
@@ -17851,6 +17870,7 @@
       "tooManySkills": "这个链接包含超过 {{max}} 个技能，请链接到其中一个文件夹。",
       "zipTooManySkills": "这个 .zip 包含超过 {{max}} 个技能，请分批发送。",
       "zipTooBig": "这个 .zip 超过 {{maxMb}} MB，这是安装技能的上限。",
+      "nameReserved": "这个名称属于随 agentes.chat 提供的技能。请换一个。",
       "invalidName": "名称只能使用小写字母、数字和连字符，最多 {{max}} 个字符。",
       "invalidDescription": "描述需为 1 到 {{max}} 个字符。",
       "tooLarge": "这个技能有 {{size}} MB 的文本和脚本，上限是 {{max}} MB。",
@@ -21041,6 +21061,8 @@
         "findingAgent": "查找了队友",
         "writingWiki": "在 Wiki 中写了内容",
         "readingWiki": "阅读了 Wiki",
+        "buildingApp": "构建了工作区应用",
+        "readingApp": "查看了工作区应用",
         "linkingWiki": "链接了 Wiki 页面",
         "creatingChannel": "创建了频道",
         "offeringConnectAi": "提议连接 AI",
@@ -21180,6 +21202,8 @@
       "findingAgent": "查找队友",
       "writingWiki": "在 Wiki 中写内容",
       "readingWiki": "阅读 Wiki",
+      "buildingApp": "正在构建工作区应用",
+      "readingApp": "正在查看工作区应用",
       "linkingWiki": "链接 Wiki 页面",
       "creatingChannel": "创建频道",
       "offeringConnectAi": "准备连接 AI",
@@ -21279,6 +21303,37 @@
       "general1": "你好，你能做什么？",
       "general2": "总结一下今天发生的事",
       "general3": "帮我规划这一周？"
+    },
+    "workspaceApp": {
+      "label": "工作区应用 {{name}}",
+      "live": "版本 {{version}}，已上线",
+      "waiting": "版本 {{version}}，尚未上线",
+      "notBuilt": "未能构建",
+      "notMade": "未创建",
+      "onlyYou": "只有你可以使用。",
+      "onlyThem": "只有 {{name}} 可以使用。",
+      "needsApproval": "它请求的内容需要先获得批准才能上线。",
+      "codeErrors": "它的代码有错误。",
+      "stopped": "构建已停止：{{limit}}。",
+      "stillLive": "版本 {{version}} 保持上线。",
+      "drafts": "你有 {{max}} 个草稿。分享、归档或删除一个，才能开始新的草稿。",
+      "draftsOf": "{{name}} 有 {{max}} 个草稿，已达到每人的上限。",
+      "limits": {
+        "tools": "工具太多",
+        "sourceFiles": "文件太多",
+        "sourceBytes": "所有文件加起来太大",
+        "fileBytes": "其中一个文件太大",
+        "typescriptBytes": "TypeScript 代码太多",
+        "packages": "使用的 npm 包太多",
+        "packagesBytes": "npm 包太大",
+        "bundleBytes": "构建后的代码太大",
+        "pageBytes": "构建后的页面太大",
+        "memory": "需要的内存太多",
+        "time": "耗时太长",
+        "skills": "应用技能太多",
+        "skillChars": "其中一个应用技能太长",
+        "other": "达到了限制"
+      }
     },
     "issueWork": {
       "label": "请求的任务",
@@ -21684,6 +21739,18 @@
     "load_skill": {
       "label": "加载技能",
       "description": "加载技能的指令。"
+    },
+    "create_app": {
+      "label": "开始工作区应用",
+      "description": "为提出请求的人创建一个空草稿。"
+    },
+    "read_app": {
+      "label": "读取工作区应用",
+      "description": "读取归提出请求的人所有的应用代码。"
+    },
+    "change_app": {
+      "label": "修改工作区应用",
+      "description": "修改归提出请求的人所有的应用代码，并进行构建。"
     },
     "read_skill_file": {
       "label": "读取技能文件",

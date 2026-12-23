@@ -533,6 +533,7 @@ const KNOWN = {
   "skill.zip_too_many_skills": "errors.skill.zipTooManySkills",
   "skill.zip_too_big": "errors.skill.zipTooBig",
   "skill.invalid_name": "errors.skill.invalidName",
+  "skill.name_reserved": "errors.skill.nameReserved",
   "skill.invalid_description": "errors.skill.invalidDescription",
   "skill.too_large": "errors.skill.tooLarge",
   "skill.too_many_files": "errors.skill.tooManyFiles",

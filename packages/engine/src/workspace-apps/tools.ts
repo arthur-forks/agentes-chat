@@ -5,6 +5,7 @@
 import {
   APP_BUNDLE_BYTES,
   APP_DESCRIPTION_CHARS,
+  APP_DRAFTS,
   APP_NAME_CHARS,
   APP_PACKAGES,
   APP_PAGE_SCRIPT_BYTES,
@@ -32,6 +33,7 @@ import {
   appVersion,
   changeWorkspaceApp,
   createWorkspaceApp,
+  liveVersionNumber,
   ownAppByHandle,
   ownApps,
   renameAppHandle,
@@ -134,7 +136,8 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           if (!refused) throw error;
           const { code, ...output } = refused;
           if (code !== "workspace_app.drafts_limit") return { ...output, data: { code } };
-          const card: AppCardState = { state: "refused", code, name, appId: null, forUserId: await asker(ctx) };
+          const forUserId = await asker(ctx);
+          const card: AppCardState = { state: "refused", code, name, appId: null, forUserId, max: APP_DRAFTS };
           return {
             ...output,
             content: `${output.content} Your reply shows them why. They can have one of their Drafts changed into this instead (read_app lists them).`,
@@ -272,11 +275,12 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         if (changes.length === 0) return say(renamed.trim());
 
         const base = typeof input.base_version === "number" ? input.base_version : null;
+        const liveNow = await liveVersionNumber(ctx.db, app);
         const card = (state: Partial<AppCardState> & Pick<AppCardState, "state">): AppCardState => ({
           appId: app.id,
           name: app.name,
           forUserId: userId,
-          ...(app.liveVersionId && base !== null ? { version: base } : {}),
+          ...(liveNow === null ? {} : { version: liveNow }),
           ...state,
         });
         const late = ctx.bridge ? AbortSignal.timeout(BRIDGE_BUILD_MS) : null;

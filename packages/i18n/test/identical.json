@@ -1892,7 +1892,8 @@
       "widgets.look.layouts.agent",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "chat.workspaceApp.live"
     ],
     "it": [
       "settings.workspaceApps.sandbox",

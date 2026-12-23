@@ -176,7 +176,10 @@ describe("on every brain", () => {
   test("a computer brain gets the same tools through its bridge, and the same card", async () => {
     const { runId } = await askedBy(f.owner.id);
     // As the engine leaves it before a computer's turn.
-    await f.db.update(schema.agentRuns).set({ transcript: { messages: [] } }).where(eq(schema.agentRuns.id, runId));
+    await f.db
+      .update(schema.agentRuns)
+      .set({ transcript: { messages: [] } })
+      .where(eq(schema.agentRuns.id, runId));
     const deps = { db: f.db, pubsub: f.pubsub, tools: gateway };
     const id = { runId, orgId: f.org.id, agentId: f.agent.id, machineId: crypto.randomUUID() };
     expect((await bridgeToolsFor(deps, id)).map(({ name }) => name).sort()).toEqual(TOOLS);
@@ -357,6 +360,14 @@ describe("a change", () => {
     });
     expect(answer.content).toContain("the outside host api.example.com");
     expect(answer.data?.workspaceApp).toMatchObject({ state: "waiting", version: 2 });
+    // A later try that doesn't build leaves the live one, which is still the first.
+    const broken = await call(ctx, "change_app", {
+      app: "orders",
+      base_version: 2,
+      message: "x",
+      changes: [{ op: "replace", path: "lib/total.ts", find: "of.reduce(", with: "of.reduse(" }],
+    });
+    expect(broken.data?.workspaceApp).toMatchObject({ state: "failed", version: 1 });
     // The app is still what people have: its live Version, by its name.
     expect((await call(ctx, "read_app")).content).toContain("- orders: Orders\n");
     expect((await call(ctx, "read_app", { app: "orders", version: 1 })).content).toContain("the live one");

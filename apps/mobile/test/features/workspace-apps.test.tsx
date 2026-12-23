@@ -1,0 +1,47 @@
+import { describe, expect, test } from "bun:test";
+import { BUILDING_GUIDE } from "@agenteschat/client/lib/skills";
+import { fakeBuildingGuide } from "../../../web/test/fakes/skills";
+import { message, openChat } from "../chat";
+import { ADA_ID, controls, phone, press, seedState, show, words } from "../render";
+
+const { SkillsScreen } = await import("../../src/features/settings/SkillsScreen");
+const { BuildingGuideScreen } = await import("../../src/features/settings/BuildingGuideScreen");
+
+describe("Workspace apps on the phone", () => {
+  test("the card under a reply says the app is ready and whose it is", async () => {
+    const state = seedState();
+    const made = { appId: "app-1", name: "Orders", state: "live", version: 1, forUserId: state.me?.user.id };
+    state.messages = [
+      message({
+        body: "It is ready.",
+        author: { type: "agent", id: ADA_ID },
+        agentRunId: "r-app",
+        meta: { workspaceApps: [made] },
+      }),
+    ];
+    await openChat({ state });
+    expect(words()).toMatch(/Orders.*Version 1, live.*Only you can use it\./s);
+  });
+
+  test("the Building guide is in the Skills list, and opens to its topics", async () => {
+    const server = (api: Parameters<NonNullable<NonNullable<Parameters<typeof show>[1]>["server"]>>[0]) => {
+      api.skills.guide = async () => fakeBuildingGuide([ADA_ID]);
+    };
+    await show(<SkillsScreen />, { server });
+    await press(/^Building guide/);
+    expect(phone.opened.at(-1)).toBe(`/settings/skills/${BUILDING_GUIDE}`);
+    await show(<BuildingGuideScreen />, { server });
+    expect(words()).toContain("Ada");
+    expect(words()).toContain("Know what the person wants the app to do for them.");
+    await press("Tools");
+    const { topic } = (phone.opened.at(-1) as { params: { topic: string } }).params;
+    await show(<BuildingGuideScreen topic={topic} />, { server });
+    expect(words()).toContain("A tool is what an app does.");
+    expect(controls()).not.toContain("Pages");
+  });
+
+  test("a server that runs no Workspace apps lists no guide", async () => {
+    await show(<SkillsScreen />);
+    expect(words()).not.toContain("Building guide");
+  });
+});

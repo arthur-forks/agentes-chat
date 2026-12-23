@@ -180,6 +180,16 @@ export async function appVersion(
   return row ? versionOf(row) : null;
 }
 
+/** The number of an app's live Version, or null while none is. */
+export async function liveVersionNumber(db: Executor, app: WorkspaceApp): Promise<number | null> {
+  if (!app.liveVersionId) return null;
+  const [row] = await db
+    .select({ number: workspaceAppVersions.number })
+    .from(workspaceAppVersions)
+    .where(and(eq(workspaceAppVersions.orgId, app.orgId), eq(workspaceAppVersions.id, app.liveVersionId)));
+  return row?.number ?? null;
+}
+
 /** Changes a Draft's handle. */
 export async function renameAppHandle(db: Executor, app: WorkspaceApp, to: string): Promise<WorkspaceApp> {
   const handle = checkHandle(to);

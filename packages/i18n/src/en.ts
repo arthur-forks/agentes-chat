@@ -462,6 +462,11 @@ export const en = {
       desc: "Instructions, brain, budget and what each one uses, on the agents they talk to. Of other people's private agents, only the name, owner and usage.",
       short: "edit agents",
     },
+    build_apps: {
+      title: "Ask for Workspace apps",
+      desc: "An agent that builds apps writes one of their own.",
+      short: "ask for Workspace apps",
+    },
     pair_computers: {
       title: "Connect computers",
       desc: "Plug in a computer where agents work.",
@@ -12941,6 +12946,14 @@ export const en = {
       teach: "Teach",
       taught: "{{name}} knows {{skill}} now.",
     },
+    /** The skill that comes with the server and teaches agents to write Workspace apps (ADR 0409): read, never edited. */
+    guide: {
+      title: "Building guide",
+      line: "How to build a Workspace app",
+      builtIn: "comes with agentes.chat",
+      about: "What an agent reads before it builds a Workspace app. It comes with agentes.chat and nobody edits it.",
+      topics: "Topics",
+    },
     /** "Teach something new": the person says how the work is done, the right hand writes the skill. */
     teach: {
       ask: "What does the team need to know how to do?",
@@ -15794,6 +15807,7 @@ export const en = {
       setup: "Workspace setup",
       desktop: "Desktop",
       vault: "Vault",
+      apps: "Workspace apps",
     },
     areaText: {
       context: {
@@ -15827,6 +15841,7 @@ export const en = {
         write_female:
           "Uses any app on her own desktop on her computer, while people watch or take control. Needs Run code too.",
       },
+      apps: { write: "Builds Workspace apps for whoever asked, and changes the ones that person owns." },
       vault: {
         read: "Sees and uses what the Vault shares with it, without seeing passwords or keys.",
         write: "Also saves and updates contact details in the Vault.",
@@ -18127,6 +18142,9 @@ export const en = {
       refresh_widget: "Update widget",
       load_skill: "Open skill",
       read_skill_file: "Read skill file",
+      create_app: "Start a Workspace app",
+      read_app: "Read Workspace app",
+      change_app: "Change Workspace app",
       update_skill: "Change skill",
       set_status: "Set status",
       react: "React to a message",
@@ -19752,6 +19770,7 @@ export const en = {
       tooManySkills: "This link holds more than {{max}} skills. Link one of its folders.",
       zipTooManySkills: "This .zip holds more than {{max}} skills. Send them in parts.",
       zipTooBig: "This .zip is larger than {{maxMb}} MB, the most a skill install takes.",
+      nameReserved: "This name belongs to a skill that comes with agentes.chat. Choose another.",
       invalidName: "The name must use lowercase letters, numbers and hyphens, up to {{max}} characters.",
       invalidDescription: "The description must have 1 to {{max}} characters.",
       tooLarge: "This skill has {{size}} MB of text and scripts, and the limit is {{max}} MB.",
@@ -23429,6 +23448,8 @@ export const en = {
         findingAgent: "Looked up a teammate",
         writingWiki: "Wrote in the wiki",
         readingWiki: "Read the wiki",
+        buildingApp: "Built a Workspace app",
+        readingApp: "Looked at a Workspace app",
         linkingWiki: "Linked a wiki page",
         creatingChannel: "Created a channel",
         offeringConnectAi: "Offered to connect an AI",
@@ -23569,6 +23590,8 @@ export const en = {
       findingAgent: "looking up a teammate",
       writingWiki: "writing in the wiki",
       readingWiki: "reading the wiki",
+      buildingApp: "building a Workspace app",
+      readingApp: "looking at a Workspace app",
       linkingWiki: "linking a wiki page",
       creatingChannel: "creating a channel",
       offeringConnectAi: "getting an AI ready to connect",
@@ -23667,6 +23690,44 @@ export const en = {
       general1: "Hi, what can you do?",
       general2: "Summarize what happened today",
       general3: "Help me plan the week?",
+    },
+    /**
+     * A Workspace app an agent worked on, as a card under its reply (ADR 0412): its name as the title, its state as a
+     * chip, then a sentence or two. "Version" takes a capital, a Draft is an app only its owner can use.
+     */
+    workspaceApp: {
+      label: "Workspace app {{name}}",
+      live: "Version {{version}}, live",
+      waiting: "Version {{version}}, not live yet",
+      notBuilt: "Didn't build",
+      notMade: "Not made",
+      onlyYou: "Only you can use it.",
+      onlyThem: "Only {{name}} can use it.",
+      /** This Version reaches something outside, which a person has to approve. */
+      needsApproval: "It asks for something that has to be approved before it goes live.",
+      codeErrors: "There are errors in its code.",
+      /** `limit`: one of `limits` below, in the middle of the sentence. */
+      stopped: "The build stopped: {{limit}}.",
+      stillLive: "Version {{version}} stays live.",
+      drafts: "You have {{max}} Drafts. Share, archive or delete one to start another.",
+      draftsOf: "{{name}} has {{max}} Drafts, the most one person can have.",
+      limits: {
+        tools: "it has too many tools",
+        sourceFiles: "it has too many files",
+        sourceBytes: "its files are too large together",
+        fileBytes: "one of its files is too large",
+        typescriptBytes: "it has too much TypeScript",
+        packages: "it uses too many npm packages",
+        packagesBytes: "its npm packages are too large",
+        bundleBytes: "its code is too large once built",
+        pageBytes: "its page is too large once built",
+        memory: "it needed too much memory",
+        time: "it took too long",
+        skills: "it has too many App skills",
+        skillChars: "one of its App skills is too long",
+        /** A limit this app doesn't know the name of. */
+        other: "it met a limit",
+      },
     },
     /** "Ask Ada to implement": the card at the root of the work thread in the DM, and the line where the issue came from. */
     issueWork: {
@@ -24201,6 +24262,18 @@ export const en = {
     load_skill: {
       label: "Load skill",
       description: "Loads a skill's instructions.",
+    },
+    create_app: {
+      label: "Start a Workspace app",
+      description: "Makes an empty Draft for the person who asked.",
+    },
+    read_app: {
+      label: "Read a Workspace app",
+      description: "Reads the code of an app owned by the person who asked.",
+    },
+    change_app: {
+      label: "Change a Workspace app",
+      description: "Changes the code of an app owned by the person who asked, and builds it.",
     },
     read_skill_file: {
       label: "Read skill file",

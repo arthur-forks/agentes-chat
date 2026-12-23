@@ -403,6 +403,11 @@
       "desc": "指示、考えるAI、予算、それぞれが使うもの。対象はその人が話せるエージェントです。ほかの人の非公開エージェントは、名前、責任者、利用状況だけ。",
       "short": "エージェントを編集"
     },
+    "build_apps": {
+      "title": "ワークスペースのアプリを依頼",
+      "desc": "アプリを作るエージェントが、その人専用のアプリを書きます。",
+      "short": "ワークスペースのアプリを依頼"
+    },
     "pair_computers": {
       "title": "コンピューターを接続",
       "desc": "エージェントが作業するコンピューターをつなぎます。",
@@ -11389,6 +11394,13 @@
       "taught": "{{name}}が{{skill}}を覚えました。",
       "taught_female": "{{name}}が{{skill}}を覚えました。"
     },
+    "guide": {
+      "title": "構築ガイド",
+      "line": "ワークスペースのアプリの作り方",
+      "builtIn": "agentes.chatに付属",
+      "about": "エージェントがワークスペースのアプリを作る前に読むものです。agentes.chatに付属し、誰も編集しません。",
+      "topics": "トピック"
+    },
     "teach": {
       "ask": "チームに何ができるようになってほしいですか？",
       "askMine": "あなたのエージェントに何ができるようになってほしいですか？",
@@ -13874,7 +13886,8 @@
       "browser": "ブラウザ",
       "setup": "ワークスペースの設定",
       "desktop": "デスクトップ",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "ワークスペースのアプリ"
     },
     "areaText": {
       "context": {
@@ -13918,6 +13931,9 @@
       "desktop": {
         "write": "自分のコンピューターのデスクトップで、どのアプリでも使います。その間、人は様子を見たり操作を代わったりできます。「コードの実行」も必要です。",
         "write_female": "自分のコンピューターのデスクトップで、どのアプリでも使います。その間、人は様子を見たり操作を代わったりできます。「コードの実行」も必要です。"
+      },
+      "apps": {
+        "write": "依頼した人のためにワークスペースのアプリを作り、その人が所有するアプリを変更します。"
       },
       "vault": {
         "read": "Vaultが共有しているものを見て使います。パスワードやキーは見ません。",
@@ -16297,6 +16313,9 @@
       "refresh_widget": "ウィジェットを更新",
       "load_skill": "スキルを開く",
       "read_skill_file": "スキルのファイルを読み取り",
+      "create_app": "ワークスペースのアプリを作り始める",
+      "read_app": "ワークスペースのアプリを読む",
+      "change_app": "ワークスペースのアプリを変更",
       "update_skill": "スキルを更新",
       "set_status": "ステータスを設定",
       "react": "メッセージにリアクション",
@@ -17783,6 +17802,7 @@
       "tooManySkills": "このリンクには{{max}}個を超えるスキルがあります。いずれかのフォルダをリンクしてください。",
       "zipTooManySkills": "この.zipには{{max}}個を超えるスキルがあります。いくつかに分けて送ってください。",
       "zipTooBig": "この .zip は {{maxMb}} MB を超えています。スキルのインストールの上限です。",
+      "nameReserved": "この名前はagentes.chatに付属するスキルのものです。別の名前を選んでください。",
       "invalidName": "名前には小文字、数字、ハイフンを使い、{{max}}文字以内にしてください。",
       "invalidDescription": "説明は1〜{{max}}文字にしてください。",
       "tooLarge": "このスキルのテキストとスクリプトは{{size}} MBで、上限は{{max}} MBです。",
@@ -20965,6 +20985,8 @@
         "findingAgent": "仲間を探しました",
         "writingWiki": "Wikiに書き込みました",
         "readingWiki": "Wikiを読みました",
+        "buildingApp": "ワークスペースのアプリを作りました",
+        "readingApp": "ワークスペースのアプリを確認しました",
         "linkingWiki": "Wikiページをリンクしました",
         "creatingChannel": "チャンネルを作成しました",
         "offeringConnectAi": "AIの接続を提案しました",
@@ -21104,6 +21126,8 @@
       "findingAgent": "仲間を探しています",
       "writingWiki": "Wikiに書き込み中",
       "readingWiki": "Wikiを読み込み中",
+      "buildingApp": "ワークスペースのアプリを作成中",
+      "readingApp": "ワークスペースのアプリを確認中",
       "linkingWiki": "Wikiページをリンク中",
       "creatingChannel": "チャンネルを作成中",
       "offeringConnectAi": "AIの接続を準備中",
@@ -21202,6 +21226,37 @@
       "general1": "こんにちは、何ができるの？",
       "general2": "今日あったことを要約して",
       "general3": "今週の計画を手伝ってくれる？"
+    },
+    "workspaceApp": {
+      "label": "ワークスペースのアプリ {{name}}",
+      "live": "バージョン{{version}}、稼働中",
+      "waiting": "バージョン{{version}}、まだ稼働していません",
+      "notBuilt": "ビルドできませんでした",
+      "notMade": "作成されませんでした",
+      "onlyYou": "使えるのはあなただけです。",
+      "onlyThem": "使えるのは{{name}}だけです。",
+      "needsApproval": "稼働する前に承認が必要なものを求めています。",
+      "codeErrors": "コードにエラーがあります。",
+      "stopped": "ビルドが止まりました：{{limit}}。",
+      "stillLive": "バージョン{{version}}は稼働したままです。",
+      "drafts": "下書きが{{max}}件あります。新しく始めるには、1件を共有、アーカイブ、または削除してください。",
+      "draftsOf": "{{name}}には下書きが{{max}}件あり、1人の上限に達しています。",
+      "limits": {
+        "tools": "ツールが多すぎます",
+        "sourceFiles": "ファイルが多すぎます",
+        "sourceBytes": "ファイル全体のサイズが大きすぎます",
+        "fileBytes": "大きすぎるファイルがあります",
+        "typescriptBytes": "TypeScriptが多すぎます",
+        "packages": "npmパッケージが多すぎます",
+        "packagesBytes": "npmパッケージが大きすぎます",
+        "bundleBytes": "ビルド後のコードが大きすぎます",
+        "pageBytes": "ビルド後のページが大きすぎます",
+        "memory": "必要なメモリが多すぎました",
+        "time": "時間がかかりすぎました",
+        "skills": "アプリスキルが多すぎます",
+        "skillChars": "長すぎるアプリスキルがあります",
+        "other": "上限に達しました"
+      }
     },
     "issueWork": {
       "label": "依頼されたタスク",
@@ -21607,6 +21662,18 @@
     "load_skill": {
       "label": "スキルを読み込む",
       "description": "スキルの指示を読み込みます。"
+    },
+    "create_app": {
+      "label": "ワークスペースのアプリを作り始める",
+      "description": "依頼した人のために空の下書きを作ります。"
+    },
+    "read_app": {
+      "label": "ワークスペースのアプリを読む",
+      "description": "依頼した人が所有するアプリのコードを読みます。"
+    },
+    "change_app": {
+      "label": "ワークスペースのアプリを変更",
+      "description": "依頼した人が所有するアプリのコードを変更し、ビルドします。"
     },
     "read_skill_file": {
       "label": "スキルのファイルを読む",

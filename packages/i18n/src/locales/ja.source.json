@@ -1013,6 +1013,15 @@
   "permissions.manage_agents.short": {
     "value": "edit agents"
   },
+  "permissions.build_apps.title": {
+    "value": "Ask for Workspace apps"
+  },
+  "permissions.build_apps.desc": {
+    "value": "An agent that builds apps writes one of their own."
+  },
+  "permissions.build_apps.short": {
+    "value": "ask for Workspace apps"
+  },
   "permissions.pair_computers.title": {
     "value": "Connect computers"
   },
@@ -28862,6 +28871,21 @@
   "skills.page.taught": {
     "value": "{{name}} knows {{skill}} now."
   },
+  "skills.guide.title": {
+    "value": "Building guide"
+  },
+  "skills.guide.line": {
+    "value": "How to build a Workspace app"
+  },
+  "skills.guide.builtIn": {
+    "value": "comes with agentes.chat"
+  },
+  "skills.guide.about": {
+    "value": "What an agent reads before it builds a Workspace app. It comes with agentes.chat and nobody edits it."
+  },
+  "skills.guide.topics": {
+    "value": "Topics"
+  },
   "skills.teach.ask": {
     "value": "What does the team need to know how to do?"
   },
@@ -35113,6 +35137,9 @@
   "access.area.vault": {
     "value": "Vault"
   },
+  "access.area.apps": {
+    "value": "Workspace apps"
+  },
   "access.areaText.context.read": {
     "value": "Searches messages, summaries and facts in the channels."
   },
@@ -35166,6 +35193,9 @@
   "access.areaText.desktop.write": {
     "value": "Uses any app on his own desktop on his computer, while people watch or take control. Needs Run code too.",
     "female": "Uses any app on her own desktop on her computer, while people watch or take control. Needs Run code too."
+  },
+  "access.areaText.apps.write": {
+    "value": "Builds Workspace apps for whoever asked, and changes the ones that person owns."
   },
   "access.areaText.vault.read": {
     "value": "Sees and uses what the Vault shares with it, without seeing passwords or keys."
@@ -41252,6 +41282,15 @@
   "toolNames.label.read_skill_file": {
     "value": "Read skill file"
   },
+  "toolNames.label.create_app": {
+    "value": "Start a Workspace app"
+  },
+  "toolNames.label.read_app": {
+    "value": "Read Workspace app"
+  },
+  "toolNames.label.change_app": {
+    "value": "Change Workspace app"
+  },
   "toolNames.label.update_skill": {
     "value": "Change skill"
   },
@@ -44932,6 +44971,9 @@
   },
   "errors.skill.zipTooBig": {
     "value": "This .zip is larger than {{maxMb}} MB, the most a skill install takes."
+  },
+  "errors.skill.nameReserved": {
+    "value": "This name belongs to a skill that comes with agentes.chat. Choose another."
   },
   "errors.skill.invalidName": {
     "value": "The name must use lowercase letters, numbers and hyphens, up to {{max}} characters."
@@ -52977,6 +53019,12 @@
   "chat.work.step.readingWiki": {
     "value": "Read the wiki"
   },
+  "chat.work.step.buildingApp": {
+    "value": "Built a Workspace app"
+  },
+  "chat.work.step.readingApp": {
+    "value": "Looked at a Workspace app"
+  },
   "chat.work.step.linkingWiki": {
     "value": "Linked a wiki page"
   },
@@ -53385,6 +53433,12 @@
   "chat.activity.readingWiki": {
     "value": "reading the wiki"
   },
+  "chat.activity.buildingApp": {
+    "value": "building a Workspace app"
+  },
+  "chat.activity.readingApp": {
+    "value": "looking at a Workspace app"
+  },
   "chat.activity.linkingWiki": {
     "value": "linking a wiki page"
   },
@@ -53672,6 +53726,87 @@
   },
   "chat.suggest.general3": {
     "value": "Help me plan the week?"
+  },
+  "chat.workspaceApp.label": {
+    "value": "Workspace app {{name}}"
+  },
+  "chat.workspaceApp.live": {
+    "value": "Version {{version}}, live"
+  },
+  "chat.workspaceApp.waiting": {
+    "value": "Version {{version}}, not live yet"
+  },
+  "chat.workspaceApp.notBuilt": {
+    "value": "Didn't build"
+  },
+  "chat.workspaceApp.notMade": {
+    "value": "Not made"
+  },
+  "chat.workspaceApp.onlyYou": {
+    "value": "Only you can use it."
+  },
+  "chat.workspaceApp.onlyThem": {
+    "value": "Only {{name}} can use it."
+  },
+  "chat.workspaceApp.needsApproval": {
+    "value": "It asks for something that has to be approved before it goes live."
+  },
+  "chat.workspaceApp.codeErrors": {
+    "value": "There are errors in its code."
+  },
+  "chat.workspaceApp.stopped": {
+    "value": "The build stopped: {{limit}}."
+  },
+  "chat.workspaceApp.stillLive": {
+    "value": "Version {{version}} stays live."
+  },
+  "chat.workspaceApp.drafts": {
+    "value": "You have {{max}} Drafts. Share, archive or delete one to start another."
+  },
+  "chat.workspaceApp.draftsOf": {
+    "value": "{{name}} has {{max}} Drafts, the most one person can have."
+  },
+  "chat.workspaceApp.limits.tools": {
+    "value": "it has too many tools"
+  },
+  "chat.workspaceApp.limits.sourceFiles": {
+    "value": "it has too many files"
+  },
+  "chat.workspaceApp.limits.sourceBytes": {
+    "value": "its files are too large together"
+  },
+  "chat.workspaceApp.limits.fileBytes": {
+    "value": "one of its files is too large"
+  },
+  "chat.workspaceApp.limits.typescriptBytes": {
+    "value": "it has too much TypeScript"
+  },
+  "chat.workspaceApp.limits.packages": {
+    "value": "it uses too many npm packages"
+  },
+  "chat.workspaceApp.limits.packagesBytes": {
+    "value": "its npm packages are too large"
+  },
+  "chat.workspaceApp.limits.bundleBytes": {
+    "value": "its code is too large once built"
+  },
+  "chat.workspaceApp.limits.pageBytes": {
+    "value": "its page is too large once built"
+  },
+  "chat.workspaceApp.limits.memory": {
+    "value": "it needed too much memory"
+  },
+  "chat.workspaceApp.limits.time": {
+    "value": "it took too long"
+  },
+  "chat.workspaceApp.limits.skills": {
+    "value": "it has too many App skills"
+  },
+  "chat.workspaceApp.limits.skillChars": {
+    "value": "one of its App skills is too long"
+  },
+  "chat.workspaceApp.limits.other": {
+    "value": "it met a limit"
   },
   "chat.issueWork.label": {
     "value": "Requested task"
@@ -54560,6 +54695,24 @@
   },
   "builtinTools.load_skill.description": {
     "value": "Loads a skill's instructions."
+  },
+  "builtinTools.create_app.label": {
+    "value": "Start a Workspace app"
+  },
+  "builtinTools.create_app.description": {
+    "value": "Makes an empty Draft for the person who asked."
+  },
+  "builtinTools.read_app.label": {
+    "value": "Read a Workspace app"
+  },
+  "builtinTools.read_app.description": {
+    "value": "Reads the code of an app owned by the person who asked."
+  },
+  "builtinTools.change_app.label": {
+    "value": "Change a Workspace app"
+  },
+  "builtinTools.change_app.description": {
+    "value": "Changes the code of an app owned by the person who asked, and builds it."
   },
   "builtinTools.read_skill_file.label": {
     "value": "Read skill file"

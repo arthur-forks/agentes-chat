@@ -1,4 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
+import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { schema } from "@agenteschat/db";
 import { zip } from "@agenteschat/engine";
 import { browser, createTestServer, joinByInvitation, ORIGIN, seedOrg, signUp, type TestServer } from "./harness";
 
@@ -311,4 +313,26 @@ test("a skill's new text: a new version on the one it was started from, refused 
   const stale = await text(owner, { ...next, body: "# deploy" });
   expect(stale.status).toBe(409);
   expect(await stale.json()).toMatchObject({ error: { code: "skill.changed_meanwhile" } });
+});
+
+test("the Building guide comes with a server that runs apps: any member reads it, with the agents that may build", async () => {
+  const guideOf = async (appSandbox?: ReturnType<typeof createFakeAppSandbox>) => {
+    t = await createTestServer(appSandbox ? { appSandbox } : {});
+    const owner = browser(t);
+    await signUp(owner, "owner@example.com");
+    const { orgId, agentId } = await seedOrg(owner);
+    await t.db.insert(schema.agentScopes).values({ orgId, agentId, scope: "apps:build" });
+    const member = await joinByInvitation(t, owner, orgId, "bo@example.com");
+    const read = await member(`/api/app/organizations/${orgId}/building-guide`);
+    expect(read.status).toBe(200);
+    return { agentId, guide: ((await read.json()) as { guide: Record<string, unknown> | null }).guide };
+  };
+  const sandbox = createFakeAppSandbox();
+  const { agentId, guide } = await guideOf(sandbox);
+  expect(guide).toMatchObject({ name: "building-workspace-apps", agentIds: [agentId] });
+  expect(guide?.files).toContainEqual(expect.objectContaining({ path: "tools.md", text: expect.any(String) }));
+  await t?.close();
+  await sandbox.close();
+  // The address of the App sandbox isn't set: it is on no screen.
+  expect((await guideOf()).guide).toBeNull();
 });

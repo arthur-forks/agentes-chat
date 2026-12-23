@@ -77,8 +77,9 @@ const AREAS: OrgRoles["areas"] = [
   },
   {
     id: "tools",
-    use: ["pair_computers"],
+    use: ["build_apps", "pair_computers"],
     keys: [
+      "build_apps",
       "pair_computers",
       "own_browsers",
       "own_computers",
@@ -111,6 +112,7 @@ const DEFAULTS = [
   "dm_agents",
   "view_all_agents",
   "assign_work",
+  "build_apps",
   "pair_computers",
   "own_computers",
   "edit_wiki",
@@ -195,7 +197,7 @@ describe("What a cargo adds", () => {
     const t = await translator("pt-BR");
     expect(reachLine(t, suporte, everyone, AREAS)).toBe("+3 permissões · +2 canais · +1 agente");
     expect(reachLine(t, fin, everyone, AREAS)).toBe("+2 permissões · +1 canal · +1 agente");
-    expect(reachLine(t, everyone, everyone, AREAS)).toBe("10 permissões · 4 canais · 3 agentes");
+    expect(reachLine(t, everyone, everyone, AREAS)).toBe("11 permissões · 4 canais · 3 agentes");
     expect(reachLine(t, admin, everyone, AREAS)).toBe("Pode tudo");
     // What Todos already gives adds nothing.
     expect(reachLine(t, role({ id: "x", permissions: ["post"] }), everyone, AREAS)).toBe("Só o que Todos podem");
@@ -211,7 +213,7 @@ describe("What a cargo adds", () => {
   test("the tabs' values are the reach's numbers", async () => {
     const t = await translator("pt-BR");
     expect(tabValues(t, suporte, everyone, AREAS)).toEqual({ permissions: "+3", channels: "+2", agents: "+1" });
-    expect(tabValues(t, everyone, everyone, AREAS)).toEqual({ permissions: "10", channels: "4", agents: "3" });
+    expect(tabValues(t, everyone, everyone, AREAS)).toEqual({ permissions: "11", channels: "4", agents: "3" });
     expect(tabValues(t, role({ id: "x" }), everyone, AREAS)).toEqual({ permissions: "", channels: "", agents: "" });
     expect(tabValues(t, admin, everyone, AREAS).permissions).toBe("Pode tudo");
   });
@@ -230,6 +232,7 @@ describe("Permissões: the Todos trap is gone", () => {
       "Avançado",
     ]);
     expect(groups[2]?.rows.map((r) => r.row)).toEqual([
+      "build_apps",
       "pair_computers",
       COMPUTERS_ROW,
       "manage_connectors",

@@ -298,6 +298,7 @@ export const AREA_ICON: Record<string, IconName> = {
   browser: "globe",
   setup: "pen",
   desktop: "laptop",
+  apps: "apps",
 };
 
 // ── Skills ──────────────────────────────────────────────────────────────────

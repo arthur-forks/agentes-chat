@@ -7746,6 +7746,16 @@ export const useSkills = (orgId: string, enabled = true) => {
   return useQuery({ queryKey: keys.skills(orgId), queryFn: () => api.skills.list(orgId), enabled, retry: false });
 };
 
+/** The Building guide (ADR 0409); null where the server runs no Workspace apps, an older server among them. */
+export const useBuildingGuide = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.buildingGuide(orgId),
+    queryFn: () => api.skills.guide?.(orgId) ?? Promise.resolve(null),
+    retry: false,
+  });
+};
+
 /** "Agentes melhoram as skills sozinhos" for the workspace; on when the server doesn't say (older servers). */
 export const useSkillSettings = (orgId: string, enabled = true) => {
   const api = useApi();

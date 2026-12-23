@@ -73,6 +73,8 @@ export type ActivityKind =
   | "listingReminders"
   | "listingRoutines"
   | "checkingComputer"
+  | "buildingApp"
+  | "readingApp"
   | "writingWiki"
   | "readingWiki"
   | "linkingWiki"
@@ -304,6 +306,9 @@ const BUILTIN: Record<string, ActivityKind> = {
   read_webhook_call: "listingRoutines",
   computer_status: "checkingComputer",
   wait_for_device: "waitingForDevice",
+  create_app: "buildingApp",
+  change_app: "buildingApp",
+  read_app: "readingApp",
   create_wiki_page: "writingWiki",
   update_wiki_page: "writingWiki",
   list_wiki_pages: "readingWiki",

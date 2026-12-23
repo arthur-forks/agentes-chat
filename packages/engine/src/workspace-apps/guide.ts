@@ -3,7 +3,8 @@
  * is Markdown in the Authoring package, the same for every workspace, and no row of the skills' tables.
  */
 import { type AuthoringFile, buildingGuideFiles } from "@agenteschat/adapters/app-sandbox/authoring";
-import type { Executor } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { requirePermission } from "../organizations";
 import { parseSkillMarkdown } from "../skills";
 import { APPS_BUILD_SCOPE, areAppsOn, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
 
@@ -33,10 +34,32 @@ export function buildingGuide(): BuildingGuide | null {
 /** A topic says what it is in its first line, `# Tools: what an app can do`. */
 const titleOf = ({ path, text }: AuthoringFile) => /^# (.+)$/m.exec(text)?.[1] ?? path;
 
+async function mayBuild(db: Executor, orgId: string, agentId: string): Promise<boolean> {
+  const granted = await grantedScopeKeys(db, orgId, agentId);
+  return isAllowed(toolAccess(granted, { name: "read_app", scope: APPS_BUILD_SCOPE }));
+}
+
 /** The guide for an agent that may build apps (ADR 0401 §2), and for no other. */
 export async function guideForAgent(db: Executor, orgId: string, agentId: string): Promise<BuildingGuide | null> {
   const found = buildingGuide();
+  return found && (await mayBuild(db, orgId, agentId)) ? found : null;
+}
+
+/** The guide as the Skills screen shows it to any member, with the agents it loads for. Null where apps are off. */
+export async function readBuildingGuide(
+  db: Database,
+  actorId: string,
+  orgId: string,
+): Promise<(BuildingGuide & { agentIds: string[] }) | null> {
+  await requirePermission(db, actorId, orgId, "read");
+  const found = buildingGuide();
   if (!found) return null;
-  const granted = await grantedScopeKeys(db, orgId, agentId);
-  return isAllowed(toolAccess(granted, { name: "read_app", scope: APPS_BUILD_SCOPE })) ? found : null;
+  const { agents } = schema;
+  const all = await db
+    .select({ id: agents.id })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), isNull(agents.archivedAt), isNull(agents.deletedAt)))
+    .orderBy(asc(agents.name));
+  const may = await Promise.all(all.map(({ id }) => mayBuild(db, orgId, id)));
+  return { ...found, agentIds: all.flatMap(({ id }, i) => (may[i] ? [id] : [])) };
 }

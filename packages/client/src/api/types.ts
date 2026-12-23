@@ -6246,6 +6246,19 @@ export interface SkillDetail extends Skill {
   history?: SkillEvent[];
 }
 
+/** The skill that comes with the server and teaches agents to write Workspace apps (ADR 0409): read by all, edited by nobody. */
+export interface BuildingGuide {
+  /** The name agents load it by. */
+  name: string;
+  description: string;
+  /** Markdown. */
+  body: string;
+  /** Its topics, each a file of Markdown. */
+  files: { path: string; title: string; text: string }[];
+  /** The agents that may build apps, the only ones it loads for. */
+  agentIds: string[];
+}
+
 /** A skill a GitHub link holds, offered to pick when it holds several. */
 export interface SkillChoice {
   /** Its folder from the repository's root: what `importPicked` sends back. */

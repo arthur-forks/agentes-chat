@@ -448,6 +448,11 @@
       "desc": "Instrukcje, mózg, budżet i to, z czego każdy korzysta, u agentów, z którymi ta osoba rozmawia. Z prywatnych agentów innych osób tylko nazwa, osoba odpowiedzialna i użycie.",
       "short": "edycja agentów"
     },
+    "build_apps": {
+      "title": "Prośby o aplikacje przestrzeni roboczej",
+      "desc": "Agent, który tworzy aplikacje, pisze własną dla tej osoby.",
+      "short": "prośby o aplikacje przestrzeni roboczej"
+    },
     "pair_computers": {
       "title": "Podłączanie komputerów",
       "desc": "Podłączenie komputera, na którym pracują agenci.",
@@ -12742,6 +12747,13 @@
       "taught": "{{name}} zna teraz {{skill}}.",
       "taught_female": "{{name}} zna teraz {{skill}}."
     },
+    "guide": {
+      "title": "Przewodnik tworzenia",
+      "line": "Jak zbudować aplikację przestrzeni roboczej",
+      "builtIn": "w zestawie z agentes.chat",
+      "about": "To, co agent czyta, zanim zbuduje aplikację przestrzeni roboczej. Jest w zestawie z agentes.chat i nikt go nie edytuje.",
+      "topics": "Tematy"
+    },
     "teach": {
       "ask": "Co zespół musi umieć?",
       "askMine": "Co muszą umieć twoi agenci?",
@@ -15539,7 +15551,8 @@
       "browser": "Przeglądarka",
       "setup": "Konfiguracja przestrzeni roboczej",
       "desktop": "Pulpit",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "Aplikacje przestrzeni roboczej"
     },
     "areaText": {
       "context": {
@@ -15583,6 +15596,9 @@
       "desktop": {
         "write": "Używa dowolnej aplikacji na własnym pulpicie swojego komputera, a ludzie mogą patrzeć lub przejąć kontrolę. Wymaga też Uruchamiania kodu.",
         "write_female": "Używa dowolnej aplikacji na własnym pulpicie swojego komputera, a ludzie mogą patrzeć lub przejąć kontrolę. Wymaga też Uruchamiania kodu."
+      },
+      "apps": {
+        "write": "Buduje aplikacje przestrzeni roboczej dla osoby, która prosiła, i zmienia te, które do niej należą."
       },
       "vault": {
         "read": "Widzi i używa tego, co Vault mu udostępnia, bez wglądu w hasła i klucze.",
@@ -18075,6 +18091,9 @@
       "refresh_widget": "Odśwież widżet",
       "load_skill": "Otwórz umiejętność",
       "read_skill_file": "Przeczytaj plik umiejętności",
+      "create_app": "Rozpocznij aplikację przestrzeni roboczej",
+      "read_app": "Przeczytaj aplikację przestrzeni roboczej",
+      "change_app": "Zmień aplikację przestrzeni roboczej",
       "update_skill": "Zaktualizuj umiejętność",
       "set_status": "Ustaw status",
       "react": "Zareaguj na wiadomość",
@@ -19684,6 +19703,7 @@
       "tooManySkills": "Ten link zawiera więcej niż {{max}} umiejętności. Podaj link do jednego z jego folderów.",
       "zipTooManySkills": "Ten .zip zawiera więcej niż {{max}} umiejętności. Wyślij je w częściach.",
       "zipTooBig": "Ten plik .zip przekracza {{maxMb}} MB, maksimum dla instalacji skilla.",
+      "nameReserved": "Ta nazwa należy do umiejętności z zestawu agentes.chat. Wybierz inną.",
       "invalidName": "Nazwa może zawierać małe litery, cyfry i myślniki, maksymalnie {{max}} znaków.",
       "invalidDescription": "Opis musi mieć od 1 do {{max}} znaków.",
       "tooLarge": "Ta umiejętność ma {{size}} MB tekstu i skryptów, a limit to {{max}} MB.",
@@ -23044,6 +23064,8 @@
         "findingAgent": "Wyszukano kogoś z zespołu",
         "writingWiki": "Napisano w wiki",
         "readingWiki": "Przeczytano wiki",
+        "buildingApp": "Zbudowano aplikację przestrzeni roboczej",
+        "readingApp": "Sprawdzono aplikację przestrzeni roboczej",
         "linkingWiki": "Podlinkowano stronę wiki",
         "creatingChannel": "Utworzono kanał",
         "offeringConnectAi": "Zaproponowano połączenie AI",
@@ -23183,6 +23205,8 @@
       "findingAgent": "szukanie kogoś z zespołu",
       "writingWiki": "pisanie w wiki",
       "readingWiki": "czytanie wiki",
+      "buildingApp": "budowanie aplikacji przestrzeni roboczej",
+      "readingApp": "przeglądanie aplikacji przestrzeni roboczej",
       "linkingWiki": "linkowanie strony wiki",
       "creatingChannel": "tworzenie kanału",
       "offeringConnectAi": "przygotowywanie połączenia AI",
@@ -23282,6 +23306,37 @@
       "general1": "Cześć, co potrafisz?",
       "general2": "Podsumuj, co się dziś wydarzyło",
       "general3": "Pomożesz mi zaplanować tydzień?"
+    },
+    "workspaceApp": {
+      "label": "Aplikacja przestrzeni roboczej {{name}}",
+      "live": "Wersja {{version}}, aktywna",
+      "waiting": "Wersja {{version}}, jeszcze nieaktywna",
+      "notBuilt": "Nie zbudowano",
+      "notMade": "Nie utworzono",
+      "onlyYou": "Tylko Ty możesz jej używać.",
+      "onlyThem": "Może jej używać tylko {{name}}.",
+      "needsApproval": "Prosi o coś, co trzeba zatwierdzić, zanim stanie się aktywna.",
+      "codeErrors": "W jej kodzie są błędy.",
+      "stopped": "Budowanie zatrzymane: {{limit}}.",
+      "stillLive": "Wersja {{version}} pozostaje aktywna.",
+      "drafts": "Twoje Szkice: {{max}}. Udostępnij, zarchiwizuj lub usuń jeden, aby zacząć następny.",
+      "draftsOf": "Szkice osoby {{name}}: {{max}}. To maksimum na osobę.",
+      "limits": {
+        "tools": "ma za dużo narzędzi",
+        "sourceFiles": "ma za dużo plików",
+        "sourceBytes": "jej pliki razem są za duże",
+        "fileBytes": "jeden z jej plików jest za duży",
+        "typescriptBytes": "ma za dużo kodu TypeScript",
+        "packages": "używa za wielu pakietów npm",
+        "packagesBytes": "jej pakiety npm są za duże",
+        "bundleBytes": "jej zbudowany kod jest za duży",
+        "pageBytes": "jej zbudowana strona jest za duża",
+        "memory": "potrzeba było za dużo pamięci",
+        "time": "trwało to za długo",
+        "skills": "ma za dużo umiejętności aplikacji",
+        "skillChars": "jedna z jej umiejętności aplikacji jest za długa",
+        "other": "osiągnięto limit"
+      }
     },
     "issueWork": {
       "label": "Zlecone zadanie",
@@ -23696,6 +23751,18 @@
     "load_skill": {
       "label": "Wczytaj umiejętność",
       "description": "Wczytuje instrukcje umiejętności."
+    },
+    "create_app": {
+      "label": "Rozpocznij aplikację przestrzeni roboczej",
+      "description": "Tworzy pusty Szkic dla osoby, która prosiła."
+    },
+    "read_app": {
+      "label": "Przeczytaj aplikację przestrzeni roboczej",
+      "description": "Czyta kod aplikacji należącej do osoby, która prosiła."
+    },
+    "change_app": {
+      "label": "Zmień aplikację przestrzeni roboczej",
+      "description": "Zmienia kod aplikacji należącej do osoby, która prosiła, i ją buduje."
     },
     "read_skill_file": {
       "label": "Przeczytaj plik umiejętności",

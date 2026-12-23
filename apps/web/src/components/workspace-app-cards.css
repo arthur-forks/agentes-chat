@@ -1,0 +1,25 @@
+/* The card of a Workspace app an agent worked on, under its reply (ADR 0412). */
+.wa-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--msg-card-pad);
+}
+.wa-card__name {
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.wa-card__name > b {
+  min-width: 0;
+  font-weight: 600;
+}
+.wa-card__line {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}

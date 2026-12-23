@@ -418,6 +418,11 @@
       "desc": "Anweisungen, Gehirn, Budget und was jeder nutzt, bei den Agenten, mit denen die Person spricht. Von privaten Agenten anderer Personen nur Name, Verantwortliche und Nutzung.",
       "short": "Agenten bearbeiten"
     },
+    "build_apps": {
+      "title": "Workspace-Apps anfragen",
+      "desc": "Ein Agent, der Apps baut, schreibt eine eigene für die Person.",
+      "short": "Workspace-Apps anfragen"
+    },
     "pair_computers": {
       "title": "Computer verbinden",
       "desc": "Einen Computer anschließen, auf dem Agenten arbeiten.",
@@ -11875,6 +11880,13 @@
       "taught": "{{name}} kann jetzt {{skill}}.",
       "taught_female": "{{name}} kann jetzt {{skill}}."
     },
+    "guide": {
+      "title": "Bauanleitung",
+      "line": "So baut man eine Workspace-App",
+      "builtIn": "kommt mit agentes.chat",
+      "about": "Was ein Agent liest, bevor er eine Workspace-App baut. Sie kommt mit agentes.chat und niemand bearbeitet sie.",
+      "topics": "Themen"
+    },
     "teach": {
       "ask": "Was muss das Team können?",
       "askMine": "Was müssen deine Agenten können?",
@@ -14458,7 +14470,8 @@
       "browser": "Browser",
       "setup": "Workspace einrichten",
       "desktop": "Desktop",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "Workspace-Apps"
     },
     "areaText": {
       "context": {
@@ -14502,6 +14515,9 @@
       "desktop": {
         "write": "Nutzt jede App auf dem eigenen Desktop seines Computers, während Personen zusehen oder die Steuerung übernehmen. Braucht auch „Code ausführen“.",
         "write_female": "Nutzt jede App auf dem eigenen Desktop ihres Computers, während Personen zusehen oder die Steuerung übernehmen. Braucht auch Code ausführen."
+      },
+      "apps": {
+        "write": "Baut Workspace-Apps für die Person, die gefragt hat, und ändert die Apps, die ihr gehören."
       },
       "vault": {
         "read": "Sieht und verwendet, was der Vault mit ihm teilt, ohne Passwörter oder Schlüssel zu sehen.",
@@ -16920,6 +16936,9 @@
       "refresh_widget": "Widget aktualisieren",
       "load_skill": "Skill öffnen",
       "read_skill_file": "Skill-Datei lesen",
+      "create_app": "Workspace-App beginnen",
+      "read_app": "Workspace-App lesen",
+      "change_app": "Workspace-App ändern",
       "update_skill": "Skill ändern",
       "set_status": "Status setzen",
       "react": "Auf eine Nachricht reagieren",
@@ -18447,6 +18466,7 @@
       "tooManySkills": "Dieser Link enthält mehr als {{max}} Skills. Verlinke einen seiner Ordner.",
       "zipTooManySkills": "Diese .zip enthält mehr als {{max}} Skills. Schick sie in Teilen.",
       "zipTooBig": "Diese .zip ist größer als {{maxMb}} MB, das Maximum für die Installation eines Skills.",
+      "nameReserved": "Dieser Name gehört zu einem Skill, der mit agentes.chat kommt. Wähle einen anderen.",
       "invalidName": "Der Name darf nur Kleinbuchstaben, Zahlen und Bindestriche enthalten, bis zu {{max}} Zeichen.",
       "invalidDescription": "Die Beschreibung muss 1 bis {{max}} Zeichen haben.",
       "tooLarge": "Dieser Skill hat {{size}} MB Text und Skripte, das Limit liegt bei {{max}} MB.",
@@ -21685,6 +21705,8 @@
         "findingAgent": "Ein Teammitglied gesucht",
         "writingWiki": "Im Wiki geschrieben",
         "readingWiki": "Das Wiki gelesen",
+        "buildingApp": "Hat eine Workspace-App gebaut",
+        "readingApp": "Hat sich eine Workspace-App angesehen",
         "linkingWiki": "Eine Wiki-Seite verlinkt",
         "creatingChannel": "Einen Kanal erstellt",
         "offeringConnectAi": "Angeboten, eine KI zu verbinden",
@@ -21824,6 +21846,8 @@
       "findingAgent": "Suchen eines Teammitglieds",
       "writingWiki": "Schreiben im Wiki",
       "readingWiki": "Lesen im Wiki",
+      "buildingApp": "baut eine Workspace-App",
+      "readingApp": "sieht sich eine Workspace-App an",
       "linkingWiki": "Verlinken einer Wiki-Seite",
       "creatingChannel": "Erstellen eines Kanals",
       "offeringConnectAi": "Vorbereiten einer KI-Verbindung",
@@ -21922,6 +21946,37 @@
       "general1": "Hallo, was kannst du?",
       "general2": "Fasse zusammen, was heute passiert ist",
       "general3": "Hilfst du mir, die Woche zu planen?"
+    },
+    "workspaceApp": {
+      "label": "Workspace-App {{name}}",
+      "live": "Version {{version}}, live",
+      "waiting": "Version {{version}}, noch nicht live",
+      "notBuilt": "Nicht gebaut",
+      "notMade": "Nicht erstellt",
+      "onlyYou": "Nur du kannst sie nutzen.",
+      "onlyThem": "Nur {{name}} kann sie nutzen.",
+      "needsApproval": "Sie braucht etwas, das genehmigt werden muss, bevor sie live geht.",
+      "codeErrors": "Ihr Code enthält Fehler.",
+      "stopped": "Der Build wurde gestoppt: {{limit}}.",
+      "stillLive": "Version {{version}} bleibt live.",
+      "drafts": "Du hast {{max}} Entwürfe. Teile, archiviere oder lösche einen, um einen neuen zu beginnen.",
+      "draftsOf": "{{name}} hat {{max}} Entwürfe, mehr kann eine Person nicht haben.",
+      "limits": {
+        "tools": "sie hat zu viele Tools",
+        "sourceFiles": "sie hat zu viele Dateien",
+        "sourceBytes": "ihre Dateien sind zusammen zu groß",
+        "fileBytes": "eine ihrer Dateien ist zu groß",
+        "typescriptBytes": "sie enthält zu viel TypeScript",
+        "packages": "sie nutzt zu viele npm-Pakete",
+        "packagesBytes": "ihre npm-Pakete sind zu groß",
+        "bundleBytes": "ihr Code ist nach dem Bauen zu groß",
+        "pageBytes": "ihre Seite ist nach dem Bauen zu groß",
+        "memory": "er brauchte zu viel Speicher",
+        "time": "er dauerte zu lange",
+        "skills": "sie hat zu viele App-Skills",
+        "skillChars": "einer ihrer App-Skills ist zu lang",
+        "other": "er hat ein Limit erreicht"
+      }
     },
     "issueWork": {
       "label": "Angefragte Aufgabe",
@@ -22330,6 +22385,18 @@
     "load_skill": {
       "label": "Skill laden",
       "description": "Lädt die Anweisungen eines Skills."
+    },
+    "create_app": {
+      "label": "Workspace-App beginnen",
+      "description": "Legt einen leeren Entwurf für die Person an, die gefragt hat."
+    },
+    "read_app": {
+      "label": "Workspace-App lesen",
+      "description": "Liest den Code einer App, die der Person gehört, die gefragt hat."
+    },
+    "change_app": {
+      "label": "Workspace-App ändern",
+      "description": "Ändert den Code einer App, die der Person gehört, die gefragt hat, und baut sie."
     },
     "read_skill_file": {
       "label": "Skill-Datei lesen",

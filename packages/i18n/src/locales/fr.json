@@ -433,6 +433,11 @@
       "desc": "Instructions, cerveau, budget et ce que chacun utilise, sur les agents à qui la personne parle. Des agents privés des autres, seulement le nom, le responsable et l'utilisation.",
       "short": "modifier les agents"
     },
+    "build_apps": {
+      "title": "Demander des apps de l'espace de travail",
+      "desc": "Un agent qui construit des apps en écrit une pour la personne.",
+      "short": "demander des apps de l'espace de travail"
+    },
     "pair_computers": {
       "title": "Connecter des ordinateurs",
       "desc": "Brancher un ordinateur où les agents travaillent.",
@@ -12301,6 +12306,13 @@
       "taught": "{{name}} connaît maintenant {{skill}}.",
       "taught_female": "{{name}} connaît maintenant {{skill}}."
     },
+    "guide": {
+      "title": "Guide de construction",
+      "line": "Comment construire une app de l'espace de travail",
+      "builtIn": "fourni avec agentes.chat",
+      "about": "Ce qu'un agent lit avant de construire une app de l'espace de travail. Il est fourni avec agentes.chat et personne ne le modifie.",
+      "topics": "Sujets"
+    },
     "teach": {
       "ask": "Que doit savoir faire l'équipe ?",
       "askMine": "Que doivent savoir faire vos agents ?",
@@ -14979,7 +14991,8 @@
       "browser": "Navigateur",
       "setup": "Configuration de l'espace de travail",
       "desktop": "Bureau",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "Apps de l'espace de travail"
     },
     "areaText": {
       "context": {
@@ -15023,6 +15036,9 @@
       "desktop": {
         "write": "Utilise n'importe quelle app sur son propre bureau, sur son ordinateur, pendant que des personnes regardent ou prennent la main. Nécessite aussi Exécuter du code.",
         "write_female": "Utilise n'importe quelle app sur son propre bureau, sur son ordinateur, pendant que des personnes regardent ou prennent la main. Nécessite aussi Exécuter du code."
+      },
+      "apps": {
+        "write": "Construit des apps de l'espace de travail pour la personne qui l'a demandé et modifie celles qui lui appartiennent."
       },
       "vault": {
         "read": "Voit et utilise ce que le Vault partage avec lui, sans voir les mots de passe ni les clés.",
@@ -17480,6 +17496,9 @@
       "refresh_widget": "Actualiser le widget",
       "load_skill": "Ouvrir une compétence",
       "read_skill_file": "Lire un fichier de compétence",
+      "create_app": "Commencer une app de l'espace de travail",
+      "read_app": "Lire une app de l'espace de travail",
+      "change_app": "Modifier une app de l'espace de travail",
       "update_skill": "Modifier une compétence",
       "set_status": "Définir un statut",
       "react": "Réagir à un message",
@@ -19046,6 +19065,7 @@
       "tooManySkills": "Ce lien contient plus de {{max}} compétences. Liez l'un de ses dossiers.",
       "zipTooManySkills": "Ce .zip contient plus de {{max}} compétences. Envoyez-les en plusieurs fois.",
       "zipTooBig": "Ce .zip dépasse {{maxMb}} Mo, le maximum pour installer une skill.",
+      "nameReserved": "Ce nom est celui d'une compétence fournie avec agentes.chat. Choisissez-en un autre.",
       "invalidName": "Le nom doit utiliser des lettres minuscules, des chiffres et des tirets, jusqu'à {{max}} caractères.",
       "invalidDescription": "La description doit compter de 1 à {{max}} caractères.",
       "tooLarge": "Cette compétence contient {{size}} Mo de texte et de scripts, et la limite est de {{max}} Mo.",
@@ -22352,6 +22372,8 @@
         "findingAgent": "A cherché un coéquipier",
         "writingWiki": "A écrit dans le wiki",
         "readingWiki": "A lu le wiki",
+        "buildingApp": "A construit une app de l'espace de travail",
+        "readingApp": "A regardé une app de l'espace de travail",
         "linkingWiki": "A lié une page wiki",
         "creatingChannel": "A créé un canal",
         "offeringConnectAi": "A proposé de connecter une IA",
@@ -22491,6 +22513,8 @@
       "findingAgent": "recherche d'un coéquipier",
       "writingWiki": "écriture dans le wiki",
       "readingWiki": "lecture du wiki",
+      "buildingApp": "construction d'une app de l'espace de travail",
+      "readingApp": "lecture d'une app de l'espace de travail",
       "linkingWiki": "liaison d'une page wiki",
       "creatingChannel": "création d'un canal",
       "offeringConnectAi": "préparation de la connexion d'une IA",
@@ -22590,6 +22614,37 @@
       "general1": "Bonjour, que sais-tu faire ?",
       "general2": "Résume ce qui s'est passé aujourd'hui",
       "general3": "Tu m'aides à planifier la semaine ?"
+    },
+    "workspaceApp": {
+      "label": "App de l'espace de travail {{name}}",
+      "live": "Version {{version}}, en ligne",
+      "waiting": "Version {{version}}, pas encore en ligne",
+      "notBuilt": "Non construite",
+      "notMade": "Non créée",
+      "onlyYou": "Vous seul pouvez l'utiliser.",
+      "onlyThem": "Seul {{name}} peut l'utiliser.",
+      "needsApproval": "Elle demande quelque chose qui doit être approuvé avant sa mise en ligne.",
+      "codeErrors": "Son code contient des erreurs.",
+      "stopped": "La construction s'est arrêtée : {{limit}}.",
+      "stillLive": "La Version {{version}} reste en ligne.",
+      "drafts": "Vous avez {{max}} Brouillons. Partagez, archivez ou supprimez-en un pour en commencer un autre.",
+      "draftsOf": "{{name}} a {{max}} Brouillons, le maximum par personne.",
+      "limits": {
+        "tools": "elle a trop d'outils",
+        "sourceFiles": "elle a trop de fichiers",
+        "sourceBytes": "ses fichiers sont trop volumineux ensemble",
+        "fileBytes": "un de ses fichiers est trop volumineux",
+        "typescriptBytes": "elle a trop de TypeScript",
+        "packages": "elle utilise trop de paquets npm",
+        "packagesBytes": "ses paquets npm sont trop volumineux",
+        "bundleBytes": "son code construit est trop volumineux",
+        "pageBytes": "sa page construite est trop volumineuse",
+        "memory": "il lui a fallu trop de mémoire",
+        "time": "elle a pris trop de temps",
+        "skills": "elle a trop de compétences d'app",
+        "skillChars": "une de ses compétences d'app est trop longue",
+        "other": "elle a atteint une limite"
+      }
     },
     "issueWork": {
       "label": "Tâche demandée",
@@ -23001,6 +23056,18 @@
     "load_skill": {
       "label": "Charger une compétence",
       "description": "Charge les instructions d'une compétence."
+    },
+    "create_app": {
+      "label": "Commencer une app de l'espace de travail",
+      "description": "Crée un Brouillon vide pour la personne qui l'a demandé."
+    },
+    "read_app": {
+      "label": "Lire une app de l'espace de travail",
+      "description": "Lit le code d'une app de la personne qui l'a demandé."
+    },
+    "change_app": {
+      "label": "Modifier une app de l'espace de travail",
+      "description": "Modifie le code d'une app de la personne qui l'a demandé et la construit."
     },
     "read_skill_file": {
       "label": "Lire un fichier de compétence",

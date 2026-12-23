@@ -433,6 +433,11 @@
       "desc": "Instrucciones, cerebro, presupuesto y lo que usa cada uno, en los agentes con los que la persona habla. De los agentes privados de otras personas, solo el nombre, el responsable y el uso.",
       "short": "editar agentes"
     },
+    "build_apps": {
+      "title": "Pedir apps del espacio de trabajo",
+      "desc": "Un agente que crea apps escribe una propia para la persona.",
+      "short": "pedir apps del espacio de trabajo"
+    },
     "pair_computers": {
       "title": "Conectar computadoras",
       "desc": "Conectar una computadora donde trabajan los agentes.",
@@ -12252,6 +12257,13 @@
       "taught": "Ahora {{name}} sabe {{skill}}.",
       "taught_female": "Ahora {{name}} sabe {{skill}}."
     },
+    "guide": {
+      "title": "Guía de creación",
+      "line": "Cómo crear una app del espacio de trabajo",
+      "builtIn": "viene con agentes.chat",
+      "about": "Lo que lee un agente antes de crear una app del espacio de trabajo. Viene con agentes.chat y nadie la edita.",
+      "topics": "Temas"
+    },
     "teach": {
       "ask": "¿Qué necesita saber hacer el equipo?",
       "askMine": "¿Qué necesitan saber hacer tus agentes?",
@@ -14904,7 +14916,8 @@
       "browser": "Navegador",
       "setup": "Configuración del espacio de trabajo",
       "desktop": "Escritorio",
-      "vault": "Vault"
+      "vault": "Vault",
+      "apps": "Apps del espacio de trabajo"
     },
     "areaText": {
       "context": {
@@ -14948,6 +14961,9 @@
       "desktop": {
         "write": "Usa cualquier app en su propio escritorio, en su computadora, mientras las personas miran o toman el control. También necesita Ejecutar código.",
         "write_female": "Usa cualquier app en su propio escritorio, en su computadora, mientras las personas miran o toman el control. También necesita Ejecutar código."
+      },
+      "apps": {
+        "write": "Crea apps del espacio de trabajo para quien lo pidió y cambia las que son de esa persona."
       },
       "vault": {
         "read": "Ve y usa lo que el Vault comparte con él, sin ver contraseñas ni claves.",
@@ -17405,6 +17421,9 @@
       "refresh_widget": "Actualizar widget",
       "load_skill": "Abrir habilidad",
       "read_skill_file": "Leer archivo de habilidad",
+      "create_app": "Empezar una app del espacio de trabajo",
+      "read_app": "Leer app del espacio de trabajo",
+      "change_app": "Cambiar app del espacio de trabajo",
       "update_skill": "Actualizar habilidad",
       "set_status": "Definir estado",
       "react": "Reaccionar a un mensaje",
@@ -18971,6 +18990,7 @@
       "tooManySkills": "Este enlace tiene más de {{max}} habilidades. Enlaza una de sus carpetas.",
       "zipTooManySkills": "Este .zip tiene más de {{max}} habilidades. Envíalas por partes.",
       "zipTooBig": "Este .zip supera los {{maxMb}} MB, el máximo para instalar una skill.",
+      "nameReserved": "Ese nombre es de una habilidad que viene con agentes.chat. Elige otro.",
       "invalidName": "El nombre debe usar minúsculas, números y guiones, hasta {{max}} caracteres.",
       "invalidDescription": "La descripción debe tener de 1 a {{max}} caracteres.",
       "tooLarge": "Esta habilidad tiene {{size}} MB de texto y scripts, y el límite es {{max}} MB.",
@@ -22263,6 +22283,8 @@
         "findingAgent": "Buscó a un compañero",
         "writingWiki": "Escribió en la wiki",
         "readingWiki": "Leyó la wiki",
+        "buildingApp": "Creó una app del espacio de trabajo",
+        "readingApp": "Miró una app del espacio de trabajo",
         "linkingWiki": "Vinculó una página de la wiki",
         "creatingChannel": "Creó un canal",
         "offeringConnectAi": "Ofreció conectar una IA",
@@ -22402,6 +22424,8 @@
       "findingAgent": "buscando a un compañero",
       "writingWiki": "escribiendo en la wiki",
       "readingWiki": "leyendo la wiki",
+      "buildingApp": "creando una app del espacio de trabajo",
+      "readingApp": "mirando una app del espacio de trabajo",
       "linkingWiki": "vinculando una página de la wiki",
       "creatingChannel": "creando un canal",
       "offeringConnectAi": "preparando una IA para conectar",
@@ -22500,6 +22524,37 @@
       "general1": "Hola, ¿qué puedes hacer?",
       "general2": "Resume lo que pasó hoy",
       "general3": "¿Me ayudas a planificar la semana?"
+    },
+    "workspaceApp": {
+      "label": "App del espacio de trabajo {{name}}",
+      "live": "Versión {{version}}, activa",
+      "waiting": "Versión {{version}}, aún no activa",
+      "notBuilt": "No se compiló",
+      "notMade": "No se creó",
+      "onlyYou": "Solo tú puedes usarla.",
+      "onlyThem": "Solo {{name}} puede usarla.",
+      "needsApproval": "Pide algo que hay que aprobar antes de que se active.",
+      "codeErrors": "Hay errores en su código.",
+      "stopped": "La compilación se detuvo: {{limit}}.",
+      "stillLive": "La Versión {{version}} sigue activa.",
+      "drafts": "Tienes {{max}} Borradores. Comparte, archiva o elimina uno para empezar otro.",
+      "draftsOf": "{{name}} tiene {{max}} Borradores, el máximo por persona.",
+      "limits": {
+        "tools": "tiene demasiadas herramientas",
+        "sourceFiles": "tiene demasiados archivos",
+        "sourceBytes": "sus archivos juntos son demasiado grandes",
+        "fileBytes": "uno de sus archivos es demasiado grande",
+        "typescriptBytes": "tiene demasiado TypeScript",
+        "packages": "usa demasiados paquetes npm",
+        "packagesBytes": "sus paquetes npm son demasiado grandes",
+        "bundleBytes": "su código compilado es demasiado grande",
+        "pageBytes": "su página compilada es demasiado grande",
+        "memory": "necesitó demasiada memoria",
+        "time": "tardó demasiado",
+        "skills": "tiene demasiadas habilidades de la app",
+        "skillChars": "una de sus habilidades de la app es demasiado larga",
+        "other": "llegó a un límite"
+      }
     },
     "issueWork": {
       "label": "Tarea pedida",
@@ -22911,6 +22966,18 @@
     "load_skill": {
       "label": "Cargar habilidad",
       "description": "Carga las instrucciones de una habilidad."
+    },
+    "create_app": {
+      "label": "Empezar una app del espacio de trabajo",
+      "description": "Crea un Borrador vacío para quien lo pidió."
+    },
+    "read_app": {
+      "label": "Leer una app del espacio de trabajo",
+      "description": "Lee el código de una app de quien lo pidió."
+    },
+    "change_app": {
+      "label": "Cambiar una app del espacio de trabajo",
+      "description": "Cambia el código de una app de quien lo pidió y la compila."
     },
     "read_skill_file": {
       "label": "Leer archivo de habilidad",
