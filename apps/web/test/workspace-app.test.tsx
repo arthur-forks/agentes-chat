@@ -9,9 +9,24 @@ import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(navigator, "userActivation");
+});
 
 const APPS = `/org/${ORG_ID}/apps`;
+/**
+ * The focus goes into the frame: by the person's own press there, or because the page took it, maybe right after a press
+ * somewhere else, which the browser counts for the frame too.
+ */
+async function enter(by: "press" | "page" | "page after a press") {
+  Object.defineProperty(navigator, "userActivation", { value: { isActive: by !== "page" }, configurable: true });
+  const at = frame() as HTMLIFrameElement;
+  at.matches = (selector) =>
+    selector === ":hover" ? by === "press" : HTMLElement.prototype.matches.call(at, selector);
+  at.focus();
+  await act(async () => void window.dispatchEvent(new Event("blur")));
+}
 const frame = () => document.querySelector<HTMLIFrameElement>(".app-page__frame > iframe");
 const dimmed = () => document.querySelector(".app-page__dim");
 
@@ -147,18 +162,35 @@ describe("what a page may do of the product", () => {
     const { say, heard } = await opened();
     await say({ type: "dim", on: true });
     await act(async () => void fireEvent.pointerDown(dimmed() as Element));
-    expect(dimmed()).toBeNull();
+    expect(dimmed() === null).toBe(true);
     expect(heard.at(-1)).toEqual({ agentes: 1, type: "undim" });
     await say({ type: "dim", on: false });
     await say({ type: "dim", on: true });
-    expect(dimmed()).toBeNull();
+    expect(dimmed() === null).toBe(true);
+    await enter("page");
+    await say({ type: "dim", on: true });
+    expect(dimmed() === null).toBe(true);
     // The person is back in the page.
-    frame()?.focus();
-    await act(async () => void window.dispatchEvent(new Event("blur")));
+    await enter("press");
     await say({ type: "dim", on: true });
     expect(dimmed()).toBeTruthy();
     await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
-    expect(dimmed()).toBeNull();
+    expect(dimmed() === null).toBe(true);
+  });
+
+  test("it can't take what the person types elsewhere", async () => {
+    await opened();
+    const field = document.body.appendChild(document.createElement("input"));
+    field.focus();
+    await enter("page");
+    expect(document.activeElement === field).toBe(true);
+    await enter("press");
+    expect(document.activeElement === frame()).toBe(true);
+    field.focus();
+    fireEvent.pointerDown(field);
+    await enter("page after a press");
+    expect(document.activeElement === field).toBe(true);
+    field.remove();
   });
 
   test("it opens a channel in the product", async () => {

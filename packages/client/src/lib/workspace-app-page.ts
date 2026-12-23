@@ -21,8 +21,15 @@ export interface KitTexts {
 
 const attribute = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
+/** After the frame's own `load` has been told outside it: then the page's script runs, and what it left is drawn. */
+const START = `(function (held, start) {
+addEventListener("load", function () { setTimeout(function () {
+var own = document.createElement("script"); own.text = held.text; held.replaceWith(own); agentesKit.open(start);
+}); });
+})`;
+
 /**
- * The policy first, then the kit, then the page's own script, each a script of its own, and last what starts it. The kit
+ * The policy first, then the kit, then the page's own script, each a script of its own, and last what starts them. The kit
  * and the page's build left nothing in their scripts that could end the tag; nothing before the policy is the app's.
  */
 export function appPageDocument(page: { script: string }, kit: KitTexts, start: PageStart): string {
@@ -30,9 +37,10 @@ export function appPageDocument(page: { script: string }, kit: KitTexts, start: 
   const html = `<html lang="${attribute(start.appLanguage)}" data-theme="${start.look.theme}">`;
   const styles = kit.styles.map((text) => `<style>${text}</style>`).join("");
   const scripts = kit.scripts.map((text) => `<script>${text}</script>`).join("");
-  const open = `agentesKit.open(${JSON.stringify(start).replace(/</g, "\\u003c")})`;
-  // The name stands in the page's errors, which its builder reads.
-  const own = `<script>${page.script}\n//# sourceURL=page.js\n</script>`;
+  // Held as text until the frame has loaded, so that none of its code runs before: a page that then goes somewhere else
+  // loads a second time, which is how the web's host knows. The name stands in the page's errors, which its builder reads.
+  const own = `<script type="text/plain">${page.script}\n//# sourceURL=page.js\n</script>`;
+  const open = `${START}(document.currentScript.previousElementSibling,${JSON.stringify(start).replace(/</g, "\\u003c")})`;
   return isolatedPage(
     `${html}</head><body>${own}<script>${open}</script></body></html>`,
     `${BLOCK_VIEWPORT}${styles}${STORAGE_STANDINS}${scripts}`,

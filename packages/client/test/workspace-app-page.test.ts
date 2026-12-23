@@ -33,7 +33,7 @@ describe("the page's document", () => {
 
   test("a person's name can't end the script it is written in", () => {
     expect(html).not.toContain("<script>alert(1)");
-    const written = html.slice(html.indexOf("agentesKit.open(") + 16, html.lastIndexOf(")</script>"));
+    const written = html.slice(html.indexOf('{"viewer"'), html.lastIndexOf(")</script>"));
     expect(JSON.parse(written).viewer.name).toBe(OPENED.viewer.name);
   });
 });

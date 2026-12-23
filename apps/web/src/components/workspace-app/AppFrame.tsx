@@ -4,12 +4,13 @@ import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
 import type { AppOpenKind } from "@agenteschat/client/lib/workspace-app-page";
 import { Button, EmptyState, PixelSpinner } from "@agenteschat/ui";
-import { type Ref, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { usePageUrl } from "@/components/artifacts/HtmlFrame";
 import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { useFrameFocus } from "@/hooks/useFrameFocus";
 import { DEFAULT_LOCALE } from "@/i18n";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
@@ -78,16 +79,7 @@ export function AppFrame({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  // A press inside a frame is seen from here only as the window losing the focus to it.
-  const inside = useRef(pressed);
-  inside.current = pressed;
-  useEffect(() => {
-    const onBlur = () => {
-      if (iframe.current && document.activeElement === iframe.current) inside.current();
-    };
-    window.addEventListener("blur", onBlur);
-    return () => window.removeEventListener("blur", onBlur);
-  }, []);
+  useFrameFocus(iframe, pressed);
 
   if (files.failed)
     return (
@@ -145,7 +137,10 @@ function Sealed({
   onLeft: () => void;
 }) {
   const { url } = usePageUrl(html, ready, APP_PAGE_START_MS / 2);
-  /** Each address loads once. A second load is a page that went somewhere else, whatever is there. */
+  /**
+   * Each address loads once, before any of the page's code runs (`appPageDocument`). A second load is a page that went
+   * somewhere else, whatever is there.
+   */
   const loaded = useRef<string | null>(null);
   const onLoad = () => {
     if (loaded.current === url) onLeft();
