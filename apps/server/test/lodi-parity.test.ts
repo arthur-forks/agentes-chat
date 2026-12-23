@@ -36,6 +36,13 @@ const INSTALL = "install-level settings of the server (self-hosted), not a works
 const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, never as the person";
 
 const LODI_APP_ONLY: Record<string, string> = {
+  // A Workspace app (ADR 0401, ADR 0410). An agent changes one with its own tools: create_app, change_app.
+  "POST /workspace-apps/:appId/download":
+    "takes all of an app's data out of agentes.chat, to the device of who runs the app (ADR 0404)",
+  "POST /workspace-apps/:app/page/call":
+    "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
+  "POST /workspace-apps/:app/page/errors":
+    "the page itself reports what broke in it, for whoever builds the app, who reads it with read_app (ADR 0410)",
   // A large file in parts (ADR 0328): bytes on their way from a device, never an agent's.
   "POST /uploads": "bytes from a device, in parts",
   "POST /uploads/:uploadId/links": "bytes from a device, in parts",
