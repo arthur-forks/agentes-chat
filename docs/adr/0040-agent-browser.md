@@ -388,3 +388,38 @@ Later, each when there is a reason:
 - A second native executable to sign and ship in the app, and a download path for terminal installs.
 - One Chrome per active agent costs memory; the per-machine cap bounds it.
 - Until protected mode, a login in an agent's profile is readable by other unprotected agents and the owner on that computer, hence the test-or-agent-accounts rule.
+
+## Addendum (2026-12-21): a Workspace app's Visit on the agent browser
+
+Proposed with ADR 0411, and not built. A Workspace app's code drives the runner's browser with no model deciding, in a
+session called a Visit. It uses what this ADR built (the runner, its pinned `agent-browser`, its Chrome, the hand-off
+and the live view) and changes the points below. Agents' browsers, their tools and `browser:use` stay as they are.
+
+1. **A second caller of the runner's browser.** The server translates an app's own page API into the runner's verbs
+   (§10). No tool of §5 is offered to an app, and the screen layer's plans stay the agents'.
+2. **A gate for an app's browser.** The runner takes from an app's browser a short list of verbs and nothing else:
+   no `eval`, no wait on an expression, no whole-page read, and markup without scripts, handlers or frames. An
+   agent's browser keeps the list it has.
+3. **Sites (§4).** The allowlist is optional for an agent and mandatory for an app. An app's sites are HTTPS only:
+   the runner checks the address it is given, and a guard inside Chrome fails every `http://` request before it is
+   sent.
+4. **Whose browser (§4).** One browser per agent stands. An app has browser profiles of its own, by a key it
+   chooses, closed to every agent (ADR 0110, addendum of 2026-12-21).
+5. **The cap of live browsers (§4)** counts an app's browsers too. People's and agents' browsers go ahead of them.
+6. **The hand-off (§6) gains a second kind of owner** beside an agent's run: an app's Visit. Its card is posted as
+   the app to the person or the channel the app named, any of those people takes control one at a time, and the
+   outcome goes to the app's waiting Durable execution (ADR 0405). An agent given a Visit by an Assignment (ADR
+   0409) drives that same browser with its own tools for that run only, `browser_solve` (§23) included, held to the
+   app's sites.
+7. **Watching (§7, §9).** The app's owner watches a live Visit, view only, and so does a holder of `manage_apps` who
+   also holds `control_browsers`. Control comes only through a hand-off.
+8. **The idle stop (§4).** A browser is not stopped while a person watches. A Visit that holds a client certificate is:
+   it closes at its own idle limit even while watched, and the watcher is told. A hand-off that waits for a person holds
+   a Visit's browser as an agent's request does, up to 24 hours, and 10 minutes with a certificate. After any close of a
+   Visit's browser its next command fails (`visit_expired`), where an agent's next command starts a new Chrome.
+9. **What the runner gains for an app's browser:** an answer when a download ends, from Chrome's own download
+   events; a list of matches in one command, read by the runner's own script in a world of its own inside the page; a
+   limit of its own on a navigation, with the navigation stopped after it so the next command answers; and a client
+   certificate presented from a store made for one Visit.
+10. **For every browser the runner starts, an agent's included:** `OptimizationHints` joins Chrome's disabled
+    features. It stops Chrome downloading 46 MB of on-device models into each new profile.

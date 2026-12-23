@@ -159,3 +159,20 @@ has its own, and it moves with the slots. When the workers stall nothing is clai
 right away, and the held ones after those 5 minutes.
 
 Tests: engine `process-vitals.test.ts`.
+
+## Addendum (2026-12-21): a Workspace app's Durable executions are background work, with a share for each app
+
+Proposed with ADR 0405, and not built. The background lane carries routines' firings and their runs today (ADR 0053
+§10, `backgroundJobSql` in `outbox.ts`), and in each lane workspaces take turns (§1). A Workspace app's Durable
+executions are a second kind of background work, and they can come by the thousand from one app.
+
+1. **The Steps of an app's Durable executions are background work.** They share the background slots with routines,
+   so a burst of them never delays a person's message or an agent's reply. A tool call from a page or from an agent
+   is no job of this lane: it stays immediate, and only the execution it starts is background.
+2. **Each workspace and each app gets a fair share.** The workspace's turn is §1's. A share for each app is new: how
+   a claim counts it is not decided.
+3. **An execution that sleeps or waits holds no slot.**
+4. Where Workspace apps are off (ADR 0401 §10) the lane carries none of this.
+
+Not measured: what a burst of 10,000 starts in a minute by one app, with 20,000 executions in flight, costs the
+database and the workers.

@@ -510,3 +510,32 @@ SQL so a read-only mark written meanwhile stays), and the connection shows it (`
 and the phone with a way out: `organization` (a membership not confirmed yet, so no key: an organization admin
 confirms the account, then sync) or `unreadable` (encryption this client doesn't read: save a copy in the password
 manager, then sync). Choosing a collection instead of a folder is still left for later.
+
+## Addendum (2026-12-21): a Workspace app's account can point a field at an item
+
+Proposed with ADR 0408, and not built. A Workspace app (ADR 0401) keeps its credentials in App accounts, which are
+not Vault items. A field of one can point at an item instead of holding a typed value, so a password the team
+already keeps here is not typed a second time.
+
+1. **A pointer, never a copy.** The account keeps a reference to the item. A change to the item is picked up at the
+   next use.
+2. **Who may point.** Only someone who may use the item, by §2's rule for a person: the owner of a personal item, or
+   someone in a team item's audience. The dialog that connects an App account offers "Fill from a Vault item", which
+   fills every field one item can.
+3. **The item's access list names the app**: which fields point at it, who pointed them and when it was last used.
+   Whoever manages the item can remove the app there. Nobody adds an app from that list.
+4. **Each use is recorded** in the item's uses (`vault_uses`), naming the app and the host the value went to. A use
+   so far names an agent or a person: an app is a new kind of user.
+5. **The server uses the value itself.** It opens the item and puts the value into a request to the App account's
+   hosts, in place of the Stand-in the app's code holds. This is the first time the server itself uses an item's
+   value. It is within what §5 already says of the server, and the value still never comes back to a person or
+   reaches the app's code.
+6. **No browsing.** An app's code reaches an item only through a field a person bound. It has nothing like
+   `vault_list`.
+7. **When the item goes.** An item that is deleted or no longer shared, or from whose list the app was removed, puts
+   the App account in "needs reconnect" at once, and whoever connected it is told. A person who leaves takes their
+   personal items with them (§2), so a workspace's App account that pointed at one goes to "needs reconnect" too.
+8. **Not a certificate.** An App account's certificate file cannot point at an item in the first version: the Vault
+   holds no files (§1).
+9. **Only an item the Vault keeps itself**, in the first version. An item of a connected password manager (§3) is read
+   from there at each use, and a busy app could spend the reads its agents share.

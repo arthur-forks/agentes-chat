@@ -119,3 +119,19 @@ credential, its own name on its messages, and the permissions an admin gave it, 
 - An app as an agent row: it would be routed to, hold instructions and count in hops.
 - A foreign key from `messages` to the app: adding one validates every partition; `meta.app` carries what the views
   need.
+
+## Addendum (2026-12-21): a Workspace app's post looks like an Integration app's, and wakes no one
+
+Proposed with ADR 0409, and not built. Integration apps stay as they are. A Workspace app (ADR 0401) also posts in
+channels as itself, and the two are told apart as follows.
+
+1. **The same look.** The app's mark, its name and the **App** tag, never a profile, a presence or a person's card.
+   A Workspace app's name opens the app. Its post holds text, files and a link to one of its pages.
+2. **It addresses no agent.** §3 above has agents answer an Integration app's message as a person's. A Workspace
+   app's post starts no run: a mention in it is plain text, and the router and a channel's responsible agent do not
+   act on it. An app that wants an agent's work gives it as an Assignment.
+3. **An origin of its own** in `messages.origin`, apart from `integration` (ADR 0250, addendum of 2026-12-21).
+4. **Who gives it a channel.** A person who holds `manage_apps`, as a piece of the app's Reach, where an Integration
+   app's channels are set by who may `manage_connectors`. A private channel is given only by a holder who is a member
+   of it. Neither kind of app posts in a direct conversation.
+5. **The same starting limits on posting**: 30 posts a minute and 2,000 a day for one app (ADR 0413).

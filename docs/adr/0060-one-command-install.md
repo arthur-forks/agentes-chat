@@ -188,3 +188,21 @@ The terminal and the card stay short, and the full explanation lives in one publ
 - **A container as the server's computer:** Chrome's sandbox needs seccomp and AppArmor exceptions there, and per-agent users, slices and desktops don't fit in it.
 - **Embedded Postgres binaries, Homebrew or Postgres.app for native mode:** no pgvector, or one more install.
 - **The server's computer for every organization, with the server refusing to start while sign-up is open:** invitations and creating an organization still let other people's agents onto the operator's machine.
+
+## Addendum (2026-12-21): no Workspace apps in native mode, and a service more in the compose file
+
+Proposed with ADR 0402, and not built. A Workspace app is code an agent wrote that the workspace keeps and its people
+use (ADR 0401). The server never runs that code. It runs in the App sandbox, a service beside the server that closes
+each app's process with the Linux kernel's own means (ADR 0402).
+
+1. **Native mode has no Workspace apps** in the first version, and neither has the desktop app's own server (ADR 0066
+   §7), which is native mode. `agentes-server` starts no App sandbox and nothing sets the sandbox's address, so apps
+   are off: the building tools are listed to no agent, the operator's lists are empty, and the screens that would
+   hold apps say that apps are off (ADR 0401 §10). Everything else in §2 stands as it is.
+2. **Why.** The App sandbox is Linux only: what closes an app's process is Landlock and a seccomp filter. Native mode
+   also runs on a Mac, and the first version makes no exception for native mode on Linux.
+3. **The Docker install has them.** The compose file of §1 gains one more service: the same image in another role,
+   with no secrets, on a network that reaches only the server, which finds it by one address in an env var. A server
+   installed by the one command therefore has apps, with every Guard on and no Workspace limit.
+4. **The host's kernel decides.** The App sandbox needs Linux 6.7 or later. On an older kernel it refuses to start,
+   apps are off and the screens say so, and the rest of the server works (ADR 0402 §4).

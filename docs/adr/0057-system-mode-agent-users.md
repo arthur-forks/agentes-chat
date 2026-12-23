@@ -88,3 +88,27 @@ No worker holds the machine token. For `push`, the worker reads or zips the file
 The launcher now becomes the agent with `setpriv --reuid=ag-… --regid=ag-… --init-groups --`, in the same place in the chain (after the optional network hook and the capability drop, before the command), and its containers service's command line does the same. `setpriv` was already there for those drops, and nothing in the launcher needs a PAM session: the environment is passed explicit and the user's groups come from `--init-groups`.
 
 What it costs: `/etc/security/limits.conf` no longer applies to the agents' processes — `pam_limits` was the one reading it — and the slice's limits (`MemoryMax`, `TasksMax`, `CPUWeight`) are the ones that hold, which is what the agents were meant to live under. The bind check says when a process is under `/user.slice/` rather than blaming an earlier policy, so this can't read as a re-execution that would fix it.
+
+## Addendum (2026-12-21): an OS user for a Workspace app's browser
+
+Proposed with ADR 0411, and not built. A Workspace app's code drives a browser on a connected computer in a Visit,
+with one browser profile for each record of its own. In system mode a browser belongs to an agent's OS user, and an
+app has none.
+
+1. **One OS user per app.** Root makes it as it makes an agent's (§2). All of the app's browser profiles are
+   folders in that user's home, each named by an id the runner makes. No agent's user and no other app's user can
+   read them.
+2. **Named profiles work there.** The refusal of a named profile in system mode (ADR 0110 §8) is lifted for an
+   app's user.
+3. **A DevTools port for each browser.** An OS user has one fixed pair of ports today, so a second Chrome of the
+   same user has its commands land in the first one's page. Each browser of an app's user gets a port of its own,
+   and two Visits of one app run side by side.
+4. **An app's user is removed.** "Users are never removed here" (§2) stands for agents. An app's user goes, with
+   everything of it, when the app is deleted or its computer is unbound. That takes in what a removal by hand left
+   behind: its row in root's list, its line in `cron.deny`, its worker home, its temporary folder and its slice.
+5. **A client certificate is allowed only here.** Its key sits in a store in a folder made for one Visit, set on
+   that Visit's Chrome alone and removed with it. Root removes a Chrome and a key folder whose starter died, when
+   it notices and at its own start.
+
+Measured on a runner in system mode: an OS user made this way took 1.1 to 1.2 s on its first request and 35 MB
+while idle. Removed by hand, it left five things behind and its id failed until the runner restarted.

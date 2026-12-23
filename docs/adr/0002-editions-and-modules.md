@@ -34,3 +34,24 @@ agentes.chat ships as open source (AGPL-3.0, self-hosted) and as agentes.chat Cl
 
 - The core knows no plans: e.g. the search backend per org is decided by whatever `SearchIndexResolver` is registered.
 - The job queue is not an adapter: the outbox contract stays in Postgres in both editions (ADR 0005).
+
+## Addendum (2026-12-21): the MIT packages a Workspace app is written against
+
+Proposed with ADR 0403, and not built. §5 says public code under `apps/` and `packages/` is AGPL-3.0-only.
+`packages/setup` is already MIT, and two packages join it: the Authoring package, `@agenteschat/app`, and the App
+kit's types, `@agenteschat/app-kit` (ADR 0180, addendum of this date). They are what a Workspace app's source
+imports, so that source and its App package contain and import only MIT code.
+
+The rest of §5 stands. The server, the engine and the App kit itself stay AGPL-3.0-only, and a built app runs in
+the App sandbox, never in the server process (ADR 0402).
+
+## Addendum (2026-12-21): `org_id` and the tables a Workspace app makes
+
+Proposed with ADR 0404, and not built. A Workspace app keeps its data in an App database: a PostgreSQL schema of its
+own in the server's database, whose tables the app's own App migrations make.
+
+- Point 6 now reads: every tenant-owned table **of the server's own schema** has `org_id`. The test that asserts it
+  reads the `public` schema alone, so it stands as it is.
+- An app's tables carry no `org_id` column. The app's row in the server's own tables carries it.
+- A second test holds the other side: every app schema belongs to a registered app, and nothing an app owns lives
+  outside its schema.
