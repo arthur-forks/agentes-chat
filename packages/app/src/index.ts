@@ -40,20 +40,9 @@ import type {
   WikiNeed,
 } from "./types";
 
-export { PlatformError } from "./runtime.js";
+export { AppError, PlatformError } from "./runtime.js";
 export * from "./types";
 export { z };
-
-/** An error of the app's own: a page reads its code, an agent its code and message. */
-export class AppError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-    this.name = "AppError";
-  }
-}
 
 /** An app: the default export of its `index.ts`. */
 export const defineApp = (definition: Definition): App => ({ app: definition });

@@ -10,6 +10,12 @@ export class PlatformError extends Error {
   readonly retryable: boolean;
 }
 
+/** An error of the app's own: a page reads its code, an agent its code and message. */
+export class AppError extends Error {
+  constructor(code: string, message: string);
+  readonly code: string;
+}
+
 /** For the server, which imports the module as text (`with { type: "text" }`) and puts it beside each app's bundle. */
 declare const source: string;
 export default source;

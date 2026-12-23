@@ -10,9 +10,11 @@ import {
   APP_ANSWER_BYTES,
   APP_ANSWER_DEPTH,
   APP_CALL_MS,
+  APP_DESCRIPTION_CHARS,
   APP_INPUT_BYTES,
   APP_LOG_BYTES,
   APP_LOG_LINE_BYTES,
+  APP_NAME_CHARS,
   APP_PAGE_ANSWER_BYTES,
   APP_STEP_MAX_MS,
 } from "./app-guards";
@@ -268,7 +270,11 @@ export function processReply(text: string, refusals: Refusals): AppAnswer {
   if (!isObject(reply)) return appFailed("failed", false);
   const logs = checkedLogs(reply.logs);
   if (reply.ok === true) return { ok: true, value: reply.value ?? null, logs };
-  const { code, what } = isObject(reply.error) ? reply.error : {};
+  const { code, what, appCode, message } = isObject(reply.error) ? reply.error : {};
+  if (code === "app_error" && typeof appCode === "string" && typeof message === "string") {
+    const own = { appCode: appCode.slice(0, APP_NAME_CHARS), message: message.slice(0, APP_DESCRIPTION_CHARS) };
+    return { ok: false, error: { code, ...own, retryable: false }, logs };
+  }
   const refused = typeof code === "string" ? refusals.get(code) : undefined;
   if (!refused) return { ...appFailed("failed", false), logs };
   // Which of several refusals by the same code it was, only the app can tell.

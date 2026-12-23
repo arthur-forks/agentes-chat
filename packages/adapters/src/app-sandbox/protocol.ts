@@ -103,6 +103,9 @@ export interface AppFailure {
   what?: string;
   /** Why, as a word of a list in the code. */
   reason?: string;
+  /** With `app_error`: the app's own code and its own words, as it wrote them. */
+  appCode?: string;
+  message?: string;
   /** With `rate_limited`: how many seconds to wait before the next try. */
   seconds?: number;
   /** The same call may work if made again. */

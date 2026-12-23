@@ -30,7 +30,11 @@ export function serve(app: App | undefined) {
   const tools = new Map(toolsOf(app?.app?.tools).map(({ path, tool }) => [path.join("."), { path, tool }]));
 
   const run = async (tool: Tool, ctx: Ctx, input: unknown): Promise<unknown> => {
-    const answer = await tool.handler(ctx, await tool.input.parseAsync(input));
+    const given = await tool.input.parseAsync(input);
+    // For every caller, the app's own code among them. `"ask"` is the server's to act on, where an agent calls.
+    if (typeof tool.approval === "function" && (await tool.approval(ctx, given)) === "denied")
+      throw new Error("the tool's own approval refused the call");
+    const answer = await tool.handler(ctx, given);
     return tool.output ? tool.output.parseAsync(answer) : answer;
   };
 
