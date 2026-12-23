@@ -8,7 +8,7 @@
  * What stays: the call with a callback and no options still throws, since a module's exports can't be replaced from
  * outside it. The way around is to give it `{}`.
  *
- * Upstream: not reported yet.
+ * Upstream: fixed in 1.20261214.1.
  */
 import { generateKeyPair } from "node:crypto";
 import { promisify } from "node:util";

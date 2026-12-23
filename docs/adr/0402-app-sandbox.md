@@ -17,12 +17,16 @@
   `GeneralScreen.tsx`). Config `APP_SANDBOX_URL` and `APP_SANDBOX_CALLBACK_URL`; the service `app-sandbox` in
   `docker-compose.yml`, off until the `apps` profile is on. Numbers: `packages/adapters/src/app-guards.ts` (ADR 0413).
   Tests: `packages/adapters/test/app-sandbox*`, and on the real service `scripts/app-sandbox-test.sh` with
-  `apps/server/test/app-sandbox/`, CI's job "App sandbox".
+  `apps/server/test/app-sandbox/`, CI's job "App sandbox". What answers for a gap in Node (§12) is
+  `packages/app/src/fixes/`, a file each, put beside every bundle by `packages/adapters/src/app-sandbox/program.ts`, and
+  `packages/app/src/replaced/`, the modules that stand in for npm packages, by the list in `build/replaced.ts`. Both are
+  held to Node itself by `node.test.ts` there, in the suite `build`; `libraries.ts` runs real packages, by hand
+  (`scripts/app-sandbox-test.sh libraries 2g`). What an author is told: `packages/app/skills/what-code-runs-on.md`.
 - Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`). Not
   built yet: ending an old Version's process once a new one is live and an app's at a deletion, a hold or a suspension
-  (§7), what follows from kills in a row (§8, ADR 0401, ADR 0407), the Node fixes but for two of the build's own rules,
-  the bundle's address and the `require()` of a built-in (§12), and the WebSocket on the server's side (§6), whose bytes
-  the supervisor already copies.
+  (§7), what follows from kills in a row (§8, ADR 0401, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
+  0408), the reports upstream of the gaps nobody had reported (§12), and the WebSocket on the server's side (§6), whose
+  bytes the supervisor already copies.
 
 ## Context
 
@@ -482,11 +486,10 @@ beside one app with a WhatsApp client in everyday use 16 of 25 builds gave up, a
 - **The platform answers, through the build.** Every app's build includes the platform's set of fixes, so an app
   carries none for a gap the platform already knows. An app may still patch something in its own source while the
   platform has no fix yet.
-- **Where the fixes live.** In the runtime part of the Authoring package, built as one module beside the bundle,
-  which the bundle imports first. An app's source never imports it. It is stored with the Version, so a Version
-  keeps the fixes it was built with and gets newer ones at its next build. The same module holds the wrapper that
-  makes the global `fetch` throw a `PlatformError` and the opener behind `ctx.openSocket`, one copy each (ADR
-  0403).
+- **Where the fixes live.** In the runtime part of the Authoring package: modules beside the bundle, which load before
+  it. An app's source never imports them. They are stored with the Version, so a Version keeps the fixes it was built
+  with and gets newer ones at its next build. Beside them is the module with the wrapper that makes the global `fetch`
+  throw a `PlatformError` and the opener behind `ctx.openSocket`, one copy each (ADR 0403).
 - **A fix is one small file** that holds the gap it closes, a probe that applies the patch only where the runtime
   still behaves wrongly, a test that runs the same call in workerd and in Node and compares, and the address of the
   report made upstream. One is added by a change to the product and ships with a server release.
@@ -500,8 +503,10 @@ beside one app with a WhatsApp client in everyday use 16 of 25 builds gave up, a
   with a body that is a Node stream, `buffer()` and `headers.raw()`, and `inherits` and `fsevents` as the preset has
   them. There is no alias for `whatwg-url`. An app cannot leave one out, and the build's report names each package an
   alias replaced.
-- **Two rules of the build stay beside the preset.** A `require()` of a Node built-in inside a CommonJS package
-  becomes a one-line module that asks the runtime for the built-in. And every bundle is given a module address.
+- **Three rules of the build stay beside the preset.** A `require()` of a Node built-in inside a CommonJS package
+  becomes a one-line module that asks the runtime for the built-in. Every bundle is given a module address. And
+  `form-data` is taken as Node takes it: what the package brings for browsers is the browser's own `FormData`, which
+  keeps no `Buffer` as a file and has no `getHeaders()`, so an upload left without its file and nothing said so.
 - **Seven gaps are known**, closed by about 140 lines: `import.meta.url` undefined in a bundle;
   `promisify(generateKeyPair)` throws; `new WebSocket(url, { headers })` is not accepted; `buffer.utf8Write(text,
   offset)` throws where Node writes; a `require()` of a built-in is left as a call the runtime refuses; `rawHeaders` is
@@ -512,19 +517,21 @@ beside one app with a WhatsApp client in everyday use 16 of 25 builds gave up, a
   them built from `headers`, per answer.
 - **Reporting upstream.** The runtime's stated policy is that Node is the source of truth, so a difference is a bug to
   report. Whoever writes a fix reports the gap before the fix merges. The seven known gaps are reported as part of
-  building the first version.
+  building the first version. `utf8Write` was already reported and is fixed in later releases
+  (https://github.com/cloudflare/workerd/issues/6875), and so is `generateKeyPair` in 1.20261214.1, whose fixes here
+  go with the upgrade.
 - **Checking an app** against the runtime gets no new check in the first version. The build loads the bundle once
   and reads the Declaration, and the real paths are exercised in a Test run (ADR 0412).
 - **Checking the platform.** Before a server release that upgrades workerd, the fixes' own tests and a small set of
-  real libraries run in workerd against Node. The run lists the probes that found nothing, and those fixes are
-  removed.
+  real libraries run in workerd against Node. A fix whose calls workerd answers as Node does without it fails its
+  test, and is removed.
 - **What an author is told.** The Building guide gets a topic for what code runs on (ADR 0409). It describes the
   Workers runtime with Node's modules added, not "Node, mostly": libraries take their Node path, because the
   runtime reports a Node version; which modules are real, which load and then throw (`child_process`,
-  `worker_threads`, `http2`, `cluster`, `vm`, `dgram`) and which are client-only (`net`, `tls`); the file system is
-  in memory and forgets; and how to try a library, the build's own line first and then a Test run with realistic
-  input, long strings included. The table of modules is generated at each server release by probing the shipped
-  workerd. The platform keeps the list of known gaps and of the libraries it has tried in that topic.
+  `worker_threads`, `http2`, `cluster`, `vm`, `dgram`, and `net` and `tls`, since raw TCP is refused, §6); the file
+  system is in memory and forgets; and how to try a library, the build's own line first and then a Test run with realistic
+  input, long strings included. The list of modules is what a probe of the shipped workerd wrote, and a test
+  holds the topic to it. The platform keeps the list of known gaps and of the libraries it has tried in that topic.
 - **When an agent meets a new gap**, the guide tells it to patch the gap in the app's own source so the person is
   not blocked, to say so in its reply, and to offer the person a report to send through the product's feedback. The
   report names the library, the call and the difference from Node, and never the app's data.
@@ -602,6 +609,24 @@ CPU limits; a build's stages under both profiles; the gaps with and without thei
 calls harmed in workerd and none of 141 changed in Node); the runtime part as one module beside the bundle and the
 platform's own aliases; the preset with Bun's bundler; and an unofficial WhatsApp client library that loaded in a
 confined process and dialled its service through the server's socket.
+
+Real npm packages on the service as built, in a container of 2 GB, each installed from the public registry, built, and
+asked something in workerd and in Node, talking to a stand-in. The times hold the download, and the peak is what all of
+the build's processes held together. Once it had answered, the app's process held 59 MB of its own with the WhatsApp
+client and 19 MB with Drive.
+
+| Package | Packages, as packed | Bundle | Build | Peak | Asked |
+| --- | --- | --- | --- | --- | --- |
+| `zapo-js` 1.14.0, an unofficial WhatsApp client | 1, 1.5 MiB | 5.9 MiB | 2.9 s | 236 MB | makes keys that agree, writes and reads back a long message, makes a client; it never connects: as in Node |
+| `@googleapis/drive` 28.0.0 | 45, 2.4 MiB | 0.9 MiB | 3.3 s | 105 MB | lists, downloads, a missing file, an upload in two parts: as in Node, `node-fetch` replaced |
+| `googleapis` 191.0.0, its Drive alone | 45, 24.9 MiB | 0.8 MiB | 4.1 s | 99 MB | lists: as in Node, `node-fetch` replaced |
+| `googleapis` 191.0.0, all of it | 45, 24.9 MiB | 31.4 MiB | 3.8 s | 764 MB | refused, `googleapis` named with its 30.6 MiB |
+| `@aws-sdk/client-s3` 3.1196.0 | 26, 1.4 MiB | 0.7 MiB | 4.3 s | 122 MB | puts and gets an object: as in Node |
+
+`openai` 7.82.1, `axios` 1.23.0, `ky` 2.3.0, `ofetch` 1.5.1, `got` 16.3.2, `cheerio` 1.2.0, `pdf-lib` 1.17.1 and
+`form-data` 4.0.7 under `node-fetch` answer as in Node too. `ws`, `undici`, `pg`, `ajv` and `axios` with its `http`
+adapter build and then fail in use; `sharp` is refused as a native addon and `exceljs` for more than 100 packages. The
+Building guide's topic holds that list.
 
 Not yet measured: the CPU rules on arm64, under gVisor, with more than 8 CPUs, under real app code and under apps with
 several threads; the small call beside many queued honest calls; the time let run, the small call and the least window

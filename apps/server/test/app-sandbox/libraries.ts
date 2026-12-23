@@ -140,6 +140,12 @@ import { proto } from "zapo-js/proto";`,
     imports: `import { load } from "cheerio";`,
     code: `return load("<ul><li>one</li><li>two</li></ul>")("li").last().text();`,
   },
+  // It writes a function for each schema, and the runtime makes none from a text.
+  ajv: {
+    packages: { ajv: "8.20.0" },
+    imports: `import { Ajv } from "ajv";`,
+    code: `return new Ajv().compile({ type: "object", required: ["a"] })({ a: 1 });`,
+  },
   ws: {
     packages: { ws: "8.23.4" },
     imports: `// @ts-ignore: it brings no types\nimport WebSocket from "ws";`,
@@ -258,5 +264,7 @@ await Promise.all(
       console.log(JSON.stringify(await tried(name, LIBRARIES[name] as Library), null, 1));
   }),
 );
-for (const { msg, ...of } of (await seen()).logs) if (msg.includes("buil")) console.log(msg, JSON.stringify(of));
+const { logs, largest } = await seen();
+console.log(`The largest app's process holds ${MiB(largest)}.`);
+for (const { msg, ...of } of logs) if (msg.includes("buil")) console.log(msg, JSON.stringify(of));
 process.exit();
