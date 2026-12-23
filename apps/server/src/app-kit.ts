@@ -65,10 +65,12 @@ export function kitOf({ major, parts }: KitList, pieces: readonly string[]) {
 /**
  * The empty document a browser draws an app's page in, sealed by its own answer. A policy inside a page leaves ways out in
  * Chrome that only the answer can close (ADR 0410 §1): `Connection-Allowlist` with nobody on it lets no connection of the
- * document's through, nor of one it goes to.
+ * document's through, nor of one it goes to. `Permissions-Policy`: it takes the focus only after a press in it, where a
+ * browser knows the word (§3).
  */
 const FRAME_HEADERS = {
   "connection-allowlist": "()",
+  "permissions-policy": "focus-without-user-activation=()",
   "content-security-policy": `${PAGE_CSP}; sandbox ${PAGE_SANDBOX}; frame-ancestors 'self'`,
   "x-frame-options": "SAMEORIGIN",
   "referrer-policy": "no-referrer",

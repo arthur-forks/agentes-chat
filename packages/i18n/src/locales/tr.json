@@ -18517,7 +18517,8 @@
       "noMemory": "Sunucuda uygulamayı derlemek için boş bellek yok. Uygulamada bir sorun yok: daha sonra yeniden gönderin.",
       "notBuilding": "Sunucu şu anda uygulama derlemiyor. Uygulamada bir sorun yok: daha sonra yeniden gönderin.",
       "staleBase": "Uygulamanın daha yeni bir Sürümü var. Değişikliği onda yapıp yeniden gönderin.",
-      "notOpen": "Bu uygulama size açık değil. Sahibinden sizinle paylaşmasını isteyin."
+      "notOpen": "Bu uygulama size açık değil. Sahibinden sizinle paylaşmasını isteyin.",
+      "off": "Çalışma alanı uygulamaları kapalı"
     }
   },
   "agentProxy": {
@@ -27352,7 +27353,6 @@
     "onHold": "{{workspace}} beklemede, bu yüzden tüm uygulamalar duraklatıldı. Bu uygulama okunabilir. Hiçbir şey değiştirilemez.",
     "states": {
       "off": {
-        "title": "Çalışma alanı uygulamaları kapalı",
         "line": "Açılana kadar kimse bir uygulamayı açamaz."
       },
       "gone": {

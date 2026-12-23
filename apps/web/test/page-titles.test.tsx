@@ -21,6 +21,7 @@ import {
   seedDm,
   seedState,
 } from "./fake-api";
+import { fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, settle, showIn } from "./render";
 
 /**
@@ -91,6 +92,11 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
         `dashboards/${(await api.dashboards.create(ORG_ID, { title: "Vendas do mês", audience: "workspace", editPolicy: "viewers" })).id}`,
       ),
     title: "Vendas do mês · Painéis · Acme",
+  },
+  "/org/$orgId/apps/$app/$": {
+    path: at("apps/orders/orders/12"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
+    title: "Orders · Acme",
   },
   "/org/$orgId/task-manager": { path: at("task-manager"), title: "Gerenciador de tarefas · Acme" },
   "/org/$orgId/code/": { path: at("code"), title: "Código · Acme" },

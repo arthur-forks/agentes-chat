@@ -71,8 +71,10 @@ export function appWithoutPage(
       lock: true,
     };
   }
-  const state = code === "workspace_app.off" ? "off" : isGone(why.error) ? "gone" : null;
-  return state && { title: t(`workspaceApps.states.${state}.title`), line: t(`workspaceApps.states.${state}.line`) };
+  if (code === "workspace_app.off")
+    return { title: t("errors.workspaceApps.off"), line: t("workspaceApps.states.off.line") };
+  if (!isGone(why.error)) return null;
+  return { title: t("workspaceApps.states.gone.title"), line: t("workspaceApps.states.gone.line") };
 }
 
 /**

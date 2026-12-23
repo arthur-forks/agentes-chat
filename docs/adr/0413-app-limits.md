@@ -527,7 +527,7 @@ of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet m
 | The App kit's inlined font | 40 KB, outside the styles' budget |
 | How deep what a page sends to a tool nests lists and objects | 100 |
 | A route inside an app | 2,000 characters |
-| How often a page may take the focus from a field outside it before it is closed | 3 times |
+| How often a page may take the focus from a field outside it, with no press in it between, before it is closed | 2 times |
 | How long a press in a page lets it open something or copy | 5 s |
 | Messages from a page in a second, past which it is not heard until the second turns | 200 |
 | A page that said nothing since its document was written has failed | after 15 s |
@@ -539,9 +539,9 @@ of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet m
 
 A page's message, its answer and its calls a minute are in "Sizes of what a call carries", and how long an error is
 kept is in "How long things are kept". Measured: the kit's styles are 111 KB and its font 38 KB, so the font counted
-inside the styles would put the kit over its budget. The rest is chosen and not yet measured. A page's input has a
-depth because the server reads it against the tool's schema before the app's code sees it, and a text of 64 KB can
-nest some 30,000 lists.
+inside the styles would put the kit over its budget. Closed at the third time it takes the focus, a page heard up to 11
+keys on a processor ten times slower. The rest is chosen and not yet measured. A page's input has a depth because the
+server reads it against the tool's schema before the app's code sees it, and a text of 64 KB can nest some 30,000 lists.
 
 #### Majors and protocol numbers (ADR 0403, ADR 0410)
 

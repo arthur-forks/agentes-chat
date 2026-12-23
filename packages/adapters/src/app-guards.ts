@@ -205,8 +205,11 @@ export const APP_PAGE_WATCH_EVERY_MS = SECOND;
 export const APP_PAGE_ROUTE_CHARS = 2000;
 /** How long a press in a page lets it open something or copy: no more than browsers count one. Chosen, not yet measured. */
 export const APP_PAGE_PRESS_MS = 5 * SECOND;
-/** How often a page may take the focus from a field outside it before it is closed. Chosen, not yet measured. */
-export const APP_PAGE_STEALS = 3;
+/**
+ * How often a page may take the focus from a field outside it, with no press in it between, before it is closed. Each time it
+ * hears what is typed until the app gives the field back. With 3, on a processor ten times slower, it heard up to 11 keys.
+ */
+export const APP_PAGE_STEALS = 2;
 /** Calls from one person's pages to one app. Chosen, not yet measured. */
 export const APP_PAGE_CALLS_A_MINUTE = 600;
 /** A page that said nothing by then after it was written has not opened. Chosen, not yet measured. */

@@ -18657,7 +18657,8 @@
       "noMemory": "De server heeft geen geheugen vrij om de app te bouwen. Er is niets mis met de app: dien hem later opnieuw in.",
       "notBuilding": "De server bouwt op dit moment geen apps. Er is niets mis met de app: dien hem later opnieuw in.",
       "staleBase": "De app heeft een nieuwere Versie. Maak de wijziging daarin en dien hem opnieuw in.",
-      "notOpen": "Deze app staat niet voor je open. Vraag de eigenaar hem met je te delen."
+      "notOpen": "Deze app staat niet voor je open. Vraag de eigenaar hem met je te delen.",
+      "off": "Werkruimte-apps staan uit"
     }
   },
   "agentProxy": {
@@ -27615,7 +27616,6 @@
     "onHold": "{{workspace}} staat in de wacht, dus alle apps zijn gepauzeerd. Deze is te lezen. Er kan niets worden gewijzigd.",
     "states": {
       "off": {
-        "title": "Werkruimte-apps staan uit",
         "line": "Niemand kan een app openen totdat ze worden aangezet."
       },
       "gone": {

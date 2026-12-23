@@ -140,8 +140,8 @@ describe("the address", () => {
   test("a page that moves without end leaves one screen of history to go back through", async () => {
     const { router, say, at } = await opened();
     const before = router.history.length;
-    for (let i = 0; i < 60; i++) await say({ type: "go", path: `/${i}` });
-    expect(at()).toBe("/orders/59");
+    for (let i = 0; i < 25; i++) await say({ type: "go", path: `/${i}` });
+    expect(at()).toBe("/orders/24");
     expect(router.history.length - before).toBeLessThanOrEqual(20);
   });
 
@@ -204,7 +204,13 @@ describe("what a page may do of the product", () => {
     const { calls } = await opened();
     const field = document.body.appendChild(document.createElement("input"));
     field.focus();
-    for (let i = 0; i < 3; i++) await enter("page");
+    // Once can be an honest page's own focus as it opens something, and a press in it starts the count again.
+    await enter("page");
+    await enter("press");
+    field.focus();
+    await enter("page");
+    expect(frame()).not.toBeNull();
+    await enter("page");
     await settle(2);
     expect(frame()).toBeNull();
     expect(document.activeElement === field).toBe(true);

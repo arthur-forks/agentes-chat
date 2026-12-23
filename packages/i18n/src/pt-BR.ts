@@ -19450,6 +19450,7 @@ export const ptBR = {
         "O servidor não está construindo apps agora. Não há nada de errado com o app: envie de novo mais tarde.",
       staleBase: "O app tem uma Versão mais nova. Faça a mudança nela e envie de novo.",
       notOpen: "Este app não está aberto para você. Peça a quem é dono dele para compartilhar.",
+      off: "Os apps do workspace estão desligados",
     },
   },
   agentProxy: {
@@ -28892,7 +28893,7 @@ export const ptBR = {
     onHold:
       "{{workspace}} está em espera, então todos os apps estão pausados. Dá para ler este. Nada pode ser alterado.",
     states: {
-      off: { title: "Os apps do workspace estão desligados", line: "Ninguém abre um app até eles serem ligados." },
+      off: { line: "Ninguém abre um app até eles serem ligados." },
       gone: { title: "Este app não está aqui", line: "Ele foi apagado, ou o endereço está errado." },
       notOpen: { title: "{{name}} não está aberto para você", line: "Peça a {{owner}} para compartilhar com você." },
       nothingLive: {
