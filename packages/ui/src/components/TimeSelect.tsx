@@ -44,6 +44,8 @@ export interface TimeSelectProps {
   onChange: (value: string) => void;
   /** Minutes between suggestions (default 15). */
   step?: number;
+  /** What it says with no time in it. */
+  placeholder?: string;
   id?: string;
   disabled?: boolean;
   "aria-label"?: string;
@@ -55,7 +57,16 @@ export interface TimeSelectProps {
  * 15-minute steps (combobox pattern: arrows move, Enter picks, Esc closes).
  * Never the native time input.
  */
-export function TimeSelect({ value, onChange, step = 15, id, disabled, className, ...rest }: TimeSelectProps) {
+export function TimeSelect({
+  value,
+  onChange,
+  step = 15,
+  placeholder,
+  id,
+  disabled,
+  className,
+  ...rest
+}: TimeSelectProps) {
   const wiring = useFieldControl({ id });
   const listId = useId();
   const [open, setOpen] = useState(false);
@@ -149,6 +160,7 @@ export function TimeSelect({ value, onChange, step = 15, id, disabled, className
           aria-describedby={wiring["aria-describedby"]}
           aria-invalid={wiring["aria-invalid"]}
           disabled={disabled}
+          placeholder={placeholder}
           value={draft}
           onChange={(e) => {
             setDraft(e.target.value);

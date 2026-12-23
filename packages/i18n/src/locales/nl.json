@@ -27376,5 +27376,21 @@
     "watch": "Bekijken",
     "handUp": "(stak een hand op)",
     "handDown": "(liet de hand zakken)"
+  },
+  "appKit": {
+    "choose": "Kiezen",
+    "stillLoading": "Nog aan het laden",
+    "notShown": "Niet getoond",
+    "review": "Bekijken",
+    "paused": "Deze app is gepauzeerd. Er kan niets worden gewijzigd tot hij wordt hervat.",
+    "crashed": "De code van de app is mislukt.",
+    "execution": {
+      "running": "Actief",
+      "sleeping": "In rust",
+      "waiting": "Wacht",
+      "halted": "Gestopt",
+      "done": "Klaar",
+      "cancelled": "Geannuleerd"
+    }
   }
 }

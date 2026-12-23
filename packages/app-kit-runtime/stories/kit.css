@@ -1,0 +1,2 @@
+/* In the layer the catalog has the product's kit in (apps/web/src/styles.css), so the two mix as they do in a frame. */
+@import "../src/kit.css" layer(base);

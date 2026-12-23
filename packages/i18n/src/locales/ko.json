@@ -26384,5 +26384,21 @@
     "watch": "보기",
     "handUp": "(손을 들었습니다)",
     "handDown": "(손을 내렸습니다)"
+  },
+  "appKit": {
+    "choose": "선택",
+    "stillLoading": "아직 불러오는 중",
+    "notShown": "표시되지 않음",
+    "review": "검토",
+    "paused": "이 앱은 일시중지되었어요. 다시 시작할 때까지 아무것도 바꿀 수 없어요.",
+    "crashed": "앱의 코드에 문제가 생겼어요.",
+    "execution": {
+      "running": "실행 중",
+      "sleeping": "쉬는 중",
+      "waiting": "기다리는 중",
+      "halted": "멈춤",
+      "done": "완료",
+      "cancelled": "취소됨"
+    }
   }
 }

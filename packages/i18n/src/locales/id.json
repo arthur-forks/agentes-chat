@@ -26496,5 +26496,21 @@
     "watch": "Tonton",
     "handUp": "(mengangkat tangan)",
     "handDown": "(menurunkan tangan)"
+  },
+  "appKit": {
+    "choose": "Pilih",
+    "stillLoading": "Masih memuat",
+    "notShown": "Tidak ditampilkan",
+    "review": "Tinjau",
+    "paused": "Aplikasi ini dijeda. Tidak ada yang bisa diubah sampai dilanjutkan.",
+    "crashed": "Kode aplikasi gagal.",
+    "execution": {
+      "running": "Berjalan",
+      "sleeping": "Tidur",
+      "waiting": "Menunggu",
+      "halted": "Terhenti",
+      "done": "Selesai",
+      "cancelled": "Dibatalkan"
+    }
   }
 }

@@ -20,6 +20,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Closed: Story = {};
+export const Empty: Story = { name: "No time yet", args: { value: "", placeholder: "Choose" } };
 export const Disabled: Story = { args: { disabled: true } };
 export const InvalidInField: Story = {
   name: "Invalid, inside a Field",

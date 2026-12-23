@@ -28047,5 +28047,21 @@
     "watch": "Regarder",
     "handUp": "(a levé la main)",
     "handDown": "(a baissé la main)"
+  },
+  "appKit": {
+    "choose": "Choisir",
+    "stillLoading": "Chargement toujours en cours",
+    "notShown": "Non affiché",
+    "review": "Vérifier",
+    "paused": "Cette app est en pause. Rien ne peut être modifié tant qu'elle n'a pas repris.",
+    "crashed": "Le code de l'app a échoué.",
+    "execution": {
+      "running": "En cours",
+      "sleeping": "En sommeil",
+      "waiting": "En attente",
+      "halted": "Arrêtée",
+      "done": "Terminée",
+      "cancelled": "Annulée"
+    }
   }
 }

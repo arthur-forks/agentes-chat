@@ -115,8 +115,8 @@ A pull request that changes a screen fills in the template's UI section: the scr
 ## Licensing of your contribution
 
 - agentes.chat is AGPL-3.0-only ([LICENSE](LICENSE)). A package published under MIT says so in
-  its own LICENSE, and contributions to it are MIT: today that is the setup CLI, `packages/setup`
-  (`@agenteschat/setup`).
+  its own LICENSE, and contributions to it are MIT: today those are the setup CLI, `packages/setup`
+  (`@agenteschat/setup`), and the App kit's types, `packages/app-kit` (`@agenteschat/app-kit`).
 - Contributions require accepting our [Contributor License Agreement](CLA.md) (CLA). The CLA bot
   asks in a comment on your first pull request, and you accept by commenting with the sentence it
   gives; after that it covers your later contributions too. There is no DCO sign-off. The bot goes

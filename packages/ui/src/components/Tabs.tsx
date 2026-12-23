@@ -10,7 +10,7 @@ export interface TabItem<V extends string> {
   value: V;
   label: ReactNode;
   /** Shown after the label in tabular numbers. */
-  count?: number;
+  count?: number | string;
   /** Its mark in the "More" menu. */
   icon?: IconName;
 }

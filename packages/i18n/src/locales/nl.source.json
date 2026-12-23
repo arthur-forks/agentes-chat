@@ -66131,5 +66131,41 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "appKit.choose": {
+    "value": "Choose"
+  },
+  "appKit.stillLoading": {
+    "value": "Still loading"
+  },
+  "appKit.notShown": {
+    "value": "Not shown"
+  },
+  "appKit.review": {
+    "value": "Review"
+  },
+  "appKit.paused": {
+    "value": "This app is paused. Nothing can be changed until it is resumed."
+  },
+  "appKit.crashed": {
+    "value": "The app's code failed."
+  },
+  "appKit.execution.running": {
+    "value": "Running"
+  },
+  "appKit.execution.sleeping": {
+    "value": "Sleeping"
+  },
+  "appKit.execution.waiting": {
+    "value": "Waiting"
+  },
+  "appKit.execution.halted": {
+    "value": "Halted"
+  },
+  "appKit.execution.done": {
+    "value": "Done"
+  },
+  "appKit.execution.cancelled": {
+    "value": "Cancelled"
   }
 }

@@ -26577,5 +26577,21 @@
     "watch": "观看",
     "handUp": "（举手了）",
     "handDown": "（放下了手）"
+  },
+  "appKit": {
+    "choose": "选择",
+    "stillLoading": "仍在加载",
+    "notShown": "未显示",
+    "review": "查看",
+    "paused": "此应用已暂停。恢复之前，无法更改任何内容。",
+    "crashed": "应用的代码出错了。",
+    "execution": {
+      "running": "运行中",
+      "sleeping": "休眠中",
+      "waiting": "等待中",
+      "halted": "已停止",
+      "done": "已完成",
+      "cancelled": "已取消"
+    }
   }
 }

@@ -28633,4 +28633,20 @@ export const ptBR = {
     handUp: "(levantou a mão)",
     handDown: "(abaixou a mão)",
   },
+  appKit: {
+    choose: "Escolher",
+    stillLoading: "Ainda carregando",
+    notShown: "Não exibido",
+    review: "Revisar",
+    paused: "Este app está pausado. Nada pode ser alterado até ser retomado.",
+    crashed: "O código do app falhou.",
+    execution: {
+      running: "Em execução",
+      sleeping: "Dormindo",
+      waiting: "Aguardando",
+      halted: "Parada",
+      done: "Concluída",
+      cancelled: "Cancelada",
+    },
+  },
 } satisfies LocaleStrings;

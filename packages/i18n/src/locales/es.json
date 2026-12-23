@@ -27896,5 +27896,21 @@
     "watch": "Ver",
     "handUp": "(levantó la mano)",
     "handDown": "(bajó la mano)"
+  },
+  "appKit": {
+    "choose": "Elegir",
+    "stillLoading": "Todavía cargando",
+    "notShown": "No se muestra",
+    "review": "Revisar",
+    "paused": "Esta app está en pausa. No se puede cambiar nada hasta que se reanude.",
+    "crashed": "El código de la app falló.",
+    "execution": {
+      "running": "En curso",
+      "sleeping": "En reposo",
+      "waiting": "En espera",
+      "halted": "Detenida",
+      "done": "Lista",
+      "cancelled": "Cancelada"
+    }
   }
 }

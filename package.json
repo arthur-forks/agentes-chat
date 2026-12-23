@@ -17,6 +17,8 @@
     "check:boundaries": "bun scripts/check-boundaries.ts",
     "check:licenses": "bun scripts/check-licenses.ts",
     "check:migrations": "bun scripts/check-migrations.ts",
+    "check:app-kit": "bun packages/app-kit-runtime/scripts/promise.ts",
+    "check:app-kit-weight": "bun packages/app-kit-runtime/scripts/budget.ts",
     "check:geometry": "bun scripts/geometry/check.ts",
     "check:shifts": "bun scripts/geometry/shifts.ts",
     "check:inbox": "bun scripts/inbox-e2e.ts",

@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef } from "react";
-import { prefersReducedMotion } from "../sky/engine";
+import { prefersReducedMotion } from "../device";
 
 /**
  * A strip that scrolls sideways (the settings' sections on a phone, a row of tabs) brings its current item (`item`,

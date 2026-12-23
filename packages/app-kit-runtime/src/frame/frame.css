@@ -1,0 +1,39 @@
+/* The frame's document: what the web app's own sheets give the product's kit, for a page alone. */
+@font-face {
+  font-family: "Source Sans 3 Variable";
+  font-style: normal;
+  font-display: block;
+  font-weight: 200 900;
+  src: url("data:font/woff2;base64,") format("woff2");
+}
+:root {
+  --font-sans: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  /* No second face: code reads in the reader's own. */
+  --font-mono: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-display: var(--font-sans);
+  --font-display-weight: 600;
+  --font-size-adjust: 0.52;
+  --title-cap-mid: 1.19px;
+}
+/* Letters the face doesn't have come in the system's own, where its size adjustment would only make them larger. */
+:lang(ja),
+:lang(ko),
+:lang(zh),
+:lang(ar),
+:lang(he),
+:lang(fa),
+:lang(ur) {
+  --font-size-adjust: none;
+}
+:lang(ja) {
+  --font-sans: "Source Sans 3 Variable", "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans JP", system-ui, sans-serif;
+}
+:lang(ko) {
+  --font-sans: "Source Sans 3 Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+}
+:lang(zh) {
+  --font-sans: "Source Sans 3 Variable", "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}

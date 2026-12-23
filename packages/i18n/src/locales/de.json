@@ -27197,5 +27197,21 @@
     "watch": "Ansehen",
     "handUp": "(hat die Hand gehoben)",
     "handDown": "(hat die Hand gesenkt)"
+  },
+  "appKit": {
+    "choose": "Auswählen",
+    "stillLoading": "Lädt noch",
+    "notShown": "Nicht angezeigt",
+    "review": "Prüfen",
+    "paused": "Diese App ist pausiert. Bis sie fortgesetzt wird, lässt sich nichts ändern.",
+    "crashed": "Der Code der App ist fehlgeschlagen.",
+    "execution": {
+      "running": "Läuft",
+      "sleeping": "Ruht",
+      "waiting": "Wartet",
+      "halted": "Angehalten",
+      "done": "Fertig",
+      "cancelled": "Abgebrochen"
+    }
   }
 }

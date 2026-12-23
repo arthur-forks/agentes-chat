@@ -1,0 +1,42 @@
+{
+  "name": "@agenteschat/app-kit",
+  "version": "1.0.0",
+  "description": "The types of the parts, hooks and functions a Workspace app's page is written with on agentes.chat.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts"
+    },
+    "./table": {
+      "types": "./table.d.ts"
+    },
+    "./chart": {
+      "types": "./chart.d.ts"
+    },
+    "./date": {
+      "types": "./date.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./index.d.ts",
+  "files": [
+    "*.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentes-chat/agentes-chat.git",
+    "directory": "packages/app-kit"
+  },
+  "bugs": {
+    "url": "https://github.com/agentes-chat/agentes-chat/issues"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@types/react": "^19.2.18"
+  }
+}

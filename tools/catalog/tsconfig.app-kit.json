@@ -1,0 +1,5 @@
+{
+  "extends": ["../../packages/app-kit-runtime/tsconfig.json", "./tsconfig.json"],
+  "compilerOptions": { "noUncheckedSideEffectImports": false },
+  "include": ["../../packages/app-kit-runtime/stories", "../../packages/app-kit-runtime/testing"]
+}

@@ -161,9 +161,6 @@ function watchTheme() {
 
 const REDUCE = "(prefers-reduced-motion: reduce)";
 
-export const prefersReducedMotion = () =>
-  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(REDUCE).matches;
-
 /** Every sky held still (`holdSkies`, or nobody looking: `sight`), and what each live sky does then. */
 let held = false;
 let away = false;

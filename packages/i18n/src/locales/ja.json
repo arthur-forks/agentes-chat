@@ -26392,5 +26392,21 @@
     "watch": "見る",
     "handUp": "（手を挙げました）",
     "handDown": "（手を下ろしました）"
+  },
+  "appKit": {
+    "choose": "選択",
+    "stillLoading": "まだ読み込んでいます",
+    "notShown": "表示されていません",
+    "review": "確認",
+    "paused": "このアプリは一時停止中です。再開されるまで、何も変更できません。",
+    "crashed": "アプリのコードでエラーが起きました。",
+    "execution": {
+      "running": "実行中",
+      "sleeping": "休止中",
+      "waiting": "待機中",
+      "halted": "停止",
+      "done": "完了",
+      "cancelled": "キャンセル済み"
+    }
   }
 }

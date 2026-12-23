@@ -1,7 +1,7 @@
 /**
- * What exists in code with no story: the kit's components, the web app's routes, the web app's files that open a
- * dialog, a menu, a popover or a sheet, where the web app looks different inside the desktop app (`desktop-looks.ts`),
- * and the desktop app's own windows and their states.
+ * What exists in code with no story: the kit's components, the App kit's parts, the web app's routes, the web app's
+ * files that open a dialog, a menu, a popover or a sheet, where the web app looks different inside the desktop app
+ * (`desktop-looks.ts`), and the desktop app's own windows and their states.
  *
  *   bun scripts/catalog/coverage.ts --out <file>
  *
@@ -17,13 +17,14 @@ import { parseArgs } from "node:util";
 import { desktopCovers, desktopLooks } from "./desktop-looks";
 
 export type Coverage = Record<
-  "kit" | "routes" | "overlays" | "webInDesktop" | "desktop",
+  "kit" | "appKit" | "routes" | "overlays" | "webInDesktop" | "desktop",
   { covered: string[]; uncovered: string[] }
 >;
 
 const KIT = "packages/ui/src";
 const WEB = "apps/web/src";
 const STORIES = ["packages/ui/stories", "apps/web/stories"];
+const APP_KIT = "packages/app-kit-runtime";
 const OVERLAYS = ["Dialog", "DetailsDialog", "Menu", "MoreMenu", "Popover"];
 const DESKTOP = "apps/desktop/src";
 const DESKTOP_STORIES = "apps/desktop/stories";
@@ -35,12 +36,23 @@ const scan = (root: string, dir: string, pattern: string) =>
     : [];
 
 /** The React components the kit exports: capitalized names re-exported from its `.tsx` modules. */
-export function kitComponents(root: string) {
-  const index = read(root, `${KIT}/index.ts`);
+export const kitComponents = (root: string) => componentsOf(root, KIT);
+
+/** The App kit's parts: its core's, and those of the pieces a page takes apart from it. */
+export function appKitParts(root: string) {
+  if (!existsSync(join(root, APP_KIT))) return [];
+  const pieces = scan(root, `${APP_KIT}/src/pieces`, "*.tsx").flatMap((file) =>
+    [...read(root, file).matchAll(/^export const ([A-Z]\w*):/gm)].map((m) => m[1] as string),
+  );
+  return [...componentsOf(root, `${APP_KIT}/src`), ...pieces].sort();
+}
+
+function componentsOf(root: string, src: string) {
+  const index = read(root, `${src}/index.ts`);
   const found = new Set<string>();
   for (const [, list, from] of index.matchAll(/export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g)) {
     if (!from?.startsWith(".")) continue;
-    const base = join(KIT, from);
+    const base = join(src, from);
     if (!existsSync(join(root, `${base}.tsx`)) && !existsSync(join(root, base, "index.tsx"))) continue;
     for (const part of (list ?? "").split(",")) {
       const name =
@@ -132,22 +144,31 @@ function desktopCovered(root: string) {
   return names;
 }
 
+/** The parts these stories' metas name. */
+function partsNamed(root: string, dir: string) {
+  const parts = new Set<string>();
+  for (const file of scan(root, dir, "**/*.stories.tsx")) {
+    const source = read(root, file);
+    for (const [, name] of source.matchAll(/\bcomponent:\s*(\w+)/g)) parts.add(name as string);
+    for (const [, list] of source.matchAll(/\bsubcomponents:\s*\{([^}]*)\}/g)) {
+      for (const part of (list ?? "").split(",")) {
+        const name = part.split(":")[0]?.trim();
+        if (name) parts.add(name);
+      }
+    }
+  }
+  return parts;
+}
+
 /** What the stories' metas name. */
 export function covered(root: string) {
-  const components = new Set<string>();
+  const components = new Set(STORIES.flatMap((dir) => [...partsNamed(root, dir)]));
   const routes = new Set<string>();
   const files = new Set<string>();
   const desktop = new Set<string>();
   for (const dir of STORIES) {
     for (const file of scan(root, dir, "**/*.stories.tsx")) {
       const source = read(root, file);
-      for (const [, name] of source.matchAll(/\bcomponent:\s*(\w+)/g)) components.add(name as string);
-      for (const [, list] of source.matchAll(/\bsubcomponents:\s*\{([^}]*)\}/g)) {
-        for (const part of (list ?? "").split(",")) {
-          const name = part.split(":")[0]?.trim();
-          if (name) components.add(name);
-        }
-      }
       for (const [, covers] of source.matchAll(/\bcovers:\s*\{([^}]*)\}/g)) {
         for (const name of desktopCovers(covers ?? "")) desktop.add(name);
         const route = /\broute:\s*["']([^"']+)["']/.exec(covers ?? "")?.[1];
@@ -171,6 +192,7 @@ export function coverage(root: string): Coverage {
   const have = covered(root);
   return {
     kit: split(kitComponents(root), have.components),
+    appKit: split(appKitParts(root), partsNamed(root, `${APP_KIT}/stories`)),
     routes: split(routes(root), have.routes),
     overlays: split(overlayFiles(root), have.files),
     webInDesktop: split(desktopLooks(root).seen, have.desktop),
@@ -199,6 +221,7 @@ export function unknownCovers(root: string) {
 /** Each group as the summary names it. */
 const GROUPS = {
   kit: "shared components",
+  appKit: "App kit parts",
   routes: "routes",
   overlays: "overlay files",
   webInDesktop: "web app looks in the desktop app",

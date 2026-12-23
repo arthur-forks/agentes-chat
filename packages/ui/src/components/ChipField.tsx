@@ -74,6 +74,8 @@ export interface ChipFieldProps {
   inputRef?: RefObject<HTMLInputElement | null>;
   inputMode?: "email" | "text";
   disabled?: boolean;
+  /** Its name where no `Field` gives it one. */
+  "aria-label"?: string;
   "aria-describedby"?: string;
   "aria-invalid"?: boolean;
   className?: string;
@@ -241,6 +243,7 @@ export function ChipField({
             ref={input}
             id={wiring.id}
             className="ac-chipfield__input"
+            aria-label={rest["aria-label"]}
             type="text"
             inputMode={inputMode}
             autoComplete="off"

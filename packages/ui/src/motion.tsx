@@ -1,7 +1,7 @@
 import { durations, motion } from "@agenteschat/tokens";
 import { type CSSProperties, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { cx } from "./cx";
-import { prefersReducedMotion } from "./sky/engine";
+import { prefersReducedMotion } from "./device";
 
 /*
  * Things that change size where they stand (a card turning into its answer, a notice opening on top of the page): the

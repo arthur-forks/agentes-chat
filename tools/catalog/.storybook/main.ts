@@ -7,7 +7,7 @@ const repo = resolve(import.meta.dirname, "../../..");
 const emails = resolve(repo, "tools/catalog/emails");
 
 // A stories folder that does not exist yet is skipped: Storybook refuses a pattern whose folder is missing.
-const stories = ["packages/ui/stories", "apps/web/stories", "apps/desktop/stories"]
+const stories = ["packages/ui/stories", "packages/app-kit-runtime/stories", "apps/web/stories", "apps/desktop/stories"]
   .filter((dir) => existsSync(resolve(repo, dir)))
   .map((dir) => ({ directory: resolve(repo, dir), files: "**/*.stories.tsx" }));
 

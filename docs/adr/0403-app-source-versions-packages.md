@@ -6,12 +6,13 @@
   ADR 0020 (skills: files kept per version in the blob store, the server's zip reader and writer), ADR 0055 (the
   export file a server already writes), ADR 0002 and ADR 0180 (the licenses), ADR 0079 (stored bytes), ADR 0005 (an
   optional service behind an env var), ADR 0301 (a team's package, which this is not), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: two new MIT packages, `@agenteschat/app` (the
-  Authoring package, with the Building guide's Markdown under its `skills/`) and `@agenteschat/app-kit` (types only);
+- Code: of the two MIT packages, `@agenteschat/app-kit` (types only) in `packages/app-kit`
+  (`packages/app-kit-runtime/test/package.test.ts` holds it to MIT and to no AGPL code).
+- Not built yet: everything else. Where the decision already names a place: the other MIT package, `@agenteschat/app`
+  (the Authoring package, with the Building guide's Markdown under its `skills/`);
   source files in the blob store as `skill_files` keeps a skill's (`packages/engine/src/skills.ts`); the App package
   read and written with `packages/engine/src/zip.ts`; the registry's address in `packages/config/src/schema.ts`; the
-  compiler and the type declarations as dependencies of the image (`Dockerfile`); `CLAUDE.md`, `CONTRIBUTING.md` and
-  `scripts/check-licenses.ts` for the two MIT packages.
+  compiler and the type declarations as dependencies of the image (`Dockerfile`).
 
 ## Context
 
@@ -455,8 +456,7 @@ which is absent there, so no Version is built and no App package is imported.
   the App sandbox and the app's Reach are what hold it.
 - The image grows by the compiler and two sets of type declarations.
 - The server carries each older protocol number for at least 12 months after its successor.
-- The repository gains two MIT packages. `CLAUDE.md` and `CONTRIBUTING.md` name one today. They and the license
-  check change when the two are added.
+- The repository gains two MIT packages, which `CLAUDE.md` and `CONTRIBUTING.md` name as each is added.
 - Source for every Version stays until the app is deleted, and counts against the workspace's stored bytes.
 - "Package" now names two things in the product, which `GLOSSARY.md` holds apart: a team's package (ADR 0301) and
   an App package, always written with both words.

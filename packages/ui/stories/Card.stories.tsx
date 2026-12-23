@@ -1,11 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../src/components/Button";
+import { CardHead } from "../src/components/CardHead";
 import { Card, CardFooter, CardHeader } from "../src/components/Surfaces";
 
 const meta = {
   title: "Kit/Surfaces/Card",
   component: Card,
-  subcomponents: { CardHeader, CardFooter },
+  subcomponents: { CardHeader, CardHead, CardFooter },
   args: { padded: true },
   decorators: [
     (Story) => (

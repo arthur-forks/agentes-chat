@@ -5,16 +5,19 @@
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (what an agent writes runs apart from the app), ADR 0113 (the live
   blocks' frame, envelope and kit), ADR 0208 (comments on a page), ADR 0035 (the phone app), ADR 0135 (the dashboards'
   chart), ADR 0193 (a workspace's accent), ADR 0122 (the product's languages), ADR 0060 (native mode)
-- Code: of the App kit, the product's own `Table` (§6), which the App kit's will wrap:
-  `packages/ui/src/components/Table.tsx`, its words in `KitWords`, its states in `packages/ui/stories/Table.stories.tsx`,
-  first used by `apps/web/src/components/PeopleUsage.tsx`. It draws cards where its own box is under 560 wide; on
-  a card, the column the rows are sorted by always shows, and a row that opens nothing leaves none inside.
-- Not built yet: everything else. Where the decision already names a place: the frame's sandbox and policy in
+- Code: the App kit of §5 to §10. What a page is written against is `packages/app-kit` (`@agenteschat/app-kit`, types
+  only, MIT), with what it promises in `promised.txt`, compared by `bun run check:app-kit`. What the platform supplies
+  is `packages/app-kit-runtime` (AGPL): the parts in `src/parts`, the three opt-in pieces in `src/pieces`, the hooks in
+  `src/hooks.ts`, the kit's words in `src/text.ts`, and one seam to the frame, `PageHost` in `src/host.ts`, which the
+  Bridge fills and `testing/fake-host.ts` fills in tests and stories. `scripts/build.ts` writes the kit and cuts its
+  stylesheet, and `bun run check:app-kit-weight` holds the budget. Its pictures are `packages/app-kit-runtime/stories`.
+  The product's own `Table` (§6) is `packages/ui/src/components/Table.tsx`: it draws cards where its own box is under
+  560 wide; on a card, the column the rows are sorted by always shows, and a row that opens nothing leaves none inside.
+- Not built yet: the frame, the Bridge and the host's side (§1 to §4, §11, §12), the parts for files and for workspace
+  things by id (§6), and majors (§9). Where the decision already names a place: the frame's sandbox and policy in
   `packages/client/src/lib/isolated-page.ts` (`PAGE_SANDBOX`, `PAGE_CSP`, `isolatedPage`), the envelope in
-  `packages/client/src/lib/blocks.ts`, the phone's web view in `apps/mobile/src/features/blocks/logic.ts`
-  (`ISOLATED_WEB_VIEW`), the product's kit in `packages/ui` that draws the parts, the chart's spec and painter in
-  `packages/ui/src/widgets` (`spec.ts`, `ChartPieces.tsx`), the catalog in `tools/catalog`, and a new package,
-  `@agenteschat/app-kit`, with `/table`, `/chart` and `/date`.
+  `packages/client/src/lib/blocks.ts`, and the phone's web view in `apps/mobile/src/features/blocks/logic.ts`
+  (`ISOLATED_WEB_VIEW`).
 
 ## Context
 
@@ -203,7 +206,8 @@ ways, is `{agentes: 1, type, …}`.
 - **`useWatch`.** `status` is `"loading" | "slow" | "ok" | "error"`. `data` keeps the last good answer through the
   other three. `error` is null unless `status` is `"error"`. `retry` is always a function.
 - **`useCall`.** `run(input)` resolves with the answer and rejects with the error. `refused` is the reason as a
-  sentence while the app is Paused, else null. `update(input, lay)` lays a change over watched answers (§4).
+  sentence while the app is Paused, else null, and always null for a tool that only reads (§2). `update(input, lay)`
+  lays a change over watched answers (§4).
 - **`useLocale`** gives the language, the direction, and helpers that write dates, times and numbers in it.
 - **Typed by the app's own tools.** The build writes the types of `useWatch` and `useCall` from the app's tools, so a
   tool's name, input and answer are checked and a wrong name fails the build, in words that name what is wrong. A tool
@@ -260,7 +264,7 @@ ways, is `{agentes: 1, type, …}`.
   the phone's kit already uses.
 - **Every part takes `className`,** for its outer box only, for size and margin.
 - **No `style`, `ref`, DOM event, `aria-*` or `data-*`,** and no pass-through of unknown props.
-- `label` is the name read aloud. `title` is visible text.
+- `label` is the name read aloud. `title` is visible text. A `Field`'s `label` is both: it names its control.
 - A choice among values is an enum. A boolean stands only where a third value cannot come.
 - Slots are named by place, one spelling each: `actions`, `lead`, `trailing`, `meta`.
 - A word `GLOSSARY.md` uses keeps its meaning there. So the part that draws a Watch is `WatchView`, the hook's result
@@ -315,7 +319,7 @@ ways, is `{agentes: 1, type, …}`.
 
 - **A core for every page, and three opt-in pieces.** The chart, the table and the date picker (`/chart`, `/table`,
   `/date`, on the same major) are written into a frame only when the page's build recorded their import.
-- **A stylesheet of its own,** cut to the App kit's parts. That build step does not exist yet.
+- **A stylesheet of its own,** cut to the App kit's parts.
 - **A budget held by a CI check,** each a starting value: 500 KB of script and 120 KB of styles for the core, and 40
   KB for the inlined font, which sits outside the styles' budget. One page's own script has a Guard of its own (ADR
   0413).
@@ -331,6 +335,19 @@ What was weighed, minified, with the core as it was drawn (not the whole list of
 | Styles: the product's sheet cut to the core's parts, and the kit's own | 88,102 | 16,745 |
 | The font, written in (Latin) | 38,649 | 29,144 |
 | The table, opt-in: script and styles | 4,044 and 6,392 | 1,915 and 1,202 |
+
+What the kit weighs as built (2026-12-23), with every part of §6 but those for files and for workspace things by id, and
+without the Bridge's page side:
+
+| Piece | Script | Styles |
+| --- | ---: | ---: |
+| The core | 494,793 | 113,433 |
+| `/table` | 8,646 | 6,840 |
+| `/chart` | 57,912 | 15,340 |
+| `/date` | 7,501 | 1,780 |
+
+The font is 38,496. So the core's script has about 5 KB left, less than the prototype's Bridge took: what comes next has
+to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 
 ### 11. On the phone
 
@@ -387,9 +404,8 @@ there. The screens that would hold an app say that apps are off (ADR 0401).
   12 months stops loading.
 - A page's own words stay in the app's language while the kit's words follow the viewer, so a page can show two
   languages at once (ADR 0416).
-- Three faults were seen and left alone. The product's `Chip` cuts a long label, so `Thing` is the kit's own chip,
-  which wraps. Under a right-to-left language the product's search field keeps its icon on the physical left. The
-  table's head does not stay in view while the page scrolls, because the table's box scrolls sideways.
+- Two faults were seen and left alone. The product's `Chip` cuts a long label, so `Thing` is the kit's own chip,
+  which wraps. The table's head does not stay in view while the page scrolls, because the table's box scrolls sideways.
 
 What was measured, on the web. A throwaway inbox was built three ways: on React and five hand-written components
 supplied by the host its own code was 4,779 bytes, with React bundled inside it was 199,524, and written by hand with
@@ -417,13 +433,12 @@ product's viewer and sounds worked, and §11 says what the keyboard, the insets 
 came about a second after the screen mounted, nearly all of it the web view starting, and 0.1 s after the page's first
 script.
 
-Not yet measured. The App kit itself does not exist: every weight is of a prototype's core, the fuller list near 460 KB
-is an estimate and not a build, and the weights were taken against the product's kit as it was then, which has grown
-since. The emulator ran on a desktop's processor, so its times are a floor and not a phone's. Nothing was run on a real
-iPhone: how the strip feels under a thumb, a press on what lies under it, a third-party keyboard, VoiceOver, larger text
-and any size but one are open. Android's predictive back animation, which the phone app's config turns off, and a bar
-with buttons while it is dimmed were not tried. The limits of 20 Watches, 64 KB a message and 600 calls a minute, the 2
-seconds before "slow", and the breakpoints are chosen values that no real app has met.
+Not yet measured. The parts for files, the workspace things and the Bridge weigh nothing yet in §10. The emulator ran on
+a desktop's processor, so its times are a floor and not a phone's. Nothing was run on a real iPhone: how the strip feels
+under a thumb, a press on what lies under it, a third-party keyboard, VoiceOver, larger text and any size but one are
+open. Android's predictive back animation, which the phone app's config turns off, and a bar with buttons while it is
+dimmed were not tried. The limits of 20 Watches, 64 KB a message and 600 calls a minute, the 2 seconds before "slow",
+and the breakpoints are chosen values that no real app has met.
 
 ## Alternatives turned down
 

@@ -15,7 +15,7 @@ import {
   idlePose,
   type Pose,
 } from "../agent/engine.js";
-import { ORBIT_RING, orbitShades } from "../components/PixelSpinner";
+import { ORBIT_RING, orbitShades } from "../components/PixelOrbit";
 import { actorPad, drawHandBehind, type HandMotion, handGaze, handLevel } from "./hand";
 import type { G } from "./kit";
 import { drawOfficeLive, type OfficeView, officeMoment, officeScene, presence } from "./office";

@@ -37,7 +37,7 @@ agentes.chat ships as open source (AGPL-3.0, self-hosted) and as agentes.chat Cl
 
 ## Addendum (2026-12-21): the MIT packages a Workspace app is written against
 
-Proposed with ADR 0403, and not built. §5 says public code under `apps/` and `packages/` is AGPL-3.0-only.
+Proposed with ADR 0403. The App kit's types are built, the Authoring package is not. §5 says public code under `apps/` and `packages/` is AGPL-3.0-only.
 `packages/setup` is already MIT, and two packages join it: the Authoring package, `@agenteschat/app`, and the App
 kit's types, `@agenteschat/app-kit` (ADR 0180, addendum of this date). They are what a Workspace app's source
 imports, so that source and its App package contain and import only MIT code.

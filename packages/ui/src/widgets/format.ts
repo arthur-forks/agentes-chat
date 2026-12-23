@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "../sky/engine";
+import { prefersReducedMotion } from "../device";
 
 /** Units a number takes before it, as the chat's charts write them ("$18,420"). */
 const PREFIX_UNITS = new Set(["R$", "US$", "$", "€", "£"]);
@@ -31,6 +31,20 @@ export function formatWidgetNumber(value: number, locale: string, digits = widge
     formats.set(key, f);
   }
   return f.format(value);
+}
+
+/** About how wide a bar's figure is: a digit of its 13px bold. */
+const FIGURE_PX = 7.5;
+
+/**
+ * The figures over bars `room` px apart: whole while the longest fits its bar's share, else every one of them short
+ * ("31M"), so none runs into the next. `room` is 0 until the box is measured.
+ */
+export function barFigures(values: readonly number[], locale: string, room: number): string[] {
+  const whole = values.map((v) => formatWidgetNumber(v, locale));
+  if (room <= 0 || Math.max(...whole.map((t) => t.length), 0) * FIGURE_PX <= room) return whole;
+  const short = new Intl.NumberFormat(locale, { notation: "compact", maximumSignificantDigits: 2 });
+  return values.map((v) => short.format(v));
 }
 
 /** A value with its unit, as a bar's label reads: "$41", "41%", "41 ms". */

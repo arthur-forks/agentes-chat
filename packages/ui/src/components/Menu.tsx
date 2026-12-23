@@ -217,6 +217,7 @@ export function MenuItem({
   children,
   description,
   hint,
+  className,
 }: {
   onSelect?: () => void;
   icon?: IconName;
@@ -239,10 +240,11 @@ export function MenuItem({
   description?: ReactNode;
   /** Quiet text on the right: the current value of what it opens ("Só o que é arriscado"). */
   hint?: ReactNode;
+  className?: string;
 }) {
   return (
     <DropdownMenu.Item
-      className={cx("ac-menu__item", danger && "ac-menu__item--danger")}
+      className={cx("ac-menu__item", danger && "ac-menu__item--danger", className)}
       // Typeahead starts at the name, even when a picture before it contains initials.
       textValue={typeof children === "string" ? children : undefined}
       aria-current={current || undefined}
