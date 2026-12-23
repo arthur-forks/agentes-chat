@@ -195,7 +195,7 @@ export class AppProcess implements MemoryHolder, Sharer {
     } finally {
       this.calls.delete(ticket);
       this.lastUsed = performance.now();
-      for (const socket of call.open) socket.destroy();
+      for (const cut of call.open) cut();
       if (this.calls.size === 0) this.emptied?.();
     }
   }
@@ -310,7 +310,7 @@ export class AppProcess implements MemoryHolder, Sharer {
     this.exited = true;
     this.reader.close();
     this.out.close();
-    for (const { open } of this.calls.values()) for (const socket of open) socket.destroy();
+    for (const { open } of this.calls.values()) for (const cut of open) cut();
     rmSync(this.dir, { recursive: true, force: true });
     this.onEnd({ code, signal });
     this.gone.resolve();

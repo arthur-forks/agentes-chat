@@ -1,4 +1,4 @@
-import { connect, createServer, type Server, type Socket } from "node:net";
+import { connect, createServer, type Server } from "node:net";
 import { APP_REQUEST_HEAD_BYTES } from "@agenteschat/adapters/app-guards";
 import { causeOf } from "@agenteschat/adapters/app-sandbox/causes";
 import {
@@ -9,14 +9,20 @@ import {
   TICKET_HEADER,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 
+/** Ends one request on its way, on both sides. */
+export type Cut = () => void;
+
 /** Where one call's requests go, and what it has open. */
 export interface OutboundCall {
   /** Null: nowhere. */
   callback: URL | null;
-  open: Set<Socket>;
+  open: Set<Cut>;
   /** What was refused here for want of a server to ask: the server never saw that request. */
   refused?: AppFailure;
 }
+
+/** Time for the server to answer the goodbye of an app's WebSocket and close. */
+const GOODBYE_MS = 1000;
 
 const NO_SERVER: AppFailure = { code: "unreachable", reason: "server", retryable: true };
 
@@ -65,26 +71,29 @@ export function serveOutbound(
         port: Number(port || 80),
         allowHalfOpen: true,
       });
-      const close = () => {
+      const close: Cut = () => {
         app.destroy();
-        toServer.destroy();
-        call.open.delete(app);
-        call.open.delete(toServer);
+        // Reset, and never closed first: whoever does that keeps the port for a minute, and with one for each request the
+        // App sandbox would run out of them (ADR 0402 §8).
+        toServer.resetAndDestroy();
+        call.open.delete(close);
       };
       let connected = false;
-      call.open.add(app).add(toServer);
+      call.open.add(close);
       app.on("close", close);
+      // The app is done, often before the server has closed its side.
+      app.on("end", () => (header(text, "upgrade") === null ? close() : setTimeout(close, GOODBYE_MS)));
       toServer.on("connect", () => {
         connected = true;
         toServer.write(head);
-        app.pipe(toServer);
+        app.pipe(toServer, { end: false });
         toServer.pipe(app);
       });
       toServer.on("close", close);
       toServer.on("error", (error) => {
         if (connected) return close();
         onBroke(`server: ${causeOf(error)}`);
-        call.open.delete(app);
+        call.open.delete(close);
         app.off("close", close);
         call.refused = NO_SERVER;
         refuse(NO_SERVER);

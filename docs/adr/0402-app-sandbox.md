@@ -247,6 +247,10 @@ are not measured.
   anything is there, left a server without a port to call from after some 14,000 calls in a minute: a port stays taken
   for a minute after its connection. Every call then failed at once. It now asks once a second for all of them. The
   tests run with 2,048 ports in place of 28,232, so that it shows in seconds.
+- **The App sandbox resets a connection to the server that an app or its call is done with.** An app's requests have a
+  connection each, and whoever closes one first is left with the port. Often that was the App sandbox: with the tests'
+  ports, two of four runs of a busy minute then failed two calls in five that asked the server for anything, other
+  apps' too. After a reset no port stays taken. Only the goodbye of a WebSocket gets a second to be read first.
 - **The image lets Bun make more than 256 `fetch`es at once** (`BUN_CONFIG_MAX_HTTP_REQUESTS`). That is Bun's own limit
   for a whole process, whatever they are for, and each call is one for as long as it runs, in the server and in the App
   sandbox. Three apps with 100 calls each would have held up everything else, a model's answer included.
