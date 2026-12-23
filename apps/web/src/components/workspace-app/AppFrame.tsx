@@ -14,7 +14,8 @@ import { useToast } from "@/lib/toast";
 
 /**
  * An app's page in the sealed frame (ADR 0410 §1): a sandbox with no origin, whose document the server answers cut off
- * from the network. It reaches this window by messages alone, which `useAppFrame` weighs. Nothing it says is drawn as the product's words.
+ * from the network. It reaches this window by messages alone, which `useAppFrame` weighs. Nothing it says is drawn as the
+ * product's words.
  */
 export function AppFrame({
   opened,

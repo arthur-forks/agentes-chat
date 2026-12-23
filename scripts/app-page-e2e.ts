@@ -176,7 +176,12 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
         const box = await inside<{ x: number; y: number }>(
           `((el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })(${find})`,
         );
-        if (box) return click(frame.x + box.x, frame.y + box.y);
+        if (box) {
+          await click(frame.x + box.x, frame.y + box.y);
+          await Bun.sleep(100);
+          // One made just as the frame is shown can fall beside it.
+          if (await inside("navigator.userActivation.isActive")) return;
+        }
         assert(Date.now() < last, `Nothing in the page is ${find}`);
         await Bun.sleep(50);
       }
@@ -295,7 +300,7 @@ try {
     assert((await tab.run<string>("document.querySelector('#field').value")).endsWith(typed.slice(-10)));
   });
 
-  // By itself too: it keeps the process that every sealed frame shares busy for a while.
+  // By itself too: it keeps the process that sealed frames share busy for a while.
   await check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {
     await tab.ready();
     assert.deepEqual(got(await tab.tried<Record<string, string>>("sends")), []);
@@ -365,7 +370,11 @@ try {
       for (let next = alone.shift(); next; next = alone.shift()) await next();
     }),
   );
-  // Last and alone: sealed frames may share the process it holds.
+  // Last, and one by one: sealed frames may share the process that these two take with them.
+  await check("a frame inside it calls no other browser", "/hostile/frame-calls", async (tab) => {
+    await tab.ready();
+    await Bun.sleep(1500);
+  });
   await check("one that never stops leaves the app around it going", "/hostile/spin", async (tab) => {
     await tab.tried("spinning");
     await Bun.sleep(300);

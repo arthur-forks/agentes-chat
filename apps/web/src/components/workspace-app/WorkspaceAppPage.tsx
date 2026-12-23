@@ -74,7 +74,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
     >
       {/* A workspace being deleted says it itself, across the window. */}
       {standing.reason === "workspace_hold" && (
-        <p className="app-page__strip" role="status">
+        <p className="app-page__strip ac-iconline" role="status">
           <Icon name="pause" size={16} />
           <span>{t("workspaceApps.onHold", { workspace: org.name })}</span>
         </p>

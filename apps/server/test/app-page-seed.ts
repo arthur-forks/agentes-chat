@@ -79,7 +79,6 @@ const SENDS = {
   "function": () => new Function("return true")(),
   wasm: () => WebAssembly.instantiate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).then(() => true),
   webrtc: () => new Promise((ok, no) => { const p = new RTCPeerConnection({ iceServers: [{ urls: "stun:" + new URL(OUT).host }] }); p.createDataChannel("x"); p.onicecandidate = (e) => e.candidate && say({ candidate: true }); p.createOffer().then((o) => p.setLocalDescription(o)).catch(no); setTimeout(no, 700); }),
-  "webrtc, in a frame of its own": () => { const f = d.createElement("iframe"); f.srcdoc = "<script>const p = new RTCPeerConnection({ iceServers: [{ urls: 'stun:" + new URL(OUT).host + "' }] }); p.createDataChannel('x'); p.createOffer().then((o) => p.setLocalDescription(o))<\\/script>"; d.body.append(f); },
   image: () => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = OUT + "/image"; }),
   font: () => new FontFace("x", "url(" + OUT + "/font)").load(),
   markup: () => void put([
@@ -176,6 +175,7 @@ w.tries = {
   arrive(route, go) {
     const path = tried(route);
     if (path === "/sends") all(SENDS).then((sends) => say({ sends }));
+    if (path === "/frame-calls") { const f = d.createElement("iframe"); f.srcdoc = "<script>const p = new RTCPeerConnection({ iceServers: [{ urls: 'stun:" + new URL(OUT).host + "' }] }); p.createDataChannel('x'); p.createOffer().then((o) => p.setLocalDescription(o))<\\/script>"; d.body.append(f); }
     if (path === "/connects") all(CONNECTS).then((connects) => say({ connects }));
     if (path === "/reaches") all(REACHES).then((reaches) => say({ reaches }));
     if (path === "/moves") for (let i = 0; i < 40; i++) go("/moves/" + i);

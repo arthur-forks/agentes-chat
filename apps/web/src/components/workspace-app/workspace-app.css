@@ -29,9 +29,7 @@
   overflow-wrap: anywhere;
 }
 .app-page__strip {
-  display: flex;
   flex: none;
-  gap: var(--space-2);
   margin: 0;
   padding: var(--space-2) var(--page-x);
   background: var(--surface-raised);
@@ -39,10 +37,6 @@
   line-height: 20px;
   color: var(--ink2);
   text-wrap: pretty;
-}
-.app-page__strip > svg {
-  flex: none;
-  height: 1lh;
 }
 .app-page__frame {
   position: relative;
