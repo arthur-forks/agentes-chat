@@ -155,7 +155,7 @@ export async function createTestServer(
     voice?: VoiceService;
   } = {},
 ) {
-  const { db, close } = await createTestDatabase();
+  const { db, close, pglite } = await createTestDatabase();
   if (!options.unconfirmedSignUps) for (const statement of CONFIRMED_SIGN_UPS) await db.execute(sql.raw(statement));
   const config = testConfig({
     PUBLIC_URL: ORIGIN,
@@ -320,6 +320,7 @@ export async function createTestServer(
   });
   return {
     db,
+    pglite,
     close: async () => {
       await engine.machineHub.stop();
       engine.streams.stop();

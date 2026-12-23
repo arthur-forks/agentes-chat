@@ -289,6 +289,7 @@ export const RESET_ERASES = [
   "wiki_page_versions",
   "wiki_pages",
   "workspace_app_databases",
+  "workspace_app_downloads",
   "workspace_apps",
   "workspace_app_version_files",
   "workspace_app_versions",
@@ -309,6 +310,7 @@ export const RESET_STORED_FILES = [
   "machine_file_pulls",
   "file_uploads",
   "workspace_app_files",
+  "workspace_app_downloads",
 ] as const;
 
 /** Messages deleted per statement before the reset's transaction. */

@@ -65,7 +65,7 @@ async function serve(world: World, more: { url?: string; size?: number; db?: Dat
     masterSecret: SECRET,
     url: more.url ?? urlOf(databaseOf(world.kind)),
     size: more.size ?? 10,
-    log: { info: () => {}, error: (...line: unknown[]) => void errors.push(line) },
+    log: { info: () => {}, warn: () => {}, error: (...line: unknown[]) => void errors.push(line) },
   });
   open.push(databases);
   return databases;

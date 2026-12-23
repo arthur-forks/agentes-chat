@@ -207,6 +207,7 @@ import { videoJobHandlers } from "./videos";
 import { transcribeVoiceClip, VOICE_JOB, type VoiceDeps } from "./voice";
 import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
+import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
 import {
   ACCOUNT_DELETE_JOB,
   type DeletionDeps,
@@ -1201,6 +1202,20 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [FILE_HASH_JOB]: async (job) => {
       if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
       await hashStoredFile(deps.artifacts, String(job.payload.artifactId), Number(job.payload.version));
+    },
+    [APP_DOWNLOAD_JOB]: async (job, ctx) => {
+      if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
+      await writeAppDownload(deps.artifacts, String(job.payload.downloadId), ctx);
+    },
+    [APP_DOWNLOAD_DROP_JOB]: async (job) => {
+      if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
+      const { downloadId, storageConfigId, blobKey } = job.payload;
+      await dropAppDownload(deps.artifacts, {
+        orgId: String(job.orgId),
+        downloadId: String(downloadId),
+        storageConfigId: typeof storageConfigId === "string" ? storageConfigId : null,
+        blobKey: String(blobKey),
+      });
     },
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");

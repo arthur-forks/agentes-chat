@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { type AppDatabaseStatus, type AppDatabases, areAppsOn } from "@agenteschat/engine";
+import { schema } from "@agenteschat/db";
+import { type AppDatabaseStatus, type AppDatabases, areAppsOn, createAppDatabases } from "@agenteschat/engine";
 import { watchAppDatabases } from "../src/app-database";
 import { watchAppSandbox } from "../src/app-sandbox";
 import { createLogger } from "../src/logger";
@@ -189,4 +191,44 @@ test("the operator reads which case of the kernel floor it runs under", async ()
     state: "on",
     reason: null,
   });
+});
+
+test("the owner takes an app's data out, also while the workspace waits to be deleted, and nobody else does", async () => {
+  t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
+  const owner = browser(t);
+  const { user } = (await (await signUp(owner, "owner@acme.test")).json()) as { user: { id: string } };
+  const { orgId } = await seedOrg(owner);
+  const other = browser(t);
+  await signUp(other, "other@acme.test");
+  const { db } = t;
+  const [app] = await db
+    .insert(schema.workspaceApps)
+    .values({ orgId, handle: "orders", name: "Orders", ownerUserId: user.id })
+    .returning();
+  const databases = createAppDatabases({
+    db,
+    connections: createFakeAppConnections(t.pglite as NonNullable<typeof t.pglite>),
+    login: null,
+  });
+  await databases.start();
+  await databases.changeTables({ id: app?.id as string, orgId }, ["create table items (id int)"]);
+  await db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
+
+  const LIST = `/api/app/organizations/${orgId}/workspace-app-data`;
+  const ZIP = `/api/app/organizations/${orgId}/workspace-apps/${app?.id}/download`;
+  const list = async () => (await owner(LIST)).json();
+  expect(await list()).toMatchObject({ apps: [{ name: "Orders", mine: true, download: null }] });
+  expect((await owner(ZIP)).status).toBe(404);
+  expect((await other(ZIP, { json: {} })).status).toBe(403);
+  const asked = await owner(ZIP, { json: {} });
+  expect([asked.status, await asked.json()]).toEqual([202, expect.objectContaining({ state: "making", size: null })]);
+  await t.drain();
+  const { apps } = (await list()) as { apps: { download: { state: string; size: number } }[] };
+  expect(apps[0]?.download.state).toBe("ready");
+  const zip = await owner(ZIP);
+  expect(zip.headers.get("content-disposition")).toMatch(/^attachment; filename="orders-\d{4}-\d\d-\d\d\.zip"/);
+  const bytes = new Uint8Array(await zip.arrayBuffer());
+  expect(bytes.length).toBe(apps[0]?.download.size as number);
+  expect(new TextDecoder("latin1").decode(bytes)).toContain("items.jsonl");
+  expect((await other(ZIP)).status).toBe(403);
 });

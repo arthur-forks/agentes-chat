@@ -166,6 +166,8 @@ export const LONG_JOB_KINDS = [
   "clis.releases",
   // A file uploaded in parts is read whole, as a stream, for its hash.
   "file.hash",
+  // All of an app's tables, read and zipped.
+  "workspace_app.download",
 ];
 
 const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);

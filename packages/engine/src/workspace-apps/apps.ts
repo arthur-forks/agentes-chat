@@ -20,7 +20,7 @@ import {
   versionOf,
 } from "./versions";
 
-const { organizationMembers, workspaceAppFiles, workspaceApps, workspaceAppVersions } = schema;
+const { organizationMembers, workspaceAppDownloads, workspaceAppFiles, workspaceApps, workspaceAppVersions } = schema;
 
 export interface WorkspaceApp {
   id: string;
@@ -311,10 +311,14 @@ export async function removeWorkspaceApp(
       .from(workspaceApps)
       .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
       .for("update");
-    const kept = await tx
-      .select({ blobKey: workspaceAppFiles.blobKey, storageConfigId: workspaceAppFiles.storageConfigId })
-      .from(workspaceAppFiles)
-      .where(and(eq(workspaceAppFiles.appId, id), eq(workspaceAppFiles.orgId, orgId)));
+    const kept = [];
+    for (const files of [workspaceAppFiles, workspaceAppDownloads])
+      kept.push(
+        ...(await tx
+          .select({ blobKey: files.blobKey, storageConfigId: files.storageConfigId })
+          .from(files)
+          .where(and(eq(files.appId, id), eq(files.orgId, orgId)))),
+      );
     await dropAppDatabases(tx, { orgId, appId: id });
     await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
     return kept;
