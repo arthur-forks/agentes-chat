@@ -1,0 +1,259 @@
+/** What of an app's tools the workspace's agents can be given (ADR 0409 §2), and how an offer ends. */
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createMemoryBlobStore, createMemoryRateLimiter, singleStoreResolver } from "@agenteschat/adapters";
+import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { and, eq, schema } from "@agenteschat/db";
+import { source } from "../../adapters/test/app-build-contract";
+import {
+  type AppToolRow,
+  type AppVersionDeps,
+  agentToolName,
+  appsWithTools,
+  appTools,
+  createRole,
+  decideAppTool,
+  freshGrantedKeys,
+  grantKey,
+  ownAppByHandle,
+  removeWorkspaceApp,
+  renameAppHandle,
+  setAppsOn,
+  setMemberRoles,
+  submitAppVersion,
+} from "../src/index";
+import { addMember, type Fixture, setup } from "./fixtures";
+
+const tool = (made: "query" | "mutation", more = "") =>
+  `${made}({ description: "Does it", input: z.object({}), output: z.string()${more} }, async () => "done")`;
+const LIST = tool("query", ', title: "List the orders"');
+/** An app whose tools are these, by the paths its code names them. */
+const appOf = (orders: Record<string, string>) => ({
+  "index.ts": `import { defineApp, mutation, query, z } from "@agenteschat/app";
+void mutation, query;
+export default defineApp({ name: "Orders", description: "Keeps orders", language: "en", tools: { orders: { ${Object.entries(
+    orders,
+  )
+    .map(([name, made]) => `${name}: ${made}`)
+    .join(", ")} } } });
+`,
+});
+const FIRST = {
+  list: LIST,
+  add: tool("mutation"),
+  cancel: tool("mutation", ', approval: "ask"'),
+  refund: tool("mutation", ', approval: () => "ask"'),
+  tidy: tool("mutation", ", agents: false"),
+};
+
+const sandbox = createFakeAppSandbox();
+afterAll(() => sandbox.close());
+
+let f: Fixture;
+let deps: AppVersionDeps;
+let app: typeof schema.workspaceApps.$inferSelect;
+beforeEach(async () => {
+  setAppsOn(true);
+  f = await setup();
+  deps = {
+    db: f.db,
+    blobs: singleStoreResolver(createMemoryBlobStore()),
+    appSandbox: sandbox,
+    rateLimiter: createMemoryRateLimiter(),
+  };
+  const [row] = await f.db
+    .insert(schema.workspaceApps)
+    .values({ orgId: f.org.id, handle: "orders", name: "Orders", ownerUserId: f.owner.id })
+    .returning();
+  app = row as typeof app;
+  await submit(FIRST, null);
+});
+afterEach(async () => {
+  setAppsOn(false);
+  await f.close();
+});
+
+async function submit(orders: Record<string, string>, base: number | null) {
+  const kept = await submitAppVersion(deps, {
+    orgId: f.org.id,
+    appId: app.id,
+    base,
+    files: source(appOf(orders)),
+    message: "A change",
+    by: { userId: f.owner.id },
+  });
+  if (!kept.ok) throw new Error(JSON.stringify(kept));
+}
+const asking = (userId = f.owner.id) => ({ orgId: f.org.id, userId, app: "orders" });
+const rowsOf = async (userId?: string) =>
+  Object.fromEntries((await appTools(f.db, asking(userId))).tools.map((row) => [row.tool, row]));
+const offer = async (name: string, more: Partial<Parameters<typeof decideAppTool>[2]> = {}, userId?: string) => {
+  const kind = (await rowsOf())[`orders.${name}`]?.kind as AppToolRow["kind"];
+  return decideAppTool(f.db, asking(userId), { tool: `orders.${name}`, kind, offered: true, ...more });
+};
+const grant = (scope: string) =>
+  f.db
+    .insert(schema.agentScopes)
+    .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, scope });
+const held = async () =>
+  [...(await freshGrantedKeys(f.db, f.org.id, f.agent.id))].filter((key) => key.startsWith(grantKey(app.id, "")));
+
+describe("offering an app's tools to agents", () => {
+  test("none is offered to begin with, and each row says what the tool does and whether it asks", async () => {
+    const { manages, pageOnly } = await appTools(f.db, asking());
+    expect(manages).toBe(true);
+    expect(pageOnly).toEqual([{ tool: "orders.tidy", title: "orders.tidy" }]);
+    const none = { offered: false, agents: { count: 0, ids: [] } };
+    expect(await rowsOf()).toMatchObject({
+      "orders.list": { title: "List the orders", kind: "read", choice: "never", decides: false, ...none },
+      "orders.add": { kind: "internal", choice: "never", ...none },
+      "orders.cancel": { kind: "internal", choice: "ask", ...none },
+      "orders.refund": { kind: "internal", choice: "app", decides: true, ...none },
+    });
+  });
+
+  test("whoever manages the workspace's apps decides, its owner reads, and nobody else learns of it", async () => {
+    const [ana, bia] = [
+      await addMember(f.db, f.org.id, "member", "Ana"),
+      await addMember(f.db, f.org.id, "member", "Bia"),
+    ];
+    const keepers = await createRole(f.db, f.owner.id, f.org.id, { name: "Keepers", permissions: ["manage_apps"] });
+    await setMemberRoles(f.db, f.owner.id, f.org.id, bia.id, [keepers.id]);
+    await f.db.update(schema.workspaceApps).set({ ownerUserId: ana.id }).where(eq(schema.workspaceApps.id, app.id));
+    const caio = await addMember(f.db, f.org.id, "member", "Caio");
+
+    await offer("list", {}, bia.id);
+    expect((await rowsOf(ana.id))["orders.list"]?.offered).toBe(true);
+    expect((await appTools(f.db, asking(ana.id))).manages).toBe(false);
+    await expect(offer("add", {}, ana.id)).rejects.toMatchObject({ code: "workspace_app.not_manager" });
+    await expect(offer("add", {}, caio.id)).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    await expect(appTools(f.db, asking(caio.id))).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    const seen = async (userId: string) => appsWithTools(f.db, { orgId: f.org.id, userId });
+    expect(await seen(ana.id)).toMatchObject([{ handle: "orders", ownerName: "Ana", tools: 5, offered: 1 }]);
+    expect(await seen(bia.id)).toHaveLength(1);
+    expect(await seen(caio.id)).toEqual([]);
+
+    setAppsOn(false);
+    expect(await seen(bia.id)).toEqual([]);
+    await expect(appTools(f.db, asking(bia.id))).rejects.toMatchObject({ code: "workspace_app.not_found" });
+  });
+
+  test("each decision is in the audit log, and one that changes nothing isn't", async () => {
+    await offer("cancel");
+    await offer("cancel", { approval: "never" });
+    await offer("cancel", { approval: "never" });
+    await offer("cancel", { offered: false });
+    await offer("cancel", { offered: false });
+    const said = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.targetId, app.id));
+    expect(said.map(({ action, actorId, details }) => ({ action, actorId, ...details }))).toMatchObject([
+      { action: "workspace_app.tool_offered", actorId: f.owner.id, tool: "orders.cancel", approval: "ask" },
+      { action: "workspace_app.tool_approval_set", approval: "never", before: "ask" },
+      { action: "workspace_app.tool_withdrawn", app: "Orders" },
+    ]);
+  });
+
+  test("a tool for the page alone, one that isn't there and one that came to do something else are refused", async () => {
+    for (const [name, kind] of [
+      ["tidy", "internal"],
+      ["nothing", "read"],
+      ["list", "internal"],
+    ] as const)
+      await expect(offer(name, { kind })).rejects.toMatchObject({ code: "workspace_app.tool_changed" });
+    await expect(offer("add", { approval: "app" })).rejects.toMatchObject({
+      code: "workspace_app.tool_decides_nothing",
+    });
+  });
+
+  test("a row names the agents that have the tool, whatever way they were given it", async () => {
+    await offer("list");
+    await offer("add");
+    await grant("app:read");
+    expect(await rowsOf()).toMatchObject({
+      "orders.list": { agents: { count: 1, ids: [f.agent.id] } },
+      "orders.add": { agents: { count: 0, ids: [] } },
+    });
+    await grant("tool:orders_orders_add");
+    expect((await rowsOf())["orders.add"]?.agents.count).toBe(1);
+  });
+});
+
+describe("a new Version", () => {
+  test("adds a tool that isn't offered, and takes away what it removed, keeps to its page or lets do more", async () => {
+    for (const name of ["list", "add", "cancel", "refund"]) await offer(name);
+    for (const name of ["list", "add", "cancel", "refund"]) await grant(`tool:orders_orders_${name}`);
+    for (const name of ["list", "add"])
+      await f.db
+        .insert(schema.approvalRules)
+        .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, tool: `orders.${name}` });
+    await submit(
+      {
+        // From a read to a change.
+        list: tool("mutation"),
+        // Gone: cancel.
+        add: tool("mutation"),
+        refund: tool("mutation", ", agents: false"),
+        ship: tool("mutation"),
+      },
+      1,
+    );
+    const rows = await rowsOf();
+    expect(Object.entries(rows).map(([name, { offered }]) => [name, offered])).toEqual([
+      ["orders.list", false],
+      ["orders.add", true],
+      ["orders.ship", false],
+    ]);
+    expect(await held()).toEqual([grantKey(app.id, "tool:orders_orders_add")]);
+    const rules = await f.db.select().from(schema.approvalRules);
+    expect(rules.map(({ tool }) => tool)).toEqual(["orders.add"]);
+    // Back as it was, it waits for someone to offer it again.
+    await submit(FIRST, 2);
+    expect(Object.values(await rowsOf()).flatMap(({ tool, offered }) => (offered ? [tool] : []))).toEqual([
+      "orders.add",
+    ]);
+  });
+
+  test("that does less is held to it: doing more again needs a new offer", async () => {
+    await offer("add");
+    await submit({ add: LIST }, 1);
+    expect((await rowsOf())["orders.add"]).toMatchObject({ kind: "read", offered: true });
+    await submit({ add: tool("mutation") }, 2);
+    expect((await rowsOf())["orders.add"]).toMatchObject({ kind: "internal", offered: false });
+  });
+
+  test("an ask the app no longer makes goes on until a person lifts it, and one it starts to make is made", async () => {
+    await offer("cancel");
+    await offer("add");
+    await submit({ cancel: tool("mutation"), add: tool("mutation", ', approval: "ask"') }, 1);
+    expect(await rowsOf()).toMatchObject({ "orders.cancel": { choice: "ask" }, "orders.add": { choice: "ask" } });
+  });
+});
+
+test("a new handle takes what agents were given and denied with it, and an app that goes takes all of it", async () => {
+  await offer("list");
+  await grant("tool:orders_orders_list");
+  await grant("deny:orders_orders_add");
+  const found = await ownAppByHandle(f.db, { orgId: f.org.id, userId: f.owner.id, handle: "orders" });
+  await renameAppHandle(f.db, found, "sales");
+  expect((await held()).sort()).toEqual([
+    grantKey(app.id, "deny:sales_orders_add"),
+    grantKey(app.id, "tool:sales_orders_list"),
+  ]);
+  await f.db
+    .insert(schema.approvalRules)
+    .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, tool: "orders.list" });
+  await removeWorkspaceApp(deps, { orgId: f.org.id, id: app.id });
+  expect(await held()).toEqual([]);
+  expect(
+    await f.db
+      .select()
+      .from(schema.approvalRules)
+      .where(and(eq(schema.approvalRules.orgId, f.org.id), eq(schema.approvalRules.connectionId, app.id))),
+  ).toEqual([]);
+});
+
+test("a tool's name for agents fits every provider and is one of its own", () => {
+  const path = (last: string) => ({ path: ["orders", `${"very".repeat(10)}${last}`] });
+  const names = ["One", "Two"].map((last) => agentToolName("a-handle-that-is-quite-long-too", path(last)));
+  for (const name of names) expect(name).toMatch(/^a-handle-that-is-quite-long-too_[a-zA-Z0-9_-]{1,32}$/);
+  expect(new Set(names).size).toBe(2);
+  expect(agentToolName("orders", { path: ["orders", "list"] })).toBe("orders_orders_list");
+});

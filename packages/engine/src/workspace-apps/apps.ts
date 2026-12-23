@@ -9,6 +9,7 @@ import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } fro
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { dropAppDatabases } from "./database/records";
+import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
 import {
   type AppSubmissionAnswer,
   type AppVersion,
@@ -210,16 +211,23 @@ export async function freeAppHandle(db: Executor, app: WorkspaceApp, to: string)
 }
 
 /** Changes a Draft's handle. */
-export async function renameAppHandle(db: Executor, app: WorkspaceApp, to: string): Promise<WorkspaceApp> {
+export async function renameAppHandle(db: Database, app: WorkspaceApp, to: string): Promise<WorkspaceApp> {
   const handle = checkHandle(to);
   try {
-    await db
-      .update(workspaceApps)
-      .set({ handle, updatedAt: new Date() })
-      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)));
+    await db.transaction(async (tx) => {
+      const [before] = await tx
+        .select({ id: workspaceApps.id, orgId: workspaceApps.orgId, handle: workspaceApps.handle })
+        .from(workspaceApps)
+        .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)))
+        .for("update");
+      if (!before || before.handle === handle) return;
+      await tx.update(workspaceApps).set({ handle, updatedAt: new Date() }).where(eq(workspaceApps.id, app.id));
+      await renameAppGrants(tx, before, handle);
+    });
   } catch (error) {
     throw isUniqueViolation(error) ? handleTaken(handle) : error;
   }
+  forgetAppGrants(app.orgId);
   return { ...app, handle };
 }
 
@@ -320,9 +328,11 @@ export async function removeWorkspaceApp(
           .where(and(eq(files.appId, id), eq(files.orgId, orgId)))),
       );
     await dropAppDatabases(tx, { orgId, appId: id });
+    await dropAppGrants(tx, { orgId, id });
     await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
     return kept;
   });
+  forgetAppGrants(orgId);
   await mapInBatches(files, 16, async ({ blobKey, storageConfigId }) => {
     // A file the storage would not give up is left there: the app is gone either way.
     await (await blobs.forConfig(orgId, storageConfigId)).delete(blobKey).catch(() => {});

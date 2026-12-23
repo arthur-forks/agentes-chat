@@ -25,6 +25,7 @@ import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "..
 import { assertStorageRoom } from "../limits";
 import { getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { forgetAppGrants, settleAppOffers } from "./offers";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
 
@@ -290,16 +291,19 @@ async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp
           fileId: ids.get(sha256) as string,
         })),
       );
-      await tx
+      const [app] = await tx
         .update(workspaceApps)
         .set({
           ...(live ? { liveVersionId: version.id, name: declaration.name } : {}),
           ...(by.agentId ? { builderAgentId: by.agentId } : {}),
           updatedAt: new Date(),
         })
-        .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)));
+        .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
+        .returning();
+      if (app && live) await settleAppOffers(tx, app, declaration, by);
       return version;
     });
+    if (live) forgetAppGrants(orgId);
     return { version: versionOf(row), live, sizes: sizesOf(files) };
   } catch (error) {
     // Not after a commit whose answer was lost, nor where that can't be asked: a Version's files are never deleted.
