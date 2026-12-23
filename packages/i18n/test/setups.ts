@@ -172,6 +172,9 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "outage.dialog.none",
     "settings.platformAvailable",
     "settings.telemetry.",
+    // Whether this server runs Workspace apps, in Settings › General: only the installation's owner gets it, never on
+    // agentes.chat (GET /api/app/workspace-apps is 404 elsewhere, ADR 0402).
+    "settings.workspaceApps.",
     "skills.unavailable",
     "storage.server",
     "storage.serverText.",
