@@ -18387,10 +18387,12 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
 [dir="rtl"] .ac-table__scroll {
   --table-fade: linear-gradient(to right, transparent, #000 var(--space-8));
 }
-/* The side that still hides columns fades, our scrollbar spared. */
-.ac-table__scroll:is([data-more="end"], [data-more="both"]) {
-  -webkit-mask-image: var(--table-fade), var(--scroll-strip-x);
-  mask-image: var(--table-fade), var(--scroll-strip-x);
+/* The side that still hides columns fades, our scrollbar spared. Never on cards, whose shadows a mask would cut. */
+@container ac-table (min-width: 560px) {
+  .ac-table__scroll:is([data-more="end"], [data-more="both"]) {
+    -webkit-mask-image: var(--table-fade), var(--scroll-strip-x);
+    mask-image: var(--table-fade), var(--scroll-strip-x);
+  }
 }
 .ac-table__grid {
   display: grid;
