@@ -15,7 +15,9 @@
   `packages/adapters/src/app-database.ts`, and its tables count in the workspace's stored bytes
   (`packages/engine/src/storage.ts`). A page's Guards (`APP_PAGE_*`) are held by the host around it,
   `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
-  also by `packages/engine/src/workspace-apps/page.ts`. None of the rest is written yet. Where the decision already
+  also by `packages/engine/src/workspace-apps/page.ts`. What an agent is told of an app is cut at
+  `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
+  (`APP_INPUT_DEPTH`). None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.

@@ -12,13 +12,18 @@
   `packages/engine/src/workspace-apps/guide.ts` to an agent that holds `apps:build`, through `load_skill` and
   `read_skill_file`, which one that may not use skills has for the guide alone (`guideReaders` in `skill-tools.ts`).
   People read it on the Skills screens (`GET …/building-guide`; web
-  `components/skills/BuildingGuidePage.tsx`, phone `features/settings/BuildingGuideScreen.tsx`). None of the rest is
-  written yet. Where the decision already names a place: a new value of `messages.origin`
+  `components/skills/BuildingGuidePage.tsx`, phone `features/settings/BuildingGuideScreen.tsx`).
+  An app's tools reach agents (§2 to §4) from `packages/engine/src/workspace-apps/`. `offers.ts` holds the first layer
+  (table `workspace_app_tools`; `decideAppTool`; `settleAppOffers`, which a new live Version passes) and each tool's
+  kind (`appToolKind`, whose `reachesOutside` is what says an app acts outside). The second layer is the grant rows
+  of `packages/engine/src/access.ts`. `agent-tools.ts` is the source of the Tool Gateway, `told.ts` the app's line,
+  `agent-skills.ts` its App skills, `handles.ts` the handles no app may have. The list of an app's tools is web
+  `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, reached from Settings ›
+  Apps until the app's manage page is there. Of §2 to §4 these are not written yet: the caller's language on `ctx`,
+  the request's piece, a Version's page and the builder told of App skills with no grant. None of the rest is
+  written. Where the decision already names a place: a new value of `messages.origin`
   (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
-  kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; an app's tools as
-  a source of the Tool Gateway (`tools/gateway.ts`), found through `tools/directory.ts`, their answers wrapped by
-  `untrustedBlock` (`untrusted.ts`) and refused by `tools/confidential-lock.ts`; an app's line in `capabilities.ts`;
-  App skills through `load_skill` and `read_skill_file` (`skill-tools.ts`); a row for an app in the kit's `AccessDialog`; a new kind in
+  kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; a row for an app in the kit's `AccessDialog`; a new kind in
   `notifications.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
 
 ## Context

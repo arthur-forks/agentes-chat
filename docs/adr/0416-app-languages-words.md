@@ -7,7 +7,8 @@
 - Code: the first strings are `settings.workspaceApps`, whether apps run on this server (ADR 0402, 0404),
   `settings.import.apps`, the download of an app's tables (ADR 0404), `errors.workspaceApps`, why a change was not built
   (ADR 0412), `chat.workspaceApp`, the card of an app under a reply, `workspaceApps`, an app's page and what stands in
-  its place, with a refused call's sentences (§8), and `skills.guide`, the Building guide on Skills. The kit's own words
+  its place, with a refused call's sentences (§8), and what is offered of its tools to agents (`workspaceApps.tools`,
+  ADR 0409), `audit.change.workspaceAppTool`, and `skills.guide`, the Building guide on Skills. The kit's own words
   are `appKit`, handed to the page in the viewer's language with the app's in its document
   (`packages/client/src/lib/workspace-app-page.ts`). The rule for builders is in the Building guide
   (`packages/app/skills/SKILL.md`, "What people read"). The app's language is checked as it is built
