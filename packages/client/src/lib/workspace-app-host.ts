@@ -178,7 +178,7 @@ export function useAppFrame(opened: Opened, kit: KitTexts | null, place: AppPlac
       cleared.current = false;
     },
     /** The frame shows something that isn't the document it was given. */
-    left: () => fail("The page left its own document."),
+    left: () => fail("The page moved away from its own document and was closed."),
     retry: () => {
       setStage("opening");
       setAttempt((n) => n + 1);

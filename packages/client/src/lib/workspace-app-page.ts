@@ -11,7 +11,8 @@ import { ApiError } from "../api/http";
 import type { AppPageAnswer, WorkspaceAppPage } from "../api/types";
 import { BLOCK_VIEWPORT } from "./blocks";
 import { errorCode, isGone } from "./errors";
-import { isolatedPage, STORAGE_STANDINS } from "./isolated-page";
+import { isolatedPage } from "./isolated-page";
+import { OPEN_WHEN_LOADED, STORAGE_STANDINS } from "./page-text";
 
 /** The kit's files as text, each in the order it is written. */
 export interface KitTexts {
@@ -20,13 +21,6 @@ export interface KitTexts {
 }
 
 const attribute = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-
-/** After the frame's own `load` has been told outside it: then the page's script runs, and what it left is drawn. */
-const START = `(function (held, start) {
-addEventListener("load", function () { setTimeout(function () {
-var own = document.createElement("script"); own.text = held.text; held.replaceWith(own); agentesKit.open(start);
-}); });
-})`;
 
 /**
  * The policy first, then the kit, then the page's own script, each a script of its own, and last what starts them. The kit
@@ -40,7 +34,7 @@ export function appPageDocument(page: { script: string }, kit: KitTexts, start: 
   // Held as text until the frame has loaded, so that none of its code runs before: a page that then goes somewhere else
   // loads a second time, which is how the web's host knows. The name stands in the page's errors, which its builder reads.
   const own = `<script type="text/plain">${page.script}\n//# sourceURL=page.js\n</script>`;
-  const open = `${START}(document.currentScript.previousElementSibling,${JSON.stringify(start).replace(/</g, "\\u003c")})`;
+  const open = `${OPEN_WHEN_LOADED}(${JSON.stringify(start).replace(/</g, "\\u003c")})`;
   return isolatedPage(
     `${html}</head><body>${own}<script>${open}</script></body></html>`,
     `${BLOCK_VIEWPORT}${styles}${STORAGE_STANDINS}${scripts}`,
