@@ -5,7 +5,6 @@ import {
   type AppSourceFile,
   createMemoryBlobStore,
   createMemoryRateLimiter,
-  type MemoryBlobStore,
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
@@ -37,7 +36,7 @@ afterAll(async () => {
 });
 
 let f: Fixture;
-let store: MemoryBlobStore;
+let store: ReturnType<typeof createMemoryBlobStore>;
 let limiter: ReturnType<typeof createMemoryRateLimiter>;
 const appId = crypto.randomUUID();
 const deps = () => ({ db: f.db, blobs: singleStoreResolver(store), appSandbox: sandbox, rateLimiter: limiter });
@@ -190,6 +189,12 @@ describe("a change that is refused keeps nothing", () => {
     await nothingKept();
   });
 
+  test("a byte that is no letter hides no secret from the build", async () => {
+    const data = Buffer.concat([Buffer.from("PORTAL_PASSWORD=k3yboardCat\n"), Buffer.from([0xff])]);
+    const files = [...source({ "index.ts": running("return 1;") }), { path: "setup.txt", data }];
+    expect(problemsOf(await submit({}, { files }))).toMatchObject([{ kind: "secret", file: "setup.txt", line: 1 }]);
+  });
+
   test("code about secrets that holds none is no secret", async () => {
     const code = [
       "type Login = { password: string; token?: string };",
@@ -273,6 +278,23 @@ describe("no build is made, and the source isn't blamed", () => {
       .set({ standing: "hold", standingReason: "operator" })
       .where(eq(schema.organizations.id, f.org.id));
     await expect(submit(APP)).rejects.toMatchObject({ name: "OrgPausedError" });
+  });
+
+  test("in one put on hold while it was built", async () => {
+    const appSandbox = {
+      build: async (asked: Parameters<typeof sandbox.build>[0]) => {
+        const answer = await sandbox.build(asked);
+        await f.db
+          .update(schema.organizations)
+          .set({ standing: "hold", standingReason: "operator" })
+          .where(eq(schema.organizations.id, f.org.id));
+        return answer;
+      },
+    };
+    const change = { orgId: f.org.id, appId, base: null, message: "It starts", by: { userId: f.owner.id } };
+    const submitted = submitAppVersion({ ...deps(), appSandbox }, { ...change, files: source(APP) });
+    await expect(submitted).rejects.toMatchObject({ name: "OrgPausedError" });
+    await nothingKept();
   });
 
   test("past an app's builds in an hour, and past its workspace's", async () => {

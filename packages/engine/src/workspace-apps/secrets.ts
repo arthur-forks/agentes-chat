@@ -18,30 +18,28 @@ const isValue = (text: string) =>
   !/your|xxx|changeme|example|placeholder|[<>${}()[\]]|:\/\//i.test(text) &&
   !/^[A-Z]+(_[A-Z0-9]+)+$/.test(text);
 
-const utf8 = new TextDecoder("utf-8", { fatal: true });
+const utf8 = new TextDecoder();
 
 /** Each line that holds one, by its place. What it holds is not repeated: the answer is kept where the source is not. */
 export function secretProblems(files: readonly AppSourceFile[]): AppBuildProblem[] {
   return files.flatMap(({ path, data }) => {
-    let text: string;
-    try {
-      text = utf8.decode(data);
-    } catch {
-      return [];
-    }
     const set = CODE.test(path) ? IN_QUOTES : PLAIN;
-    return text.split("\n").flatMap((line, i): AppBuildProblem[] =>
-      KEY_FORMATS.some((format) => format.test(line)) ||
-      [...line.matchAll(set)].some(([, , value = ""]) => isValue(value))
-        ? [
-            {
-              kind: "secret",
-              file: path,
-              line: i + 1,
-              text: `${path}, line ${i + 1}: this looks like a password or a key, and source never holds one. Declare it as a secret() of an account, and whoever connects the account types it in. If it is none, word the line another way.`,
-            },
-          ]
-        : [],
-    );
+    // What is no text too: one byte that is no letter would keep a whole file from being read.
+    return utf8
+      .decode(data)
+      .split("\n")
+      .flatMap((line, i): AppBuildProblem[] =>
+        KEY_FORMATS.some((format) => format.test(line)) ||
+        [...line.matchAll(set)].some(([, , value = ""]) => isValue(value))
+          ? [
+              {
+                kind: "secret",
+                file: path,
+                line: i + 1,
+                text: `${path}, line ${i + 1}: this looks like a password or a key, and source never holds one. Declare it as a secret() of an account, and whoever connects the account types it in. If it is none, word the line another way.`,
+              },
+            ]
+          : [],
+      );
   });
 }

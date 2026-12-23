@@ -126,6 +126,8 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
     if ("error" in answer) throw notBuilt(answer.error);
     return answer;
   }
+  // A build and its wait take minutes, and the workspace may have been stopped in them.
+  await assertCanWork(db, orgId, by.agentId);
   return { ok: true, version: await keep(deps, change, answer.built, skills) };
 }
 
