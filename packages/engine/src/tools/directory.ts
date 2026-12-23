@@ -413,8 +413,11 @@ export function toolGroupKey(tool: Pick<ToolDefinition, "scope" | "connectionId"
  * prompt carries the visible index, so browsing more titles loads on demand.
  */
 export const CORE_GROUPS: ReadonlySet<string> = new Set(["", "context", "memory", "skills"]);
-/** `vault_list` too (ADR 0144): an agent looks in the Vault before it asks a person for a password, a key or an address. */
-const CORE_TOOLS: ReadonlySet<string> = new Set(["read_wiki_page", "search_wiki", "vault_list"]);
+/**
+ * `vault_list` too (ADR 0144): an agent looks in the Vault before it asks a person for a password, a key or an address.
+ * `load_skill` by name for the agent that has it for the Building guide alone, under the permission to build apps.
+ */
+const CORE_TOOLS: ReadonlySet<string> = new Set(["read_wiki_page", "search_wiki", "vault_list", "load_skill"]);
 
 /**
  * Tools of the core groups that few runs use (token-trim B3): a group of their own, loaded on demand like any other.

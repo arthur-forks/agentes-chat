@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import { built, source } from "../../adapters/test/app-build-contract";
-import { buildingGuide, drainOutbox, postPersonMessage, saveSkill, setAppsOn } from "../src/index";
+import { buildingGuide, drainOutbox, postPersonMessage, saveSkill, setAgentSkills, setAppsOn } from "../src/index";
 import { type Fixture, setup } from "./fixtures";
 
 const GUIDE = "building-workspace-apps";
@@ -41,21 +41,35 @@ describe("the Building guide", () => {
     expect(page).not.toBeNull();
   });
 
-  /** What the agent was told and answered, with a model that loads the guide and then reads a topic. */
+  /** What an agent with these grants alone was told, with a model that loads the guide, a topic and the team's skill. */
   const talk = async (grants: string[]) => {
     const said: string[] = [];
     f = await setup({
       skillTools: true,
       reply: (request) => {
+        // The line about a skill for people is written by a model too, with no tools.
+        if (!request.tools?.length) return { chunks: ["ok"] };
         said.push(JSON.stringify(request));
         const calls = [
           { name: "load_skill", input: { name: GUIDE } },
           { name: "read_skill_file", input: { name: GUIDE, path: "tools.md" } },
+          { name: "load_skill", input: { name: "deploy" } },
         ];
         const call = calls[said.length - 1];
         return call ? { chunks: [], toolUses: [call] } : { chunks: ["ok"] };
       },
     });
+    const { id: skillId } = await saveSkill({ db: f.db, blobs: f.artifactDeps.blobs }, f.owner.id, f.org.id, {
+      name: "deploy",
+      description: "Before any deploy",
+      body: "Tell the team first",
+      metadata: {},
+      source: "manual",
+    });
+    await setAgentSkills(f.db, f.owner.id, f.org.id, f.agent.id, [{ skillId, enabled: true }]);
+    // The guide only reads, so an agent that asks before every change doesn't ask for it.
+    await f.db.update(schema.agents).set({ approvalsLevel: "always" }).where(eq(schema.agents.id, f.agent.id));
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.agentId, f.agent.id));
     await f.db
       .insert(schema.agentScopes)
       .values(grants.map((scope) => ({ orgId: f?.org.id ?? "", agentId: f?.agent.id ?? "", scope })))
@@ -73,6 +87,18 @@ describe("the Building guide", () => {
     expect(said[0]).toContain(`- ${GUIDE}: `);
     expect(said[1]).toContain("- tools.md: Tools: what an app can do");
     expect(said[2]).toContain("export default defineApp({");
+    expect(said[3]).toContain("Tell the team first");
+  });
+
+  test("is listed and read by one that may build and has no skills, and nothing else of the workspace's", async () => {
+    setAppsOn(true);
+    const said = await talk(["apps:build"]);
+    expect(said[0]).toContain(`- ${GUIDE}: `);
+    expect(said[0]).not.toContain("Before any deploy");
+    expect(said[1]).toContain("- tools.md: Tools: what an app can do");
+    expect(said[2]).toContain("export default defineApp({");
+    expect(said[3]).not.toContain("Tell the team first");
+    expect(said[3]).toContain(`The only skill you have is ${GUIDE}`);
   });
 
   test("is no other agent's, and nobody's where the server builds no apps", async () => {

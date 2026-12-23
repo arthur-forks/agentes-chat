@@ -34,10 +34,11 @@ export function buildingGuide(): BuildingGuide | null {
 /** A topic says what it is in its first line, `# Tools: what an app can do`. */
 const titleOf = ({ path, text }: AuthoringFile) => /^# (.+)$/m.exec(text)?.[1] ?? path;
 
-async function mayBuild(db: Executor, orgId: string, agentId: string): Promise<boolean> {
-  const granted = await grantedScopeKeys(db, orgId, agentId);
-  return isAllowed(toolAccess(granted, { name: "read_app", scope: APPS_BUILD_SCOPE }));
-}
+const buildsWith = (granted: Set<string>) =>
+  isAllowed(toolAccess(granted, { name: "read_app", scope: APPS_BUILD_SCOPE }));
+
+const mayBuild = async (db: Executor, orgId: string, agentId: string): Promise<boolean> =>
+  buildsWith(await grantedScopeKeys(db, orgId, agentId));
 
 /** The guide for an agent that may build apps (ADR 0401 §2), and for no other. */
 export async function guideForAgent(db: Executor, orgId: string, agentId: string): Promise<BuildingGuide | null> {

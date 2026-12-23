@@ -257,8 +257,10 @@ const READS = new Set([
   "phone_logs",
   "list_repositories",
   "wait_for_code",
-  // Its scope builds: this one reads an app's source, or the types it is written against.
+  // Their scope builds: these read an app's source, the types it is written against, or the Building guide.
   "read_app",
+  "load_skill",
+  "read_skill_file",
 ]);
 
 /**

@@ -551,7 +551,7 @@ import {
 } from "./tools/directory";
 import { type Approval, type InvokeResult, isSensitive, type ToolGateway } from "./tools/gateway";
 import { toolKind } from "./tools/run-policy";
-import { grantedScopeKeys, grantKey } from "./tools/scopes";
+import { APPS_BUILD_SCOPE, grantedScopeKeys, grantKey } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, UnlistedWhy } from "./tools/types";
 import { closeDoneTurnThread, postHandOffResult } from "./turn-thread";
 import { slowMarks, type TurnTrace, turnRecorder } from "./turn-trace";
@@ -3312,12 +3312,16 @@ async function executeRunInner(
             }).catch(() => [])
           : ([] as { label: string; reason: string }[]),
         // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
-        // The Building guide is among them for an agent that may build apps (ADR 0409 §5).
-        tools.some((t) => t.name === "load_skill")
-          ? Promise.all([enabledSkills(db, run.orgId, agent.id, run.id), guideForAgent(db, run.orgId, agent.id)]).then(
-              ([own, guide]) => [...own, ...(guide ? [guide] : [])],
-            )
-          : [],
+        // The Building guide is among them for an agent that may build apps, and alone for one that has `load_skill`
+        // only for that (ADR 0409 §5).
+        Promise.all(
+          tools
+            .filter((t) => t.name === "load_skill")
+            .flatMap((t) => [
+              t.scope === APPS_BUILD_SCOPE ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
+              guideForAgent(db, run.orgId, agent.id).then((guide) => (guide ? [guide] : [])),
+            ]),
+        ).then((lists) => lists.flat()),
         // Limited to some GitHub repositories: which ones, and where to start.
         granted.some((t) => t.scope.startsWith("github:"))
           ? agentRepositoryList(db, run.orgId, agent.id)
