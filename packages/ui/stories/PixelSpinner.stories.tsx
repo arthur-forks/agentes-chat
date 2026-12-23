@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AGENT_COLORS } from "../src/components/AgentLook";
+import { PixelOrbit } from "../src/components/PixelOrbit";
 import { PixelSpinner } from "../src/components/PixelSpinner";
 
 const row = { display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" } as const;
@@ -7,6 +8,7 @@ const row = { display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap" }
 const meta = {
   title: "Kit/Status/PixelSpinner",
   component: PixelSpinner,
+  subcomponents: { PixelOrbit },
   parameters: { layout: "centered" },
   args: { size: 24 },
 } satisfies Meta<typeof PixelSpinner>;
@@ -42,5 +44,15 @@ export const InText: Story = {
     <span style={{ display: "inline-flex", gap: 8, alignItems: "center", color: "var(--muted, #666)" }}>
       <PixelSpinner size={14} /> Atlas is reading the Acme thread
     </span>
+  ),
+};
+export const Orbit: Story = {
+  name: "Without an agent's colours",
+  render: () => (
+    <div style={row}>
+      {([14, 16, 24, 32] as const).map((size) => (
+        <PixelOrbit key={size} size={size} />
+      ))}
+    </div>
   ),
 };

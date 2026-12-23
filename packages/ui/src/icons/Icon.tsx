@@ -1,5 +1,5 @@
 import { type CSSProperties, createElement, type SVGProps } from "react";
-import { PixelSpinner } from "../components/PixelSpinner";
+import { PixelOrbit } from "../components/PixelOrbit";
 import { cx } from "../cx";
 import { iconShapes } from "./data";
 import type { IconShape } from "./types";
@@ -35,9 +35,7 @@ export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
 export function Icon({ name, size = 20, label, inline, tone, className, style, ...rest }: IconProps) {
   const toned = tone && `ac-icon--${tone}`;
   if (name === "spinner") {
-    return (
-      <PixelSpinner size={size === 14 ? 14 : 16} label={label} className={cx("ac-icon--orbit", toned, className)} />
-    );
+    return <PixelOrbit size={size === 14 ? 14 : 16} label={label} className={cx("ac-icon--orbit", toned, className)} />;
   }
   const sized = size === 20 ? style : { width: size, height: size, ...style };
   return (

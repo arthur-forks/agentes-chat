@@ -67,7 +67,14 @@
     "./blocks/spec": "./src/blocks/spec.ts",
     "./widgets/custom": "./src/widgets/custom.ts",
     "./widgets/look": "./src/widgets/look.ts",
-    "./widgets/spec": "./src/widgets/spec.ts"
+    "./widgets/spec": "./src/widgets/spec.ts",
+    "./widgets/body": "./src/widgets/WidgetBody.tsx",
+    "./widgets/chart": "./src/widgets/ChartPieces.tsx",
+    "./widgets/tiles": "./src/widgets/tiles.ts",
+    "./floating": "./src/floating.ts",
+    "./kit-words": "./src/components/KitWords.tsx",
+    "./table": "./src/components/Table.tsx",
+    "./date-picker": "./src/components/DatePicker.tsx"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

@@ -13,6 +13,19 @@ export const hoverPointer = (pointerType: string) => pointerType === "mouse" || 
 /** A screen whose main pointer can't rest over anything (a phone, a tablet): a tap stands in for hover. */
 export const hoverless = () => typeof window.matchMedia === "function" && window.matchMedia(HOVERLESS).matches;
 
+/** Whether the person asked their system for less motion. */
+export const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** An arrow along the line, as a page written the other way reads it: right to left, ArrowLeft is the way forward. */
+export function readingKey({ key, currentTarget }: { key: string; currentTarget: Element }): string {
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return key;
+  if (currentTarget.closest("[dir]")?.getAttribute("dir") !== "rtl") return key;
+  return key === "ArrowLeft" ? "ArrowRight" : "ArrowLeft";
+}
+
 /** Keys that can move the focus besides Tab: between radios, tabs or a menu's items. In a field they move the caret. */
 const MOVES = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "PageUp", "PageDown"]);
 

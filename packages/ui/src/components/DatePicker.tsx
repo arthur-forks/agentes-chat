@@ -2,6 +2,7 @@ import { appLocale, localeInfo } from "@agenteschat/i18n/locale";
 import { Popover as RPopover } from "radix-ui";
 import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "../cx";
+import { readingKey } from "../device";
 import { EDGE_ROOM } from "../floating";
 import { Icon } from "../icons/Icon";
 import { Button } from "./Button";
@@ -143,7 +144,7 @@ export function DatePicker({
       PageUp: () => addMonths(focus, -1),
       PageDown: () => addMonths(focus, 1),
     };
-    const move = moves[e.key];
+    const move = moves[readingKey(e)];
     if (move) {
       e.preventDefault();
       setFocus(move());

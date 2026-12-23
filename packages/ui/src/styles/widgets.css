@@ -812,7 +812,8 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
 }
 .wk-text {
   margin: 0;
-  padding: 0 0 0 18px;
+  padding-block: 0;
+  padding-inline: 18px 0;
   font-size: 14px;
   line-height: 21px;
   color: var(--ink);
@@ -879,7 +880,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   min-width: 0;
 }
 .wk-stat + .wk-stat {
-  padding-left: 16px;
+  padding-inline-start: 16px;
   box-shadow: -1px 0 0 var(--line2);
 }
 .wk-stat__l {
@@ -907,10 +908,10 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   color: var(--ink2);
 }
 .wk-stat__pre {
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 .wk-stat__suf {
-  margin-left: 4px;
+  margin-inline-start: 4px;
 }
 .wk-stat__d {
   font-size: 13px;
@@ -929,7 +930,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   font-size: 12px;
   line-height: 16px;
   color: var(--faint);
-  text-align: right;
+  text-align: end;
 }
 /* One grid for every row (`subgrid`): the change and the value columns are as wide as their widest figure, whole. */
 .wk-rank ol {
@@ -985,13 +986,13 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
 }
 .wk-rank__d {
   font-size: 12px;
-  text-align: right;
+  text-align: end;
 }
 .wk-rank__v {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  text-align: right;
+  text-align: end;
 }
 
 /* Days as pixels: a column per week, the months over them, the weekdays beside the rows, today outlined. */
@@ -1049,10 +1050,10 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   image-rendering: pixelated;
 }
 .wk-days__key span:first-child {
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 .wk-days__key span:last-child {
-  margin-left: 4px;
+  margin-inline-start: 4px;
 }
 
 /* Services' health: one grid for every row (subgrid), so every strip of checks starts and ends at the same x. */
@@ -1117,7 +1118,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   font-size: 13px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 .wk-status li[data-state="warn"] .wk-status__v {
@@ -1155,7 +1156,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   white-space: nowrap;
 }
 .wk-funnel__p {
-  margin-left: 8px;
+  margin-inline-start: 8px;
   font-size: 13px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
@@ -1164,7 +1165,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  text-align: right;
+  text-align: end;
 }
 .wk-funnel__bar {
   display: flex;
@@ -1236,7 +1237,7 @@ html:not([data-pointer]) .wg__resolve:focus-visible {
   image-rendering: pixelated;
 }
 .wk-share__legend b {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);

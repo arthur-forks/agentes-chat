@@ -2340,7 +2340,8 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   max-width: calc(100% - 2 * var(--space-4));
   box-sizing: border-box;
   margin-inline: auto;
-  padding: var(--bulkbar-in) var(--bulkbar-in) var(--bulkbar-in) var(--space-3);
+  padding-block: var(--bulkbar-in);
+  padding-inline: var(--space-3) var(--bulkbar-in);
   border-radius: calc(var(--control-r-sm) + var(--bulkbar-in));
   background: var(--glass);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
@@ -2838,13 +2839,14 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   gap: var(--space-2);
   width: 100%;
   height: var(--control-h-md);
-  padding: 0 var(--space-3) 0 var(--control-px-md);
+  padding-block: 0;
+  padding-inline: var(--control-px-md) var(--space-3);
   font: inherit;
   font-size: var(--control-fs-md);
   line-height: normal;
   color: var(--ink);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
 }
 .ac-select__value {
   flex: 1;
@@ -2913,7 +2915,8 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
 .ac-select--sm .ac-select__trigger,
 .ac-date__trigger--sm {
   height: var(--control-h-sm);
-  padding: 0 10px 0 var(--control-px-sm);
+  padding-block: 0;
+  padding-inline: var(--control-px-sm) 10px;
   font-size: var(--control-fs-sm);
   border-radius: var(--control-r-sm);
 }
@@ -3113,7 +3116,7 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   font-size: 14px;
   line-height: 20px;
   color: var(--ink);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   white-space: nowrap;
   outline: none;
@@ -3143,7 +3146,7 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
   height: 16px;
   flex: none;
   margin-top: 2px;
-  margin-left: auto;
+  margin-inline-start: auto;
   visibility: hidden;
   fill: none;
   stroke: currentColor;
@@ -4392,7 +4395,7 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   top: 0;
   bottom: 0;
   width: 2px;
-  margin-left: -1px;
+  margin-inline-start: -1px;
   background: color-mix(in srgb, var(--ink) 35%, transparent);
 }
 .ac-meter__bar {
@@ -4408,7 +4411,7 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
+  inset-inline-start: 0;
   background: var(--meter-fill, var(--ink));
   border-radius: var(--radius-full);
 }
@@ -4769,7 +4772,7 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
    in the row's first-line box (`.ac-captail`) too. */
 .ac-list__row > .ac-btn--ghost.ac-btn--icon:last-child,
 .ac-list__row > .ac-captail:last-child > .ac-btn--ghost.ac-btn--icon:last-child {
-  margin-right: calc(-1 * var(--ghost-plate));
+  margin-inline-end: calc(-1 * var(--ghost-plate));
 }
 /* The soft plate, as a message row's hover: the page's color was no change on a list on the page in light, and a
    near-black hole on a list in a dialog in dark (outside the work area `--surface` is the darkest ground). */
@@ -4932,7 +4935,8 @@ html:not([data-pointer]) .ac-row:focus-visible {
    * faces in its words keep the ring of that ground. The tinted tones cut them out of their own.
    */
   margin: 0;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3) var(--space-2);
   /* Concentric with its button's corner. */
   border-radius: calc(var(--control-r-sm) + var(--space-2));
   box-shadow: inset 0 0 0 1px var(--line2);
@@ -6404,7 +6408,8 @@ html:not([data-pointer]) .ac-token__remove:focus-visible {
   width: auto;
   height: 22px;
   gap: var(--space-1);
-  padding: 0 4px 0 7px;
+  padding-block: 0;
+  padding-inline: 7px 4px;
   border: 0;
   border-radius: var(--radius-full);
   background: transparent;
@@ -6559,6 +6564,9 @@ html:not([data-pointer]) .ac-switch:not([data-state="checked"]):focus-visible {
 }
 .ac-switch[data-state="checked"] .ac-switch__thumb {
   transform: translateX(16px);
+}
+[dir="rtl"] .ac-switch[data-state="checked"] .ac-switch__thumb {
+  transform: translateX(-16px);
 }
 @media (prefers-reduced-motion: reduce) {
   .ac-switch__thumb {
@@ -8236,7 +8244,8 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
  */
 .ac-card {
   border: 0;
-  border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
+  border-radius: var(--radius-section);
+  border-end-start-radius: 4px;
   background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 64px);
   box-shadow: var(--card-shadow);
 }
@@ -8318,7 +8327,7 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   align-self: center;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 /* Under a title too long to share its line, the action starts where the title's words do, past the key and its gap. */
 .ac-card__head:has(> .ac-card__lead > .ac-card__key) > .ac-card__action {
@@ -8500,7 +8509,7 @@ html:not([data-pointer]) .ac-hint:focus-visible {
 .ac-hint.ac-menu__hint {
   align-self: center;
   margin: -5px 0;
-  padding-left: 0;
+  padding-inline-start: 0;
   translate: none;
 }
 /* Right after the option's words, not at the row's end: there it reads as the check's, and hangs alone on a row that
@@ -8509,7 +8518,7 @@ html:not([data-pointer]) .ac-hint:focus-visible {
   flex: 0 1 auto;
 }
 .ac-hint.ac-menu__hint + .ac-menu__check {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .ac-menu__tip {
   position: fixed;
@@ -8592,8 +8601,8 @@ html:not([data-pointer]) .ac-hint:focus-visible {
 .ac-tab[data-state="active"]::after {
   content: "";
   position: absolute;
-  left: 8px;
-  right: 8px;
+  inset-inline-start: 8px;
+  inset-inline-end: 8px;
   bottom: 0;
   height: 2px;
   border-radius: 2px;
@@ -8607,7 +8616,7 @@ html:not([data-pointer]) .ac-hint:focus-visible {
 }
 .ac-tabs > .ac-tab:first-child[data-state="active"]::after,
 .ac-tabs > .ac-tab[data-over]:first-child ~ .ac-tab[role="tab"][data-state="active"]:not([data-over])::after {
-  left: 0;
+  inset-inline-start: 0;
 }
 /* The strip's line already parts the first section from the tabs: no hairline of its own under it. */
 .ac-tabpanel > .ac-details__section:first-child {
@@ -12882,7 +12891,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 .ac-tz__check {
   flex: none;
   width: 16px;
-  margin-left: auto;
+  margin-inline-start: auto;
   align-self: center;
   display: inline-grid;
   place-items: center;
@@ -13165,7 +13174,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   align-items: center;
   gap: 8px;
   min-height: var(--control-h-md);
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 /* The line under the title with a control at its end (`metaActions`): the words where they'd be under the title alone
    (the row's gap and the control's taller box taken back), the control on the header's end edge, under the title's. */
@@ -13191,7 +13200,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   align-items: center;
   gap: var(--space-2);
   flex: none;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .ac-pagehead__bar {
   display: flex;
@@ -13679,7 +13688,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
 }
 .ac-searchfield__icon {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--faint);
@@ -13709,17 +13718,17 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
 }
 .ac-searchfield--sm .ac-searchfield__input,
 .ac-toolbar .ac-searchfield__input {
-  padding-left: 34px;
+  padding-inline-start: 34px;
   font-size: var(--control-fs-sm);
 }
 /* The end's room is the × or the "/" hint's: while neither shows, the words take it ("Buscar arquivos" whole at 320). */
 .ac-searchfield:not(:has(> .ac-searchfield__clear, > .ac-searchfield__hint)) .ac-searchfield__input,
 .ac-searchfield:focus-within:not(:has(> .ac-searchfield__clear)) .ac-searchfield__input {
-  padding-right: var(--control-px-sm);
+  padding-inline-end: var(--control-px-sm);
 }
 .ac-toolbar .ac-searchfield__icon,
 .ac-searchfield--sm .ac-searchfield__icon {
-  left: 11px;
+  inset-inline-start: 11px;
 }
 .ac-searchfield__input::placeholder {
   color: var(--faint);
@@ -13732,7 +13741,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
 }
 .ac-searchfield__hint {
   position: absolute;
-  right: 10px;
+  inset-inline-end: 10px;
   top: 50%;
   transform: translateY(-50%);
   display: inline-flex;
@@ -13762,7 +13771,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
    the browser's own (6 a side) left its 14 glyph 6 from the plate's left and 2 from its right. */
 .ac-searchfield__clear {
   position: absolute;
-  right: var(--clear-in);
+  inset-inline-end: var(--clear-in);
   top: 50%;
   transform: translateY(-50%);
   display: inline-grid;
@@ -13780,7 +13789,7 @@ html:not([data-pointer]) .ac-grouphead__title > button:focus-visible {
   content: "";
   position: absolute;
   inset: calc(-1 * var(--clear-in));
-  left: calc(-1 * var(--space-1));
+  inset-inline-start: calc(-1 * var(--space-1));
 }
 .ac-searchfield__clear:hover {
   background: var(--tray-hover, var(--plate));
@@ -14397,7 +14406,7 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
   }
   /* The "/" hint doesn't show here (below): an empty field's words take its room. */
   .ac-searchfield:not(:has(> .ac-searchfield__clear)) .ac-searchfield__input {
-    padding-right: var(--control-px-sm);
+    padding-inline-end: var(--control-px-sm);
   }
   /* No keyboard hints: a button's keys (its `kbd` or a key among its words), the send button's, a search field's and
      the palette's. */
@@ -14753,8 +14762,8 @@ html:not([data-pointer]) .ac-run-bars__bar:focus-visible {
 /* A value longer than the room left wraps at the row's end: the name beside it keeps its share of the width and never
    wraps word by word. */
 .ac-menu__hint {
-  margin-left: auto;
-  padding-left: 10px;
+  margin-inline-start: auto;
+  padding-inline-start: 10px;
   align-self: center;
   font-size: 12.5px;
   color: var(--faint);
@@ -14768,7 +14777,7 @@ html:not([data-pointer]) .ac-run-bars__bar:focus-visible {
   color: var(--muted);
 }
 .ac-menu__hint + .ac-menu__check {
-  margin-left: 0;
+  margin-inline-start: 0;
 }
 /* A multi-pick item's box (MenuCheckboxItem): the kit's checkbox at the row's end, ticked or not, on the name's line;
    the item is what's pressed, so the box only shows. */
@@ -16694,10 +16703,10 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
   inset: -6px -2px;
 }
 .ac-track__step:first-child .ac-track__node::after {
-  left: 0;
+  inset-inline-start: 0;
 }
 .ac-track__step:last-child .ac-track__node::after {
-  right: 0;
+  inset-inline-end: 0;
 }
 .ac-track__node svg {
   width: 14px;
@@ -16777,8 +16786,8 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
     padding: 0 2px;
   }
   .ac-track__step + .ac-track__step::before {
-    left: calc(-50% + 15px);
-    right: calc(50% + 15px);
+    inset-inline-start: calc(-50% + 15px);
+    inset-inline-end: calc(50% + 15px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -17179,7 +17188,7 @@ html:not([data-pointer]) .ac-mediarow--button:focus-visible {
   background: none;
   font: inherit;
   color: inherit;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .ac-foldrow__head:hover {
@@ -17303,8 +17312,16 @@ html:not([data-pointer]) .ac-disclosure__summary:not(.ac-foldrow__head):focus-vi
 .ac-disclosure__chevron {
   color: var(--faint);
 }
+/* On a page read right to left what points along the line points the other way. By the attribute: the build turns
+   `:dir()` into a list of languages, which a page may not name. */
+[dir="rtl"] :is(.ac-disclosure__chevron, .ac-menu__chevron, .ac-date__head .ac-icon) {
+  scale: -1 1;
+}
 .ac-disclosure[open] > .ac-disclosure__summary > .ac-disclosure__chevron {
   rotate: 90deg;
+}
+[dir="rtl"] .ac-disclosure[open] > .ac-disclosure__summary > .ac-disclosure__chevron {
+  rotate: -90deg;
 }
 .ac-disclosure__body {
   display: flex;
@@ -18354,7 +18371,8 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
 }
 .ac-table__frame {
   overflow: hidden;
-  border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
+  border-radius: var(--radius-section);
+  border-end-start-radius: var(--radius-xs);
   background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 64px);
   box-shadow: var(--card-shadow);
 }
@@ -18555,7 +18573,8 @@ html:not([data-pointer]) .ac-table__scroll:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2) var(--space-3);
     padding: var(--space-4);
-    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
+    border-radius: var(--radius-section);
+    border-end-start-radius: var(--radius-xs);
     background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 64px);
     box-shadow: var(--card-shadow);
   }

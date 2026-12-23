@@ -137,6 +137,7 @@ export {
 } from "./components/CallControls";
 export { CallTile, type CallTileProps, type CallTileState } from "./components/CallTile";
 export { CallTileSky } from "./components/CallTileSky";
+export { CardHead, type CardHeadProps } from "./components/CardHead";
 export { CardHorizon, horizonCrest, horizonHeight, horizonTones } from "./components/CardHorizon";
 export { type CardCut, CardMore, useCardCut } from "./components/CardMore";
 export { Carousel, type CarouselProps, PictureCarousel, type PictureCarouselProps } from "./components/Carousel";
@@ -213,6 +214,7 @@ export {
   readRecentEmoji,
   rememberEmoji,
 } from "./components/EmojiPicker";
+export { EmptyFrame, type EmptyFrameProps } from "./components/EmptyFrame";
 export {
   EventPill,
   EventPillAction,
@@ -315,15 +317,16 @@ export {
   type PixelStopProps,
   pixelCell,
 } from "./components/PixelMarks";
-export { CalmHorizon, calmHorizonOptions, glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
 export {
   ORBIT_RING,
   ORBIT_STEP_MS,
   orbitShades,
-  PixelSpinner,
-  type PixelSpinnerProps,
+  PixelOrbit,
+  type PixelOrbitProps,
   type PixelSpinnerSize,
-} from "./components/PixelSpinner";
+} from "./components/PixelOrbit";
+export { CalmHorizon, calmHorizonOptions, glowOptions, PixelSky, SkyGlow } from "./components/PixelSky";
+export { PixelSpinner, type PixelSpinnerProps } from "./components/PixelSpinner";
 export {
   limitOffers,
   type OfferAccount,
@@ -514,6 +517,8 @@ export {
   OPEN_LAYER,
   onScreenKeyboard,
   onScreenNow,
+  prefersReducedMotion,
+  readingKey,
   trackInput,
   typingInField,
 } from "./device";
@@ -611,7 +616,6 @@ export {
   bootSky,
   drawSprite,
   holdSkies,
-  prefersReducedMotion,
   redrawSkies,
   SKY_FRAME_MS,
   type SkyBlob,

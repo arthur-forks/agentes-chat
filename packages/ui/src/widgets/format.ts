@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion } from "../sky/engine";
+import { prefersReducedMotion } from "../device";
 
 /** Units a number takes before it, as the chat's charts write them ("$18,420"). */
 const PREFIX_UNITS = new Set(["R$", "US$", "$", "€", "£"]);

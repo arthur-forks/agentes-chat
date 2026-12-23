@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { prefersReducedMotion, skiesHeld } from "../sky/engine";
+import { prefersReducedMotion } from "../device";
+import { skiesHeld } from "../sky/engine";
 
 /** How long the night takes to become day. */
 export const DAWN_MS = 1700;

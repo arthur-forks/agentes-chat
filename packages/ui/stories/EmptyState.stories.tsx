@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "../src/components/Button";
+import { EmptyFrame } from "../src/components/EmptyFrame";
 import { EmptyState } from "../src/components/Surfaces";
 
 const meta = {
   title: "Kit/Surfaces/EmptyState",
   component: EmptyState,
+  subcomponents: { EmptyFrame },
   args: {
     title: "No routines yet",
     children: "A routine asks an agent to do something on a schedule, like a Monday summary.",

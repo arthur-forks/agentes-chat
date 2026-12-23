@@ -1,4 +1,5 @@
-import { prefersReducedMotion, SPRITE } from "./engine";
+import { prefersReducedMotion } from "../device";
+import { SPRITE } from "./engine";
 
 interface Particle {
   x: number;

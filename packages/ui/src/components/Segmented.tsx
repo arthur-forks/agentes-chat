@@ -1,5 +1,6 @@
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../cx";
+import { readingKey } from "../device";
 import { useCentreCurrent } from "../hooks/useCentreCurrent";
 import { useScrollEdges } from "../hooks/useScrollEdges";
 import { useFieldControl } from "./Field";
@@ -90,10 +91,11 @@ export function Segmented<V extends string>({
       aria-disabled={disabled || undefined}
       className={cx("ac-seg", size === "sm" && "ac-seg--sm", block && "ac-seg--block", className)}
       onKeyDown={(e) => {
-        if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        const key = readingKey(e);
+        if (key === "ArrowRight" || key === "ArrowDown") {
           e.preventDefault();
           move(1);
-        } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        } else if (key === "ArrowLeft" || key === "ArrowUp") {
           e.preventDefault();
           move(-1);
         }

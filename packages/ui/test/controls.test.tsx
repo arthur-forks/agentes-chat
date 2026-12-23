@@ -605,6 +605,10 @@ describe("Segmented", () => {
     expect(radio("Outro").getAttribute("aria-checked")).toBe("true");
     await act(async () => fireEvent.keyDown(group, { key: "ArrowLeft" }));
     expect(radio("Pessoal").getAttribute("aria-checked")).toBe("true");
+    // Read right to left, the arrow that points left is the one that goes on.
+    group.setAttribute("dir", "rtl");
+    await act(async () => fireEvent.keyDown(group, { key: "ArrowLeft" }));
+    expect(radio("Outro").getAttribute("aria-checked")).toBe("true");
   });
 });
 
