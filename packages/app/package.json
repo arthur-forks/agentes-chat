@@ -11,11 +11,16 @@
       "types": "./src/runtime.d.ts",
       "default": "./src/runtime.js"
     },
+    "./fixes/*.js": {
+      "types": "./src/fixes/text.d.ts",
+      "default": "./src/fixes/*.js"
+    },
     "./package.json": "./package.json"
   },
   "types": "./src/index.ts",
   "files": [
     "src",
+    "skills",
     "README.md",
     "LICENSE"
   ],

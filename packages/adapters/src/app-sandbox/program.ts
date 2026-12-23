@@ -1,3 +1,7 @@
+import bufferWrite from "@agenteschat/app/fixes/buffer-write.js" with { type: "text" };
+import generateKeyPair from "@agenteschat/app/fixes/generate-key-pair.js" with { type: "text" };
+import rawHeaders from "@agenteschat/app/fixes/raw-headers.js" with { type: "text" };
+import setCookie from "@agenteschat/app/fixes/set-cookie.js" with { type: "text" };
 import runtime from "@agenteschat/app/runtime.js" with { type: "text" };
 import { APP_LOG_BYTES, APP_LOG_LINE_BYTES } from "../app-guards";
 import type { AppProgram } from "./protocol";
@@ -12,9 +16,21 @@ export const APP_COMPATIBILITY_DATE = "2026-12-01";
 export const APP_COMPATIBILITY_FLAGS = ["nodejs_compat"];
 
 /**
+ * What the platform answers for the runtime where it differs from Node (ADR 0402 §12), in the order they load. Of the two
+ * that read an answer of `node:http`, the last to load is the first to see it: the cookies are a list by the time the raw
+ * headers are written.
+ */
+const FIXES: Record<string, string> = {
+  "buffer-write.js": bufferWrite,
+  "generate-key-pair.js": generateKeyPair,
+  "raw-headers.js": rawHeaders,
+  "set-cookie.js": setCookie,
+};
+
+/**
  * A program from an app's bundle, an ES module whose default export is `{ call(request: AppRequest, { signal }) }`: the
- * signal fires when a Listener's copy has to stop, its reason an `AppStopReason`. The runtime part is a module beside it
- * that loads first.
+ * signal fires when a Listener's copy has to stop, its reason an `AppStopReason`. The runtime part and the
+ * fixes are modules beside it that load first: inside a large bundle their probes would slow its load.
  */
 export function appProgram(bundle: string, compatibilityDate = APP_COMPATIBILITY_DATE): AppProgram {
   return {
@@ -22,10 +38,13 @@ export function appProgram(bundle: string, compatibilityDate = APP_COMPATIBILITY
     compatibilityFlags: APP_COMPATIBILITY_FLAGS,
     main: "main.js",
     modules: {
-      "main.js": `import { serve } from "./runtime.js";
+      "main.js": `${Object.keys(FIXES)
+        .map((name) => `import "./${name}";\n`)
+        .join("")}import { serve } from "./runtime.js";
 import app from "./app.js";
 export default serve(app, { logBytes: ${APP_LOG_BYTES}, lineBytes: ${APP_LOG_LINE_BYTES} });
 `,
+      ...FIXES,
       "runtime.js": runtime,
       "app.js": bundle,
     },

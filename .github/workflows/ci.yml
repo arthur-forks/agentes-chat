@@ -1085,7 +1085,8 @@ jobs:
   # under a server that stays up. As the runner's kernel has it, and as Linux 6.7 does: Landlock's version 4, the least
   # it runs on. Then what apps may hold and compute, in containers of 1 GB, the least it works in, and of 2, the default:
   # one app past each limit, all of them together until the container is full, and what takes five minutes to happen.
-  # Then builds of Versions: their stages attacked from inside, their memory, and its wait.
+  # Then builds of Versions: their stages attacked from inside, their memory, and its wait; and what an app's code gets of
+  # Node's modules, beside Node itself.
   app-sandbox:
     name: App sandbox (${{ matrix.leg }})
     needs: changes

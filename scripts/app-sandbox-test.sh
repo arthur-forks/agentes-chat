@@ -8,9 +8,11 @@
 #   scripts/app-sandbox-test.sh limits 1g    what one app may hold and compute, in a container of 1 GB
 #   scripts/app-sandbox-test.sh together 1g  what all of them may hold together
 #   scripts/app-sandbox-test.sh lasting 2g   what takes five minutes to happen
-#   scripts/app-sandbox-test.sh build 2g     builds of Versions: their stages closed, their memory and its wait
+#   scripts/app-sandbox-test.sh build 2g     builds of Versions: their stages closed, their memory and its wait, and what
+#                                            an app's code gets of Node, beside Node itself
+#   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
-# What follows a container's memory goes to `bun test` (`-t "a loop"`).
+# What follows a container's memory goes to `bun test` (`-t "a loop"`), or says which libraries.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,15 +24,26 @@ builder="agentes-app-launcher:test-$$"
 
 files=(-f docker-compose.yml -f "$tests/compose.yml")
 suite=""
+beside=()
 # Set, it holds the tests of the limits to that version too.
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build)
+  limits | together | lasting | build | libraries)
     suite=$1
-    if [ "$suite" = build ]; then export BUILD_WAIT_MS=8000; fi
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
+    run=(test "./$tests/$suite.test.ts")
+    if [ "$suite" = build ]; then
+      export BUILD_WAIT_MS=8000
+      run+=("./$tests/node.test.ts")
+    elif [ "$suite" = libraries ]; then
+      run=("./$tests/libraries.ts")
+    fi
+    if [ "$suite" = build ] || [ "$suite" = libraries ]; then
+      files+=(-f "$tests/node.yml")
+      beside=(node)
+    fi
     shift 2
     ;;
   *)
@@ -61,7 +74,7 @@ docker run --rm --memory 512m --memory-swap 512m --user "$(id -u):$(id -g)" -v "
 # What the image does for the volume of builds, which this checkout's stand-in for it can't.
 compose create app-sandbox 2> /dev/null
 docker run --rm --memory 64m --memory-swap 64m -v "${project}_app-builds:/builds" "$base" chown bun:bun /builds
-compose up --detach --wait app-sandbox agentes postgres
+compose up --detach --wait app-sandbox agentes postgres "${beside[@]}"
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(compose ps --quiet postgres)")
 in_server() { compose exec -T -e APP_SANDBOX_TEST_URL=http://app-sandbox:3200 -e POSTGRES_ADDRESS="$address" agentes "$@"; }
 
@@ -69,7 +82,7 @@ compose exec -T agentes bun -e 'process.exit(process.env.CANARY === "of-the-serv
 in_server bun -e 'console.log(await (await fetch("http://app-sandbox:3200/status")).text())'
 
 if [ -n "$suite" ]; then
-  in_server env APP_SANDBOX_LIMITS=1 bun test "./$tests/$suite.test.ts" "$@"
+  in_server env APP_SANDBOX_LIMITS=1 bun "${run[@]}" "$@"
   exit
 fi
 

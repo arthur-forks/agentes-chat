@@ -8,13 +8,22 @@ import { lstat, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { PROTOCOL } from "@agenteschat/app/serve";
+import { nonPrefixedNodeModules } from "@cloudflare/unenv-preset";
 import { APP_BUILD_WORDS, APP_TYPESCRIPT_BYTES } from "../../app-guards";
 import { appProgram } from "../program";
-import type { AppAnswer, AppBuildProblem, AppProgram, BuildFacts } from "../protocol";
+import type { AppAnswer, AppBuildProblem, AppProgram, BuildFacts, ReplacedPackage } from "../protocol";
 import { isAscii } from "./ascii";
 import { BUNDLE_FILES, type BundleJob, type BundleReport } from "./bundle";
 import { type AppDeclaration, checkDeclaration } from "./declaration";
-import { askedPackages, installedProblems, readInstalled, withoutAddress } from "./packages";
+import {
+  askedPackages,
+  elsewhereProblems,
+  installedProblems,
+  lockProblems,
+  readInstalled,
+  withoutAddress,
+} from "./packages";
+import { REPLACED } from "./replaced";
 import { megabytes } from "./source";
 import { appTypes, TypesTooLarge } from "./types";
 import { BUNDLE_LIMITS } from "./wire";
@@ -78,6 +87,7 @@ function toolchain() {
       entry: join(app, "src/index.ts"),
       serve: join(app, "src/serve.ts"),
       runtime: join(app, "src/runtime.js"),
+      replaced: join(app, "src/replaced"),
     },
     react,
     node,
@@ -178,14 +188,16 @@ export async function buildApp(
       port: Number(registry.port || 80),
     });
     if (failed !== null) {
+      const elsewhere = elsewhereProblems(failed);
+      if (elsewhere.length > 0) throw new BuildRefused(elsewhere);
       const text = failed.replaceAll(registry.href, "");
       throw new BuildRefused([{ kind: "packages", file: "package.json", text }]);
     }
     const modules = join(install, "node_modules");
     if (!(await lstat(modules)).isDirectory()) throw new Error("the install left no folder of packages");
-    const problems = await installedProblems(modules);
-    if (problems.length > 0) throw new BuildRefused(problems);
     const locked = withoutAddress(await readInstalled(join(install, "bun.lock")), registry.href);
+    const problems = [...(await installedProblems(modules)), ...lockProblems(locked)];
+    if (problems.length > 0) throw new BuildRefused(problems);
     await writeFile(join(out, "bun.lock"), locked);
     made.push({ name: "bun.lock", path: join(out, "bun.lock") });
     await rename(modules, join(work, "node_modules"));
@@ -195,7 +207,14 @@ export async function buildApp(
 
   // 2. Bundle.
   const page = files.has("page.tsx");
-  const job: BundleJob = { source, page, app: tools.app, limits: BUNDLE_LIMITS };
+  const job: BundleJob = {
+    source,
+    page,
+    app: tools.app,
+    // The list the runtime's makers keep, and not Bun's: that one has names of its own, such as `ws`.
+    builtins: nonPrefixedNodeModules,
+    limits: BUNDLE_LIMITS,
+  };
   const bundled = await run({
     name: "bundle",
     command: [process.execPath, tools.bundler, JSON.stringify(job)],
@@ -307,7 +326,7 @@ export async function buildApp(
   const kept = page ? BUNDLE_FILES.slice(1) : BUNDLE_FILES.slice(1, 3);
   for (const name of kept) made.push({ name, path: join(out, name) });
   const madeWith = { protocol: PROTOCOL, app: tools.versions.app, kit: page ? tools.versions.kit : null };
-  return { facts: { declaration, pieces: report.pieces, madeWith }, files: made };
+  return { facts: { declaration, pieces: report.pieces, replaced: report.replaced, madeWith }, files: made };
 }
 
 function typesOf(declaration: AppDeclaration) {
@@ -332,7 +351,7 @@ async function readReport(path: string): Promise<BundleReport | null> {
 }
 
 const isReport = (given: unknown): given is BundleReport => {
-  const { sizes, pieces, packages } = (given ?? {}) as Partial<BundleReport>;
+  const { sizes, pieces, packages, replaced } = (given ?? {}) as Partial<BundleReport>;
   const isList = (list: unknown) =>
     Array.isArray(list) && list.every((one) => typeof one?.[0] === "string" && typeof one[1] === "number");
   return (
@@ -340,7 +359,22 @@ const isReport = (given: unknown): given is BundleReport => {
     Array.isArray(pieces) &&
     pieces.every((piece) => ["table", "chart", "date"].includes(piece)) &&
     isList(packages?.app) &&
-    isList(packages?.page)
+    isList(packages?.page) &&
+    Array.isArray(replaced) &&
+    replaced.every(isReplaced)
+  );
+};
+
+/** A package's name, with its version after a space or the end. People and agents read it, so it holds no other text. */
+const NAMED = /^(@[\w.-]{1,214}\/)?[\w.-]{1,214}( [\w.+-]{1,256})?$/;
+const isReplaced = (given: unknown): given is ReplacedPackage => {
+  const { name, version, askedBy } = (given ?? {}) as Partial<ReplacedPackage>;
+  return (
+    typeof name === "string" &&
+    Object.hasOwn(REPLACED, name) &&
+    (version === null || (typeof version === "string" && /^[\w.+-]{1,256}$/.test(version))) &&
+    Array.isArray(askedBy) &&
+    askedBy.every((by) => typeof by === "string" && (by === "the app" || NAMED.test(by)))
   );
 };
 

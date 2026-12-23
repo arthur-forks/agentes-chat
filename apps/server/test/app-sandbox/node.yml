@@ -1,0 +1,17 @@
+# On top of compose.yml: Node, which says what the runtime should have answered (node-service.mjs). It reaches the
+# App sandbox's network alone.
+services:
+  node:
+    image: node:24.24.0-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+    user: node
+    networks: [apps]
+    init: true
+    command: ["node", "/tests/node-service.mjs"]
+    volumes:
+      - "${CHECKOUT}/apps/server/test/app-sandbox:/tests:ro"
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    memswap_limit: 512m
