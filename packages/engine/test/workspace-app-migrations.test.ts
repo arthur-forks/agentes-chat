@@ -332,7 +332,8 @@ describe("a name that leaves the server's lists", () => {
     await serve();
     expect(await refused()).toEqual({ code: "paused", reason: "database", retryable: false });
     const [row] = await f.db.select().from(schema.workspaceAppDatabases);
-    expect(row?.broken).toContain("migrations/0001_orders.sql has the function pg_backend_pid()");
+    // Which one, and nothing the app itself named.
+    expect(row?.broken).toBe("its App migration 1 no longer passes the server's lists");
     // It stays so for every later look, until they pass.
     expect(await databases.check()).toHaveLength(1);
     await put(FIRST["0001_orders.sql"]);

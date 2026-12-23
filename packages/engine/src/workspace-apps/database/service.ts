@@ -430,7 +430,7 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
         else
           findings.push({
             id: record.id,
-            wrong: `its App migration ${read.file && numberOf(read.file)} has something the server's lists no longer do`,
+            wrong: `its App migration ${read.file && numberOf(read.file)} no longer passes the server's lists`,
           });
       } catch (error) {
         findings.push({ id: record.id, wrong: `its App migrations can't be read: ${causeOf(error)}` });
