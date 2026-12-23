@@ -1,0 +1,240 @@
+/**
+ * What the App kit promises to every page ever written with it (ADR 0410 §9): the names it exports, each part's
+ * props and what they take, what each hook answers, the icons, the tokens and the error codes. The list is
+ * `packages/app-kit/promised.txt`, one fact a line, and is only ever added to:
+ *
+ *   bun packages/app-kit-runtime/scripts/promise.ts            fails when a promise is gone, or a new one isn't listed
+ *   bun packages/app-kit-runtime/scripts/promise.ts --write    lists what is new; it refuses to drop anything
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import {
+  API,
+  type Checker,
+  type Signature,
+  SignatureKind,
+  type Type,
+  type Symbol as TypeSymbol,
+} from "typescript/unstable/async";
+
+/** Whether a page hands something over (`in`: a prop) or is handed it (`out`: a hook's answer). */
+type Way = "in" | "out";
+const turned = (way: Way): Way => (way === "in" ? "out" : "in");
+
+export interface Promised {
+  /** One a line: `ButtonProps.variant: "main"`, `ButtonProps.variant may be left out`. */
+  facts: Set<string>;
+  /** What a page has to hand over: a new one of these breaks the pages that don't. */
+  asks: Set<string>;
+}
+
+/** Reads the promises off the type files of the package in `dir`. */
+export async function promisesOf(dir: string): Promise<Promised> {
+  const config = join(resolve(dir), "tsconfig.json");
+  const api = new API({ cwd: resolve(dir) });
+  try {
+    const project = (await api.updateSnapshot({ openProjects: [config] })).getProject(config);
+    if (!project) throw new Error(`No TypeScript project at ${config}`);
+    const { checker, program } = project;
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8")) as {
+      name: string;
+      exports: Record<string, string | { types: string }>;
+    };
+    const facts = new Set<string>();
+    const asks = new Set<string>();
+    const walk = new Walk(checker, facts, asks);
+    const functions = new Map<string, Type>();
+    for (const [entry, at] of Object.entries(pkg.exports)) {
+      if (typeof at === "string") continue;
+      const source = await program.getSourceFile(join(resolve(dir), at.types));
+      const module = source && (await checker.getSymbolAtLocation(source));
+      if (!module) throw new Error(`${at.types} is no module of the project`);
+      for (const symbol of await checker.getExportsOfModule(module)) {
+        const { name } = symbol;
+        facts.add(`${pkg.name}${entry.slice(1)} has ${name}`);
+        const type = await checker.getTypeOfSymbol(symbol);
+        if (type && (await checker.getSignaturesOfType(type, SignatureKind.Call)).length > 0) functions.set(name, type);
+        else walk.own.set(name, symbol);
+      }
+    }
+    for (const [name, type] of functions)
+      await walk.calls(name, await checker.getSignaturesOfType(type, SignatureKind.Call), "out");
+    await walk.follow();
+    return { facts, asks };
+  } finally {
+    await api.close();
+  }
+}
+
+class Walk {
+  /** The package's own types, by name. */
+  readonly own = new Map<string, TypeSymbol>();
+  private readonly met = new Map<string, Set<Way>>();
+  private readonly todo: [name: string, way: Way][] = [];
+
+  constructor(
+    private readonly checker: Checker,
+    private readonly facts: Set<string>,
+    private readonly asks: Set<string>,
+  ) {}
+
+  /** Every type of the package, in each way the parts and hooks use it. One that none uses is a name a page may write. */
+  async follow() {
+    await this.open();
+    for (const name of this.own.keys()) if (!this.met.has(name)) this.meet(name, "out");
+    await this.open();
+  }
+
+  private async open() {
+    for (let next = this.todo.pop(); next; next = this.todo.pop()) {
+      const [name, way] = next;
+      const symbol = this.own.get(name);
+      if (symbol) await this.type(name, await this.checker.getDeclaredTypeOfSymbol(symbol), way, true);
+    }
+  }
+
+  private meet(name: string, way: Way) {
+    const ways = this.met.get(name) ?? new Set();
+    if (ways.has(way)) return;
+    this.met.set(name, ways.add(way));
+    this.todo.push([name, way]);
+  }
+
+  async calls(at: string, signatures: readonly Signature[], way: Way) {
+    for (const signature of signatures) {
+      for (const [i, parameter] of (await signature.getParameters()).entries()) {
+        const type = await this.checker.getTypeOfSymbol(parameter);
+        if (type) await this.member(`${at}(${i})`, type, turned(way));
+      }
+      const result = await this.checker.getReturnTypeOfSignature(signature);
+      if (result) await this.type(`${at}()`, result, way);
+    }
+  }
+
+  private async member(at: string, type: Type, way: Way) {
+    const can = await this.words(type.isUnionType() ? await type.getTypes() : [type]);
+    const optional = can.includes("undefined") || can.includes("unknown");
+    if (way === "in" && optional) this.facts.add(`${at} may be left out`);
+    if (way === "in" && !optional) this.asks.add(at);
+    if (way === "out" && !optional) this.facts.add(`${at} is always there`);
+    await this.type(at, type, way);
+  }
+
+  private words = (types: readonly Type[]) => Promise.all(types.map((t) => this.checker.typeToString(t)));
+
+  /** What `at` takes, or is: one fact for each thing it can be. `open`: a named type, told by what is in it. */
+  private async type(at: string, type: Type, way: Way, open = false): Promise<void> {
+    const says = (what: string) => this.facts.add(`${at}: ${what}`);
+    const alias = (await type.getAliasSymbol())?.name;
+    const name = alias ?? (await type.getSymbol())?.name;
+    if (!open && name && this.own.has(name)) {
+      says(name);
+      this.meet(name, way);
+      return;
+    }
+    if (!open && alias) {
+      says(alias);
+      return;
+    }
+    if (type.isUnionType()) {
+      const parts = await type.getTypes();
+      const words = await this.words(parts);
+      if (words.includes("undefined") || words.includes("null")) {
+        if (words.includes("null")) says("null");
+        const bare = await this.checker.getNonNullableType(type);
+        if (bare) await this.type(at, bare, way);
+        return;
+      }
+      const boolean = words.includes("true") && words.includes("false");
+      if (boolean) says("boolean");
+      for (const [i, part] of parts.entries()) {
+        if (boolean && (words[i] === "true" || words[i] === "false")) continue;
+        const plain = await this.isPlainObject(part);
+        await this.type(plain ? `${at}[${(await this.kindOf(part)) ?? i}]` : at, part, way);
+      }
+      return;
+    }
+    if (type.isTypeReference() && (await this.checker.isArrayType(type))) {
+      says("a list");
+      const [item] = await this.checker.getTypeArguments(type);
+      if (item) await this.type(`${at}[]`, item, way);
+      return;
+    }
+    const calls = type.isObjectType() ? await this.checker.getSignaturesOfType(type, SignatureKind.Call) : [];
+    if (calls.length > 0) {
+      says("a function");
+      await this.calls(at, calls, way);
+      return;
+    }
+    if ((await this.isPlainObject(type)) || (open && type.isObjectType())) {
+      says("an object");
+      for (const prop of await this.checker.getPropertiesOfType(type)) {
+        const of = await this.checker.getTypeOfSymbol(prop);
+        if (of) await this.member(`${at}.${prop.name}`, of, way);
+      }
+      return;
+    }
+    says(await this.checker.typeToString(type));
+  }
+
+  private isPlainObject = async (type: Type) => type.isObjectType() && (await type.getSymbol())?.name === "__type";
+
+  /** An object among others, by the word that tells it from them: `kind: "bars"`. */
+  private async kindOf(type: Type) {
+    for (const key of ["kind", "status"]) {
+      const prop = await this.checker.getPropertyOfType(type, key);
+      const of = prop && (await this.checker.getTypeOfSymbol(prop));
+      const one = of?.isUnionType() ? (await of.getTypes())[0] : of;
+      if (one?.isStringLiteralType()) return one.value;
+    }
+  }
+}
+
+const placeOf = (fact: string) => fact.split(/(?::| may be| is always| has) /, 1)[0] as string;
+/** The place a place is in: `ButtonProps` of `ButtonProps.variant`. */
+const around = (place: string) => place.replace(/(\.[^.()[\]]+|\(\d*\)|\[[^\]]*\])$/, "");
+
+/** What a page written against `before` can no longer count on. */
+export function broken(before: ReadonlySet<string>, now: Promised): string[] {
+  const known = new Set([...before].map(placeOf));
+  return [
+    ...[...before].filter((fact) => !now.facts.has(fact)).map((fact) => `gone: ${fact}`),
+    ...[...now.asks]
+      .filter((place) => !known.has(place) && known.has(around(place)))
+      .map((place) => `now asked of every page: ${place}`),
+  ];
+}
+
+export const added = (before: ReadonlySet<string>, now: Promised) => [...now.facts].filter((f) => !before.has(f));
+
+const PACKAGE = join(import.meta.dir, "../../app-kit");
+export const LIST = join(PACKAGE, "promised.txt");
+export const listed = (file = LIST) => new Set(readFileSync(file, "utf8").split("\n").filter(Boolean));
+
+if (import.meta.main) {
+  const write = process.argv.includes("--write");
+  const now = await promisesOf(PACKAGE);
+  let before = new Set<string>();
+  try {
+    before = listed();
+  } catch (error) {
+    if (!write) throw error;
+  }
+  const gone = broken(before, now);
+  const more = added(before, now);
+  if (gone.length > 0) {
+    console.error(`The App kit no longer keeps ${gone.length} of its promises (ADR 0410 §9):`);
+    for (const line of gone) console.error(`  ${line}`);
+    console.error("Pages in use were written against them. Keep the name, and add the new one beside it.");
+    process.exit(1);
+  }
+  if (write) {
+    writeFileSync(LIST, `${[...now.facts].sort().join("\n")}\n`);
+    console.log(`${LIST}: ${now.facts.size} promises, ${more.length} of them new`);
+  } else if (more.length > 0) {
+    console.error(`${more.length} names of the App kit are not in promised.txt yet:`);
+    for (const line of more.slice(0, 40)) console.error(`  ${line}`);
+    console.error("Once merged they are promised for good. To list them: bun run check:app-kit --write");
+    process.exit(1);
+  } else console.log(`The App kit keeps its ${before.size} promises.`);
+}

@@ -346,6 +346,17 @@ jobs:
           cat "$RUNNER_TEMP/ui-counters.txt"
           { echo '```'; cat "$RUNNER_TEMP/ui-counters.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+      # What every app's page is written against and carries (ADR 0410 §9, §10): a name that goes, or a core that grows
+      # past its budget, fails here whatever the change was, the product's own kit included.
+      - name: App kit's promised names
+        if: success() || failure()
+        run: bun run check:app-kit
+      - name: App kit's weight
+        if: success() || failure()
+        run: bun run check:app-kit-weight
+      - name: App kit's own tests
+        if: success() || failure()
+        run: bun test --parallel="$(nproc)" packages/app-kit-runtime
       - name: Dependency licenses (no GPL, AGPL, source-available or unlicensed packages)
         if: success() || failure()
         run: |

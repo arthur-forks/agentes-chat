@@ -38,6 +38,7 @@ step "geometry check's own test" "bun test scripts/geometry/check.test.ts"
 step "UI check's own test" "bun test scripts/ui-check.test.ts scripts/ui-counters.test.ts"
 # CI counts a pull request against main as it sits on it; here, against where this branch left origin/main.
 step "UI counters" "bun scripts/ui-counters.ts --base \"\$(git merge-base HEAD origin/main)\""
+step "App kit" "bun run check:app-kit && bun run check:app-kit-weight && bun test --parallel=2 packages/app-kit-runtime"
 step "dependency licenses" "bun test scripts/check-licenses.test.ts && bun run check:licenses"
 step "typecheck" "bun run typecheck"
 step "build web and server" "bun run build"

@@ -1,0 +1,89 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { added, broken, promisesOf } from "../scripts/promise";
+
+const KIT = `
+export type Tone = "ok" | "late";
+export interface Item { title: string; note?: string }
+export interface ChipProps { tone?: Tone; size: "sm" | "md"; items: readonly Item[]; onPress?: (at: { x: number }) => void }
+export declare function Chip(props: ChipProps): string;
+export declare function useRoute(): { route: string; state: "in" | "out"; go: (to: string) => void };
+`;
+const dirs: string[] = [];
+afterAll(() => {
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
+
+function read(types: string) {
+  const dir = mkdtempSync(join(tmpdir(), "app-kit-promise-"));
+  dirs.push(dir);
+  writeFileSync(
+    join(dir, "package.json"),
+    JSON.stringify({ name: "kit", exports: { ".": { types: "./index.d.ts" }, "./package.json": "./package.json" } }),
+  );
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: { strict: true, types: [], lib: ["ES2022"], noEmit: true },
+      include: ["*.d.ts"],
+    }),
+  );
+  writeFileSync(join(dir, "index.d.ts"), types);
+  return promisesOf(dir);
+}
+const before = read(KIT);
+/** What a change of the kit breaks. */
+const after = async (from: string, to: string) => {
+  expect(KIT).toContain(from);
+  const now = await read(KIT.replace(from, to));
+  return { broken: broken((await before).facts, now), added: added((await before).facts, now) };
+};
+
+describe("a promise that is gone", () => {
+  const cases: [what: string, from: string, to: string, says: string][] = [
+    ["a part", "export declare function Chip(props: ChipProps): string;", "", "gone: kit has Chip"],
+    ["a prop", "tone?: Tone; ", "", "gone: ChipProps.tone: Tone"],
+    ["a prop of a list's item", "; note?: string", "", "gone: Item.note: string"],
+    ["a value a prop takes", '"sm" | "md"', '"md"', 'gone: ChipProps.size: "sm"'],
+    ["a name of a list", '"ok" | "late"', '"ok"', 'gone: Tone: "late"'],
+    ["a prop that could be left out", "tone?: Tone", "tone: Tone", "gone: ChipProps.tone may be left out"],
+    [
+      "a new prop every page has to give",
+      "tone?: Tone",
+      "tone?: Tone; id: string",
+      "now asked of every page: ChipProps.id",
+    ],
+    ["what a handler is told", "{ x: number }", "{}", "gone: ChipProps.onPress(0).x: number"],
+    ["what a hook answers", "go: (to: string) => void", "", "gone: useRoute().go: a function"],
+    ["what a hook always answered", "route: string", "route?: string", "gone: useRoute().route is always there"],
+    ["what a hook's function takes", "(to: string)", "(to: number)", "gone: useRoute().go(0): string"],
+  ];
+  for (const [what, from, to, says] of cases) {
+    test(what, async () => expect((await after(from, to)).broken).toContain(says));
+  }
+});
+
+describe("what is only added breaks no page", () => {
+  const cases: [what: string, from: string, to: string, says: string][] = [
+    [
+      "a part",
+      "export interface Item",
+      "export declare function Dot(props: Item): string;\nexport interface Item",
+      "kit has Dot",
+    ],
+    ["a prop", "tone?: Tone", "tone?: Tone; hint?: string", "ChipProps.hint: string"],
+    ["a value a prop takes", '"sm" | "md"', '"sm" | "md" | "lg"', 'ChipProps.size: "lg"'],
+    ["a name of a list", '"ok" | "late"', '"ok" | "late" | "new"', 'Tone: "new"'],
+    ["a prop that can now be left out", 'size: "sm"', 'size?: "sm"', "ChipProps.size may be left out"],
+    ["more that a hook answers", "route: string", "route: string; from: string", "useRoute().from: string"],
+  ];
+  for (const [what, from, to, says] of cases) {
+    test(what, async () => {
+      const now = await after(from, to);
+      expect(now.broken).toEqual([]);
+      expect(now.added).toContain(says);
+    });
+  }
+});

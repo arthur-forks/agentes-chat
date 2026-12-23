@@ -1,0 +1,85 @@
+/**
+ * The one seam between a page and what holds it (ADR 0410 §3): everything a part or a hook asks of the outside goes
+ * through a `PageHost`. The Bridge fills it in the frame; `testing/fake-host.ts` does in tests and in the catalog.
+ */
+import type { OpenKind } from "@agenteschat/app-kit";
+import type { KitText } from "./text";
+
+/** The product's look: its theme and the workspace's accent (ADR 0193). */
+export interface Look {
+  theme: "light" | "dark";
+  /** "#rrggbb", or null for the product's own. */
+  accent: string | null;
+}
+
+/** The app's state. `reason` is a word from the platform's list of them (ADR 0414). */
+export interface Standing {
+  state: "live" | "paused";
+  reason?: string;
+}
+
+/** What a page is told as it starts. */
+export interface PageStart {
+  viewer: { id: string; name: string; level: "use" | "edit" };
+  /** The viewer's language: the kit's own words, dates and numbers. */
+  language: string;
+  /** The app's one language (ADR 0416): the page's direction. */
+  appLanguage: string;
+  route: string;
+  look: Look;
+  standing: Standing;
+  /** What covers the page's foot on the phone, in pixels. */
+  inset: number;
+  /** The kit's own words, in the viewer's language (`kitText`). */
+  text: KitText;
+}
+
+/** A refusal as it travels: `refusalOf` makes the `Error` a page is handed. */
+export interface RefusalData {
+  code: string;
+  message: string;
+  retryable: boolean;
+  what?: string;
+  reason?: string;
+  appCode?: string;
+}
+
+export type Answer = { ok: true; value: unknown } | { ok: false; error: RefusalData };
+
+/** What the host says by itself. */
+export type HostEvent =
+  | { type: "route"; route: string }
+  | { type: "look"; look: Look }
+  | { type: "standing"; standing: Standing }
+  | { type: "inset"; inset: number }
+  /** The person cleared the dim over the rest of the window: what is open over the page closes. */
+  | { type: "undim" };
+
+export interface PageHost {
+  start: PageStart;
+  /** Runs a tool once. Never rejects. */
+  call(tool: string, input: unknown): Promise<Answer>;
+  /** Asks for a Watch: `hear` gets each answer that differs, until the returned function ends it. */
+  watch(tool: string, input: unknown, hear: (answer: Answer) => void): () => void;
+  /** Moves forward to a route. The host answers with `route`. */
+  go(route: string): void;
+  /** One step back, or to `fallback`. The host answers with `route`. */
+  back(fallback: string): void;
+  open(kind: OpenKind, id: string): void;
+  copy(text: string): void;
+  connect(account: string): void;
+  /** Opens the card on which the person lends the app something. */
+  review(what: string | undefined): void;
+  /** Something opened over the page, or the last of it closed: the rest of the window dims with it. */
+  dim(on: boolean): void;
+  /** The page's own code threw. */
+  report(error: { message: string; stack?: string }): void;
+  /** Hears what the host says, until the returned function is called. */
+  hear(listener: (event: HostEvent) => void): () => void;
+}
+
+/** Whatever the page's code threw, as the host keeps it. */
+export function reportOf(thrown: unknown): { message: string; stack?: string } {
+  const { message, stack } = thrown instanceof Error ? thrown : new Error(String(thrown));
+  return { message, stack };
+}
