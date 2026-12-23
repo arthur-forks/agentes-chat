@@ -5,19 +5,27 @@ import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
+  type AccessInput,
   type AppToolRow,
   type AppVersionDeps,
+  accessMatrix,
+  agentAppLevels,
+  agentScopeNames,
   agentToolName,
   appsWithTools,
   appTools,
   createRole,
   decideAppTool,
   freshGrantedKeys,
+  getAgentAccess,
   grantKey,
+  listApprovalRules,
   ownAppByHandle,
   removeWorkspaceApp,
   renameAppHandle,
+  setAgentAccess,
   setAppsOn,
+  setConnectionLevel,
   setMemberRoles,
   submitAppVersion,
 } from "../src/index";
@@ -91,9 +99,7 @@ const offer = async (name: string, more: Partial<Parameters<typeof decideAppTool
   return decideAppTool(f.db, asking(userId), { tool: `orders.${name}`, kind, offered: true, ...more });
 };
 const grant = (scope: string) =>
-  f.db
-    .insert(schema.agentScopes)
-    .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, scope });
+  f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, scope });
 const held = async () =>
   [...(await freshGrantedKeys(f.db, f.org.id, f.agent.id))].filter((key) => key.startsWith(grantKey(app.id, "")));
 
@@ -256,4 +262,98 @@ test("a tool's name for agents fits every provider and is one of its own", () =>
   for (const name of names) expect(name).toMatch(/^a-handle-that-is-quite-long-too_[a-zA-Z0-9_-]{1,32}$/);
   expect(new Set(names).size).toBe(2);
   expect(agentToolName("orders", { path: ["orders", "list"] })).toBe("orders_orders_list");
+});
+
+describe("giving an agent an app's tools", () => {
+  const branch = async (actorId = f.owner.id) =>
+    (await getAgentAccess(f.db, actorId, f.org.id, f.agent.id)).connectors.find((c) => c.connectionId === app.id);
+  const states = async () =>
+    Object.fromEntries((await branch())?.scopes.flatMap((s) => s.tools.map((t) => [t.name, t.state])) ?? []);
+  const save = (more: Partial<AccessInput>, actorId = f.owner.id) =>
+    setAgentAccess(f.db, actorId, f.org.id, f.agent.id, {
+      all: false,
+      connectors: {},
+      scopes: [],
+      tools: { allow: [], deny: [] },
+      ...more,
+    });
+
+  test('only what is offered can be given, whole, its reads or one by one, and "all tools" gives none of it', async () => {
+    expect(await branch()).toBeUndefined();
+    await offer("list");
+    await offer("cancel");
+    expect(await branch()).toMatchObject({ connector: "workspace_app", label: "Orders", state: "off" });
+    expect((await branch())?.scopes).toMatchObject([
+      { scope: "app:read", tools: [{ name: "orders_orders_list", label: "List the orders", readOnly: true }] },
+      { scope: "app:write", tools: [{ name: "orders_orders_cancel", sensitive: true, readOnly: false }] },
+    ]);
+
+    await save({ all: true });
+    expect(await states()).toEqual({ orders_orders_list: "off", orders_orders_cancel: "off" });
+    await setConnectionLevel(f.db, f.owner.id, f.org.id, f.agent.id, app.id, "read");
+    expect(await states()).toEqual({ orders_orders_list: "granted", orders_orders_cancel: "off" });
+    await setConnectionLevel(f.db, f.owner.id, f.org.id, f.agent.id, app.id, "write");
+    expect(await states()).toEqual({ orders_orders_list: "inherited", orders_orders_cancel: "inherited" });
+    // Another's level spells "all tools" out, which must not reach the app either.
+    await setConnectionLevel(f.db, f.owner.id, f.org.id, f.agent.id, app.id, "none");
+    expect(await states()).toEqual({ orders_orders_list: "off", orders_orders_cancel: "off" });
+
+    const names = ["orders_orders_list", "orders_orders_add"];
+    await save({ tools: { allow: names.map((name) => ({ connectionId: app.id, name })), deny: [] } });
+    // The one that isn't offered isn't kept for the day it is.
+    expect(await held()).toEqual([grantKey(app.id, "tool:orders_orders_list")]);
+    expect((await rowsOf())["orders.list"]?.agents.count).toBe(1);
+    await expect(save({ scopes: [{ connectionId: app.id, scope: "app:everything" }] })).rejects.toThrow(
+      "Unknown scope",
+    );
+  });
+
+  test("an app shows on an agent's page to who could give it, and to everyone once the agent has it", async () => {
+    await offer("list");
+    const caio = await addMember(f.db, f.org.id, "member", "Caio");
+    expect(await branch(caio.id)).toBeUndefined();
+    await expect(save({ connectors: { [app.id]: true } }, caio.id)).rejects.toThrow();
+    await save({ connectors: { [app.id]: true } });
+    expect(await branch(caio.id)).toMatchObject({ label: "Orders", state: "granted" });
+    const { tools, cells } = await accessMatrix(f.db, f.owner.id, f.org.id);
+    const key = `${app.id}|orders_orders_list`;
+    expect(tools.find((t) => t.key === key)).toMatchObject({ group: "Orders", label: "List the orders" });
+    expect(cells[f.agent.id]?.[key]).toBe("inherited");
+  });
+
+  test("a save made while the app offers nothing, or apps are off, keeps what the agent was given of it", async () => {
+    await offer("list");
+    await save({ connectors: { [app.id]: true } });
+    setAppsOn(false);
+    expect(await branch()).toBeUndefined();
+    await save({ scopes: [{ connectionId: null, scope: "drive:read" }] });
+    setAppsOn(true);
+    await offer("list", { offered: false });
+    await save({});
+    expect(await held()).toEqual([grantKey(app.id, "connector:*")]);
+    await offer("list");
+    expect(await states()).toEqual({ orders_orders_list: "inherited" });
+    // What the page does show is the save's to take away.
+    await save({});
+    expect(await held()).toEqual([]);
+  });
+
+  test("a rule made with \"Aprovar sempre\" goes by the app's name and the tool's title", async () => {
+    await offer("list");
+    await f.db
+      .insert(schema.approvalRules)
+      .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, tool: "orders.list", action: "" });
+    expect(await listApprovalRules(f.db, f.owner.id, f.org.id, f.agent.id)).toMatchObject([
+      { server: "Orders", tool: "orders.list", toolLabel: "List the orders" },
+    ]);
+  });
+
+  test("other agents and the router read which apps an agent can use, by name", async () => {
+    await offer("list");
+    await save({ connectors: { [app.id]: true } });
+    expect(await agentScopeNames(f.db, f.org.id, [f.agent.id])).toEqual([
+      { agentId: f.agent.id, scope: "workspace_app:*" },
+    ]);
+    expect(await agentAppLevels(f.db, f.org.id, f.agent.id)).toEqual([{ label: "Orders", level: "write", off: [] }]);
+  });
 });

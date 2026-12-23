@@ -16,6 +16,7 @@ import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
 import { CONNECTOR_ALL } from "../tools/scopes";
 import { appHandles, handleStarts, lockHandles } from "../workspace-apps/handles";
+import { APP_READ_SCOPE, APP_WRITE_SCOPE, workspaceAppIds } from "../workspace-apps/offers";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
@@ -1556,7 +1557,12 @@ export const connectorGrantValidator = async (
     .select()
     .from(connectorConnections)
     .where(and(eq(connectorConnections.id, grant.connectionId), activeService(orgId)));
-  if (!c) return "connectionId is not an active connection of this organization";
+  if (!c) {
+    if (!(await workspaceAppIds(db, orgId)).includes(grant.connectionId))
+      return "connectionId is not an active connection of this organization";
+    const known = grant.scope === APP_READ_SCOPE || grant.scope === APP_WRITE_SCOPE;
+    return known ? null : `Unknown scope ${grant.scope} for this Workspace app`;
+  }
   if (c.connector.startsWith("custom:")) {
     return grant.scope === `custom:${c.id}:read` || grant.scope === `custom:${c.id}:write`
       ? null

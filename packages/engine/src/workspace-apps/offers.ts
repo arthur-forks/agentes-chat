@@ -40,6 +40,12 @@ export const APP_READ_SCOPE = "app:read";
 export const APP_WRITE_SCOPE = "app:write";
 export const appToolScope = (kind: AppToolKind) => (kind === "read" ? APP_READ_SCOPE : APP_WRITE_SCOPE);
 
+/** What a Workspace app goes by among the connectors an agent may be given (the apps' `WORKSPACE_APP`). */
+export const WORKSPACE_APP = "workspace_app";
+/** On a join of an agent's grants: the app one names for its connection. None where apps are off. */
+export const grantedApp = () =>
+  and(eq(workspaceApps.id, agentScopes.connectionId), areAppsOn() ? undefined : sql`false`);
+
 const NO_CONNECTION = grantKey(null, "");
 /** The connections an agent holds something of, a Workspace app's among them. */
 export const heldConnections = (granted: Iterable<string>): string[] => [

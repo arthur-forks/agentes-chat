@@ -4,8 +4,10 @@ import { type AgentOwnerFields, ownsAgent } from "./audience";
 import { recordAudit } from "./audit";
 import { ForbiddenError, NotFoundError } from "./errors";
 import { can, getMembership, requirePermission } from "./organizations";
+import { appToolName } from "./workspace-apps/call";
+import { appOfferings } from "./workspace-apps/offers";
 
-const { agents, approvalRules, connectorConnections, customTools, routines, users } = schema;
+const { agents, approvalRules, connectorConnections, customTools, routines, users, workspaceApps } = schema;
 
 /**
  * "Aprovar sempre" (docs/adr/0015): someone who decides an agent's approvals approves a kind of call for good, and
@@ -271,7 +273,8 @@ export async function listApprovalRules(
     .select({
       id: approvalRules.id,
       connectionId: approvalRules.connectionId,
-      server: connectorConnections.label,
+      server: sql<string | null>`coalesce(${connectorConnections.label}, ${workspaceApps.name})`,
+      app: workspaceApps.id,
       tool: approvalRules.tool,
       toolLabel: customTools.label,
       action: approvalRules.action,
@@ -285,14 +288,25 @@ export async function listApprovalRules(
       customTools,
       and(eq(customTools.connectionId, approvalRules.connectionId), eq(customTools.name, approvalRules.tool)),
     )
+    .leftJoin(workspaceApps, eq(workspaceApps.id, approvalRules.connectionId))
     .where(and(eq(approvalRules.orgId, orgId), eq(approvalRules.agentId, agentId)))
     .orderBy(asc(approvalRules.createdAt), asc(approvalRules.id));
+  const apps = await appOfferings(
+    db,
+    orgId,
+    rows.flatMap((r) => r.app ?? []),
+  );
+  const titles = new Map(
+    apps.flatMap(({ app, tools }) =>
+      tools.map(({ tool }) => [`${app.id}|${appToolName(tool)}`, tool.title ?? appToolName(tool)]),
+    ),
+  );
   // Someone else's personal connection: its tools are theirs to know of (ADR 0099 addendum).
   return rows
     .filter((r) => !r.ownerUserId || r.ownerUserId === actorId)
-    .map(({ ownerUserId: _, ...r }) => ({
+    .map(({ ownerUserId: _, app, ...r }) => ({
       ...r,
-      toolLabel: r.toolLabel || r.tool,
+      toolLabel: (app ? titles.get(`${app}|${r.tool}`) : r.toolLabel) || r.tool,
       createdAt: r.createdAt.toISOString(),
     }));
 }

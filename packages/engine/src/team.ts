@@ -39,6 +39,7 @@ import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE } from "./sandbox-scope";
 import { enabledSkills } from "./skills";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
+import { grantedApp, WORKSPACE_APP } from "./workspace-apps/offers";
 import { inWorkspaceWords, isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -53,6 +54,7 @@ const {
   organizationMembers,
   orgRoles,
   users,
+  workspaceApps,
 } = schema;
 
 /**
@@ -63,9 +65,15 @@ const {
 export async function agentScopeNames(db: Database, orgId: string, agentIds: string[]) {
   if (agentIds.length === 0) return [];
   const rows = await db
-    .select({ agentId: agentScopes.agentId, scope: agentScopes.scope, connector: connectorConnections.connector })
+    .select({
+      agentId: agentScopes.agentId,
+      scope: agentScopes.scope,
+      connector: connectorConnections.connector,
+      app: workspaceApps.id,
+    })
     .from(agentScopes)
     .leftJoin(connectorConnections, eq(connectorConnections.id, agentScopes.connectionId))
+    .leftJoin(workspaceApps, grantedApp())
     .where(
       and(
         eq(agentScopes.orgId, orgId),
@@ -75,7 +83,11 @@ export async function agentScopeNames(db: Database, orgId: string, agentIds: str
     );
   return rows.map((r) => ({
     agentId: r.agentId,
-    scope: r.scope.startsWith("connector:") && r.connector ? `${r.connector}:${r.scope.slice(10)}` : r.scope,
+    scope: r.app
+      ? `${WORKSPACE_APP}:${r.scope.slice(r.scope.indexOf(":") + 1)}`
+      : r.scope.startsWith("connector:") && r.connector
+        ? `${r.connector}:${r.scope.slice(10)}`
+        : r.scope,
   }));
 }
 

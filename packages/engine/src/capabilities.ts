@@ -35,6 +35,7 @@ const GROUPS: Record<string, string> = {
   setup: "Workspace setup",
   vault: "Vault",
   apps: "Building Workspace apps",
+  workspace_app: "Workspace apps",
   github: "GitHub",
   sentry: "Sentry",
   linear: "Linear",
