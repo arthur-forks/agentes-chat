@@ -1,3 +1,4 @@
+import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
 import { useApi } from "@agenteschat/client";
 import { useAppFrame, useKitTexts, useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import {
@@ -31,8 +32,6 @@ import { keptKitFile } from "./kit-files";
 import { moveTo, shownRoute, startRoutes, stepBack } from "./routes";
 
 const IOS = Platform.OS === "ios";
-/** What a page asks for this long after a touch in it is the person's, as on the web. */
-const TOUCH_MS = 5000;
 
 /**
  * A Workspace app opened on the phone (ADR 0410 §11): its name in the bar, its page under it, and what the product has to
@@ -92,7 +91,7 @@ function AppFrame({ opened, at }: { opened: AppWithPage; at?: string }) {
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
   /** The person is in the page: by itself, or from under another screen, it neither opens nor copies anything. */
   // A screen reader presses inside the web view, where no touch is seen from here.
-  const asked = () => onTop && (reader || performance.now() - touchedAt.current < TOUCH_MS);
+  const asked = () => onTop && (reader || performance.now() - touchedAt.current < APP_PAGE_PRESS_MS);
 
   const files = useKitTexts(
     opened.page.kit,

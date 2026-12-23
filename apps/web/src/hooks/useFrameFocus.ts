@@ -1,16 +1,13 @@
+import { APP_PAGE_PRESS_MS, APP_PAGE_STEALS } from "@agenteschat/adapters/app-guards";
 import { onScreenKeyboard, typingInField } from "@agenteschat/ui";
 import { type RefObject, useCallback, useEffect, useRef } from "react";
 
-/** How long a browser counts a press as the person's, at most. */
-const PRESS_MS = 5000;
-/** How often a page may take the focus from a field before it is taken for one that listens. */
-const STEALS = 3;
 const NEVER = Number.NEGATIVE_INFINITY;
 
 /**
  * Tells a person's press inside a frame whose code isn't to be trusted from the frame taking the focus by itself. Either is
  * seen from here only as the window losing the focus to it. What it took from a field goes back there: the frame would
- * read what the person goes on typing. `onSteal`: it did so `STEALS` times.
+ * read what the person goes on typing. `onSteal`: it did so `APP_PAGE_STEALS` times.
  *
  * Answers whether the person's last press, as far as a browser counts it, was in the frame.
  */
@@ -27,7 +24,7 @@ export function useFrameFocus(
     if (!(navigator.userActivation?.isActive ?? true)) return false;
     const { outside, over } = last.current;
     // A finger never goes over the frame before it presses.
-    return onScreenKeyboard() || over > outside || performance.now() - outside >= PRESS_MS;
+    return onScreenKeyboard() || over > outside || performance.now() - outside >= APP_PAGE_PRESS_MS;
   }, []);
 
   useEffect(() => {
@@ -52,7 +49,7 @@ export function useFrameFocus(
       // Once the window is done losing it: given back at once, the field looks focused and the keys still go to the frame.
       const taken = field;
       back = setTimeout(() => taken.focus());
-      if (++steals < STEALS) return;
+      if (++steals < APP_PAGE_STEALS) return;
       steals = 0;
       now.current.steal();
     };
