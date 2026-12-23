@@ -51,7 +51,7 @@ trap finish EXIT
 
 # The launcher as the image has it, and the attacker, by the same compiler.
 docker build --quiet --target app-launcher -t "$builder" . > /dev/null
-docker run --rm --memory 512m --user "$(id -u):$(id -g)" -v "$PWD/$tests:/tests:ro" -v "$built:/built" "$builder" \
+docker run --rm --memory 512m --memory-swap 512m --user "$(id -u):$(id -g)" -v "$PWD/$tests:/tests:ro" -v "$built:/built" "$builder" \
   sh -c 'cp /agentes-app-launcher /built/ && gcc -static -O2 -Wall -Wextra -Werror -o /built/attack /tests/attack.c'
 
 compose up --detach --wait app-sandbox agentes postgres

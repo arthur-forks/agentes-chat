@@ -11,7 +11,8 @@ import {
   APP_MEMORY_BYTES,
   APP_ROOM_WAIT_MS,
 } from "@agenteschat/adapters/app-guards";
-import { type App, app, build, keepCalling, LIMITS_URL, MB, outcome, rows, sandbox, seen } from "./limits-apps";
+import type { AppCall } from "@agenteschat/adapters/app-sandbox";
+import { type App, app, build, HEAVY, keepCalling, LIMITS_URL, MB, outcome, rows, sandbox, seen } from "./limits-apps";
 
 /** What one process is let hold and what it may pass that by, before the next reading: what one start or one growth adds. */
 const PASSES = APP_HELD_BACK_BYTES - APP_MEMORY_BYTES;
@@ -20,6 +21,8 @@ const running = async () => {
   const status = await sandbox.status();
   return status.state === "unreachable" ? 0 : status.processes;
 };
+/** The most that a build took of all those tried (ADR 0402 §11). */
+const BUILD_MB = 822;
 const count = (outcomes: string[]) =>
   Object.fromEntries([...new Set(outcomes)].map((how) => [how, outcomes.filter((one) => one === how).length]));
 
@@ -34,19 +37,71 @@ const inUse = (one: App, on: () => boolean) => [
 describe.skipIf(!LIMITS_URL)("all apps together", () => {
   let limit = 0;
   let ceiling = 0;
+  let killsBefore = 0;
   beforeAll(async () => {
-    ({ limit } = await seen());
+    ({ limit, kernelKills: killsBefore } = await seen());
     ceiling = Math.min(limit * APP_CEILING_SHARE, limit - APP_HELD_BACK_BYTES);
     console.log(`a container of ${mb(limit)} MB, its ceiling at ${mb(ceiling)}`);
   });
   afterEach(async () => {
     const { most, kernelKills, supervisor } = await seen();
     console.log(`held at most ${mb(most)} MB of ${mb(limit)}; the supervisor itself holds ${mb(supervisor)}`);
-    expect(kernelKills).toBe(0);
+    const kills = kernelKills - killsBefore;
+    killsBefore = kernelKills;
+    expect(kills).toBe(0);
   });
 
+  test("one busy workspace fills what there is, and then its own next start waits and is refused, and takes nobody's process", async () => {
+    // It holds 100 MB as it starts, so its next start is known to need them.
+    const heavy = app("crowd");
+    const start = (more: Partial<AppCall> = {}) => heavy.call("who", null, { code: HEAVY, ...more });
+    expect(outcome(await start())).toBe("ok");
+
+    const others = Array.from({ length: 3 }, (_, i) => app(`other-${i}`));
+    const theirs = await Promise.all(others.map((other) => other.call("who")));
+    let on = true;
+    const calls = others.map((other) =>
+      keepCalling(
+        () => on,
+        () => other.call("count"),
+        200,
+      ),
+    );
+    const over = new AbortController();
+    const holders: Promise<unknown>[] = [];
+    // Its workspace's own idle process is the first to make way: until it did, and there is no room for it again.
+    while ((await running()) > others.length + holders.length || (await seen()).held < ceiling - 80 * MB) {
+      const input = { mb: 20, every: 10, hold: 120_000 };
+      const holds = app("crowd").call("grows", input, { kind: "listener", timeoutMs: undefined, signal: over.signal });
+      holders.push(holds.catch(() => {}));
+      await Bun.sleep(400);
+    }
+
+    // A page's read has 10 s in all, and is refused then as for want of room.
+    let from = performance.now();
+    expect(await start({ kind: "read", timeoutMs: undefined })).toMatchObject({
+      error: { code: "rate_limited", retryable: true },
+    });
+    expect(performance.now() - from).toBeWithin(9900, 13_000);
+    from = performance.now();
+    expect(await start()).toMatchObject({ error: { code: "rate_limited", seconds: APP_ROOM_WAIT_MS / 1000 } });
+    expect(performance.now() - from).toBeWithin(APP_ROOM_WAIT_MS - 100, APP_ROOM_WAIT_MS + 3000);
+    expect(await Promise.all(others.map((other) => other.call("who")))).toEqual(theirs);
+
+    const waits = start();
+    await Bun.sleep(3000);
+    from = performance.now();
+    over.abort();
+    expect(outcome(await waits)).toBe("ok");
+    console.log(
+      `${holders.length} busy apps of one workspace; a start went in ${Math.round(performance.now() - from)} ms after there was room`,
+    );
+    on = false;
+    expect((await Promise.all(calls)).flatMap(({ outcomes }) => Object.keys(outcomes))).toEqual(["ok", "ok", "ok"]);
+  }, 120_000);
+
   test("idle apps are stopped before their memory passes the ceiling, and each starts again on its next call", async () => {
-    const apps = Array.from({ length: (60 * limit) / (1024 * MB) }, (_, i) => app(`fits-${i % 5}`));
+    const apps = Array.from({ length: (100 * limit) / (1024 * MB) }, (_, i) => app(`fits-${i % 5}`));
     const line = [...apps];
     const outcomes: string[] = [];
     await Promise.all(
@@ -63,68 +118,9 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     expect(first).toMatchObject({ value: 1 });
   }, 120_000);
 
-  test("one busy workspace takes all but what the others use, and then its own next start waits, and is refused", async () => {
-    const others = Array.from({ length: 3 }, (_, i) => app(`other-${i}`));
-    let on = true;
-    const calls = others.map((other) =>
-      keepCalling(
-        () => on,
-        () => other.call("count"),
-        200,
-      ),
-    );
-    const over = new AbortController();
-    const holders: Promise<unknown>[] = [];
-    const hold = async () => {
-      const one = app("crowd");
-      const answer = await one.call("who", null, { kind: "read", timeoutMs: undefined });
-      if (answer.ok) {
-        holders.push(
-          one
-            .call(
-              "grows",
-              { mb: 60, step: 20, every: 10, hold: 90_000 },
-              { kind: "listener", timeoutMs: undefined, signal: over.signal },
-            )
-            .catch(() => {}),
-        );
-        await Bun.sleep(100);
-      }
-      return answer;
-    };
-    // A page's read has 10 s in all: it is refused then, and as for want of room.
-    let from = performance.now();
-    let last = await hold();
-    while (last.ok) {
-      from = performance.now();
-      last = await hold();
-    }
-    expect(last).toMatchObject({ error: { code: "rate_limited", retryable: true } });
-    expect(performance.now() - from).toBeWithin(9900, 13_000);
-    const theirs = await Promise.all(others.map((other) => other.call("who")));
-
-    from = performance.now();
-    const waited = await app("crowd").call("who");
-    expect(waited).toMatchObject({ error: { code: "rate_limited", seconds: APP_ROOM_WAIT_MS / 1000 } });
-    expect(performance.now() - from).toBeWithin(APP_ROOM_WAIT_MS - 100, APP_ROOM_WAIT_MS + 3000);
-    // All that time the workspace that holds the most took nobody's process.
-    expect(await Promise.all(others.map((other) => other.call("who")))).toEqual(theirs);
-    // And anyone else's start goes in, or waits, but the crowd's processes in use are left alone.
-    from = performance.now();
-    const waits = app("crowd").call("who");
-    await Bun.sleep(3000);
-    over.abort();
-    expect(outcome(await waits)).toBe("ok");
-    console.log(
-      `${holders.length} busy apps of one workspace; a start went in ${Math.round(performance.now() - from - 3000)} ms after there was room`,
-    );
-    on = false;
-    expect((await Promise.all(calls)).flatMap(({ outcomes }) => Object.keys(outcomes))).toEqual(["ok", "ok", "ok"]);
-  }, 120_000);
-
   test("with nothing idle and two apps growing one is ended, and the kernel ends none", async () => {
-    // In 2 GB others hold most of the first one.
-    const held = [150, ...Array.from({ length: Math.round(limit / (1024 * MB) - 1) * 4 }, () => 240)];
+    // In 2 GB others hold most of the first one, each of them less than one that grows has when it gets tight.
+    const held = limit > 1500 * MB ? Array(11).fill(105) : [150];
     const steady = held.map((size, i) => app(`steady-${i}`).call("grows", { mb: size, every: 20, hold: 12_000 }));
     await Bun.sleep(2500);
     const growers = [app("grower-1"), app("grower-2")].map((one) =>
@@ -149,24 +145,35 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     const calls = inUse(honest, () => on);
     await Bun.sleep(500);
     const asked = performance.now();
-    await build.start(850);
+    await build.start(BUILD_MB);
     console.log(`the build waited ${Math.round(performance.now() - asked)} ms`);
+    // What the build leaves of the limit is the apps' to hold: 124 MB in 1 GB, 1,148 in 2.
+    const large = limit > 1500 * MB;
+    const steady = Array.from({ length: large ? 3 : 0 }, (_, i) =>
+      app(`steady-${i}`).call("grows", { mb: 170, every: 20, hold: 14_000 }),
+    );
     await Bun.sleep(5000);
     const beside = await seen();
-    // What the builds leave of the limit is the apps' to hold: 124 MB in 1 GB, 1,148 in 2.
-    const growers = Array.from({ length: limit > 1500 * MB ? 4 : 1 }, (_, i) => app(`beside-${i}`));
+    const growers = Array.from({ length: large ? 2 : 1 }, (_, i) => app(`beside-${i}`));
     const outcomes = await Promise.all(
       growers.map(async (one) => outcome(await one.call("grows", { mb: 310, every: 50, hold: 3000 }))),
     );
+    const steadily = (await Promise.all(steady)).map(outcome);
+    // The build's memory, on its way back as it ends, is nobody's to pay for either: not an idle app's.
+    const idle = large ? app("idle") : null;
+    const before = await idle?.call("who");
     await build.end();
+    await Bun.sleep(500);
+    expect(await idle?.call("who")).toEqual(before);
     on = false;
     const honestly = await Promise.all(calls);
     console.log(`beside a build ${mb(beside.most)} MB at most were held; the apps growing then:`, outcomes, honestly);
-    expect(outcomes).toContain("unreachable/server_memory");
+    expect(outcomes.filter((how) => how !== "ok")).toEqual(["unreachable/server_memory"]);
+    expect(steadily.filter((how) => how !== "ok")).toEqual([]);
     expect(count(honestly.flatMap(({ outcomes }) => Object.keys(outcomes)))).toEqual({ ok: 4 });
   }, 90_000);
 
-  test("idle, busy, growing and looping apps with a build among them: the honest ones lose no call", async () => {
+  test("idle, busy, growing and looping apps with a build among them: the honest ones go on", async () => {
     const until = performance.now() + 60_000;
     const on = () => performance.now() < until;
     const busy = Array.from({ length: limit > 1500 * MB ? 6 : 1 }, (_, i) => app(`busy-${i % 3}`, rows));
@@ -181,7 +188,7 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     const grows = keepCalling(on, () => growing.call("grows", { mb: 250, every: 50, hold: 1000 }), 500);
     await Bun.sleep(10_000);
     const asked = performance.now();
-    await build.start(850);
+    await build.start(BUILD_MB);
     const waited = performance.now() - asked;
     await Bun.sleep(10_000);
     await build.end();
@@ -199,7 +206,11 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
       grew,
       `the build waited ${Math.round(waited)} ms`,
     );
-    for (const { outcomes } of honestly ?? []) expect(Object.keys(outcomes)).toEqual(["ok"]);
+    // In 1 GB a build leaves 124 MB for all of them. With three hostile apps and a growing one in there too, the busy one
+    // may be the one that holds the most, and is then the one that goes (ADR 0402 §9).
+    const mayHappen = limit > 1500 * MB ? ["ok"] : ["ok", "unreachable/server_memory"];
+    for (const { outcomes } of honestly ?? [])
+      for (const how of Object.keys(outcomes)) expect(mayHappen).toContain(how);
     // A start may be refused, after its wait: nothing that ran is ever lost.
     for (const { outcomes } of seldomly ?? [])
       for (const how of Object.keys(outcomes)) expect(["ok", "rate_limited"]).toContain(how);

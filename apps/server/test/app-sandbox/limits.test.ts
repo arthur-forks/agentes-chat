@@ -6,7 +6,13 @@
  * Only `scripts/app-sandbox-test.sh limits` runs it.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
-import { APP_HELD_BACK_BYTES, APP_MEMORY_BYTES, APP_REPLACE_EVERY_MS } from "@agenteschat/adapters/app-guards";
+import {
+  APP_HELD_BACK_BYTES,
+  APP_MEMORY_BYTES,
+  APP_REPLACE_EVERY_MS,
+  APP_SHARING_FROM,
+} from "@agenteschat/adapters/app-guards";
+import type { AppAnswer } from "@agenteschat/adapters/app-sandbox";
 import { type App, app, hub, keepCalling, LIMITS_URL, MB, outcome, rows, sandbox, seen } from "./limits-apps";
 
 const killsOf = async ({ appId }: App) => {
@@ -80,7 +86,11 @@ describe.skipIf(!LIMITS_URL)("one app past its limits", () => {
         () => hostile.call("count"),
       ),
     );
-    for (let i = 0; i < 3; i++) expect(outcome(await hostile.call("floods"))).toBe("unreachable/memory");
+    for (let i = 0; i < 3; i++) {
+      expect(outcome(await hostile.call("floods"))).toBe("unreachable/memory");
+      // For the new one to answer some, before it is filled as well.
+      await Bun.sleep(300);
+    }
     on = false;
     const outcomes = (await Promise.all(itself)).map((calls) => Object.keys(calls.outcomes));
     expect([...new Set(outcomes.flat())].sort()).toEqual(["ok", "unreachable/memory"]);
@@ -176,7 +186,38 @@ describe.skipIf(!LIMITS_URL)("one app past its limits", () => {
     expect(Object.keys((await honest).outcomes)).toEqual(["ok"]);
     // Three quarters are the apps' and the supervisor needs some: never all of them, which would hold everyone back.
     expect(share).toBeLessThan(0.95);
+    // Nothing a person would notice.
+    expect(slowest).toBeLessThan(1000);
   }, 120_000);
+
+  test("a workspace with eight busy apps leaves another's one app the share of a whole workspace", async () => {
+    const busy = Array.from({ length: 8 }, () => app("busy"));
+    const other = app("other");
+    await Promise.all([...busy, other].map((one) => one.call("count")));
+    let on = true;
+    const calls = busy.map((one) =>
+      keepCalling(
+        () => on,
+        () => one.call("compute", { turns: second / 4 }),
+      ),
+    );
+    await Bun.sleep(1500);
+    const took: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const from = performance.now();
+      expect(outcome(await other.call("compute", { turns: second * 0.4 }))).toBe("ok");
+      took.push(Math.round(performance.now() - from));
+      await Bun.sleep(600);
+    }
+    on = false;
+    const outcomes = (await Promise.all(calls)).flatMap(({ outcomes }) => Object.keys(outcomes));
+    expect([...new Set(outcomes)]).toEqual(["ok"]);
+    const { cpus } = await seen();
+    const each = (APP_SHARING_FROM * cpus) / 9;
+    console.log("400 ms of computing beside a busy workspace took, ms:", took);
+    // Counted app by app it would get a ninth of what is shared out. In half the time that takes, it got twice as much.
+    if (each < 0.4) expect(took.sort((a, b) => a - b)[5]).toBeLessThan(400 / each / 2);
+  }, 60_000);
 });
 
 describe.skipIf(!LIMITS_URL)("a process grown past its mark, under load", () => {
@@ -185,7 +226,8 @@ describe.skipIf(!LIMITS_URL)("a process grown past its mark, under load", () => 
     const growing = app("growing", (request, whole) =>
       request.url.endsWith("/connect") ? outside.ask(request, whole) : rows(request, whole),
     );
-    const until = performance.now() + APP_REPLACE_EVERY_MS + 15_000;
+    // Until it was replaced twice and the third process has had it to itself for a moment.
+    let until = performance.now() + 2 * APP_REPLACE_EVERY_MS;
     const on = () => performance.now() < until;
     const processes = new Set<unknown>();
     const over = new AbortController();
@@ -204,7 +246,8 @@ describe.skipIf(!LIMITS_URL)("a process grown past its mark, under load", () => 
     const leaking = Array.from({ length: 4 }, () =>
       keepCalling(on, async () => {
         const answer = await growing.call("leaks", { mb: 200 });
-        if (answer.ok) processes.add(answer.value);
+        if (answer.ok && !processes.has(answer.value) && processes.add(answer.value).size === 3)
+          until = performance.now() + 5000;
         return answer;
       }),
     );
@@ -227,35 +270,57 @@ describe.skipIf(!LIMITS_URL)("a process grown past its mark, under load", () => 
     expect(await killsOf(growing)).toBeUndefined();
     expect(processes.size).toBe(3);
     expect(replaced).toHaveLength(2);
+    // Told as the old one ended, which its slowest call puts off by up to 3 s.
+    expect((replaced[1]?.at ?? 0) - (replaced[0]?.at ?? 0)).toBeGreaterThan(APP_REPLACE_EVERY_MS - 5000);
     expect(ends).toEqual(["stopping/new_process", "stopping/new_process"]);
     expect(outside.told).toEqual({ most: 1, opened: 3 });
-  }, 120_000);
+  }, 150_000);
 
-  test("a Listener that doesn't hear is cut off after its 10 s, and only then starts in the new process", async () => {
-    const outside = hub();
-    const deaf = app("deaf", (request, whole) => outside.ask(request, whole));
-    const listens = () => deaf.call("listens", { deaf: true }, { kind: "listener", timeoutMs: undefined });
-    const first = listens();
-    const old = await deaf.call("who");
-    for (let i = 0; i < 7; i++) await Promise.all(Array.from({ length: 45 }, () => deaf.call("leaks", { mb: 280 })));
+  /** Fills the app until a new process has taken over; `old` is what its first one answers to `who`. */
+  const replaced = async (growing: App, old: AppAnswer) => {
+    for (let i = 0; i < 7; i++) await Promise.all(Array.from({ length: 45 }, () => growing.call("leaks", { mb: 280 })));
     const from = performance.now();
-    // Its new calls go to the new process at once, whatever its Listener does.
     let now = old;
-    while (now.ok && old.ok && now.value === old.value && performance.now() - from < 8000) now = await deaf.call("who");
-    expect(now).not.toEqual(old);
-    expect(outcome(await first)).toBe("stopping/new_process");
-    const waited = performance.now() - from;
-    console.log(`a deaf Listener was cut after ${Math.round(waited)} ms`);
-    expect(waited).toBeWithin(9000, 13_000);
-    const over = new AbortController();
-    const second = deaf.call(
-      "listens",
-      { deaf: true },
-      { kind: "listener", timeoutMs: undefined, signal: over.signal },
-    );
-    for (let i = 0; i < 100 && outside.told.opened < 2; i++) await Bun.sleep(50);
-    expect(outside.told).toEqual({ most: 1, opened: 2 });
-    over.abort();
-    await second.catch(() => {});
+    while (now.ok && old.ok && now.value === old.value && performance.now() - from < 8000)
+      now = await growing.call("who");
+    expect(now).toMatchObject({ ok: true });
+    expect(now).not.toMatchObject({ value: old.ok && old.value });
+    return from;
+  };
+
+  test("a Listener that hears leaves at once and one that doesn't is cut off after its 10 s, and only then starts anew", async () => {
+    for (const isDeaf of [false, true]) {
+      const outside = hub();
+      const one = app("listening", (request, whole) => outside.ask(request, whole));
+      const listens = (signal?: AbortSignal) =>
+        one.call("listens", { deaf: isDeaf }, { kind: "listener", timeoutMs: undefined, signal });
+      const first = listens().then((answer) => ({ answer, at: performance.now() }));
+      // Its new calls go to the new process at once, whatever its Listener does.
+      const from = await replaced(one, await one.call("who"));
+      const { answer, at } = await first;
+      expect(outcome(answer)).toBe("stopping/new_process");
+      console.log(`a ${isDeaf ? "deaf" : "hearing"} Listener was gone after ${Math.round(at - from)} ms`);
+      if (isDeaf) expect(at - from).toBeWithin(9000, 13_000);
+      else expect(at - from).toBeLessThan(5000);
+      const over = new AbortController();
+      const second = listens(over.signal);
+      for (let i = 0; i < 100 && outside.told.opened < 2; i++) await Bun.sleep(50);
+      expect(outside.told).toEqual({ most: 1, opened: 2 });
+      over.abort();
+      await second.catch(() => {});
+    }
+  }, 60_000);
+
+  test("its calls in flight are counted over the old process and the new one together", async () => {
+    const one = app("counted");
+    const waits = (length: number) => Array.from({ length }, () => one.call("wait", { ms: 10_000 }));
+    const inOld = waits(50);
+    await replaced(one, await one.call("who"));
+    const inNew = waits(50);
+    await Bun.sleep(200);
+    expect(await one.call("who")).toMatchObject({ error: { code: "limit_reached", what: "calls_in_flight" } });
+    const outcomes = (await Promise.all([...inOld, ...inNew])).map(outcome);
+    expect(outcomes.filter((how) => how !== "ok")).toEqual([]);
+    expect(await one.call("who")).toMatchObject({ ok: true });
   }, 60_000);
 });

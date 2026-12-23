@@ -54,6 +54,12 @@ const tools = {
 export default { call: ({ name, input }, { signal }) => tools[name](input ?? {}, signal) };
 `;
 
+/** The same app, with 100 MB that it holds from its start. */
+export const HEAVY = `${APP}
+const ballast = new Uint8Array(100 * MB).fill(1);
+tools.ballast = () => ballast.length;
+`;
+
 export const sandbox = createAppSandbox({ url: LIMITS_URL ?? "http://app-sandbox.invalid" });
 
 let made = 0;

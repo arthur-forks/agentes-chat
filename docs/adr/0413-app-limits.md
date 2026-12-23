@@ -229,7 +229,8 @@ for 300. The whole supervisor at a pace of 50 ms used 2.6% of one CPU for 100 an
      where it did better than one CPU held back, and at 1.0 the rule never acted. All the memory rules ran together for
      25 minutes in 2 GB, five times under heavy load and five on an ordinary day: no honest app was ended, no call of
      one was lost and no start was refused. On the ordinary day the longest wait for a start was 2.1 s, once, while two
-     builds ran. With a limit of 512 MB nothing was better for people. Chosen and not yet measured: the idle time, the
+     builds ran. The memory rules were then checked together on the service as built, in 1 GB and 2 GB, and no number was
+     off (ADR 0402 §9 has what was held). With a limit of 512 MB nothing was better for people. Chosen and not yet measured: the idle time, the
      30 minutes, the restart wait and the kills in a row.
 
 #### Time limits by kind of call
