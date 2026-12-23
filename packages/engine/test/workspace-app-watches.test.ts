@@ -19,10 +19,13 @@ import {
   type AppWatchers,
   appPageNow,
   callFromPage,
+  createAppAgentToolSource,
   createAppDatabases,
   createAppWatchers,
   openAppPage,
+  setAppsOn,
   submitAppVersion,
+  type ToolContext,
 } from "../src/index";
 import { allOfAppChanged } from "../src/workspace-apps/database/changes";
 import { type Fixture, setup } from "./fixtures";
@@ -152,6 +155,26 @@ describe("a Watch is out of date", () => {
     expect(page.told).toEqual([[1]]);
   });
 
+  test("when an agent's call wrote the table", async () => {
+    const [orgId, agentId] = [f.org.id, f.agent.id];
+    await f.db.insert(schema.agentScopes).values({ orgId, agentId, connectionId: app.id, scope: "connector:*" });
+    const offered = { orgId, appId: app.id, tool: "visit", kind: "internal", approval: "never" } as const;
+    await f.db.insert(schema.workspaceAppTools).values(offered);
+    const ctx = { db: f.db, orgId, agentId, runId: "", triggerMessageId: null } as unknown as ToolContext;
+    setAppsOn(true);
+    try {
+      const page = follow();
+      page.hold([await watch(1, "visits"), await watch(2, "orders")]);
+      const [tool] = await createAppAgentToolSource(here).tools(ctx);
+      expect(await tool?.execute({ name: "Ana" }, ctx)).not.toMatchObject({ isError: true });
+      await until(() => page.told.length > 0);
+      await settled();
+      expect(page.told).toEqual([[1]]);
+    } finally {
+      setAppsOn(false);
+    }
+  });
+
   test("the moment it is held again, if it changed while nobody was connected", async () => {
     const held = [await watch(1, "visits"), await watch(2, "orders")];
     await act("order");
@@ -166,7 +189,9 @@ describe("a Watch is out of date", () => {
     const page = follow();
     page.hold([await watch(1, "visits")]);
     await settled();
-    await f.db.insert(schema.workspaceAppRevisions).values({ appId: app.id, orgId: app.orgId, revision: 99, everything: 99 })
+    await f.db
+      .insert(schema.workspaceAppRevisions)
+      .values({ appId: app.id, orgId: app.orgId, revision: 99, everything: 99 })
       .onConflictDoUpdate({ target: schema.workspaceAppRevisions.appId, set: { revision: 99, everything: 99 } });
     await settled();
     expect(page.told).toEqual([]);
@@ -208,7 +233,10 @@ describe("a Watch is out of date", () => {
   test("if what is held for it is somebody else's, or nothing of the server's", async () => {
     const page = follow();
     const theirs = there.watchers.seal({ ...reader(), userId: "someone-else" }, { revision: 99, tables: ["visits"] });
-    page.hold([{ id: 4, seen: theirs }, { id: 5, seen: "v1.a.b.c" }]);
+    page.hold([
+      { id: 4, seen: theirs },
+      { id: 5, seen: "v1.a.b.c" },
+    ]);
     expect(page.told).toEqual([[4, 5]]);
   });
 });
@@ -219,7 +247,9 @@ describe("a page's own call", () => {
     expect(await act("visit", held)).toMatchObject({ ok: true, stale: [1, 3] });
     // It changed what only the code holds: no table says so.
     expect((await act("hold", [await watch(1, "visits"), await watch(3, "held")])).stale).toEqual([3]);
-    expect((await callFromPage(here, asking(), { tool: "visits", input: {}, watch: false, held })).stale).toBeUndefined();
+    expect(
+      (await callFromPage(here, asking(), { tool: "visits", input: {}, watch: false, held })).stale,
+    ).toBeUndefined();
   });
 });
 

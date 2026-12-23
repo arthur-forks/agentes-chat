@@ -34,10 +34,10 @@ import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, ve
 import {
   away,
   countAnswer,
-  NONE_COUNTED,
   databaseRefusal,
   isOfServer,
   isOwnFault,
+  NONE_COUNTED,
   notSafe,
   type Place,
   placed,
@@ -173,14 +173,7 @@ interface Known {
   full?: { yes: boolean; at: number };
 }
 
-export function createAppDatabases({
-  db,
-  connections,
-  login,
-  log,
-  pubsub,
-  blobs,
-}: AppDatabasesOptions): AppDatabases {
+export function createAppDatabases({ db, connections, login, log, pubsub, blobs }: AppDatabasesOptions): AppDatabases {
   const role = login?.name ?? null;
   let status: AppDatabaseStatus = connections ? { state: "starting" } : { state: "off", reason: "built_in" };
   let postgres: Pick<KnownNames, "types" | "functions"> = { types: new Set(), functions: new Set() };

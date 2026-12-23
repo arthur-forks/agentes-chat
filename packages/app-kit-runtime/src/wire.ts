@@ -2,6 +2,8 @@
  * What a page and its host say to each other (ADR 0410 §3). Every message, both ways, is the JSON text of `{agentes: 1,
  * type, …}`: as text the host can weigh one before it looks inside. Promised to nobody but the two ends.
  */
+export type { ErrorCode } from "@agenteschat/app-kit";
+
 import type { OpenKind } from "@agenteschat/app-kit";
 import type { Answer, Look, PageStart, Standing } from "./host";
 

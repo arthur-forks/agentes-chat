@@ -27731,6 +27731,10 @@
     "draft": "Concept",
     "draftLine": "Alleen jij kunt deze app gebruiken zolang het een Concept is.",
     "onHold": "{{workspace}} staat in de wacht, dus alle apps zijn gepauzeerd. Deze is te lezen. Er kan niets worden gewijzigd.",
+    "newVersion": {
+      "line": "Deze app heeft een nieuwe Versie. Als je die opent, verdwijnt wat je hier niet hebt opgeslagen.",
+      "open": "Nieuwe Versie openen"
+    },
     "states": {
       "off": {
         "line": "Niemand kan een app openen totdat ze worden aangezet."
@@ -27774,6 +27778,13 @@
       "timedOut": "Dit duurde te lang en is gestopt.",
       "failed": "De code van de app is mislukt.",
       "hostNotApproved": "De app is niet goedgekeurd om {{host}} aan te roepen.",
+      "stopping": "De app stopt en neemt niets nieuws meer aan.",
+      "readOnly": "Deze aanroep mag alleen lezen.",
+      "sqlRefused": "De gegevens van de app weigerden een opdracht: {{what}}.",
+      "sqlError": "Een opdracht op de gegevens van de app is mislukt.",
+      "ambiguousColumns": "Twee kolommen van een antwoord hebben dezelfde naam.",
+      "workspaceFull": "De opslag van de werkruimte is vol.",
+      "appFull": "De gegevens van deze app zijn vol.",
       "rateLimited": "Te veel tegelijk. Probeer het over {{seconds}} s opnieuw.",
       "limitReached": "De app heeft een limiet bereikt: {{what}}."
     },

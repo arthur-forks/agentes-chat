@@ -115,6 +115,8 @@ export function createAppChanges(
 ): AppChanges {
   const waiting = new Map<string, Pending>();
   const going = new Map<string, Promise<boolean>>();
+  /** The one after it, for all who wait for what came meanwhile. */
+  const next = new Map<string, Promise<boolean>>();
   const retries = new Map<string, Timer>();
   /** The apps something was just said of, and whether more is to be said once that is over. */
   const quiet = new Map<string, boolean>();
@@ -141,7 +143,17 @@ export function createAppChanges(
 
   const write = (appId: string): Promise<boolean> => {
     const now = going.get(appId);
-    if (now) return now.then((kept) => (waiting.has(appId) && kept ? write(appId) : kept));
+    if (now) {
+      if (!waiting.has(appId)) return now;
+      const after =
+        next.get(appId) ??
+        now.then((kept) => {
+          next.delete(appId);
+          return kept && write(appId);
+        });
+      next.set(appId, after);
+      return after;
+    }
     const pending = waiting.get(appId);
     if (!pending) return Promise.resolve(true);
     waiting.delete(appId);

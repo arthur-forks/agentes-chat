@@ -109,7 +109,8 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
   const pages = (): AppPageDeps => {
     const { appSandbox, appDatabases, appWatchers: watchers } = deps.extras ?? {};
     const blobs = deps.extras?.artifacts?.blobs;
-    if (!appSandbox || !blobs || !watchers) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+    if (!appSandbox || !blobs || !watchers)
+      throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
     return { db: deps.db, blobs, appSandbox, appDatabases, watchers, rateLimiter: deps.adapters.rateLimiter };
   };
   const params = z.object({
@@ -150,8 +151,7 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       request: { params },
       responses: { 200: json(AppPageNow), ...errors },
     }),
-    async (c) =>
-      c.json(await appPageNow(pages(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),
+    async (c) => c.json(await appPageNow(pages(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),
   );
 
   app.openapi(

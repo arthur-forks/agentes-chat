@@ -3,9 +3,10 @@ import { ApiError } from "@agenteschat/client";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "../../../web/test/fakes/workspace-apps";
 import { disk } from "../disk";
-import { given } from "../native";
+import { given, goTo } from "../native";
 import { asked, controls, type FakeState, phone, press, seedState, settle, show, swipeBack, words } from "../render";
 
+const { RealtimeContext } = await import("../../src/providers/realtime");
 const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 
 const page = () => document.querySelector<HTMLElement>("[data-web-view]");
@@ -28,6 +29,79 @@ async function open(app: FakeWorkspaceApp | null, at?: string, more: Partial<Fak
   if (page()) await post(READY);
   return state;
 }
+
+/** The person's connection as the page's host uses it: what it holds of an app, and who hears that it is old. */
+function connection() {
+  const lines: { held: Map<number, string>; tell: (ids: number[]) => void }[] = [];
+  const appPages = {
+    open: (_app: string, tell: (ids: number[]) => void) => {
+      const held = new Map<number, string>();
+      const line = { held, tell };
+      lines.push(line);
+      return {
+        hold: (id: number, seen: string) => void held.set(id, seen),
+        drop: (id: number) => void held.delete(id),
+        close: () => void lines.splice(lines.indexOf(line), 1),
+      };
+    },
+  };
+  /** Something changed that whoever holds `seen` read. */
+  const changed = async (seen: string) => {
+    for (const { held, tell } of [...lines])
+      for (const [id, one] of [...held]) if (one === seen && held.delete(id)) await act(async () => tell([id]));
+    await settle();
+  };
+  return { value: { connection: { appPages } as never, status: "open" as const }, changed };
+}
+
+describe("a Workspace app that is open on the phone", () => {
+  test("hears what someone else changed, and in the background only once it is back", async () => {
+    let orders = 1;
+    const { value, changed } = connection();
+    const app = fakeWorkspaceApp({ answer: () => ({ ok: true, value: orders, seen: `orders ${orders}` }) });
+    const state = seedState({ openedApps: [app] });
+    await show(
+      <RealtimeContext.Provider value={value}>
+        <AppScreen app="orders" />
+      </RealtimeContext.Provider>,
+      { state },
+    );
+    await post(READY);
+    await say({ type: "watch", id: 1, tool: "list_orders", input: {} });
+    await act(async () => void (await Bun.sleep(1000)));
+    orders = 2;
+    await changed("orders 1");
+    expect(heard()).toMatchObject({ type: "data", id: 1, value: 2 });
+    await act(async () => goTo({ app: "background" }));
+    orders = 3;
+    await changed("orders 2");
+    await act(async () => void (await Bun.sleep(1000)));
+    expect(asked(state, "workspaceApps.call")).toHaveLength(2);
+    await act(async () => goTo({ app: "active" }));
+    await settle();
+    expect(heard()).toMatchObject({ type: "data", id: 1, value: 3 });
+  });
+
+  test("a new Version waits until the person opens it", async () => {
+    const { value, changed } = connection();
+    const app = fakeWorkspaceApp({ seen: "first" });
+    const state = seedState({ openedApps: [app] });
+    await show(
+      <RealtimeContext.Provider value={value}>
+        <AppScreen app="orders" />
+      </RealtimeContext.Provider>,
+      { state },
+    );
+    await post(READY);
+    const made = app.page as NonNullable<FakeWorkspaceApp["page"]>;
+    state.openedApps = [{ ...app, seen: "second", page: { ...made, version: 2, script: "/* the second */" } }];
+    await changed("first");
+    expect(source()).not.toContain("the second");
+    await press("Open new Version");
+    expect(source()).toContain("the second");
+    expect(controls()).not.toContain("Open new Version");
+  });
+});
 
 describe("a Workspace app on the phone", () => {
   test("opens under its name, cut off from the network, and a press in it runs its tool", async () => {

@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import type { ErrorCode } from "@agenteschat/app-kit-runtime/wire";
 import { en } from "@agenteschat/i18n";
+import { loadStrings } from "@agenteschat/i18n/load";
+import { LOCALES, localeInfo } from "@agenteschat/i18n/locale";
 import i18next from "i18next";
 import type { WorkspaceAppPage } from "../src/api/types";
 import {
@@ -15,6 +18,7 @@ const OPENED: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> }
   app: { id: "a1", handle: "orders", name: "Orders", draft: true },
   viewer: { id: "u1", name: "Ana </script><script>alert(1)</script>", level: "edit" },
   standing: { state: "live" },
+  seen: "",
   page: {
     version: 3,
     language: "pt-BR",
@@ -80,6 +84,80 @@ test("a page moves inside its app and nowhere else", () => {
 test("a route is one address however it was written", () => {
   expect(appAddress("/Ana Souza/é?q=50%25")).toBe("/Ana%20Souza/%C3%A9?q=50%25");
   expect(appAddress("/Ana%20Souza")).toBe("/Ana%20Souza");
+});
+
+/**
+ * Every code a page's call may be refused with (ADR 0416 §8), and whether anything built today says it. A code of a part
+ * that comes later is on `waits`: it moves to `met` with that part, and needs its sentence then.
+ */
+const CODES: Record<ErrorCode, "met" | "waits"> = {
+  unknown_tool: "met",
+  invalid_input: "met",
+  not_a_read: "met",
+  denied: "met",
+  too_many_watches: "met",
+  message_too_large: "met",
+  answer_too_large: "met",
+  rate_limited: "met",
+  limit_reached: "met",
+  paused: "met",
+  updating: "met",
+  unreachable: "met",
+  timed_out: "met",
+  app_error: "met",
+  failed: "met",
+  host_not_approved: "met",
+  read_only: "met",
+  sql_refused: "met",
+  sql_error: "met",
+  ambiguous_columns: "met",
+  store_full: "met",
+  stopping: "met",
+  // Access tokens a person lends, and the approval of an action.
+  not_lent: "waits",
+  needs_approval: "waits",
+  // Bindings and Connections.
+  not_bound: "waits",
+  needs_reconnect: "waits",
+  redirected: "waits",
+  scheme_refused: "waits",
+  handshake_failed: "waits",
+  // Durable executions and Listeners.
+  step_failed: "waits",
+  not_running: "waits",
+  too_many_sockets: "waits",
+  // Visits.
+  navigation_stalled: "waits",
+  insecure_address: "waits",
+  element_not_found: "waits",
+  field_masked: "waits",
+  visit_expired: "waits",
+  no_browser: "waits",
+};
+
+test("every code that can be met reads as a sentence of its own, in all fourteen languages", async () => {
+  expect(LOCALES).toHaveLength(14);
+  const met = Object.entries(CODES).flatMap(([code, when]) => (when === "met" ? [code] : []));
+  let english: string[] = [];
+  for (const { code: lng } of [localeInfo("en"), ...LOCALES]) {
+    const i18n = i18next.createInstance();
+    const translation = await loadStrings[lng]();
+    await i18n.init({ lng, resources: { [lng]: { translation } }, interpolation: { escapeValue: false } });
+    const say = (code: string, what = "WHAT") =>
+      appRefusalText(i18n.t, { code, what, seconds: 47, message: "The app's own words.", retryable: false });
+    const said = [
+      ...met.map((code) => say(code)),
+      say("store_full", "workspace"),
+      say("limit_reached", "bytes_in_flight"),
+    ];
+    expect(new Set(said).size).toBe(said.length);
+    for (const sentence of said) expect(sentence).not.toMatch(/workspaceApps|\{\{/);
+    // Only the app's own words are the same in every language.
+    if (lng === "en") english = said;
+    else expect(said.filter((sentence, i) => sentence === english[i])).toEqual([say("app_error")]);
+    for (const code of ["sql_refused", "host_not_approved"]) expect(say(code)).toContain("WHAT");
+    expect(say("rate_limited")).toContain("47");
+  }
 });
 
 test("a refusal is a sentence in the person's words, and the app's own words where it refused", async () => {

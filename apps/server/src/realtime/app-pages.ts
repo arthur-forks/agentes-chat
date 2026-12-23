@@ -6,11 +6,7 @@
  *   → {"type":"app.unwatch","page":"…","watches":[1]}                          without `watches`: the page is gone
  *   ← {"type":"app.stale","page":"…","watches":[1]}
  */
-import {
-  APP_PAGE_WATCHES,
-  APP_WATCH_FRAMES_A_SECOND,
-  APP_WATCH_TABLES_BYTES,
-} from "@agenteschat/adapters";
+import { APP_PAGE_WATCHES, APP_WATCH_FRAMES_A_SECOND, APP_WATCH_TABLES_BYTES } from "@agenteschat/adapters";
 import type { AppWatchers, FollowedPage, HeldWatch } from "@agenteschat/engine";
 import { z } from "zod";
 
@@ -19,8 +15,8 @@ const HELD = APP_PAGE_WATCHES + 1;
 /** What `seal` makes of the most a Watch may have read: a third longer as text, and what the cipher adds. */
 export const SEEN_CHARS = 2 * APP_WATCH_TABLES_BYTES;
 const FRAME_CHARS = HELD * (SEEN_CHARS + 32) + 1000;
-/** Pages of apps one tab of the product has open: more than one while it moves from one to the next. */
-const PAGES = 4;
+/** Lines one tab of the product has open, two for each app: its screen and its page. More than one app while it moves on. */
+const PAGES = 8;
 
 const id = z.number().int().nonnegative();
 const page = z.string().min(1).max(40);
@@ -65,10 +61,12 @@ export function takeAppPageFrame(
   if (frame.type === "app.unwatch") {
     if (frame.watches) {
       for (const one of frame.watches) there?.held.delete(one);
-      return there?.page.drop(frame.watches);
+      there?.page.drop(frame.watches);
+    } else {
+      there?.page.close();
+      pages.delete(frame.page);
     }
-    there?.page.close();
-    return void pages.delete(frame.page);
+    return;
   }
   const stale = (watches: number[]) => send({ type: "app.stale", page: frame.page, watches });
   const now = Date.now();
@@ -79,8 +77,14 @@ export function takeAppPageFrame(
   for (const { id } of watches) held.add(id);
   // Not held, so nobody would tell of them: their host runs them again, a second later at the soonest.
   const refused = ++heard.frames > APP_WATCH_FRAMES_A_SECOND || held.size > HELD || (!there && pages.size >= PAGES);
-  if (refused) return stale(watches.map(({ id }) => id));
-  if (known) return known.page.hold(watches);
+  if (refused) {
+    stale(watches.map(({ id }) => id));
+    return;
+  }
+  if (known) {
+    known.page.hold(watches);
+    return;
+  }
   there?.page.close();
   const page = watchers.follow({ orgId, userId, appId: frame.app }, (ids) => {
     for (const id of ids) held.delete(id);

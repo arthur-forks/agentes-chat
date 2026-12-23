@@ -9,6 +9,7 @@ import {
   retryAfterFromReason,
   waitAfterRetryHint,
 } from "../lib/backoff";
+import { type AppPages, createAppPages } from "./app-pages";
 import { steerStore } from "./steer";
 import type { TypingKind } from "./typing";
 
@@ -58,6 +59,8 @@ export type ServerFrame =
   | { type: "event"; channelId: string; event: ChannelEvent }
   /** `user`: for me only; `org`: broadcasts to the whole organization. */
   | { type: "event"; scope: "user" | "org"; event: UserEvent }
+  /** What a Workspace app's open page last read may have another answer now (`app-pages.ts`). */
+  | { type: "app.stale"; page: string; watches: number[] }
   /** The agent browser's live view (ADR 0040): `browser.frame`, `browser.status`, … (see `browser/live.ts`). */
   | { type: `browser.${string}`; agentId: string; [key: string]: unknown };
 
@@ -228,6 +231,10 @@ export class RealtimeConnection {
       setTimeout: (fn, ms) => this.timers.setTimeout(fn, ms),
       clearTimeout: (id) => this.timers.clearTimeout(id),
     },
+  });
+  private readonly openAppPages = createAppPages({
+    send: (frame) => this.send(frame),
+    setTimeout: (fn, ms) => this.timers.setTimeout(fn, ms),
   });
   private attempt = 0;
   private retryTimer: unknown = null;
@@ -453,6 +460,11 @@ export class RealtimeConnection {
    */
   get browserWatcher(): BrowserWatcher {
     return this.browserWatches;
+  }
+
+  /** Where the Workspace apps' pages open here say what they read, and hear that it changed (ADR 0410 §4). */
+  get appPages(): AppPages {
+    return this.openAppPages;
   }
 
   /** Whether watched browsers' pictures come on frame sockets of their own. */
@@ -716,6 +728,7 @@ export class RealtimeConnection {
       for (const channelId of this.listeners.keys()) this.send({ type: "subscribe", channelId });
       // The agents' browsers someone is looking at (a watch sent before the socket opened was dropped).
       this.browserWatches.resumeAll();
+      this.openAppPages.resume();
       this.startPing();
       if (reconnected) {
         this.queueCatchUp(full, this.restarted);
@@ -810,7 +823,8 @@ export class RealtimeConnection {
       }
       return;
     }
-    if (frame.type === "event" && "scope" in frame) {
+    if (frame.type === "app.stale") this.openAppPages.hear(frame);
+    else if (frame.type === "event" && "scope" in frame) {
       this.checkHeard(frame.event);
       for (const l of this.userListeners) l(frame.event);
     } else if (frame.type === "event") {

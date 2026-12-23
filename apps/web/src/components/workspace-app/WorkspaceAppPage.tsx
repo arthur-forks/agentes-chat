@@ -2,7 +2,7 @@ import { useApi } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
-import { AppMark, Chip, EmptyState, Icon } from "@agenteschat/ui";
+import { AppMark, Button, Chip, EmptyState, Icon, Notice } from "@agenteschat/ui";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +11,7 @@ import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
 import { appPath, useAppRoute } from "@/hooks/useAppRoute";
 import { usePageTitle } from "@/lib/page-title";
+import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
 import "./workspace-app.css";
 
@@ -22,7 +23,8 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { history } = useRouter();
-  const { data: opened, error, refetch } = useWorkspaceAppPage(org.id, app);
+  const pages = useRealtimeConnection()?.appPages;
+  const { data: opened, error, refetch, hasNew, refused, isFetching } = useWorkspaceAppPage(org.id, app, pages);
   const { route, go, back } = useAppRoute(org.id, app);
   const api = useApi();
   const { handle, name } = opened?.app ?? {};
@@ -79,10 +81,25 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           <span>{t("workspaceApps.onHold", { workspace: org.name })}</span>
         </p>
       )}
+      {hasNew && (
+        <Notice
+          icon="refresh"
+          className="app-page__news"
+          action={
+            <Button size="sm" loading={isFetching} onClick={() => void refetch()}>
+              {t("workspaceApps.newVersion.open")}
+            </Button>
+          }
+        >
+          {t("workspaceApps.newVersion.line")}
+        </Notice>
+      )}
       {page ? (
         <AppFrame
           key={opened.app.id}
           opened={{ ...opened, page }}
+          pages={pages}
+          onRefused={refused}
           route={route}
           go={go}
           back={back}

@@ -1,6 +1,11 @@
 import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
 import { useApi } from "@agenteschat/client";
-import { useAppFrame, useKitTexts, useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
+import {
+  type AppPages,
+  useAppFrame,
+  useKitTexts,
+  useWorkspaceAppPage,
+} from "@agenteschat/client/lib/workspace-app-host";
 import {
   type AppWithPage,
   appOpenPath,
@@ -17,8 +22,9 @@ import { FullWindowOverlay } from "react-native-screens";
 import { WebView } from "react-native-webview";
 import { useScreenReaderOn } from "@/lib/screen-reader";
 import { serverUrl } from "@/lib/server";
+import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, Icon, SCREEN_X, Text, useTheme, useToast } from "@/ui";
+import { Button, EmptyState, Icon, Notice, SCREEN_X, Text, useTheme, useToast } from "@/ui";
 import { barTitleStyle, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { ISOLATED_WEB_VIEW } from "../blocks/logic";
@@ -26,7 +32,7 @@ import { mixHex } from "../dashboards/logic";
 import { PageBones } from "../files/PageBones";
 import { ownLinkHref } from "../links/app-links";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors } from "../shared/hooks";
+import { useColors, useConnection } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
 import { keptKitFile } from "./kit-files";
 import { moveTo, shownRoute, startRoutes, stepBack } from "./routes";
@@ -41,7 +47,8 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const { t } = useTranslation();
   const c = useColors();
   const { orgId, org } = useOrg();
-  const { data: opened, error, refetch } = useWorkspaceAppPage(orgId, app);
+  const pages = useConnection()?.appPages;
+  const { data: opened, error, refetch, hasNew, refused, isFetching } = useWorkspaceAppPage(orgId, app, pages);
   const why = opened?.page ? null : appWithoutPage(t, opened ? { opened } : { error });
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
@@ -57,8 +64,29 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
           </Text>
         </View>
       ) : null}
+      {hasNew ? (
+        <Notice
+          icon="replay"
+          style={styles.news}
+          action={{
+            label: t("workspaceApps.newVersion.open"),
+            loading: isFetching,
+            onPress: () => void refetch(),
+          }}
+        >
+          <Text variant="footnote" tone="ink2">
+            {t("workspaceApps.newVersion.line")}
+          </Text>
+        </Notice>
+      ) : null}
       {opened?.page ? (
-        <AppFrame key={opened.app.id} opened={{ ...opened, page: opened.page }} at={at} />
+        <AppFrame
+          key={opened.app.id}
+          opened={{ ...opened, page: opened.page }}
+          at={at}
+          pages={pages}
+          onRefused={refused}
+        />
       ) : why ? (
         <EmptyState size="page" icon={why.lock ? "lock" : "info"} title={why.title} subtitle={why.line} />
       ) : error ? (
@@ -74,7 +102,17 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
  * The app's page in a web view apart from the app (`ISOLATED_WEB_VIEW`), behind the policy its document starts with. It
  * reaches the app by messages alone, which `useAppFrame` weighs.
  */
-function AppFrame({ opened, at }: { opened: AppWithPage; at?: string }) {
+function AppFrame({
+  opened,
+  at,
+  pages,
+  onRefused,
+}: {
+  opened: AppWithPage;
+  at?: string;
+  pages: AppPages | undefined;
+  onRefused: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
   const c = useColors();
@@ -87,6 +125,8 @@ function AppFrame({ opened, at }: { opened: AppWithPage; at?: string }) {
   const back = (fallback?: string) => setRoutes((now) => stepBack(now, fallback));
 
   const onTop = useIsFocused();
+  // What a glance away doesn't stop: the connection stays through it too.
+  const inFront = useAppActive(INACTIVE_GRACE_MS);
   const reader = useScreenReaderOn();
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
   /** The person is in the page: by itself, or from under another screen, it neither opens nor copies anything. */
@@ -106,6 +146,9 @@ function AppFrame({ opened, at }: { opened: AppWithPage; at?: string }) {
     look: { theme: scheme === "dark" ? "dark" : "light", accent: org?.accent ?? null },
     route: shownRoute(routes),
     inset: insets.bottom,
+    pages,
+    visible: onTop && inFront,
+    refused: onRefused,
     post: (text) =>
       web.current?.injectJavaScript(`window.__agentesHost&&window.__agentesHost(${JSON.stringify(text)});true;`),
     go: (route) => setRoutes((now) => moveTo(now, route, Date.now())),
@@ -228,5 +271,6 @@ function BarScrim({ onPress, label }: { onPress: () => void; label: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   strip: { flexDirection: "row", gap: SPACE[2], paddingHorizontal: SCREEN_X, paddingVertical: SPACE[2] },
+  news: { marginHorizontal: SCREEN_X },
   scrim: { position: "absolute", top: 0, left: 0, right: 0 },
 });

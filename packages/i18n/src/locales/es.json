@@ -28253,6 +28253,10 @@
     "draft": "Borrador",
     "draftLine": "Solo tú puedes usar esta app mientras sea un Borrador.",
     "onHold": "{{workspace}} está en espera, así que todas las apps están en pausa. Esta se puede leer. No se puede cambiar nada.",
+    "newVersion": {
+      "line": "Esta app tiene una Versión nueva. Al abrirla se borra lo que no hayas guardado aquí.",
+      "open": "Abrir Versión nueva"
+    },
     "states": {
       "off": {
         "line": "Nadie puede abrir una app hasta que se activen."
@@ -28296,6 +28300,13 @@
       "timedOut": "Esto tardó demasiado y se detuvo.",
       "failed": "El código de la app falló.",
       "hostNotApproved": "La app no tiene aprobación para llamar a {{host}}.",
+      "stopping": "La app se está deteniendo y no acepta nada nuevo.",
+      "readOnly": "Esta llamada solo puede leer.",
+      "sqlRefused": "Los datos de la app rechazaron una instrucción: {{what}}.",
+      "sqlError": "Una instrucción sobre los datos de la app falló.",
+      "ambiguousColumns": "Dos columnas de una respuesta tienen el mismo nombre.",
+      "workspaceFull": "El almacenamiento del espacio de trabajo está lleno.",
+      "appFull": "Los datos de esta app están llenos.",
       "rateLimited": "Demasiadas a la vez. Inténtalo de nuevo en {{seconds}} s.",
       "limitReached": "La app llegó a un límite: {{what}}."
     },

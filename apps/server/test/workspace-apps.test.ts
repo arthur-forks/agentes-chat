@@ -357,7 +357,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
   });
 
   test("hears on its person's connection which of its Watches to run again, and nothing of why", async () => {
-    const { t, owner, app, path, call, close } = await desk();
+    const { t, owner, app, call, close } = await desk();
     const server = listen(t);
     const heard: string[] = [];
     const connect = async () => {
@@ -404,7 +404,10 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     await Bun.sleep(300);
     expect(heard).toEqual([]);
     // More than a page may hold, or something that is no Watch, is held by nobody.
-    hold(back, Array.from({ length: 30 }, (_, id) => [id, "x"]));
+    hold(
+      back,
+      Array.from({ length: 30 }, (_, id) => [id, "x"]),
+    );
     expect(await next()).toEqual({ type: "error", code: "bad_frame" });
     hold(back, [[1, "x"]]);
     expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [1] });

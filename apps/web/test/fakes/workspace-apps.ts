@@ -6,14 +6,17 @@ import {
   type ApiClient,
   ApiError,
   type AppPageAnswer,
+  type AppPageAsk,
+  type AppPageNews,
   type WorkspaceAppPage,
   type WorkspaceAppTool,
   type WorkspaceAppTools,
 } from "@agenteschat/client";
 
+type Answer = AppPageAnswer & AppPageNews;
 export interface FakeWorkspaceApp extends WorkspaceAppPage {
   /** What its tools answer. Unset: nothing at all. */
-  answer?: (ask: { tool: string; input: unknown; watch: boolean }) => AppPageAnswer | Promise<AppPageAnswer>;
+  answer?: (ask: AppPageAsk) => Answer | Promise<Answer>;
 }
 
 export const READY = '{"agentes":1,"type":"ready","wire":1}';
@@ -24,6 +27,7 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
     app: { id: "app-orders", handle: "orders", name: "Orders", draft: true },
     viewer: { id: "u-walter", name: "Walter", level: "edit" },
     standing: { state: "live" },
+    seen: "v1.page",
     page: {
       version: 1,
       language: "en",
@@ -92,6 +96,13 @@ export function createFakeWorkspaceApps(
       if (refused) throw refused;
       const { answer: _, ...page } = find(app);
       return structuredClone(page);
+    },
+    now: async (orgId, app) => {
+      log("workspaceApps.now", orgId, app);
+      const refused = refusal();
+      if (refused) throw refused;
+      const { page, standing, seen } = find(app);
+      return structuredClone({ version: page?.version ?? null, standing, seen });
     },
     call: async (orgId, app, ask) => {
       log("workspaceApps.call", orgId, app, ask);

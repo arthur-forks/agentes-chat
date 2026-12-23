@@ -38,7 +38,7 @@ const dimmed = () => document.querySelector(".app-page__scrim");
 /** Opens an app and stands in for its page: `say` is what the page posts, `heard` what the host posts to it. */
 async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<FakeState> = {}) {
   const state = seedState({ openedApps: app ? [app] : [], ...more });
-  const { router } = await renderApp(`${APPS}${path}`, { api: createFakeApi(state) });
+  const { router, sockets } = await renderApp(`${APPS}${path}`, { api: createFakeApi(state) });
   await settle(8);
   const heard: Record<string, unknown>[] = [];
   /** The first is what the page is drawn from, not text. */
@@ -57,7 +57,24 @@ async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<Fa
   const calls = (method: string) =>
     state.calls.filter((c) => c.method === `workspaceApps.${method}`).map((c) => c.args);
   const at = () => router.history.location.href.slice(APPS.length);
-  return { state, router, heard, post, say, calls, at };
+  /**
+   * The server says so of what `watch` holds: the page's own state is 0, its Watches are above. What was said of it so
+   * far is read once the connection's half second is over.
+   */
+  const stale = async (which: "page" | "watches") => {
+    await act(async () => void (await Bun.sleep(550)));
+    const [socket] = sockets.sockets.filter(({ url }) => url.includes("/api/ws"));
+    const held = socket?.sent.filter(
+      (f): f is { type: string; page: string; watches: [number, string][] } =>
+        typeof f === "object" && (f as { type?: string } | null)?.type === "app.watch",
+    );
+    const last = held?.findLast(({ watches: [first] }) => (first?.[0] === 0) === (which === "page"));
+    const watches = last?.watches.map(([id]) => id);
+    await act(async () => socket?.push({ type: "app.stale", page: last?.page, watches }));
+    await settle(6);
+  };
+  const connect = () => act(async () => void sockets.sockets.find(({ url }) => url.includes("/api/ws"))?.open());
+  return { state, router, heard, post, say, calls, at, stale, connect };
 }
 const opened = async (path = "/orders", app = fakeWorkspaceApp(), more: Partial<FakeState> = {}) => {
   const page = await open(path, app, more);
@@ -94,6 +111,91 @@ describe("an app's page", () => {
     await post(call, { postMessage: () => {} });
     await post(call, null);
     expect(calls("call")).toEqual([]);
+  });
+});
+
+describe("while it is open", () => {
+  /** An app that counts its orders, and is told of each new one by someone else. */
+  const counting = () => {
+    let orders = 1;
+    const app = fakeWorkspaceApp({
+      answer: ({ watch }) => ({ ok: true, value: orders, ...(watch && { seen: `v1.${orders}` }) }),
+    });
+    return { app, order: () => void orders++ };
+  };
+  const shown = (visibilityState: string) =>
+    act(async () => {
+      Object.defineProperty(document, "visibilityState", { value: visibilityState, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  afterEach(() => void Reflect.deleteProperty(document, "visibilityState"));
+
+  test("what someone else changed reaches it, and a hidden tab asks only once it is looked at", async () => {
+    const { app, order } = counting();
+    const { connect, say, heard, stale, calls } = await opened("/orders", app);
+    await connect();
+    await say({ type: "watch", id: 1, tool: "list_orders", input: {} });
+    order();
+    await stale("watches");
+    await act(async () => void (await Bun.sleep(500)));
+    expect(heard.filter(({ type }) => type === "data").map(({ value }) => value)).toEqual([1, 2]);
+    await shown("hidden");
+    order();
+    await stale("watches");
+    await act(async () => void (await Bun.sleep(500)));
+    expect(calls("call")).toHaveLength(2);
+    await shown("visible");
+    await settle(4);
+    expect(heard.at(-1)).toMatchObject({ type: "data", value: 3 });
+  });
+
+  test("a new Version leaves the page as it is, and opens on the same route once asked", async () => {
+    const app = fakeWorkspaceApp();
+    const { connect, stale, state, post, heard, calls } = await opened("/orders/orders/12", app);
+    await connect();
+    const before = frame();
+    const page = app.page as NonNullable<FakeWorkspaceApp["page"]>;
+    state.openedApps = [{ ...app, seen: "v1.next", page: { ...page, version: 2, script: "/* new */" } }];
+    await stale("page");
+    expect(frame() === before).toBe(true);
+    expect(calls("page")).toHaveLength(1);
+    await act(async () => void fireEvent.click(screen().getByRole("button", { name: "Abrir Versão nova" })));
+    await settle(6);
+    expect(frame() === before).toBe(false);
+    expect(screen().queryByRole("button", { name: "Abrir Versão nova" })).toBeNull();
+    await act(async () => void fireEvent.load(frame() as HTMLIFrameElement));
+    await post(READY);
+    expect(frame()?.parentElement?.hasAttribute("data-ready")).toBe(true);
+    expect(heard.filter(({ type }) => type === "route")).toEqual([]);
+  });
+
+  test("an app that closed to the person closes under them, and says why", async () => {
+    const { connect, stale, state } = await opened();
+    await connect();
+    state.workspaceAppRefusal = new ApiError(403, "workspace_app.not_open", "", { app: "Orders", owner: "Ana Souza" });
+    await stale("page");
+    expect(frame()).toBeNull();
+    expect(screen().getByText("Orders não está aberto para você")).toBeTruthy();
+  });
+
+  test("a workspace put on hold pauses it where it is", async () => {
+    const app = fakeWorkspaceApp();
+    const { connect, stale, state, heard } = await opened("/orders", app);
+    await connect();
+    const before = frame();
+    state.openedApps = [{ ...app, standing: { state: "paused", reason: "workspace_hold" }, seen: "v1.held" }];
+    await stale("page");
+    expect(heard.at(-1)).toMatchObject({ type: "standing", state: "paused", reason: "workspace_hold" });
+    expect(screen().getByText(/está em espera, então todos os apps estão pausados/)).toBeTruthy();
+    expect(frame() === before).toBe(true);
+  });
+
+  test("an app that had nothing to open opens as soon as it has", async () => {
+    const { connect, stale, state } = await open("/orders", fakeWorkspaceApp({ page: null, without: "nothing_live" }));
+    await connect();
+    state.openedApps = [fakeWorkspaceApp({ seen: "v1.live" })];
+    await stale("page");
+    expect(frame()).toBeTruthy();
   });
 });
 

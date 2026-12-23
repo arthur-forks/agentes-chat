@@ -117,7 +117,12 @@ describe("the SQL an app may write", () => {
       ["truncate a, b cascade", "", "truncate a,truncate b", false],
       // What changes inside a `with` is in no count of the statement's.
       ["with gone as (delete from a returning *) select * from gone", "gone", "delete a", false],
-      ["with gone as (delete from a returning id) insert into a select id from gone", "gone", "insert a,delete a", false],
+      [
+        "with gone as (delete from a returning id) insert into a select id from gone",
+        "gone",
+        "insert a,delete a",
+        false,
+      ],
     ];
     for (const [sql, reads, writes, counted] of said) expect(await touched(sql)).toEqual([reads, writes, counted]);
   });

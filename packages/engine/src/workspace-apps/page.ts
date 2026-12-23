@@ -126,8 +126,12 @@ export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<Op
 }
 
 /** No table is the page's own: only what changes everything is news to it. */
-const sealPage = ({ watchers }: AppPageDeps, { id, orgId }: Pick<WorkspaceApp, "id" | "orgId">, userId: string, at: number) =>
-  watchers.seal({ orgId, appId: id, userId }, { revision: at, tables: [] });
+const sealPage = (
+  { watchers }: AppPageDeps,
+  { id, orgId }: Pick<WorkspaceApp, "id" | "orgId">,
+  userId: string,
+  at: number,
+) => watchers.seal({ orgId, appId: id, userId }, { revision: at, tables: [] });
 
 /** What the host of an open page asks when it hears that something about the app itself may have changed. */
 export async function appPageNow(

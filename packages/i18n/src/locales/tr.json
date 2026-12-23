@@ -27468,6 +27468,10 @@
     "draft": "Taslak",
     "draftLine": "Taslak olduğu sürece bu uygulamayı yalnızca siz kullanabilirsiniz.",
     "onHold": "{{workspace}} beklemede, bu yüzden tüm uygulamalar duraklatıldı. Bu uygulama okunabilir. Hiçbir şey değiştirilemez.",
+    "newVersion": {
+      "line": "Bu uygulamanın yeni bir Sürümü var. Açtığınızda burada kaydetmedikleriniz silinir.",
+      "open": "Yeni Sürümü aç"
+    },
     "states": {
       "off": {
         "line": "Açılana kadar kimse bir uygulamayı açamaz."
@@ -27511,6 +27515,13 @@
       "timedOut": "Bu çok uzun sürdü ve durduruldu.",
       "failed": "Uygulamanın kodu başarısız oldu.",
       "hostNotApproved": "Uygulamanın {{host}} adresini çağırma onayı yok.",
+      "stopping": "Uygulama duruyor ve yeni bir şey kabul etmiyor.",
+      "readOnly": "Bu çağrı yalnızca okuyabilir.",
+      "sqlRefused": "Uygulamanın verileri bir komutu reddetti: {{what}}.",
+      "sqlError": "Uygulamanın verileri üzerindeki bir komut başarısız oldu.",
+      "ambiguousColumns": "Bir yanıtın iki sütunu aynı ada sahip.",
+      "workspaceFull": "Çalışma alanının depolama alanı dolu.",
+      "appFull": "Bu uygulamanın verileri dolu.",
       "rateLimited": "Aynı anda çok fazla. {{seconds}} sn sonra tekrar deneyin.",
       "limitReached": "Uygulama bir sınıra ulaştı: {{what}}."
     },

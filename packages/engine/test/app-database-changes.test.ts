@@ -86,7 +86,9 @@ test("so do the tables a write reaches by itself: by foreign keys, through a vie
     "insert into people values (1, 1), (2, 2), (4, 3)",
     "insert into visits values (1, 1), (2, 2)",
   );
-  expect(await changedBy("delete from teams where id = 1")).toBe("of_open_visits,open_visits,people,people_seen,teams,visits");
+  expect(await changedBy("delete from teams where id = 1")).toBe(
+    "of_open_visits,open_visits,people,people_seen,teams,visits",
+  );
   expect(await changedBy("update teams set name = 'x'")).toBe("teams");
   expect(await changedBy("insert into notes values (1)")).toBe("notes");
   expect(await changedBy("update people_seen set id = 5 where id = 4")).toBe("badges,people,people_seen");
@@ -147,10 +149,32 @@ test("a change that couldn't be written down is written with the next one", asyn
   await databases.written(app.id);
   const { revision } = await appRevision(f.db, app.id);
   const { execute } = f.db;
-  f.db.execute = (() => Promise.reject(new Error("the database is away"))) as typeof execute;
+  f.db.execute = (() => Promise.reject(new Error("the database is away"))) as unknown as typeof execute;
   await databases.run(app, [{ text: "insert into people values (1)", values: [] }], { readOnly: false });
   expect(await databases.written(app.id)).toBe(false);
   f.db.execute = execute;
   await databases.run(app, [{ text: "insert into visits values (1)", values: [] }], { readOnly: false });
   expect(await since(revision)).toBe("people,visits");
+});
+
+test("whoever waits for its change to be written down waits for that one, also beside others who wait", async () => {
+  await databases.changeTables(app, ["create table people (id int)", "create table visits (id int)"]);
+  await databases.written(app.id);
+  const { revision } = await appRevision(f.db, app.id);
+  const { execute } = f.db;
+  f.db.execute = (async (query: Parameters<typeof execute>[0]) => {
+    await Bun.sleep(50);
+    return execute.call(f.db, query);
+  }) as unknown as typeof execute;
+  const add = (table: string) =>
+    databases.run(app, [{ text: `insert into ${table} values (1)`, values: [] }], { readOnly: false });
+  await add("people");
+  // While that is written down.
+  await add("visits");
+  const seen = Array.from({ length: 3 }, async () => {
+    await databases.written(app.id);
+    return (await appRevision(f.db, app.id)).tables.visits ?? 0;
+  });
+  for (const at of await Promise.all(seen)) expect(at).toBeGreaterThan(revision);
+  f.db.execute = execute;
 });

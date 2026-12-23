@@ -28404,6 +28404,10 @@
     "draft": "Brouillon",
     "draftLine": "Vous seul pouvez utiliser cette app tant qu'elle est un Brouillon.",
     "onHold": "{{workspace}} est en attente, donc toutes les apps sont en pause. Celle-ci peut être lue. Rien ne peut être modifié.",
+    "newVersion": {
+      "line": "Cette app a une nouvelle Version. L'ouvrir efface ce que vous n'avez pas enregistré ici.",
+      "open": "Ouvrir la nouvelle Version"
+    },
     "states": {
       "off": {
         "line": "Personne ne peut ouvrir une app tant qu'elles ne sont pas activées."
@@ -28447,6 +28451,13 @@
       "timedOut": "Cela a pris trop de temps et a été arrêté.",
       "failed": "Le code de l'app a échoué.",
       "hostNotApproved": "L'app n'est pas autorisée à appeler {{host}}.",
+      "stopping": "L'app est en train de s'arrêter et n'accepte plus rien.",
+      "readOnly": "Cet appel ne peut que lire.",
+      "sqlRefused": "Les données de l'app ont refusé une instruction : {{what}}.",
+      "sqlError": "Une instruction sur les données de l'app a échoué.",
+      "ambiguousColumns": "Deux colonnes d'une réponse portent le même nom.",
+      "workspaceFull": "Le stockage de l'espace de travail est plein.",
+      "appFull": "Les données de cette app sont pleines.",
       "rateLimited": "Trop de demandes à la fois. Réessayez dans {{seconds}} s.",
       "limitReached": "L'app a atteint une limite : {{what}}."
     },

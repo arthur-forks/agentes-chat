@@ -209,7 +209,7 @@ import { videoJobHandlers } from "./videos";
 import { transcribeVoiceClip, VOICE_JOB, type VoiceDeps } from "./voice";
 import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
-import { allOfAppChanged, APP_CHANGED_JOB } from "./workspace-apps/database/changes";
+import { APP_CHANGED_JOB, allOfAppChanged } from "./workspace-apps/database/changes";
 import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
 import {
   ACCOUNT_DELETE_JOB,

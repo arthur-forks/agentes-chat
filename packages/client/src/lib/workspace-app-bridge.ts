@@ -13,7 +13,8 @@ import {
 } from "@agenteschat/adapters/app-guards";
 import type { Look, Standing } from "@agenteschat/app-kit-runtime/host";
 import type { PageErrorKind, ToPage } from "@agenteschat/app-kit-runtime/wire";
-import type { AppPageAnswer } from "../api/types";
+import type { AppPageAnswer, AppPageAsk, AppPageNews } from "../api/types";
+import type { AppPageLine, AppPageStale } from "../realtime/app-pages";
 import { APP_OPENS, type AppFailure, type AppOpenKind, appRoute } from "./workspace-app-page";
 
 /** What the page was last told of itself. */
@@ -28,7 +29,7 @@ export interface AppBridgeHost {
   /** Says something to the page, as the text it takes. */
   post(text: string): void;
   /** Runs a tool as the person looking. Throws where the server can't be reached. */
-  call(ask: { tool: string; input: unknown; watch: boolean }): Promise<AppPageAnswer>;
+  call(ask: AppPageAsk): Promise<AppPageAnswer & AppPageNews>;
   /** A refusal's sentence, in the person's language. */
   say(failure: AppFailure): string;
   /** The page is on screen. */
@@ -47,6 +48,15 @@ interface Watch {
   input: unknown;
   /** The last answer sent, as text: the page hears only one that differs. */
   sent?: string;
+  /**
+   * What the last run read, as the server sealed it, and the number it is held under. None while it runs, nor where the
+   * server didn't answer.
+   */
+  held?: { id: number; seen: string };
+  /** To be run again once the page is on screen, or its own calls are done. */
+  due: boolean;
+  /** Runs in a row that a limit held back, or that never reached the server. */
+  tries: number;
   running?: Promise<void>;
   startedAt?: number;
   /** The run that starts once the one going has ended, and it may be read again. */
@@ -61,6 +71,10 @@ const HEAD = /^\{"agentes":1,"type":"(call|watch)","id":(\d{1,15}),/;
 /** An id, or a wiki page's name in its folders. */
 const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
 const SECOND = 1000;
+/** Codes that only say there is no room now: the page's last answer stands. */
+const NO_ROOM = new Set(["rate_limited", "limit_reached"]);
+/** How long until such a Watch runs again by itself, or one that never reached the server: longer each time in a row. */
+const AGAIN_S = [1, 2, 4, 8, 15];
 
 /** The size of a text as UTF-8, counted only as far as it matters. */
 function past(value: string, most: number): boolean {
@@ -81,8 +95,13 @@ export class AppBridge {
   private closed = false;
   private reports = 0;
   private window = { from: 0, heard: 0 };
-  /** Until then the server refuses this person's calls: asking it again would only add to them. */
-  private wait = 0;
+  /** Until then the server refuses this person's calls, or their Watches: asking it again would only add to them. */
+  private readonly wait = { call: 0, watch: 0 };
+  private line: AppPageLine | null = null;
+  private lastHeld = 0;
+  private seen = true;
+  /** Calls of the page's that may change something and aren't answered yet. */
+  private acting = 0;
 
   /** `now` is what the document was written with; `reads`, the tools that change nothing. */
   constructor(
@@ -137,7 +156,7 @@ export class AppBridge {
         else this.watch(m.id, m.tool, m.input);
         break;
       case "unwatch":
-        this.watches.delete(m.id as number);
+        this.unwatch(m.id as number);
         break;
       case "go": {
         const route = appRoute(m.path);
@@ -182,22 +201,40 @@ export class AppBridge {
     return { ok: false as const, error: { ...error, message: this.host.say(answer.error) } };
   }
 
-  private async run(tool: string, input: unknown, watch: boolean): Promise<AppPageAnswer> {
-    const left = this.wait - Date.now();
+  private async run(ask: AppPageAsk): Promise<AppPageAnswer & AppPageNews> {
+    const kind = ask.watch ? "watch" : "call";
+    const left = this.wait[kind] - Date.now();
     if (left > 0)
       return { ok: false, error: { code: "rate_limited", seconds: Math.ceil(left / SECOND), retryable: true } };
     const answer = await this.host
-      .call({ tool, input, watch })
+      .call(ask)
       .catch((): AppPageAnswer => ({ ok: false, error: { code: "unreachable", retryable: true } }));
     if (!answer.ok && answer.error.code === "rate_limited" && answer.error.seconds)
-      this.wait = Date.now() + answer.error.seconds * SECOND;
+      this.wait[kind] = Date.now() + answer.error.seconds * SECOND;
     return answer;
   }
 
   private async call(id: number, tool: string, input: unknown): Promise<void> {
-    const answer = await this.run(tool, input, false);
-    // The fresh answers go before the reply, so that a change shown early never blinks out (ADR 0410 §3).
-    if (!this.reads.has(tool) && (answer.ok || !NEVER_RAN.has(answer.error.code))) await this.refresh();
+    if (this.reads.has(tool)) {
+      const answer = await this.run({ tool, input, watch: false });
+      return this.send({ type: "reply", id, ...this.saying(answer) });
+    }
+    const held = [...this.watches.values()].flatMap((watch) => watch.held ?? []);
+    this.acting++;
+    const { stale, ...answer } = await this.run({
+      tool,
+      input,
+      watch: false,
+      ...(held.length > 0 && { watches: held }),
+    });
+    this.acting--;
+    // The fresh answers go before the reply, so that a change shown early never blinks out (ADR 0410 §3). One that
+    // began to run meanwhile may have read what was there before.
+    if (answer.ok || !NEVER_RAN.has(answer.error.code)) {
+      const same = new Set(stale && held.filter((one) => !stale.includes(one.id)));
+      await this.refresh((watch) => watch.due || !watch.held || !same.has(watch.held));
+    }
+    this.runDue();
     this.send({ type: "reply", id, ...this.saying(answer) });
   }
 
@@ -207,14 +244,54 @@ export class AppBridge {
       this.answer("data", id, { code: "too_many_watches", retryable: false });
       return;
     }
-    const watch: Watch = { id, tool, input };
+    this.unwatch(id);
+    const watch: Watch = { id, tool, input, due: false, tries: 0 };
     this.watches.set(id, watch);
     void this.fresh(watch);
   }
 
-  /** Runs every Watch again, and is done once the page heard what differs. */
-  async refresh(): Promise<void> {
-    await Promise.all([...this.watches.values()].map((watch) => this.fresh(watch)));
+  private unwatch(id: number): void {
+    const watch = this.watches.get(id);
+    this.watches.delete(id);
+    if (watch) this.letGo(watch);
+  }
+  private letGo(watch: Watch): void {
+    if (watch.held) this.line?.drop(watch.held.id);
+    watch.held = undefined;
+  }
+
+  /** Runs those Watches again, and is done once the page heard what differs. */
+  private async refresh(which: (watch: Watch) => boolean): Promise<void> {
+    await Promise.all([...this.watches.values()].filter(which).map((watch) => this.fresh(watch)));
+  }
+  /** What waited runs, unless nobody would see it. */
+  private runDue(): void {
+    if (this.seen) void this.refresh((watch) => watch.due);
+  }
+
+  /** The person's connection, which says when an answer is out of date. Null: there is none for now. */
+  follow(open: ((onStale: AppPageStale) => AppPageLine) | null): void {
+    this.line?.close();
+    this.line = open?.((ids) => this.stale(ids)) ?? null;
+    for (const { held } of this.watches.values()) if (held) this.line?.hold(held.id, held.seen);
+  }
+
+  /** These answers may be others by now. */
+  private stale(ids: readonly number[]): void {
+    for (const watch of this.watches.values()) {
+      if (!watch.held || !ids.includes(watch.held.id)) continue;
+      watch.held = undefined;
+      watch.due = true;
+    }
+    // Most likely it was the page's own call, whose answer says the same in a moment: run after it, once.
+    if (this.acting > 0) setTimeout(() => this.runDue(), APP_PAGE_WATCH_EVERY_MS);
+    else this.runDue();
+  }
+
+  /** Whether anybody can see the page. While nobody can, what others change waits. */
+  show(seen: boolean): void {
+    this.seen = seen;
+    this.runDue();
   }
 
   /** One run that starts from now on: one that is already going may have read what was there before. */
@@ -222,7 +299,10 @@ export class AppBridge {
     if (watch.next) return watch.next;
     const start = () => {
       watch.next = undefined;
+      watch.due = false;
       watch.startedAt = Date.now();
+      // From here on the server tells of what comes after this run, once it is held under what it reads.
+      this.letGo(watch);
       const running = this.read(watch).finally(() => {
         if (watch.running === running) watch.running = undefined;
       });
@@ -237,12 +317,29 @@ export class AppBridge {
   }
 
   private async read(watch: Watch): Promise<void> {
-    if (this.watches.get(watch.id) !== watch) return;
-    const answer = this.saying(await this.run(watch.tool, watch.input, true));
-    const sent = JSON.stringify(answer);
-    if (this.watches.get(watch.id) !== watch || watch.sent === sent) return;
+    const gone = () => this.watches.get(watch.id) !== watch;
+    if (gone()) return;
+    const { seen, ...answer } = await this.run({ tool: watch.tool, input: watch.input, watch: true });
+    if (gone()) return;
+    const noRoom = !answer.ok && NO_ROOM.has(answer.error.code);
+    if (noRoom || (!answer.ok && !seen && answer.error.code === "unreachable")) {
+      const seconds = answer.error.seconds ?? AGAIN_S[Math.min(watch.tries++, AGAIN_S.length - 1)] ?? 1;
+      setTimeout(() => {
+        if (gone()) return;
+        watch.due = true;
+        this.runDue();
+      }, seconds * SECOND);
+    } else watch.tries = 0;
+    if (noRoom) return;
+    if (seen) {
+      watch.held = { id: ++this.lastHeld, seen };
+      this.line?.hold(watch.held.id, seen);
+    }
+    const said = this.saying(answer);
+    const sent = JSON.stringify(said);
+    if (watch.sent === sent) return;
     watch.sent = sent;
-    this.send({ type: "data", id: watch.id, ...answer });
+    this.send({ type: "data", id: watch.id, ...said });
   }
 
   /** Tells the page what changed of its surroundings. Before it is ready it hears nothing, and all of it then. */
@@ -271,5 +368,6 @@ export class AppBridge {
   close(): void {
     this.closed = true;
     this.watches.clear();
+    this.follow(null);
   }
 }

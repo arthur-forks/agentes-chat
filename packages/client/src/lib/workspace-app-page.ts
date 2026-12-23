@@ -135,8 +135,11 @@ export async function appOpenPath(
   return ref?.kind === "message" ? messagePath(orgId, ref.message) : null;
 }
 
-/** The sentence of each code a page can meet (ADR 0416 §8). A code with none here is the app's own failure to it. */
-const SENTENCES = {
+/**
+ * The sentence of each code a page can meet (ADR 0416 §8). The codes of parts not built yet have none, and read as the
+ * app's own failure.
+ */
+export const REFUSAL_SENTENCES = {
   unknown_tool: "unknownTool",
   invalid_input: "invalidInput",
   not_a_read: "notARead",
@@ -150,6 +153,12 @@ const SENTENCES = {
   timed_out: "timedOut",
   failed: "failed",
   host_not_approved: "hostNotApproved",
+  read_only: "readOnly",
+  sql_refused: "sqlRefused",
+  sql_error: "sqlError",
+  ambiguous_columns: "ambiguousColumns",
+  store_full: "appFull",
+  stopping: "stopping",
   rate_limited: "rateLimited",
   limit_reached: "limitReached",
 } as const;
@@ -159,8 +168,10 @@ export function appRefusalText(t: TFunction, failure: AppFailure): string {
   const { code, what, message, seconds } = failure;
   if (code === "app_error" && message) return message;
   if (code === "limit_reached") return t("workspaceApps.refusals.limitReached", { what: limitText(t, what) });
-  const key = Object.hasOwn(SENTENCES, code) ? SENTENCES[code as keyof typeof SENTENCES] : "failed";
-  return t(`workspaceApps.refusals.${key}`, { host: what ?? "", seconds: seconds ?? 10 });
+  if (code === "store_full" && what === "workspace") return t("workspaceApps.refusals.workspaceFull");
+  const known = Object.hasOwn(REFUSAL_SENTENCES, code);
+  const key = known ? REFUSAL_SENTENCES[code as keyof typeof REFUSAL_SENTENCES] : "failed";
+  return t(`workspaceApps.refusals.${key}`, { host: what ?? "", what: what ?? "", seconds: seconds ?? 10 });
 }
 
 const limitText = (t: TFunction, what: string | undefined) =>

@@ -26849,6 +26849,10 @@
     "draft": "Draf",
     "draftLine": "Hanya kamu yang bisa memakai aplikasi ini selama masih berupa Draf.",
     "onHold": "{{workspace}} sedang ditahan, jadi semua aplikasi dijeda. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah.",
+    "newVersion": {
+      "line": "Aplikasi ini punya Versi baru. Membukanya menghapus yang belum Anda simpan di sini.",
+      "open": "Buka Versi baru"
+    },
     "states": {
       "off": {
         "line": "Tidak ada yang bisa membuka aplikasi sampai dinyalakan."
@@ -26892,6 +26896,13 @@
       "timedOut": "Ini terlalu lama dan dihentikan.",
       "failed": "Kode aplikasi gagal.",
       "hostNotApproved": "Aplikasi ini tidak disetujui untuk memanggil {{host}}.",
+      "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
+      "readOnly": "Panggilan ini hanya boleh membaca.",
+      "sqlRefused": "Data aplikasi menolak sebuah perintah: {{what}}.",
+      "sqlError": "Sebuah perintah pada data aplikasi gagal.",
+      "ambiguousColumns": "Dua kolom dalam satu jawaban memiliki nama yang sama.",
+      "workspaceFull": "Penyimpanan ruang kerja penuh.",
+      "appFull": "Data aplikasi ini penuh.",
       "rateLimited": "Terlalu banyak sekaligus. Coba lagi dalam {{seconds}} dtk.",
       "limitReached": "Aplikasi mencapai suatu batas: {{what}}."
     },
