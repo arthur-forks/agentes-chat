@@ -492,6 +492,13 @@ const ownTool = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId">) 
  */
 export const wrapExternal = (source: string, text: string, cap = MAX_RESULT_CHARS) =>
   untrustedBlock(source, text, cap + 100);
+/** What a tool returned, as the model reads it. */
+function asRead(tool: ToolDefinition, output: ToolOutput, cap: number): ToolOutput {
+  // A NUL or a lone surrogate (a binary printed by a command) would make every save of this result fail.
+  const text = pgSafeText(output.content);
+  const kept = withoutNewMessage(text.length > cap ? `${cutText(text, cap)}\n[truncated]` : text);
+  return { ...output, content: tool.external ? wrapExternal(tool.name, kept, cap) : kept };
+}
 /** The text underneath the outside-content envelope, also used to extract a widget field. */
 export const unwrappedToolText = (text: string) =>
   text.replace(/^<external_data source="[^"]*">\n([\s\S]*)\n<\/external_data>$/, "$1");
@@ -1067,12 +1074,7 @@ export function createToolGateway(deps: {
           ...output.outcome,
         }).catch(() => {});
       }
-      // A NUL or a lone surrogate (a binary printed by a command) would make every save of this result fail.
-      const text = pgSafeText(output.content);
-      const cap = ctx.byScript ? SCRIPT_RESULT_CHARS : MAX_RESULT_CHARS;
-      const kept = text.length > cap ? `${cutText(text, cap)}\n[truncated]` : text;
-      const capped = { ...output, content: withoutNewMessage(kept) };
-      return tool.external ? { ...capped, content: wrapExternal(tool.name, capped.content, cap) } : capped;
+      return asRead(tool, output, ctx.byScript ? SCRIPT_RESULT_CHARS : MAX_RESULT_CHARS);
     } catch (error) {
       const message = withoutNewMessage(pgSafeText(failureWords(error)));
       // Our own tool breaking in a way nobody foresaw is the app's fault, not the agent's nor an outside service's.
@@ -2106,7 +2108,8 @@ export function createToolGateway(deps: {
       // Before a card too: what the app refuses is never put to a person.
       if (tool.asksWhen && !never) {
         const says = await tool.asksWhen(call.input, { ...ctx, toolUseId: call.toolUseId, readRun: undefined });
-        if (typeof says !== "string") return finish(says, "refused");
+        // Its code ran and these may be its words, so they are read as an answer's are.
+        if (typeof says !== "string") return finish(asRead(tool, says, MAX_RESULT_CHARS), "refused", true);
         if (says === "ask") {
           // A script and a widget's refresh have nobody to answer.
           if (ctx.byScript || expectedWidgetRead !== undefined)

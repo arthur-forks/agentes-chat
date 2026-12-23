@@ -1422,6 +1422,9 @@ export async function decideApproval(
       .where(eq(approvals.id, approvalId))
       .returning();
     await enqueueResume(tx, row);
+    // Withdrawn since the card was read: what it is of can't be kept any more (a Workspace app's tool, ADR 0409).
+    if (kind && !expired && !alwaysKindOf(row))
+      throw new ConflictError("This request can't be approved for good", "approval.always_unavailable");
     const always = !expired && kind ? { connectionId: row.connectionId, ...kind } : null;
     if (always) {
       // The agent changed hands since it asked: what its old owner approves for good is dropped with the handover

@@ -117,7 +117,7 @@ describe("offering an app's tools to agents", () => {
     });
   });
 
-  test("whoever manages the workspace's apps decides, its owner reads, and nobody else learns of it", async () => {
+  test("whoever manages the workspace's apps decides, its owner reads and takes back, and nobody else learns of it", async () => {
     const [ana, bia] = [
       await addMember(f.db, f.org.id, "member", "Ana"),
       await addMember(f.db, f.org.id, "member", "Bia"),
@@ -131,12 +131,17 @@ describe("offering an app's tools to agents", () => {
     expect((await rowsOf(ana.id))["orders.list"]?.offered).toBe(true);
     expect((await appTools(f.db, asking(ana.id))).manages).toBe(false);
     await expect(offer("add", {}, ana.id)).rejects.toMatchObject({ code: "workspace_app.not_manager" });
+    await expect(offer("list", { approval: "ask" }, ana.id)).rejects.toMatchObject({
+      code: "workspace_app.not_manager",
+    });
     await expect(offer("add", {}, caio.id)).rejects.toMatchObject({ code: "workspace_app.not_found" });
     await expect(appTools(f.db, asking(caio.id))).rejects.toMatchObject({ code: "workspace_app.not_found" });
     const seen = async (userId: string) => appsWithTools(f.db, { orgId: f.org.id, userId });
     expect(await seen(ana.id)).toMatchObject([{ handle: "orders", ownerName: "Ana", tools: 5, offered: 1 }]);
     expect(await seen(bia.id)).toHaveLength(1);
     expect(await seen(caio.id)).toEqual([]);
+    await offer("list", { offered: false }, ana.id);
+    expect((await rowsOf(bia.id))["orders.list"]?.offered).toBe(false);
 
     setAppsOn(false);
     expect(await seen(bia.id)).toEqual([]);
@@ -231,6 +236,43 @@ describe("a new Version", () => {
     await submit({ cancel: tool("mutation"), add: tool("mutation", ', approval: "ask"') }, 1);
     expect(await rowsOf()).toMatchObject({ "orders.cancel": { choice: "ask" }, "orders.add": { choice: "ask" } });
   });
+});
+
+test("what a routine does of an app's without asking goes by the tool's name now, and ends with the tool's offer", async () => {
+  await offer("list");
+  await offer("add");
+  const ownActions = ["orders_orders_list", "orders_orders_add", "GMAIL_SEND_EMAIL"];
+  const [routine] = await f.db
+    .insert(schema.routines)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      name: "Morning",
+      prompt: "Look at the orders",
+      target: { type: "dm" },
+      triggerType: "schedule",
+      timezone: "UTC",
+      createdByUserId: f.owner.id,
+      ownActions,
+    } as never)
+    .returning();
+  const kept = async () => {
+    const [row] = await f.db
+      .select()
+      .from(schema.routines)
+      .where(eq(schema.routines.id, routine?.id as string));
+    return row?.ownActions;
+  };
+  await renameAppHandle(f.db, { ...app }, "sales");
+  expect(await kept()).toEqual(["sales_orders_list", "sales_orders_add", "GMAIL_SEND_EMAIL"]);
+  await decideAppTool(
+    f.db,
+    { orgId: f.org.id, userId: f.owner.id, app: "sales" },
+    { tool: "orders.add", kind: "internal", offered: false },
+  );
+  expect(await kept()).toEqual(["sales_orders_list", "GMAIL_SEND_EMAIL"]);
+  await removeWorkspaceApp(deps, { orgId: f.org.id, id: app.id });
+  expect(await kept()).toEqual(["GMAIL_SEND_EMAIL"]);
 });
 
 test("a new handle takes what agents were given and denied with it, and an app that goes takes all of it", async () => {

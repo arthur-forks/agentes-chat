@@ -204,28 +204,29 @@ const appSkillText = ({ name, app, body, files }: FoundAppSkill) =>
 
 /** Text and pictures only (ADR 0409 §4): nothing of an App skill is put on a computer, where it could run. */
 async function appSkillFile(skill: FoundAppSkill, path: string, ctx: ToolContext): Promise<ToolOutput> {
-  if (path.endsWith("/")) {
-    const inside = skill.files.filter((file) => file.path.startsWith(path === "./" ? "" : path));
-    return {
-      content: cutText(inside.map((file) => file.path).join("\n"), SKILL_LIMITS.fileReadChars) || `No files in ${path}`,
-    };
-  }
+  if (path.endsWith("/")) return listedIn(skill.files, path);
   const file = skill.files.find((one) => one.path === path);
   if (!file) return { content: `${skill.name} has no file ${path}.`, isError: true };
   const data = await skill.read(file);
   const about = `${skill.name}/${path}`;
   const image = sniffModelImage(data);
-  if (image && !ctx.bridge && data.byteLength <= SKILL_LIMITS.imageBytes)
-    return {
-      content: `${about}: the image is attached.`,
-      images: [{ mediaType: image, data: Buffer.from(data).toString("base64") }],
-    };
+  if (image && !ctx.bridge && data.byteLength <= SKILL_LIMITS.imageBytes) return attached(about, image, data);
   const text = image ? null : textOf(data);
   if (text === null) return { content: `${about} (${formatBytes(file.size)}) can't be shown to you here.` };
-  const cut =
-    text.length > SKILL_LIMITS.fileReadChars ? `${cutText(text, SKILL_LIMITS.fileReadChars)}\n[truncated]` : text;
-  return { content: `${about}:\n${cut}` };
+  return { content: `${about}:\n${cutFile(text)}` };
 }
+/** A skill's files under a path that ends in a slash. */
+function listedIn(files: readonly { path: string }[], path: string): ToolOutput {
+  const inside = files.filter((file) => file.path.startsWith(path === "./" ? "" : path));
+  const list = inside.map((file) => file.path).join("\n");
+  return { content: cutText(list, SKILL_LIMITS.fileReadChars) || `No files in ${path}` };
+}
+const attached = (about: string, mediaType: string, data: Uint8Array): ToolOutput => ({
+  content: `${about}: the image is attached.`,
+  images: [{ mediaType, data: Buffer.from(data).toString("base64") }],
+});
+const cutFile = (text: string) =>
+  text.length > SKILL_LIMITS.fileReadChars ? `${cutText(text, SKILL_LIMITS.fileReadChars)}\n[truncated]` : text;
 /** Null: not text. */
 function textOf(data: Uint8Array): string | null {
   try {
@@ -235,6 +236,9 @@ function textOf(data: Uint8Array): string | null {
     return null;
   }
 }
+
+/** The scope of a skill reader that is there for Workspace apps alone: no permission of its own. */
+export const FOR_APPS_ALONE = "";
 
 /**
  * The skill readers of an agent that has no skills and may build apps, or was given one that carries skills (ADR 0409
@@ -253,8 +257,8 @@ async function readersForApps(ctx: ToolContext, tools: ToolDefinition[]): Promis
   ].join(", or ");
   return lacking.map((tool) => ({
     ...tool,
-    // No permission of its own: what it may read is asked at each call.
-    scope: "",
+    // What it may read is asked at each call.
+    scope: FOR_APPS_ALONE,
     description:
       tool.name === LOAD_SKILL_TOOL
         ? `Load ${which}: returns its instructions and the files you can read.`
@@ -562,32 +566,17 @@ export function createSkillToolSource(
           const skill = (await skillToRead(ctx, str(input.name)))?.skill;
           if (!skill) return notYours(ctx, str(input.name));
           const path = str(input.path);
-          if (path.endsWith("/")) {
-            const prefix = path === "./" ? "" : path;
-            const inside = (await skillFilesOf(ctx.db, skill)).filter((f) => f.path.startsWith(prefix));
-            const list = inside.map((f) => f.path).join("\n");
-            return { content: cutText(list, SKILL_LIMITS.fileReadChars) || `No files in ${path}` };
-          }
+          if (path.endsWith("/")) return listedIn(await skillFilesOf(ctx.db, skill), path);
           const file = await skillFile(deps, skill, path);
           if (file.text) {
-            const text = new TextDecoder().decode(file.data);
-            const shown =
-              text.length > SKILL_LIMITS.fileReadChars
-                ? `${cutText(text, SKILL_LIMITS.fileReadChars)}\n[truncated]`
-                : text;
-            return { content: `${skill.name}/${path}:\n${shown}` };
+            return { content: `${skill.name}/${path}:\n${cutFile(new TextDecoder().decode(file.data))}` };
           }
           const about = `${skill.name}/${path} (${file.mime}, ${formatBytes(file.size)})`;
           // By its bytes: a model's API refuses an image sent under another type (a .png that is a JPEG).
           const image = sniffModelImage(file.data);
           const fits = file.data.byteLength <= SKILL_LIMITS.imageBytes;
           // A computer brain (Claude Code, Codex, OpenCode) sees pictures with its own tools, not through ours.
-          if (image && fits && !ctx.bridge) {
-            return {
-              content: `${about}: the image is attached.`,
-              images: [{ mediaType: image, data: Buffer.from(file.data).toString("base64") }],
-            };
-          }
+          if (image && fits && !ctx.bridge) return attached(about, image, file.data);
           const tooLarge =
             image && !ctx.bridge
               ? ` It is too large to show you here (max ${formatBytes(SKILL_LIMITS.imageBytes)}).`

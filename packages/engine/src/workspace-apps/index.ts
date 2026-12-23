@@ -1,6 +1,7 @@
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
+export type { AppPauseReason, AppStanding } from "./call";
 export type { AppCardState } from "./card";
 export * from "./database";
 export * from "./download";

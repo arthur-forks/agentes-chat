@@ -20,10 +20,10 @@ import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sq
 import { UUID } from "../authority";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { requireActiveMembership } from "../organizations";
-import { orgStanding, type WorkspaceStanding } from "../standing";
+import { orgStanding } from "../standing";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
-import { type AppCallDeps, appToolName, callAppTool } from "./call";
+import { type AppCallDeps, type AppStanding, appToolName, callAppTool, standingOf, valueNestsPast } from "./call";
 import { appVersionFiles, versionOf } from "./versions";
 
 const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
@@ -38,18 +38,6 @@ interface Asking {
   userId: string;
   /** Its handle, as its address has it, or its id. */
   app: string;
-}
-
-/** Why an app is Paused: one of ADR 0414's reasons. `deleting`: the notice is the workspace's own line. */
-export type AppPauseReason = "workspace_hold" | "deleting";
-export interface AppStanding {
-  state: "live" | "paused";
-  reason?: AppPauseReason;
-}
-
-export function standingOf(standing: WorkspaceStanding): AppStanding {
-  if (standing.deletionDueAt) return { state: "paused", reason: "deleting" };
-  return standing.state === "active" ? { state: "live" } : { state: "paused", reason: "workspace_hold" };
 }
 
 /** What the host needs to write an app's page and stand around it. */
@@ -127,16 +115,6 @@ const refused = (code: string, more: Partial<AppFailure> = {}): AppPageAnswer =>
   ok: false,
   error: { code, retryable: false, ...more },
 });
-
-/** Whether a value nests lists and objects past `most`, without going down into it by calls of its own. */
-export function valueNestsPast(value: unknown, most: number): boolean {
-  let level: unknown[] = [value];
-  for (let depth = 0; level.length > 0; depth++) {
-    level = level.flatMap((one) => (typeof one === "object" && one !== null ? [Object.values(one)] : [])).flat();
-    if (level.length > 0 && depth >= most) return true;
-  }
-  return false;
-}
 
 /**
  * Runs a tool of the app's live Version for the person whose page asks. A refusal is an answer; only an app that isn't

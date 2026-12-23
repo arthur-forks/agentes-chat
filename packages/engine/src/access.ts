@@ -51,6 +51,7 @@ import {
   APP_READ_SCOPE,
   APP_WRITE_SCOPE,
   appOfferings,
+  appToolChoice,
   appToolScope,
   WORKSPACE_APP,
   workspaceAppIds,
@@ -538,7 +539,7 @@ async function offeredApps(db: Database, orgId: string): Promise<Awaited<ReturnT
           name,
           label: tool.title ?? humanize(tool.path.join(" ")),
           description: tool.description,
-          sensitive: approval === "ask",
+          sensitive: appToolChoice(tool, kind, approval) === "ask",
           readOnly: kind === "read",
         })),
       };

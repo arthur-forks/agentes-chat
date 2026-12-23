@@ -110,8 +110,8 @@ function firstFree(from: string, taken: (handle: string) => boolean): string {
 }
 
 /**
- * The person's Drafts. An app stops being one when its Reach takes in anyone else (ADR 0401 §7), which nothing can do
- * yet, so every app is one.
+ * The person's Drafts. An app stops being one when anyone but its owner may use it (ADR 0401 §7), which nothing can do
+ * yet, so every app is one. Its tools offered to agents don't: agents are not in an app's audience (§5).
  */
 const draftsOf = (orgId: string, userId: string) =>
   and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId));
@@ -339,11 +339,12 @@ export async function removeWorkspaceApp(
 ): Promise<void> {
   const files = await db.transaction(async (tx) => {
     // A Version being kept waits for the row, and then finds no app to belong to and takes its own files back.
-    await tx
-      .select({ id: workspaceApps.id })
+    const [app] = await tx
+      .select({ id: workspaceApps.id, orgId: workspaceApps.orgId, handle: workspaceApps.handle })
       .from(workspaceApps)
       .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
       .for("update");
+    if (!app) return [];
     const kept = [];
     for (const files of [workspaceAppFiles, workspaceAppDownloads])
       kept.push(
@@ -353,7 +354,7 @@ export async function removeWorkspaceApp(
           .where(and(eq(files.appId, id), eq(files.orgId, orgId)))),
       );
     await dropAppDatabases(tx, { orgId, appId: id });
-    await dropAppGrants(tx, { orgId, id });
+    await dropAppGrants(tx, app);
     await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
     return kept;
   });

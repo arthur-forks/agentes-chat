@@ -19,16 +19,16 @@ import { orgStanding } from "../standing";
 import type { JsonSchema } from "../tools/json-schema";
 import { areAppsOn, grantedScopeKeys } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
-import { type AppCallDeps, appToolName, callAppTool } from "./call";
+import { type AppCallDeps, appToolName, callAppTool, standingOf, valueNestsPast } from "./call";
 import {
   type AppOffering,
   appOfferings,
+  appToolChoice,
   appToolScope,
   heldConnections,
   type OfferedAppTool,
   WORKSPACE_APP,
 } from "./offers";
-import { standingOf, valueNestsPast } from "./page";
 
 export type AppAgentDeps = Omit<AppCallDeps, "db">;
 
@@ -106,7 +106,6 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     const { language, skills, description } = version.declaration;
     const path = appToolName(tool);
     const title = tool.title ?? path;
-    const asks = approval === "ask" || (approval === "app" && (tool.approval === "ask" || kind === "external"));
     return {
       name,
       description: cutText(`[${app.name}] ${tool.description}`, APP_DESCRIPTION_CHARS),
@@ -127,7 +126,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
         neverAsks: approval === "never",
         skills,
       },
-      sensitive: asks,
+      sensitive: appToolChoice(tool, kind, approval) === "ask",
       rememberAs: path,
       // Whatever the app returns is somebody's words, a visitor's of its App webhook among them.
       external: true,

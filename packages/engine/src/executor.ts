@@ -506,6 +506,7 @@ import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
 import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
 import { secretResult } from "./secrets";
+import { FOR_APPS_ALONE } from "./skill-tools";
 import { enabledSkills } from "./skills";
 import type { VoiceStatus } from "./speech-settings";
 import {
@@ -3356,7 +3357,7 @@ async function executeRunInner(
           tools
             .filter((t) => t.name === "load_skill")
             .flatMap((t) => [
-              t.scope === "" ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
+              t.scope === FOR_APPS_ALONE ? [] : enabledSkills(db, run.orgId, agent.id, run.id),
               guideForAgent(db, run.orgId, agent.id).then((guide) => (guide ? [guide] : [])),
             ]),
         ).then((lists) => lists.flat()),

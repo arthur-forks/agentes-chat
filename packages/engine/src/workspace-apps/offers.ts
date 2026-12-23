@@ -16,7 +16,17 @@ import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { type AppVersion, versionOf } from "./versions";
 
-const { agentScopes, agents, approvalRules, users, workspaceApps, workspaceAppTools, workspaceAppVersions } = schema;
+const {
+  agentScopes,
+  agents,
+  approvalRules,
+  approvals,
+  routines,
+  users,
+  workspaceApps,
+  workspaceAppTools,
+  workspaceAppVersions,
+} = schema;
 
 export type AppToolKind = schema.WorkspaceAppToolKind;
 export type AppToolApproval = schema.WorkspaceAppToolApproval;
@@ -122,15 +132,58 @@ export async function workspaceAppIds(db: Executor, orgId: string): Promise<stri
   return rows.map(({ id }) => id);
 }
 
+/**
+ * What a routine's runs do without asking is kept by the agent's name for a tool ("Sempre nesta rotina"), which another
+ * app's tool may have later: these names go, or become the tool's new one.
+ */
+async function settleOwnActions(tx: Executor, orgId: string, names: ReadonlyMap<string, string | null>) {
+  if (names.size === 0) return;
+  const kept = await tx
+    .select({ id: routines.id, ownActions: routines.ownActions })
+    .from(routines)
+    .where(
+      and(
+        eq(routines.orgId, orgId),
+        or(...[...names.keys()].map((name) => sql`${routines.ownActions} @> ${JSON.stringify([name])}::jsonb`)),
+      ),
+    )
+    .for("update");
+  for (const { id, ownActions } of kept)
+    await tx
+      .update(routines)
+      .set({ ownActions: ownActions.flatMap((name) => (names.has(name) ? (names.get(name) ?? []) : name)) })
+      .where(eq(routines.id, id));
+}
+
+/** A card of the app that is still open can't be approved for good any more: of these tools, or of any. */
+const closeAlways = (tx: Executor, app: Pick<WorkspaceApp, "id" | "orgId">, tools?: readonly string[]) =>
+  tx
+    .update(approvals)
+    .set({ approveAlways: null })
+    .where(
+      and(
+        eq(approvals.orgId, app.orgId),
+        eq(approvals.connectionId, app.id),
+        eq(approvals.status, "pending"),
+        tools && inArray(sql`${approvals.approveAlways}->>'tool'`, [...tools]),
+      ),
+    );
+
 /** Takes from every agent what it was given of these tools by name, and what a person approved for good of them. */
 async function takeBack(tx: Executor, app: Pick<WorkspaceApp, "id" | "orgId" | "handle">, paths: readonly string[]) {
   if (paths.length === 0) return;
-  const names = paths.map((path) => toolAllowScope(agentToolName(app.handle, { path: path.split(".") })));
+  const names = paths.map((path) => agentToolName(app.handle, { path: path.split(".") }));
   await tx
     .delete(agentScopes)
     .where(
-      and(eq(agentScopes.orgId, app.orgId), eq(agentScopes.connectionId, app.id), inArray(agentScopes.scope, names)),
+      and(
+        eq(agentScopes.orgId, app.orgId),
+        eq(agentScopes.connectionId, app.id),
+        inArray(agentScopes.scope, names.map(toolAllowScope)),
+      ),
     );
+  // The cards before the rules, as a person deciding one takes them.
+  await closeAlways(tx, app, [...paths, ...names]);
   await tx
     .delete(approvalRules)
     .where(
@@ -140,6 +193,16 @@ async function takeBack(tx: Executor, app: Pick<WorkspaceApp, "id" | "orgId" | "
         inArray(approvalRules.tool, [...paths]),
       ),
     );
+  await settleOwnActions(tx, app.orgId, new Map(names.map((name) => [name, null])));
+}
+
+/** Every tool any Version of the app has had: one denied by name, or a routine's own, may not be in the live one. */
+async function toolsEver(tx: Executor, appId: string): Promise<AppTool[]> {
+  const versions = await tx
+    .select({ declaration: workspaceAppVersions.declaration })
+    .from(workspaceAppVersions)
+    .where(eq(workspaceAppVersions.appId, appId));
+  return versions.flatMap(({ declaration }) => (declaration as unknown as Declaration).tools);
 }
 
 /**
@@ -191,6 +254,11 @@ export async function renameAppGrants(
   app: Pick<WorkspaceApp, "id" | "orgId" | "handle">,
   handle: string,
 ): Promise<void> {
+  const names = new Map(
+    (await toolsEver(tx, app.id)).map((tool) => [agentToolName(app.handle, tool), agentToolName(handle, tool)]),
+  );
+  await closeAlways(tx, app, [...names.keys()]);
+  await settleOwnActions(tx, app.orgId, names);
   const named = await tx
     .select({ id: agentScopes.id, scope: agentScopes.scope })
     .from(agentScopes)
@@ -201,25 +269,23 @@ export async function renameAppGrants(
         or(sql`${agentScopes.scope} like 'tool:%'`, sql`${agentScopes.scope} like 'deny:%'`),
       ),
     );
-  if (named.length === 0) return;
-  const versions = await tx
-    .select({ declaration: workspaceAppVersions.declaration })
-    .from(workspaceAppVersions)
-    .where(eq(workspaceAppVersions.appId, app.id));
-  // Of every Version, for a tool denied by name that the live one doesn't have.
-  const names = new Map<string, string>();
-  for (const { declaration } of versions)
-    for (const tool of (declaration as unknown as Declaration).tools)
-      for (const scope of [toolAllowScope, toolDenyScope])
-        names.set(scope(agentToolName(app.handle, tool)), scope(agentToolName(handle, tool)));
+  const scopes = new Map(
+    [...names].flatMap(([from, to]) => [toolAllowScope, toolDenyScope].map((scope) => [scope(from), scope(to)])),
+  );
   for (const { id, scope } of named) {
-    const to = names.get(scope);
+    const to = scopes.get(scope);
     if (to) await tx.update(agentScopes).set({ scope: to }).where(eq(agentScopes.id, id));
   }
 }
 
 /** Everything agents were given of an app that is going away: no table takes it along. */
-export async function dropAppGrants(tx: Executor, { orgId, id }: Pick<WorkspaceApp, "id" | "orgId">): Promise<void> {
+export async function dropAppGrants(
+  tx: Executor,
+  { orgId, id, handle }: Pick<WorkspaceApp, "id" | "orgId" | "handle">,
+): Promise<void> {
+  await closeAlways(tx, { orgId, id });
+  const names = (await toolsEver(tx, id)).map((tool) => agentToolName(handle, tool));
+  await settleOwnActions(tx, orgId, new Map(names.map((name) => [name, null])));
   await tx.delete(agentScopes).where(and(eq(agentScopes.orgId, orgId), eq(agentScopes.connectionId, id)));
   await tx.delete(approvalRules).where(and(eq(approvalRules.orgId, orgId), eq(approvalRules.connectionId, id)));
 }
@@ -255,7 +321,7 @@ export interface AppToolRow {
 
 export interface AppTools {
   app: { id: string; handle: string; name: string };
-  /** Whether the person may change any of it: the owner reads, whoever manages the workspace's apps decides. */
+  /** Whether the person decides any of it, who manages the workspace's apps. The app's owner reads and takes back. */
   manages: boolean;
   tools: AppToolRow[];
   /** The ones the app keeps for its page (`agents: false`). */
@@ -312,14 +378,21 @@ interface Asking {
   app: string;
 }
 
+/** Its code decides at each call. Never of one that acts outside: that asks whatever the code says. */
+const decides = (tool: Pick<AppTool, "approval">, kind: AppToolKind) => tool.approval === "code" && kind !== "external";
+
 /**
- * Whether a call of it asks, as the row shows it. A choice that was never made follows the app's code, and a tool that
- * says nothing asks nobody.
+ * Whether a call of it asks, whatever was chosen (`app`: nothing was, so it follows the app's code). A tool that says
+ * nothing asks nobody.
  */
-function choiceOf(tool: AppTool, kind: AppToolKind, offer: Offer | undefined): AppToolApproval {
-  if (offer && offer.approval !== "app") return offer.approval;
+export function appToolChoice(
+  tool: Pick<AppTool, "approval">,
+  kind: AppToolKind,
+  chosen: AppToolApproval,
+): AppToolApproval {
+  if (chosen !== "app") return chosen;
   if (tool.approval === "ask" || kind === "external") return "ask";
-  return tool.approval === "code" ? "app" : "never";
+  return decides(tool, kind) ? "app" : "never";
 }
 
 /** An app's tools with what was decided of each, and which agents have it. */
@@ -327,7 +400,6 @@ export async function appTools(db: Database, asking: Asking): Promise<AppTools> 
   const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
   const { app, declaration } = await toolsOf(db, asking, membership);
   const offers = await db.select().from(workspaceAppTools).where(eq(workspaceAppTools.appId, app.id));
-  const byTool = new Map(offers.map((offer) => [offer.tool, offer]));
   const offered = declaration ? offeredOf(app.handle, declaration, offers) : [];
   const holders = await agentsHolding(db, app, offered);
   const all = declaration?.tools ?? [];
@@ -346,8 +418,8 @@ export async function appTools(db: Database, asking: Asking): Promise<AppTools> 
           title: tool.title ?? name,
           description: tool.description,
           kind,
-          choice: choiceOf(tool, kind, live && byTool.get(name)),
-          decides: tool.approval === "code",
+          choice: appToolChoice(tool, kind, live?.approval ?? "app"),
+          decides: decides(tool, kind),
           offered: live !== undefined,
           agents: {
             count: having.length,
@@ -417,7 +489,8 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
   const membership = await requireActiveMembership(db, userId, orgId);
   await db.transaction(async (tx) => {
     const { app, declaration } = await toolsOf(tx, asking, membership, true);
-    if (!can(membership, "manage_apps"))
+    // What was offered, the app's owner takes back too (ADR 0401 §3): `toolsOf` lets nobody else through.
+    if (decision.offered && !can(membership, "manage_apps"))
       throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
     const tool = declaration?.tools.find((one) => appToolName(one) === decision.tool && one.agents);
     const row = and(eq(workspaceAppTools.appId, app.id), eq(workspaceAppTools.tool, decision.tool));
@@ -443,14 +516,14 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
         "The app has a new Version, and this tool isn't what it was: look at it again.",
         "workspace_app.tool_changed",
       );
-    if (decision.approval === "app" && tool.approval !== "code")
+    if (decision.approval === "app" && !decides(tool, kind))
       throw new ValidationError(
         "This tool has no code that decides whether it asks",
         "workspace_app.tool_decides_nothing",
       );
     // One offered as doing less isn't an offer of this.
     const offer = stored && WIDTH[kind] <= WIDTH[stored.kind] ? stored : undefined;
-    const asks = tool.approval === "ask" || kind === "external";
+    const asks = appToolChoice(tool, kind, "app") === "ask";
     const approval = decision.approval ?? offer?.approval ?? (asks ? "ask" : "app");
     if (!offer) {
       await tx
