@@ -81,6 +81,7 @@ const KNOWN = {
   "workspace_app.no_memory": "errors.workspaceApps.noMemory",
   "workspace_app.not_building": "errors.workspaceApps.notBuilding",
   "workspace_app.stale_base": "errors.workspaceApps.staleBase",
+  "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",
   "recording.busy": "errors.call.recording.busy",
