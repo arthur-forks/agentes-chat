@@ -48,13 +48,16 @@ The same went for a run's line changed in place while it works: when its provide
 
 ## Addendum (2026-12-21): the server's notifications carry a keyed check
 
-Proposed with ADR 0404, and not built. PostgreSQL lets any role `NOTIFY` any channel. A Workspace app's SQL runs in
+Proposed with ADR 0404. The signing is built (`signedNotifier` in `packages/adapters/src/pubsub.ts`, 2026-12-23), and
+no payload is dropped yet: that takes a second version of the server, since the one before it signs nothing and may
+share the database during a deploy. PostgreSQL lets any role `NOTIFY` any channel. A Workspace app's SQL runs in
 the server's database behind a list that refuses `NOTIFY`, and as a role that holds nothing of the server's (ADR
 0404). If a statement ever got past both, it could still send a payload on the pub/sub's one channel: tried, a
 listener heard the forged payload.
 
 - Every payload the Postgres pub/sub sends carries a check made with a key only the server holds.
 - A replica drops a payload that arrives without a valid one.
-- Not yet measured: what the check adds to a notification and takes from the payload limit.
-- Not decided: the outbox's wake is sent by a trigger inside the database, with a fixed payload and no key
-  (`outbox_wake`, ADR 0005). How it carries the check, or whether it goes without one, is open.
+- The check is 16 bytes of an HMAC-SHA256, written as the payload's last field, and takes 29 bytes of it. The limit of
+  7,900 bytes stays, under PostgreSQL's 8,000.
+- The outbox's wake goes without one (`outbox_wake`, ADR 0005, ADR 0404 §6): a trigger inside the database sends that
+  one fixed payload and holds no key.

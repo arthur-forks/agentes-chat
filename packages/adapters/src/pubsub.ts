@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+
 /**
  * Real-time fan-out between server instances (docs/adr/0010-realtime.md).
  * Core: in-memory (one process) or Postgres LISTEN/NOTIFY (several replicas).
@@ -183,7 +185,7 @@ const MAX_QUEUED = 10_000;
 /** What breaks, and its end (`resumed`), for the server's log: `createPostgresPubSub`'s `onTrouble`. */
 export type PubSubTrouble = "notify_failed" | "notify_timeout" | "queue_full" | "deaf" | "relisten_failed" | "resumed";
 
-/** Postgres rejects NOTIFY payloads of 8000 bytes or more. */
+/** Postgres rejects NOTIFY payloads of 8000 bytes or more: room is left for `signedNotifier`'s check. */
 export const MAX_NOTIFY_BYTES = 7900;
 
 export class PayloadTooLargeError extends Error {
@@ -192,6 +194,26 @@ export class PayloadTooLargeError extends Error {
     this.name = "PayloadTooLargeError";
   }
 }
+
+/**
+ * Has every payload carry a check made with a key only the server holds, as its last field (ADR 0010, ADR 0404 §6): any
+ * role of the database may NOTIFY, an app's too. This version only signs. The next drops what has no check: until then
+ * the version before this one may still be running on the same database.
+ */
+export function signedNotifier(notifier: PgNotifier, key: string): PgNotifier {
+  const sign = (payload: string) => {
+    const check = createHmac("sha256", key).update(payload).digest().subarray(0, 16).toString("base64url");
+    return `${payload.slice(0, -1)},"k":"${check}"}`;
+  };
+  return {
+    ...notifier,
+    notify: (channel, payload) => notifier.notify(channel, sign(payload)),
+    ...(notifier.notifyMany && {
+      notifyMany: (channel, payloads) => (notifier.notifyMany as Many)(channel, payloads.map(sign)),
+    }),
+  };
+}
+type Many = NonNullable<PgNotifier["notifyMany"]>;
 
 const PG_CHANNEL = "agenteschat_events";
 /** A replica's own heartbeat, heard back on its LISTEN. Never delivered to subscribers. */

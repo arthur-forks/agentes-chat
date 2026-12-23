@@ -42,6 +42,7 @@ import {
   MAIL_PRESETS,
   type MailAdapters,
   postgresJsNotifier,
+  signedNotifier,
   type WebPushSender,
 } from "@agenteschat/adapters";
 import { createAppSandbox } from "@agenteschat/adapters/app-sandbox";
@@ -74,6 +75,7 @@ import {
   createLocalKeyWrapper,
   createSiteIcons,
   defaultEmailFrom,
+  deriveSecret,
   drainLocalRuns,
   EMAIL_PICTURES,
   emailArtFor,
@@ -327,17 +329,23 @@ async function boot(
     // PGlite (native mode) is one process: nothing to tell other replicas. A break in delivery stops every app's live
     // updates, so it is reported as an error (ADR 0104), and its end says how long it lasted (ADR 0010).
     pubsub: database.client
-      ? await createPostgresPubSub(postgresJsNotifier(database.client, database.listenClient), {
-          onTrouble: (kind, detail) => {
-            if (kind === "resumed") log.warn("realtime events reach their subscribers again", { kind, ...detail });
-            else
-              log.error("realtime events stopped reaching their subscribers", {
-                kind,
-                ...detail,
-                error: detail.error ?? kind,
-              });
+      ? await createPostgresPubSub(
+          signedNotifier(
+            postgresJsNotifier(database.client, database.listenClient),
+            deriveSecret(config.AGENTES_SECRET, "notifications"),
+          ),
+          {
+            onTrouble: (kind, detail) => {
+              if (kind === "resumed") log.warn("realtime events reach their subscribers again", { kind, ...detail });
+              else
+                log.error("realtime events stopped reaching their subscribers", {
+                  kind,
+                  ...detail,
+                  error: detail.error ?? kind,
+                });
+            },
           },
-        })
+        )
       : createMemoryPubSub(),
     // On Postgres, several processes may each hold some of the open apps and answer some of the requests: who is
     // online and how many tries a limit has left are counted where all of them read. The built-in database is one
