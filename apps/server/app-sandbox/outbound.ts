@@ -1,5 +1,6 @@
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { APP_REQUEST_HEAD_BYTES } from "@agenteschat/adapters/app-guards";
+import { causeOf } from "@agenteschat/adapters/app-sandbox/causes";
 import {
   type AppFailure,
   KEY_HEADER,
@@ -35,7 +36,12 @@ function header(head: string, name: string): string | null {
  * only with the ticket of a call in flight in this very process, and with its key where it has one. It is then copied to
  * the server process that made the call, byte for byte both ways: a body of any size, and a WebSocket, pass as they come.
  */
-export function serveOutbound(path: string, key: string | null, callOf: (ticket: string) => OutboundCall | undefined) {
+export function serveOutbound(
+  path: string,
+  key: string | null,
+  callOf: (ticket: string) => OutboundCall | undefined,
+  onBroke: (cause: string) => void,
+) {
   const server: Server = createServer({ allowHalfOpen: true }, (app) => {
     let head = Buffer.alloc(0);
     app.on("error", () => app.destroy());
@@ -74,8 +80,9 @@ export function serveOutbound(path: string, key: string | null, callOf: (ticket:
         toServer.pipe(app);
       });
       toServer.on("close", close);
-      toServer.on("error", () => {
+      toServer.on("error", (error) => {
         if (connected) return close();
+        onBroke(`server: ${causeOf(error)}`);
         call.open.delete(app);
         app.off("close", close);
         call.refused = NO_SERVER;

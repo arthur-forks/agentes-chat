@@ -15,6 +15,7 @@ cd "$(dirname "$0")/.."
 
 tests=apps/server/test/app-sandbox
 base=$(sed -n 's/^FROM \(oven\/bun:[^ ]*\).*/\1/p' Dockerfile)
+fetches=$(sed -n 's/.*BUN_CONFIG_MAX_HTTP_REQUESTS=\([0-9]*\).*/\1/p' Dockerfile)
 built=$(mktemp -d)
 builder="agentes-app-launcher:test-$$"
 
@@ -37,7 +38,7 @@ case ${1:-} in
 esac
 # docker-compose.yml asks for these; the canary is what the App sandbox must not get from the server's .env.
 printf 'POSTGRES_PASSWORD=stand-in\nCANARY=of-the-server\n' > "$built/.env"
-export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
+export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base FETCHES=$fetches COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
 compose() { docker compose --project-directory "$built" -p "${APP_SANDBOX_TEST_PROJECT:-agentes-app-sandbox-$$}" "${files[@]}" "$@"; }
 
 finish() {

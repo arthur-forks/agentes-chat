@@ -6,6 +6,7 @@
  * Only `scripts/app-sandbox-test.sh limits` runs it.
  */
 import { beforeAll, describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import {
   APP_HELD_BACK_BYTES,
   APP_MEMORY_BYTES,
@@ -70,6 +71,14 @@ describe.skipIf(!LIMITS_URL)("one app past its limits", () => {
     // What is held back for one process is its limit and what it may pass it by.
     for (const mb of most) expect(mb).toBeWithin(APP_MEMORY_BYTES / MB, APP_HELD_BACK_BYTES / MB);
     expect(kernelKills).toBe(0);
+  }, 60_000);
+
+  test("three apps with all the calls they may have in flight hold up nobody else", async () => {
+    const { stdout } = Bun.spawn([process.execPath, join(import.meta.dir, "full.ts")], { stderr: "inherit" });
+    const said = (await new Response(stdout).text()).trim().split("\n");
+    const { another, ms, others } = JSON.parse(said.at(-1) as string);
+    expect([another, ...others]).toEqual(["ok", "ok"]);
+    expect(ms).toBeLessThan(4000);
   }, 60_000);
 
   test("calls that come while its process is being ended get a new one, and everyone else is answered", async () => {
@@ -221,6 +230,18 @@ describe.skipIf(!LIMITS_URL)("one app past its limits", () => {
 });
 
 describe.skipIf(!LIMITS_URL)("a process grown past its mark, under load", () => {
+  test("an app that keeps nothing doesn't grow with its calls", async () => {
+    const one = app("answers");
+    const answers = Array.from({ length: 4 }, async () => {
+      for (let i = 0; i < 2500; i++) expect(outcome(await one.call("count"))).toBe("ok");
+    });
+    await Promise.all(answers);
+    const holds = (await seen()).largest / MB;
+    console.log(`after 10,000 calls it holds ${Math.round(holds)} MB`);
+    // Left to itself V8 let them grow to 62 MB, and to 104 with a key.
+    expect(holds).toBeLessThan(50);
+  }, 60_000);
+
   test("a new one takes its place once a minute, no call is lost, and its Listener is never there twice", async () => {
     const outside = hub();
     const growing = app("growing", (request, whole) =>
@@ -245,7 +266,7 @@ describe.skipIf(!LIMITS_URL)("a process grown past its mark, under load", () => 
     })();
     const leaking = Array.from({ length: 4 }, () =>
       keepCalling(on, async () => {
-        const answer = await growing.call("leaks", { mb: 200 });
+        const answer = await growing.call("leaks", { mb: 270 });
         if (answer.ok && !processes.has(answer.value) && processes.add(answer.value).size === 3)
           until = performance.now() + 5000;
         return answer;

@@ -203,9 +203,10 @@ needs (§11). What keeps apps off each other's sockets depends on the kernel:
   - A replacement is no kill and counts toward nothing.
   - The supervisor keeps no code, so it asks the server for the Version's program each time it starts a process: over
     the way back of a call that waits for the process, or that is in flight in the old one, with that call's ticket.
-  - **Why.** A process grows with every call it answers, whatever the code keeps, because V8 leaves garbage lying while
-    there is room. Under calls without a pause every app tried passed 384 MB, after 15,000 to 30,000 calls of 1 MiB, and
-    a busy app with a WhatsApp client was ended about every three minutes.
+  - **Why.** Code keeps more and more, by mistake or on purpose, and V8 leaves garbage lying while there is room. Before
+    the platform had V8 collect (§9) a process grew with every call, whatever the code kept: under calls without a pause
+    every app tried passed 384 MB, after 15,000 to 30,000 calls of 1 MiB, and a busy app with a WhatsApp client was ended
+    about every three minutes.
   - An app that keeps some 200 MB for good is replaced every minute for as long as it does. Its callers lose nothing,
     and once a minute they wait while the new process loads again what it keeps.
 - **Code must not count on memory kept between calls.** What it needs after a restart goes in the App database.
@@ -239,7 +240,18 @@ are not measured.
   of the platform's codes only where the platform did refuse that call with it. Else an app could answer `unreachable`
   and be run again for ever (§14), or have its call sent twice.
 - **The supervisor never sends a call again by itself.** Its HTTP client must not either: Bun's `fetch` sent a `GET`
-  twice in 5 of 5 runs when the first connection broke, and `keepalive: false` stops it.
+  twice in 5 of 5 runs when the first connection broke. A call is a `POST`, which it sends once, and to a process each
+  call has a connection of its own.
+- **The server's calls share their connections to the App sandbox.** One for each call, and one more to ask whether
+  anything is there, left a server without a port to call from after some 14,000 calls in a minute: a port stays taken
+  for a minute after its connection. Every call then failed at once. It now asks once a second for all of them. The
+  tests run with 2,048 ports in place of 28,232, so that it shows in seconds.
+- **The image lets Bun make more than 256 `fetch`es at once** (`BUN_CONFIG_MAX_HTTP_REQUESTS`). That is Bun's own limit
+  for a whole process, whatever they are for, and each call is one for as long as it runs, in the server and in the App
+  sandbox. Three apps with 100 calls each would have held up everything else, a model's answer included.
+- **A call that got no answer for a cause of the platform's own says so in the log**: no connection, a connection that
+  broke with its process alive, a program that couldn't be fetched. Each cause once, then every 10 s with its count. The
+  call itself only fails as `unreachable`.
 - **The App sandbox cannot tell which call was at fault.** Tool calls and page reads fail and can be tried again.
   Steps that were in flight run again one at a time, and only a Step running alone when a kill happens again is
   charged a failed attempt (ADR 0405).
@@ -263,6 +275,18 @@ are not measured.
   can catch. Typed arrays are not in V8's heap and always meet the watch.
 - **V8 collects sooner than it would by itself** (`--initial-heap-size=8 --max-semi-space-size=2`). It cost nothing that
   showed, and small apps then level off below the limit.
+- **The platform's part of each isolate has V8 collect** once 200 requests came or went, at most four times a second in
+  the app's own isolate (`--expose-gc`, which the app's code doesn't find). Each request leaves objects of the runtime
+  behind that weigh little to V8 and much to the process, so V8 let them lie. Where each app needs a key (§4) all three
+  isolates did. Measured, for an app that keeps nothing, in MB of its own:
+
+  | | as V8 does by itself | with this |
+  | --- | --- | --- |
+  | 16,000 calls that only count | 65 | 26 |
+  | 8,000 of them, with a key | 104 | 27 |
+  | 4,000 that read 77 KB of rows, with a key | 95 and more with each call | 34 |
+
+  Calls were as fast as before, also those of an app with 60 MB of small objects of its own.
 - **A server bundle is at most 12 MiB** (ADR 0403), because a bundle's code is memory too. One of 5.5 MiB idles at 134
   MB and one of 27 MB at 288 MB, which eight calls at a time ended in 30 of 30 runs. With nothing replaced and calls
   without a pause, one of 12 MiB in plain ASCII peaked at 314 MB and one of 16 MiB at 358, and other code of one size
@@ -295,6 +319,12 @@ are not measured.
 - **The last line.** When less than 250 MB of the container's limit is free and nothing is idle, the process that holds
   the most is ended, before the kernel ends one of its own choosing. Without it two apps growing at once were both ended
   by the kernel in 24 of 25 runs.
+  - What a process gained in the last second or two counts twice. So the one that is filling memory goes, and not an app
+    in use that holds a little more and stays as it is. By size alone the honest one was ended beside a build in 1 GB, on
+    CI's machines again and again.
+  - While that little is free, the supervisor looks every 10 ms whether the container filled by 10 MB, and reads every
+    process at once if it did. An app fills memory at 2 GB a second, so in the 50 ms between two readings it could take
+    all that a build leaves free in 1 GB: on CI's machines the kernel then ended two processes.
   - Before it ends another it waits until the ended process is gone and its memory is back. The same holds after the
     watch ended one, and after a build's process ended. Measured: when the supervisor hears that a process is gone all of
     its memory is back, 0.05 s after the kill for 300 MB and up to 0.16 s for 850. While a build's process is on its way

@@ -9,7 +9,15 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  * What V8 is held to, for each of the process's isolates (ADR 0402 §9): code that fills its heap meets this limit before
  * the supervisor's watch, and from a small heap V8 collects sooner than it would by itself.
  */
-const V8_FLAGS = [`--max-old-space-size=${APP_HEAP_MB}`, "--initial-heap-size=8", "--max-semi-space-size=2"];
+const V8_FLAGS = [
+  `--max-old-space-size=${APP_HEAP_MB}`,
+  "--initial-heap-size=8",
+  "--max-semi-space-size=2",
+  // For the platform's part of each isolate, which has V8 collect what its requests leave behind (`runtime.js`).
+  "--expose-gc",
+];
+/** `tidy` of `runtime.js`, for the gates. */
+const TIDY = "let passed = 0; const tidy = () => { if (++passed % 200 === 0) gc(); }; ";
 
 /** A program that no process can start from: its build's fault, and told in its call. */
 export class BadProgram extends Error {}
@@ -41,12 +49,12 @@ function config(modules: string[], date: string, dir: string, key: string | null
 const inGate :Workerd.Worker = (
   compatibilityDate = "${date}",
   bindings = [ (name = "KEY", text = "${key}"), (name = "APP", service = "app") ],
-  modules = [ (name = "in.js", esModule = "export default { fetch(req, env) { if (req.headers.get('${KEY_HEADER}') !== env.KEY) return new Response(null, { status: 403 }); const headers = new Headers(req.headers); headers.delete('${KEY_HEADER}'); return env.APP.fetch(new Request(req, { headers })); } }") ],
+  modules = [ (name = "in.js", esModule = "${TIDY}export default { fetch(req, env) { tidy(); if (req.headers.get('${KEY_HEADER}') !== env.KEY) return new Response(null, { status: 403 }); const headers = new Headers(req.headers); headers.delete('${KEY_HEADER}'); return env.APP.fetch(new Request(req, { headers })); } }") ],
 );
 const outGate :Workerd.Worker = (
   compatibilityDate = "${date}",
   bindings = [ (name = "KEY", text = "${key}"), (name = "OUT", service = "out") ],
-  modules = [ (name = "out.js", esModule = "export default { fetch(req, env) { const headers = new Headers(req.headers); headers.set('${KEY_HEADER}', env.KEY); return env.OUT.fetch(new Request(req, { headers })); } }") ],
+  modules = [ (name = "out.js", esModule = "${TIDY}export default { fetch(req, env) { tidy(); const headers = new Headers(req.headers); headers.set('${KEY_HEADER}', env.KEY); return env.OUT.fetch(new Request(req, { headers })); } }") ],
   globalOutbound = "out",
 );
 `

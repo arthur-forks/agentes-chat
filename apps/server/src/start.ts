@@ -776,7 +776,11 @@ async function boot(
   });
   // Where Workspace apps' code runs (ADR 0402): in a worker too, whose jobs call apps.
   const appSandbox = config.APP_SANDBOX_URL
-    ? createAppSandbox({ url: config.APP_SANDBOX_URL, callbackUrl: config.APP_SANDBOX_CALLBACK_URL })
+    ? createAppSandbox({
+        url: config.APP_SANDBOX_URL,
+        callbackUrl: config.APP_SANDBOX_CALLBACK_URL,
+        onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
+      })
     : null;
   const appSandboxWatch = appSandbox ? watchAppSandbox(appSandbox, log) : undefined;
   let stopping = false;

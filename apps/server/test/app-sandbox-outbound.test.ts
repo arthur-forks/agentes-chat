@@ -10,11 +10,13 @@ let dir = "";
 let way: Server;
 let server: ReturnType<typeof Bun.serve>;
 let asked: string[] = [];
+let broke: string[] = [];
 const calls = new Map<string, { callback: URL; open: Set<Socket> }>();
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "way-out-"));
   asked = [];
+  broke = [];
   server = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
@@ -33,7 +35,12 @@ afterEach(async () => {
 });
 
 const start = async (key: string | null) => {
-  way = serveOutbound(join(dir, "out.sock"), key, (ticket) => calls.get(ticket));
+  way = serveOutbound(
+    join(dir, "out.sock"),
+    key,
+    (ticket) => calls.get(ticket),
+    (cause) => broke.push(cause),
+  );
   while (!way.listening) await Bun.sleep(1);
 };
 /** Writes `parts` one after another and gives the answer whole. */
@@ -94,10 +101,11 @@ test("headers without an end are given up, not kept in memory", async () => {
   expect(await send(`GET / HTTP/1.1\r\nx: ${"a".repeat(300_000)}`)).toStartWith("HTTP/1.1 403");
 });
 
-test("a server that went away is told as unreachable, which may be tried again", async () => {
+test("a server that went away is told as unreachable, which may be tried again, and the log hears why", async () => {
   await start(null);
   await server.stop(true);
   expect(await send(head("x-agentes-ticket: good"))).toContain(
     `"code":"unreachable","reason":"server","retryable":true`,
   );
+  expect(broke).toEqual(["server: ECONNREFUSED"]);
 });

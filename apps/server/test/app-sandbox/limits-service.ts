@@ -4,9 +4,9 @@
  * reserves (ADR 0402 §11). No app can reach that port: none has a network. Its one argument is the version of Landlock it
  * uses no more than.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { confinement } from "../../app-sandbox/confine";
-import { container, kernelKills, processors } from "../../app-sandbox/kernel";
+import { container, kernelKills, ownMemory, processors } from "../../app-sandbox/kernel";
 import type { BuildRoom } from "../../app-sandbox/memory";
 import { type Say, startSupervisor } from "../../app-sandbox/supervisor";
 
@@ -23,8 +23,24 @@ export interface Seen {
   computed: number;
   /** The supervisor's own memory, in bytes. */
   supervisor: number;
+  /** What the app's process that holds the most has of its own, in bytes. */
+  largest: number;
   logs: { at: number; msg: string; appId?: string; bytes?: number; limit?: string }[];
 }
+
+const largest = () =>
+  Math.max(
+    0,
+    ...readdirSync("/proc")
+      .filter((name) => {
+        try {
+          return readFileSync(`/proc/${name}/comm`, "utf8").startsWith("workerd");
+        } catch {
+          return false;
+        }
+      })
+      .map((pid) => ownMemory(Number(pid)) ?? 0),
+  );
 
 if (import.meta.main) {
   const logs: Seen["logs"] = [];
@@ -50,7 +66,7 @@ if (import.meta.main) {
         const usage = /usage_usec (\d+)/.exec(readFileSync("/sys/fs/cgroup/cpu.stat", "utf8"))?.[1];
         const seen: Seen = {
           ...{ limit: memory.limit, most, held: memory.held(), kernelKills: kernelKills(), cpus: processors() },
-          ...{ computed: Number(usage) / 1000, supervisor: process.memoryUsage().rss, logs },
+          ...{ computed: Number(usage) / 1000, supervisor: process.memoryUsage().rss, largest: largest(), logs },
         };
         most = 0;
         return Response.json(seen);
@@ -72,9 +88,11 @@ if (import.meta.main) {
         return new Response("building");
       }
       if (pathname === "/build/end") {
-        build?.child?.kill("SIGKILL");
-        await build?.child?.exited;
-        build?.room.done();
+        const last = build;
+        build = undefined;
+        last?.child?.kill("SIGKILL");
+        await last?.child?.exited;
+        last?.room.done();
         return new Response("ended");
       }
       return new Response(null, { status: 404 });

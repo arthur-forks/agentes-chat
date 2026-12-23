@@ -60,7 +60,10 @@ const ballast = new Uint8Array(100 * MB).fill(1);
 tools.ballast = () => ballast.length;
 `;
 
-export const sandbox = createAppSandbox({ url: LIMITS_URL ?? "http://app-sandbox.invalid" });
+export const sandbox = createAppSandbox({
+  url: LIMITS_URL ?? "http://app-sandbox.invalid",
+  onFailure: (cause, times) => console.log("calls got no answer from the App sandbox:", cause, times),
+});
 
 let made = 0;
 /** One app of the workspace `orgId`: calls it, with what the server answers it on the way. */

@@ -32,6 +32,24 @@ export class PlatformError extends Error {
   }
 }
 
+/** V8's own collection, there by a flag of the App sandbox's (ADR 0402 §9), and not for the app to call. */
+const collect = globalThis.gc;
+globalThis.gc = undefined;
+const COLLECT_AFTER = 200;
+const COLLECT_EVERY_MS = 250;
+let passed = 0;
+let collected = 0;
+/**
+ * Counts a request in or out, and has V8 collect once there were enough. Each leaves objects of the runtime behind, which
+ * weigh little to V8 and much to the process: left to itself it keeps those of ten thousand.
+ */
+function tidy() {
+  if (++passed < COLLECT_AFTER || Date.now() - collected < COLLECT_EVERY_MS) return;
+  collect?.();
+  passed = 0;
+  collected = Date.now();
+}
+
 const runtimeFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = async (input, init) => {
   const call = calls.getStore();
@@ -39,6 +57,7 @@ globalThis.fetch = async (input, init) => {
   if (!call) throw new PlatformError({ code: "failed", reason: "no_call" });
   const request = new Request(input, init);
   request.headers.set(TICKET, call.ticket);
+  tidy();
   const response = await runtimeFetch(request);
   const refused = response.headers.get(REFUSED);
   if (refused) throw new PlatformError(JSON.parse(refused));
@@ -90,6 +109,7 @@ export function serve(app, { logBytes, lineBytes }) {
         tells.get(ticket)?.(stop);
         return new Response(null, { status: 204 });
       }
+      tidy();
       const { lines, log } = logLines(logBytes, lineBytes);
       const answer = await calls.run({ ticket, log }, async () => {
         // Told through a promise of this call's own: the runtime refuses what another request does to this one's things.

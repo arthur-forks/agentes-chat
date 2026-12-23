@@ -201,7 +201,9 @@ Sizes are written in the units they were chosen in. On screen a size reads "MB" 
 | V8's heap, each isolate | 160 MB, with its early collection on |
 | Far backstop on the process's data | 2 GiB |
 | Sum of all processes' memory (Instance setting) | three quarters of the container's limit, at least 500 MB held back, counted as the container's own count less its file cache |
-| The last line: with nothing idle, the process that holds the most is ended | under 250 MB free of the container's limit |
+| The last line: with nothing idle, the process that holds the most is ended, what it gained in the last second or two counted twice | under 250 MB free of the container's limit |
+| Then the supervisor also looks how full the container is | every 10 ms, and reads every process once 10 MB came to it |
+| V8 collects in the app's isolate | after 200 requests in or out, at most every 250 ms |
 | A start with no room waits | 15 s, then `rate_limited` |
 | A new process that has not answered yet is ended after | 15 s |
 | An idle process with no Listener is stopped after | 5 minutes |

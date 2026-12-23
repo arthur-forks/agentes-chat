@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:net";
 import { join } from "node:path";
 import { APP_DATA_BYTES, APP_START_MS } from "@agenteschat/adapters/app-guards";
+import { causeOf } from "@agenteschat/adapters/app-sandbox/causes";
 import {
   type AppEndReason,
   type AppFailure,
@@ -73,6 +74,8 @@ export class AppProcess implements MemoryHolder, Sharer {
   resident = 0;
   own = 0;
   thread: ThreadTime = { ran: 0, waited: 0 };
+  /** What was its own as this second began, and as the one before did. */
+  private second = { from: performance.now(), own: 0, before: 0 };
   lastUsed = performance.now();
   /** New calls go to another process of its app: it finishes those it has. */
   old = false;
@@ -110,6 +113,8 @@ export class AppProcess implements MemoryHolder, Sharer {
     confinement: Confinement,
     /** Once it is gone and its memory is back, before any of its calls fails. */
     private readonly onEnd: (how: { code: number | null; signal: NodeJS.Signals | number | null }) => void,
+    /** Hears why a connection failed that no ending explains. */
+    private readonly onBroke: (cause: string) => void,
   ) {
     this.orgId = orgId;
     this.appId = appId;
@@ -117,7 +122,7 @@ export class AppProcess implements MemoryHolder, Sharer {
     const files = processFiles(program, dir, this.key);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text, { mode: 0o600 });
-    this.out = serveOutbound(join(dir, "out.sock"), this.key, (ticket) => this.calls.get(ticket));
+    this.out = serveOutbound(join(dir, "out.sock"), this.key, (ticket) => this.calls.get(ticket), onBroke);
     const command = [...confinement.closed(dir, { dataBytes: APP_DATA_BYTES }), WORKERD, "serve"];
     this.child = Bun.spawn([...command, join(dir, "config.capnp")], {
       env: {},
@@ -135,6 +140,9 @@ export class AppProcess implements MemoryHolder, Sharer {
 
   get idle(): boolean {
     return this.loaded && !this.old && this.calls.size === 0;
+  }
+  get gained(): number {
+    return Math.max(0, this.own - this.second.before);
   }
   get leaving(): boolean {
     return this.ended !== null || this.exited;
@@ -154,6 +162,8 @@ export class AppProcess implements MemoryHolder, Sharer {
     // What has just ended holds nothing, and what it held is still to be told.
     if (!read?.resident) return false;
     Object.assign(this, read);
+    const now = performance.now();
+    if (now - this.second.from >= 1000) this.second = { from: now, own: this.own, before: this.second.own };
     const { letRun } = this;
     const computed = this.computing.read(letRun, read.thread);
     if (this.loaded && !this.asking && this.computing.due(letRun)) void this.smallCall();
@@ -177,6 +187,7 @@ export class AppProcess implements MemoryHolder, Sharer {
       if (call.stopped) throw new CallStopped({ code: "stopping", reason: call.stopped, retryable: true });
       // The connection broke with the call in it: its process is gone, whoever ended it (ADR 0402 §8).
       await Promise.race([this.gone.promise, Bun.sleep(1000)]);
+      if (!this.leaving) this.onBroke(`process: ${causeOf(error)}`);
       throw this.failure();
     } finally {
       this.calls.delete(ticket);

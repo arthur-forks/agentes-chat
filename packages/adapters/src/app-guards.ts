@@ -74,13 +74,16 @@ export const APP_BYTES_IN_FLIGHT = 25 * MiB;
 
 /** How often the supervisor reads every process. Once in 50 ms lets one pass its limit by up to 103 MB, in 250 by 259. */
 export const APP_WATCH_MS = 50;
+/** Under the last line (`APP_LAST_LINE_BYTES`) it looks this often whether the container filled by `APP_FILLING_BYTES`. */
+export const APP_TIGHT_WATCH_MS = 10;
+export const APP_FILLING_BYTES = 10 * MiB;
 /** A process past it is killed. No honest app was in 25 minutes of heavy load, and 512 changed nothing people see. */
 export const APP_MEMORY_BYTES = 384 * MiB;
 /** V8's own limit on each isolate's heap: at 160 MB code that fills it meets V8 before the watch, at 192 it did not. */
 export const APP_HEAP_MB = 160;
 /** A far backstop on a process's data. It counts what is asked for and not what is used: workerd needs 576 MB to start. */
 export const APP_DATA_BYTES = 2 * 1024 * MiB;
-/** A process past it is replaced by a new one, for every process grows with the calls it answers. */
+/** A process past it is replaced by a new one: some grow with the calls they answer, and there is no other way back. */
 export const APP_REPLACE_BYTES = 300 * MiB;
 /** And at most this often per app. A busy one was replaced 19 to 23 times in 25 minutes and lost no call. */
 export const APP_REPLACE_EVERY_MS = MINUTE;
@@ -95,7 +98,10 @@ export const APP_IDLE_MS = 5 * MINUTE;
  */
 export const APP_CEILING_SHARE = 0.75;
 export const APP_HELD_BACK_BYTES = 500 * MiB;
-/** With less than this free and nothing idle, the process that holds the most is ended, before the kernel ends one. */
+/**
+ * With less than this free and nothing idle a process is ended, before the kernel ends one: the one that holds the most,
+ * what it gained in the last second or two counted twice.
+ */
 export const APP_LAST_LINE_BYTES = 250 * MiB;
 /** A start with no room waits this long. On an ordinary day the longest wait was 2.1 s, once, beside two builds. */
 export const APP_ROOM_WAIT_MS = 15 * SECOND;
