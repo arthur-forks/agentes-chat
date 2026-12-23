@@ -455,6 +455,8 @@ answer: a gap fixed in the newer one, where its probe stopped acting.
 ### 14. When the App sandbox is down
 
 - Tool calls and page reads fail at once with an error that can be retried.
+  The server first asks the App sandbox's address for a connection, for 2 s at most. A stopped container and a computer
+  that is off refuse nothing, and without it a page read waited 15 s and a tool call 65 s.
 - Steps stay queued and are tried again without counting as failures (ADR 0405).
 - A schedule fires once when it is back, and what an App webhook keeps meanwhile is ADR 0406's.
 - The server reports it.

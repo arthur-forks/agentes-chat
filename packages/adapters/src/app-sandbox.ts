@@ -5,6 +5,7 @@
  *
  * Not `sandbox.ts`, the channel to an agent's computer.
  */
+import { connect } from "node:net";
 import {
   APP_ANSWER_BYTES,
   APP_ANSWER_DEPTH,
@@ -213,6 +214,28 @@ const STATE_OF = { landlock: "on", key: "on", none: "unsupported" } as const;
 /** Past the call's own time, how long the App sandbox gets to say so itself. */
 const GRACE_MS = 5000;
 const STATUS_MS = 3000;
+/** Time for a connection to the App sandbox: one packet may be lost, and asked for again after a second. */
+const CONNECT_MS = 2000;
+
+/**
+ * Whether anything takes a connection at `url`. Asked before each call: a stopped container, or a computer that is off,
+ * refuses nothing, and `fetch` would wait for it as long as the call may take. It costs a round trip.
+ */
+function takesConnections(url: string): Promise<boolean> {
+  const { protocol, hostname, port } = new URL(url);
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  const socket = connect({
+    host: hostname.replace(/^\[|\]$/g, ""),
+    port: Number(port || (protocol === "https:" ? 443 : 80)),
+  });
+  const timer = setTimeout(() => resolve(false), CONNECT_MS);
+  socket.on("connect", () => resolve(true));
+  socket.on("error", () => resolve(false));
+  return promise.finally(() => {
+    clearTimeout(timer);
+    socket.destroy();
+  });
+}
 
 export interface AppSandboxOptions {
   /** The App sandbox's address (`APP_SANDBOX_URL`). */
@@ -266,6 +289,7 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
   /** Null: it couldn't be asked, or its answer broke off. */
   const post = async (message: CallMessage, refusals: Refusals, signals: AbortSignal[]) => {
     try {
+      if (!(await takesConnections(url))) return null;
       return await send(message, refusals, AbortSignal.any(signals));
     } catch {
       return null;

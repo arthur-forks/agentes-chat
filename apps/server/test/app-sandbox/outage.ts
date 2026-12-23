@@ -29,7 +29,13 @@ await until("before", "answered");
 const inFlight = outcome("wait", { ms: 50_000 });
 console.log("STOP IT");
 expected("a call in flight as it stops", await inFlight, DOWN);
-await until("while it is down", DOWN);
+// At once, and not at the call's own limit: a stopped container's address answers nothing, not even a refusal, and this
+// process still knows it.
+await Bun.sleep(3000);
+const asked = performance.now();
+expected("while it is down", await outcome("count"), DOWN);
+const waited = performance.now() - asked;
+expected("and it says so at once", waited < 4000 ? "yes" : `after ${waited.toFixed(0)} ms`, "yes");
 expected("its status", (await sandbox.status()).state, "unreachable");
 console.log("START IT");
 await until("once it is back", "answered");
