@@ -20,7 +20,7 @@ import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sq
 import { UUID } from "../authority";
 import { ForbiddenError, NotFoundError } from "../errors";
 import { requireActiveMembership } from "../organizations";
-import { orgStanding, type WorkspaceStanding } from "../standing";
+import { appsPause, orgStanding } from "../standing";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, appToolName, callAppTool } from "./call";
@@ -41,15 +41,15 @@ interface Asking {
 }
 
 /** Why an app is Paused: one of ADR 0414's reasons. `deleting`: the notice is the workspace's own line. */
-export type AppPauseReason = "workspace_hold" | "deleting";
+export type AppPauseReason = NonNullable<ReturnType<typeof appsPause>>;
 export interface AppStanding {
   state: "live" | "paused";
   reason?: AppPauseReason;
 }
 
-function standingOf(standing: WorkspaceStanding): AppStanding {
-  if (standing.deletionDueAt) return { state: "paused", reason: "deleting" };
-  return standing.state === "active" ? { state: "live" } : { state: "paused", reason: "workspace_hold" };
+async function appStanding(db: Database, orgId: string): Promise<AppStanding> {
+  const reason = appsPause(await orgStanding(db, orgId));
+  return reason ? { state: "paused", reason } : { state: "live" };
 }
 
 /** What the host needs to write an app's page and stand around it. */
@@ -100,7 +100,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
   const { app, version, viewer } = await openTo(deps.db, asking);
-  const standing = standingOf(await orgStanding(deps.db, asking.orgId));
+  const standing = await appStanding(deps.db, asking.orgId);
   const [script] = version ? await appVersionFiles(deps, version, "page") : [];
   const { id, handle, name } = app;
   const opened = { app: { id, handle, name, draft: true }, viewer, standing };
@@ -161,7 +161,7 @@ export async function callFromPage(
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return refused("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return refused("invalid_input");
-  const { state, reason } = standingOf(await orgStanding(deps.db, asking.orgId));
+  const { state, reason } = await appStanding(deps.db, asking.orgId);
   if (state === "paused" && tool.kind !== "read") return refused("paused", { reason });
   const answer = await callAppTool(deps, version, tool, {
     kind: tool.kind === "read" ? "read" : "action",

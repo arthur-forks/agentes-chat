@@ -237,6 +237,15 @@ export function workRefusal(standing: WorkspaceStanding | undefined): OrgPausedE
   return new OrgPausedError(standing);
 }
 
+/**
+ * Why the workspace's own apps are Paused (ADR 0414), or null: its people may still read their pages, and nothing changes
+ * in one. Being deleted comes first, for the workspace says that itself. A suspended one never gets here (`readRefusal`).
+ */
+export function appsPause(standing: WorkspaceStanding): "workspace_hold" | "deleting" | null {
+  if (standing.deletionDueAt) return "deleting";
+  return standing.state === "active" ? null : "workspace_hold";
+}
+
 /** `closedRefusal` in SQL, for queries over `organizations`: suspended, or being deleted. */
 export const closedOrg = sql<boolean>`(${organizations.standing} = 'suspended'
   or ${organizations.deletionDueAt} is not null)`;
