@@ -190,7 +190,7 @@ import { MenuSky, SidebarHorizon, WorkspaceSky } from "./Sky";
 import { SetStatusDialog, useSaveStatus } from "./StatusDialog";
 import { closeTabletSidebar, NEW_CHANNEL_EVENT, TABLET_QUERY, useSidebarCollapsed } from "./sidebar-state";
 import { useLocalServerHere } from "./ThisMac";
-import { AppsSectionMenu, SidebarApps, useMyApps } from "./workspace-app/SidebarApps";
+import { AppsSectionMenu, AppsWaiting, SidebarApps, useMyApps } from "./workspace-app/SidebarApps";
 // Load these styles with the sidebar. Attaching them on the first click makes WebKit restyle
 // the open conversation before showing Drive or Calendar. Both pages' code stays lazy.
 import "./view-options.css";
@@ -674,6 +674,7 @@ export const Sidebar = memo(function Sidebar() {
         label={t("settings.workspaceApps.title")}
         sections={sections}
         className="sidebar__section--part"
+        summary={<AppsWaiting apps={apps} />}
         action={<AppsSectionMenu apps={apps} />}
       >
         {appRows}

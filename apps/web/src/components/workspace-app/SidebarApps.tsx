@@ -214,18 +214,14 @@ export function SidebarApps({
  * An app in the sidebar (ADR 0401 §8): its mark, its name, "Draft", a mark when it is Paused, and one count: in red what
  * waits on me, else what is only unread.
  */
-export function AppRow({
+function AppRow({
   app,
-  rail = false,
-  waiting = 0,
-  unread = 0,
+  rail,
   entries,
   rowProps,
 }: {
   app: WorkspaceAppEntry;
-  rail?: boolean;
-  waiting?: number;
-  unread?: number;
+  rail: boolean;
   entries: () => MenuEntry[];
   /** Dragging it, and Alt+Shift+↑/↓. */
   rowProps?: HTMLAttributes<HTMLAnchorElement>;
@@ -240,12 +236,12 @@ export function AppRow({
       params={{ orgId: org.id, app: app.handle, _splat: "" }}
       className="sidebar__item sidebar__app"
       data-paused={paused || undefined}
-      data-unread={waiting + unread > 0 || undefined}
+      data-unread={Boolean(app.waiting || app.unread) || undefined}
       onContextMenu={menu.onContextMenu}
       {...rowProps}
       onKeyDown={keysInTurn(rowProps?.onKeyDown, menu.onKeyDown)}
     >
-      <AppMark color={workspaceAppColor(app.id)} name={app.name} size={rail ? 28 : 20} />
+      <AppMark color={workspaceAppColor(app.id)} name={app.name} size={rail ? 28 : 20} className="sidebar__app-mark" />
       <RowLabel whole={[app.name, ...appTags(app).map((tag) => t(tag))].join(" · ")}>{app.name}</RowLabel>
       {app.draft && <span className="sidebar__kind ac-tag">{t("workspaceApps.draft")}</span>}
       {paused && (
@@ -253,27 +249,41 @@ export function AppRow({
           <Icon name="pause" size={16} />
         </span>
       )}
-      {waiting > 0 ? (
-        <CountBadge
-          className="sidebar__unread"
-          role="img"
-          aria-label={t("notifications.summaryWaiting", { count: waiting })}
-        >
-          {badgeCount(waiting)}
-        </CountBadge>
-      ) : (
-        unread > 0 && (
-          <CountChip
-            className="sidebar__unread sidebar__unread--quiet"
-            role="img"
-            aria-label={t("shell.unread", { count: unread })}
-          >
-            {badgeCount(unread)}
-          </CountChip>
-        )
-      )}
+      <AppCount app={app} />
     </Link>
   );
+}
+
+/** What an app counts for me: in red what waits on me, else what is only unread. */
+function AppCount({ app: { waiting = 0, unread = 0 } }: { app: Pick<WorkspaceAppEntry, "waiting" | "unread"> }) {
+  const { t } = useTranslation();
+  if (waiting > 0)
+    return (
+      <CountBadge
+        className="sidebar__unread"
+        role="img"
+        aria-label={t("notifications.summaryWaiting", { count: waiting })}
+      >
+        {badgeCount(waiting)}
+      </CountBadge>
+    );
+  if (unread > 0)
+    return (
+      <CountChip
+        className="sidebar__unread sidebar__unread--quiet"
+        role="img"
+        aria-label={t("shell.unread", { count: unread })}
+      >
+        {badgeCount(unread)}
+      </CountChip>
+    );
+  return null;
+}
+
+/** On the closed section's heading: what waits on me in its apps, all of them but the hidden ones. */
+export function AppsWaiting({ apps }: { apps: MyApps }) {
+  const waiting = [...apps.shown, ...apps.more].reduce((sum, app) => sum + (app.waiting ?? 0), 0);
+  return <AppCount app={{ waiting }} />;
 }
 
 /** What an app is beside its name, in words. */
@@ -302,18 +312,19 @@ function MoreApps({ apps }: { apps: WorkspaceAppEntry[] }) {
           key={app.id}
           to="/org/$orgId/apps/$app/$"
           params={{ orgId: org.id, app: app.handle, _splat: "" }}
-          className={cx("ac-menu__item sidebar__more-item", app.state === "paused" && "sidebar__app--paused")}
+          className="ac-menu__item sidebar__more-item"
           onClick={() => setOpen(false)}
         >
-          <span className="ac-menu__mark" aria-hidden="true">
+          <span className={cx("ac-menu__mark", app.state === "paused" && "sidebar__app-faded")} aria-hidden="true">
             <AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />
           </span>
-          <span className="ac-menu__label">{app.name}</span>
+          <span className={cx("ac-menu__label", app.state === "paused" && "sidebar__app-faded")}>{app.name}</span>
           {appTags(app).map((tag) => (
             <span key={tag} className="ac-tag">
               {t(tag)}
             </span>
           ))}
+          <AppCount app={app} />
         </Link>
       ))}
       <div className="ac-menu__separator" aria-hidden="true" />

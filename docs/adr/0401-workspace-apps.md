@@ -10,10 +10,14 @@
   `apps:build` in `packages/engine/src/tools/scopes.ts` (in `NOT_IN_ALL`, and listed nowhere while apps are off), and
   the Draft itself, table `workspace_apps`, in `packages/engine/src/workspace-apps/apps.ts` (`createWorkspaceApp`: its
   owner, its handle, the 5 Drafts). A Draft is its owner's alone. Its new Version goes live as it is built, but one that
-  asks for Reach waits: there is no approval yet. Its page opens at `/apps/<handle>`, for its owner alone (ADR 0410). None of the rest is written: `manage_apps`, a wider audience,
-  approvals, grants, pausing, archiving and deleting. Where the decision already names a place: the audience in the
-  kit's `AccessDialog`, the section in `apps/web/src/components/Sidebar.tsx` and a row on the phone's home. ADRs 0402
-  to 0416 name the rest.
+  asks for Reach waits: there is no approval yet. Its page opens at `/apps/<handle>`, for its owner alone (ADR 0410).
+  Which apps a person sees is one rule, `seesAppSql` in `packages/engine/src/workspace-apps/seen.ts`, that the page and
+  every list ask. The section of §8 is written on the web: each person's places (table `workspace_app_places`,
+  `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with every app in
+  `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an app's name. Its
+  counts have their place in the row, and nothing counts yet. None of the rest is written: `manage_apps`, a wider
+  audience, approvals, grants, pausing, archiving and deleting. Where the decision already names a place: the audience in
+  the kit's `AccessDialog` and a row on the phone's home. ADRs 0402 to 0416 name the rest.
 
 ## Context
 

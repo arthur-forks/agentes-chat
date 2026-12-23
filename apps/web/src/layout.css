@@ -14399,6 +14399,20 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 .sidebar__kind.ac-tag {
   flex: none;
 }
+/* A Workspace app (ADR 0401 §8): its tags stand after its name, its count at the row's end. A Paused one is dimmed,
+   but for the one that is open. */
+.sidebar__app-paused {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+.sidebar__app > .sidebar__unread {
+  margin-left: auto;
+}
+.sidebar__app[data-paused]:not([data-status="active"]) > :is(.sidebar__app-mark, .sidebar__item-label),
+.sidebar__app-faded {
+  opacity: 0.6;
+}
 /*
  * A name and an agent's role (`RowName`), in both lists: the role right after the name, in the time's quiet words, no
  * plate, whole or not at all. Short of room it wraps onto a second line that the box's one-line height clips, so the

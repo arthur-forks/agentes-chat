@@ -130,7 +130,7 @@ function ListedApp({ app, entries }: { app: WorkspaceAppEntry; entries: () => Re
         </span>
       </span>
       <span className="ac-mediarow__end">
-        <span className="ac-captail ac-captop">
+        <span className="ac-captail ac-captop app-listed__menu">
           <MoreMenu label={t("agentGroups.options", { name: app.name })}>
             <MenuEntries entries={entries} />
           </MoreMenu>

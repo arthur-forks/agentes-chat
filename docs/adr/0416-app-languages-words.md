@@ -7,7 +7,7 @@
 - Code: the first strings are `settings.workspaceApps`, whether apps run on this server (ADR 0402, 0404),
   `settings.import.apps`, the download of an app's tables (ADR 0404), `errors.workspaceApps`, why a change was not built
   (ADR 0412), `chat.workspaceApp`, the card of an app under a reply, `workspaceApps`, an app's page and what stands in
-  its place, with a refused call's sentences (§8), and `skills.guide`, the Building guide on Skills. The kit's own words
+  its place, with a refused call's sentences (§8), the sidebar's section and the page that lists a person's apps, and `skills.guide`, the Building guide on Skills. The kit's own words
   are `appKit`, handed to the page in the viewer's language with the app's in its document
   (`packages/client/src/lib/workspace-app-page.ts`). The rule for builders is in the Building guide
   (`packages/app/skills/SKILL.md`, "What people read"). The app's language is checked as it is built
@@ -267,9 +267,8 @@ The App kit's file parts and the manage page's files (ADR 0415).
 Every other label, audit line and notification line is written when its screen is built, from the words the accepted
 prototypes drew and under §4 to §7. What is still to be worded, by the ADR that owns the screen:
 
-- **The sidebar and an app's page** (ADR 0401): the row that offers to ask an agent, the strip over a Draft's page,
-  the page that lists a person's apps, the phone's row, and what the screens say where apps are off, with the
-  reason where the server's database is why (ADR 0404).
+- **The sidebar and an app's page** (ADR 0401): the strip over a Draft's page, the phone's row, and what the screens say
+  where apps are off, with the reason where the server's database is why (ADR 0404).
 - **A request for Reach** (ADR 0401, with ADR 0406, 0408, 0409 and 0411): the piece for an App webhook with no
   signature, for a host whose `POST` only reads, for who may see a private place, for a certificate's key on the
   computer of a Visit, and for the Sign-in client an account will use, with the line for when none is saved yet. Also

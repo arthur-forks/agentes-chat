@@ -120,6 +120,10 @@ export interface WorkspaceAppEntry {
   draft: boolean;
   state: "live" | "paused";
   place: WorkspaceAppPlace;
+  /** How many things in it wait for me. Absent while the server counts none. */
+  waiting?: number;
+  /** How many in it I haven't read and nobody waits for me on. Absent the same way. */
+  unread?: number;
 }
 /** My Workspace apps in my order (`GET …/workspace-apps`). */
 export interface WorkspaceAppList {
