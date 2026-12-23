@@ -1,5 +1,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { release } from "node:os";
+import { APP_STAGE_FILE_BYTES } from "@agenteschat/adapters/app-guards";
+import type { Stage } from "@agenteschat/adapters/app-sandbox/build/pipeline";
 import type { SandboxFacts } from "@agenteschat/adapters/app-sandbox/protocol";
 
 /** The launcher built from `launcher.c`, where the image has it. */
@@ -21,6 +23,8 @@ export interface Confinement {
    * may ask the kernel for, whatever it uses of it (ADR 0402 §9).
    */
   closed(dir: string, limits?: { dataBytes?: number }): string[];
+  /** The same for a stage of a build (ADR 0402 §11): it may execute its own program alone, and reach what it names. */
+  stage(stage: Pick<Stage, "command" | "reads" | "fills" | "port">): string[];
 }
 
 /**
@@ -32,6 +36,8 @@ export async function confinement(abi = Number.POSITIVE_INFINITY): Promise<Confi
   const landlockAbi = Math.min(Number(await new Response(probe.stdout).text()), abi);
   const { version } = await Bun.file(Bun.resolveSync(`${PACKAGE}/package.json`, import.meta.dir)).json();
   const libraries = ["/usr/lib", "/lib64"].filter((path) => existsSync(path));
+  const launcher = [LAUNCHER, ...(Number.isFinite(abi) ? ["--abi", String(abi)] : [])];
+  const system = libraries.flatMap((path) => ["--rx", path]);
   return {
     facts: {
       kernel: release(),
@@ -41,11 +47,21 @@ export async function confinement(abi = Number.POSITIVE_INFINITY): Promise<Confi
     },
     // The smallest file rules workerd starts under: it doesn't with any one of them left out.
     closed: (dir, { dataBytes } = {}) => [
-      LAUNCHER,
-      ...(Number.isFinite(abi) ? ["--abi", String(abi)] : []),
+      ...launcher,
       ...(dataBytes ? ["--data", String(dataBytes)] : []),
-      ...libraries.flatMap((path) => ["--rx", path]),
+      ...system,
       ...["--rx", WORKERD, "--ro", "/dev/urandom", "--ro", "/etc/ssl", "--rw", dir, "--"],
+    ],
+    stage: ({ command: [program = ""], reads, fills, port }) => [
+      ...launcher,
+      ...["--file", String(APP_STAGE_FILE_BYTES)],
+      ...(port ? ["--tcp", String(port)] : []),
+      ...system,
+      // Bun asks where its own stack is as it starts, and crashes without an answer. It is the launcher's own process.
+      ...["--rx", program, "--ro", "/dev/urandom", "--ro", "/dev/null", "--ro", "/proc/self/maps"],
+      ...reads.flatMap((path) => ["--ro", path]),
+      ...(fills ? ["--fill", fills] : []),
+      "--",
     ],
   };
 }

@@ -2,7 +2,7 @@
  * The App sandbox's service as `main.ts` starts it, with a second port for the tests of its limits: what its container
  * went through, as the kernel counts it, what the service logged, and a stand-in for a build, which holds the memory one
  * reserves (ADR 0402 §11). No app can reach that port: none has a network. Its one argument is the version of Landlock it
- * uses no more than.
+ * uses no more than, and a second one how long a build waits for its memory, in milliseconds.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { confinement } from "../../app-sandbox/confine";
@@ -25,8 +25,26 @@ export interface Seen {
   supervisor: number;
   /** What the app's process that holds the most has of its own, in bytes. */
   largest: number;
+  /** What is left of builds on the disk, and the processes there are. */
+  builds: string[];
+  processes: string[];
   logs: { at: number; msg: string; appId?: string; bytes?: number; limit?: string }[];
 }
+
+/** Each process's name and state, a zombie's too. */
+const processes = () =>
+  readdirSync("/proc").flatMap((pid) => {
+    try {
+      return /^\d+$/.test(pid)
+        ? (/\((.*)\) (\w)/
+            .exec(readFileSync(`/proc/${pid}/stat`, "utf8"))
+            ?.slice(1)
+            .join(" ") ?? [])
+        : [];
+    } catch {
+      return [];
+    }
+  });
 
 const largest = () =>
   Math.max(
@@ -48,7 +66,12 @@ if (import.meta.main) {
     logs.push({ at: performance.now(), msg, ...fields });
     console.log(JSON.stringify({ level, msg, ...fields }));
   };
-  const supervisor = startSupervisor(await confinement(Number(process.argv[2])), say);
+  const supervisor = startSupervisor(
+    await confinement(Number(process.argv[2])),
+    say,
+    undefined,
+    process.argv[3] ? Number(process.argv[3]) : undefined,
+  );
 
   const memory = container();
   let most = 0;
@@ -67,6 +90,7 @@ if (import.meta.main) {
         const seen: Seen = {
           ...{ limit: memory.limit, most, held: memory.held(), kernelKills: kernelKills(), cpus: processors() },
           ...{ computed: Number(usage) / 1000, supervisor: process.memoryUsage().rss, largest: largest(), logs },
+          ...{ builds: readdirSync("/builds"), processes: processes() },
         };
         most = 0;
         return Response.json(seen);

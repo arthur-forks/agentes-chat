@@ -1,0 +1,36 @@
+{
+  "name": "@agenteschat/app",
+  "version": "1.0.0",
+  "description": "What a Workspace app's code is written with on agentes.chat: its builders, its types and the part that answers its calls.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./serve": "./src/serve.ts",
+    "./runtime.js": {
+      "types": "./src/runtime.d.ts",
+      "default": "./src/runtime.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./src/index.ts",
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentes-chat/agentes-chat.git",
+    "directory": "packages/app"
+  },
+  "bugs": {
+    "url": "https://github.com/agentes-chat/agentes-chat/issues"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  }
+}

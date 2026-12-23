@@ -6006,6 +6006,7 @@
       "planLent": "<b>{{name}}</b> 把你的 {{plan}} 套餐连接到了 <b>{{agent}}</b>",
       "planServes": "你的 {{plan}} 现在服务整个 workspace",
       "planModelDropped": "{{model}} 已从 {{plan}} 下架。在你选择其他模型之前，<b>{{name}}</b> 会使用 {{runs}}。",
+      "audienceNarrowed": "现在只有你能和 <b>{{name}}</b> 对话：其他人的套餐已移除，你自己的套餐只回应你。",
       "routineWaitingPlan": "<b>{{name}}</b> 正在等待套餐额度重置后运行例行工作",
       "planResetUnknown": "{{plan}} 没有说明额度何时重置。<b>{{name}}</b> 的工作仍在等待。",
       "catchUpClosed_other": "<b>{{name}}</b> 已恢复，并跳过了 {{count}} 个无需回复的对话",
@@ -17961,6 +17962,11 @@
     "feedback": {
       "filesGone": "你添加的文件已经不在了。请重新添加。",
       "filesPending": "等待发送的文件太多。请先发送或移除一些，然后重试。"
+    },
+    "workspaceApps": {
+      "noMemory": "服务器没有可用于构建该应用的空闲内存。应用本身没有问题，请稍后再次提交。",
+      "notBuilding": "服务器目前不在构建应用。应用本身没有问题，请稍后再次提交。",
+      "staleBase": "该应用有更新的版本。请在该版本上修改，然后再次提交。"
     }
   },
   "agentProxy": {

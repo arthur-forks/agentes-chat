@@ -7152,6 +7152,9 @@ export const en = {
       planServes: "Your {{plan}} now serves the whole workspace",
       /** The agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       planModelDropped: "{{model}} left {{plan}}. <b>{{name}}</b> is using {{runs}} until you choose another model.",
+      /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
+      audienceNarrowed:
+        "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you.",
       routineWaitingPlan: "<b>{{name}}</b> is waiting for its plan to reset to run a routine",
       planResetUnknown: "{{plan}} didn't say when its limit resets. <b>{{name}}</b>'s work is still waiting.",
       catchUpClosed_one: "<b>{{name}}</b> is back and skipped {{count}} conversation that didn't need an answer",
@@ -19882,6 +19885,13 @@ export const en = {
     feedback: {
       filesGone: "A file you added is gone. Add it again.",
       filesPending: "Too many files are waiting to be sent. Send or remove some, then try again.",
+    },
+    /** A change to a Workspace app that was not built: nothing in the app has to be fixed. */
+    workspaceApps: {
+      noMemory: "The server has no memory free to build the app. Nothing is wrong with the app: submit it again later.",
+      notBuilding: "The server isn't building apps right now. Nothing is wrong with the app: submit it again later.",
+      /** Someone made a newer Version ("Versão" in Portuguese) while this change was on its way. */
+      staleBase: "The app has a newer Version. Make the change on that one and submit it again.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */

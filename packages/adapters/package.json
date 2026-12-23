@@ -11,6 +11,7 @@
     "./app-sandbox": "./src/app-sandbox.ts",
     "./app-sandbox-fake": "./src/app-sandbox-fake.ts",
     "./app-sandbox/causes": "./src/app-sandbox/causes.ts",
+    "./app-sandbox/build/*": "./src/app-sandbox/build/*.ts",
     "./app-sandbox/in-flight": "./src/app-sandbox/in-flight.ts",
     "./app-sandbox/protocol": "./src/app-sandbox/protocol.ts",
     "./read-capped": "./src/read-capped.ts",
@@ -37,15 +38,21 @@
   },
   "dependencies": {
     "@1password/sdk": "0.5.0",
+    "@agenteschat/app": "workspace:*",
+    "@agenteschat/app-kit": "workspace:*",
     "@agenteschat/db": "workspace:*",
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",
     "@sentry/core": "10.76.2",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
     "imapflow": "^2.5.5",
     "mailparser": "^3.9.46",
     "nodemailer": "^10.1.7",
     "postgres": "^3.4.9",
-    "tldts": "7.4.18"
+    "tldts": "7.4.18",
+    "typescript": "7.0.2",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

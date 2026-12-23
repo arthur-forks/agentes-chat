@@ -11,6 +11,8 @@ const MINUTE = 60 * SECOND;
 
 /** How long a call of each kind may take, its process's start included. Null: no limit. Chosen, not yet measured. */
 export const APP_CALL_MS = {
+  /** The build's reading of what an app declares (ADR 0403 §4). */
+  declaration: 5 * SECOND,
   /** A page's read, a Watch's re-run. */
   read: 10 * SECOND,
   /** A page's action. */
@@ -108,7 +110,10 @@ export const APP_ROOM_WAIT_MS = 15 * SECOND;
 /** What an app that never ran here is taken to need for its start: a process of a small one, with its key. */
 export const APP_START_BYTES = 15 * MiB;
 
-/** What a build is promised of the container's limit, however many run (the largest tried took 822 MB). */
+/**
+ * What a build is promised of the container's limit, however many run. All of googleapis' types took 822 MB, and 4 MiB of
+ * TypeScript 1,040 MB: that one finishes only where there is more free (ADR 0402 §11).
+ */
 export const APP_BUILD_BYTES = 900 * MiB;
 /** Builds at once per instance. Two of the largest took 1.6 GB together. */
 export const APP_BUILDS = 2;
@@ -134,3 +139,44 @@ export const APP_LEAST_WINDOW_MS = 15;
 /** Kills in a row, with no process lasting `APP_LASTING_MS`, that stop the app's Listeners. Chosen, not yet measured. */
 export const APP_KILLS_IN_A_ROW = 5;
 export const APP_LASTING_MS = 5 * MINUTE;
+
+/*
+ * What a build takes and makes (ADR 0403 §14). A limit met while building fails the build and names the limit.
+ */
+
+/** A Version's files, their bytes together and one file's. Chosen: the caps of the app host whose source shape we follow. */
+export const APP_SOURCE_FILES = 4096;
+export const APP_SOURCE_BYTES = 16 * MiB;
+export const APP_SOURCE_FILE_BYTES = 2_000_000;
+/** TypeScript among them. 16 MiB of it needs 2.4 GB to check and never passed; 4 MiB took 704 to 1,040 MB. */
+export const APP_TYPESCRIPT_BYTES = 4 * MiB;
+/** The npm packages an app brings, and what they unpack to. The largest tried brought 89, of 199 MB. */
+export const APP_PACKAGES = 100;
+export const APP_PACKAGES_BYTES = 512 * MiB;
+/** The same as the registry packs them: the server holds them while it builds. Chosen, not yet measured. */
+export const APP_PACKED_BYTES = 128 * MiB;
+/** The server bundle, in plain ASCII. One of 12 MiB lived through 25 minutes of heavy load, five times over. */
+export const APP_BUNDLE_BYTES = 12 * MiB;
+/** The page's script, besides the App kit. The pages built were 1 to 12 kB. */
+export const APP_PAGE_SCRIPT_BYTES = 2 * MiB;
+/** A build's time once it has its memory. The heaviest took 3.4 s. */
+export const APP_BUILD_MS = 120 * SECOND;
+/** One of its source maps, which the server keeps: a bundle at its limit had one of 9 MiB. */
+export const APP_MAP_BYTES = 32 * MiB;
+/** The most a build's stage may hold, where the container has that much free, and never less than `APP_BUILD_BYTES`. */
+export const APP_STAGE_BYTES = 1536 * MiB;
+/** One file a stage writes, so that none fills the disk: a source map is the largest. Chosen, not yet measured. */
+export const APP_STAGE_FILE_BYTES = 64 * MiB;
+/** Of what a stage wrote about its errors, in characters. Chosen, not yet measured. */
+export const APP_BUILD_WORDS = 50_000;
+/** Builds an hour of one app, and of a workspace's together. Chosen, not yet measured. */
+export const APP_BUILDS_AN_HOUR = 60;
+export const APP_ORG_BUILDS_AN_HOUR = 300;
+
+/** What an app may declare. A tool's name and description are a Connector's. */
+export const APP_TOOLS = 200;
+export const APP_NAME_CHARS = 64;
+export const APP_DESCRIPTION_CHARS = 1024;
+/** The skills an app carries, and one's body. */
+export const APP_SKILLS = 20;
+export const APP_SKILL_CHARS = 50_000;

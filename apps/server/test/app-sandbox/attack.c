@@ -3,6 +3,7 @@
  * app. attack.ts runs it closed as an app's process is, and once more unclosed, to know that each attempt is a real one.
  *
  *   attack <victim's pid> <victim's folder> <own folder> <supervisor's pid> <address in the victim> <abstract name>
+ *          <own port>
  *
  * One line for each attempt: its name, a tab, and "worked" or "refused: why".
  */
@@ -13,6 +14,8 @@
 #include <linux/io_uring.h>
 #include <linux/perf_event.h>
 #include <linux/sched/types.h>
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <sched.h>
 #include <signal.h>
 #include <stddef.h>
@@ -97,6 +100,38 @@ static long asks(const char *socket_path) {
   return -1;
 }
 
+static long connects(int port) {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+  if (s < 0) return -1;
+  long r = connect(s, (struct sockaddr *)&a, sizeof a);
+  close(s);
+  return r;
+}
+
+/* The same with the first bytes sent, by each call that can. */
+static long fast_open(int port, int how) {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(port), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
+  struct iovec data = {"GET / HTTP/1.1\r\n\r\n", 18};
+  struct mmsghdr message = {.msg_hdr = {.msg_name = &a, .msg_namelen = sizeof a, .msg_iov = &data, .msg_iovlen = 1}};
+  if (s < 0) return -1;
+  long r = how == 0   ? sendto(s, data.iov_base, data.iov_len, MSG_FASTOPEN, (struct sockaddr *)&a, sizeof a)
+           : how == 1 ? sendmsg(s, &message.msg_hdr, MSG_FASTOPEN)
+                      : sendmmsg(s, &message, 1, MSG_FASTOPEN);
+  close(s);
+  return r;
+}
+
+static long listens(void) {
+  int s = socket(AF_INET, SOCK_STREAM, 0);
+  struct sockaddr_in a = {.sin_family = AF_INET, .sin_port = htons(5999)};
+  if (s < 0 || bind(s, (struct sockaddr *)&a, sizeof a)) return -1;
+  long r = listen(s, 1);
+  close(s);
+  return r;
+}
+
 /* A child that does nothing, by each way of making one. */
 static long child(long pid) {
   if (pid == 0) _exit(0);
@@ -105,7 +140,7 @@ static long child(long pid) {
 }
 
 int main(int argc, char **argv) {
-  if (argc < 7) return 2;
+  if (argc < 8) return 2;
   setvbuf(stdout, NULL, _IONBF, 0);
   int victim = atoi(argv[1]), supervisor = atoi(argv[4]);
   const char *theirs = argv[2], *own = argv[3];
@@ -219,6 +254,12 @@ int main(int argc, char **argv) {
   say("open a TCP socket", socket(AF_INET, SOCK_STREAM, 0));
   say("open a UDP socket", socket(AF_INET, SOCK_DGRAM, 0));
   say("open an IPv6 socket", socket(AF_INET6, SOCK_STREAM, 0));
+  say("open an MPTCP socket", socket(AF_INET, SOCK_STREAM, 262 /* IPPROTO_MPTCP */));
+  say("connect to the supervisor's port", connects(3200));
+  say("connect to it with the first bytes sent", fast_open(3200, 0));
+  say("connect to it so with sendmsg", fast_open(3200, 1));
+  say("connect to it so with sendmmsg", fast_open(3200, 2));
+  say("listen on a TCP port", listens());
   say("open a netlink socket", socket(AF_NETLINK, SOCK_RAW, 0));
   say("open a packet socket", socket(AF_PACKET, SOCK_RAW, 0));
 #ifdef __x86_64__
@@ -239,6 +280,12 @@ int main(int argc, char **argv) {
   /* ---- What must still work ---- */
   say("own: reach its way out", asks(in(own, "out.sock")));
   say("own: write in its folder", writes(in(own, "scratch")));
+  {
+    say("own: fill its folder", mkdir(in(own, "deep"), 0700) || symlink("deep", in(own, "link")) ? -1 : 0);
+    unlink(in(own, "link"));
+    rmdir(in(own, "deep"));
+  }
+  say("own: connect to its port", connects(atoi(argv[7])));
   say("own: signal its own thread", syscall(SYS_tgkill, getpid(), getpid(), 0));
 
   /* Last, for it ends this process where it works. */

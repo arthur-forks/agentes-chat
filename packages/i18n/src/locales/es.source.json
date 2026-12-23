@@ -15350,6 +15350,9 @@
   "notifications.what.planModelDropped": {
     "value": "{{model}} left {{plan}}. <b>{{name}}</b> is using {{runs}} until you choose another model."
   },
+  "notifications.what.audienceNarrowed": {
+    "value": "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you."
+  },
   "notifications.what.routineWaitingPlan": {
     "value": "<b>{{name}}</b> is waiting for its plan to reset to run a routine"
   },
@@ -45208,6 +45211,15 @@
   },
   "errors.feedback.filesPending": {
     "value": "Too many files are waiting to be sent. Send or remove some, then try again."
+  },
+  "errors.workspaceApps.noMemory": {
+    "value": "The server has no memory free to build the app. Nothing is wrong with the app: submit it again later."
+  },
+  "errors.workspaceApps.notBuilding": {
+    "value": "The server isn't building apps right now. Nothing is wrong with the app: submit it again later."
+  },
+  "errors.workspaceApps.staleBase": {
+    "value": "The app has a newer Version. Make the change on that one and submit it again."
   },
   "agentProxy.title": {
     "value": "Proxy for agents"

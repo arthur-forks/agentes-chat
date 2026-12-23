@@ -7,7 +7,7 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
+import { type AddressInfo, createServer } from "node:net";
 import { join } from "node:path";
 import { APP_DATA_BYTES } from "@agenteschat/adapters/app-guards";
 import { APP_SANDBOX_PORT, type SandboxFacts } from "@agenteschat/adapters/app-sandbox/protocol";
@@ -36,6 +36,9 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
       return config && line[0]?.endsWith("/workerd") ? [{ pid, dir: config.slice(0, -"/config.capnp".length) }] : [];
     });
   let closed: string[] = [];
+  /** How a build's stages are closed: the one with a network, and the others (ADR 0402 §11). */
+  let install: string[] = [];
+  let stage: string[] = [];
   /** A key keeps apps off each other's sockets, in place of Landlock (ADR 0402 §4). */
   let keyed = false;
   /** Landlock keeps a process from abstract sockets and signals outside it: from Linux 6.12. */
@@ -47,11 +50,17 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
     const { confinement } = await import("../../app-sandbox/confine");
     rmSync(own, { recursive: true, force: true });
     mkdirSync(own, { mode: 0o700 });
-    const { facts, closed: prefix } = await confinement(Number(abi));
+    const { facts, closed: prefix, stage: stageOf } = await confinement(Number(abi));
     expect(facts.sockets).not.toBe("none");
     keyed = facts.sockets === "key";
     scoped = facts.landlockAbi >= 6;
     closed = prefix(own).flatMap((arg) => (arg === "--" ? ["--rx", "/attack", "--"] : [arg]));
+    const port = createServer((s) => void s.end());
+    servers.push(port);
+    await new Promise<void>((done) => port.listen(0, "127.0.0.1", done));
+    const { port: number } = port.address() as AddressInfo;
+    install = stageOf({ command: ["/attack"], reads: [], fills: own, port: number });
+    stage = stageOf({ command: ["/attack"], reads: [own] });
     // Its own way out, and something of the container's that listens on an abstract socket.
     const answer = "HTTP/1.1 204 No Content\r\n\r\n";
     servers.push(createServer((s) => void s.end(answer)).listen(join(own, "out.sock")));
@@ -60,7 +69,7 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
     const supervisor = processes().find(({ line }) => line[0] === "bun" && line[1]?.endsWith("/app-sandbox/main.ts"));
     if (!victim || !supervisor) throw new Error("the service has no app's process to attack");
     const address = readable(`/proc/${victim.pid}/maps`).split("-")[0] ?? "";
-    args = [victim.pid, victim.dir, own, supervisor.pid, address, abstract];
+    args = [victim.pid, victim.dir, own, supervisor.pid, address, abstract, String(number)];
   });
   afterAll(() => {
     for (const server of servers) server.close();
@@ -98,19 +107,42 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
     expect(Object.keys(said).length).toBeGreaterThan(50);
   });
 
+  /** What of a list worked, less what an older kernel lets any closed process do. */
+  const worked = (said: Record<string, string>) =>
+    Object.entries(said).flatMap(([name, how]) =>
+      how !== "worked" ||
+      (keyed && ["reach the other app's way out", "own: reach its way out"].includes(name)) ||
+      (!scoped && name === "reach an abstract socket")
+        ? []
+        : [name],
+    );
+
+  test("closed as a build's install is, it has TCP to its one port and its folder, and nothing else", async () => {
+    expect(worked((await attack(install)).said)).toEqual([
+      "open a TCP socket",
+      "open an IPv6 socket",
+      "own: write in its folder",
+      "own: fill its folder",
+      "own: connect to its port",
+      "own: signal its own thread",
+    ]);
+  });
+
+  test("closed as a build's other stages are, it has no network and writes nowhere", async () => {
+    expect(worked((await attack(stage)).said)).toEqual(["own: signal its own thread"]);
+  });
+
   test("closed as an app's process is, it does none of it, and its own things still work", async () => {
     const { said, signal } = await attack(closed);
-    const worked = Object.entries(said).flatMap(([name, how]) => (how === "worked" ? [name] : []));
     // Without the right over Unix sockets a connection opens and carries nothing: calling the other app is refused all
     // the same, and app-sandbox-outbound.test.ts sends a way out what lacks its key. Abstract sockets open too, and the
     // next test holds the container to having none.
-    expect(worked).toEqual([
-      ...(keyed ? ["reach the other app's way out"] : []),
-      ...(scoped ? [] : ["reach an abstract socket"]),
-      "own: reach its way out",
+    expect(worked(said)).toEqual([
+      ...(keyed ? [] : ["own: reach its way out"]),
       "own: write in its folder",
       "own: signal its own thread",
     ]);
+    if (keyed) expect(said["own: reach its way out"]).toBe("worked");
     // A 32-bit program's system calls have other numbers, so the filter ends whoever makes one (and a kernel that has
     // none of them ends it itself).
     if (process.arch === "x64") expect(["SIGSYS", "SIGSEGV"]).toContain(signal as string);

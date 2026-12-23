@@ -77,6 +77,10 @@ const KNOWN = {
   "call.no_recap": "errors.said.gone",
   "call.retry": "errors.said.changed",
   "call.not_in": "errors.call.notIn",
+  // A Workspace app's change that was not built (ADR 0403, 0412).
+  "workspace_app.no_memory": "errors.workspaceApps.noMemory",
+  "workspace_app.not_building": "errors.workspaceApps.notBuilding",
+  "workspace_app.stale_base": "errors.workspaceApps.staleBase",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",
   "recording.busy": "errors.call.recording.busy",

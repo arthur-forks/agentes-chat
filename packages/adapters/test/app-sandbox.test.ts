@@ -159,7 +159,7 @@ test("the program is read only when the App sandbox asks for it, and what its re
     ...toolCall("x"),
     program: () => {
       read++;
-      return { compatibilityDate: "2026-12-01", main: "main.js", modules: {} };
+      return { compatibilityDate: "2026-12-01", compatibilityFlags: [], main: "main.js", modules: {} };
     },
   };
   expect(await pair(() => ok("ran")).call(call)).toMatchObject({ value: "ran" });

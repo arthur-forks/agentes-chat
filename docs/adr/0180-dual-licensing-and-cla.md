@@ -77,7 +77,7 @@ outside contribution would stay AGPL-only.
 
 ## Addendum (2026-12-21): two more MIT packages, for what a Workspace app imports
 
-Proposed with ADR 0403; the second of the two is built. §1 keeps "MIT for the packages that say so", which was the
+Proposed with ADR 0403; both are built, but for the Building guide's Markdown. §1 keeps "MIT for the packages that say so", which was the
 setup CLI alone, `packages/setup`. A Workspace app's source imports two packages, and an App package carries that
 source to other workspaces and servers.
 

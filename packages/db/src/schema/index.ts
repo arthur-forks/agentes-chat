@@ -42,3 +42,4 @@ export * from "./voice";
 export * from "./waitlist";
 export * from "./wiki";
 export * from "./work";
+export * from "./workspace-apps";

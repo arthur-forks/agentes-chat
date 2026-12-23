@@ -211,7 +211,20 @@ const DOMAIN_ERRORS = new Set([
   "PersonLimitError",
   "MissingCredentialError",
   "ToolOffError",
+  "UnavailableError",
 ]);
+
+/** Something this server runs on isn't there now, for no fault of the request's: the same one may work later (503). */
+export class UnavailableError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly params?: ErrorParams,
+  ) {
+    super(message);
+    this.name = "UnavailableError";
+  }
+}
 
 /**
  * A tool refused because a switch is off on the agent's computer (`tool`: a key of its tools, `commands` included):

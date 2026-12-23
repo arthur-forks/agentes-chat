@@ -8,6 +8,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import {
   APP_COMPATIBILITY_DATE,
+  APP_COMPATIBILITY_FLAGS,
   type AppCall,
   type AppProgram,
   type AppSandbox,
@@ -142,6 +143,7 @@ describe.skipIf(!url)("an app's process that dropped the platform's part of its 
   /** A program with no runtime part: its own `fetch`, and every header the platform sends in. */
   const bare = (code: string): AppProgram => ({
     compatibilityDate: APP_COMPATIBILITY_DATE,
+    compatibilityFlags: APP_COMPATIBILITY_FLAGS,
     main: "main.js",
     modules: {
       "main.js": `export default { async fetch(request) {

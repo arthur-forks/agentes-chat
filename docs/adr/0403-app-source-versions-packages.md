@@ -6,13 +6,25 @@
   ADR 0020 (skills: files kept per version in the blob store, the server's zip reader and writer), ADR 0055 (the
   export file a server already writes), ADR 0002 and ADR 0180 (the licenses), ADR 0079 (stored bytes), ADR 0005 (an
   optional service behind an env var), ADR 0301 (a team's package, which this is not), ADR 0060 (native mode)
-- Code: of the two MIT packages, `@agenteschat/app-kit` (types only) in `packages/app-kit`
-  (`packages/app-kit-runtime/test/package.test.ts` holds it to MIT and to no AGPL code).
-- Not built yet: everything else. Where the decision already names a place: the other MIT package, `@agenteschat/app`
-  (the Authoring package, with the Building guide's Markdown under its `skills/`);
-  source files in the blob store as `skill_files` keeps a skill's (`packages/engine/src/skills.ts`); the App package
-  read and written with `packages/engine/src/zip.ts`; the registry's address in `packages/config/src/schema.ts`; the
-  compiler and the type declarations as dependencies of the image (`Dockerfile`).
+- Code: the two MIT packages, `@agenteschat/app` (the Authoring package) in `packages/app`
+  (`packages/adapters/test/app-package.test.ts`) and `@agenteschat/app-kit` (types only) in `packages/app-kit`
+  (`packages/app-kit-runtime/test/package.test.ts`), each held to MIT and to no AGPL code. The build is
+  `packages/adapters/src/app-sandbox/build/`: `pipeline.ts` the stages, `source.ts` what a source is refused for before
+  any of them, `packages.ts` and `npm.ts` the npm packages and the mirror, `bundle.ts` and `ascii.ts` the bundle,
+  `declaration.ts` the Declaration's shape, `types.ts` the types written from it, `ask.ts` what the server gets. Where it
+  runs is ADR 0402's (`AppSandbox.build`). Versions are `packages/engine/src/workspace-apps/`: `submitAppVersion`,
+  `appVersionFiles`, `appVersionProgram`, `secrets.ts` and `skills.ts`; tables `workspace_app_versions`,
+  `workspace_app_version_files` and `workspace_app_files`, in the blob store under `workspace-apps/<app>/`. Config
+  `APPS_NPM_REGISTRY`. Tests: `packages/adapters/test/app-build-*`, `packages/engine/test/workspace-app-versions.test.ts`,
+  and on the real service `scripts/app-sandbox-test.sh build 2g`.
+- Built: §1 to §5, §7 to §9 and §14, but for what follows. Not built yet: what `ctx` reaches, which each ADR that owns
+  a part of it adds with a protocol of its own (a call to one is refused by name); the Building guide's Markdown under
+  the package's `skills/`; making a Version live (§6) and so letting go of the output of all but the live one and the 5
+  newest (§14); the aliases and the build's report of what they replaced, and of deprecated names (§7, ADR 0402 §12);
+  the server's asking where a tool's approval answers `"ask"` to an agent, and a code of its own for `"denied"`, which
+  is `failed` until ADR 0410's list has one (§2, §3); taking an app's stored files along when a workspace changes its
+  storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
+  package (§11), which has `packages/engine/src/zip.ts` to read and write with; a Version's page (§13).
 
 ## Context
 
@@ -228,7 +240,8 @@ export default defineApp({
 - **A new Version's tier** comes from comparing its Declaration with the app's approved Reach (ADR 0401). Running
   code is never asked what it needs.
 - The run that reads the Declaration has a time limit of 5 s, a Guard and a starting value (ADR 0413). An app that
-  calls `fetch` while it loads is refused by the runtime itself and is still read.
+  calls `fetch` while it loads is refused by the runtime itself and is still read. The app's start is part of the 5 s, so
+  an app that never stops loading is refused by the same limit.
 
 ### 5. A Version
 
@@ -248,7 +261,12 @@ export default defineApp({
   the newest Version, the change is refused. An agent on a computer edits a folder there and submits it. An agent
   without one reads and edits files through tools (ADR 0412).
 - **Any number of built Versions can exist without being live.** A Test run names the Version it uses (ADR 0412).
-- A Version whose source holds secret-like text is refused, with the line named.
+- A Version whose source holds secret-like text is refused, with the line named and what it holds left out. Such text is
+  a key by its known format anywhere, or a name that says password, secret, key or token set to letters with digits among
+  them, 8 or more. In code and styles only what stands in quotes counts, since there the same names carry types and
+  variables. A placeholder is none.
+- **A file is stored once per app**, whatever its role and however many of its Versions hold it, and counts once toward
+  the workspace's stored bytes.
 
 ### 6. Making a Version live, and going back
 
@@ -279,9 +297,9 @@ export default defineApp({
   the bundler, which is why it is confined as an app is.
 - **Four stages:**
   1. **Install**, when the app brings npm packages (§8).
-  2. **Bundle.** Bun's bundler makes the server bundle for workerd and the page's one script. The page is compiled
-     against React and the App kit as the host puts them on the page, so its script carries only its own code. The
-     script runs in a scope of its own and the platform writes the document around it (ADR 0410).
+  2. **Bundle.** Bun's bundler makes the server bundle for workerd and the page's one script, which is minified. The
+     page is compiled against React and the App kit as the host puts them on the page, so its script carries only its
+     own code. The script runs in a scope of its own and the platform writes the document around it (ADR 0410).
   3. **Run once**, to read the Declaration (§4). The supervisor then writes the types of `ctx` and of the page from it.
     4. **Type check**, with the TypeScript version the repository uses, on one thread, with settings the supervisor
        writes. The app's code and its page are checked one after the other, each with the names of the place it runs in:
@@ -294,11 +312,11 @@ export default defineApp({
   `require()` of a Node built-in into a module that asks the runtime for it, a list of built-in names, the
   platform's own aliases, and the runtime part of the Authoring package beside the bundle. ADR 0402 holds these and
   who answers for gaps in Node compatibility.
-- **The bundle is written in plain ASCII and not minified.** Every other letter becomes its `\u` form, in the text Bun's
-  bundler printed and not in the source, since a plain search and replace is wrong after a backslash. The code means the
-  same, but for `String.raw` and other tags that read `.raw`, a regular expression's `.source` and a function's
-  `toString()`, and a variable whose name needs a letter beyond the basic plane does not load. The Building guide names
-  these. The reason is memory (ADR 0402).
+- **The server bundle is written in plain ASCII and not minified.** Every other letter becomes its `\u` form, in the
+  text Bun's bundler printed and not in the source, since a plain search and replace is wrong after a backslash. The
+  code means the same, but for `String.raw` and other tags that read `.raw`, a regular expression's `.source` and a
+  function's `toString()`, and a variable whose name needs a letter beyond the basic plane does not load. The Building
+  guide names these. The reason is memory (ADR 0402).
 - **The date** a new build is made for is a constant of the server release, not the day of the build, so two servers on
   one release build alike (ADR 0402).
 - **A build is refused**, naming what, for: a type error, `@ts-nocheck` or a `.d.ts` file of the app's own, which hide
@@ -427,11 +445,13 @@ limit met while building fails the build and names the limit.
 | Limit | Starting value | What was measured |
 | --- | --- | --- |
 | A Version's files, source bytes, bytes in one file | 4,096, 16 MiB, 2,000,000 | nothing: Executor's own caps |
-| Of those, TypeScript | 4 MiB, about 50,000 dense lines | 16 MiB of it needs 2.4 GB to check and never passed, 4 MiB up to 704 MB |
-| npm packages per app, and unpacked | 100, 512 MB | the largest app tried brought 89, unpacking to 199 MB |
+| Of those, TypeScript | 4 MiB, about 50,000 dense lines | 16 MiB of it needs 2.4 GB to check and never passed, 4 MiB 704 to 1,040 MB |
+| npm packages per app, unpacked, and as the registry packs them | 100, 512 MiB, 128 MiB | the largest app tried brought 89, unpacking to 199 MB |
 | The server bundle, as written in ASCII | 12 MiB | one of 12 MiB lived through 25 minutes of heavy load, five times over (ADR 0402) |
 | The page's script, besides the App kit | 2 MiB | the pages built were 1 to 12 kB |
-| A build's time, and a stage's memory | 120 s, 1.5 GiB or what the container has free | the heaviest took 3.4 s and 822 MB |
+| One source map | 32 MiB | a bundle at its limit had one of 9 MiB |
+| One file a stage writes | 64 MiB | nothing |
+| A build's time, and its memory | 120 s, 1.5 GiB or what the container has free | the heaviest app took 3.4 s and 822 MB, 4 MiB of TypeScript 1,040 MB (ADR 0402) |
 | Builds at once | 1 per workspace, 2 per instance, each once 900 MB can be freed for it, given up after 5 minutes | two of the largest app at once took 1.6 GB |
 | Builds | 60 an hour per app, 300 per workspace | nothing |
 | Versions that keep built output besides the live one | the 5 newest | nothing |
@@ -522,9 +542,4 @@ chosen values that nothing has tried.
 - The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen.
 - The name of the App package's one added file and of its fields, how the origin id is made, and what origin a
   separate copy keeps.
-- Which patterns count as secret-like text in source. The server has one such list for imports and memory
-  (`looksLikeSecret`).
-- How a file shared between Versions counts against stored bytes. A skill's shared file is counted once per version
-  today.
 - Whether a page may bring npm packages of its own. It was not measured.
-- What check holds the two MIT packages to import nothing under AGPL-3.0.

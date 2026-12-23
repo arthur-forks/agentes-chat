@@ -215,6 +215,11 @@ jobs:
               - "packages/adapters/src/app-sandbox/**"
               - "packages/adapters/src/read-capped.ts"
               - "packages/adapters/test/app-sandbox-contract.ts"
+              - "packages/adapters/test/app-build-contract.ts"
+              - "packages/adapters/test/npm-registry.ts"
+              # What a build puts into every app.
+              - "packages/app/**"
+              - "packages/app-kit/**"
               - "scripts/app-sandbox-test.sh"
               - "docker-compose.yml"
               - "Dockerfile"
@@ -467,6 +472,11 @@ jobs:
       - *install
       - name: Build web and server
         run: bun run build
+      # The desktop build refuses code whose shared strings its windows leave out (apps/desktop/vite-shared-strings.ts),
+      # and any package they bundle can bring some: found here, not by a release.
+      - name: Build the desktop app's windows
+        if: success() || failure()
+        run: bun run --cwd apps/desktop build
       # What the web app downloads before its first screen, against its budget (scripts/bundle-budget.ts).
       - name: Web first-load budget
         if: success() || failure()
@@ -1075,6 +1085,7 @@ jobs:
   # under a server that stays up. As the runner's kernel has it, and as Linux 6.7 does: Landlock's version 4, the least
   # it runs on. Then what apps may hold and compute, in containers of 1 GB, the least it works in, and of 2, the default:
   # one app past each limit, all of them together until the container is full, and what takes five minutes to happen.
+  # Then builds of Versions: their stages attacked from inside, their memory, and its wait.
   app-sandbox:
     name: App sandbox (${{ matrix.leg }})
     needs: changes
@@ -1094,6 +1105,7 @@ jobs:
           - { leg: "all apps together, 1 GB", runner: ubuntu-latest, suite: together 1g }
           - { leg: "all apps together, 2 GB", runner: ubuntu-latest, suite: together 2g }
           - { leg: "after five minutes", runner: ubuntu-latest, suite: lasting 2g }
+          - { leg: "builds, 2 GB", runner: ubuntu-latest, suite: build 2g }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun

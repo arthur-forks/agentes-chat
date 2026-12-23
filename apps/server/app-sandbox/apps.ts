@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import {
-  APP_BUILD_WAIT_MS,
   APP_COPY_STOP_MS,
   APP_IDLE_MS,
   APP_KILLS_IN_A_ROW,
@@ -58,7 +57,12 @@ interface Place {
   start?: Start;
 }
 
-interface Caller extends ProcessCall {
+/** A call of a running app, which the server that made it answers for. A build's has nobody. */
+interface AppsCall extends ProcessCall {
+  callback: URL;
+}
+
+interface Caller extends AppsCall {
   held: CallInFlight;
   app: App;
   /** Settles once the server was asked for the program in this call's name: until then the call can't be let go of. */
@@ -129,7 +133,7 @@ export class Apps {
   }
 
   /** Runs one call of a Version, in its process or in one started for it. Fails with a `CallStopped`. */
-  async call(version: AppVersionRef, call: ProcessCall): Promise<ProcessReply> {
+  async call(version: AppVersionRef, call: AppsCall): Promise<ProcessReply> {
     const app = this.appOf(version);
     const counted = !call.listener;
     const refused = counted ? app.inFlight.nextCall() : null;
@@ -158,9 +162,9 @@ export class Apps {
     return null;
   }
 
-  /** A build's 900 MB (ADR 0402 §11), once they can be had. Fails when `signal` fires, or after 5 minutes. */
+  /** A build's 900 MB (ADR 0402 §11), once they can be had. Fails when `signal` fires. */
   build(signal: AbortSignal): Promise<BuildRoom> {
-    return this.memory.build(AbortSignal.any([signal, AbortSignal.timeout(APP_BUILD_WAIT_MS)]));
+    return this.memory.build(signal);
   }
 
   async close() {

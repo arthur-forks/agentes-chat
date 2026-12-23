@@ -5,10 +5,11 @@
 - Builds on: ADR 0401 (Workspace apps), ADR 0005 (PostgreSQL as the only required dependency), ADR 0002 (optional
   services behind adapters), ADR 0060 (native mode), ADR 0066 (the desktop app's own server)
 - Code: the service is `apps/server/app-sandbox/`: `main.ts` starts it, `supervisor.ts` answers the server (`POST /call`,
-  `POST /held`, `GET /status`), `apps.ts` starts, stops, replaces and kills the processes by the rules of `memory.ts`
+  `POST /held`, `POST /build`, `GET /status`), `apps.ts` starts, stops, replaces and kills the processes by the rules of `memory.ts`
   (§9), `computing.ts` and `sharing.ts` (§10) on the kernel's counts (`kernel.ts`), `process.ts` holds one Version's
   process, `workerd-config.ts` its config with the key's two workers, `outbound.ts` its way out, `confine.ts` its
-  command line and `launcher.c` the launcher, built in a stage of the `Dockerfile`. The server's side is
+  command line and `launcher.c` the launcher, built in a stage of the `Dockerfile`; `builds.ts` runs a build's stages
+  (§11), which are in `packages/adapters/src/app-sandbox/build/` (ADR 0403). The server's side is
   `createAppSandbox` in `packages/adapters/src/app-sandbox.ts` (tickets, the way back, limits), with the protocol, the
   count of what an app has in flight and the runtime part beside it in `packages/adapters/src/app-sandbox/` and the fake
   in `app-sandbox-fake.ts`; `apps/server/src/app-sandbox.ts` watches it for the log and the operator, and
@@ -17,11 +18,11 @@
   `docker-compose.yml`, off until the `apps` profile is on. Numbers: `packages/adapters/src/app-guards.ts` (ADR 0413).
   Tests: `packages/adapters/test/app-sandbox*`, and on the real service `scripts/app-sandbox-test.sh` with
   `apps/server/test/app-sandbox/`, CI's job "App sandbox".
-- Built: §1 to §10 and §13 to §15, but for what follows. A build's 900 MB can be reserved (`Memory.build`), and the
-  kills in a row are counted and told (`GET /status`). Not built yet: ending an old Version's process once a new one is
-  live and an app's at a deletion, a hold or a suspension (§7), what follows from kills in a row (§8, ADR 0401, ADR
-  0407), the build itself (§11), the Node fixes (§12), and the WebSocket on the server's side (§6), whose bytes the
-  supervisor already copies.
+- Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`). Not
+  built yet: ending an old Version's process once a new one is live and an app's at a deletion, a hold or a suspension
+  (§7), what follows from kills in a row (§8, ADR 0401, ADR 0407), the Node fixes but for two of the build's own rules,
+  the bundle's address and the `require()` of a built-in (§12), and the WebSocket on the server's side (§6), whose bytes
+  the supervisor already copies.
 
 ## Context
 
@@ -432,9 +433,17 @@ stage is a short-lived confined process of its own (ADR 0403 says what the stage
 
 - **The bundle, the run that reads the Declaration and the type check**: confined like an app, with execute
   narrowed to Bun and the system's libraries, no network, a time limit and the memory watch.
-- **The install**: the same, plus stream sockets, one TCP port to the server's mirror, and write access to the
-  working folder and the installer's cache. Landlock limits the port and the network limits the address. Lifecycle
-  scripts never run.
+- **The install**: the same, plus stream sockets, one TCP port to the server's mirror, and write access to a folder of
+  its own, where the installer's cache is too. Of what it leaves there only the lockfile and the packages go on, and no
+  link in a file's place is followed. Landlock limits the port and the network limits the address. Lifecycle scripts
+  never run. Landlock's rule for ports doesn't reach every kind of stream socket, nor a connection opened with the
+  first bytes sent (TCP Fast Open), so the filter lets through none but TCP's own sockets and refuses that flag.
+
+What a stage may read is named: Bun or the compiler, the platform's parts it is given, and the app's folder. It writes
+nowhere: the files it makes, and what it prints, are handed to it open, of 64 MiB at most each, and are read afterwards as
+an app's own words. Bun needs one file of `/proc` to start, `/proc/self/maps`, and is granted that file alone, so its
+environment stays closed to it. The run that reads the Declaration is an app's process like any other, but with no way
+to the server at all.
 
 A build runs the app's code: a macro in the source runs inside the bundler. Unconfined it read the server's environment
 and another app's folder. Confined, each was refused, and running other programs was refused only once execute was
@@ -443,6 +452,13 @@ is the supervisor's watch, since Bun's bundler aborts under a data limit several
 and a build's time are Guards (1.5 GiB, or what the container has free if that is less, and 120 s to start with, ADR
 0413). Measured: a build from a lockfile took 0.24 s for a small app and 3.4 s for the heaviest tried, with a peak of
 822 MB in the type check.
+
+Measured again on the service as built, in a container of 2 GB, as the most that all of a build's processes held
+together: 85 MB for a small app with a page, 211 MB with a WhatsApp library, 802 MB with all of googleapis' types (83
+packages). 4 MiB of dense TypeScript, the most an app may have, held 1,040 MB, and googleapis' types with 1 MiB of source
+1,049 MB. Both at their most together wanted over 1.5 GiB and were ended, and the kernel killed nothing in any run. So
+900 MB holds every app that seems likely, and not every one the limits let in: a build past it finishes only where the
+container has the rest free, and is otherwise refused, naming the memory.
 
 **A build waits for memory.** It starts when 900 MB of the container's limit can be freed for it, idle processes counted
 as free and a build already running counted at its own 900 MB. Until then it waits in line. After 5 minutes it gives up

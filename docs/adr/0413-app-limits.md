@@ -6,8 +6,8 @@
   API reads facts only), ADR 0401 (Workspace apps, their states and `manage_apps`), ADR 0005 (PostgreSQL only), ADR
   0060 (native mode)
 - Code: the Guards are in `packages/adapters/src/app-guards.ts`: so far a call's time by its kind, the sizes of its input,
-  its answer and its log, and what one app and all of them may hold and compute in the App sandbox (ADR 0402), whose
-  ceiling is worked out from its container's limit in `apps/server/app-sandbox/memory.ts`. The words of `limit_reached`
+  its answer and its log, what a source and its build may take (ADR 0403), and what one app and all of them may hold and
+  compute in the App sandbox (ADR 0402), whose ceiling is worked out from its container's limit in `apps/server/app-sandbox/memory.ts`. The words of `limit_reached`
   and of a kill there are `AppLimitInFlight` and `APP_KILL_REASONS` in
   `packages/adapters/src/app-sandbox/protocol.ts`. None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in
@@ -485,9 +485,10 @@ of 100 MB from a connected computer took 1.2 s as a stream, with the sender near
 | --- | --- |
 | Files, source bytes, bytes a file per Version | 4,096, 16 MiB, 2,000,000 |
 | TypeScript source per Version | 4 MiB |
-| npm packages per app, unpacked | 100, 512 MB |
+| npm packages per app, unpacked, as the registry packs them | 100, 512 MiB, 128 MiB |
 | The server bundle, in plain ASCII | 12 MiB |
 | One page's script, besides the App kit | 2 MiB |
+| One source map, one file a stage of a build writes | 32 MiB, 64 MiB |
 | Tools per app | 200 |
 | A build's time, memory per stage | 120 s, 1.5 GiB or what the container has free if that is less, and never under 900 MB |
 | Builds at once | 1 per workspace, 2 per instance, each once 900 MB can be freed for it, given up after 5 minutes |
@@ -505,7 +506,8 @@ app, 2.2 s with an unofficial WhatsApp library and 3.4 s with a large API client
 199 MB, and their server bundles are 170 kB, 5.8 MB and 27 MB. The first row is what the open-source app host whose
 source shape ADR 0403 follows allows. A tool's name and description and the 40 tools are a Connector's, as the code has
 them (`DIRECTORY_MAX_TOOLS`), and one file read is a skill's own today. Two builds of the largest app at once took 1.6
-GB and 2.8 s, where one took 2.2 s. A bundle of 12 MiB lived under a process's limit through every load tried, and one
+GB and 2.8 s, where one took 2.2 s. On the service as built 4 MiB of dense TypeScript held 1,040 MB and googleapis'
+types with 1 MiB of source 1,049 MB, both past the 900 MB a build always has (ADR 0402 §11). A bundle of 12 MiB lived under a process's limit through every load tried, and one
 of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet measured.
 
 #### Pages (ADR 0410)
