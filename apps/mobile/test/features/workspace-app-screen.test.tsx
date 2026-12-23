@@ -90,7 +90,7 @@ describe("a Workspace app on the phone", () => {
     await say({ type: "open", kind: "task", id: "12" });
     expect(phone.opened.at(-1)).toBe("/issues/12");
     await say({ type: "copy", text: "Order 3" });
-    expect(phone.copied).toEqual(["Order 3"]);
+    expect(phone.copied).toEqual([{ secret: "Order 3" }]);
   });
 
   test("once open its document is all it shows: it goes nowhere, and is closed if it does", async () => {

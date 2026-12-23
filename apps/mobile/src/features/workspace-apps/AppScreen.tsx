@@ -6,7 +6,6 @@ import {
   appPageDocument,
   appWithoutPage,
 } from "@agenteschat/client/lib/workspace-app-page";
-import * as Clipboard from "expo-clipboard";
 import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useMemo, useRef, useState } from "react";
@@ -27,7 +26,7 @@ import { PageBones } from "../files/PageBones";
 import { ownLinkHref } from "../links/app-links";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
-import { PushedHeader } from "../shared/parts";
+import { copyText, PushedHeader } from "../shared/parts";
 import { keptKitFile } from "./kit-files";
 import { moveTo, shownRoute, startRoutes, stepBack } from "./routes";
 
@@ -121,9 +120,10 @@ function AppFrame({ opened, at }: { opened: AppWithPage; at?: string }) {
     },
     copy: (text) => {
       if (!asked()) return;
-      void Clipboard.setStringAsync(text).then(
-        (copied) => copied && toast({ title: t("common.copied"), icon: "check" }),
-        () => toast({ title: t("common.unknownError"), icon: "x" }),
+      // What an app holds is its own to know: its text may be a secret.
+      const confirm = () => toast({ title: t("common.copied"), icon: "check" });
+      void copyText(text, { sensitive: true, confirm }).then(
+        (copied) => copied || toast({ title: t("common.unknownError"), icon: "x" }),
       );
     },
   });
