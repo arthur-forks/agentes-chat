@@ -252,11 +252,11 @@ export class Apps {
       join(this.dir, String(++this.started)),
       this.confinement,
       (how) => {
+        this.processes.delete(process);
         if (place.current === process) place.current = undefined;
         this.tidy(place);
         this.count(place, process, how);
       },
-      () => this.processes.delete(process),
     );
     this.processes.add(process);
     return process;

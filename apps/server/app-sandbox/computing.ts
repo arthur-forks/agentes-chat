@@ -6,7 +6,7 @@ export interface ThreadTime {
   waited: number;
 }
 
-/** Computing for less than this share of the time since the last small call, a process is asked none (`due`). */
+/** Computing for less than this share of the time since the last look, a process is asked none (`due`). */
 const BUSY_SHARE = 0.5;
 
 /**

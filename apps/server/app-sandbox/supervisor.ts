@@ -33,7 +33,7 @@ const failed = (error: AppFailure, detail?: string) => {
 
 /**
  * The App sandbox's one process that is no app's (ADR 0402 §1): the server's calls come in here, and `Apps` runs them in
- * processes, one per Version, whose only other end it is.
+ * processes, one per Version, which nobody else can reach.
  */
 export function startSupervisor(confinement: Confinement, say: Say, port = APP_SANDBOX_PORT) {
   rmSync(PROCESSES, { recursive: true, force: true });

@@ -6,8 +6,8 @@
  * - The supervisor asks for a Version's program (`AppProgram`) at a call's own listener, with that call's ticket and
  *   `PROGRAM_HEADER`, when it starts a process: it keeps no code.
  * - What the code of a call asks for arrives at the calling process's own listener (`CallMessage.callback`) as the
- *   request the code made, whole, with the call's ticket in a header. The supervisor copies its bytes and reads only
- *   that header.
+ *   request the code made, whole, with the call's ticket in a header. The supervisor copies its bytes, and reads of it
+ *   only the headers that are the platform's own (`INTERNAL_HEADERS`).
  *
  * Nothing here reaches people or agents: `app-sandbox.ts` is the adapter the server uses.
  */

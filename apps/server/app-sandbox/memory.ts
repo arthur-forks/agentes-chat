@@ -28,19 +28,39 @@ export interface MemoryHolder {
 
 /** A build that has its memory: 900 MB of the container's limit until `done`, whatever it really holds. */
 export interface BuildRoom {
-  /** One of its processes, by its number, for as long as it runs: what it holds is the build's and not the apps'. */
+  /** One of its processes, by its number, until it is gone: what it holds is the build's and not the apps'. */
   holds(pid: number): void;
   done(): void;
 }
 
-/** The container's count, and what of it is held by builds. */
 interface Reading {
+  /** What the container holds. */
   held: number;
-  builds: number;
+  /** The same without what builds hold. */
+  apps: number;
+  /**
+   * A build's process is ending: it can't be told any more what of `apps` is still its own. Until that is back nothing is
+   * ended and no room is given on a count that may be too high.
+   */
+  unsure: boolean;
 }
 
-/** After a build's process is gone its memory takes a moment to be back. */
-const BACK_MS = 100;
+/** Someone in a line, with what they wait for. */
+type Waiting<What, Given> = What & { go: (given: Given) => void };
+
+/** Waits in `line` until whoever watches it takes one out and lets it go, or until `signal` fires. */
+function wait<What, Given>(line: Waiting<What, Given>[], what: What, signal: AbortSignal): Promise<Given> {
+  const { promise, resolve, reject } = Promise.withResolvers<Given>();
+  const one = { ...what, go: resolve };
+  line.push(one);
+  const giveUp = () => {
+    const at = line.indexOf(one);
+    if (at >= 0) line.splice(at, 1);
+    reject(signal.reason);
+  };
+  signal.addEventListener("abort", giveUp, { once: true });
+  return promise;
+}
 
 const sum = (numbers: number[]) => numbers.reduce((all, one) => all + one, 0);
 
@@ -49,7 +69,7 @@ const sum = (numbers: number[]) => numbers.reduce((all, one) => all + one, 0);
  * memory, among those that have an idle one. For a start of `asker`'s, nobody's is stopped once `asker` is the one that
  * holds the most: its own have to do. `enough`: stopping them frees that much.
  */
-export function idleToStop<P extends MemoryHolder>(
+function idleToStop<P extends MemoryHolder>(
   processes: P[],
   over: number,
   asker?: string,
@@ -82,16 +102,16 @@ export class Memory<P extends MemoryHolder> {
   private readonly ceiling: number;
   /** What starts under way were let in with, until their processes are read. */
   private starting = 0;
-  private readonly starts: { orgId: string; bytes: number; go: (release: () => void) => void }[] = [];
-  private readonly buildLine: ((room: BuildRoom) => void)[] = [];
-  private readonly builds = new Set<Set<number>>();
-  private buildLeft = Number.NEGATIVE_INFINITY;
+  private readonly starts: Waiting<{ orgId: string; bytes: number }, () => void>[] = [];
+  private readonly buildLine: Waiting<object, BuildRoom>[] = [];
+  private builds = 0;
+  private readonly buildPids = new Set<number>();
 
   constructor(
     private readonly container: Container,
     /** Every process whose memory is not back yet. */
     private readonly processes: () => P[],
-    /** What a build's process holds, in bytes; null once it is gone. */
+    /** What a build's process holds, in bytes: 0 while it is ending, and null once it is gone with its memory back. */
     private readonly ownOf: (pid: number) => number | null,
     private readonly end: (process: P, why: "idle" | "server_memory") => void,
   ) {
@@ -102,7 +122,7 @@ export class Memory<P extends MemoryHolder> {
   /** At each reading of the watch. */
   tick() {
     const read = this.read();
-    for (const process of idleToStop(this.live(), this.over(read)).stop) this.end(process, "idle");
+    if (!read.unsure) for (const process of idleToStop(this.live(), this.over(read)).stop) this.end(process, "idle");
     this.lastLine(read);
     this.startBuild(read);
     for (const start of [...this.starts]) {
@@ -117,6 +137,7 @@ export class Memory<P extends MemoryHolder> {
   now(orgId: string, bytes: number, read = this.read()): (() => void) | null {
     const over = this.over(read, this.starting + bytes);
     if (over > 0) {
+      if (read.unsure) return null;
       const { stop, enough } = idleToStop(this.live(), over, orgId);
       if (!enough) return null;
       for (const process of stop) this.end(process, "idle");
@@ -132,18 +153,7 @@ export class Memory<P extends MemoryHolder> {
   /** The same, waited for until `signal` fires, and then it never comes. */
   async room(orgId: string, bytes: number, signal: AbortSignal): Promise<() => void> {
     signal.throwIfAborted();
-    const release = this.now(orgId, bytes);
-    if (release) return release;
-    const { promise, resolve, reject } = Promise.withResolvers<() => void>();
-    const start = { orgId, bytes, go: resolve };
-    this.starts.push(start);
-    const giveUp = () => {
-      const at = this.starts.indexOf(start);
-      if (at >= 0) this.starts.splice(at, 1);
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", giveUp, { once: true });
-    return promise;
+    return this.now(orgId, bytes) ?? wait(this.starts, { orgId, bytes }, signal);
   }
 
   /**
@@ -152,64 +162,60 @@ export class Memory<P extends MemoryHolder> {
    */
   async build(signal: AbortSignal): Promise<BuildRoom> {
     signal.throwIfAborted();
-    const { promise, resolve, reject } = Promise.withResolvers<BuildRoom>();
-    this.buildLine.push(resolve);
-    const giveUp = () => {
-      const at = this.buildLine.indexOf(resolve);
-      if (at >= 0) this.buildLine.splice(at, 1);
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", giveUp, { once: true });
-    return promise;
+    return wait(this.buildLine, {}, signal);
   }
 
   private live = () => this.processes().filter((process) => !process.leaving);
 
   private read(): Reading {
     let builds = 0;
-    for (const pids of this.builds)
-      for (const pid of pids) {
-        const own = this.ownOf(pid);
-        builds += own ?? 0;
-        if (own !== null) continue;
-        pids.delete(pid);
-        this.buildLeft = performance.now();
-      }
-    return { held: this.container.held(), builds };
+    let unsure = false;
+    for (const pid of this.buildPids) {
+      const own = this.ownOf(pid);
+      if (own === null) this.buildPids.delete(pid);
+      builds += own ?? 0;
+      unsure ||= own === 0;
+    }
+    const held = this.container.held();
+    return { held, apps: held - builds, unsure };
   }
 
   /** What was ended and is not back yet, in bytes. */
   private leaving = () => sum(this.processes().map((process) => (process.leaving ? process.own : 0)));
 
   /** How far the apps, and `more`, are past what they may hold: the ceiling, or what builds leave of the limit. */
-  private over({ held, builds }: Reading, more = 0): number {
-    const most = Math.min(this.ceiling, this.container.limit - APP_BUILD_BYTES * this.builds.size);
-    return held - builds - this.leaving() + more - most;
+  private over({ apps }: Reading, more = 0): number {
+    const most = Math.min(this.ceiling, this.container.limit - APP_BUILD_BYTES * this.builds);
+    return apps - this.leaving() + more - most;
   }
 
   /** Nothing is ended before the memory of what was ended last is back: it may be all that was missing. */
   private lastLine(read: Reading) {
-    if (this.container.limit - read.held >= APP_LAST_LINE_BYTES) return;
+    if (read.unsure || this.container.limit - read.held >= APP_LAST_LINE_BYTES) return;
     const processes = this.processes();
     if (processes.some(({ leaving, idle }) => leaving || idle)) return;
-    if (performance.now() - this.buildLeft < BACK_MS) return;
     // What a build was promised is no shortage: only what the apps hold past the rest is.
-    if (this.builds.size > 0 && this.over(read) <= 0) return;
+    if (this.builds > 0 && this.over(read) <= 0) return;
     const [most] = [...processes].sort((a, b) => b.own - a.own);
     if (most) this.end(most, "server_memory");
   }
 
-  private startBuild({ held, builds }: Reading) {
-    const go = this.buildLine[0];
-    if (!go || this.builds.size >= APP_BUILDS) return;
-    const over = held - builds + this.starting + APP_BUILD_BYTES * (this.builds.size + 1) - this.container.limit;
+  private startBuild({ apps, unsure }: Reading) {
+    const [next] = this.buildLine;
+    if (!next || this.builds >= APP_BUILDS) return;
+    const over = apps + this.starting + APP_BUILD_BYTES * (this.builds + 1) - this.container.limit;
     if (over <= 0) {
       this.buildLine.shift();
-      const pids = new Set<number>();
-      this.builds.add(pids);
-      go({ holds: (pid) => void pids.add(pid), done: () => void this.builds.delete(pids) });
+      this.builds++;
+      let running = true;
+      const done = () => {
+        if (running) this.builds--;
+        running = false;
+      };
+      next.go({ holds: (pid) => void this.buildPids.add(pid), done });
       return;
     }
+    if (unsure) return;
     const { stop, enough } = idleToStop(this.live(), over - this.leaving());
     // Nobody makes way for a build that couldn't start all the same. The next readings see the memory come back.
     if (enough) for (const process of stop) this.end(process, "idle");

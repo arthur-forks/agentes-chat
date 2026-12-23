@@ -125,6 +125,6 @@ export const APP_SHARING_FROM = 0.75;
 export const APP_PERIOD_MS = 100;
 export const APP_LEAST_WINDOW_MS = 15;
 
-/** Kills in a row, with no process lasting `APP_LASTING_MS`, before an app is held back. Chosen, not yet measured. */
+/** Kills in a row, with no process lasting `APP_LASTING_MS`, that stop the app's Listeners. Chosen, not yet measured. */
 export const APP_KILLS_IN_A_ROW = 5;
 export const APP_LASTING_MS = 5 * MINUTE;

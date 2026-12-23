@@ -25,9 +25,7 @@ import { processFiles } from "./workerd-config";
 /** The end of what the runtime wrote about itself, kept to say why a program didn't load. */
 const STDERR_CHARS = 4000;
 /** What V8 writes as it ends a process whose heap is full. */
-const HEAP_FULL = /heap out of memory|heap limit/i;
-/** A process that is gone gives its memory back a moment later, by the container's count. */
-const BACK_MS = 50;
+const HEAP_FULL = /V8 fatal error.*heap/;
 
 /** Why a call got no reply from its process. */
 export class CallStopped extends Error {
@@ -110,9 +108,8 @@ export class AppProcess implements MemoryHolder, Sharer {
     program: AppProgram,
     private readonly dir: string,
     confinement: Confinement,
-    /** Once it is gone, before any of its calls fails; and once its memory is back too. */
+    /** Once it is gone and its memory is back, before any of its calls fails. */
     private readonly onEnd: (how: { code: number | null; signal: NodeJS.Signals | number | null }) => void,
-    private readonly onBack: () => void,
   ) {
     this.orgId = orgId;
     this.appId = appId;
@@ -299,11 +296,9 @@ export class AppProcess implements MemoryHolder, Sharer {
     this.exited = true;
     this.reader.close();
     this.out.close();
-    this.own = 0;
     for (const { open } of this.calls.values()) for (const socket of open) socket.destroy();
     rmSync(this.dir, { recursive: true, force: true });
     this.onEnd({ code, signal });
     this.gone.resolve();
-    setTimeout(this.onBack, BACK_MS);
   }
 }

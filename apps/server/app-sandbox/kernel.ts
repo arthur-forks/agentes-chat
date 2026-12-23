@@ -86,10 +86,13 @@ const resident = (statm: string): Resident => {
   return { resident: all * pageSize, own: (all - shared) * pageSize };
 };
 
-/** What the process with this number holds of its own; null once it is gone. */
+/**
+ * What the process with this number holds of its own: 0 while it ends and its memory comes back, which took 0.1 s for 850
+ * MB, and null once it is gone.
+ */
 export function ownMemory(pid: number): number | null {
-  const { own } = resident(text(`/proc/${pid}/statm`));
-  return own || null;
+  const statm = text(`/proc/${pid}/statm`);
+  return statm ? resident(statm).own : null;
 }
 
 /** Reads one process again and again, by files that stay its own even once its number is another's. */

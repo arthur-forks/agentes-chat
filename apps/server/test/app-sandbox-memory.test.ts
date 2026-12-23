@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { type BuildRoom, Memory, type MemoryHolder } from "../app-sandbox/memory";
 
 // The rules on the memory of all processes together (ADR 0402 §9), on a container made up here. The real one, with real
-// processes: apps/server/test/app-sandbox/memory.test.ts.
+// processes: apps/server/test/app-sandbox/together.test.ts.
 const MB = 2 ** 20;
 const GB = 1024;
 
@@ -14,13 +14,15 @@ interface Made extends MemoryHolder {
 /** A container of `limit` MB where the platform itself holds `platform`. */
 function made(limit: number, platform = 40) {
   let processes: Made[] = [];
+  /** What a build's process that is ending still holds, by the container's count alone. */
+  let ending = 0;
   const builds = new Map<number, number>();
   let clock = 0;
   const memory = new Memory<Made>(
     {
       limit: limit * MB,
       held: () =>
-        platform * MB +
+        (platform + ending) * MB +
         processes.reduce((all, { own }) => all + own, 0) +
         [...builds.values()].reduce((all, mb) => all + mb * MB, 0),
     },
@@ -35,6 +37,15 @@ function made(limit: number, platform = 40) {
   return {
     memory,
     builds,
+    /** The build's process with this number is ending, and holds `mb` until it is gone. */
+    buildEnds(pid: number, mb: number) {
+      builds.set(pid, 0);
+      ending = mb;
+    },
+    buildGone(pid: number) {
+      builds.delete(pid);
+      ending = 0;
+    },
     /** Starts processes of `orgId` that hold `mb` each, the first of them used longest ago. */
     run(orgId: string, mb: number, { count = 1, idle = true } = {}) {
       const started = Array.from({ length: count }, () => {
@@ -139,23 +150,31 @@ test("what a build was promised is no shortage, and what the apps hold past the 
   expect(steady.leaving).toBe(false);
 });
 
-test("the memory of a build's process that just ended is waited for before an app is ended", async () => {
-  const { run, memory, ended, builds } = made(GB);
-  const waiting = memory.build(new AbortController().signal);
-  memory.tick();
-  const build = await waiting;
-  build.holds(7);
-  builds.set(7, 700);
-  memory.tick();
-  // Gone, and the container's count hasn't heard yet: the 700 look like the app's.
-  builds.delete(7);
-  const [app] = run("one", 800, { idle: false }) as [Made];
-  memory.tick();
-  expect(ended()).toEqual([]);
-  app.own = 70 * MB;
-  build.done();
-  memory.tick();
-  expect(ended()).toEqual([]);
+test("while a build's process ends nobody pays for the memory it still holds, whether the build is over or not", async () => {
+  for (const over of [false, true]) {
+    const { run, memory, ended, builds, buildEnds, buildGone } = made(GB);
+    const waiting = memory.build(new AbortController().signal);
+    memory.tick();
+    const build = await waiting;
+    build.holds(7);
+    builds.set(7, 850);
+    // The largest app in use, and an idle one: the last line and the ceiling would each have somebody to end.
+    run("one", 50, { idle: false });
+    const [idle] = run("two", 20) as [Made];
+    buildEnds(7, 800);
+    if (over) build.done();
+    memory.tick();
+    expect(memory.now("three", 15 * MB)).toBeNull();
+    idle.idle = false;
+    memory.tick();
+    expect(ended()).toEqual([]);
+
+    buildGone(7);
+    build.done();
+    memory.tick();
+    expect(ended()).toEqual([]);
+    expect(memory.now("three", 300 * MB)).toBeFunction();
+  }
 });
 
 test("a build waits until 900 MB can be freed, idle processes make way for it, and starts leave it alone", async () => {
