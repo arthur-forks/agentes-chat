@@ -45,6 +45,8 @@ import {
   type WorkspaceApp,
 } from "./apps";
 import type { AppCardState } from "./card";
+import type { AppHeldBack } from "./live";
+import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
 import { type AppSubmissionAnswer, type AppVersion, type AppVersionDeps, appVersionFiles, waitsFor } from "./versions";
 
@@ -201,7 +203,9 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         const files = await appVersionFiles(at(ctx), version, "source");
         if (!path) {
           const errors = await appPageErrors(ctx.db, app, ERRORS_READ);
-          return say(`${summary(app, version, files)}${pageErrors(errors)}`);
+          const applied = await appliedMigrations(ctx.db, (await settleShape(ctx.db, app)).versionId);
+          const last = applied?.files.at(-1)?.file;
+          return say(`${summary(app, version, files, last)}${pageErrors(errors)}`);
         }
         const file = files.find((one) => one.path === path);
         if (!file) throw new NotFoundError(`Version ${version.number} has no file ${path}`, "workspace_app.no_file");
@@ -293,6 +297,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           ...state,
         });
         const late = ctx.bridge ? AbortSignal.timeout(BRIDGE_BUILD_MS) : null;
+        const until = late ? performance.now() + BRIDGE_BUILD_MS : undefined;
         const signals = [ctx.signal, late].filter((one) => one != null);
         try {
           const answer = await changeWorkspaceApp(at(ctx), app, {
@@ -300,6 +305,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
             changes,
             message: str(input.message).trim(),
             by: { userId, agentId: ctx.agentId },
+            until,
             ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}),
           });
           if (!answer.ok) {
@@ -319,13 +325,20 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               },
             };
           }
-          const { version, live } = answer;
+          const { version, live, heldBack } = answer;
           // Only with a Version kept. Someone may have taken the handle meanwhile, which undoes no build.
           const renamed = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
+          const made = { id: app.id, handle: app.handle, version: version.number };
+          if (heldBack)
+            return {
+              content: renamed + heldBackReport(app, version, heldBack, liveNow),
+              isError: true,
+              data: { code: DATA_UNCHANGED, app: made, workspaceApp: card({ state: "failed", code: DATA_UNCHANGED }) },
+            };
           return {
             content: renamed + buildReport(app, answer),
             data: {
-              app: { id: app.id, handle: app.handle, version: version.number },
+              app: made,
               workspaceApp: card({
                 state: live ? "live" : "waiting",
                 name: version.declaration.name,
@@ -363,6 +376,9 @@ const NOT_THE_SOURCE = new Set([
   "storage.full",
   "storage.daily_full",
 ]);
+
+/** A Version that was built and isn't live, as the change to the app's data failed. */
+const DATA_UNCHANGED = "workspace_app.data_unchanged";
 
 const tooLate = () =>
   new UnavailableError(
@@ -440,12 +456,19 @@ function declared({ declaration: of, pieces }: AppVersion): string[] {
   ];
 }
 
-function summary(app: WorkspaceApp, version: AppVersion, files: { path: string; data: Uint8Array }[]): string {
+function summary(
+  app: WorkspaceApp,
+  version: AppVersion,
+  files: { path: string; data: Uint8Array }[],
+  /** The last App migration that was applied. */
+  applied: string | undefined,
+): string {
   const live = version.id === app.liveVersionId ? ", the live one" : "";
   return [
     `"${version.declaration.name}" (${app.handle}), Version ${version.number}${live}. ${version.declaration.description}`,
     `What changed in it: ${version.message}`,
     ...declared(version),
+    ...(applied ? [`The app's tables have every App migration up to ${applied}, and none of those can change.`] : []),
     `Its files (read one with \`path\`):`,
     ...files.map(({ path, data }) => `- ${path} (${formatBytes(data.byteLength)})`),
   ].join("\n");
@@ -470,6 +493,22 @@ const PAGE_ERROR = {
   draw: "while it was drawing",
   code: "in code of its own",
 } as const satisfies Record<AppPageError["kind"], string>;
+
+/** What the builder reads of a Version whose App migrations failed as it went live (ADR 0404 §7). */
+function heldBackReport(
+  app: WorkspaceApp,
+  { number, declaration }: AppVersion,
+  { text, again }: AppHeldBack,
+  liveNow: number | null,
+): string {
+  return [
+    `Version ${number} of "${declaration.name}" (${app.handle}) is built and kept, and it is not live: its App migrations failed. None of them was applied, and ${liveNow === null ? "nothing is live yet" : `Version ${liveNow} stays live with its data as it was`}.`,
+    text,
+    again
+      ? `Nothing says that the source is wrong. Try again in a moment: send change_app on base_version ${number}, with one file written as it is.`
+      : `Mend it and send the change on base_version ${number}. An App migration that was never applied may still change.`,
+  ].join("\n\n");
+}
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */
 function buildReport(app: WorkspaceApp, answer: Extract<AppSubmissionAnswer, { ok: true }>): string {

@@ -19,12 +19,15 @@ import {
   type RateLimiter,
   type ReplacedPackage,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { assertStorageRoom } from "../limits";
 import { getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import type { AppDatabases } from "./database/service";
+import { type AppHeldBack, makeLive, migrationProblem } from "./live";
+import { appliedMigrations, migrationsOf, pendingMigrations, settleShape } from "./migrations";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
 
@@ -35,6 +38,8 @@ export interface AppVersionDeps {
   db: Database;
   blobs: BlobStoreResolver;
   appSandbox: Pick<AppSandbox, "build">;
+  /** Null, or left out: this server's database keeps no apps' data, so none with App migrations is built. */
+  appDatabases?: Pick<AppDatabases, "checkMigrations" | "migrate"> | null;
   rateLimiter: RateLimiter;
 }
 
@@ -50,6 +55,8 @@ export interface AppSubmission {
   /** A person, or an agent and whom it did it for. */
   by: { userId: string | null; agentId?: string | null };
   signal?: AbortSignal;
+  /** When whoever asked stops listening, by `performance.now()`: App migrations still running then are undone. */
+  until?: number;
 }
 
 export interface AppVersion {
@@ -80,11 +87,11 @@ export interface AppSizes {
 }
 
 /**
- * `live`: the Version is the app's live one now, as a Draft's is unless it waits for something (`waitsFor`). `problems`:
- * what in the source has to change, for whoever wrote it.
+ * `live`: the Version is the app's live one now, as a Draft's is unless it waits for something (`waitsFor`) or, with
+ * `heldBack`, its App migrations failed. `problems`: what in the source has to change, for whoever wrote it.
  */
 export type AppSubmissionAnswer =
-  | { ok: true; version: AppVersion; live: boolean; sizes: AppSizes }
+  | { ok: true; version: AppVersion; live: boolean; heldBack?: AppHeldBack; sizes: AppSizes }
   | { ok: false; problems: AppBuildProblem[] };
 
 /**
@@ -157,6 +164,8 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
 
   const { skills, problems } = appSkills(change.files);
   problems.push(...secretProblems(change.files));
+  const changes = await changesOfTables(deps, change);
+  problems.push(...changes.problems);
   if (problems.length > 0) return { ok: false, problems };
 
   await consumeBuild(deps.rateLimiter, orgId, appId);
@@ -168,8 +177,33 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   // A build and its wait take minutes, and in them the workspace may have been stopped or the asker have left it.
   await assertCanWork(db, orgId, by.agentId);
   if (by.userId !== null && !(await getMembership(db, by.userId, orgId))) throw noSuchApp();
-  return { ok: true, ...(await keep(deps, change, answer.built, skills)) };
+  const kept = await keep(deps, change, answer.built, skills, changes.pending);
+  if (kept.live || !changes.pending || waitsFor(kept.version.declaration).length > 0) return { ok: true, ...kept };
+  const heldBack = await makeLive(deps, kept.version, change);
+  return { ok: true, ...kept, ...(heldBack ? { heldBack } : { live: true }) };
 }
+
+/**
+ * What a source changes of the app's tables: whether it has App migrations still to run, and all that is wrong with them
+ * that can be told before a build spends its memory. The database has its say as they run.
+ */
+async function changesOfTables(
+  { db, appDatabases }: AppVersionDeps,
+  { orgId, appId, files }: AppSubmission,
+): Promise<{ pending: boolean; problems: AppBuildProblem[] }> {
+  const { migrations, problems } = migrationsOf(files);
+  if (problems.length > 0) return { pending: true, problems };
+  const app = { id: appId, orgId };
+  const applied = await appliedMigrations(db, (await settleShape(db, app)).versionId);
+  const { pending, problems: against } = pendingMigrations(migrations, applied, { whole: true });
+  if (against.length > 0) return { pending: true, problems: against };
+  if (pending.length === 0) return { pending: false, problems: [] };
+  const failed = appDatabases ? await appDatabases.checkMigrations(app, pending) : NO_DATABASE;
+  // Not the source's fault: nothing is built for what can't go live.
+  if (failed?.failure.code === "unreachable") throw notBuilt(failed.failure);
+  return { pending: true, problems: failed ? [migrationProblem(failed)] : [] };
+}
+const NO_DATABASE = { failure: { code: "unreachable", reason: "database", retryable: true } };
 
 async function newestNumber(db: Executor, orgId: string, appId: string) {
   const [newest] = await db
@@ -214,12 +248,21 @@ const sizesOf = (files: { role: Role; path: string; data: Uint8Array }[]): AppSi
   };
 };
 
-/** Stores what the app doesn't have yet, and then the Version in one transaction, live where nothing holds it. */
-async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp, skills: AppSkill[]) {
+/**
+ * Stores what the app doesn't have yet, and then the Version in one transaction, live where nothing holds it. `pending`:
+ * it has App migrations to run first.
+ */
+async function keep(
+  deps: AppVersionDeps,
+  change: AppSubmission,
+  built: BuiltApp,
+  skills: AppSkill[],
+  pending: boolean,
+) {
   const { db } = deps;
   const { orgId, appId, base, by } = change;
   const declaration = { ...built.declaration, skills };
-  const live = waitsFor(declaration).length === 0;
+  const live = waitsFor(declaration).length === 0 && !pending;
   const files = filesOf(change.files, built).map((file) => ({
     ...file,
     sha256: createHash("sha256").update(file.data).digest("hex"),
@@ -343,6 +386,8 @@ export async function appVersionFiles(
   { db, blobs }: ReadDeps,
   { orgId, id }: VersionRef,
   role: Role,
+  /** Only the ones in this folder: `migrations/`. */
+  folder = "",
 ): Promise<AppSourceFile[]> {
   const rows = await db
     .select({
@@ -357,6 +402,7 @@ export async function appVersionFiles(
         eq(workspaceAppVersionFiles.versionId, id),
         eq(workspaceAppVersionFiles.orgId, orgId),
         eq(workspaceAppVersionFiles.role, role),
+        folder ? sql`starts_with(${workspaceAppVersionFiles.path}, ${folder})` : undefined,
       ),
     )
     .orderBy(workspaceAppVersionFiles.path);

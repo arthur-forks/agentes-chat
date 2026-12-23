@@ -6,6 +6,7 @@
  *
  * The lists are of the parser's version, 17. A newer one renames nodes, so it comes with these rewritten.
  */
+import { createHash } from "node:crypto";
 import { APP_SQL_COMMENT_BYTES, APP_SQL_PARAMETERS, APP_SQL_STATEMENT_BYTES } from "@agenteschat/adapters/app-guards";
 import { parse } from "libpg-query";
 
@@ -32,6 +33,8 @@ export interface CheckedStatement {
   rows: boolean;
   /** It may make the app's data larger. */
   grows: boolean;
+  /** The enum it makes, or gives this name: what comes after it in its transaction may use it. */
+  makes?: string;
 }
 
 export type StatementVerdict =
@@ -227,6 +230,7 @@ class Reader {
   /** By their place: the parser holds one of them twice in `set (a, b) = ($1, $2)`. */
   readonly params = new Map<number, number>();
   grows = false;
+  makes: string | undefined;
 
   constructor(
     private readonly mode: StatementMode,
@@ -377,6 +381,7 @@ class Reader {
 
   private ownType(names: string[]) {
     this.own(names, 1);
+    this.makes = names.at(-1);
     this.freeTypeName(names.at(-1) as string);
   }
   /** PostgreSQL would take the catalog's type wherever such a name is written bare. */
@@ -406,7 +411,8 @@ class Reader {
     notPostgres(node.newname as string);
     if (node.renameType !== "OBJECT_TYPE") return;
     this.ownType(objectNames(node.object));
-    this.freeTypeName(node.newname as string);
+    this.makes = node.newname as string;
+    this.freeTypeName(this.makes);
   }
 
   private comment(node: Node) {
@@ -437,6 +443,7 @@ async function read(text: string, mode: StatementMode, schema: string, known: Kn
   return {
     rows: kind === "SelectStmt" || Array.isArray(body.returningList),
     grows: reader.grows,
+    makes: reader.makes,
     params: reader.params,
   };
 }
@@ -465,7 +472,10 @@ export async function checkStatement(
     const size = values.reduce((sum, value) => sum + Buffer.byteLength(value ?? ""), Buffer.byteLength(text));
     if (size > APP_SQL_STATEMENT_BYTES) refuse(TOO_LARGE);
     const given = await read(text, mode, schema, known);
-    if (given.params.size === 0) return { ok: true, text, rows: given.rows, grows: given.grows };
+    if (given.params.size === 0) {
+      const { rows, grows, makes } = given;
+      return { ok: true, text, rows, grows, makes };
+    }
     const source = Buffer.from(text);
     const parts: string[] = [];
     let from = 0;
@@ -488,3 +498,55 @@ export async function checkStatement(
     throw error;
   }
 }
+
+/** One statement of a text that holds several, and the line it starts on. */
+export interface PlacedStatement {
+  text: string;
+  line: number;
+}
+
+/** What stands before a statement, which the parser counts in. */
+const BEFORE = /^(?:\s+|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)+/;
+
+/** The statements of a migration's file, each still to be checked. A text the parser can't read has none. */
+export async function splitStatements(
+  text: string,
+): Promise<{ ok: true; statements: PlacedStatement[] } | { ok: false; what: string; line?: number }> {
+  let tree: { stmts?: { stmt_location?: number; stmt_len?: number }[] };
+  try {
+    tree = (await parse(text)) as typeof tree;
+  } catch (error) {
+    if (error instanceof RangeError) return { ok: false, what: "a statement nested that deep" };
+    const { message, sqlDetails } = error as Error & { sqlDetails?: { cursorPosition?: number } };
+    const at = sqlDetails?.cursorPosition;
+    return { ok: false, what: message, ...(at !== undefined && at >= 0 && { line: lineAt(text, at) }) };
+  }
+  // The parser counts bytes, and in them a text is walked once.
+  const source = Buffer.from(text);
+  let [seen, line] = [0, 1];
+  const statements = (tree.stmts ?? []).map(({ stmt_location: from = 0, stmt_len: length }) => {
+    const one = source.toString("utf8", from, length ? from + length : undefined);
+    const start = from + Buffer.byteLength(BEFORE.exec(one)?.[0] ?? "");
+    for (; seen < start; seen++) if (source[seen] === 10) line++;
+    return { text: one, line };
+  });
+  return { ok: true, statements };
+}
+const lineAt = (text: string, at: number) => text.slice(0, at).split("\n").length;
+
+/**
+ * What the lists allow, as one word that changes with them. A migration is checked once, as it is applied: where a list
+ * is another than it was checked by, what it left in the app's tables is checked again (ADR 0404 §5).
+ */
+export const LISTS = createHash("sha256")
+  .update(
+    JSON.stringify(
+      [
+        ...[READS, WRITES, WRITES_ALONE, SHAPES_ALONE, NODES, SHAPE_NODES, FIELDS, FUNCTIONS, COLUMN_NAMES, TYPES],
+        ...[INDEX_METHODS, VALUE_FUNCTIONS, ALTER_COMMANDS, CONSTRAINTS, DROPS, RENAMES],
+        new Set(Object.keys(COMMENTS)),
+      ].map((list) => [...list].sort()),
+    ),
+  )
+  .digest("hex")
+  .slice(0, 16);

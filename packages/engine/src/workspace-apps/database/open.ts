@@ -25,7 +25,7 @@ function storedPassword(password: string, salt: Buffer): string {
   return `SCRAM-SHA-256$${iterations}:${salt.toString("base64")}$${stored}:${keyed("Server Key").toString("base64")}`;
 }
 
-export interface OpenAppDatabasesOptions extends Pick<AppDatabasesOptions, "db" | "log"> {
+export interface OpenAppDatabasesOptions extends Pick<AppDatabasesOptions, "db" | "log" | "blobs"> {
   masterSecret: string;
   /** Where the database is, by an address that keeps a session. Null: it is built into the server, and keeps no apps. */
   url: string | null;
@@ -36,11 +36,11 @@ export interface OpenAppDatabasesOptions extends Pick<AppDatabasesOptions, "db" 
 
 /** No statement runs before `start` ended. */
 export async function openAppDatabases(options: OpenAppDatabasesOptions): Promise<AppDatabases> {
-  const { db, log, masterSecret, url, size, applicationName } = options;
-  if (!url) return createAppDatabases({ db, log, connections: null, login: null });
+  const { db, log, blobs, masterSecret, url, size, applicationName } = options;
+  if (!url) return createAppDatabases({ db, log, blobs, connections: null, login: null });
   const [here] = rowsOf<{ name: string }>(await db.execute(sql`select current_database() as name`));
   const login = appsLogin(masterSecret, here?.name ?? "");
   const { name: username, password } = login;
   const connections = createAppConnections({ url, username, password, size, applicationName });
-  return createAppDatabases({ db, log, connections, login });
+  return createAppDatabases({ db, log, blobs, connections, login });
 }

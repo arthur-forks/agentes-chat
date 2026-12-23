@@ -261,6 +261,12 @@ export const APP_SQL_ANSWER_BYTES = 4 * MiB;
 export const APP_MIGRATION_STATEMENT_MS = MINUTE;
 export const APP_MIGRATION_LOCK_MS = 10 * SECOND;
 export const APP_MIGRATION_MS = 10 * MINUTE;
+/** One migration's file, a statement's limit: the server parses it whole. Chosen, not yet measured. */
+export const APP_MIGRATION_BYTES = APP_SQL_STATEMENT_BYTES;
+/** How long a call waits while an app's tables change, before it is refused with `updating`. Chosen, not yet measured. */
+export const APP_UPDATING_WAIT_MS = 5 * SECOND;
+/** How often it looks meanwhile whether they still do. */
+export const APP_UPDATING_LOOK_MS = 200;
 /** What an app may have of each. One transaction that made 2,500 tables ran out of lock room. */
 export const APP_TABLES = 200;
 export const APP_INDEXES = 400;

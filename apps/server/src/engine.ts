@@ -229,7 +229,7 @@ export interface EngineOptions {
   /** Where Workspace apps are built and run (ADR 0402); null or absent: apps are off. */
   appSandbox?: Pick<AppSandbox, "build"> | null;
   /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
-  appDatabases?: Pick<AppDatabases, "status"> | null;
+  appDatabases?: AppDatabases | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
   toolSources?: ToolSource[];
   mcpConnect?: McpConnect;
@@ -723,6 +723,7 @@ export function buildEngine(o: EngineOptions) {
             createAppToolSource({
               blobs: artifacts.blobs,
               appSandbox: o.appSandbox,
+              appDatabases: o.appDatabases,
               rateLimiter: adapters.rateLimiter,
             }),
           ]
