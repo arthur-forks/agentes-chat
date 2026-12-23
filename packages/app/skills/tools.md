@@ -58,7 +58,7 @@ export function split(cents: number, people: string[]) {
 - `query` only reads. `mutation` changes something. The word is a promise: a page reads a `query` again whenever it likes,
   and a paused app still answers one. A `query` that changes something breaks both.
 - Tools nest under names. Code and a page say `bills.split`. An agent's name for it starts with the app's handle:
-  `bill_splitter_bills_split`.
+  `bill-splitter_bills_split`.
 - One tool calls another through `ctx.tools`, `await ctx.tools.bills.split({ … })`, and its input is checked the same way.
 
 ## Input and output

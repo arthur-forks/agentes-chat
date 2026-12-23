@@ -10,7 +10,7 @@
 - Code: the Building guide (§5) is Markdown in `packages/app/skills/` (`SKILL.md` and a file for each topic that is
   true today; a new topic is a new file), read by `packages/adapters/src/app-sandbox/authoring.ts` and given by
   `packages/engine/src/workspace-apps/guide.ts` to an agent that holds `apps:build`, through `load_skill` and
-  `read_skill_file`, which one that may not use skills has for the guide alone (`guideReaders` in `skill-tools.ts`).
+  `read_skill_file`, which one that may not use skills has for the guide and App skills alone (`readersForApps` in `skill-tools.ts`).
   People read it on the Skills screens (`GET …/building-guide`; web
   `components/skills/BuildingGuidePage.tsx`, phone `features/settings/BuildingGuideScreen.tsx`).
   An app's tools reach agents (§2 to §4) from `packages/engine/src/workspace-apps/`. `offers.ts` holds the first layer
