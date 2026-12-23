@@ -14,15 +14,15 @@
   The product's own `Table` (§6) is `packages/ui/src/components/Table.tsx`: it draws cards where its own box is under
   560 wide; on a card, the column the rows are sorted by always shows, and a row that opens nothing leaves none inside.
   The frame and the Bridge of §1 to §4. The server's side is `packages/engine/src/workspace-apps/page.ts` (who opens a
-  page, what its host is told, its calls, its errors in table `workspace_app_page_errors`) and `call.ts`, with the routes
-  in `apps/server/src/routes/app/workspace-apps.ts` and the kit served by hash in `apps/server/src/app-kit.ts`. The
-  page's side is `packages/app-kit-runtime/src/{wire.ts,bridge.ts,page.tsx}`. The host's side is shared by the web and the
+  page, what its host is told, its calls, its errors in table `workspace_app_page_errors`) and `call.ts`, which gives
+  the app its database (ADR 0404), to read only when the tool is a query, with the routes in
+  `apps/server/src/routes/app/workspace-apps.ts` and the kit served by hash in `apps/server/src/app-kit.ts`. The page's
+  side is `packages/app-kit-runtime/src/{wire.ts,bridge.ts,page.tsx}`. The host's side is shared by the web and the
   phone: what a page is drawn from `packages/client/src/lib/workspace-app-page.ts` and the scripts of ours that draw it
-  `page-text.ts`, the messages `workspace-app-bridge.ts`, what an
-  opening goes through `workspace-app-host.ts`, over the frame's sandbox and policy in `isolated-page.ts`. The web draws
-  it in `apps/web/src/components/workspace-app/` at `/org/<org>/apps/<app>/<path>`, the phone in
-  `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page that looks for a way out of the frame, in a real
-  browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
+  `page-text.ts`, the messages `workspace-app-bridge.ts`, what an opening goes through `workspace-app-host.ts`, over the
+  frame's sandbox and policy in `isolated-page.ts`. The web draws it in `apps/web/src/components/workspace-app/` at
+  `/org/<org>/apps/<app>/<path>`, the phone in `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page
+  that looks for a way out of the frame, in a real browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
 - Not built yet: of §2, everything around the frame but the app's name and the two notices of a workspace on hold or
   being deleted; of §3, `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have
   nothing to open yet, so the host drops them; of §4, a Watch runs again after any call of the same page that changes

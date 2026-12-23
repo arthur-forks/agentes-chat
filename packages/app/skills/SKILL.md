@@ -23,8 +23,9 @@ The types show the whole product. This server serves a part of it so far:
 
 - It checks an app, builds it and keeps every Version. The app's owner can open its page, on the web and on the phone,
   and the page calls the app's tools as them. Nobody else can open it, and no agent can call its tools yet.
-- An app's tools are given `ctx.caller`, `ctx.signal` and `ctx.tools`.
-- Anything else on `ctx` (`sql`, `files`, `needs`, `accounts`, `durable`, `webhooks`, `listeners`, `workspace`,
+- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools` and `ctx.sql`. An app can't make a table yet, so
+  `ctx.sql` has nothing to keep things in (`data.md`).
+- Anything else on `ctx` (`files`, `needs`, `accounts`, `durable`, `webhooks`, `listeners`, `workspace`,
   `notifications`, `openSocket`) passes the type check and throws when it is reached, and a `fetch` to anywhere is
   refused. So an app keeps nothing and reaches nothing yet.
 - A Version that declares a Need, an account, a host, an App webhook or a Listener is kept and does not go live, because

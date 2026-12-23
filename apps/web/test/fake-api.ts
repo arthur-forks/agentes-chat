@@ -131,6 +131,7 @@ import type {
   UsageQueue,
   WikiGitConflictDetail,
   WikiGitSync,
+  WorkspaceAppData,
   WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, codeSuggestionOf } from "@agenteschat/client";
@@ -882,6 +883,8 @@ export interface FakeState {
   telemetry?: ServerTelemetry;
   /** `system.workspaceApps`: whether the server runs Workspace apps; unset = I'm not the installation's owner. */
   workspaceApps?: ServerWorkspaceApps;
+  /** `imports.apps`: the apps whose data I may take out; unset = none. */
+  workspaceAppData?: WorkspaceAppData[];
   /** `system.previewProblemReport`: the report shown; unset = a small one with sending on. A function may wait or throw. */
   problemReport?: ProblemReportPreview | (() => Promise<ProblemReportPreview>);
   /** `system.sendProblemReport`: its code, or what it throws; unset = `R-7K3QXM`. */
@@ -4210,6 +4213,20 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     },
     // Like the backend on an empty workspace: every picked item is new; a taken handle gets the next free one.
     imports: {
+      apps: async () => structuredClone(state.workspaceAppData ?? []),
+      prepareApp: async (orgId, appId) => {
+        log("imports.prepareApp", orgId, appId);
+        const app = state.workspaceAppData?.find(({ id }) => id === appId);
+        if (!app) throw new ApiError(404, "workspace_app.not_found", "No such app");
+        const now = Date.now();
+        const [createdAt, expiresAt] = [now, now + 86_400_000].map((at) => new Date(at).toISOString()) as [
+          string,
+          string,
+        ];
+        app.download = { state: "making", size: null, createdAt, expiresAt };
+        return { ...app.download };
+      },
+      appUrl: (orgId, appId) => `/api/app/organizations/${orgId}/workspace-apps/${appId}/download`,
       apply: async (orgId, input) => {
         log("imports.apply", orgId, input);
         if (state.me?.organizations[0]?.role === "member") {

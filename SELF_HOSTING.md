@@ -1120,6 +1120,12 @@ The model may give at most 1024 numbers per vector; fewer are padded with zeros.
 - **Memory: 2 GB** (`APP_SANDBOX_MEMORY`), room for about 100 small apps awake at once, or 23 that each hold a WhatsApp connection. **1 GB is the least it works in, for a few light apps**: about 35 small ones, or 8 with a WhatsApp connection. What 1 GB can't do is build a large app beside busy ones: the build leaves 124 MB for everything else, beside one busy app with a WhatsApp connection 16 of 25 builds gave up, and beside two none started. Under 1 GB, don't run it.
 - **Processors: a share, never pinned ones.** `APP_SANDBOX_CPUS` (2 by default; Docker refuses more than the machine has) is a CPU quota. Don't use `cpuset` for it: the App sandbox reads the quota to share the processors between apps.
 - **npm packages** an app brings are fetched by this server, never by the App sandbox, from the public registry. `APPS_NPM_REGISTRY` names a mirror of your own instead, which has to serve the packages itself (one that redirects a download elsewhere is not followed), and `APPS_NPM_REGISTRY=off` lets no app bring any.
+- **Apps keep their data in this server's PostgreSQL**, each in a schema and a role of its own, closed to every other app and to the server's own tables. The compose file's Postgres has all this takes; on one you run yourself or rent, Settings says what is missing, and apps stay off until it is there:
+  - PostgreSQL 17 or later.
+  - `DATABASE_URL`'s user may create roles (`ALTER ROLE agentes CREATEROLE`) and schemas in the database, and owns the database: the server takes from everyone else the right to use the `public` schema and to make temporary tables there. Don't give it back by hand (`GRANT … ON SCHEMA public TO PUBLIC`): the server looks every hour, and apps are off while it stands.
+  - Apps sign in with a role the server makes, over `APPS_DATABASE_POOL_MAX` connections (10) beside `DATABASE_POOL_MAX`'s; keep both, for each process, under Postgres's `max_connections`. They need a session kept between statements: where `DATABASE_URL` is a pooler's in transaction mode, set `APPS_DATABASE_URL` to the database's own address, or to the pooler's in session mode. That pooler has to let the role in by asking PostgreSQL (PgBouncer's `auth_query`).
+  - `max_locks_per_transaction` of 256, as in the compose file: a dump, and a workspace being deleted, lock every table at once. The server's log warns when the tables pass half of the room.
+  - Dumps taken by a user who may read everything: the compose file's is. Elsewhere give yours `pg_read_all_data`, which not every service lets its admin grant, or keep to the service's own backups. The server's own user can't read apps' tables, and its `pg_dump` stops at the first.
 - **On a computer of its own**, for a server open to people you don't know: an app is held by the runtime it runs in and by the kernel, and a separate computer or virtual machine is the third wall. Start the same image there with the service's lines from `docker-compose.yml`, and point `APP_SANDBOX_URL` at it. The App sandbox asks no caller for a password, so put it on a private network that only this server reaches: whoever reaches port 3200 can run code in it. It connects back to the app, to the address the app called from on a port of the system's choice; behind a firewall or address translation, `APP_SANDBOX_CALLBACK_URL` names an `http` address and port of the app's instead.
 
 **Files.** The compose file stores uploaded files (Drive files, attachments, photos) in the `files`
@@ -2583,9 +2589,12 @@ Then:
 docker compose stop agentes
 docker compose exec -T postgres dropdb -U agentes --force agentes
 docker compose exec -T postgres createdb -U agentes agentes
-docker compose exec -T postgres pg_restore -U agentes -d agentes --exit-on-error < agentes-2026-10-20.dump
+docker compose exec -T postgres pg_restore -U agentes -d agentes --no-owner --no-acl --exit-on-error < agentes-2026-10-20.dump
 docker compose run --rm --no-deps -T --entrypoint tar agentes xzf - -C /data/files < files-2026-10-20.tar.gz
 ```
+
+`--no-owner --no-acl`: a dump holds no roles, so on a new server nothing in it may ask for the ones Workspace apps
+had. The server makes them again from its own records when it starts, before any app runs.
 
 Only when both restores finish without an error, start the app:
 

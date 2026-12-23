@@ -377,6 +377,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
+        "@agenteschat/app": "workspace:*",
         "@agenteschat/db": "workspace:*",
         "@agenteschat/i18n": "workspace:*",
         "@agenteschat/live": "workspace:*",

@@ -735,7 +735,8 @@ describe("what a workspace's files take", () => {
     const old = await upload(deps, f.org.id, "antigo.zip", 7000);
     await deleteArtifact(deps, f.owner.id, f.org.id, old.id);
     await skill(deps, f.org.id, [["modelo.md", 400]]);
-    const { skillFiles, voiceClips, artifacts, liveDocs, liveAssets, workspaceAppFiles, workspaceApps } = schema;
+    const { skillFiles, voiceClips, artifacts, liveDocs, liveAssets } = schema;
+    const { workspaceApps, workspaceAppFiles, workspaceAppDatabases } = schema;
     const [stored] = await f.db.select().from(skillFiles).where(eq(skillFiles.orgId, f.org.id));
     if (!stored) throw new Error("no skill file");
     // Listed only: nothing of it was stored.
@@ -768,6 +769,7 @@ describe("what a workspace's files take", () => {
     await f.db.insert(workspaceApps).values(app);
     const ofApp = { orgId: f.org.id, appId: app.id, sha256: "", blobKey: "apps/source" };
     await f.db.insert(workspaceAppFiles).values({ ...ofApp, size: 30 });
+    await f.db.insert(workspaceAppDatabases).values({ orgId: f.org.id, appId: app.id, bytes: 9000 });
 
     const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Outra" });
     await upload(deps, other.id, "deles.pdf", 11_000);
@@ -781,7 +783,7 @@ describe("what a workspace's files take", () => {
 
     const each = await Promise.all([f.org.id, other.id, own.id].map((id) => storedBytes(f.db, id)));
     expect(each).toEqual([
-      { platformBytes: 3000 + 5000 + 400 + 600 + 120 + 70 + 30, ownBucketBytes: 0 },
+      { platformBytes: 3000 + 5000 + 400 + 600 + 120 + 70 + 30 + 9000, ownBucketBytes: 0 },
       { platformBytes: 11_000, ownBucketBytes: 0 },
       { platformBytes: 2000, ownBucketBytes: 6000 },
     ]);

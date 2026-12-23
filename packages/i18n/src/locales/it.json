@@ -20841,6 +20841,7 @@
         "removed": "Ha rimosso un collaboratore esterno per {{outsideOf}}",
         "left": "È uscito dallo spazio di lavoro, collaboratore esterno per {{outsideOf}}"
       },
+      "workspaceAppData": "Ha chiesto un file con tutti i dati dell'app dello spazio di lavoro {{app}}",
       "role": {
         "permission_set": "Ha cambiato chi può {{short}}",
         "permission_set_computers": "Ha cambiato chi usa i computer degli agenti"
@@ -21272,6 +21273,7 @@
     "workspaceApps": {
       "title": "App dello spazio di lavoro",
       "sandbox": "App sandbox",
+      "database": "Database",
       "state": {
         "off": "Disattivate",
         "on": "Attivate",
@@ -21283,6 +21285,16 @@
         "on": "Il codice delle app dello spazio di lavoro gira in App sandbox, separato da questo server.",
         "unreachable": "Le app dello spazio di lavoro non funzionano finché App sandbox non risponde, e tornano da sole appena risponde.",
         "unsupported": "Le app dello spazio di lavoro richiedono Linux 6.7 o successivo con Landlock, e App sandbox è su Linux {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Le app dello spazio di lavoro sono disattivate: tengono i dati in PostgreSQL, e questo server usa il database integrato.",
+        "version": "Le app dello spazio di lavoro sono disattivate: il database di questo server è precedente a PostgreSQL 17.",
+        "roles": "Le app dello spazio di lavoro sono disattivate: l'utente del database di questo server non può creare ruoli (vedi `SELF_HOSTING.md`).",
+        "open": "Le app dello spazio di lavoro sono disattivate: l'utente del database di questo server non può chiudere lo schema `public` agli altri (vedi `SELF_HOSTING.md`).",
+        "pooler": "Le app dello spazio di lavoro sono disattivate: il pooler davanti al database non mantiene la sessione. Metti in `APPS_DATABASE_URL` un indirizzo che la mantenga (vedi `SELF_HOSTING.md`).",
+        "pooler_small": "Le app dello spazio di lavoro sono disattivate: il pooler davanti al database non aveva connessioni libere per loro. Aumenta il numero delle sue connessioni.",
+        "unreachable": "Le app dello spazio di lavoro sono disattivate: il database non accetta la loro connessione. Questo server riprova ogni minuto.",
+        "unsafe": "Le app dello spazio di lavoro sono disattivate: i loro dati non hanno superato un controllo di sicurezza, e il log di questo server dice perché. Tornano da sole appena lo superano."
       }
     },
     "telemetry": {
@@ -21306,7 +21318,16 @@
       "exportTitle": "Esporta",
       "download": "Scarica il file",
       "neverLine": "Non include mai chiavi, password, accessi o conversazioni.",
-      "whatsIn": "Cosa c'è nel file"
+      "whatsIn": "Cosa c'è nel file",
+      "apps": {
+        "title": "Dati delle app dello spazio di lavoro",
+        "line": "Uno zip con tutte le tabelle di un'app, che resta qui per un giorno.",
+        "prepare": "Prepara il file",
+        "preparing": "Preparazione del file",
+        "ready": "Pronto, {{size}}. Resta qui fino al {{date}}.",
+        "failed": "Non è stato possibile preparare il file.",
+        "again": "Prepara un nuovo file"
+      }
     },
     "readOnly": "Solo gli admin modificano le impostazioni.",
     "default": "Predefinita dello spazio di lavoro",

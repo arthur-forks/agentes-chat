@@ -854,6 +854,8 @@ const PLAIN_LINE = new Set([
   "workspace_app.invalid_name",
   "workspace_app.no_app",
   "workspace_app.no_changes",
+  // An app's data asked for on Settings, whose file or app went between the page's reading and the press.
+  "workspace_app.no_download",
   "workspace_app.no_file",
   "workspace_app.no_message",
   "workspace_app.no_person",

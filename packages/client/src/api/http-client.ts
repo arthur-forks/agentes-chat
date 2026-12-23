@@ -343,6 +343,8 @@ import type {
   WorkingRun,
   WorkspaceActionCard,
   WorkspaceActionCardView,
+  WorkspaceAppData,
+  WorkspaceAppDownload,
   WorkspaceAppPage,
   WorkspaceBoot,
   WorkspaceLimits,
@@ -1308,6 +1310,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         return files.upload<ImportedFile>(`${org(orgId)}/imports/files`, form);
       },
       exportUrl: (orgId) => `${base}${org(orgId)}/export`,
+      apps: async (orgId) => (await request<{ apps: WorkspaceAppData[] }>(`${org(orgId)}/workspace-app-data`)).apps,
+      prepareApp: (orgId, appId) =>
+        request<WorkspaceAppDownload>(`${org(orgId)}/workspace-apps/${enc(appId)}/download`, { json: {} }),
+      appUrl: (orgId, appId) => `${base}${org(orgId)}/workspace-apps/${enc(appId)}/download`,
     },
     firstAgents: {
       latest: async (orgId) => (await request<{ proposal: FirstAgents | null }>(`${org(orgId)}/first-agents`)).proposal,

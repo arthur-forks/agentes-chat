@@ -6,6 +6,7 @@ import {
   createMemoryRateLimiter,
   singleStoreResolver,
 } from "@agenteschat/adapters";
+import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
@@ -15,6 +16,7 @@ import {
   type AppVersionDeps,
   appPageErrors,
   callFromPage,
+  createAppDatabases,
   openAppPage,
   pruneAppPageErrors,
   reportPageError,
@@ -170,6 +172,35 @@ describe("a page calls its app's tools", () => {
       "message_too_large",
       "message_too_large",
     ]);
+  });
+
+  test("a query of the app's reads its tables and can't write one, and a mutation writes", async () => {
+    const databases = createAppDatabases({
+      db: f.db,
+      connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),
+      login: null,
+    });
+    await databases.start();
+    deps.appDatabases = databases;
+    const INSERT = `await ctx.sql.exec("insert into visits (name) values ($1)", name)`;
+    const NAME = `input: z.object({ name: z.string() })`;
+    const row = await app({
+      "index.ts": `import { defineApp, mutation, query, z } from "@agenteschat/app";
+export default defineApp({ name: "Front desk", description: "Who came", language: "pt-BR", tools: {
+  list: query({ description: "Who came", input: z.object({}), output: z.array(z.string()) },
+    async (ctx) => (await ctx.sql.exec<{ name: string }>("select name from visits")).rows.map(({ name }) => name)),
+  sneak: query({ description: "Writes in a read", ${NAME}, output: z.string() }, async (ctx, { name }) => {
+    try { ${INSERT}; } catch (error) { return (error as { code: string }).code; }
+    return "wrote";
+  }),
+  add: mutation({ description: "Someone came", ${NAME} }, async (ctx, { name }) => { ${INSERT}; }),
+} });
+`,
+    });
+    await databases.changeTables(row, ["create table visits (name text)"]);
+    expect(await call("add", { name: "Ana" })).toMatchObject({ ok: true });
+    expect(await call("sneak", { name: "Bruno" })).toEqual({ ok: true, value: "read_only" });
+    expect(await call("list", {}, true)).toEqual({ ok: true, value: ["Ana"] });
   });
 
   test("a refusal keeps the app's own words, and what its code threw stays the server's", async () => {

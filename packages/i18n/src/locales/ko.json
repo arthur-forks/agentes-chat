@@ -19498,6 +19498,7 @@
         "removed": "{{outsideOf}}의 외부 협력자를 내보냈어요",
         "left": "{{outsideOf}}의 외부 협력자로서 워크스페이스를 떠났어요"
       },
+      "workspaceAppData": "워크스페이스 앱 {{app}}의 모든 데이터가 담긴 파일을 요청했어요",
       "role": {
         "permission_set": "{{short}} 권한을 가진 사람을 변경했어요",
         "permission_set_computers": "에이전트 컴퓨터를 쓰는 사람을 변경했어요"
@@ -19921,6 +19922,7 @@
     "workspaceApps": {
       "title": "워크스페이스 앱",
       "sandbox": "App sandbox",
+      "database": "데이터베이스",
       "state": {
         "off": "꺼짐",
         "on": "켜짐",
@@ -19932,6 +19934,16 @@
         "on": "워크스페이스 앱의 코드는 이 서버와 분리된 App sandbox에서 실행돼요.",
         "unreachable": "App sandbox가 응답하지 않는 동안 워크스페이스 앱은 실행되지 않고, 응답이 돌아오면 저절로 다시 실행돼요.",
         "unsupported": "워크스페이스 앱에는 Landlock이 있는 Linux 6.7 이상이 필요한데, App sandbox는 Linux {{kernel}}에 있어요."
+      },
+      "databaseLine": {
+        "built_in": "워크스페이스 앱이 꺼져 있어요. 앱은 데이터를 PostgreSQL에 보관하는데, 이 서버는 내장 데이터베이스를 사용해요.",
+        "version": "워크스페이스 앱이 꺼져 있어요. 이 서버의 데이터베이스가 PostgreSQL 17보다 오래됐어요.",
+        "roles": "워크스페이스 앱이 꺼져 있어요. 이 서버의 데이터베이스 사용자는 역할을 만들 수 없어요(`SELF_HOSTING.md` 참고).",
+        "open": "워크스페이스 앱이 꺼져 있어요. 이 서버의 데이터베이스 사용자는 `public` 스키마를 다른 사용자에게 닫을 수 없어요(`SELF_HOSTING.md` 참고).",
+        "pooler": "워크스페이스 앱이 꺼져 있어요. 데이터베이스 앞의 풀러가 세션을 유지하지 않아요. `APPS_DATABASE_URL`에 세션을 유지하는 주소를 넣어 주세요(`SELF_HOSTING.md` 참고).",
+        "pooler_small": "워크스페이스 앱이 꺼져 있어요. 데이터베이스 앞의 풀러에 앱이 쓸 빈 연결이 없었어요. 풀을 더 크게 해 주세요.",
+        "unreachable": "워크스페이스 앱이 꺼져 있어요. 데이터베이스가 앱의 연결을 받아들이지 않아요. 이 서버가 1분마다 다시 시도해요.",
+        "unsafe": "워크스페이스 앱이 꺼져 있어요. 앱의 데이터가 안전 점검을 통과하지 못했고, 이유는 이 서버의 로그에 있어요. 통과하면 저절로 다시 켜져요."
       }
     },
     "telemetry": {
@@ -19953,7 +19965,16 @@
       "exportTitle": "내보내기",
       "download": "파일 다운로드",
       "neverLine": "키, 비밀번호, 로그인 정보, 대화는 절대 포함되지 않아요.",
-      "whatsIn": "파일에 포함된 내용"
+      "whatsIn": "파일에 포함된 내용",
+      "apps": {
+        "title": "워크스페이스 앱 데이터",
+        "line": "앱의 모든 테이블을 zip 하나에 담아 여기에 하루 동안 보관해요.",
+        "prepare": "파일 준비",
+        "preparing": "파일 준비 중",
+        "ready": "준비 완료, {{size}}. {{date}}까지 여기에 남아 있어요.",
+        "failed": "파일을 준비하지 못했어요.",
+        "again": "새 파일 준비"
+      }
     },
     "readOnly": "관리자만 설정을 바꿀 수 있어요.",
     "default": "워크스페이스 기본값",

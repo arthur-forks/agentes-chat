@@ -19562,6 +19562,7 @@
         "removed": "Mengeluarkan kolaborator eksternal untuk {{outsideOf}}",
         "left": "Keluar dari ruang kerja, kolaborator eksternal untuk {{outsideOf}}"
       },
+      "workspaceAppData": "Meminta file berisi semua data aplikasi ruang kerja {{app}}",
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
         "permission_set_computers": "Mengubah siapa yang memakai komputer agen"
@@ -19985,6 +19986,7 @@
     "workspaceApps": {
       "title": "Aplikasi ruang kerja",
       "sandbox": "App sandbox",
+      "database": "Basis data",
       "state": {
         "off": "Mati",
         "on": "Aktif",
@@ -19996,6 +19998,16 @@
         "on": "Kode aplikasi ruang kerja berjalan di App sandbox, terpisah dari server ini.",
         "unreachable": "Aplikasi ruang kerja tidak berjalan selama App sandbox tidak menjawab, dan kembali sendiri begitu App sandbox menjawab.",
         "unsupported": "Aplikasi ruang kerja membutuhkan Linux 6.7 atau lebih baru dengan Landlock, dan App sandbox berjalan di Linux {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Aplikasi ruang kerja mati: datanya disimpan di PostgreSQL, sedangkan server ini memakai basis data bawaannya.",
+        "version": "Aplikasi ruang kerja mati: basis data server ini lebih lama dari PostgreSQL 17.",
+        "roles": "Aplikasi ruang kerja mati: pengguna basis data server ini tidak boleh membuat peran (lihat `SELF_HOSTING.md`).",
+        "open": "Aplikasi ruang kerja mati: pengguna basis data server ini tidak bisa menutup skema `public` bagi yang lain (lihat `SELF_HOSTING.md`).",
+        "pooler": "Aplikasi ruang kerja mati: pooler di depan basis data tidak mempertahankan sesi. Isi `APPS_DATABASE_URL` dengan alamat yang mempertahankannya (lihat `SELF_HOSTING.md`).",
+        "pooler_small": "Aplikasi ruang kerja mati: pooler di depan basis data tidak punya koneksi kosong untuknya. Tambah jumlah koneksinya.",
+        "unreachable": "Aplikasi ruang kerja mati: basis data tidak menerima koneksinya. Server ini mencoba lagi setiap menit.",
+        "unsafe": "Aplikasi ruang kerja mati: datanya tidak lolos pemeriksaan keamanan, dan log server ini menyebutkan alasannya. Aplikasi kembali sendiri begitu lolos."
       }
     },
     "telemetry": {
@@ -20017,7 +20029,16 @@
       "exportTitle": "Ekspor",
       "download": "Unduh file",
       "neverLine": "Tidak pernah menyertakan kunci, kata sandi, login, atau percakapan.",
-      "whatsIn": "Isi file ini"
+      "whatsIn": "Isi file ini",
+      "apps": {
+        "title": "Data aplikasi ruang kerja",
+        "line": "Satu zip berisi semua tabel sebuah aplikasi, tersimpan di sini selama sehari.",
+        "prepare": "Siapkan file",
+        "preparing": "Menyiapkan file",
+        "ready": "Siap, {{size}}. Tersimpan di sini sampai {{date}}.",
+        "failed": "File tidak bisa disiapkan.",
+        "again": "Siapkan file baru"
+      }
     },
     "readOnly": "Hanya admin yang bisa mengubah pengaturan.",
     "default": "Default ruang kerja",

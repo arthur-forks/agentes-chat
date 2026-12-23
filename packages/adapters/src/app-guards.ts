@@ -225,3 +225,52 @@ export const APP_PAGE_STACK_CHARS = 4000;
 /** Different errors kept per app, the newest, and for how long: a plain call's detail. Chosen, not yet measured. */
 export const APP_PAGE_ERRORS = 100;
 export const APP_PAGE_ERROR_DAYS = 30;
+
+/*
+ * An app's database (ADR 0404 §10). The number of connections is an Instance setting and not here.
+ */
+
+/** A statement of a call. With a batch's 50 at 5 s each one batch held a connection for 250 s: see `APP_SQL_TRIP_MS`. */
+export const APP_SQL_STATEMENT_MS = 5 * SECOND;
+/** Its wait for a lock. Chosen, not yet measured. */
+export const APP_SQL_LOCK_MS = 2 * SECOND;
+/** One trip to the database, a batch's statements together: PostgreSQL ends the session at it. */
+export const APP_SQL_TRIP_MS = 5 * SECOND;
+/** A wait for a connection. Served in turn, a quiet app waited for one statement beside ten busy ones. */
+export const APP_SQL_WAIT_MS = 6 * SECOND;
+/** Statements at once per app; the next waits in the app's own line. 2 halved the pace of two busy apps. */
+export const APP_SQL_AT_ONCE = 4;
+/** Free connections that go only to an app that holds none. */
+export const APP_SQL_KEPT_FREE = 2;
+/** Calls before a connection is closed for a new one, which alone gives back the memory it grew by. */
+export const APP_SQL_CONNECTION_CALLS = 500;
+/** A statement with its values in it. Checking one costs the server about 25 ms per MB. */
+export const APP_SQL_STATEMENT_BYTES = MiB;
+export const APP_SQL_PARAMETERS = 1000;
+/** A batch's statements, and their bytes together. */
+export const APP_SQL_BATCH = 50;
+export const APP_SQL_BATCH_BYTES = 4 * MiB;
+/** An answer to code, a batch's together. 16 MB of rows took 584 ms, and 100 MB held 374 MB of the server's memory. */
+export const APP_SQL_ANSWER_ROWS = 10_000;
+export const APP_SQL_ANSWER_BYTES = 4 * MiB;
+
+/** A statement of an App migration, its wait for a lock, and a Version's migrations together. */
+export const APP_MIGRATION_STATEMENT_MS = MINUTE;
+export const APP_MIGRATION_LOCK_MS = 10 * SECOND;
+export const APP_MIGRATION_MS = 10 * MINUTE;
+/** What an app may have of each. One transaction that made 2,500 tables ran out of lock room. */
+export const APP_TABLES = 200;
+export const APP_INDEXES = 400;
+export const APP_COLUMNS = 200;
+/** A comment is kept in the catalog, outside what counts as the app's size. Chosen, not yet measured. */
+export const APP_SQL_COMMENT_BYTES = 1024;
+
+/** The size past which an App database takes no more writes. One statement can pass it by hundreds of MB. */
+export const APP_DATABASE_BYTES = 5 * 1024 * MiB;
+/** How old a reading of that size may be when a write ends, before it is read again. */
+export const APP_DATABASE_READ_EVERY_MS = MINUTE;
+
+/** How long the zip of an app's tables is kept, from when it was asked for. Chosen, not measured. */
+export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
+/** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
+export const APP_DOWNLOAD_WRITING_MS = 120 * MINUTE;

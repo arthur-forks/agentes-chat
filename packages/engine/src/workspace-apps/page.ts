@@ -23,8 +23,8 @@ import { requireActiveMembership } from "../organizations";
 import { orgStanding, type WorkspaceStanding } from "../standing";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
-import { type AppCallDeps, callAppTool } from "./call";
-import { type AppVersion, appVersionFiles, versionOf } from "./versions";
+import { type AppCallDeps, appToolName, callAppTool } from "./call";
+import { appVersionFiles, versionOf } from "./versions";
 
 const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
 
@@ -97,8 +97,6 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
   };
 }
 
-const nameOf = (tool: AppVersion["declaration"]["tools"][number]) => tool.path.join(".");
-
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
   const { app, version, viewer } = await openTo(deps.db, asking);
@@ -113,7 +111,7 @@ export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<Op
     page: {
       version: version.number,
       language: version.declaration.language,
-      reads: version.declaration.tools.filter(({ kind }) => kind === "read").map(nameOf),
+      reads: version.declaration.tools.filter(({ kind }) => kind === "read").map(appToolName),
       kit: version.madeWith.kit,
       pieces: version.pieces,
       script: new TextDecoder().decode(script.data),
@@ -155,7 +153,7 @@ export async function callFromPage(
   if (!allowed) {
     return refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true });
   }
-  const tool = version?.declaration.tools.find((one) => nameOf(one) === call.tool);
+  const tool = version?.declaration.tools.find((one) => appToolName(one) === call.tool);
   if (!version || !tool) return refused("unknown_tool");
   if (call.watch && tool.kind !== "read") return refused("not_a_read");
   // Looked at before anything goes down into it: writing or checking what nests too deep can hold the server.
@@ -165,9 +163,8 @@ export async function callFromPage(
   if (validateJson(tool.input as JsonSchema, input).length > 0) return refused("invalid_input");
   const { state, reason } = standingOf(await orgStanding(deps.db, asking.orgId));
   if (state === "paused" && tool.kind !== "read") return refused("paused", { reason });
-  const answer = await callAppTool(deps, version, {
+  const answer = await callAppTool(deps, version, tool, {
     kind: tool.kind === "read" ? "read" : "action",
-    tool: call.tool,
     input,
     caller: { via: "page", person: viewer },
     signal: call.signal,

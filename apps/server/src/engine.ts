@@ -23,6 +23,7 @@ import {
   type ActionServices,
   AntigravityBrain,
   APP_FAULT_HINT,
+  type AppDatabases,
   type ArtifactDeps,
   agentInCall,
   agentScopeFromDb,
@@ -227,6 +228,8 @@ export interface EngineOptions {
   modelProviders: Record<string, ModelProvider>;
   /** Where Workspace apps are built and run (ADR 0402); null or absent: apps are off. */
   appSandbox?: Pick<AppSandbox, "build"> | null;
+  /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
+  appDatabases?: Pick<AppDatabases, "status"> | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
   toolSources?: ToolSource[];
   mcpConnect?: McpConnect;
@@ -560,7 +563,7 @@ export function buildEngine(o: EngineOptions) {
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
-  setAppsOn(Boolean(o.appSandbox));
+  setAppsOn(() => Boolean(o.appSandbox) && o.appDatabases?.status().state !== "off");
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
   // hand's catalog actions, and their Undo by words on an outside chat.
   const actionServices: ActionServices = {

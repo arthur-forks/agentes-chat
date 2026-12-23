@@ -5,18 +5,20 @@
 - Builds on: ADR 0079 (a workspace's limits through the operator API, with no plan or price), ADR 0056 (the operator
   API reads facts only), ADR 0401 (Workspace apps, their states and `manage_apps`), ADR 0005 (PostgreSQL only), ADR
   0060 (native mode)
-- Code: the Guards are in `packages/adapters/src/app-guards.ts`: so far a call's time by its kind, the sizes of its input,
-  its answer and its log, what a source and its build may take (ADR 0403), and what one app and all of them may hold and
-  compute in the App sandbox (ADR 0402), whose ceiling is worked out from its container's limit in `apps/server/app-sandbox/memory.ts`. The words of `limit_reached`
-  and of a kill there are `AppLimitInFlight` and `APP_KILL_REASONS` in
-  `packages/adapters/src/app-sandbox/protocol.ts`. The 5 Drafts of one person are `APP_DRAFTS`
-  beside the Guards, held by `createWorkspaceApp` (`packages/engine/src/workspace-apps/apps.ts`). A page's Guards
-  (`APP_PAGE_*` there) are held by the host around it, `packages/client/src/lib/workspace-app-bridge.ts` and
-  `workspace-app-host.ts`, and those on what reaches the server also by `packages/engine/src/workspace-apps/page.ts`.
-  None of the rest is written yet. Where the decision already
-  names a place: the two Workspace limits beside the others in
-  `packages/engine/src/limits.ts` and `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters
-  of `GET /orgs/{orgId}`). ADRs 0402 to 0416 name what each limit guards.
+- Code: the Guards are in `packages/adapters/src/app-guards.ts`: so far a call's time by its kind, the sizes of its
+  input, its answer and its log, what a source and its build may take (ADR 0403), and what one app and all of them may
+  hold and compute in the App sandbox (ADR 0402), whose ceiling is worked out from its container's limit in
+  `apps/server/app-sandbox/memory.ts`. The words of `limit_reached` and of a kill there are `AppLimitInFlight` and
+  `APP_KILL_REASONS` in `packages/adapters/src/app-sandbox/protocol.ts`. The 5 Drafts of one person are `APP_DRAFTS`
+  beside the Guards, held by `createWorkspaceApp` (`packages/engine/src/workspace-apps/apps.ts`). The App database's
+  (ADR 0404), `APP_SQL_*` and those beside them, are held by `packages/engine/src/workspace-apps/database/` and
+  `packages/adapters/src/app-database.ts`, and its tables count in the workspace's stored bytes
+  (`packages/engine/src/storage.ts`). A page's Guards (`APP_PAGE_*`) are held by the host around it,
+  `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
+  also by `packages/engine/src/workspace-apps/page.ts`. None of the rest is written yet. Where the decision already
+  names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
+  `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
+  0416 name what each limit guards.
 
 ## Context
 
@@ -305,6 +307,7 @@ together cost the app's process nothing and the server 18 MB, and one the code h
 | Test databases | 3 per app, dropped when the Version goes live or after 7 days unused, the oldest first |
 | A connection of the pool is retired after | 500 calls |
 | Lock room in the compose file's PostgreSQL (`max_locks_per_transaction`) | 256 |
+| The download of an app's tables | kept a day from when it is asked for, given up after 2 hours of writing |
 | Deleting an app | 100 tables or 2,000 locks a batch, whichever comes first |
 
 Measured: PostgreSQL's time limit is the only limit a statement meets. Inside 2 s one allowed statement took up to 2.2

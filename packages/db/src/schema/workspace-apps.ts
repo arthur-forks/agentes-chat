@@ -1,5 +1,6 @@
 import {
   type AnyPgColumn,
+  bigint,
   foreignKey,
   index,
   integer,
@@ -147,6 +148,68 @@ export const workspaceAppVersionFiles = pgTable(
     index().on(t.fileId),
     index().on(t.orgId),
   ],
+);
+
+/**
+ * An app's own database (ADR 0404): a schema, a role and two functions, named after this row's id. Its tables hold no
+ * `org_id`: this row does. Made when the app first needs one.
+ */
+export const workspaceAppDatabases = pgTable(
+  "workspace_app_databases",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .unique()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** Its tables and indexes on disk, as last read. */
+    bytes: bigint({ mode: "number" }).notNull().default(0),
+    measuredAt: timestamp({ withTimezone: true }),
+    /** What the standing check last found wrong with it, and since when: no statement of the app's runs meanwhile. */
+    broken: text(),
+    brokenAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.orgId)],
+);
+
+/**
+ * A person's download of all of an app's tables (ADR 0404 §12): a zip a job writes, for them alone. One a person and app,
+ * the last they asked for, and it goes a day after it was ready.
+ */
+export const workspaceAppDownloads = pgTable(
+  "workspace_app_downloads",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Null: platform storage, as on `artifact_versions`. */
+    storageConfigId: uuid(),
+    blobKey: text().notNull(),
+    /** The store's upload while it is written, for another try to give up the parts of one that was cut short. */
+    storeUploadId: text(),
+    /** Null: being written, or `failedAt` says when that was given up. */
+    readyAt: timestamp({ withTimezone: true }),
+    failedAt: timestamp({ withTimezone: true }),
+    /** Bytes of the zip, once ready. A copy on its way out: in no count of what the workspace stores. */
+    size: bigint({ mode: "number" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.appId, t.userId), index().on(t.orgId), index().on(t.userId)],
 );
 
 /**

@@ -60,6 +60,7 @@ import {
   STANDING_COLUMNS,
   waitsForPlan,
 } from "./standing";
+import { dropAppDatabases } from "./workspace-apps/database/records";
 
 const {
   agents,
@@ -580,6 +581,9 @@ export async function purgeWorkspace(deps: PurgeDeps, orgId: string, options: { 
       .from(githubAppInstallations)
       .where(eq(githubAppInstallations.orgId, orgId));
     await enqueueMemberContacts(tx, orgId);
+    // ponytail: every app's tables in this one transaction, a lock for each; drop them ahead of it, in batches, once a
+    // workspace has more than the server's lock room takes.
+    await dropAppDatabases(tx, { orgId });
     // ponytail: one cascading delete; batch it by table if a workspace's delete ever outlives the job's renewed lease.
     await tx.delete(organizations).where(eq(organizations.id, orgId));
     return { computers, installs, requestedBy: row.requestedBy, via };

@@ -1,39 +1,36 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page today. */
-import {
-  type AppAnswer,
-  type AppCaller,
-  type AppCallKind,
-  AppRefusal,
-  type AppSandbox,
-  type BlobStoreResolver,
-} from "@agenteschat/adapters";
+import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
+import { type AppAskDeps, answerApp } from "./ask";
 import { type AppVersion, appVersionProgram } from "./versions";
 
-export interface AppCallDeps {
+export interface AppCallDeps extends AppAskDeps {
   db: Executor;
   blobs: BlobStoreResolver;
   appSandbox: Pick<AppSandbox, "call">;
 }
 
-/** `version` was read from the database: whoever calls has checked that the caller may use it. */
+type AppTool = AppVersion["declaration"]["tools"][number];
+export const appToolName = (tool: AppTool) => tool.path.join(".");
+
+/** `version` was read from the database, and `tool` is one of its own: whoever calls has checked that the caller may. */
 export function callAppTool(
   deps: AppCallDeps,
   version: AppVersion,
-  call: { kind: AppCallKind; tool: string; input: unknown; caller: AppCaller; signal?: AbortSignal },
+  tool: AppTool,
+  call: { kind: AppCallKind; input: unknown; caller: AppCaller; signal?: AbortSignal },
 ): Promise<AppAnswer> {
-  const { kind, tool, input, caller, signal } = call;
+  const { kind, input, caller, signal } = call;
+  const { id, appId, orgId } = version;
   return deps.appSandbox.call({
-    version: { id: version.id, appId: version.appId, orgId: version.orgId },
+    version: { id, appId, orgId },
     program: () => appVersionProgram(deps, version),
     kind,
-    name: tool,
+    name: appToolName(tool),
     input,
     caller,
     signal,
-    // Nothing an app asks for is served yet, and no outside address can be approved.
-    ask: (request) => {
-      throw new AppRefusal({ code: "host_not_approved", what: new URL(request.url).hostname, retryable: false });
-    },
+    // What the build kept of the tool says whether it only reads, not whoever calls nor the running code.
+    ask: answerApp(deps, { id: appId, orgId }, { readOnly: tool.kind === "read" }),
   });
 }

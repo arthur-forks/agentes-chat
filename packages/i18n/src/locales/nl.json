@@ -20257,6 +20257,7 @@
         "removed": "Een externe medewerker voor {{outsideOf}} verwijderd",
         "left": "De werkruimte verlaten, externe medewerker voor {{outsideOf}}"
       },
+      "workspaceAppData": "Een bestand met alle gegevens van de werkruimte-app {{app}} aangevraagd",
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
         "permission_set_computers": "Gewijzigd wie de computers van agents gebruikt"
@@ -20684,6 +20685,7 @@
     "workspaceApps": {
       "title": "Werkruimte-apps",
       "sandbox": "App sandbox",
+      "database": "Database",
       "state": {
         "off": "Uit",
         "on": "Aan",
@@ -20695,6 +20697,16 @@
         "on": "De code van werkruimte-apps draait in de App sandbox, los van deze server.",
         "unreachable": "Werkruimte-apps werken niet zolang de App sandbox niet reageert, en komen vanzelf terug zodra hij dat weer doet.",
         "unsupported": "Werkruimte-apps hebben Linux 6.7 of nieuwer met Landlock nodig, en de App sandbox draait op Linux {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Werkruimte-apps staan uit: ze bewaren hun gegevens in PostgreSQL, en deze server gebruikt de ingebouwde database.",
+        "version": "Werkruimte-apps staan uit: de database van deze server is ouder dan PostgreSQL 17.",
+        "roles": "Werkruimte-apps staan uit: de databasegebruiker van deze server mag geen rollen aanmaken (zie `SELF_HOSTING.md`).",
+        "open": "Werkruimte-apps staan uit: de databasegebruiker van deze server kan het schema `public` niet voor anderen sluiten (zie `SELF_HOSTING.md`).",
+        "pooler": "Werkruimte-apps staan uit: de pooler voor de database houdt geen sessie vast. Zet in `APPS_DATABASE_URL` een adres dat dat wel doet (zie `SELF_HOSTING.md`).",
+        "pooler_small": "Werkruimte-apps staan uit: de pooler voor de database had geen vrije verbinding voor ze. Geef hem een grotere pool.",
+        "unreachable": "Werkruimte-apps staan uit: de database accepteert hun verbinding niet. Deze server probeert het elke minuut opnieuw.",
+        "unsafe": "Werkruimte-apps staan uit: hun gegevens kwamen niet door een veiligheidscontrole, en het logboek van deze server zegt waarom. Ze komen vanzelf terug zodra dat wel lukt."
       }
     },
     "telemetry": {
@@ -20717,7 +20729,16 @@
       "exportTitle": "Exporteren",
       "download": "Het bestand downloaden",
       "neverLine": "Bevat nooit sleutels, wachtwoorden, logins of gesprekken.",
-      "whatsIn": "Wat er in het bestand zit"
+      "whatsIn": "Wat er in het bestand zit",
+      "apps": {
+        "title": "Gegevens van werkruimte-apps",
+        "line": "Een zip met alle tabellen van een app, die hier een dag blijft staan.",
+        "prepare": "Het bestand voorbereiden",
+        "preparing": "Bestand wordt voorbereid",
+        "ready": "Klaar, {{size}}. Het blijft hier tot {{date}}.",
+        "failed": "Het bestand kon niet worden voorbereid.",
+        "again": "Een nieuw bestand voorbereiden"
+      }
     },
     "readOnly": "Alleen beheerders wijzigen instellingen.",
     "default": "Standaard van de werkruimte",

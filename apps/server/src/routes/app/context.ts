@@ -288,11 +288,11 @@ export function agentDetailsGate(deps: Pick<AppDeps, "auth" | "db">) {
 /**
  * What a workspace being deleted still takes (ADR 0088 §7): restoring or deleting it, the person's own settings there,
  * their inbox and what they read, opening a DM it already has (`openDm` starts none then), the payer's way to its
- * invoices and card (`billing-link`), their move of its plan to another workspace (`plan-move`) and what an app's open
- * page reads (`callFromPage` refuses its changes itself, ADR 0414 §4).
+ * invoices and card (`billing-link`), their move of its plan to another workspace (`plan-move`), what an app's open page
+ * reads (`callFromPage` refuses its changes itself, ADR 0414 §4) and an app's data taken out (ADR 0414).
  */
 const OPEN_WHILE_DELETING =
-  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link|plan-move|workspace-apps\/[^/]+\/page\/call)$/;
+  /\/organizations\/[^/]+\/(?:deletion(?:\/code)?|me(?:\/.*)?|notification-prefs|notifications\/.+|(?:channels|threads)\/[^/]+\/read|dms|billing-link|plan-move|workspace-apps\/[^/]+\/(?:page\/call|download))$/;
 
 /**
  * Before every route under a workspace: one being deleted reads as ever but changes nothing, so any write but leaving it

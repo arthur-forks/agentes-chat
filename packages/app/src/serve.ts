@@ -1,5 +1,6 @@
 /** What the platform calls in a built app: the bundle's default export (the build writes `serve(app)` around it). */
 import { declarationOf, toolsOf } from "./declaration";
+import { sql } from "./sql";
 import type { App, Caller, Ctx, Tool } from "./types";
 
 interface Request {
@@ -30,7 +31,6 @@ const NOT_YET = [
   "listeners",
   "durable",
   "webhooks",
-  "sql",
   "files",
   "workspace",
   "notifications",
@@ -51,7 +51,7 @@ export function serve(app: App | undefined) {
 
   const ctxOf = (caller: Caller, signal: AbortSignal): Ctx => {
     const own: Record<string, unknown> = {};
-    const ctx = { caller, signal, tools: own };
+    const ctx = { caller, signal, sql, tools: own };
     for (const { path, tool } of tools.values()) {
       let at = own;
       for (const part of path.slice(0, -1)) {

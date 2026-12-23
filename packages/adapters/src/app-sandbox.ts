@@ -205,6 +205,10 @@ export const answerWhole =
     return new Response(answer);
   };
 
+/** JSON as a header carries it: a refusal's words may be in any language, and a header takes no letter past ASCII. */
+const inHeader = (failure: AppFailure) =>
+  JSON.stringify(failure).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** What the code gets for `ask`: the answer, or the refusal that its `fetch` throws, kept in `refusals`. */
 export async function answerAsk(
   ask: AppCall["ask"],
@@ -220,7 +224,7 @@ export async function answerAsk(
     const failure: AppFailure =
       error instanceof AppRefusal ? error.failure : { code: "unreachable", reason: "server", retryable: true };
     refusals.set(failure.code, failure);
-    return new Response(null, { status: 403, headers: { [REFUSED_HEADER]: JSON.stringify(failure) } });
+    return new Response(null, { status: 403, headers: { [REFUSED_HEADER]: inHeader(failure) } });
   }
 }
 

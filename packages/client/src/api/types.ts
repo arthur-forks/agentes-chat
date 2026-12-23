@@ -95,8 +95,13 @@ export interface ServerTelemetry {
 
 /** Whether this server runs Workspace apps, for the installation's owner (`GET /api/app/workspace-apps`, ADR 0402). */
 export interface ServerWorkspaceApps {
-  /** `unsupported`: the App sandbox's Linux is too old. `unreachable`: it doesn't answer. */
-  state: "off" | "on" | "unsupported" | "unreachable";
+  /**
+   * `unsupported`: the App sandbox's Linux is too old. `unreachable`: it doesn't answer. `database`: it would run them,
+   * and the server's database can't keep their data.
+   */
+  state: "off" | "on" | "unsupported" | "unreachable" | "database";
+  /** Why it can't. */
+  database: "built_in" | "version" | "roles" | "open" | "pooler" | "pooler_small" | "unreachable" | "unsafe" | null;
   /** The Linux it runs on, while it answers. */
   kernel: string | null;
 }
@@ -140,6 +145,25 @@ export type AppPageAnswer =
         retryable: boolean;
       };
     };
+
+/** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and for an administrator any. */
+export interface WorkspaceAppData {
+  id: string;
+  name: string;
+  handle: string;
+  mine: boolean;
+  /** What its tables take, as last read. */
+  bytes: number;
+  /** The last zip of its tables I asked for, until it goes. */
+  download: WorkspaceAppDownload | null;
+}
+export interface WorkspaceAppDownload {
+  state: "making" | "ready" | "failed";
+  /** Bytes of the zip, once ready. */
+  size: number | null;
+  createdAt: string;
+  expiresAt: string;
+}
 
 /** Where a problem report comes from (`POST /api/app/problem-reports/preview`). */
 export type ProblemReportPlace = "browser" | "computer" | "run" | "settings";
