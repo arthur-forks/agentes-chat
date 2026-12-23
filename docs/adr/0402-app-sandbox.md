@@ -15,9 +15,11 @@
   `docker-compose.yml`, off until the `apps` profile is on. Numbers: `packages/adapters/src/app-guards.ts` (ADR 0413).
   Tests: `packages/adapters/test/app-sandbox*`, and on the real service `scripts/app-sandbox-test.sh` with
   `apps/server/test/app-sandbox/`, CI's job "App sandbox".
-- Built: §1 to §6 and §13 to §15, and of §8 a call's own time and size limits. Not built yet: the limits on calls and
-  bytes in flight, the idle stop, the replacement and the kills (§7, §8), memory (§9), CPU (§10), the build (§11), the
-  Node fixes (§12), and the WebSocket on the server's side (§6), whose bytes the supervisor already copies.
+- Built: §1 to §6 and §13 to §15, and of §8 a call's own time and size limits and the count of processes that vanish.
+  Not built yet: the limits on calls and bytes in flight, the idle stop, the replacement and the kills (§7, §8), ending
+  an old Version's process once a new one is live and an app's at a deletion, a hold or a suspension (§7), memory (§9),
+  CPU (§10), the build (§11), the Node fixes (§12), and the WebSocket on the server's side (§6), whose bytes the
+  supervisor already copies.
 
 ## Context
 
@@ -90,8 +92,11 @@ The isolate is the first layer. The second is the kernel's, applied to each app'
 - **A seccomp filter** that refuses every socket family but Unix and every call that sends a signal. A thread may signal
   only itself. It also refuses making another process the owner of a socket (`F_SETOWN`, `F_SETOWN_EX`, `F_SETSIG`,
   `FIOSETOWN`, `SIOCSPGRP`), because the kernel then sends that process a signal, and `io_uring_setup`, because what
-  goes through such a ring does not pass the filter. And it refuses a second process: an app's process starts threads and
-  no program of its own, so ending the one the supervisor started ends the app.
+  goes through such a ring does not pass the filter. It refuses what changes another process by its number (a limit on
+  its processor time, by which the kernel then kills it, its priority, its processors), a file's mode and owner, which
+  Landlock has no right for, and the memory, queues, semaphores and keys that one container's processes share. Every
+  app's process runs as one user, so the kernel alone would allow each of these. And it refuses a second process: an
+  app's process starts threads and no program of its own, so ending the one the supervisor started ends the app.
 - **No `/proc` at all.**
 - **The smallest file rules workerd starts under**: execute on itself and the system's libraries, read on
   `/dev/urandom` and the certificates in `/etc/ssl`, read and write on its own folder. Each process has a folder of
@@ -224,6 +229,11 @@ are not measured.
 - **A process is killed** when it passes the memory limit (§9) or the limit on computing (§10). Every call it held fails
   with an error that can be retried. An answer already under way has a status of 200 and breaks in its body. Measured:
   the callers read the error 4 ms after the kill, and a new process answered after 37 ms.
+- **A reply is the app's word, not the platform's.** Code that escaped the isolate, and code that only replaced the
+  runtime part, writes the whole reply. The supervisor says on each answer whether it or the process wrote it. From a
+  process the server takes a value nested no deeper than a Guard allows, a log within its limit, and an error under one
+  of the platform's codes only where the platform did refuse that call with it. Else an app could answer `unreachable`
+  and be run again for ever (§14), or have its call sent twice.
 - **The supervisor never sends a call again by itself.** Its HTTP client must not either: Bun's `fetch` sent a `GET`
   twice in 5 of 5 runs when the first connection broke, and `keepalive: false` stops it.
 - **The App sandbox cannot tell which call was at fault.** Tool calls and page reads fail and can be tried again.

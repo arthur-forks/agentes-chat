@@ -22126,11 +22126,12 @@ export const en = {
       sandbox: "App sandbox",
       state: { off: "Off", on: "On", unreachable: "Not answering", unsupported: "Can't run here" },
       line: {
-        off: "Apps are off on this server. To turn them on, whoever runs it starts the App sandbox (see `SELF_HOSTING.md`).",
-        on: "Their code runs in the App sandbox, apart from this server.",
-        unreachable: "The App sandbox isn't answering, so apps don't run. They come back by themselves when it does.",
+        off: "Workspace apps are off until whoever runs this server starts the App sandbox (see `SELF_HOSTING.md`).",
+        on: "The code of Workspace apps runs in the App sandbox, apart from this server.",
+        unreachable:
+          "Workspace apps don't run while the App sandbox isn't answering, and come back by themselves when it does.",
         unsupported:
-          "The App sandbox needs Linux 6.7 or later with Landlock. It is on Linux {{kernel}}, so apps are off.",
+          "Workspace apps need Linux 6.7 or later with Landlock, and the App sandbox is on Linux {{kernel}}.",
       },
     },
     telemetry: {

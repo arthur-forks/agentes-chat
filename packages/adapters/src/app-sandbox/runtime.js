@@ -52,15 +52,15 @@ for (const level of ["debug", "log", "info", "warn", "error"]) {
 
 const encoder = new TextEncoder();
 
-/** A call's log lines, up to `limit` bytes of text. */
-function logLines(limit) {
+/** A call's log lines, up to `limit` bytes: each counts for its text and `lineBytes` more. */
+function logLines(limit, lineBytes) {
   const lines = [];
   let left = limit;
   return {
     lines,
     log(level, text) {
       if (left <= 0) return;
-      const size = encoder.encode(text).byteLength;
+      const size = encoder.encode(text).byteLength + lineBytes;
       if (size > left) {
         left = 0;
         lines.push({ level: "warn", text: "The rest of this call's log was dropped.", at: Date.now() });
@@ -73,11 +73,11 @@ function logLines(limit) {
 }
 
 /** The worker of an app whose module's default export is `app`: `{ call({ kind, name, input, caller }) }`. */
-export function serve(app, { logBytes }) {
+export function serve(app, { logBytes, lineBytes }) {
   return {
     async fetch(request) {
       if (request.method !== "POST") return new Response(null, { status: 204 });
-      const { lines, log } = logLines(logBytes);
+      const { lines, log } = logLines(logBytes, lineBytes);
       const answer = await calls.run({ ticket: request.headers.get(TICKET), log }, async () => {
         try {
           const value = await app.call(await request.json());

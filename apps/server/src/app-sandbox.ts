@@ -3,6 +3,9 @@ import type { Logger } from "./logger";
 
 const EVERY_MS = 30_000;
 
+/** What the installation's owner and the operator read: `off` is a server with no App sandbox set. */
+export const APP_SANDBOX_STATES = ["off", "on", "unsupported", "unreachable"] as const;
+
 export interface AppSandboxReading {
   status: AppSandboxStatus;
   at: Date;
@@ -16,7 +19,8 @@ export interface AppSandboxWatch {
 
 /**
  * Asks the App sandbox how it is, now and every half minute, for the log and the operator (ADR 0402 §4, §14): that it
- * went down or came back, and which case of the kernel floor it runs under. One reading without an answer is no news
+ * went down or came back, which case of the kernel floor it runs under, and that apps' processes ended with nobody ending
+ * them (§8). One reading without an answer is no news
  * yet: it is how a restart looks.
  */
 export function watchAppSandbox(
@@ -26,6 +30,7 @@ export function watchAppSandbox(
 ): AppSandboxWatch {
   let latest: AppSandboxReading | null = null;
   let told: AppSandboxStatus["state"] | null = null;
+  let vanished = 0;
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -43,6 +48,12 @@ export function watchAppSandbox(
       } else {
         log.info("the App sandbox runs Workspace apps", { ...status });
       }
+    }
+    if (status.state !== "unreachable") {
+      // Counted from its start: fewer than before is another one's count.
+      const more = status.vanished < vanished ? status.vanished : status.vanished - vanished;
+      if (more > 0) log.error("apps' processes in the App sandbox ended by themselves", { processes: more });
+      vanished = status.vanished;
     }
     timer = setTimeout(read, everyMs);
     timer.unref();

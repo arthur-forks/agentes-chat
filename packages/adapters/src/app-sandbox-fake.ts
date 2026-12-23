@@ -13,6 +13,8 @@ import {
   type AppSandboxStatus,
   answerAsk,
   appFailed,
+  processReply,
+  type Refusals,
   withCallLimits,
 } from "./app-sandbox";
 import type { AskMessage, FromWorker, ToWorker } from "./app-sandbox/fake-worker";
@@ -27,6 +29,7 @@ export interface FakeAppSandbox extends AppSandbox {
 interface InFlight {
   ask: AppCall["ask"];
   over: AbortController;
+  refusals: Refusals;
   done: (answer: AppAnswer) => void;
 }
 
@@ -44,7 +47,7 @@ export function createFakeAppSandbox(): FakeAppSandbox {
       this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
         const call = this.inFlight.get(data.call);
         if (!call) return;
-        if ("reply" in data) call.done(JSON.parse(data.reply));
+        if ("reply" in data) call.done(processReply(data.reply, call.refusals));
         else if ("broken" in data) this.end(appFailed("failed", false, { reason: "did_not_load" }));
         else void this.answer(call, data);
       };
@@ -53,7 +56,7 @@ export function createFakeAppSandbox(): FakeAppSandbox {
 
     private async answer(call: InFlight, { call: id, ask, url, method, headers, body }: AskMessage) {
       const request = new Request(url, { method, headers, body, redirect: "manual", signal: call.over.signal });
-      const answer = await answerAsk(call.ask, request);
+      const answer = await answerAsk(call.ask, request, call.refusals);
       const sent = { status: answer.status, headers: [...answer.headers] as [string, string][] };
       const bytes = answer.body ? await answer.arrayBuffer().catch(() => null) : null;
       this.post({ call: id, answer: ask, ...sent, body: bytes });
@@ -97,7 +100,7 @@ export function createFakeAppSandbox(): FakeAppSandbox {
     const timer = timeoutMs === null ? undefined : setTimeout(() => resolve(appFailed("timed_out", true)), timeoutMs);
     const givenUp = () => resolve(appFailed("timed_out", true));
     call.signal?.addEventListener("abort", givenUp, { once: true });
-    process.inFlight.set(id, { ask: call.ask, over, done: resolve });
+    process.inFlight.set(id, { ask: call.ask, over, refusals: new Map(), done: resolve });
     process.post({ call: id, request });
     try {
       const answer = await promise;
@@ -125,6 +128,7 @@ export function createFakeAppSandbox(): FakeAppSandbox {
             sockets: "landlock",
             runtime: "fake",
             processes: processes.size,
+            vanished: 0,
           }
         : { state: "unreachable" },
     down() {

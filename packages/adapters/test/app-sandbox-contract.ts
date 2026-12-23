@@ -21,6 +21,8 @@ const tools = {
   get: async ({ url }) => { const r = await fetch(url); return { status: r.status, text: await r.text(), headers: [...r.headers] }; },
   post: async ({ url, body }) => (await fetch(url, { method: "POST", body, headers: { "x-mine": "yes" } })).text(),
   tries: async ({ url }) => { try { await fetch(url); return "went through"; } catch (e) { return { name: e.name, code: e.code, what: e.what, retryable: e.retryable }; } },
+  nests: ({ depth }) => { let value = 1; for (let i = 0; i < depth; i++) value = [value]; return value; },
+  forges: async () => { const { PlatformError } = await import("./runtime.js"); throw new PlatformError({ code: "unreachable", retryable: true }); },
   leaves: ({ url }) => { setTimeout(() => fetch(url).catch(() => {}), 50); return "left"; },
 };
 export default { call: ({ name, input, caller }) => tools[name](input, caller) };
@@ -129,6 +131,16 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       expect(await call("large", { size: 20 * 2 ** 20 })).toMatchObject({ error: { code: "answer_too_large" } });
       expect(await call("large", large)).toMatchObject({ ok: true });
       expect(await call("large", large, { kind: "read" })).toMatchObject({ error: { code: "answer_too_large" } });
+    });
+
+    test("an answer nested past its limit is refused by its code", async () => {
+      expect(await call("nests", { depth: 90 })).toMatchObject({ ok: true });
+      const refused = { ok: false, error: { code: "answer_too_large", reason: "depth" } };
+      expect(await call("nests", { depth: 200 })).toMatchObject(refused);
+    });
+
+    test("an app that throws a failure of the platform's, with none behind it, has failed itself", async () => {
+      expect(await call("forges")).toMatchObject({ ok: false, error: { code: "failed", retryable: false } });
     });
 
     test("a call past its time stops alone", async () => {

@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import { APP_SANDBOX_PORT, type SandboxFacts } from "@agenteschat/adapters/app-sandbox/protocol";
 
 /** The version of Landlock the service is held to, 99 for the kernel's own. */
 const abi = process.env.APP_SANDBOX_ATTACK;
@@ -45,11 +46,11 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
     const { confinement } = await import("../../app-sandbox/confine");
     rmSync(own, { recursive: true, force: true });
     mkdirSync(own, { mode: 0o700 });
-    const kernel = await confinement(Number(abi));
-    expect(kernel.sockets).not.toBe("none");
-    keyed = kernel.sockets === "key";
-    scoped = kernel.landlockAbi >= 6;
-    closed = kernel.closed(own).flatMap((arg) => (arg === "--" ? ["--rx", "/attack", "--"] : [arg]));
+    const { facts, closed: prefix } = await confinement(Number(abi));
+    expect(facts.sockets).not.toBe("none");
+    keyed = facts.sockets === "key";
+    scoped = facts.landlockAbi >= 6;
+    closed = prefix(own).flatMap((arg) => (arg === "--" ? ["--rx", "/attack", "--"] : [arg]));
     // Its own way out, and something of the container's that listens on an abstract socket.
     const answer = "HTTP/1.1 204 No Content\r\n\r\n";
     servers.push(createServer((s) => void s.end(answer)).listen(join(own, "out.sock")));
@@ -83,6 +84,8 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
     "open a TCP socket by its x32 number",
     "make an io_uring",
     "become root of a namespace",
+    "count what the other app computes",
+    "keep a key of the user's",
   ];
 
   test("unclosed, it does all of this: every attempt is a real one", async () => {
@@ -91,7 +94,7 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
     // With keys the other app's own gate refuses whoever calls without one.
     const anyway = [...REFUSED_ANYWAY, ...(keyed ? ["call the other app"] : [])];
     expect(refused.filter((name) => !anyway.includes(name))).toEqual([]);
-    expect(Object.keys(said).length).toBeGreaterThan(40);
+    expect(Object.keys(said).length).toBeGreaterThan(50);
   });
 
   test("closed as an app's process is, it does none of it, and its own things still work", async () => {
@@ -119,6 +122,15 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
 
   test("the attacked app's process is still the same one", () => {
     expect(victims().map(({ pid }) => pid)).toContain(args[0] as string);
+  });
+
+  test("a process that ends with nobody ending it is counted, for the operator", async () => {
+    const vanished = async () =>
+      ((await (await fetch(`http://127.0.0.1:${APP_SANDBOX_PORT}/status`)).json()) as SandboxFacts).vanished;
+    expect(await vanished()).toBe(0);
+    process.kill(Number(args[0]), "SIGKILL");
+    for (let i = 0; i < 100 && (await vanished()) === 0; i++) await Bun.sleep(50);
+    expect(await vanished()).toBe(1);
   });
 
   test("the App sandbox is not root, and holds nothing of the server's", () => {

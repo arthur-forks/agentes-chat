@@ -13,6 +13,7 @@ const OLD: AppSandboxStatus = {
   sockets: "none",
   runtime: "1.20261209.1",
   processes: 0,
+  vanished: 0,
 };
 
 let t: TestServer | undefined;
@@ -60,15 +61,18 @@ describe("whether this server runs Workspace apps", () => {
   });
 });
 
-test("the log hears once that the App sandbox went down and once that it is back, and nothing of a restart", async () => {
+test("the log hears once that the App sandbox went down and once that it is back, nothing of a restart, and which processes vanished", async () => {
   const lines: string[] = [];
   const log = {
     info: (msg: string) => void lines.push(`info ${msg}`),
-    error: (msg: string) => void lines.push(`error ${msg}`),
+    error: (msg: string, fields?: object) =>
+      void lines.push(`error ${msg}${fields ? ` ${JSON.stringify(fields)}` : ""}`),
   };
-  const on: AppSandboxStatus = { ...OLD, state: "on", sockets: "landlock" };
+  const on = { ...OLD, state: "on", sockets: "landlock" } as const;
   const down: AppSandboxStatus = { state: "unreachable" };
-  const readings = [on, on, down, on, down, down, down, on];
+  // Three processes vanish, no more, and one again after a restart.
+  const lost = (vanished: number) => ({ ...on, vanished });
+  const readings: AppSandboxStatus[] = [on, on, down, lost(3), lost(3), down, down, down, lost(1)];
   const read = Promise.withResolvers<void>();
   const watch = watchAppSandbox(
     {
@@ -76,7 +80,7 @@ test("the log hears once that the App sandbox went down and once that it is back
         const next = readings.shift();
         if (!next) {
           read.resolve();
-          return on;
+          return lost(1);
         }
         return next;
       },
@@ -87,7 +91,15 @@ test("the log hears once that the App sandbox went down and once that it is back
   await read.promise;
   watch.stop();
   const runs = "info the App sandbox runs Workspace apps";
-  expect(lines).toEqual([runs, "error the App sandbox doesn't answer: Workspace apps don't run until it does", runs]);
+  const gone = (processes: number) =>
+    `error apps' processes in the App sandbox ended by themselves ${JSON.stringify({ processes })}`;
+  expect(lines).toEqual([
+    runs,
+    gone(3),
+    "error the App sandbox doesn't answer: Workspace apps don't run until it does",
+    runs,
+    gone(1),
+  ]);
 });
 
 test("the operator reads which case of the kernel floor it runs under", async () => {

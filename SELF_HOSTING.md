@@ -2320,7 +2320,7 @@ app is up:
         condition: service_healthy
       agentes:
         condition: service_healthy
-    networks: [default, speech, embeddings, apps]
+    networks: [default, speech, apps]
     restart: unless-stopped
     mem_limit: "${AGENTES_WORKER_MEMORY:-8g}"
     memswap_limit: "${AGENTES_WORKER_MEMORY:-8g}"

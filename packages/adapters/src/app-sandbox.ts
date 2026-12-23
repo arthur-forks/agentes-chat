@@ -5,8 +5,18 @@
  *
  * Not `sandbox.ts`, the channel to an agent's computer.
  */
-import { APP_ANSWER_BYTES, APP_CALL_MS, APP_INPUT_BYTES, APP_PAGE_ANSWER_BYTES, APP_STEP_MAX_MS } from "./app-guards";
 import {
+  APP_ANSWER_BYTES,
+  APP_ANSWER_DEPTH,
+  APP_CALL_MS,
+  APP_INPUT_BYTES,
+  APP_LOG_BYTES,
+  APP_LOG_LINE_BYTES,
+  APP_PAGE_ANSWER_BYTES,
+  APP_STEP_MAX_MS,
+} from "./app-guards";
+import {
+  type AppAnswer,
   type AppCaller,
   type AppCallKind,
   type AppFailure,
@@ -15,10 +25,11 @@ import {
   type AppRequest,
   type AppVersionRef,
   type CallMessage,
-  type CallReply,
   INTERNAL_HEADERS,
   REFUSED_HEADER,
   REPLY_BYTES,
+  REPLY_HEADER,
+  type ReplyFrom,
   type SandboxFacts,
   TICKET_HEADER,
 } from "./app-sandbox/protocol";
@@ -26,7 +37,17 @@ import { readCapped } from "./read-capped";
 
 export * from "./app-guards";
 export { APP_COMPATIBILITY_DATE, appProgram } from "./app-sandbox/program";
-export type { AppCaller, AppCallKind, AppFailure, AppLogLine, AppProgram, AppRequest, AppVersionRef, SandboxFacts };
+export type {
+  AppAnswer,
+  AppCaller,
+  AppCallKind,
+  AppFailure,
+  AppLogLine,
+  AppProgram,
+  AppRequest,
+  AppVersionRef,
+  SandboxFacts,
+};
 
 export interface AppCall extends Omit<AppRequest, "input"> {
   version: AppVersionRef;
@@ -45,10 +66,6 @@ export interface AppCall extends Omit<AppRequest, "input"> {
    */
   ask: (request: Request) => Response | Promise<Response>;
 }
-
-export type AppAnswer =
-  | { ok: true; value: unknown; logs: AppLogLine[] }
-  | { ok: false; error: AppFailure; logs: AppLogLine[] };
 
 /** Thrown by `AppCall.ask` to refuse what the code asked for. */
 export class AppRefusal extends Error {
@@ -116,8 +133,11 @@ export function withoutInternal(headers: Headers): Headers {
   return kept;
 }
 
-/** What the code gets for `ask`: the answer, or the refusal that its `fetch` throws. */
-export async function answerAsk(ask: AppCall["ask"], request: Request): Promise<Response> {
+/** What the platform refused one call, by code: the last of each. */
+export type Refusals = Map<string, AppFailure>;
+
+/** What the code gets for `ask`: the answer, or the refusal that its `fetch` throws, kept in `refusals`. */
+export async function answerAsk(ask: AppCall["ask"], request: Request, refusals: Refusals): Promise<Response> {
   try {
     const { status, statusText, headers, body } = await ask(request);
     return new Response(body, { status, statusText, headers: withoutInternal(headers) });
@@ -125,40 +145,70 @@ export async function answerAsk(ask: AppCall["ask"], request: Request): Promise<
     // Anything but a refusal is the server's own fault, not the app's.
     const failure: AppFailure =
       error instanceof AppRefusal ? error.failure : { code: "unreachable", reason: "server", retryable: true };
+    refusals.set(failure.code, failure);
     return new Response(null, { status: 403, headers: { [REFUSED_HEADER]: JSON.stringify(failure) } });
   }
 }
 
 const LEVELS: ReadonlySet<unknown> = new Set(["debug", "info", "warn", "error"]);
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
-const word = (value: unknown) =>
-  typeof value === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(value) ? value : undefined;
 
-/** A reply in its own shape: it was written in the app's process, where the app's code may have written it instead. */
-export function checkedReply(reply: unknown): CallReply {
-  if (!isObject(reply)) return appFailed("failed", false);
-  if (reply.needs === "program") return { needs: "program" };
-  const logs = (Array.isArray(reply.logs) ? reply.logs : []).filter(
-    (line): line is AppLogLine =>
-      isObject(line) && LEVELS.has(line.level) && typeof line.text === "string" && Number.isFinite(line.at),
-  );
-  if (reply.ok === true) return { ok: true, value: reply.value ?? null, logs };
-  const error = isObject(reply.error) ? reply.error : {};
-  const { what } = error;
-  return {
-    ok: false,
-    error: {
-      code: word(error.code) ?? "failed",
-      ...(typeof what === "string" && { what: what.slice(0, 200) }),
-      ...(word(error.reason) && { reason: word(error.reason) }),
-      retryable: error.retryable === true,
-    },
-    logs,
-  };
+/** Whether `json` nests deeper than an answer may, read off the text: a value that deep costs too much to touch. */
+function tooDeep(json: string): boolean {
+  let depth = -1; // The reply around the answer's value.
+  let quoted = false;
+  for (let i = 0; i < json.length; i++) {
+    const c = json[i];
+    if (quoted) {
+      if (c === "\\") i++;
+      else if (c === '"') quoted = false;
+    } else if (c === '"') quoted = true;
+    else if (c === "[" || c === "{") {
+      if (++depth > APP_ANSWER_DEPTH) return true;
+    } else if (c === "]" || c === "}") depth--;
+  }
+  return false;
 }
 
-/** What keeps apps off each other's sockets, and whether it runs apps with it. */
-const CASES = { landlock: "on", key: "on", none: "unsupported" } as const;
+/** The lines that are lines, up to what a call may write: the runtime part holds an app to the same. */
+function checkedLogs(logs: unknown): AppLogLine[] {
+  const kept: AppLogLine[] = [];
+  let left = APP_LOG_BYTES;
+  for (const line of Array.isArray(logs) ? logs : []) {
+    if (!isObject(line)) continue;
+    const { level, text, at } = line as unknown as AppLogLine;
+    // Past the last date there is, `at` is no time.
+    if (!LEVELS.has(level) || typeof text !== "string" || !(Math.abs(at) <= 8.64e15)) continue;
+    left -= bytes(text) + APP_LOG_LINE_BYTES;
+    if (left < 0) return [...kept, { level: "warn", text: "The rest of this call's log was dropped.", at }];
+    kept.push({ level, text, at });
+  }
+  return kept;
+}
+
+/**
+ * The reply an app's process wrote, in its own shape: the app's code may have written it in the runtime part's place. So
+ * an error goes by one of the platform's codes only where the platform did refuse this call with it. An app cannot say
+ * that it was the platform that failed, which would have it run again for nothing (ADR 0402 §14).
+ */
+export function processReply(text: string, refusals: Refusals): AppAnswer {
+  if (tooDeep(text)) return appFailed("answer_too_large", false, { reason: "depth" });
+  let reply: unknown;
+  try {
+    reply = JSON.parse(text);
+  } catch {}
+  if (!isObject(reply)) return appFailed("failed", false);
+  const logs = checkedLogs(reply.logs);
+  if (reply.ok === true) return { ok: true, value: reply.value ?? null, logs };
+  const { code, what } = isObject(reply.error) ? reply.error : {};
+  const refused = typeof code === "string" ? refusals.get(code) : undefined;
+  if (!refused) return { ...appFailed("failed", false), logs };
+  // Which of several refusals by the same code it was, only the app can tell.
+  return { ok: false, error: { ...refused, ...(typeof what === "string" && { what: what.slice(0, 200) }) }, logs };
+}
+
+/** Whether it runs apps, by what keeps them off each other's sockets. */
+const STATE_OF = { landlock: "on", key: "on", none: "unsupported" } as const;
 
 /** Past the call's own time, how long the App sandbox gets to say so itself. */
 const GRACE_MS = 5000;
@@ -178,7 +228,7 @@ export interface AppSandboxOptions {
 
 export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptions): AppSandbox {
   /** The calls in flight, by ticket. A ticket is good for as long as its call and names nothing by itself. */
-  const calls = new Map<string, { ask: AppCall["ask"]; over: AbortSignal }>();
+  const calls = new Map<string, { ask: AppCall["ask"]; over: AbortSignal; refusals: Refusals }>();
 
   const listener = Bun.serve({
     hostname,
@@ -201,6 +251,7 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
           redirect: "manual",
           signal: AbortSignal.any([req.signal, call.over]),
         }),
+        call.refusals,
       );
       // One request per connection: the next one on it could belong to a call of another server process.
       answer.headers.set("connection", "close");
@@ -213,14 +264,18 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
   const callback = callbackUrl ?? `:${listener.port}`;
 
   /** Null: it couldn't be asked, or its answer broke off. */
-  const post = async (message: CallMessage, signals: AbortSignal[]): Promise<CallReply | null> => {
+  const post = async (message: CallMessage, refusals: Refusals, signals: AbortSignal[]) => {
     try {
-      return await send(message, AbortSignal.any(signals));
+      return await send(message, refusals, AbortSignal.any(signals));
     } catch {
       return null;
     }
   };
-  const send = async (message: CallMessage, signal: AbortSignal): Promise<CallReply> => {
+  const send = async (
+    message: CallMessage,
+    refusals: Refusals,
+    signal: AbortSignal,
+  ): Promise<AppAnswer | "needs-program"> => {
     // `keepalive: false`: Bun sends a request again by itself when a kept connection turns out to be gone.
     const res = await fetch(new URL("/call", url).href, {
       method: "POST",
@@ -230,12 +285,22 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
       keepalive: false,
       timeout: false,
     } as BunFetchRequestInit);
-    if (res.status !== 200) {
+    const from = res.headers.get(REPLY_HEADER) as ReplyFrom | null;
+    if (from !== "process" && from !== "supervisor") {
       await res.body?.cancel();
-      throw new Error(`the App sandbox answered ${res.status}`);
+      if (from === "needs-program") return from;
+      throw new Error(`what answered (${res.status}) is no App sandbox`);
     }
     const body = await readCapped(res, REPLY_BYTES);
-    return body ? checkedReply(JSON.parse(new TextDecoder().decode(body))) : appFailed("answer_too_large", false);
+    if (!body) return appFailed("answer_too_large", false);
+    const text = new TextDecoder().decode(body);
+    if (from === "supervisor") return JSON.parse(text) as AppAnswer;
+    const refused = res.headers.get(REFUSED_HEADER);
+    if (refused) {
+      const failure = JSON.parse(refused) as AppFailure;
+      refusals.set(failure.code, failure);
+    }
+    return processReply(text, refusals);
   };
 
   return {
@@ -243,17 +308,19 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
       withCallLimits(call, async (request, timeoutMs) => {
         const ticket = crypto.randomUUID() + crypto.randomUUID();
         const over = new AbortController();
-        calls.set(ticket, { ask: call.ask, over: over.signal });
+        const refusals: Refusals = new Map();
+        calls.set(ticket, { ask: call.ask, over: over.signal, refusals });
         const signals = [
           ...(call.signal ? [call.signal] : []),
           ...(timeoutMs === null ? [] : [AbortSignal.timeout(timeoutMs + GRACE_MS)]),
         ];
         const message: CallMessage = { version: call.version, ticket, callback, timeoutMs, request };
         try {
-          let reply = await post(message, signals);
-          if (reply && "needs" in reply) reply = await post({ ...message, program: await call.program() }, signals);
+          let reply = await post(message, refusals, signals);
+          if (reply === "needs-program")
+            reply = await post({ ...message, program: await call.program() }, refusals, signals);
           call.signal?.throwIfAborted();
-          return reply && "ok" in reply ? reply : appFailed("unreachable", true);
+          return reply && reply !== "needs-program" ? reply : appFailed("unreachable", true);
         } finally {
           calls.delete(ticket);
           over.abort();
@@ -266,9 +333,9 @@ export function createAppSandbox({ url, callbackUrl, hostname }: AppSandboxOptio
           signal: AbortSignal.timeout(STATUS_MS),
           keepalive: false,
         } as BunFetchRequestInit);
-        const { kernel, landlockAbi, sockets, runtime, processes } = (await res.json()) as SandboxFacts;
-        if (!(sockets in CASES)) return { state: "unreachable" };
-        return { state: CASES[sockets], kernel, landlockAbi, sockets, runtime, processes };
+        const { kernel, landlockAbi, sockets, runtime, processes, vanished } = (await res.json()) as SandboxFacts;
+        if (!(sockets in STATE_OF)) return { state: "unreachable" };
+        return { state: STATE_OF[sockets], kernel, landlockAbi, sockets, runtime, processes, vanished };
       } catch {
         return { state: "unreachable" };
       }

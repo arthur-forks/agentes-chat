@@ -13,7 +13,9 @@ export const WORKERD = realpathSync(Bun.resolveSync(`${PACKAGE}/bin/workerd`, im
 const ABI_FLOOR = 4;
 const ABI_SOCKETS = 9;
 
-export interface Confinement extends Omit<SandboxFacts, "processes"> {
+export interface Confinement {
+  /** What the server and the operator are told of it. */
+  facts: Omit<SandboxFacts, "processes" | "vanished">;
   /** What a program's command line starts with to run closed, able to write only in `dir`. */
   closed(dir: string): string[];
 }
@@ -28,10 +30,12 @@ export async function confinement(abi = Number.POSITIVE_INFINITY): Promise<Confi
   const { version } = await Bun.file(Bun.resolveSync(`${PACKAGE}/package.json`, import.meta.dir)).json();
   const libraries = ["/usr/lib", "/lib64"].filter((path) => existsSync(path));
   return {
-    kernel: release(),
-    landlockAbi,
-    sockets: landlockAbi >= ABI_SOCKETS ? "landlock" : landlockAbi >= ABI_FLOOR ? "key" : "none",
-    runtime: version,
+    facts: {
+      kernel: release(),
+      landlockAbi,
+      sockets: landlockAbi >= ABI_SOCKETS ? "landlock" : landlockAbi >= ABI_FLOOR ? "key" : "none",
+      runtime: version,
+    },
     // The smallest file rules workerd starts under: it doesn't with any one of them left out.
     closed: (dir) => [
       LAUNCHER,

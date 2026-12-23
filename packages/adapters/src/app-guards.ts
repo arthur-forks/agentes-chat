@@ -1,7 +1,7 @@
 /**
  * Every Guard of Workspace apps: a limit fixed in code, the same on every server (ADR 0413 §1, §11). Each is a starting
  * value of ADR 0413 §12, with the measurement it came from or that it was chosen. Changing one is an ordinary code
- * change, here and in that section's table. Nothing else holds a number of its own.
+ * change, here and in that section's table. No limit an app can meet is anywhere else.
  */
 
 const KiB = 1024;
@@ -41,8 +41,17 @@ export const APP_INPUT_BYTES = MiB;
 export const APP_PAGE_ANSWER_BYTES = 256 * KiB;
 /** Any other answer: between the app's own code, a Step's result. Chosen, not yet measured. */
 export const APP_ANSWER_BYTES = MiB;
+/**
+ * How deep an answer may nest lists and objects. Writing one nested 50,000 deep back to JSON holds Bun, and with it the
+ * whole server, for 8.5 s. The 100 is chosen.
+ */
+export const APP_ANSWER_DEPTH = 100;
 /** What one call may write to the console; the rest is dropped, and a last line says so. Chosen, not yet measured. */
 export const APP_LOG_BYTES = 64 * KiB;
+/** What a line of the log counts for besides its text, so that empty ones end too. About what it takes as JSON. */
+export const APP_LOG_LINE_BYTES = 64;
+/** The headers of a request that an app's code makes. Chosen, not yet measured. */
+export const APP_REQUEST_HEAD_BYTES = 256 * KiB;
 
 /**
  * A process that has not answered by then after its start is ended. One starts in 29 to 45 ms, and the largest bundle

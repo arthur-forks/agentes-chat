@@ -20614,10 +20614,10 @@
         "unsupported": "Kan hier niet"
       },
       "line": {
-        "off": "Apps staan uit op deze server. Om ze aan te zetten, start wie deze server beheert de App sandbox (zie `SELF_HOSTING.md`).",
-        "on": "Hun code draait in de App sandbox, los van deze server.",
-        "unreachable": "De App sandbox reageert niet, dus apps werken niet. Ze komen vanzelf terug zodra hij weer reageert.",
-        "unsupported": "De App sandbox heeft Linux 6.7 of nieuwer met Landlock nodig. Hij draait op Linux {{kernel}}, dus apps staan uit."
+        "off": "Werkruimte-apps staan uit totdat wie deze server beheert de App sandbox start (zie `SELF_HOSTING.md`).",
+        "on": "De code van werkruimte-apps draait in de App sandbox, los van deze server.",
+        "unreachable": "Werkruimte-apps werken niet zolang de App sandbox niet reageert, en komen vanzelf terug zodra hij dat weer doet.",
+        "unsupported": "Werkruimte-apps hebben Linux 6.7 of nieuwer met Landlock nodig, en de App sandbox draait op Linux {{kernel}}."
       }
     },
     "telemetry": {

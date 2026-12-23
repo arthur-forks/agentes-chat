@@ -15,12 +15,24 @@ export const APP_SANDBOX_PORT = 3200;
 
 /** The ticket of the call that a request belongs to. */
 export const TICKET_HEADER = "x-agentes-ticket";
-/** Set on an answer to code that the platform refused: `AppFailure` as JSON. Never let through from outside. */
+/**
+ * Set on an answer to code that the platform refused: `AppFailure` as JSON. Never let through from outside. On a
+ * process's reply it is what the supervisor refused in that call, having found no server to ask.
+ */
 export const REFUSED_HEADER = "x-agentes-refused";
 /** The key of a process, on kernels where Landlock doesn't cover Unix sockets (ADR 0402 §4). */
 export const KEY_HEADER = "x-agentes-key";
 /** Headers between the platform's parts: taken off whatever comes from or goes to anybody else. */
 export const INTERNAL_HEADERS = [TICKET_HEADER, REFUSED_HEADER, KEY_HEADER] as const;
+
+/**
+ * Who wrote the answer to `POST /call`, for the server believes each differently. `process`: the app's process, so
+ * perhaps the app's own code, and nothing in it is taken as the platform's word. `supervisor`: the App sandbox itself,
+ * where the process gave no reply. `needs-program`: no process of this Version runs here and nothing ran, so the call is
+ * to be sent again with its program. An answer without it comes from no App sandbox.
+ */
+export const REPLY_HEADER = "x-agentes-reply";
+export type ReplyFrom = "process" | "supervisor" | "needs-program";
 
 /** The most of a reply that is read: an answer and its log at their limits, the log's text escaped. */
 export const REPLY_BYTES = APP_ANSWER_BYTES + 6 * APP_LOG_BYTES + 64 * 1024;
@@ -83,7 +95,7 @@ export interface AppFailure {
 /** `POST /call`. */
 export interface CallMessage {
   version: AppVersionRef;
-  /** Sent only after `needs: "program"`: the App sandbox keeps no code of its own. */
+  /** Sent only after `needs-program`: the App sandbox keeps no code of its own. */
   program?: AppProgram;
   ticket: string;
   /** Where the code's requests go: the calling server's listener, or `:port` for "the address this came from". */
@@ -94,14 +106,10 @@ export interface CallMessage {
   request: string;
 }
 
-/**
- * The answer to `POST /call`. `needs`: no process of this Version runs here, and nothing ran: send the call again with
- * its program.
- */
-export type CallReply =
+/** What a call comes to: the body of the answer to `POST /call`, and what the adapter gives. */
+export type AppAnswer =
   | { ok: true; value: unknown; logs: AppLogLine[] }
-  | { ok: false; error: AppFailure; logs: AppLogLine[] }
-  | { needs: "program" };
+  | { ok: false; error: AppFailure; logs: AppLogLine[] };
 
 /** `GET /status`: which case of the kernel floor the App sandbox runs under (ADR 0402 §4). */
 export interface SandboxFacts {
@@ -118,4 +126,6 @@ export interface SandboxFacts {
   runtime: string;
   /** Processes running now. */
   processes: number;
+  /** Processes that ended with nobody ending them, since the App sandbox started (ADR 0402 §8). */
+  vanished: number;
 }

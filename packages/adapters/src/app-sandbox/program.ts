@@ -1,4 +1,4 @@
-import { APP_LOG_BYTES } from "../app-guards";
+import { APP_LOG_BYTES, APP_LOG_LINE_BYTES } from "../app-guards";
 import type { AppProgram } from "./protocol";
 import runtime from "./runtime.js" with { type: "text" };
 
@@ -19,7 +19,7 @@ export function appProgram(bundle: string, compatibilityDate = APP_COMPATIBILITY
     modules: {
       "main.js": `import { serve } from "./runtime.js";
 import app from "./app.js";
-export default serve(app, { logBytes: ${APP_LOG_BYTES} });
+export default serve(app, { logBytes: ${APP_LOG_BYTES}, lineBytes: ${APP_LOG_LINE_BYTES} });
 `,
       "runtime.js": runtime,
       "app.js": bundle,

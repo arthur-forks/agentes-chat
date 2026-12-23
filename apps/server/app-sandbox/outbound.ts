@@ -1,14 +1,16 @@
 import { connect, createServer, type Server, type Socket } from "node:net";
+import { APP_REQUEST_HEAD_BYTES } from "@agenteschat/adapters/app-guards";
 import { type AppFailure, KEY_HEADER, REFUSED_HEADER, TICKET_HEADER } from "@agenteschat/adapters/app-sandbox/protocol";
 
 /** Where one call's requests go, and what it has open. */
 export interface OutboundCall {
   callback: URL;
   open: Set<Socket>;
+  /** What was refused here for want of a server to ask: the server never saw that request. */
+  refused?: AppFailure;
 }
 
-/** The most a request's own headers may take. */
-const HEAD_BYTES = 256 * 1024;
+const NO_SERVER: AppFailure = { code: "unreachable", reason: "server", retryable: true };
 
 const refusal = (failure: AppFailure) =>
   `HTTP/1.1 403 Forbidden\r\n${REFUSED_HEADER}: ${JSON.stringify(failure)}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n`;
@@ -35,7 +37,7 @@ export function serveOutbound(path: string, key: string | null, callOf: (ticket:
     const onData = (chunk: Buffer) => {
       head = Buffer.concat([head, chunk]);
       const end = head.indexOf("\r\n\r\n");
-      if (end < 0 && head.length < HEAD_BYTES) return;
+      if (end < 0 && head.length < APP_REQUEST_HEAD_BYTES) return;
       app.off("data", onData);
       app.pause();
       const text = head.subarray(0, Math.max(end, 0)).toString("latin1");
@@ -68,7 +70,8 @@ export function serveOutbound(path: string, key: string | null, callOf: (ticket:
         if (connected) return close();
         call.open.delete(app);
         app.off("close", close);
-        refuse({ code: "unreachable", reason: "server", retryable: true });
+        call.refused = NO_SERVER;
+        refuse(NO_SERVER);
       });
     };
     app.on("data", onData);

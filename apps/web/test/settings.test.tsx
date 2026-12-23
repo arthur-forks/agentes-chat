@@ -116,10 +116,10 @@ describe("Configurações do workspace", () => {
   test("Workspace apps: the installation's owner reads whether they run here, and why not; others get no card", async () => {
     const card = () => screen().queryByRole("region", { name: "Apps do workspace" });
     await go(seedState({ workspaceApps: { state: "off", kernel: null } }));
-    expect(card()?.textContent).toContain("Os apps estão desligados neste servidor.");
+    expect(card()?.textContent).toContain("até quem cuida deste servidor iniciar o App sandbox");
     cleanup();
     await go(seedState({ workspaceApps: { state: "unsupported", kernel: "6.1.0" } }));
-    expect(card()?.textContent).toContain("Ele está no Linux 6.1.0");
+    expect(card()?.textContent).toContain("está no Linux 6.1.0");
     cleanup();
     await go(seedState({ workspaceApps: { state: "unreachable", kernel: null } }));
     expect(card()?.textContent).toContain("Sem resposta");

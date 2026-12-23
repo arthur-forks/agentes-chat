@@ -108,7 +108,7 @@ static void allow(int rules, int abi, const char *path, uint64_t rights) {
 #error "the App sandbox runs on x86_64 and arm64"
 #endif
 
-static struct sock_filter prog[256];
+static struct sock_filter prog[512];
 static unsigned short len;
 
 static void put(uint16_t code, uint32_t k, uint8_t yes, uint8_t no) {
@@ -174,6 +174,51 @@ static void filter(void) {
   refuse(SYS_kcmp);
   only(SYS_tgkill, 0, (uint32_t)getpid()); /* the program keeps this process's number */
   only(SYS_rt_tgsigqueueinfo, 0, (uint32_t)getpid());
+
+  /*
+   * Calls that change a process by its number. Every app's process runs as one user, so the kernel would let one app
+   * give another a limit on its processor time, and end it by that. A process may set limits of its own.
+   */
+  only(SYS_prlimit64, 0, 0);
+  refuse(SYS_sched_setaffinity);
+  refuse(SYS_sched_setscheduler);
+  refuse(SYS_sched_setparam);
+  refuse(SYS_sched_setattr);
+  refuse(SYS_setpriority);
+  refuse(SYS_ioprio_set);
+  refuse(SYS_migrate_pages);
+  refuse(SYS_move_pages);
+  refuse(SYS_perf_event_open);
+
+  /* A file's mode and owner, which Landlock has no right for: one app could shut another's socket. */
+#if defined(__x86_64__)
+  refuse(SYS_chmod);
+  refuse(SYS_chown);
+  refuse(SYS_lchown);
+#endif
+  refuse(SYS_fchmod);
+  refuse(SYS_fchmodat);
+  refuse(452 /* fchmodat2 */);
+  refuse(SYS_fchown);
+  refuse(SYS_fchownat);
+
+  /* What the processes of one container share with no file between them: memory, queues, semaphores and keys. */
+  refuse(SYS_shmget);
+  refuse(SYS_shmat);
+  refuse(SYS_shmctl);
+  refuse(SYS_msgget);
+  refuse(SYS_msgsnd);
+  refuse(SYS_msgrcv);
+  refuse(SYS_msgctl);
+  refuse(SYS_semget);
+  refuse(SYS_semop);
+  refuse(SYS_semtimedop);
+  refuse(SYS_semctl);
+  refuse(SYS_mq_open);
+  refuse(SYS_mq_unlink);
+  refuse(SYS_add_key);
+  refuse(SYS_request_key);
+  refuse(SYS_keyctl);
 
   /* Making another process the owner of a socket: the kernel then sends it the signal of one's choice. */
   refuse_when(SYS_fcntl, 1, F_SETOWN);

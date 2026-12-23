@@ -21477,12 +21477,12 @@ export const ptBR = {
       sandbox: "App sandbox",
       state: { off: "Desligados", on: "Ligados", unreachable: "Sem resposta", unsupported: "Não rodam aqui" },
       line: {
-        off: "Os apps estão desligados neste servidor. Para ligar, quem cuida dele inicia o App sandbox (veja o `SELF_HOSTING.md`).",
-        on: "O código deles roda no App sandbox, separado deste servidor.",
+        off: "Os apps do workspace ficam desligados até quem cuida deste servidor iniciar o App sandbox (veja o `SELF_HOSTING.md`).",
+        on: "O código dos apps do workspace roda no App sandbox, separado deste servidor.",
         unreachable:
-          "O App sandbox não está respondendo, então os apps não rodam. Eles voltam sozinhos quando ele voltar.",
+          "Os apps do workspace não rodam enquanto o App sandbox não responde, e voltam sozinhos quando ele voltar.",
         unsupported:
-          "O App sandbox precisa do Linux 6.7 ou mais novo com Landlock. Ele está no Linux {{kernel}}, então os apps estão desligados.",
+          "Os apps do workspace precisam do Linux 6.7 ou mais novo com Landlock, e o App sandbox está no Linux {{kernel}}.",
       },
     },
     telemetry: {

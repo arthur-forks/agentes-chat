@@ -21176,10 +21176,10 @@
         "unsupported": "Impossible ici"
       },
       "line": {
-        "off": "Les apps sont désactivées sur ce serveur. Pour les activer, la personne qui le gère démarre App sandbox (voir `SELF_HOSTING.md`).",
-        "on": "Leur code s'exécute dans App sandbox, à part de ce serveur.",
-        "unreachable": "App sandbox ne répond pas, donc les apps ne fonctionnent pas. Elles reviennent d'elles-mêmes dès qu'il répond.",
-        "unsupported": "App sandbox a besoin de Linux 6.7 ou plus récent avec Landlock. Il est sur Linux {{kernel}}, donc les apps sont désactivées."
+        "off": "Les apps de l'espace de travail sont désactivées tant que la personne qui gère ce serveur n'a pas démarré App sandbox (voir `SELF_HOSTING.md`).",
+        "on": "Le code des apps de l'espace de travail s'exécute dans App sandbox, à part de ce serveur.",
+        "unreachable": "Les apps de l'espace de travail ne fonctionnent pas tant qu'App sandbox ne répond pas, et reviennent d'elles-mêmes dès qu'il répond.",
+        "unsupported": "Les apps de l'espace de travail ont besoin de Linux 6.7 ou plus récent avec Landlock, et App sandbox est sur Linux {{kernel}}."
       }
     },
     "telemetry": {

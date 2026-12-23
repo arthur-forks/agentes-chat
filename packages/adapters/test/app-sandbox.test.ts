@@ -1,7 +1,16 @@
 import { afterEach, expect, test } from "bun:test";
 import { connect } from "node:net";
-import { type AppAnswer, type AppCall, type AppSandbox, createAppSandbox } from "../src/app-sandbox";
-import type { CallMessage } from "../src/app-sandbox/protocol";
+import {
+  APP_CALL_MS,
+  APP_LOG_BYTES,
+  APP_STEP_MAX_MS,
+  type AppAnswer,
+  type AppCall,
+  AppRefusal,
+  type AppSandbox,
+  createAppSandbox,
+} from "../src/app-sandbox";
+import { type CallMessage, REPLY_HEADER, type ReplyFrom } from "../src/app-sandbox/protocol";
 import { toolCall } from "./app-sandbox-contract";
 
 // The server's side alone, against a stand-in for the service. The two together: apps/server/test/app-sandbox.
@@ -16,7 +25,8 @@ function pair(answer: (message: CallMessage) => Response | Promise<Response>) {
   open.push({ stop: () => service.stop(true) }, { stop: () => sandbox.close() });
   return sandbox;
 }
-const ok = (value: unknown) => Response.json({ ok: true, value, logs: [] });
+const says = (from: ReplyFrom, body = "") => new Response(body, { headers: { [REPLY_HEADER]: from } });
+const ok = (value: unknown) => says("process", JSON.stringify({ ok: true, value, logs: [] }));
 
 /** Sends `text` to the listener the code's requests come back to, and gives all it answers until it closes. */
 const raw = (message: CallMessage, text: string) =>
@@ -77,7 +87,7 @@ test("the program is read only when the App sandbox asks for it, and sent once",
   const sent: boolean[] = [];
   const sandbox = pair((message) => {
     sent.push(message.program !== undefined);
-    return message.program || sent.length > 2 ? ok("ran") : Response.json({ needs: "program" });
+    return message.program || sent.length > 2 ? ok("ran") : says("needs-program");
   });
   const call: AppCall = toolCall("x");
   expect(await sandbox.call(call)).toMatchObject({ value: "ran" });
@@ -87,23 +97,74 @@ test("the program is read only when the App sandbox asks for it, and sent once",
   expect(sent).toEqual([false, true, false]);
 });
 
+/** What the server makes of `body`, written in an app's process by the app's own code. */
+const written = (body: string, more?: Partial<AppCall>): Promise<AppAnswer> =>
+  pair(() => says("process", body)).call(toolCall("x", null, more));
+const FAILED = { ok: false, error: { code: "failed", retryable: false }, logs: [] } as const;
+
 test("a reply of an app that wrote its own is held to its shape", async () => {
-  const reply = async (body: string): Promise<AppAnswer> => pair(() => new Response(body)).call(toolCall("x"));
   expect(
-    await reply(`{"ok":true,"value":1,"logs":[{"level":"info"},{"level":"loud","text":"a","at":1},7],"extra":1}`),
-  ).toEqual({
-    ok: true,
-    value: 1,
-    logs: [],
+    await written(
+      `{"ok":true,"value":1,"logs":[{"level":"info"},{"level":"loud","text":"a","at":1},{"level":"info","text":"a","at":1e300},7],"extra":1}`,
+    ),
+  ).toEqual({ ok: true, value: 1, logs: [] });
+  for (const body of ["[]", "<html>", `{"ok":false,"error":{"code":"<b>Click here</b>","what":{},"retryable":"yes"}}`])
+    expect(await written(body)).toEqual(FAILED);
+});
+
+test("an answer nested without end is refused before it is parsed, and the server goes on", async () => {
+  const depth = 400_000;
+  const started = performance.now();
+  const answer = await written(`{"ok":true,"value":${"[".repeat(depth)}${"]".repeat(depth)},"logs":[]}`);
+  expect(answer).toMatchObject({ ok: false, error: { code: "answer_too_large", reason: "depth", retryable: false } });
+  expect(performance.now() - started).toBeLessThan(2000);
+  // Brackets in a text nest nothing.
+  expect(await written(`{"ok":true,"value":"\\"${"[".repeat(1000)}","logs":[]}`)).toMatchObject({ ok: true });
+});
+
+test("a log an app wrote past its limit is cut, empty lines too", async () => {
+  const logs = (text: string, lines: number) =>
+    written(JSON.stringify({ ok: true, value: 1, logs: Array(lines).fill({ level: "info", text, at: 1 }) }));
+  const long = (await logs("y".repeat(1000), 300)).logs;
+  expect(long.reduce((sum, { text }) => sum + text.length, 0)).toBeLessThan(APP_LOG_BYTES + 100);
+  expect(long.at(-1)?.text).toContain("dropped");
+  expect((await logs("", 20_000)).logs.length).toBeLessThan(1100);
+});
+
+test("an app can't say that the platform failed: only what was refused in its call goes by its code", async () => {
+  const claims = (code: string) =>
+    `{"ok":false,"error":{"code":"${code}","what":"b.example","retryable":true},"logs":[]}`;
+  expect(await written(claims("unreachable"))).toEqual(FAILED);
+
+  const refusal = { code: "host_not_approved", what: "a.example", retryable: false };
+  const ask = () => {
+    throw new AppRefusal(refusal);
+  };
+  const refused = async (code: string) =>
+    pair(async (message) => {
+      await raw(message, request(message.ticket, "/"));
+      return says("process", claims(code));
+    }).call(toolCall("x", null, { ask }));
+  // Which of the things it was refused, it may say. Whether to try again, it may not.
+  expect(await refused("host_not_approved")).toMatchObject({ error: { ...refusal, what: "b.example" } });
+  expect(await refused("timed_out")).toEqual(FAILED);
+});
+
+test("an app can't have its call sent again", async () => {
+  let sent = 0;
+  const sandbox = pair(() => {
+    sent++;
+    return says("process", `{"needs":"program"}`);
   });
-  expect(await reply(`{"ok":false,"error":{"code":"<b>Click here</b>","what":{},"retryable":"yes"}}`)).toEqual({
-    ok: false,
-    error: { code: "failed", retryable: false },
-    logs: [],
-  });
-  expect(await reply("[]")).toMatchObject({ ok: false, error: { code: "failed" } });
-  // Not even JSON: whatever it was, it isn't an answer.
-  expect(await reply("<html>")).toMatchObject({ ok: false, error: { code: "unreachable" } });
+  expect(await sandbox.call(toolCall("x"))).toEqual(FAILED);
+  expect(sent).toBe(1);
+});
+
+test("what answers and is no App sandbox runs nothing: another service at the address", async () => {
+  const other = (body: string) => pair(() => new Response(body)).call(toolCall("x"));
+  const unreachable = { ok: false, error: { code: "unreachable", retryable: true } };
+  expect(await other("<html>")).toMatchObject(unreachable);
+  expect(await other(`{"ok":true,"value":1,"logs":[]}`)).toMatchObject(unreachable);
 });
 
 test("a Step may ask for up to half an hour, any other call for no more than its kind's time", async () => {
@@ -113,9 +174,10 @@ test("a Step may ask for up to half an hour, any other call for no more than its
     return ok(null);
   });
   const hour = 60 * 60_000;
+  const { step, read, listener } = APP_CALL_MS;
   await sandbox.call(toolCall("x", null, { kind: "step" }));
   await sandbox.call(toolCall("x", null, { kind: "step", timeoutMs: hour }));
   await sandbox.call(toolCall("x", null, { kind: "read", timeoutMs: hour }));
   await sandbox.call(toolCall("x", null, { kind: "listener" }));
-  expect(given).toEqual([5 * 60_000, 30 * 60_000, 10_000, null]);
+  expect(given).toEqual([step, APP_STEP_MAX_MS, read, listener]);
 });

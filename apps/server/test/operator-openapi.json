@@ -124,9 +124,13 @@
           "processes": {
             "type": ["integer", "null"],
             "description": "How many apps' processes it holds."
+          },
+          "vanished": {
+            "type": ["integer", "null"],
+            "description": "How many apps' processes ended with nobody ending them since it started: a fault of the platform's, not of the apps'."
           }
         },
-        "required": ["state", "at", "kernel", "landlockAbi", "sockets", "runtime", "processes"],
+        "required": ["state", "at", "kernel", "landlockAbi", "sockets", "runtime", "processes", "vanished"],
         "description": "The service that runs Workspace apps' code (ADR 0402), as this process last read it."
       },
       "Error": {

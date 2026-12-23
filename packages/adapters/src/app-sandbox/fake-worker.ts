@@ -1,4 +1,5 @@
 /** One Version's process in the tests' fake (`app-sandbox-fake.ts`): a Bun worker with an app's program in it. */
+import { TICKET_HEADER } from "./protocol";
 
 /** `load`: the program's main module. Else a call, or the answer to something its code asked for. */
 export type ToWorker =
@@ -24,9 +25,9 @@ let program: Promise<{ default: { fetch(request: Request): Promise<Response> } }
 
 // The runtime part puts the ticket of the running call on every request: here it is the call's number.
 self.fetch = async (request: Request) => {
-  const headers = [...request.headers].filter(([name]) => name !== "x-agentes-ticket") as [string, string][];
+  const headers = [...request.headers].filter(([name]) => name !== TICKET_HEADER) as [string, string][];
   const body = request.body ? await request.arrayBuffer() : null;
-  const call = Number(request.headers.get("x-agentes-ticket"));
+  const call = Number(request.headers.get(TICKET_HEADER));
   const ask = ++asks;
   const { promise, resolve } = Promise.withResolvers<Response>();
   waiting.set(ask, resolve);
@@ -51,7 +52,7 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
     () => null,
   );
   if (!worker) return send({ call, broken: true });
-  const headers = { "x-agentes-ticket": String(call) };
+  const headers = { [TICKET_HEADER]: String(call) };
   const response = await worker.fetch(new Request("http://app/", { method: "POST", headers, body: request }));
   send({ call, reply: await response.text() });
 };

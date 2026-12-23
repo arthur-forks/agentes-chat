@@ -777,7 +777,8 @@ function WorkspaceAppsCard() {
       />
       <SettingRows>
         <SettingRow
-          title={codeAndBold(t(`settings.workspaceApps.line.${apps.state}` as const, { kernel: apps.kernel ?? "" }))}
+          title={t("settings.workspaceApps.sandbox")}
+          status={codeAndBold(t(`settings.workspaceApps.line.${apps.state}` as const, { kernel: apps.kernel ?? "" }))}
         />
       </SettingRows>
     </Card>

@@ -19860,10 +19860,10 @@
         "unsupported": "ここでは動きません"
       },
       "line": {
-        "off": "このサーバーではアプリがオフになっています。オンにするには、サーバーの運用者がApp sandboxを起動してください（`SELF_HOSTING.md`を参照）。",
-        "on": "アプリのコードは、このサーバーとは別のApp sandboxで動きます。",
-        "unreachable": "App sandboxが応答していないため、アプリは動きません。応答が戻れば自動で再開します。",
-        "unsupported": "App sandboxにはLandlockを備えたLinux 6.7以降が必要です。今はLinux {{kernel}}で動いているため、アプリはオフです。"
+        "off": "ワークスペースのアプリは、このサーバーの運用者がApp sandboxを起動するまでオフです（`SELF_HOSTING.md`を参照）。",
+        "on": "ワークスペースのアプリのコードは、このサーバーとは別のApp sandboxで動きます。",
+        "unreachable": "App sandboxが応答しない間、ワークスペースのアプリは動かず、応答が戻れば自動で再開します。",
+        "unsupported": "ワークスペースのアプリにはLandlockを備えたLinux 6.7以降が必要ですが、App sandboxはLinux {{kernel}}で動いています。"
       }
     },
     "telemetry": {

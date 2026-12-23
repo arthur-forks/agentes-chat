@@ -1,10 +1,11 @@
 import { isAgentesCloud, NotFoundError, pinnedOwner } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
+import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { type AppDeps, createAppRouter, errors, json, requireSession, security } from "./context";
 
 const WorkspaceApps = z
   .object({
-    state: z.enum(["off", "on", "unsupported", "unreachable"]).openapi({
+    state: z.enum(APP_SANDBOX_STATES).openapi({
       description:
         "`off`: no `APP_SANDBOX_URL`. `unsupported`: the App sandbox answers and runs no apps, because its Linux is older than 6.7 or has no Landlock. `unreachable`: it doesn't answer.",
     }),

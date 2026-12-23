@@ -6,7 +6,6 @@ import { APP_START_MS } from "@agenteschat/adapters/app-guards";
 import {
   type AppFailure,
   type AppProgram,
-  type AppVersionRef,
   KEY_HEADER,
   REPLY_BYTES,
   TICKET_HEADER,
@@ -53,7 +52,6 @@ export class AppProcess {
   private exited = false;
 
   constructor(
-    readonly version: AppVersionRef,
     program: AppProgram,
     private readonly dir: string,
     confinement: Confinement,
@@ -63,9 +61,9 @@ export class AppProcess {
       signal: NodeJS.Signals | number | null;
     }) => void,
   ) {
-    mkdirSync(dir, { recursive: true, mode: 0o700 });
-    this.key = confinement.sockets === "key" ? crypto.randomUUID() + crypto.randomUUID() : null;
+    this.key = confinement.facts.sockets === "key" ? crypto.randomUUID() + crypto.randomUUID() : null;
     const files = processFiles(program, dir, this.key);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
     for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text, { mode: 0o600 });
     this.out = serveOutbound(join(dir, "out.sock"), this.key, (ticket) => this.calls.get(ticket));
     this.child = Bun.spawn([...confinement.closed(dir), WORKERD, "serve", join(dir, "config.capnp")], {
@@ -81,8 +79,10 @@ export class AppProcess {
     this.ready.catch(() => {});
   }
 
-  /** Runs one call and gives its reply as the process wrote it. */
-  async call(call: ProcessCall): Promise<Uint8Array> {
+  /**
+   * Runs one call and gives its reply as the process wrote it, with what this service itself refused on its way out.
+   */
+  async call(call: ProcessCall): Promise<{ reply: Uint8Array; refused?: AppFailure }> {
     const outbound: OutboundCall = { callback: call.callback, open: new Set() };
     try {
       await Promise.race([this.ready, rejectWhen(call.over)]);
@@ -90,7 +90,7 @@ export class AppProcess {
       const res = await this.send({ method: "POST", body: call.request, signal: call.over }, call.ticket);
       const reply = await readCapped(res, REPLY_BYTES);
       if (!reply) throw new CallStopped({ code: "answer_too_large", retryable: false });
-      return reply;
+      return { reply, refused: outbound.refused };
     } catch (error) {
       if (error instanceof CallStopped) throw error;
       // The connection broke with the call in it: its process is gone, whoever ended it (ADR 0402 §8).

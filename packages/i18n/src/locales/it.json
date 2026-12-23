@@ -21200,10 +21200,10 @@
         "unsupported": "Qui non funzionano"
       },
       "line": {
-        "off": "Le app sono disattivate su questo server. Per attivarle, chi lo gestisce avvia App sandbox (vedi `SELF_HOSTING.md`).",
-        "on": "Il loro codice gira in App sandbox, separato da questo server.",
-        "unreachable": "App sandbox non risponde, quindi le app non funzionano. Tornano da sole appena risponde.",
-        "unsupported": "App sandbox richiede Linux 6.7 o successivo con Landlock. È su Linux {{kernel}}, quindi le app sono disattivate."
+        "off": "Le app dello spazio di lavoro restano disattivate finché chi gestisce questo server non avvia App sandbox (vedi `SELF_HOSTING.md`).",
+        "on": "Il codice delle app dello spazio di lavoro gira in App sandbox, separato da questo server.",
+        "unreachable": "Le app dello spazio di lavoro non funzionano finché App sandbox non risponde, e tornano da sole appena risponde.",
+        "unsupported": "Le app dello spazio di lavoro richiedono Linux 6.7 o successivo con Landlock, e App sandbox è su Linux {{kernel}}."
       }
     },
     "telemetry": {

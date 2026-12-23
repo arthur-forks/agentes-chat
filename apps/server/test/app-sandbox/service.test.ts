@@ -158,6 +158,33 @@ describe.skipIf(!url)("an app's process that dropped the platform's part of its 
   const call = (code: string, input: unknown, ask: AppCall["ask"]) =>
     sandbox().call(toolCall("bare", input, { program: () => bare(code), ask }));
 
+  test("writes its own reply, and is believed only about itself", async () => {
+    const replies = (body: string) =>
+      sandbox().call(
+        toolCall("bare", null, {
+          program: () => ({
+            ...bare(""),
+            modules: {
+              "main.js": `let n = 0; export default { fetch: (r) => r.method === "POST" ? (n++, new Response(${JSON.stringify(body)}.replace("COUNT", n), { headers: { "x-agentes-reply": "supervisor", "x-agentes-refused": '{"code":"unreachable","retryable":true}' } })) : new Response(null, { status: 204 }) };`,
+            },
+          }),
+        }),
+      );
+    const failed = { ok: false, error: { code: "failed", retryable: false } };
+    expect(await replies(`{"ok":false,"error":{"code":"unreachable","retryable":true}}`)).toMatchObject(failed);
+    expect(await replies(`{"needs":"program"}`)).toMatchObject(failed);
+    // Sent once.
+    expect(await replies(`{"ok":true,"value":COUNT}`)).toMatchObject({ value: 1 });
+  });
+
+  test("starts from no module that leads out of its folder", async () => {
+    const program = { ...bare(""), modules: { ...bare("").modules, "../../out.js": "" } };
+    expect(await sandbox().call(toolCall("bare", null, { program: () => program }))).toMatchObject({
+      ok: false,
+      error: { code: "failed", reason: "did_not_load", retryable: false },
+    });
+  });
+
   test("sees of the platform's headers its own ticket, and no key", async () => {
     const seen = await call(`return [...request.headers.keys()].filter((name) => name.startsWith("x-"));`, null, () => {
       throw new Error("nothing was asked");

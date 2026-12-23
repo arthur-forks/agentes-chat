@@ -13,6 +13,7 @@ import {
   setOrgLogo,
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
+import { APP_SANDBOX_STATES } from "../app-sandbox";
 import { apiError, errorResponse } from "../http/errors";
 import { body, iso, json, OrgParams } from "../routes/app/context";
 import { AccentColor } from "../routes/app/schemas";
@@ -57,7 +58,7 @@ const BotCheck = z
 
 const AppSandboxHealth = z
   .object({
-    state: z.enum(["off", "on", "unsupported", "unreachable"]).nullable().openapi({
+    state: z.enum(APP_SANDBOX_STATES).nullable().openapi({
       description:
         "`off`: no `APP_SANDBOX_URL`, so there are no Workspace apps. `unsupported`: it answers and runs no apps, because its Linux is older than 6.7 or has no Landlock. `unreachable`: it doesn't answer, and apps' calls fail until it does. Null: not asked yet.",
     }),
@@ -72,11 +73,15 @@ const AppSandboxHealth = z
     }),
     runtime: z.string().nullable().openapi({ description: "The version of workerd it runs apps in." }),
     processes: z.number().int().nullable().openapi({ description: "How many apps' processes it holds." }),
+    vanished: z.number().int().nullable().openapi({
+      description:
+        "How many apps' processes ended with nobody ending them since it started: a fault of the platform's, not of the apps'.",
+    }),
   })
   .openapi("OperatorAppSandbox");
 
 function appSandboxHealth(watch: OperatorDeps["appSandbox"]): z.infer<typeof AppSandboxHealth> {
-  const nothing = { kernel: null, landlockAbi: null, sockets: null, runtime: null, processes: null };
+  const nothing = { kernel: null, landlockAbi: null, sockets: null, runtime: null, processes: null, vanished: null };
   if (!watch) return { state: "off", at: null, ...nothing };
   const latest = watch.latest();
   return { ...nothing, state: null, ...latest?.status, at: latest?.at.toISOString() ?? null };

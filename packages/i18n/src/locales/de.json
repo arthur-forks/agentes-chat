@@ -20550,10 +20550,10 @@
         "unsupported": "Läuft hier nicht"
       },
       "line": {
-        "off": "Apps sind auf diesem Server ausgeschaltet. Um sie zu aktivieren, startet die Person, die ihn betreibt, die App sandbox (siehe `SELF_HOSTING.md`).",
-        "on": "Ihr Code läuft in der App sandbox, getrennt von diesem Server.",
-        "unreachable": "Die App sandbox antwortet nicht, deshalb laufen keine Apps. Sie kommen von selbst zurück, sobald sie wieder antwortet.",
-        "unsupported": "Die App sandbox braucht Linux 6.7 oder neuer mit Landlock. Sie läuft auf Linux {{kernel}}, deshalb sind Apps ausgeschaltet."
+        "off": "Workspace-Apps bleiben aus, bis die Person, die diesen Server betreibt, die App sandbox startet (siehe `SELF_HOSTING.md`).",
+        "on": "Der Code von Workspace-Apps läuft in der App sandbox, getrennt von diesem Server.",
+        "unreachable": "Workspace-Apps laufen nicht, solange die App sandbox nicht antwortet, und kommen von selbst zurück, sobald sie es tut.",
+        "unsupported": "Workspace-Apps brauchen Linux 6.7 oder neuer mit Landlock, und die App sandbox läuft auf Linux {{kernel}}."
       }
     },
     "telemetry": {

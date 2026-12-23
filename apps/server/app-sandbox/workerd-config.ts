@@ -4,12 +4,15 @@ import { type AppProgram, KEY_HEADER } from "@agenteschat/adapters/app-sandbox/p
 const MODULE_NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,199}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+/** A program that no process can start from: its build's fault, and told in its call. */
+export class BadProgram extends Error {}
+
 /** The files one process starts from, by name, in a folder of its own (`dir`). */
 export function processFiles(program: AppProgram, dir: string, key: string | null): Record<string, string> {
   const names = [program.main, ...Object.keys(program.modules).filter((name) => name !== program.main)];
   const bad = names.find((name) => !MODULE_NAME.test(name) || program.modules[name] === undefined);
-  if (bad !== undefined) throw new Error(`not a module of the program: ${bad}`);
-  if (!DATE.test(program.compatibilityDate)) throw new Error(`not a date: ${program.compatibilityDate}`);
+  if (bad !== undefined) throw new BadProgram(`not a module of the program: ${bad}`);
+  if (!DATE.test(program.compatibilityDate)) throw new BadProgram(`not a date: ${program.compatibilityDate}`);
   const files: Record<string, string> = {};
   const modules = names.map((name, i) => {
     files[`module-${i}`] = program.modules[name] as string;

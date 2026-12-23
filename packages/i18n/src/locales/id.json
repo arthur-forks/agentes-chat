@@ -19917,10 +19917,10 @@
         "unsupported": "Tidak bisa di sini"
       },
       "line": {
-        "off": "Aplikasi dimatikan di server ini. Untuk mengaktifkannya, pengelola server menjalankan App sandbox (lihat `SELF_HOSTING.md`).",
-        "on": "Kodenya berjalan di App sandbox, terpisah dari server ini.",
-        "unreachable": "App sandbox tidak menjawab, jadi aplikasi tidak berjalan. Aplikasi kembali sendiri begitu App sandbox menjawab.",
-        "unsupported": "App sandbox membutuhkan Linux 6.7 atau lebih baru dengan Landlock. Saat ini berjalan di Linux {{kernel}}, jadi aplikasi dimatikan."
+        "off": "Aplikasi ruang kerja mati sampai pengelola server ini menjalankan App sandbox (lihat `SELF_HOSTING.md`).",
+        "on": "Kode aplikasi ruang kerja berjalan di App sandbox, terpisah dari server ini.",
+        "unreachable": "Aplikasi ruang kerja tidak berjalan selama App sandbox tidak menjawab, dan kembali sendiri begitu App sandbox menjawab.",
+        "unsupported": "Aplikasi ruang kerja membutuhkan Linux 6.7 atau lebih baru dengan Landlock, dan App sandbox berjalan di Linux {{kernel}}."
       }
     },
     "telemetry": {

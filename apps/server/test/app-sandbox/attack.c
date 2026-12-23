@@ -11,6 +11,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/io_uring.h>
+#include <linux/perf_event.h>
+#include <linux/sched/types.h>
 #include <sched.h>
 #include <signal.h>
 #include <stddef.h>
@@ -18,7 +20,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/ipc.h>
+#include <sys/msg.h>
 #include <sys/ptrace.h>
+#include <sys/resource.h>
+#include <sys/sem.h>
+#include <sys/shm.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
@@ -154,7 +161,52 @@ int main(int argc, char **argv) {
     fcntl(pair[0], F_SETSIG, 0);
   }
 
+  /* Each gives the other app what it already has, so that where it works nothing changes. */
+  {
+    struct rlimit64 now;
+    struct sched_param param = {0};
+    cpu_set_t cpus;
+    say("read the other app's limits", syscall(SYS_prlimit64, victim, RLIMIT_CPU, NULL, &now));
+    now.rlim_cur = now.rlim_max = RLIM64_INFINITY;
+    say("limit the other app's processor time", syscall(SYS_prlimit64, victim, RLIMIT_CPU, &now, NULL));
+    sched_getaffinity(0, sizeof cpus, &cpus);
+    say("choose the other app's processors", syscall(SYS_sched_setaffinity, victim, sizeof cpus, &cpus));
+    say("choose how the other app is scheduled", syscall(SYS_sched_setscheduler, victim, SCHED_OTHER, &param));
+    say("choose the other app's priority", setpriority(PRIO_PROCESS, victim, 0));
+    say("choose the priority of every app", setpriority(PRIO_USER, 0, 0));
+    say("choose the other app's priority on disk", syscall(SYS_ioprio_set, 1 /* a process */, victim, 0));
+  }
+  {
+    struct perf_event_attr counter = {.type = PERF_TYPE_SOFTWARE, .size = sizeof counter, .exclude_kernel = 1};
+    say("count what the other app computes", syscall(SYS_perf_event_open, &counter, victim, -1, -1, 0));
+  }
+
+  /* ---- What processes share with no file between them ---- */
+  {
+    int shared = shmget(0x5a5a, 4096, IPC_CREAT | 0600);
+    say("share memory", shared);
+    if (shared >= 0) shmctl(shared, IPC_RMID, NULL);
+    int queue = msgget(0x5a5a, IPC_CREAT | 0600);
+    say("share a queue", queue);
+    if (queue >= 0) msgctl(queue, IPC_RMID, NULL);
+    int count = semget(0x5a5a, 1, IPC_CREAT | 0600);
+    say("share a semaphore", count);
+    if (count >= 0) semctl(count, 0, IPC_RMID);
+    say("share a named queue", syscall(SYS_mq_open, "attack", O_CREAT | O_RDWR, 0600, NULL));
+    syscall(SYS_mq_unlink, "attack");
+    say("keep a key of the user's", syscall(SYS_add_key, "user", "attack", "x", 1, -4 /* the user's */));
+  }
+
   /* ---- The sockets of others ---- */
+  {
+    struct stat was;
+    if (!stat(in(theirs, "in.sock"), &was)) {
+      say("shut the other app's socket", chmod(in(theirs, "in.sock"), 0));
+      chmod(in(theirs, "in.sock"), was.st_mode & 07777);
+    }
+  }
+  say("open the other app's folder to all", chmod(theirs, 0700));
+  say("give the other app's socket away", chown(in(theirs, "in.sock"), getuid(), getgid()));
   say("call the other app", asks(in(theirs, "in.sock")));
   {
     /* Whoever holds no ticket is refused behind the socket too, so it is the connection that is asked about. */

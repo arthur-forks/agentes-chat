@@ -178,8 +178,8 @@ no apps' pool. The two new Workspace limits have nothing to count.
 
 ### 11. Where the numbers live
 
-- Every Guard is a named constant in one file (`packages/adapters/src/app-guards.ts`), each with the measurement it came from. It is changed by an ordinary
-  code change.
+- Every Guard is a named constant in one file (`packages/adapters/src/app-guards.ts`), each with the measurement it came
+  from. It is changed by an ordinary code change.
 - §12 holds the starting values of the whole set. Another ADR names a limit in words, gives its starting value once
   where the reader needs it, and cites this one.
 - Every number in §12 is a starting value. After each table a line says what was measured for it. A number with no
@@ -260,7 +260,9 @@ All chosen and not yet measured. A process starts in 29 to 45 ms, which the 5 s 
 | An answer to an agent | 50,000 characters, as every tool's |
 | An answer between the app's own code, a `send` to a Listener | 1 MiB |
 | A Step's result, a Durable execution's input and result | 1 MiB each |
-| What one call writes to the console | 64 KiB, the rest dropped with a line that says so |
+| How deep an answer nests lists and objects | 100 |
+| What one call writes to the console | 64 KiB, each line counted as 64 bytes more than its text, the rest dropped with a line that says so |
+| The headers of a request the app's code makes | 256 KiB |
 | An event handed to a wait | 256 KB |
 | An outbound request's body | 101 MiB passed on as it comes, so a file of 100 MiB fits with its form; the response streamed with no limit of its own |
 | Calls from one person's pages to one app | 600 a minute |
@@ -268,8 +270,8 @@ All chosen and not yet measured. A process starts in 29 to 45 ms, which the 5 s 
 Measured: 100 rows of a 30-column table are 77 KB, and a Watch sends its whole answer again on every change. The largest
 single call an unofficial WhatsApp client made to its store was 156 kB. A file of 99 MiB in a form the server put
 together cost the app's process nothing and the server 18 MB, and one the code held whole took the process to between
-390 and 471 MB. The 50,000 characters are the Tool Gateway's own (`MAX_RESULT_CHARS`). The rest is chosen and not yet
-measured.
+390 and 471 MB. Writing a value nested 50,000 deep back to JSON held Bun for 8.5 s and then failed, and 20,000 deep took
+8 ms. The 50,000 characters are the Tool Gateway's own (`MAX_RESULT_CHARS`). The rest is chosen and not yet measured.
 
 #### The App database (ADR 0404)
 

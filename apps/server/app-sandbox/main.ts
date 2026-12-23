@@ -14,16 +14,14 @@ const say: Say = (level, msg, fields) =>
   console.log(JSON.stringify({ time: new Date().toISOString(), level, msg, ...fields }));
 
 const { values } = parseArgs({ options: { "landlock-abi": { type: "string" } } });
-const closed = await confinement(values["landlock-abi"] ? Number(values["landlock-abi"]) : undefined);
-const { kernel, landlockAbi, sockets, runtime } = closed;
-const facts = { kernel, landlockAbi, sockets, runtime };
-if (sockets === "none") {
+const confined = await confinement(values["landlock-abi"] ? Number(values["landlock-abi"]) : undefined);
+if (confined.facts.sockets === "none") {
   // It stays up and runs nothing, so the server can tell this from a service that is down.
-  say("error", "the App sandbox runs no apps: it needs Linux 6.7 or later with Landlock (ADR 0402 §4)", facts);
+  say("error", "the App sandbox runs no apps: it needs Linux 6.7 or later with Landlock (ADR 0402 §4)", confined.facts);
 } else {
-  say("info", "the App sandbox is ready", { port: APP_SANDBOX_PORT, ...facts });
+  say("info", "the App sandbox is ready", { port: APP_SANDBOX_PORT, ...confined.facts });
 }
-const supervisor = startSupervisor(closed, say);
+const supervisor = startSupervisor(confined, say);
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.on(signal, () => void supervisor.stop().finally(() => process.exit(0)));
