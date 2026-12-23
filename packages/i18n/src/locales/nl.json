@@ -27731,6 +27731,25 @@
     "draft": "Concept",
     "draftLine": "Alleen jij kunt deze app gebruiken zolang het een Concept is.",
     "onHold": "{{workspace}} staat in de wacht, dus alle apps zijn gepauzeerd. Deze is te lezen. Er kan niets worden gewijzigd.",
+    "paused": "Gepauzeerd",
+    "one": "Werkruimte-app",
+    "more": "Meer apps",
+    "all": "Alle apps",
+    "ask": "Een agent om een app vragen",
+    "askDraft": "Ik wil graag een app. Wat hij moet doen:",
+    "places": {
+      "show": "In de zijbalk tonen",
+      "toMore": "Naar Meer apps verplaatsen",
+      "hide": "In de zijbalk verbergen",
+      "shown": "In de zijbalk",
+      "hidden": "Verborgen in de zijbalk"
+    },
+    "none": {
+      "title": "Nog geen apps",
+      "line": "De apps die je kunt gebruiken, verschijnen hier.",
+      "ask": "Zeg wat je nodig hebt en een agent bouwt er een kleine app voor. Die begint als een Concept dat alleen jij kunt gebruiken.",
+      "noBuilder": "Nog geen agent met wie je kunt praten bouwt apps. Wie er een beheert, zet {{area}} aan bij wat de agent kan gebruiken."
+    },
     "states": {
       "off": {
         "line": "Niemand kan een app openen totdat ze worden aangezet."

@@ -182,7 +182,7 @@ import { StatusLine } from "./Presence";
 import { MyFace, OrgMark } from "./ProfilePhoto";
 import { openPalette } from "./palette";
 import { SidebarGrip } from "./SidebarGrip";
-import { ListLines, RowLabel, RowName } from "./SidebarLines";
+import { CreateRow, ListLines, MoreRow, RowLabel, RowName } from "./SidebarLines";
 import { sectionName, useSectionOrder } from "./SidebarOrder";
 import { SIDEBAR_TOOLS, SidebarSetupDialog, ToolList } from "./SidebarSetup";
 import { SidebarUnreadHint } from "./SidebarUnreadHint";
@@ -190,6 +190,7 @@ import { MenuSky, SidebarHorizon, WorkspaceSky } from "./Sky";
 import { SetStatusDialog, useSaveStatus } from "./StatusDialog";
 import { closeTabletSidebar, NEW_CHANNEL_EVENT, TABLET_QUERY, useSidebarCollapsed } from "./sidebar-state";
 import { useLocalServerHere } from "./ThisMac";
+import { AppsSectionMenu, AppsWaiting, SidebarApps, useMyApps } from "./workspace-app/SidebarApps";
 // Load these styles with the sidebar. Attaching them on the first click makes WebKit restyle
 // the open conversation before showing Drive or Calendar. Both pages' code stays lazy.
 import "./view-options.css";
@@ -456,6 +457,13 @@ export const Sidebar = memo(function Sidebar() {
   // Favoritos (ADR 0260): their own part in a team's list; on top of their own lists in a personal workspace.
   const favorites = useSidebarFavorites();
   const { view, setView, pins } = favorites;
+  // My Workspace apps (ADR 0260, addendum of 2026-12-21), in my order.
+  const apps = useMyApps(orgId);
+  const appDrag = useListDrag(
+    apps.shown.map((app) => app.id),
+    apps.put,
+    apps.move,
+  );
 
   // Who works now: a run this tab hears, or the agents' list (work handed off in two agents' DM too). Who waits on
   // someone or is in line.
@@ -567,7 +575,14 @@ export const Sidebar = memo(function Sidebar() {
   const navRef = useRef<HTMLDivElement>(null);
   useRowsDrawIn(navRef);
   // The list fades out at an edge only while there is more to scroll past it (no hard cut); re-checked as list counts change.
-  useScrollEdges(navRef, [channels.data?.length, dms.data?.length, shownAgents.length, dir.members.length, rail]);
+  useScrollEdges(navRef, [
+    channels.data?.length,
+    dms.data?.length,
+    shownAgents.length,
+    dir.members.length,
+    apps.shown.length,
+    rail,
+  ]);
 
   // A tablet's open sidebar folds back on a new page, a width change, Esc (before the page sees it: Esc in a channel
   // would stop an agent; an open menu closes first), a press outside it and focus leaving it (Tab past its end would
@@ -599,7 +614,7 @@ export const Sidebar = memo(function Sidebar() {
       document.removeEventListener("focusin", onOutside, true);
     };
   }, [float]);
-  const listVersion = `${channels.data?.length ?? -1}:${dms.data?.length ?? -1}:${shownAgents.length}:${rail ? 1 : 0}`;
+  const listVersion = `${channels.data?.length ?? -1}:${dms.data?.length ?? -1}:${shownAgents.length}:${apps.shown.length}:${rail ? 1 : 0}`;
 
   // A personal workspace's order of its parts (SidebarOrder.tsx); a part with nothing to show leaves no line.
   const sectionOrder = useSectionOrder(orgId, personal);
@@ -649,6 +664,22 @@ export const Sidebar = memo(function Sidebar() {
       headProps={personal ? sectionMenu("channels") : undefined}
       addEntries={[...newChannelItem, ...archivedItem]}
     />
+  );
+  const appRows = <SidebarApps apps={apps} rail={rail} drag={appDrag.row} />;
+  // After the inbox in a team's list, after the group conversations in a personal one (ADR 0260, addendum of 2026-12-21).
+  const appsPart = apps.section && !(rail && apps.apps.length === 0) && (
+    <div key="apps" className="sidebar__block" data-section="apps">
+      <SidebarSection
+        id="apps"
+        label={t("settings.workspaceApps.title")}
+        sections={sections}
+        className="sidebar__section--part"
+        summary={<AppsWaiting apps={apps} />}
+        action={<AppsSectionMenu apps={apps} />}
+      >
+        {appRows}
+      </SidebarSection>
+    </div>
   );
 
   // The person may list the agents apart (the chat settings' `agentList`), in either mode: a part per sector after the
@@ -815,6 +846,8 @@ export const Sidebar = memo(function Sidebar() {
   // Favoritos, the channels by their initials, Mensagens diretas; the counts stay on the faces.
   const railList = !personal && rail && (
     <div className="sidebar__col-list">
+      {apps.shown.length > 0 && <hr className="sidebar__col-line" />}
+      {appRows}
       {favoriteRows.length > 0 && <hr className="sidebar__col-line" />}
       {favoriteRows}
       <hr className="sidebar__col-line" />
@@ -897,6 +930,7 @@ export const Sidebar = memo(function Sidebar() {
       <div className="sidebar__block" data-section="tools">
         <div className="sidebar__group sidebar__tools">{toolRow("waiting")}</div>
       </div>
+      {appsPart}
       {favoriteRows.length > 0 && (
         <div className="sidebar__block" data-section="favorites">
           <SidebarSection
@@ -1026,14 +1060,19 @@ export const Sidebar = memo(function Sidebar() {
         className="sidebar__scroll"
         ref={navRef}
         // Reveal the lists together once preferences place favorites above channels and DMs.
-        data-pending={channels.isLoading || dir.loading || dms.isLoading || favorites.isLoading || undefined}
+        data-pending={
+          channels.isLoading || dir.loading || dms.isLoading || favorites.isLoading || apps.isLoading || undefined
+        }
         onKeyDown={(e) => spaceEvent(e) && sidebarMenu.onKeyDown(e)}
         onContextMenu={(e) => spaceEvent(e) && sidebarMenu.onContextMenu(e)}
       >
         {personal
-          ? sectionOrder.order
-              .filter((id) => personalBlocks[id])
-              .map((id) => sectionOrder.block(id, personalBlocks[id], !rail))
+          ? sectionOrder.order.map((id) => (
+              <Fragment key={id}>
+                {personalBlocks[id] && sectionOrder.block(id, personalBlocks[id], !rail)}
+                {id === "channels" && appsPart}
+              </Fragment>
+            ))
           : teamList}
       </div>
       <SidebarUnreadHint listRef={navRef} />
@@ -1182,7 +1221,7 @@ function CreateAgentTile({ onOpen }: { onOpen: () => void }) {
 }
 
 /** The fixed parts, one of the person's own channel sections as `section:<id>` (ADR 0260), a sector's agents as `sector:<id>`. */
-type SectionId = "favorites" | "channels" | "agents" | "people" | `section:${string}` | `sector:${string}`;
+type SectionId = "favorites" | "apps" | "channels" | "agents" | "people" | `section:${string}` | `sector:${string}`;
 
 /**
  * Which sidebar categories are closed, remembered in this browser for each person in each workspace. One closed by
@@ -1788,10 +1827,7 @@ function SidebarChannels({
         {/* A personal workspace with no group conversation yet (ADR 0159): a row to create the first; after it, the
             header's + does. */}
         {isPersonal(org) && mayCreate && !loading && all.length === 0 && (
-          <button type="button" className="sidebar__item sidebar__new-channel" onClick={onNewChannel}>
-            <Icon name="plus" className="sidebar__channel-icon" />
-            <RowLabel>{t("shell.sidebarMenu.newChannelPersonal")}</RowLabel>
-          </button>
+          <CreateRow label={t("shell.sidebarMenu.newChannelPersonal")} onClick={onNewChannel} />
         )}
         {others.length > 0 && (
           <Menu
@@ -1887,11 +1923,7 @@ function MoreTools({
               <Icon name="more" />
             </button>
           ) : (
-            <button ref={trigger} type="button" className="sidebar__item sidebar__more">
-              <Icon name="more" />
-              <RowLabel>{t("shell.more")}</RowLabel>
-              <Icon name="chevronRight" size={16} className="sidebar__more-chevron" />
-            </button>
+            <MoreRow ref={trigger} label={t("shell.more")} />
           )
         }
       >

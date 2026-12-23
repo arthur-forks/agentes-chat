@@ -291,7 +291,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         const handle = input.handle === undefined ? null : await freeAppHandle(ctx.db, app, str(input.handle));
         const rename = async () => {
           if (handle === null) return "";
-          app = await renameAppHandle(ctx.db, app, handle);
+          app = await renameAppHandle(at(ctx), app, handle);
           return `The app's handle is ${app.handle} now. `;
         };
         if (changes.length === 0) return say((await rename()).trim());

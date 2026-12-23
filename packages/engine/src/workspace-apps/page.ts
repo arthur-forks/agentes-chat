@@ -24,6 +24,7 @@ import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, type AppStanding, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
 import { isUpdating, onceUpdated } from "./migrations";
+import { seesAppSql } from "./seen";
 import { appVersionFiles, versionOf } from "./versions";
 
 const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
@@ -64,7 +65,13 @@ export interface OpenedApp {
 async function openTo(db: Database, { orgId, userId, app }: Asking) {
   await requireActiveMembership(db, userId, orgId);
   const [found] = await db
-    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name, updating: isUpdating })
+    .select({
+      app: workspaceApps,
+      version: workspaceAppVersions,
+      ownerName: users.name,
+      updating: isUpdating,
+      open: sql<boolean>`coalesce(${seesAppSql(userId)}, false)`,
+    })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
@@ -72,8 +79,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
       and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app)),
     );
   if (!found) throw new NotFoundError("This workspace has no such app", "workspace_app.not_found");
-  // Every app is still a Draft, so its owner is its whole audience (ADR 0401 §5, §7).
-  if (found.app.ownerUserId !== userId)
+  if (!found.open)
     throw new ForbiddenError("This app isn't open to you", "workspace_app.not_open", {
       app: found.app.name,
       owner: found.ownerName,

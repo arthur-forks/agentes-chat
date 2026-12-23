@@ -234,8 +234,10 @@ Code: `apps/web/src/calls/VoicePanel.tsx`, kit `VoicePanel.tsx` (`VoiceToggle`, 
 
 ## Addendum (2026-12-21): a Workspace apps section in the list
 
-Proposed with ADR 0401, and not built. A workspace's agents can build Workspace apps, each with pages of its own. The
-sidebar has no place for them: the column's tools are a fixed list in code.
+Proposed with ADR 0401. Built on the web (`apps/web/src/components/workspace-app/SidebarApps.tsx`, the places in
+`packages/engine/src/workspace-apps/list.ts`), but for the counts of point 2, which nothing gives yet, and the phone's
+row of point 5. A workspace's agents can build Workspace apps, each with pages of its own. The sidebar had no place for
+them: the column's tools are a fixed list in code.
 
 1. **A section, not a tool.** Apps are rows under a "Workspace apps" heading in the list, after the inbox row. The
    heading folds as Canais does, and its menu leads to a page that lists every app the person can use. Tiles in the column

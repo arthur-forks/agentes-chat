@@ -263,7 +263,7 @@ test("what a routine does of an app's without asking goes by the tool's name now
       .where(eq(schema.routines.id, routine?.id as string));
     return row?.ownActions;
   };
-  await renameAppHandle(f.db, { ...app }, "sales");
+  await renameAppHandle({ db: f.db }, { ...app }, "sales");
   expect(await kept()).toEqual(["sales_orders_list", "sales_orders_add", "GMAIL_SEND_EMAIL"]);
   await decideAppTool(
     f.db,
@@ -280,7 +280,7 @@ test("a new handle takes what agents were given and denied with it, and an app t
   await grant("tool:orders_orders_list");
   await grant("deny:orders_orders_add");
   const found = await ownAppByHandle(f.db, { orgId: f.org.id, userId: f.owner.id, handle: "orders" });
-  await renameAppHandle(f.db, found, "sales");
+  await renameAppHandle({ db: f.db }, found, "sales");
   expect((await held()).sort()).toEqual([
     grantKey(app.id, "deny:sales_orders_add"),
     grantKey(app.id, "tool:sales_orders_list"),

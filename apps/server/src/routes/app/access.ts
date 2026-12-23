@@ -1,10 +1,12 @@
 import {
   accessMatrix,
+  areAppsOn,
   getAgentAccess,
   getAgentMergeRepositories,
   getAgentRepositories,
   isRightHandId,
   MAX_AGENT_REPOSITORIES,
+  publishListChanged,
   publishMachineAgentsChanged,
   setAgentAccess,
   setAgentMergeRepositories,
@@ -109,6 +111,8 @@ export function accessRoutes(deps: AppDeps) {
       });
       // The right hand's shared seat goes with its last computer grant: the workspace's computer hears it now.
       if (await isRightHandId(db, orgId, agentId)) await publishMachineAgentsChanged(deps.adapters.pubsub, orgId);
+      // Whom each person may ask for a Workspace app.
+      if (areAppsOn()) await publishListChanged(deps.adapters.pubsub, orgId, "workspace_apps");
       return c.json(tree, 200);
     },
   );

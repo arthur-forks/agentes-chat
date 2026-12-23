@@ -615,6 +615,7 @@ const APP_ONLY: Record<string, string> = {
   "PUT /me/sidebar/order": SCREENS,
   "PUT /me/sidebar/tools": SCREENS,
   "PUT /me/sidebar/view": SCREENS,
+  "PUT /me/sidebar/workspace-apps": SCREENS,
   "PUT /me/start": SCREENS,
   "PUT /me/wallpaper-photo": SCREENS,
   // SEALED

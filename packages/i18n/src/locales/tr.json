@@ -27468,6 +27468,25 @@
     "draft": "Taslak",
     "draftLine": "Taslak olduğu sürece bu uygulamayı yalnızca siz kullanabilirsiniz.",
     "onHold": "{{workspace}} beklemede, bu yüzden tüm uygulamalar duraklatıldı. Bu uygulama okunabilir. Hiçbir şey değiştirilemez.",
+    "paused": "Duraklatıldı",
+    "one": "Çalışma alanı uygulaması",
+    "more": "Diğer uygulamalar",
+    "all": "Tüm uygulamalar",
+    "ask": "Bir ajandan uygulama isteyin",
+    "askDraft": "Bir uygulama istiyorum. Yapması gerekenler:",
+    "places": {
+      "show": "Kenar çubuğunda göster",
+      "toMore": "Diğer uygulamalara taşı",
+      "hide": "Kenar çubuğundan gizle",
+      "shown": "Kenar çubuğunda",
+      "hidden": "Kenar çubuğundan gizlenenler"
+    },
+    "none": {
+      "title": "Henüz uygulama yok",
+      "line": "Kullanabileceğiniz uygulamalar burada görünür.",
+      "ask": "Neye ihtiyacınız olduğunu söyleyin, bir ajan bunun için küçük bir uygulama yapsın. Yalnızca sizin kullanabileceğiniz bir Taslak olarak başlar.",
+      "noBuilder": "Konuşabileceğiniz hiçbir ajan henüz uygulama yapmıyor. Bir ajanı yöneten kişi, ajanın kullanabileceklerinde {{area}} seçeneğini açar."
+    },
     "states": {
       "off": {
         "line": "Açılana kadar kimse bir uygulamayı açamaz."

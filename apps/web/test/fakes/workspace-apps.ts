@@ -6,6 +6,8 @@ import {
   type ApiClient,
   ApiError,
   type AppPageAnswer,
+  type WorkspaceAppEntry,
+  type WorkspaceAppList,
   type WorkspaceAppPage,
   type WorkspaceAppTool,
   type WorkspaceAppTools,
@@ -15,6 +17,26 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   /** What its tools answer. Unset: nothing at all. */
   answer?: (ask: { tool: string; input: unknown; watch: boolean }) => AppPageAnswer | Promise<AppPageAnswer>;
 }
+
+/** An app as my sidebar lists it, its handle the `id` given and its id made from it. */
+export const fakeAppEntry = (id: string, over: Partial<WorkspaceAppEntry> = {}): WorkspaceAppEntry => ({
+  id: `app-${id}`,
+  handle: id,
+  name: "Orders",
+  draft: true,
+  state: "live",
+  place: "shown",
+  ...over,
+});
+
+/** What my sidebar lists where a test says nothing of it: the apps it opened, all in sight. */
+const listOf = (opened: FakeWorkspaceApp[]): WorkspaceAppList => ({
+  on: opened.length > 0,
+  ask: null,
+  apps: opened.flatMap(({ app, page, standing }) =>
+    page ? [{ ...app, state: standing.state, place: "shown" as const }] : [],
+  ),
+});
 
 export const READY = '{"agentes":1,"type":"ready","wire":1}';
 const KIT = `globalThis.agentesKit = { open: () => parent.postMessage(${JSON.stringify(READY)}, "*") };`;
@@ -74,6 +96,7 @@ export function createFakeWorkspaceApps(
   apps: () => FakeWorkspaceApp[],
   refusal: () => ApiError | undefined,
   withTools: () => FakeAppTools[],
+  kept: { get(): WorkspaceAppList | undefined; set(list: WorkspaceAppList): void },
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
     const found = withTools().find(({ app }) => app.id === id || app.handle === id);
@@ -85,7 +108,19 @@ export function createFakeWorkspaceApps(
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };
+  const list = () => structuredClone(kept.get() ?? listOf(apps()));
   return {
+    list: async () => list(),
+    arrange: async (orgId, places) => {
+      log("workspaceApps.arrange", orgId, places);
+      const now = list();
+      const named = places.flatMap(({ id, place }) => {
+        const app = now.apps.find((one) => one.id === id);
+        return app ? [{ ...app, place }] : [];
+      });
+      kept.set({ ...now, apps: [...named, ...now.apps.filter(({ id }) => !places.some((one) => one.id === id))] });
+      return list();
+    },
     page: async (orgId, app) => {
       log("workspaceApps.page", orgId, app);
       const refused = refusal();

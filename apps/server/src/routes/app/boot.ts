@@ -23,6 +23,7 @@ export const BOOT_PARTS = {
   unreadThreads: "/unread-threads",
   machineOutages: "/machines/outages",
   sidebarView: "/me/sidebar/view",
+  workspaceApps: "/workspace-apps",
 } as const;
 
 export type BootPart = keyof typeof BOOT_PARTS;

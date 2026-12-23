@@ -345,6 +345,7 @@ import type {
   WorkspaceActionCardView,
   WorkspaceAppData,
   WorkspaceAppDownload,
+  WorkspaceAppList,
   WorkspaceAppPage,
   WorkspaceAppTools,
   WorkspaceAppWithTools,
@@ -1843,6 +1844,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       remove: (orgId, appId) => request<void>(`${org(orgId)}/integration-apps/${enc(appId)}`, { method: "DELETE" }),
     },
     workspaceApps: {
+      list: (orgId) => request<WorkspaceAppList>(`${org(orgId)}/workspace-apps`),
+      arrange: (orgId, apps) =>
+        request<WorkspaceAppList>(`${org(orgId)}/me/sidebar/workspace-apps`, { method: "PUT", json: { apps } }),
       page: (orgId, app) => request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/page`),
       call: (orgId, app, ask) =>
         request<AppPageAnswer>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),

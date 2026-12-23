@@ -14,7 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
-import { organizations } from "./tenancy";
+import { organizationMembers, organizations } from "./tenancy";
 
 /**
  * An app a workspace's agents build (ADR 0401). What it is called, does and needs is its Versions' to say
@@ -305,3 +305,34 @@ export const workspaceAppPageErrors = pgTable(
 
 /** `load`: its script failed before it drew. `draw`: it threw while drawing. `code`: anywhere else, a promise's among them. */
 export type WorkspaceAppPageErrorKind = "load" | "draw" | "code";
+
+/**
+ * Where a person put a Workspace app in their sidebar (ADR 0260, addendum of 2026-12-21). An app with no row here takes
+ * its place by the rule (`packages/engine/src/workspace-apps/list.ts`).
+ */
+export const workspaceAppPlaces = pgTable(
+  "workspace_app_places",
+  {
+    orgId: uuid().notNull(),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    userId: text().notNull(),
+    place: text().$type<WorkspaceAppPlace>().notNull(),
+    /** Among all of the person's apps, whatever their place. */
+    position: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.appId, t.userId] }),
+    // Whoever leaves the workspace takes their arrangement with them.
+    foreignKey({
+      name: "workspace_app_places_member_fk",
+      columns: [t.orgId, t.userId],
+      foreignColumns: [organizationMembers.orgId, organizationMembers.userId],
+    }).onDelete("cascade"),
+    index().on(t.orgId, t.userId),
+  ],
+);
+
+/** In sight, in "More apps", or only on the page that lists every app. */
+export type WorkspaceAppPlace = "shown" | "more" | "hidden";

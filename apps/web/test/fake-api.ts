@@ -132,6 +132,7 @@ import type {
   WikiGitConflictDetail,
   WikiGitSync,
   WorkspaceAppData,
+  WorkspaceAppList,
   WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, codeSuggestionOf } from "@agenteschat/client";
@@ -587,6 +588,8 @@ export interface FakeState {
   workspaceAppRefusal?: ApiError;
   /** The Workspace apps whose tools I may look at (default none). */
   appTools?: FakeAppTools[];
+  /** My Workspace apps as the sidebar lists them; unset = `openedApps`, all in sight. */
+  workspaceAppList?: WorkspaceAppList;
   gitSync?: WikiGitSync | null;
   gitConflict?: WikiGitConflictDetail;
   /** "Ver modelos de time" (`agents.teamTemplates`; default none). */
@@ -5752,6 +5755,12 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       () => state.openedApps ?? [],
       () => state.workspaceAppRefusal,
       () => state.appTools ?? [],
+      {
+        get: () => state.workspaceAppList,
+        set: (list) => {
+          state.workspaceAppList = list;
+        },
+      },
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

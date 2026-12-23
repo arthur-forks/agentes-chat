@@ -3,10 +3,19 @@
  * is Markdown in the Authoring package, the same for every workspace, and no row of the skills' tables.
  */
 import { type AuthoringFile, buildingGuideFiles } from "@agenteschat/adapters/app-sandbox/authoring";
-import { and, asc, type Database, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, inArray, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { requirePermission } from "../organizations";
 import { parseSkillMarkdown } from "../skills";
-import { APPS_BUILD_SCOPE, areAppsOn, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
+import {
+  APPS_BUILD_SCOPE,
+  areAppsOn,
+  grantedScopeKeys,
+  grantKey,
+  isAllowed,
+  toolAccess,
+  toolAllowScope,
+  toolDenyScope,
+} from "../tools/scopes";
 
 export interface BuildingGuide {
   name: string;
@@ -34,11 +43,35 @@ export function buildingGuide(): BuildingGuide | null {
 /** A topic says what it is in its first line, `# Tools: what an app can do`. */
 const titleOf = ({ path, text }: AuthoringFile) => /^# (.+)$/m.exec(text)?.[1] ?? path;
 
-const buildsWith = (granted: Set<string>) =>
-  isAllowed(toolAccess(granted, { name: "read_app", scope: APPS_BUILD_SCOPE }));
+type BuildingTool = "create_app" | "read_app";
+const buildsWith = (granted: Set<string>, tool: BuildingTool = "read_app") =>
+  isAllowed(toolAccess(granted, { name: tool, scope: APPS_BUILD_SCOPE }));
 
 const mayBuild = async (db: Executor, orgId: string, agentId: string): Promise<boolean> =>
   buildsWith(await grantedScopeKeys(db, orgId, agentId));
+
+/** The workspace's agents that have one of the tools apps are built with, by name. `only`: narrows them. */
+export async function agentsThatBuild(db: Executor, orgId: string, tool: BuildingTool, only?: SQL) {
+  const { agents, agentScopes } = schema;
+  const rows = await db
+    .select({ id: agents.id, scopes: sql<string[]>`array_agg(${agentScopes.scope})` })
+    .from(agents)
+    .innerJoin(agentScopes, and(eq(agentScopes.orgId, agents.orgId), eq(agentScopes.agentId, agents.id)))
+    .where(
+      and(
+        eq(agents.orgId, orgId),
+        isNull(agents.archivedAt),
+        isNull(agents.deletedAt),
+        // Never a connector's: a tool of the server's own is granted by no connection.
+        isNull(agentScopes.connectionId),
+        inArray(agentScopes.scope, [APPS_BUILD_SCOPE, toolAllowScope(tool), toolDenyScope(tool)]),
+        only,
+      ),
+    )
+    .groupBy(agents.id)
+    .orderBy(asc(agents.name), asc(agents.id));
+  return rows.filter(({ scopes }) => buildsWith(new Set(scopes.map((scope) => grantKey(null, scope))), tool));
+}
 
 /** The guide for an agent that may build apps (ADR 0401 §2), and for no other. */
 export async function guideForAgent(db: Executor, orgId: string, agentId: string): Promise<BuildingGuide | null> {
@@ -55,12 +88,5 @@ export async function readBuildingGuide(
   await requirePermission(db, actorId, orgId, "read");
   const found = buildingGuide();
   if (!found) return null;
-  const { agents } = schema;
-  const all = await db
-    .select({ id: agents.id })
-    .from(agents)
-    .where(and(eq(agents.orgId, orgId), isNull(agents.archivedAt), isNull(agents.deletedAt)))
-    .orderBy(asc(agents.name));
-  const may = await Promise.all(all.map(({ id }) => mayBuild(db, orgId, id)));
-  return { ...found, agentIds: all.flatMap(({ id }, i) => (may[i] ? [id] : [])) };
+  return { ...found, agentIds: (await agentsThatBuild(db, orgId, "read_app")).map(({ id }) => id) };
 }

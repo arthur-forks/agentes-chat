@@ -29013,6 +29013,26 @@ export const ptBR = {
     draftLine: "Só você pode usar este app enquanto ele é um Rascunho.",
     onHold:
       "{{workspace}} está em espera, então todos os apps estão pausados. Dá para ler este. Nada pode ser alterado.",
+    paused: "Pausado",
+    one: "App do workspace",
+    more: "Mais apps",
+    all: "Todos os apps",
+    ask: "Pedir um app a um agente",
+    askDraft: "Quero um app. O que ele deve fazer:",
+    places: {
+      show: "Mostrar na barra lateral",
+      toMore: "Mover para Mais apps",
+      hide: "Ocultar da barra lateral",
+      shown: "Na barra lateral",
+      hidden: "Ocultos da barra lateral",
+    },
+    none: {
+      title: "Nenhum app ainda",
+      line: "Os apps que você pode usar aparecem aqui.",
+      ask: "Diga do que você precisa e um agente constrói um app pequeno para isso. Ele começa como um Rascunho que só você pode usar.",
+      noBuilder:
+        "Nenhum agente com quem você fala constrói apps ainda. Quem gerencia um agente liga {{area}} no que ele pode usar.",
+    },
     states: {
       off: { line: "Ninguém abre um app até eles serem ligados." },
       gone: { title: "Este app não está aqui", line: "Ele foi apagado, ou o endereço está errado." },

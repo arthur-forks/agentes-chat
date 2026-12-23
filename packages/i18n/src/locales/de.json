@@ -27553,6 +27553,25 @@
     "draft": "Entwurf",
     "draftLine": "Nur du kannst diese App nutzen, solange sie ein Entwurf ist.",
     "onHold": "{{workspace}} ist angehalten, daher sind alle Apps pausiert. Diese kann gelesen werden. Nichts kann geändert werden.",
+    "paused": "Pausiert",
+    "one": "Workspace-App",
+    "more": "Weitere Apps",
+    "all": "Alle Apps",
+    "ask": "Agenten um App bitten",
+    "askDraft": "Ich hätte gern eine App. Das soll sie können:",
+    "places": {
+      "show": "In der Seitenleiste zeigen",
+      "toMore": "Zu Weitere Apps verschieben",
+      "hide": "Aus der Seitenleiste ausblenden",
+      "shown": "In der Seitenleiste",
+      "hidden": "Aus der Seitenleiste ausgeblendet"
+    },
+    "none": {
+      "title": "Noch keine Apps",
+      "line": "Die Apps, die du nutzen kannst, erscheinen hier.",
+      "ask": "Sag, was du brauchst, und ein Agent baut dafür eine kleine App. Sie beginnt als Entwurf, den nur du nutzen kannst.",
+      "noBuilder": "Noch baut kein Agent, mit dem du sprechen kannst, Apps. Wer einen verwaltet, schaltet {{area}} bei dem ein, was der Agent nutzen kann."
+    },
     "states": {
       "off": {
         "line": "Niemand kann eine App öffnen, bis sie eingeschaltet werden."

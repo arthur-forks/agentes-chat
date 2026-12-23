@@ -26849,6 +26849,25 @@
     "draft": "Draf",
     "draftLine": "Hanya kamu yang bisa memakai aplikasi ini selama masih berupa Draf.",
     "onHold": "{{workspace}} sedang ditahan, jadi semua aplikasi dijeda. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah.",
+    "paused": "Dijeda",
+    "one": "Aplikasi ruang kerja",
+    "more": "Aplikasi lainnya",
+    "all": "Semua aplikasi",
+    "ask": "Minta aplikasi ke agen",
+    "askDraft": "Aku ingin sebuah aplikasi. Yang harus dilakukannya:",
+    "places": {
+      "show": "Tampilkan di bilah sisi",
+      "toMore": "Pindahkan ke Aplikasi lainnya",
+      "hide": "Sembunyikan dari bilah sisi",
+      "shown": "Di bilah sisi",
+      "hidden": "Disembunyikan dari bilah sisi"
+    },
+    "none": {
+      "title": "Belum ada aplikasi",
+      "line": "Aplikasi yang bisa kamu gunakan muncul di sini.",
+      "ask": "Katakan apa yang kamu butuhkan dan agen membuat aplikasi kecil untuk itu. Aplikasi dimulai sebagai Draf yang hanya bisa kamu gunakan.",
+      "noBuilder": "Belum ada agen yang bisa kamu ajak bicara yang membuat aplikasi. Pengelola agen menyalakan {{area}} di bagian yang bisa digunakan agen."
+    },
     "states": {
       "off": {
         "line": "Tidak ada yang bisa membuka aplikasi sampai dinyalakan."

@@ -726,6 +726,7 @@ export function buildEngine(o: EngineOptions) {
               appSandbox: o.appSandbox,
               appDatabases: o.appDatabases,
               rateLimiter: adapters.rateLimiter,
+              pubsub: adapters.pubsub,
             }),
             // And the tools of the ones an agent was given (ADR 0409).
             createAppAgentToolSource({

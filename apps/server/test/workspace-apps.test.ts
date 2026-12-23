@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { singleStoreResolver } from "@agenteschat/adapters";
+import { orgTopic, singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
@@ -332,6 +332,32 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect(await call({ tool: "gone", watch: true })).toMatchObject({ ok: false, error: { code: "unknown_tool" } });
     const error = { version: 1, kind: "draw", message: "total is undefined", route: "/7" };
     expect(await (await owner(`${path}/errors`, { method: "POST", json: error })).json()).toEqual({ kept: true });
+
+    // In their sidebar, where they put it and nowhere else.
+    const lists = `/api/app/organizations/${org.id}`;
+    const listed = { id: app.id, handle: "front-desk", name: "Front desk", draft: true, state: "live" };
+    expect(await (await owner(`${lists}/workspace-apps`)).json()).toMatchObject({
+      on: true,
+      apps: [{ ...listed, place: "shown" }],
+    });
+    const put = (body: object) => owner(`${lists}/me/sidebar/workspace-apps`, { method: "PUT", json: body });
+    expect(await (await put({ apps: [{ id: app.id, place: "hidden" }] })).json()).toMatchObject({
+      apps: [{ ...listed, place: "hidden" }],
+    });
+    expect((await put({ apps: [{ id: app.id, place: "column" }] })).status).toBe(400);
+
+    // Whom they may ask for one follows what an agent may use, on every screen that is open.
+    const { agents } = (await (await owner(`${lists}/agents`)).json()) as {
+      agents: { id: string; builtin: unknown }[];
+    };
+    const agent = agents[0];
+    if (!agent) throw new Error("no agent");
+    const heard: unknown[] = [];
+    t.adapters.pubsub.subscribe(orgTopic(org.id), (event) => heard.push(event));
+    const none = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
+    const saved = await owner(`${lists}/agents/${agent.id}/access`, { method: "PUT", json: none });
+    expect(saved.status).toBe(200);
+    expect(JSON.stringify(heard)).toContain("workspace_apps.changed");
 
     // While the workspace is being deleted its page still reads, and changes nothing.
     await t.db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });

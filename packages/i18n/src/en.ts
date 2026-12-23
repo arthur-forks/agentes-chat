@@ -30042,6 +30042,33 @@ export const en = {
     draft: "Draft",
     draftLine: "Only you can use this app while it is a Draft.",
     onHold: "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed.",
+    /** Beside its name, in the sidebar and in lists. */
+    paused: "Paused",
+    /** What a result of Go to… is. */
+    one: "Workspace app",
+    /** Under the apps in sight in the sidebar: the rest of them. */
+    more: "More apps",
+    /** The page that lists every app the person can use, hidden ones too. */
+    all: "All apps",
+    ask: "Ask an agent for an app",
+    /** Already in the box where the person writes to the agent, who goes on typing. */
+    askDraft: "I'd like an app. What it should do:",
+    /** Where an app shows in one's own sidebar: the menu on it, and the page's parts. */
+    places: {
+      show: "Show in the sidebar",
+      toMore: "Move to More apps",
+      hide: "Hide from the sidebar",
+      shown: "In the sidebar",
+      hidden: "Hidden from the sidebar",
+    },
+    none: {
+      title: "No apps yet",
+      line: "The apps you can use show up here.",
+      ask: "Say what you need and an agent builds a small app for it. It starts as a Draft that only you can use.",
+      /** `area`: a group of an agent's tools, "Workspace apps". */
+      noBuilder:
+        "No agent you can talk to builds apps yet. Whoever manages one turns on {{area}} in what the agent can use.",
+    },
     /** In place of the page: a title and the line under it. */
     states: {
       /** Under `errors.workspaceApps.off`. */

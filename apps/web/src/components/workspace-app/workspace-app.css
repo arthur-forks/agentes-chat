@@ -80,3 +80,32 @@
   z-index: var(--z-scrim);
   background: var(--scrim);
 }
+/* An app on the page that lists them (AppsPage.tsx): the whole row opens it, its menu over that. */
+.app-listed {
+  position: relative;
+  padding-block: var(--row-py);
+}
+.app-listed:hover {
+  background: var(--plate-soft);
+}
+.app-listed__name {
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.app-listed__name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+html:not([data-pointer]) .app-listed__name:focus-visible {
+  outline: none;
+}
+html:not([data-pointer]) .app-listed__name:focus-visible::after {
+  box-shadow: var(--focus-ring-inset);
+}
+.app-listed__menu {
+  position: relative;
+  z-index: var(--z-raised);
+}

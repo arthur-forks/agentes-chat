@@ -328,3 +328,8 @@ html:not([data-pointer]) .search-box__x:focus-visible {
     padding: 12px 12px 24px;
   }
 }
+/* A Workspace app found by its name: a long one wraps whole beside its mark. */
+.found-app__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

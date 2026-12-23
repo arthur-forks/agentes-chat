@@ -93,6 +93,7 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
       ),
     title: "Vendas do mês · Painéis · Acme",
   },
+  "/org/$orgId/apps/": { path: at("apps"), title: "Apps do workspace · Acme" },
   "/org/$orgId/apps/$app/$": {
     path: at("apps/orders/orders/12"),
     state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
