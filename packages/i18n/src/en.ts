@@ -30069,6 +30069,11 @@ export const en = {
       noBuilder:
         "No agent you can talk to builds apps yet. Whoever manages one turns on {{area}} in what the agent can use.",
     },
+    /** Over a page that is open, when its app was updated meanwhile: a line, and its button. */
+    newVersion: {
+      line: "This app has a new Version. Opening it clears what you haven't saved here.",
+      open: "Open new Version",
+    },
     /** In place of the page: a title and the line under it. */
     states: {
       /** Under `errors.workspaceApps.off`. */
@@ -30104,6 +30109,16 @@ export const en = {
       failed: "The app's code failed.",
       /** `host`: an address on the internet, such as api.example.com. */
       hostNotApproved: "The app is not approved to call {{host}}.",
+      stopping: "The app is stopping and takes nothing new.",
+      readOnly: "This call may only read.",
+      /** `what`: the part of the statement that isn't allowed, always in English: it is for whoever builds the app. */
+      sqlRefused: "The app's data refused a statement: {{what}}.",
+      /** "Statement": a command to a database. */
+      sqlError: "A statement on the app's data failed.",
+      /** Columns of a table. */
+      ambiguousColumns: "Two columns of an answer have the same name.",
+      workspaceFull: "The workspace's storage is full.",
+      appFull: "This app's data is full.",
       rateLimited: "Too many at once. Try again in {{seconds}} s.",
       /** `what`: one of `limits` below. */
       limitReached: "The app reached a limit: {{what}}.",

@@ -41,9 +41,16 @@ export function callAppTool(
   deps: AppCallDeps,
   version: AppVersion,
   tool: AppTool,
-  call: { kind: AppCallKind; input: unknown; caller: AppCaller; signal?: AbortSignal },
+  call: {
+    kind: AppCallKind;
+    input: unknown;
+    caller: AppCaller;
+    signal?: AbortSignal;
+    /** Hears the tables and views it reads. */
+    reads?: (tables: string[]) => void;
+  },
 ): Promise<AppAnswer> {
-  const { kind, input, caller, signal } = call;
+  const { kind, input, caller, signal, reads } = call;
   const { id, appId, orgId } = version;
   return deps.appSandbox.call({
     version: { id, appId, orgId },
@@ -55,6 +62,6 @@ export function callAppTool(
     signal,
     // What the build kept of the tool says whether it only reads, not whoever calls nor the running code. Asking whether
     // a call needs a person changes nothing either.
-    ask: answerApp(deps, { id: appId, orgId }, { readOnly: tool.kind === "read" || kind === "approval" }),
+    ask: answerApp(deps, { id: appId, orgId }, { readOnly: tool.kind === "read" || kind === "approval", reads }),
   });
 }

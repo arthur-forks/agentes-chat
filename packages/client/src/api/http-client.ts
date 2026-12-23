@@ -82,6 +82,7 @@ import type {
   AppConsent,
   AppNotification,
   AppPageAnswer,
+  AppPageNews,
   Approval,
   ApprovalCovers,
   ApprovalRule,
@@ -347,6 +348,7 @@ import type {
   WorkspaceAppDownload,
   WorkspaceAppList,
   WorkspaceAppPage,
+  WorkspaceAppPageNow,
   WorkspaceAppTools,
   WorkspaceAppWithTools,
   WorkspaceBoot,
@@ -1849,7 +1851,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppList>(`${org(orgId)}/me/sidebar/workspace-apps`, { method: "PUT", json: { apps } }),
       page: (orgId, app) => request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/page`),
       call: (orgId, app, ask) =>
-        request<AppPageAnswer>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),
+        request<AppPageAnswer & AppPageNews>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),
+      now: (orgId, app) => request<WorkspaceAppPageNow>(`${org(orgId)}/workspace-apps/${enc(app)}/page/now`),
       reportError: (orgId, app, error) =>
         request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
       withTools: async (orgId) =>

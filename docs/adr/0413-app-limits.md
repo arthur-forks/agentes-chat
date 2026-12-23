@@ -15,7 +15,9 @@
   `packages/adapters/src/app-database.ts`, and its tables count in the workspace's stored bytes
   (`packages/engine/src/storage.ts`). A page's Guards (`APP_PAGE_*`) are held by the host around it,
   `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
-  also by `packages/engine/src/workspace-apps/page.ts`. What an agent is told of an app is cut at
+  also by `packages/engine/src/workspace-apps/page.ts`. Those of a Watch and of telling it (`APP_WATCH*`, `APP_CHANGE*`)
+  are held by `packages/engine/src/workspace-apps/watchers.ts`, `database/changes.ts` and
+  `apps/server/src/realtime/app-pages.ts`. What an agent is told of an app is cut at
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
   (`APP_INPUT_DEPTH`). None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
@@ -280,6 +282,7 @@ All chosen and not yet measured. A process starts in 29 to 45 ms, which the 5 s 
 | An event handed to a wait | 256 KB |
 | An outbound request's body | 101 MiB passed on as it comes, so a file of 100 MiB fits with its form; the response streamed with no limit of its own |
 | Calls from one person's pages to one app | 600 a minute |
+| Runs of one person's Watches of one app, counted apart from those calls | 1,200 a minute |
 
 Measured: 100 rows of a 30-column table are 77 KB, and a Watch sends its whole answer again on every change. The largest
 single call an unofficial WhatsApp client made to its store was 156 kB. A file of 99 MiB in a form the server put
@@ -528,6 +531,16 @@ of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet m
 | --- | --- |
 | Watches a page | 20 |
 | A Watch reads as slow after | 2 seconds |
+| Watches of one app one server process runs at once, the rest in line | 3 |
+| How long a Watch stands in that line before its host is told to ask again | 15 s |
+| Watches of one app one server process says are out of date, the rest in the next seconds | 100 a second |
+| How often the server's processes tell each other that one app's tables changed | every 100 ms at most |
+| How long until a change that couldn't be written down is tried again | 1 s |
+| What one tab's connection may say of the Watches it holds, past which they are run again and not held | 10 times a second |
+| The same, past which the connection is closed before any more is read | 100 times a second |
+| Pages one tab's connection may speak for, each app's screen counted beside its page | 8 |
+| How often the host says it | every 500 ms at most |
+| Names of tables kept of what a Watch read, past which any change of the app's runs it again | 1,000 bytes |
 | The App kit's core | 500 KB of script, 120 KB of styles |
 | The App kit's inlined font | 40 KB, outside the styles' budget |
 | How deep what a page sends to a tool nests lists and objects | 100 |
@@ -547,6 +560,27 @@ kept is in "How long things are kept". Measured: the kit's styles are 111 KB and
 inside the styles would put the kit over its budget. Closed at the third time it takes the focus, a page heard up to 11
 keys on a processor ten times slower. The rest is chosen and not yet measured. A page's input has a depth because the
 server reads it against the tool's schema before the app's code sees it, and a text of 64 KB can nest some 30,000 lists.
+
+Measured for the Watches: one server process, a PostgreSQL of 2 processors and tools that ask it for one short list,
+with the App sandbox left out. 100 people with a page of 5 Watches open, and one write a second to the table that all of
+them read, for 10 seconds:
+
+| Told in a second, run at once | Runs a second | Of one processor | A change is seen after (median, 95%) | The write of a person's own press (median, longest) |
+| --- | --- | --- | --- | --- |
+| **100, 3** | 106 | 48% | 2.3 s, 4.7 s | 58 ms, 98 ms |
+| no limit, 3 | 187 | 80% | 1.4 s, 3.0 s | 40 ms, 67 ms |
+| no limit, 4 | 229 | 92% | 1.2 s, 2.6 s | 45 ms, 91 ms |
+| 100, 1 | 107 | 49% | 2.4 s, 4.7 s | 17 ms, 51 ms |
+
+A run cost the server about 4.5 ms of a processor. So with no limit one busy app takes nearly all of the one processor a
+server process has, and at 100 a second it takes half. With 10 people and 5 writes a second a change was seen after 0.5 s
+(1.0 s for 95%), at a third of a processor.
+
+A press is answered once its own page's Watches are fresh. With reads that take 100 ms, 3 at once are 30 a second, so
+the 500 Watches stand in line for longer than a Watch may, and are asked again. There a press took 0.3 s (0.4 s at most)
+when the runs somebody waits for go first, and 6.7 s (15 s at most) when they stood in line with the rest. The machine was busy with other work, so the times are an upper bound. What
+the app's own code costs in the App sandbox comes on top, and its Guards hold it. The other values of this table's
+Watches are chosen.
 
 #### Majors and protocol numbers (ADR 0403, ADR 0410)
 

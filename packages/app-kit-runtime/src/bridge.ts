@@ -83,15 +83,15 @@ export function bridge(start: PageStart): PageHost {
   });
   window.__agentesHost = hear;
 
-  /** Asks for an answer by `id`. What has no JSON never leaves the page. */
+  /** Asks for an answer by `id`. What has no JSON never leaves the page: the host says so in the person's words. */
   const ask = (type: "call" | "watch", tool: string, input: unknown, hear: (answer: Answer) => void) => {
     const id = ++last;
+    (type === "call" ? calls : watches).set(id, hear);
     try {
       send({ type, id, tool, input });
-      (type === "call" ? calls : watches).set(id, hear);
     } catch (error) {
-      const { message } = reportOf(error);
-      queueMicrotask(() => hear({ ok: false, error: { code: "invalid_input", message, retryable: false } }));
+      report("code", error);
+      send({ type, id, tool, noJson: true });
     }
     return id;
   };

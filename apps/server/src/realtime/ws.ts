@@ -19,6 +19,7 @@ import { retryAfterReason } from "@agenteschat/client/lib/backoff";
 import type { Config } from "@agenteschat/config";
 import { and, type Database, eq, inArray, isNotNull, isNull, or, schema, sql } from "@agenteschat/db";
 import {
+  type AppWatchers,
   activityAudience,
   adminChannelSql,
   announcePresence,
@@ -49,6 +50,7 @@ import type { Auth, SessionUser } from "../auth";
 import { busyResponse, MAX_SOCKETS_PER_PERSON, retryAfterSeconds } from "../load-shed";
 import type { Logger } from "../logger";
 import { allowedOrigins, requestOriginAllowed, sessionJoinsCalls } from "../routes/app/context";
+import { leaveAppPages, noAppPages, type OpenAppPages, parseAppPageFrame, takeAppPageFrame } from "./app-pages";
 import {
   BROWSER_FRAMES_PATH,
   BROWSER_INPUT_PER_SECOND,
@@ -92,6 +94,7 @@ const DB_RETRY_AFTER_S = 5;
  *   composer focused (`focus`) or an agent picked after `@` (`mention`). Both
  *   only in a subscribed channel, both rate-limited; with typing they are the
  *   signs that wake the agents' computer on a guess (`noteWakeIntent`).
+ * - `app.watch` and `app.unwatch`: a Workspace app's page open in the tab (`app-pages.ts`).
  * - Server → client frames: `ready`, `subscribed`, `unsubscribed` (with a
  *   `reason` when the server dropped it: `revoked`, `archived`), `error`, and
  *   channel events (`message.created`, `agent.run`, `agent.typing`,
@@ -115,6 +118,8 @@ export interface RealtimeDeps {
   machines?: MachineSockets;
   /** The agent browser's live view (ADR 0040, `browser.*` frames); absent = not offered. */
   browserLive?: BrowserLive;
+  /** Workspace apps' open pages (ADR 0410 §4, `app.*` frames); null or absent where apps are off. */
+  appWatchers?: Pick<AppWatchers, "follow"> | null;
   /** Agents' desktops and terminals (ADR 0058): people's stream sockets and the runners' data sockets. */
   streams?: StreamSockets;
   /** Live files (ADR 0196): one socket per open spreadsheet, presentation or canvas (`/api/live`). */
@@ -164,6 +169,8 @@ export interface BrowserSocketData {
   browserFps: Map<string, { maxFps: number; order: number }>;
   /** Agents whose computer this person opened (`browser.watch` with `open`): their closed browsers open. */
   browserOpens: Set<string>;
+  /** The Workspace apps' pages open in it. */
+  appPages: OpenAppPages;
 }
 
 /**
@@ -911,12 +918,13 @@ export function createRealtime(deps: RealtimeDeps) {
         browserOrder: 0,
         browserFps: new Map(),
         browserOpens: new Set(),
+        appPages: noAppPages(),
       };
       return server.upgrade(req, { data }) ? undefined : new Response("WebSocket upgrade failed", { status: 400 });
     },
 
     websocket: {
-      // Runners send files inline (up to MAX_FRAME_BYTES); browser frames are still capped at 4096 by `parseClientFrame`.
+      // Runners send files inline (up to MAX_FRAME_BYTES); browser frames are still capped by `parseClientFrame` and `parseAppPageFrame`.
       maxPayloadLength: MAX_FRAME_BYTES,
       // The heartbeat: Bun pings a socket that went quiet and closes one that answered nothing for this long, so a
       // tab gone without a goodbye (a sleeping laptop, a dropped network) doesn't hold its socket.
@@ -1051,6 +1059,14 @@ export function createRealtime(deps: RealtimeDeps) {
             }
           });
         }
+        const appFrame = deps.appWatchers ? parseAppPageFrame(raw, ws.data.appPages) : undefined;
+        if (appFrame === "flood") return ws.close(1008, "too many frames");
+        if (appFrame && deps.appWatchers) {
+          const mine = { orgId: ws.data.orgId, userId: ws.data.user.id, open: ws.data.appPages };
+          return takeAppPageFrame(deps.appWatchers, mine, appFrame, (stale) => {
+            if (ws.readyState === 1) send(ws, stale);
+          });
+        }
         const limit = await deps.rateLimiter.consume(`ws:${ws.data.connectionId}`, { limit: 60, windowMs: 10_000 });
         if (!limit.allowed) return send(ws, { type: "error", code: "rate_limited" });
         const frame = parseClientFrame(raw);
@@ -1161,6 +1177,7 @@ export function createRealtime(deps: RealtimeDeps) {
         // Its unused tickets hold the closed socket until another is issued here: they go with it.
         for (const [ticket, t] of frameTickets) if (t.owner === ws) frameTickets.delete(ticket);
         ws.data.browserFps.clear();
+        leaveAppPages(ws.data.appPages);
         for (const off of ws.data.system) off();
         ws.data.system = [];
         await deps.presence.disconnect(ws.data.orgId, ws.data.user.id, ws.data.connectionId);

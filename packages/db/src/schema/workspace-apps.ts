@@ -225,6 +225,28 @@ export const workspaceAppDatabases = pgTable(
 );
 
 /**
+ * What changed in an app's tables, by number (ADR 0404 §9): every kept write takes the next one, and leaves it at the
+ * names of what it changed. A Watch that read those names under a lower number is out of date. No row: nothing changed yet.
+ */
+export const workspaceAppRevisions = pgTable(
+  "workspace_app_revisions",
+  {
+    appId: uuid()
+      .primaryKey()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    revision: bigint({ mode: "number" }).notNull(),
+    /** The last time all of it did, as a Version went live or its App migrations ran. */
+    everything: bigint({ mode: "number" }).notNull().default(0),
+    /** Each table and view that changed since, and when it last did. */
+    tables: jsonb().$type<Record<string, number>>().notNull().default({}),
+  },
+  (t) => [index().on(t.orgId)],
+);
+
+/**
  * A person's download of all of an app's tables (ADR 0404 §12): a zip a job writes, for them alone. One a person and app,
  * the last they asked for, and it goes a day after it was ready.
  */

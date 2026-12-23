@@ -1,5 +1,5 @@
 import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
-import { useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
+import { type AppPages, useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
 import type { AppOpenKind, AppPageParts, AppWithPage } from "@agenteschat/client/lib/workspace-app-page";
 import { Button, EmptyState } from "@agenteschat/ui";
 import { type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useFrameFocus } from "@/hooks/useFrameFocus";
+import { usePageVisible } from "@/hooks/useWindowActive";
 import { DEFAULT_LOCALE } from "@/i18n";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
@@ -19,12 +20,16 @@ import { useToast } from "@/lib/toast";
  */
 export function AppFrame({
   opened,
+  pages,
+  onRefused,
   route,
   go,
   back,
   onOpen,
 }: {
   opened: AppWithPage;
+  pages: AppPages | undefined;
+  onRefused: () => void;
   route: string;
   go: (route: string) => void;
   back: (fallback: string) => void;
@@ -47,6 +52,9 @@ export function AppFrame({
     look: { theme, accent: org.accent ?? null },
     route,
     inset: 0,
+    pages,
+    visible: usePageVisible(),
+    refused: onRefused,
     // The page has no origin to name. Only the frame itself hears it: its window is the one spoken to.
     post: (text) => iframe.current?.contentWindow?.postMessage(text, "*"),
     go,

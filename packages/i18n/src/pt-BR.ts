@@ -29033,6 +29033,10 @@ export const ptBR = {
       noBuilder:
         "Nenhum agente com quem você fala constrói apps ainda. Quem gerencia um agente liga {{area}} no que ele pode usar.",
     },
+    newVersion: {
+      line: "Este app tem uma Versão nova. Abrir apaga o que você não salvou aqui.",
+      open: "Abrir Versão nova",
+    },
     states: {
       off: { line: "Ninguém abre um app até eles serem ligados." },
       gone: { title: "Este app não está aqui", line: "Ele foi apagado, ou o endereço está errado." },
@@ -29065,6 +29069,13 @@ export const ptBR = {
       timedOut: "Isto demorou demais e foi interrompido.",
       failed: "O código do app falhou.",
       hostNotApproved: "O app não tem aprovação para chamar {{host}}.",
+      stopping: "O app está parando e não aceita nada novo.",
+      readOnly: "Esta chamada só pode ler.",
+      sqlRefused: "Os dados do app recusaram um comando: {{what}}.",
+      sqlError: "Um comando nos dados do app falhou.",
+      ambiguousColumns: "Duas colunas de uma resposta têm o mesmo nome.",
+      workspaceFull: "O armazenamento do workspace encheu.",
+      appFull: "Os dados deste app encheram.",
       rateLimited: "Muitas de uma vez. Tente de novo em {{seconds}} s.",
       limitReached: "O app chegou a um limite: {{what}}.",
     },

@@ -16,7 +16,8 @@ export interface RealtimeState {
   status: ConnectionStatus;
 }
 
-const RealtimeContext = createContext<RealtimeState>({ connection: null, status: "idle" });
+/** Exported for the tests, which stand in for the connection. */
+export const RealtimeContext = createContext<RealtimeState>({ connection: null, status: "idle" });
 
 /**
  * One WebSocket per organization (`/api/ws?orgId=`), with the session cookie and the app header on the upgrade. The

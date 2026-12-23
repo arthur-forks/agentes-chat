@@ -6,6 +6,8 @@ import {
   type ApiClient,
   ApiError,
   type AppPageAnswer,
+  type AppPageAsk,
+  type AppPageNews,
   type WorkspaceAppEntry,
   type WorkspaceAppList,
   type WorkspaceAppPage,
@@ -13,9 +15,12 @@ import {
   type WorkspaceAppTools,
 } from "@agenteschat/client";
 
+type Answer = AppPageAnswer & AppPageNews;
 export interface FakeWorkspaceApp extends WorkspaceAppPage {
   /** What its tools answer. Unset: nothing at all. */
-  answer?: (ask: { tool: string; input: unknown; watch: boolean }) => AppPageAnswer | Promise<AppPageAnswer>;
+  answer?: (ask: AppPageAsk) => Answer | Promise<Answer>;
+  /** The Version that went live after the page was opened. */
+  newer?: number;
 }
 
 /** An app as my sidebar lists it, its handle the `id` given and its id made from it. */
@@ -46,6 +51,7 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
     app: { id: "app-orders", handle: "orders", name: "Orders", draft: true },
     viewer: { id: "u-walter", name: "Walter", level: "edit" },
     standing: { state: "live" },
+    seen: "v1.page",
     page: {
       version: 1,
       language: "en",
@@ -125,8 +131,15 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.page", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { answer: _, ...page } = find(app);
+      const { answer: _, newer: __, ...page } = find(app);
       return structuredClone(page);
+    },
+    now: async (orgId, app) => {
+      log("workspaceApps.now", orgId, app);
+      const refused = refusal();
+      if (refused) throw refused;
+      const { page, newer, standing, seen } = find(app);
+      return structuredClone({ version: newer ?? page?.version ?? null, standing, seen });
     },
     call: async (orgId, app, ask) => {
       log("workspaceApps.call", orgId, app, ask);

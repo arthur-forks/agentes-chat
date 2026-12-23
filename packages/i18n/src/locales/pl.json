@@ -29177,6 +29177,10 @@
       "ask": "Powiedz, czego potrzebujesz, a agent zbuduje do tego małą aplikację. Na początku jest to Szkic, którego tylko Ty możesz używać.",
       "noBuilder": "Żaden agent, z którym możesz rozmawiać, nie buduje jeszcze aplikacji. Osoba zarządzająca agentem włącza {{area}} w tym, czego agent może używać."
     },
+    "newVersion": {
+      "line": "Ta aplikacja ma nową Wersję. Otwarcie jej usunie to, czego tu nie zapisano.",
+      "open": "Otwórz nową Wersję"
+    },
     "states": {
       "off": {
         "line": "Nikt nie otworzy aplikacji, dopóki nie zostaną włączone."
@@ -29220,6 +29224,13 @@
       "timedOut": "Trwało to za długo i zostało zatrzymane.",
       "failed": "Kod aplikacji zawiódł.",
       "hostNotApproved": "Aplikacja nie ma zgody na łączenie się z {{host}}.",
+      "stopping": "Aplikacja się zatrzymuje i nie przyjmuje niczego nowego.",
+      "readOnly": "To wywołanie może tylko czytać.",
+      "sqlRefused": "Dane aplikacji odrzuciły polecenie: {{what}}.",
+      "sqlError": "Polecenie na danych aplikacji nie powiodło się.",
+      "ambiguousColumns": "Dwie kolumny odpowiedzi mają tę samą nazwę.",
+      "workspaceFull": "Miejsce na pliki przestrzeni roboczej jest pełne.",
+      "appFull": "Dane tej aplikacji są pełne.",
       "rateLimited": "Za dużo naraz. Spróbuj ponownie za {{seconds}} s.",
       "limitReached": "Aplikacja osiągnęła limit: {{what}}."
     },

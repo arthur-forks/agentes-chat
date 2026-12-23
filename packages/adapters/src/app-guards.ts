@@ -214,6 +214,34 @@ export const APP_PAGE_PRESS_MS = 5 * SECOND;
 export const APP_PAGE_STEALS = 2;
 /** Calls from one person's pages to one app. Chosen, not yet measured. */
 export const APP_PAGE_CALLS_A_MINUTE = 600;
+/** Runs of their Watches, apart from those calls: all of one page's, as often as each may run. */
+export const APP_PAGE_WATCH_RUNS_A_MINUTE = 1200;
+/**
+ * Watches of one app that run at once in a server process. The rest stand in line, so that however many people have its
+ * page open, one of the app's connections to its database (`APP_SQL_AT_ONCE`) is left for what they do in it. Measured
+ * with 500 Watches and a write a second: the write of a person's press then took 58 ms, 98 at most.
+ */
+export const APP_WATCHES_AT_ONCE = 3;
+/** How long a Watch stands in that line before its host is told to ask again. */
+export const APP_WATCH_LINE_MS = 15 * SECOND;
+/**
+ * Watches of one app that a server process says are out of date in a second. The rest hear it in the next ones. Measured:
+ * a run is 4.5 ms of the server's one processor, so one busy app takes half of it, and 500 Watches were fresh after 5 s.
+ * With no limit it took nearly all of it.
+ */
+export const APP_WATCHES_TOLD_A_SECOND = 100;
+/**
+ * What one tab's connection may say of the Watches it holds in a second, each time any number of them. Its host says it
+ * twice at most (`APP_WATCH_SAY_EVERY_MS`); a few pages may be open in one tab for a moment.
+ */
+export const APP_WATCH_FRAMES_A_SECOND = 10;
+/** Past this many it is no page of ours: its connection is closed before any more is read. */
+export const APP_WATCH_FLOOD_A_SECOND = 100;
+/** Lines one tab has open, two for each app: its screen and its page. More than one app while it moves on. */
+export const APP_WATCH_LINES = 8;
+export const APP_WATCH_SAY_EVERY_MS = 500;
+/** How much of what a Watch read its host is given to keep. One that read more is run again after any change of the app's. */
+export const APP_WATCH_TABLES_BYTES = 1000;
 /** A page that said nothing by then after it was written has not opened. Chosen, not yet measured. */
 export const APP_PAGE_START_MS = 15 * SECOND;
 /** Messages a page may send in a second. A page past it is not heard until the second turns. Chosen, not yet measured. */
@@ -280,6 +308,14 @@ export const APP_SQL_COMMENT_BYTES = 1024;
 export const APP_DATABASE_BYTES = 5 * 1024 * MiB;
 /** How old a reading of that size may be when a write ends, before it is read again. */
 export const APP_DATABASE_READ_EVERY_MS = MINUTE;
+
+/**
+ * How often at most the server's processes tell each other that one app's tables changed: ten times in what a Watch waits
+ * before it runs again.
+ */
+export const APP_CHANGES_TOLD_EVERY_MS = 100;
+/** How long until a change that couldn't be written down is tried again. */
+export const APP_CHANGE_RETRY_MS = SECOND;
 
 /** How long the zip of an app's tables is kept, from when it was asked for. Chosen, not measured. */
 export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;

@@ -28443,6 +28443,10 @@
       "ask": "Di' che cosa ti serve e un agente crea una piccola app per farlo. Inizia come una Bozza che solo tu puoi usare.",
       "noBuilder": "Nessun agente con cui puoi parlare crea ancora app. Chi ne gestisce uno attiva {{area}} tra ciò che l'agente può usare."
     },
+    "newVersion": {
+      "line": "Questa app ha una nuova Versione. Aprendola si perde ciò che non hai salvato qui.",
+      "open": "Apri la nuova Versione"
+    },
     "states": {
       "off": {
         "line": "Nessuno può aprire un'app finché non vengono attivate."
@@ -28486,6 +28490,13 @@
       "timedOut": "Ha richiesto troppo tempo ed è stato interrotto.",
       "failed": "Il codice dell'app non ha funzionato.",
       "hostNotApproved": "L'app non ha l'approvazione per chiamare {{host}}.",
+      "stopping": "L'app si sta fermando e non accetta nulla di nuovo.",
+      "readOnly": "Questa chiamata può solo leggere.",
+      "sqlRefused": "I dati dell'app hanno rifiutato un'istruzione: {{what}}.",
+      "sqlError": "Un'istruzione sui dati dell'app non è riuscita.",
+      "ambiguousColumns": "Due colonne di una risposta hanno lo stesso nome.",
+      "workspaceFull": "L'archiviazione dello spazio di lavoro è piena.",
+      "appFull": "I dati di questa app sono pieni.",
       "rateLimited": "Troppe in una volta. Riprova tra {{seconds}} s.",
       "limitReached": "L'app ha raggiunto un limite: {{what}}."
     },

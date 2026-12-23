@@ -59,7 +59,7 @@ heard.stop();
 const PORT = Number(process.env.APP_PAGE_PORT ?? 3989);
 const origin = `http://localhost:${PORT}`;
 
-const { t, orgId, cookie, errors, close } = await seedAppPages(web, origin);
+const { t, orgId, cookie, errors, update, close } = await seedAppPages(web, origin);
 const server = Bun.serve({
   port: PORT,
   hostname: "127.0.0.1",
@@ -94,6 +94,8 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
   const { targetId } = await send<{ targetId: string }>("Target.createTarget", {
     url: "about:blank",
     browserContextId,
+    // A tab behind another is hidden, and a hidden page runs no Watch for what others change.
+    newWindow: true,
   });
   const { sessionId } = await send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });
   const s = <T = Record<string, never>>(method: string, params: object = {}) => send<T>(method, params, sessionId);
@@ -140,15 +142,19 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
     return (await send<{ sessionId: string }>("Target.attachToTarget", { targetId: frame.targetId, flatten: true }))
       .sessionId;
   };
+  /** Undefined where there is no frame, or it is replaced as it is asked: then it may never answer. */
   const inside = async <T>(expression: string): Promise<T | undefined> => {
-    const own = await frameSession();
-    if (!own) return undefined;
-    const { result } = await send<{ result: { value: T } }>(
-      "Runtime.evaluate",
-      { expression, returnByValue: true },
-      own,
-    );
-    return result.value;
+    const ask = async () => {
+      const own = await frameSession();
+      if (!own) return undefined;
+      const { result } = await send<{ result: { value: T } }>(
+        "Runtime.evaluate",
+        { expression, returnByValue: true },
+        own,
+      );
+      return result.value;
+    };
+    return Promise.race([ask().catch(() => undefined), Bun.sleep(5000).then(() => undefined)]);
   };
   await s("Emulation.setCPUThrottlingRate", slow);
   await s("Page.navigate", { url: `${origin}/org/${orgId}/apps${path}` });
@@ -180,6 +186,7 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
     tried: <T>(what: string) => until<T>(what, `window.__tried[${JSON.stringify(what)}]`),
     /** Presses the middle of what `selector` finds in the frame. */
     press: async (find: string) => {
+      await s("Page.bringToFront");
       const frame = await run<{ x: number; y: number }>(
         "(({ x, y }) => ({ x, y }))(document.querySelector('.app-page__frame iframe').getBoundingClientRect())",
       );
@@ -245,6 +252,39 @@ try {
     await tab.shows(/Rice[\s\S]*Milk/);
     await tab.shot("orders-1280");
   });
+  await check(
+    "an order made in one window shows in another, and one that fails is taken back",
+    "/orders",
+    async (tab) => {
+      const other = await open("/orders");
+      try {
+        await Promise.all([tab.ready(), other.ready()]);
+        await other.shows(/Tea[\s\S]*Rice/);
+        const words = async (one: Tab) => {
+          const now = await one.inside<string>("document.body.innerText");
+          assert(now, "The page went away");
+          return now;
+        };
+        const rows = async (one: Tab) => (await words(one)).split("Milk").length;
+        const before = await rows(other);
+        await tab.press(button("Order milk"));
+        const last = Date.now() + 10_000;
+        while ((await rows(other)) === before) {
+          assert(Date.now() < last, "The other window never heard of it");
+          await Bun.sleep(50);
+        }
+        await tab.press(button("Order stones"));
+        // Before its answer, which takes a second and a half.
+        await tab.shows(/\nStones/);
+        await tab.shows(/The shop sells no stones/);
+        assert(!/\nStones/.test(await words(tab)), "It is still in the list");
+        await Bun.sleep(700);
+        assert(!/\nStones/.test(await words(other)), "It reached the other window");
+      } finally {
+        await other.close();
+      }
+    },
+  );
   if (shots && !only)
     for (const [name, size, dark] of [
       ["dialog-1280", { width: 1280, height: 800 }, false],
@@ -272,6 +312,31 @@ try {
     await tab.run("history.back()");
     await tab.until("the list again", "location.pathname.endsWith('/apps/orders')");
     assert(await tab.run("!!document.querySelector('.app-page__frame[data-ready]')"), "It was opened again");
+  });
+  await check("a page stays under a new Version until the person opens it", "/orders/orders/2", async (tab) => {
+    await tab.ready();
+    const phone = await open("/orders", { width: 390, height: 844 });
+    await phone.ready();
+    // One after the other: the windows share the theme each is opened with.
+    const dark = await open("/orders", { width: 1280, height: 800 }, true);
+    try {
+      await dark.ready();
+      await tab.shows(/Order 2/);
+      await tab.press(button("Orders"));
+      await update();
+      const offer = "[...document.querySelectorAll('button')].find((el) => el.innerText === 'Open new Version')";
+      for (const one of [tab, phone, dark]) await one.until("the offer", `!!${offer}`);
+      await tab.shot("new-version-1280");
+      await phone.shot("new-version-390");
+      await dark.shot("new-version-1280-dark");
+      await tab.shows(/^Orders/);
+      await tab.run(`${offer}.click()`);
+      await tab.shows(/All orders/);
+      await tab.until("the offer to go", `!${offer}`);
+    } finally {
+      await phone.close();
+      await dark.close();
+    }
   });
   await check("a person's press gives a page no way out", "/hostile/press-sends", async (tab) => {
     await tab.ready();

@@ -17,6 +17,7 @@ import {
   appPageErrors,
   callFromPage,
   createAppDatabases,
+  createAppWatchers,
   openAppPage,
   pruneAppPageErrors,
   reportPageError,
@@ -74,6 +75,7 @@ beforeEach(async () => {
     blobs: singleStoreResolver(createMemoryBlobStore()),
     appSandbox: { ...sandbox, build: buildOnce },
     rateLimiter: createMemoryRateLimiter(),
+    watchers: createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" }),
   };
 });
 afterEach(async () => {
@@ -102,7 +104,11 @@ async function app(files?: Record<string, string>, handle = "front-desk") {
   return row;
 }
 const asking = (userId = f.owner.id, handle = "front-desk") => ({ orgId: f.org.id, userId, app: handle });
-const call = (tool: string, input: unknown = {}, watch = false) => callFromPage(deps, asking(), { tool, input, watch });
+/** What the page itself hears of an answer. */
+const call = async (tool: string, input: unknown = {}, watch = false): Promise<AppPageAnswer> => {
+  const { seen: _, stale: __, ...answer } = await callFromPage(deps, asking(), { tool, input, watch });
+  return answer;
+};
 const codeOf = (answer: AppPageAnswer) => (answer.ok ? "ok" : answer.error.code);
 
 describe("someone opens an app's page", () => {
@@ -243,6 +249,8 @@ export default defineApp({ name: "Front desk", description: "Who came", language
     const over = await call("visitors.list");
     expect(over).toMatchObject({ error: { code: "rate_limited", retryable: true } });
     expect(over.ok ? 0 : over.error.seconds).toBeGreaterThan(0);
+    // What others change runs Watches, and uses up none of what the person may do.
+    expect(codeOf(await call("visitors.list", {}, true))).toBe("ok");
   });
 });
 

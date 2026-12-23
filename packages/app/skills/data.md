@@ -62,6 +62,8 @@ await ctx.sql.batch([
 - Values go in `$1`, `$2`, never inside the text. One statement a text.
 - `batch` is all or none, and one trip: use it for writes that belong together, and where a loop would ask one by one.
   What one of its statements answers can't be used by the next. A single statement with `with` can do that.
+- Each `exec` and each `batch` is kept as it ends, also when the tool fails after it. So check first and write last.
+- An open page hears of a write once it is kept, whichever tool made it, and reads again what came from those tables.
 - A `query` only reads. A statement that changes something in one is refused with `read_only`.
 - Every person's rows are in the same tables. Who may see which is your code's to check, by `ctx.caller`.
 

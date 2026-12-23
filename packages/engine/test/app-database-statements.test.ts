@@ -89,4 +89,41 @@ describe("the SQL an app may write", () => {
     expect(await refused("select 1", Array(1001).fill("1"))).toBe("more than 1000 parameters");
     expect(await refused(`select 1${"+1".repeat(100_000)}`)).toBe("a statement nested that deep");
   });
+
+  test("says which tables it reads and which it changes", async () => {
+    const touched = async (sql: string) => {
+      const verdict = await check(sql, sql.startsWith("select") ? "read" : "write");
+      if (!verdict.ok) return verdict.what;
+      const { reads, writes, counted } = verdict;
+      return [reads.join(), writes.map(({ table, how }) => `${how} ${table}`).join(), counted];
+    };
+    const said: [string, string, string, boolean][] = [
+      [
+        "select * from a join {own}.b using (id) where exists (select 1 from c) order by (select max(x) from d)",
+        "a,b,c,d",
+        "",
+        false,
+      ],
+      ["insert into a select * from b", "b", "insert a", true],
+      ["insert into a (id) values (1) on conflict (id) do update set id = 2", "", "insert a,update a", true],
+      ["update a set x = b.x from b where a.id = b.id returning a.x", "b", "update a", true],
+      ["delete from {own}.a using b where a.id = b.id", "b", "delete a", true],
+      [
+        "merge into a using b on a.id = b.id when matched then delete when not matched then do nothing",
+        "b",
+        "insert a,update a,delete a",
+        true,
+      ],
+      ["truncate a, b cascade", "", "truncate a,truncate b", false],
+      // What changes inside a `with` is in no count of the statement's.
+      ["with gone as (delete from a returning *) select * from gone", "gone", "delete a", false],
+      [
+        "with gone as (delete from a returning id) insert into a select id from gone",
+        "gone",
+        "insert a,delete a",
+        false,
+      ],
+    ];
+    for (const [sql, reads, writes, counted] of said) expect(await touched(sql)).toEqual([reads, writes, counted]);
+  });
 });

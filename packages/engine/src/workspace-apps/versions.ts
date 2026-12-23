@@ -40,6 +40,7 @@ import { assertStorageRoom } from "../limits";
 import { getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { away } from "./database/answers";
+import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
 import { type AppHeldBack, makeLive, migrationProblem } from "./live";
 import {
@@ -272,6 +273,7 @@ export async function putLive(
     .returning();
   if (!live) return false;
   await settleAppOffers(tx, live, of, { userId, agentId });
+  await enqueueAppChanged(tx, live);
   return true;
 }
 
