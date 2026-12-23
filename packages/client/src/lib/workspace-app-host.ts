@@ -2,7 +2,7 @@
  * What the screen that shows a Workspace app's page is built on, the same on the web and on the phone (ADR 0410 §2):
  * the app as the server gives it, the App kit's files, and one opening of its page with the Bridge that answers it.
  */
-import { APP_PAGE_START_MS } from "@agenteschat/adapters/app-guards";
+import { APP_PAGE_ERROR_CHARS, APP_PAGE_START_MS } from "@agenteschat/adapters/app-guards";
 import type { Look } from "@agenteschat/app-kit-runtime/host";
 import { kitText } from "@agenteschat/app-kit-runtime/text";
 import { useQueries, useQuery } from "@tanstack/react-query";
@@ -106,7 +106,11 @@ export function useAppFrame(opened: Opened, kit: KitTexts | null, place: AppPlac
 
   const report = (error: { kind: "load" | "draw" | "code"; message: string; stack?: string }) =>
     void api.workspaceApps
-      .reportError(place.orgId, app.id, { ...error, version: page.version, route: now.current.route })
+      .reportError(place.orgId, app.id, {
+        ...error,
+        version: page.version,
+        route: now.current.route.slice(0, APP_PAGE_ERROR_CHARS),
+      })
       // The page goes on without it, and there is nobody to tell.
       .catch(() => {});
   /** The host's own word for why there is nothing to look at. */

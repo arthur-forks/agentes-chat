@@ -36,7 +36,7 @@
 }
 .app-page__strip > svg {
   flex: none;
-  margin-top: calc(0.5lh - 8px);
+  height: 1lh;
 }
 .app-page__frame {
   position: relative;

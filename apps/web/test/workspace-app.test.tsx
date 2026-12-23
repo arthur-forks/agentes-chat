@@ -221,6 +221,14 @@ describe("a page that breaks", () => {
     expect(frame()).toBeTruthy();
   });
 
+  test("on a very long route, is written down all the same", async () => {
+    const { say, calls } = await opened(`/orders/${"a".repeat(1500)}`);
+    await say({ type: "error", kind: "code", message: "x is not defined" });
+    const [, , error] = calls("reportError")[0] as [string, string, { route: string }];
+    // The most the server takes.
+    expect(error.route).toBe(`/${"a".repeat(999)}`);
+  });
+
   test("before it draws, says it didn't open and opens again when asked", async () => {
     const { say, post, calls, heard } = await open("/orders", fakeWorkspaceApp());
     await act(async () => void fireEvent.load(frame() as HTMLIFrameElement));
