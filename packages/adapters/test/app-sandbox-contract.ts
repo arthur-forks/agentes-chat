@@ -23,6 +23,8 @@ const tools = {
   tries: async ({ url }) => { try { await fetch(url); return "went through"; } catch (e) { return { name: e.name, code: e.code, what: e.what, retryable: e.retryable }; } },
   nests: ({ depth }) => { let value = 1; for (let i = 0; i < depth; i++) value = [value]; return value; },
   forges: async () => { const { PlatformError } = await import("./runtime.js"); throw new PlatformError({ code: "unreachable", retryable: true }); },
+  reads: async ({ url, times }) => { let read = 0; for (let i = 0; i < times; i++) read += (await (await fetch(url)).text()).length; return read; },
+  readsOnce: async ({ url }) => [await tools.reads({ url, times: 1 }), await tools.tries({ url })],
   leaves: ({ url }) => { setTimeout(() => fetch(url).catch(() => {}), 50); return "left"; },
 };
 export default { call: ({ name, input, caller }) => tools[name](input, caller) };
@@ -160,6 +162,18 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       expect(await call("add", { a: 1, b: 2 }, { version })).toMatchObject({ value: 3 });
     });
 
+    test("a call given up while its app starts leaves the start to those who wait for it too", async () => {
+      const { version, program } = toolCall("add");
+      const giveUp = new AbortController();
+      const slowly = () => Bun.sleep(300).then(program);
+      const first = call("add", { a: 1, b: 1 }, { version, program: slowly, signal: giveUp.signal });
+      await Bun.sleep(50);
+      const second = call("add", { a: 1, b: 2 }, { version, program: slowly });
+      setTimeout(() => giveUp.abort(new Error("the person left")), 100);
+      await expect(first).rejects.toThrow("the person left");
+      expect(await second).toMatchObject({ value: 3 });
+    });
+
     test("a fetch reaches the server whole, and its answer reaches the code", async () => {
       const seen: unknown[] = [];
       const ask = async (r: Request) => {
@@ -204,6 +218,95 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       };
       await call("get", { url: "https://example.com/" }, { ask, timeoutMs: 400 });
       await until(() => cut);
+    });
+
+    const URL_ASKED = "https://example.com/";
+    /**
+     * Calls of one Version that have each asked `asks` times and wait there, until `answer` gives them what they wait for.
+     */
+    const waiting = async (
+      count: number,
+      more: Partial<Pick<AppCall, "version" | "kind">> & {
+        tool?: string;
+        input?: object;
+        asks?: number;
+        answerWith?: AppCall["ask"];
+      } = {},
+    ) => {
+      const { tool = "get", input = {}, asks = 1, answerWith = () => new Response("ok") } = more;
+      const { version = toolCall(tool).version, kind = "tool" } = more;
+      const given = Promise.withResolvers<void>();
+      let waits = 0;
+      const calls = Array.from({ length: count }, () => {
+        let asked = 0;
+        const ask: AppCall["ask"] = async (request, whole) => {
+          if (++asked === asks) {
+            waits++;
+            await given.promise;
+          }
+          return answerWith(request, whole);
+        };
+        return call(tool, { url: URL_ASKED, ...input }, { kind, version, ask });
+      });
+      await until(() => waits === count);
+      return { version, calls, answer: () => given.resolve() };
+    };
+    const small = (more: Partial<AppCall>) => call("add", { a: 1, b: 1 }, more);
+    const limitReached = (what: string) => ({
+      ok: false,
+      error: { code: "limit_reached", what, retryable: true },
+    });
+
+    test("past 100 calls in flight the app's next one is refused at once, and a Listener's counts for none", async () => {
+      const listener = await waiting(1, { kind: "listener" });
+      const { version } = listener;
+      const { calls, answer } = await waiting(100, { version });
+      expect(await small({ version })).toMatchObject(limitReached("calls_in_flight"));
+      expect(await small({ version, kind: "listener" })).toMatchObject({ value: 2 });
+      // Another Version of the same app has no hundred of its own, and another app does.
+      const next = { ...version, id: `${version.id}-next` };
+      expect(await small({ version: next })).toMatchObject(limitReached("calls_in_flight"));
+      expect(await small({})).toMatchObject({ value: 2 });
+      answer();
+      listener.answer();
+      expect((await Promise.all([...calls, ...listener.calls])).filter(({ ok }) => !ok)).toEqual([]);
+      expect(await small({ version })).toMatchObject({ value: 2 });
+    });
+
+    test("past 25 MiB of inputs in flight the app's next call is refused, however small", async () => {
+      const { version, calls, answer } = await waiting(26, { input: { more: "x".repeat(2 ** 20 - 1000) } });
+      expect(await small({ version })).toMatchObject(limitReached("bytes_in_flight"));
+      answer();
+      await Promise.all(calls);
+      expect(await small({ version })).toMatchObject({ value: 2 });
+    });
+
+    test("an answer handed whole counts while its call runs, and past 25 MiB the next is refused in the code", async () => {
+      const text = "x".repeat(6 * 2 ** 20);
+      const answerWith: AppCall["ask"] = (_, whole) => whole(async () => text);
+      // Each of the five has read one and asks for its second.
+      const { version, calls, answer } = await waiting(5, { tool: "readsOnce", asks: 2, answerWith });
+      expect(await small({ version })).toMatchObject(limitReached("bytes_in_flight"));
+      const input = { url: URL_ASKED, times: 1 };
+      const listener = call("reads", input, { version, kind: "listener", ask: answerWith });
+      expect(await listener).toMatchObject({ value: text.length });
+      answer();
+      const refusal = { name: "PlatformError", ...limitReached("bytes_in_flight").error };
+      expect((await Promise.all(calls))[0]).toMatchObject({ value: [text.length, refusal] });
+      expect(await small({ version })).toMatchObject({ value: 2 });
+    });
+
+    test("one call counts for its largest answer, not for all it reads, and a stream for nothing", async () => {
+      const text = "x".repeat(6 * 2 ** 20);
+      const ask: AppCall["ask"] = (_, whole) => whole(async () => text);
+      const input = { url: URL_ASKED, times: 10 };
+      expect(await call("reads", input, { ask })).toMatchObject({ value: 10 * text.length });
+
+      const answerWith = () => new Response(text);
+      const { version, calls, answer } = await waiting(5, { tool: "readsOnce", asks: 2, answerWith });
+      expect(await small({ version })).toMatchObject({ value: 2 });
+      answer();
+      await Promise.all(calls);
     });
 
     test("work left after its call asks for nothing", async () => {

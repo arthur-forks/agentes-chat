@@ -30,3 +30,4 @@ services:
     volumes: !reset []
     healthcheck: !reset null
     mem_limit: 256m
+    memswap_limit: 256m

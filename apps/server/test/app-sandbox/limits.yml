@@ -1,0 +1,5 @@
+# On top of compose.yml: the App sandbox with a second port that says what its container went through and holds a build's
+# memory (limits-service.ts), for the tests of its limits. Its memory is scripts/app-sandbox-test.sh's to say.
+services:
+  app-sandbox:
+    entrypoint: ["bun", "/app/apps/server/test/app-sandbox/limits-service.ts", "${LANDLOCK_ABI}"]

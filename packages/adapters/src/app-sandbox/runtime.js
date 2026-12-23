@@ -5,6 +5,9 @@
  * In:  POST, the ticket in `x-agentes-ticket`, a JSON body `{ kind, name, input, caller }`.
  * Out: JSON, `{ ok: true, value, logs }` or `{ ok: false, error: { code, what?, reason?, retryable }, logs }`.
  *
+ * A POST with `x-agentes-stop` is no call: it tells the Listener's copy with that ticket to stop, and why. Anything but a
+ * POST is the supervisor's small call, answered 204 as soon as the app's code lets go of the thread (ADR 0402 §10).
+ *
  * Plain JavaScript with no import but the runtime's own: it is handed over as text, not bundled.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -12,6 +15,7 @@ import { format } from "node:util";
 
 const TICKET = "x-agentes-ticket";
 const REFUSED = "x-agentes-refused";
+const STOP = "x-agentes-stop";
 
 /** The call the running code belongs to, so what it asks for carries that call's ticket. */
 const calls = new AsyncLocalStorage();
@@ -72,15 +76,29 @@ function logLines(limit, lineBytes) {
   };
 }
 
-/** The worker of an app whose module's default export is `app`: `{ call({ kind, name, input, caller }) }`. */
+/** How to tell each call in flight that it has to stop, by ticket. */
+const tells = new Map();
+
+/** The worker of an app whose module's default export is `app`: `{ call({ kind, name, input, caller }, { signal }) }`. */
 export function serve(app, { logBytes, lineBytes }) {
   return {
     async fetch(request) {
       if (request.method !== "POST") return new Response(null, { status: 204 });
+      const ticket = request.headers.get(TICKET);
+      const stop = request.headers.get(STOP);
+      if (stop) {
+        tells.get(ticket)?.(stop);
+        return new Response(null, { status: 204 });
+      }
       const { lines, log } = logLines(logBytes, lineBytes);
-      const answer = await calls.run({ ticket: request.headers.get(TICKET), log }, async () => {
+      const answer = await calls.run({ ticket, log }, async () => {
+        // Told through a promise of this call's own: the runtime refuses what another request does to this one's things.
+        const { promise: told, resolve: tell } = Promise.withResolvers();
+        const stopping = new AbortController();
+        tells.set(ticket, tell);
+        told.then((reason) => stopping.abort(reason));
         try {
-          const value = await app.call(await request.json());
+          const value = await app.call(await request.json(), { signal: stopping.signal });
           // Turned into text here, so that what has no JSON fails as the app's code and not as the platform's.
           return `{"ok":true,"value":${JSON.stringify(value) ?? "null"}`;
         } catch (error) {
@@ -90,6 +108,8 @@ export function serve(app, { logBytes, lineBytes }) {
           }
           log("error", error instanceof Error ? (error.stack ?? String(error)) : format(error));
           return `{"ok":false,"error":{"code":"failed","retryable":false}`;
+        } finally {
+          tells.delete(ticket);
         }
       });
       return new Response(`${answer},"logs":${JSON.stringify(lines)}}`, {

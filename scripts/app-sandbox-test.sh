@@ -3,8 +3,13 @@
 # service as docker-compose.yml does, on that file's own networks, with stand-ins for the app and Postgres
 # (apps/server/test/app-sandbox/compose.yml), and leaves nothing behind. Linux with Docker, after `bun install`.
 #
-#   scripts/app-sandbox-test.sh        as this kernel has it
-#   scripts/app-sandbox-test.sh 4      with no more of Landlock than its version 4, as on Linux 6.7
+#   scripts/app-sandbox-test.sh             as this kernel has it
+#   scripts/app-sandbox-test.sh 4           with no more of Landlock than its version 4, as on Linux 6.7
+#   scripts/app-sandbox-test.sh limits 1g    what one app may hold and compute, in a container of 1 GB
+#   scripts/app-sandbox-test.sh together 1g  what all of them may hold together
+#   scripts/app-sandbox-test.sh lasting 2g   what takes five minutes to happen
+#
+# What follows a container's memory goes to `bun test` (`-t "a loop"`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,8 +19,22 @@ built=$(mktemp -d)
 builder="agentes-app-launcher:test-$$"
 
 files=(-f docker-compose.yml -f "$tests/compose.yml")
-export LANDLOCK_ABI=${1:-99}
-if [ $# -gt 0 ]; then files+=(-f "$tests/older-kernel.yml"); fi
+suite=""
+# Set, it holds the tests of the limits to that version too.
+export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
+case ${1:-} in
+  "") ;;
+  limits | together | lasting)
+    suite=$1
+    export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
+    files+=(-f "$tests/limits.yml")
+    shift 2
+    ;;
+  *)
+    LANDLOCK_ABI=$1
+    files+=(-f "$tests/older-kernel.yml")
+    ;;
+esac
 # docker-compose.yml asks for these; the canary is what the App sandbox must not get from the server's .env.
 printf 'POSTGRES_PASSWORD=stand-in\nCANARY=of-the-server\n' > "$built/.env"
 export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
@@ -32,7 +51,7 @@ trap finish EXIT
 
 # The launcher as the image has it, and the attacker, by the same compiler.
 docker build --quiet --target app-launcher -t "$builder" . > /dev/null
-docker run --rm --memory 512m --user "$(id -u):$(id -g)" -v "$PWD/$tests:/tests:ro" -v "$built:/built" "$builder" \
+docker run --rm --memory 512m --memory-swap 512m --user "$(id -u):$(id -g)" -v "$PWD/$tests:/tests:ro" -v "$built:/built" "$builder" \
   sh -c 'cp /agentes-app-launcher /built/ && gcc -static -O2 -Wall -Wextra -Werror -o /built/attack /tests/attack.c'
 
 compose up --detach --wait app-sandbox agentes postgres
@@ -41,6 +60,11 @@ in_server() { compose exec -T -e APP_SANDBOX_TEST_URL=http://app-sandbox:3200 -e
 
 compose exec -T agentes bun -e 'process.exit(process.env.CANARY === "of-the-server" ? 0 : 1)'
 in_server bun -e 'console.log(await (await fetch("http://app-sandbox:3200/status")).text())'
+
+if [ -n "$suite" ]; then
+  in_server env APP_SANDBOX_LIMITS=1 bun test "./$tests/$suite.test.ts" "$@"
+  exit
+fi
 
 # First the server's side, whose apps are then the ones attacked.
 in_server bun test "./$tests/service.test.ts"

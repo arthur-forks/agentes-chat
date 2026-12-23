@@ -2,11 +2,12 @@
  * The App sandbox's launcher (ADR 0402 §3): closes the calling process with Landlock and a seccomp filter, then runs one
  * program in it. What it applies is for code that has escaped the isolate and makes system calls of its own.
  *
- *   agentes-app-launcher [--abi N] [--rx PATH] [--ro PATH] [--rw DIR] ... -- PROGRAM ARGS...
+ *   agentes-app-launcher [--abi N] [--data BYTES] [--rx PATH] [--ro PATH] [--rw DIR] ... -- PROGRAM ARGS...
  *   agentes-app-launcher --probe        prints the kernel's Landlock ABI, 0 where there is none
  *
  *   --rx   read, list and execute        --ro   read and list        --rw   read and write, sockets included
  *   --abi  use no more of Landlock than ABI N: how the tests run an older kernel's case on a newer one
+ *   --data the most data the program may ask the kernel for (ADR 0402 §9), for good
  *
  * Always on, with no way to leave one out: every Landlock right this kernel has (what no rule grants is refused), no new
  * privileges, and the filter. A program closed this way can only close itself further. Nothing is granted in /proc.
@@ -26,6 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/prctl.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
@@ -260,6 +262,11 @@ int main(int argc, char **argv) {
   if (i + 1 < argc && !strcmp(argv[i], "--abi")) {
     int most = atoi(argv[i + 1]);
     if (most < abi) abi = most;
+    i += 2;
+  }
+  if (i + 1 < argc && !strcmp(argv[i], "--data")) {
+    const rlim_t most = strtoull(argv[i + 1], NULL, 10);
+    if (setrlimit(RLIMIT_DATA, &(struct rlimit){most, most})) die("setrlimit", argv[i + 1]);
     i += 2;
   }
   if (abi < ABI_FLOOR) {

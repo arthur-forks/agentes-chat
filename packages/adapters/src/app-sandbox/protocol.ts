@@ -2,9 +2,12 @@
  * What the server and the App sandbox's supervisor say to each other (ADR 0402 §6), over HTTP and both ways:
  *
  * - The server calls `POST /call` (`CallMessage`) and reads `GET /status` (`SandboxFacts`) at the App sandbox's address.
+ * - While a call runs, the server says with `POST /held` (`HeldMessage`) what it hands that call whole.
+ * - The supervisor asks for a Version's program (`AppProgram`) at a call's own listener, with that call's ticket and
+ *   `PROGRAM_HEADER`, when it starts a process: it keeps no code.
  * - What the code of a call asks for arrives at the calling process's own listener (`CallMessage.callback`) as the
- *   request the code made, whole, with the call's ticket in a header. The supervisor copies its bytes and reads only
- *   that header.
+ *   request the code made, whole, with the call's ticket in a header. The supervisor copies its bytes, and reads of it
+ *   only the headers that are the platform's own (`INTERNAL_HEADERS`).
  *
  * Nothing here reaches people or agents: `app-sandbox.ts` is the adapter the server uses.
  */
@@ -22,17 +25,23 @@ export const TICKET_HEADER = "x-agentes-ticket";
 export const REFUSED_HEADER = "x-agentes-refused";
 /** The key of a process, on kernels where Landlock doesn't cover Unix sockets (ADR 0402 §4). */
 export const KEY_HEADER = "x-agentes-key";
+/** Set on the supervisor's own request for the program of a call's Version. An app's request with it is refused. */
+export const PROGRAM_HEADER = "x-agentes-program";
+/**
+ * Why a Listener's copy has to stop (`AppStopReason`). To a process: the copy whose ticket comes with it is told. On a
+ * process's reply: this copy was told, so its end is no ending of its own (ADR 0407 §7).
+ */
+export const STOP_HEADER = "x-agentes-stop";
 /** Headers between the platform's parts: taken off whatever comes from or goes to anybody else. */
-export const INTERNAL_HEADERS = [TICKET_HEADER, REFUSED_HEADER, KEY_HEADER] as const;
+export const INTERNAL_HEADERS = [TICKET_HEADER, REFUSED_HEADER, KEY_HEADER, PROGRAM_HEADER, STOP_HEADER] as const;
 
 /**
  * Who wrote the answer to `POST /call`, for the server believes each differently. `process`: the app's process, so
  * perhaps the app's own code, and nothing in it is taken as the platform's word. `supervisor`: the App sandbox itself,
- * where the process gave no reply. `needs-program`: no process of this Version runs here and nothing ran, so the call is
- * to be sent again with its program. An answer without it comes from no App sandbox.
+ * where the process gave no reply. An answer without it comes from no App sandbox.
  */
 export const REPLY_HEADER = "x-agentes-reply";
-export type ReplyFrom = "process" | "supervisor" | "needs-program";
+export type ReplyFrom = "process" | "supervisor";
 
 /** The most of a reply that is read: an answer and its log at their limits, the log's text escaped. */
 export const REPLY_BYTES = APP_ANSWER_BYTES + 6 * APP_LOG_BYTES + 64 * 1024;
@@ -88,15 +97,43 @@ export interface AppFailure {
   what?: string;
   /** Why, as a word of a list in the code. */
   reason?: string;
+  /** With `rate_limited`: how many seconds to wait before the next try. */
+  seconds?: number;
   /** The same call may work if made again. */
   retryable: boolean;
+}
+
+/** What a process is killed for: a limit its app passed (ADR 0402 §8). */
+export const APP_KILL_REASONS = ["memory", "computing"] as const;
+export type AppKillReason = (typeof APP_KILL_REASONS)[number];
+/**
+ * Why a call's process ended under it, as the `reason` of its `unreachable`: a kill, or `server_memory`, the App sandbox
+ * short of memory and no fault of this app's (ADR 0402 §9). None: the process vanished, the platform's fault.
+ */
+export type AppEndReason = AppKillReason | "server_memory";
+
+/** What `limit_reached` names in its `what`: the limits kept here (ADR 0402 §7). */
+export type AppLimitInFlight = "calls_in_flight" | "bytes_in_flight";
+
+/** Why the platform stops a Listener's copy (ADR 0407 §7). `new_process`: its app moves to one, for the old had grown. */
+export type AppStopReason = "new_process";
+
+/** What the App sandbox counts of an app whose process it has killed. */
+export interface AppKills {
+  appId: string;
+  orgId: string;
+  /** Kills with no process of the app lasting 5 minutes since the first of them (`APP_KILLS_IN_A_ROW`). */
+  inARow: number;
+  /** The last one's. */
+  reason: AppKillReason;
+  /** The last one's time, in milliseconds since the epoch. */
+  at: number;
 }
 
 /** `POST /call`. */
 export interface CallMessage {
   version: AppVersionRef;
-  /** Sent only after `needs-program`: the App sandbox keeps no code of its own. */
-  program?: AppProgram;
+  kind: AppCallKind;
   ticket: string;
   /** Where the code's requests go: the calling server's listener, or `:port` for "the address this came from". */
   callback: string;
@@ -104,6 +141,16 @@ export interface CallMessage {
   timeoutMs: number | null;
   /** The `AppRequest`, already JSON. */
   request: string;
+}
+
+/**
+ * `POST /held`: what a call in flight is handed whole, such as a database statement's answer. Answered 204, or with the
+ * `AppFailure` the statement is refused with.
+ */
+export interface HeldMessage {
+  ticket: string;
+  /** The answer's size, once there is one. Without it: whether there is room for one more. */
+  bytes?: number;
 }
 
 /** What a call comes to: the body of the answer to `POST /call`, and what the adapter gives. */
@@ -128,4 +175,6 @@ export interface SandboxFacts {
   processes: number;
   /** Processes that ended with nobody ending them, since the App sandbox started (ADR 0402 §8). */
   vanished: number;
+  /** The apps with kills in a row, since the App sandbox started. */
+  killed: AppKills[];
 }

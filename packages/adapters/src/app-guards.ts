@@ -58,3 +58,73 @@ export const APP_REQUEST_HEAD_BYTES = 256 * KiB;
  * loads in under a second.
  */
 export const APP_START_MS = 15 * SECOND;
+
+/*
+ * What one app may hold and compute (ADR 0402 §7 to §10). Memory is resident memory, in the units a container's limit is
+ * given in: "384 MB" is 384 MiB.
+ */
+
+/** Calls in flight at once per app, a Listener's apart. 100 small ones cost no time and 10 to 20 MB. */
+export const APP_CALLS_IN_FLIGHT = 100;
+/**
+ * Bytes in flight per app: each call's input and the largest answer it was handed whole. 100 callers with 1 MiB each lived
+ * under 25 MiB, at once and without a pause; 50 MiB held only the single burst.
+ */
+export const APP_BYTES_IN_FLIGHT = 25 * MiB;
+
+/** How often the supervisor reads every process. Once in 50 ms lets one pass its limit by up to 103 MB, in 250 by 259. */
+export const APP_WATCH_MS = 50;
+/** A process past it is killed. No honest app was in 25 minutes of heavy load, and 512 changed nothing people see. */
+export const APP_MEMORY_BYTES = 384 * MiB;
+/** V8's own limit on each isolate's heap: at 160 MB code that fills it meets V8 before the watch, at 192 it did not. */
+export const APP_HEAP_MB = 160;
+/** A far backstop on a process's data. It counts what is asked for and not what is used: workerd needs 576 MB to start. */
+export const APP_DATA_BYTES = 2 * 1024 * MiB;
+/** A process past it is replaced by a new one, for every process grows with the calls it answers. */
+export const APP_REPLACE_BYTES = 300 * MiB;
+/** And at most this often per app. A busy one was replaced 19 to 23 times in 25 minutes and lost no call. */
+export const APP_REPLACE_EVERY_MS = MINUTE;
+/** What a Listener's copy has after its signal to stop. Chosen, not yet measured. */
+export const APP_COPY_STOP_MS = 10 * SECOND;
+/** An idle process is stopped after it. Chosen, not yet measured. */
+export const APP_IDLE_MS = 5 * MINUTE;
+
+/**
+ * The most all processes together may hold, as a share of the container's limit, with at least `APP_HELD_BACK_BYTES` left:
+ * one process at its limit, and what it may pass it by. With 300 MB held back the kernel ended an app in 5 of 5 runs.
+ */
+export const APP_CEILING_SHARE = 0.75;
+export const APP_HELD_BACK_BYTES = 500 * MiB;
+/** With less than this free and nothing idle, the process that holds the most is ended, before the kernel ends one. */
+export const APP_LAST_LINE_BYTES = 250 * MiB;
+/** A start with no room waits this long. On an ordinary day the longest wait was 2.1 s, once, beside two builds. */
+export const APP_ROOM_WAIT_MS = 15 * SECOND;
+/** What an app that never ran here is taken to need for its start: a process of a small one, with its key. */
+export const APP_START_BYTES = 15 * MiB;
+
+/** What a build is promised of the container's limit, however many run (the largest tried took 822 MB). */
+export const APP_BUILD_BYTES = 900 * MiB;
+/** Builds at once per instance. Two of the largest took 1.6 GB together. */
+export const APP_BUILDS = 2;
+/** How long a build waits for that memory before it gives up. Chosen, not yet measured. */
+export const APP_BUILD_WAIT_MS = 5 * MINUTE;
+
+/**
+ * Unbroken computing: a process whose main thread computed, or waited for a processor, for `APP_COMPUTING_SHARE` of the
+ * last `APP_COMPUTING_MS` in which it was let run, and finished no call since they began, is killed. A lone loop was ended
+ * 4.6 to 5.1 s after it started, and no waiting Listener ever.
+ */
+export const APP_COMPUTING_MS = 5 * SECOND;
+export const APP_COMPUTING_SHARE = 0.9;
+/** The supervisor's small call, whose answer counts as a finished one. It spared 40 of 40 Listeners with a burst. */
+export const APP_SMALL_CALL_MS = SECOND;
+
+/** The processors are shared out once apps use this much of the instance's: at 1.0 the rule never acted. */
+export const APP_SHARING_FROM = 0.75;
+/** An app over its share runs for one window in each period, and for none shorter than the least: signals come late. */
+export const APP_PERIOD_MS = 100;
+export const APP_LEAST_WINDOW_MS = 15;
+
+/** Kills in a row, with no process lasting `APP_LASTING_MS`, that stop the app's Listeners. Chosen, not yet measured. */
+export const APP_KILLS_IN_A_ROW = 5;
+export const APP_LASTING_MS = 5 * MINUTE;

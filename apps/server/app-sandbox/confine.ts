@@ -15,9 +15,12 @@ const ABI_SOCKETS = 9;
 
 export interface Confinement {
   /** What the server and the operator are told of it. */
-  facts: Omit<SandboxFacts, "processes" | "vanished">;
-  /** What a program's command line starts with to run closed, able to write only in `dir`. */
-  closed(dir: string): string[];
+  facts: Omit<SandboxFacts, "processes" | "vanished" | "killed">;
+  /**
+   * What a program's command line starts with to run closed, able to write only in `dir`. `dataBytes`: the most data it
+   * may ask the kernel for, whatever it uses of it (ADR 0402 §9).
+   */
+  closed(dir: string, limits?: { dataBytes?: number }): string[];
 }
 
 /**
@@ -37,9 +40,10 @@ export async function confinement(abi = Number.POSITIVE_INFINITY): Promise<Confi
       runtime: version,
     },
     // The smallest file rules workerd starts under: it doesn't with any one of them left out.
-    closed: (dir) => [
+    closed: (dir, { dataBytes } = {}) => [
       LAUNCHER,
       ...(Number.isFinite(abi) ? ["--abi", String(abi)] : []),
+      ...(dataBytes ? ["--data", String(dataBytes)] : []),
       ...libraries.flatMap((path) => ["--rx", path]),
       ...["--rx", WORKERD, "--ro", "/dev/urandom", "--ro", "/etc/ssl", "--rw", dir, "--"],
     ],

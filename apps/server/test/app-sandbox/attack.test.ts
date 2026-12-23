@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import { APP_DATA_BYTES } from "@agenteschat/adapters/app-guards";
 import { APP_SANDBOX_PORT, type SandboxFacts } from "@agenteschat/adapters/app-sandbox/protocol";
 
 /** The version of Landlock the service is held to, 99 for the kernel's own. */
@@ -118,6 +119,11 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
   test("nothing in the container listens on an abstract socket, but this test's own", () => {
     const names = readable("/proc/net/unix").match(/@\S+/g) ?? [];
     expect(names).toEqual([`@${abstract}`]);
+  });
+
+  test("an app's process may ask for no more data than its backstop, and can't raise that", () => {
+    const limit = /^Max data size\s+(\S+)\s+(\S+)/m.exec(readable(`/proc/${args[0]}/limits`));
+    expect(limit?.slice(1)).toEqual([String(APP_DATA_BYTES), String(APP_DATA_BYTES)]);
   });
 
   test("the attacked app's process is still the same one", () => {
