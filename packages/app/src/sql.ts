@@ -25,7 +25,7 @@ const unhex = (text: string) => {
   return bytes;
 };
 
-/** A value as PostgreSQL reads it where the statement names it. A list is an array of its own; any other object is JSON. */
+/** A value as PostgreSQL reads it where it stands: a list is an array of its own, and a list of objects or an object JSON. */
 export function sent(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   switch (typeof value) {
@@ -39,11 +39,15 @@ export function sent(value: unknown): string | null {
       if (value instanceof Date) return value.toISOString();
       if (value instanceof ArrayBuffer) return hex(new Uint8Array(value));
       if (ArrayBuffer.isView(value)) return hex(new Uint8Array(value.buffer, value.byteOffset, value.byteLength));
-      return Array.isArray(value) ? sentList(value) : JSON.stringify(value);
+      return Array.isArray(value) && !value.some(isPlain) ? sentList(value) : JSON.stringify(value);
     default:
       throw new TypeError(`a statement takes no ${typeof value} as a value`);
   }
 }
+const isPlain = (value: unknown) =>
+  typeof value === "object" &&
+  value !== null &&
+  !(Array.isArray(value) || value instanceof Date || value instanceof ArrayBuffer || ArrayBuffer.isView(value));
 const sentList = (list: unknown[]): string =>
   `{${list
     .map((one) => {

@@ -84,7 +84,7 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
       where pg_get_userbyid(c.relowner) <> a.name
     union all
     -- What a role owns, or was given, is recorded by role: anything but its schema, its functions and what is in its schema.
-    select a.id, case s.deptype when 'o' then 'its role owns something outside its schema' else 'its role was given a right' end
+    select a.id, case s.deptype when 'o' then 'its role owns what no app may have' else 'its role was given a right' end
       from app a join pg_roles r on r.rolname = a.name
       join pg_shdepend s on s.refclassid = 'pg_authid'::regclass and s.refobjid = r.oid
       left join pg_namespace n on n.nspname = a.name

@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Apps' databases on a real PostgreSQL (ADR 0404): hostile statements with no list in front of them, limits of time and
+# size, the standing check with changes planted, the pool beside busy apps, and a pooler that keeps no session. Starts
+# docker-compose.yml's PostgreSQL and a PgBouncer in containers that go once they stop, on ports Docker picks. After
+# `bun install`. What follows goes to `bun test` (`-t "a pooler"`).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+prefix=${APP_DATABASE_TEST_PREFIX:-agentes-app-database-$$}
+image=$(sed -n 's/^ *image: \(pgvector\/pgvector:[^ ]*\).*/\1/p' docker-compose.yml | head -1)
+password=stand-in-password
+
+finish() {
+  status=$?
+  if [ $status -ne 0 ]; then docker logs --tail 40 "$prefix-pg" 2>&1 || true; fi
+  docker stop --time 2 "$prefix-pg" "$prefix-pooler" > /dev/null 2>&1 || true
+}
+trap finish EXIT
+
+port_of() { docker port "$1" "$2" | sed -n 's/^127.0.0.1://p' | head -1; }
+
+# The lock room is docker-compose.yml's. Its data is in memory: nothing here is kept.
+docker run --rm --detach --name "$prefix-pg" --memory 1500m --memory-swap 1500m --cpus 2 --shm-size 256m \
+  --tmpfs /var/lib/postgresql:size=900m -e POSTGRES_USER=agentes -e POSTGRES_PASSWORD=$password -p 127.0.0.1::5432 \
+  "$image" postgres -c max_locks_per_transaction=256 -c fsync=off > /dev/null
+address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$prefix-pg")
+
+# PgBouncer from PostgreSQL's own packages, which the image knows. It signs a client in, and on, by the secret
+# PostgreSQL keeps.
+docker run --rm --detach --init --name "$prefix-pooler" --memory 256m --memory-swap 256m \
+  -p 127.0.0.1::6432 --entrypoint sleep "$image" infinity > /dev/null
+docker exec "$prefix-pooler" sh -c '(apt-get update && apt-get install -y --no-install-recommends pgbouncer) > /tmp/apt 2>&1 || { cat /tmp/apt; exit 1; }'
+docker exec --interactive --user postgres "$prefix-pooler" sh -c 'cat > /tmp/pgbouncer.ini' << INI
+[databases]
+transaction = host=$address dbname=owner_apps auth_user=agentes pool_mode=transaction
+session = host=$address dbname=owner_apps auth_user=agentes pool_mode=session
+small = host=$address dbname=owner_apps auth_user=agentes pool_mode=session pool_size=2
+[pgbouncer]
+listen_addr = 0.0.0.0
+listen_port = 6432
+auth_type = scram-sha-256
+auth_file = /tmp/users
+default_pool_size = 20
+INI
+echo "\"agentes\" \"$password\"" | docker exec --interactive --user postgres "$prefix-pooler" sh -c 'cat > /tmp/users'
+
+# Twice: the image's first server is the one that sets it up, and it goes away.
+for _ in 1 2; do
+  for _ in $(seq 60); do docker exec --user postgres "$prefix-pg" pg_isready -h 127.0.0.1 -q && break || sleep 0.5; done
+  sleep 1
+done
+docker exec --detach --user postgres "$prefix-pooler" pgbouncer /tmp/pgbouncer.ini
+
+APP_DATABASE_TEST_URL="postgres://agentes:$password@127.0.0.1:$(port_of "$prefix-pg" 5432)/agentes" \
+  APP_DATABASE_TEST_POOLER="postgres://127.0.0.1:$(port_of "$prefix-pooler" 6432)" \
+  bun test ./packages/engine/test/app-database/postgres.test.ts "$@"

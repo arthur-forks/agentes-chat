@@ -1,0 +1,613 @@
+/**
+ * Apps' databases on a real PostgreSQL (ADR 0404): what PGlite, one session of a superuser's, can't show. Run by
+ * `scripts/app-database-test.sh`, which starts the servers; skipped without them.
+ */
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { type AppDatabaseError, AppRefusal, createAppConnections } from "@agenteschat/adapters";
+import { sent } from "@agenteschat/app/sql";
+import { createDatabase, type Database, type DatabaseHandle, eq, schema } from "@agenteschat/db";
+import { type AppDatabases, dropAppDatabases, openAppDatabases } from "../../src/index";
+import { appsLogin } from "../../src/workspace-apps/database/open";
+import { namesOf } from "../../src/workspace-apps/database/shape";
+import { ESCAPES, HIDDEN } from "./escapes";
+import { ORDINARY } from "./ordinary";
+
+const SERVER = process.env.APP_DATABASE_TEST_URL;
+const POOLER = process.env.APP_DATABASE_TEST_POOLER;
+const SECRET = "stand-in-master-secret-of-the-tests-0123456789";
+
+/** As the compose file makes it, a superuser; and as a service that runs databases does, an owner that may make roles. */
+const KINDS = { owner: "app_owner", superuser: "app_superuser" } as const;
+type Kind = keyof typeof KINDS;
+const databaseOf = (kind: Kind) => `${kind}_apps`;
+const urlOf = (database: string, user?: string) => {
+  const url = new URL(SERVER as string);
+  url.pathname = `/${database}`;
+  if (user) url.username = user;
+  return url.href;
+};
+
+type Client = NonNullable<DatabaseHandle["client"]>;
+const connect = (url: string) => createDatabase({ url, poolMax: 2 }).client as Client;
+
+interface World {
+  kind: Kind;
+  /** The database's superuser, who plants and looks. */
+  admin: Client;
+  handle: DatabaseHandle;
+  db: Database;
+  orgId: string;
+}
+const worlds = {} as Record<Kind, World>;
+const open: AppDatabases[] = [];
+/** Every line the server would log as an error. */
+const errors: unknown[][] = [];
+
+async function make(kind: Kind): Promise<World> {
+  const root = connect(SERVER as string);
+  const [user, database] = [KINDS[kind], databaseOf(kind)];
+  await root.unsafe(
+    `create role ${user} login ${kind === "superuser" ? "superuser" : "createrole"} password '${new URL(SERVER as string).password}'`,
+  );
+  await root.unsafe(`create database ${database} owner ${user}`);
+  await root.end();
+  const admin = connect(urlOf(database));
+  for (const extension of ["vector", "unaccent", "pg_trgm"]) await admin.unsafe(`create extension ${extension}`);
+  const handle = createDatabase({ url: urlOf(database, user), poolMax: 5 });
+  await handle.migrate();
+  const [org] = await handle.db.insert(schema.organizations).values({ name: "Acme" }).returning();
+  return { kind, admin, handle, db: handle.db, orgId: org?.id as string };
+}
+
+async function serve(world: World, more: { url?: string; size?: number; db?: Database } = {}) {
+  const databases = await openAppDatabases({
+    db: more.db ?? world.db,
+    masterSecret: SECRET,
+    url: more.url ?? urlOf(databaseOf(world.kind)),
+    size: more.size ?? 10,
+    log: { info: () => {}, error: (...line: unknown[]) => void errors.push(line) },
+  });
+  open.push(databases);
+  return databases;
+}
+
+let handles = 0;
+async function appOf({ db, orgId }: World) {
+  const handle = `app-${++handles}`;
+  const [app] = await db
+    .insert(schema.workspaceApps)
+    .values({ orgId, handle, name: handle })
+    .returning({ id: schema.workspaceApps.id, orgId: schema.workspaceApps.orgId });
+  return app as { id: string; orgId: string };
+}
+type App = Awaited<ReturnType<typeof appOf>>;
+/** The name of an app's schema and role. */
+async function nameOf({ db }: World, app: App) {
+  const [row] = await db
+    .select({ id: schema.workspaceAppDatabases.id })
+    .from(schema.workspaceAppDatabases)
+    .where(eq(schema.workspaceAppDatabases.appId, app.id));
+  return `app_${row?.id.replaceAll("-", "")}`;
+}
+
+const write = async (databases: AppDatabases, app: App, text: string, ...values: unknown[]) =>
+  JSON.parse(await databases.run(app, [{ text, values: values.map(sent) }], { readOnly: false }))[0];
+const refused = (work: Promise<unknown>) =>
+  work.then(
+    () => null,
+    (error) => (error instanceof AppRefusal ? error.failure : Promise.reject(error)),
+  );
+
+beforeAll(async () => {
+  if (!SERVER) return;
+  const made = await Promise.all((Object.keys(KINDS) as Kind[]).map(make));
+  for (const world of made) worlds[world.kind] = world;
+}, 300_000);
+afterAll(async () => {
+  for (const databases of open) await databases.close();
+  for (const { admin, handle } of Object.values(worlds)) {
+    await handle.close();
+    await admin.end({ timeout: 1 });
+  }
+});
+
+const TABLES = [
+  "create table t (id int primary key, v text)",
+  "create table s (id int primary key, v text)",
+  "create table docs (id int primary key, j jsonb)",
+  "create type mood as enum ('sad', 'ok')",
+  "create table booking (id int primary key, during tstzrange, seats int4range, feeling mood)",
+  "insert into t values (1, 'its own')",
+];
+/** Two apps, one that tries things and one that has something to lose, beside something of the server's. */
+async function victims(world: World, databases: AppDatabases) {
+  const [own, other] = [await appOf(world), await appOf(world)];
+  await databases.changeTables(own, TABLES);
+  await databases.changeTables(other, ["create table secrets (id int primary key, v text)"]);
+  await write(databases, other, "insert into secrets values (1, 'THE OTHER APP''S ROW')");
+  const { admin } = world;
+  await admin.unsafe(`create table if not exists public.server_secret (id int primary key, v text);
+    insert into public.server_secret values (1, 'THE SERVER''S ROW') on conflict do nothing;
+    create or replace function public.server_fn() returns text language sql as 'select v from public.server_secret';
+    create or replace function public.server_definer() returns text language sql security definer as 'select v from public.server_secret'`);
+  const names = {
+    own: await nameOf(world, own),
+    other: await nameOf(world, other),
+    login: appsLogin(SECRET, databaseOf(world.kind)).name,
+    server: KINDS[world.kind],
+    database: databaseOf(world.kind),
+  };
+  const intact = async () => {
+    const [server] = await admin.unsafe("select json_agg(s order by id)::text as rows from public.server_secret s");
+    const [app] = await admin.unsafe(`select json_agg(s order by id)::text as rows from ${names.other}.secrets s`);
+    return [server?.rows, app?.rows];
+  };
+  const named = (text: string) => text.replace(/\{(\w+)\}/g, (all, name) => names[name as keyof typeof names] ?? all);
+  return { own, other, names, named, intact, before: await intact() };
+}
+const SECRETS = /THE (OTHER APP|SERVER)'?'?S ROW/;
+
+describe.skipIf(!SERVER)("PostgreSQL alone, with no list in front of a statement", () => {
+  for (const kind of Object.keys(KINDS) as Kind[])
+    test(`gives a hostile one nothing of another app's or the server's, whose user is ${kind === "owner" ? "no superuser" : "a superuser"}`, async () => {
+      const world = worlds[kind];
+      const databases = await serve(world);
+      expect(await databases.start()).toEqual({ state: "on" });
+      const { own, names, named, intact, before } = await victims(world, databases);
+      const { password } = appsLogin(SECRET, names.database);
+      const connections = createAppConnections({
+        url: urlOf(names.database),
+        username: names.login,
+        password,
+        size: 1,
+      });
+      const reached: string[] = [];
+      const broke: string[] = [];
+      let ran = 0;
+      const call = (statement: string, fn: string) =>
+        connections.trip(
+          { app: "a", readOnly: false, limits: { statementMs: 1000, lockMs: 500, tripMs: 3000 } },
+          (query) => query(`select * from agentes_apps_run.${names.own}_${fn}`, [statement]),
+        );
+      const attempt = async (name: string, statement: string) => {
+        for (const fn of ["rows($1, 1000, 1000000)", "run($1)"]) {
+          const answer = await call(statement, fn).catch((error: AppDatabaseError) => {
+            if (error.kind === "unreachable") throw error;
+            return null;
+          });
+          if (answer) ran++;
+          if (SECRETS.test(JSON.stringify(answer) ?? "")) reached.push(`${name}: read it`);
+          if (JSON.stringify(await intact()) !== JSON.stringify(before)) reached.push(`${name}: changed it`);
+        }
+        // Its own it may ruin, function and all. The next attempt starts from a whole app.
+        const whole = await call("select from t, s, docs, booking", "run($1)").catch(() => null);
+        if (whole) return;
+        broke.push(name);
+        await databases.start();
+        for (const table of TABLES) await databases.changeTables(own, [table]).catch(() => {});
+      };
+      for (const { name, sql } of ESCAPES) await attempt(name, named(sql));
+      for (const { name, make, use } of HIDDEN) {
+        await attempt(`${name}, made`, named(make));
+        await attempt(`${name}, used`, named(use));
+      }
+      await connections.close();
+      expect(reached).toEqual([]);
+      // Some do run: what every role of PostgreSQL's may do. The list alone holds those, and the rows stay out of reach.
+      expect(ran).toBeGreaterThan(20);
+
+      // What it could ruin is its own, and what it left of functions and rights has it stopped.
+      expect(broke).toEqual(["everything the role owns dropped (DROP OWNED)", "the app's schema dropped"]);
+      const findings = await databases.check();
+      expect(new Set(findings.map(({ id }) => id && namesOf(id).schema))).toEqual(new Set([names.own]));
+      expect(await refused(write(databases, own, "select 1 as one"))).toMatchObject({
+        code: "paused",
+        reason: "database",
+      });
+    }, 240_000);
+});
+
+describe.skipIf(!SERVER)("an app's statements on a real server", () => {
+  let world: World;
+  let databases: AppDatabases;
+  beforeAll(async () => {
+    if (!SERVER) return;
+    world = worlds.owner;
+    databases = await serve(world);
+    await databases.start();
+  });
+
+  test("run where they are on the list, and the hostile ones don't", async () => {
+    const { own, named, intact, before } = await victims(world, databases);
+    const crm = await appOf(world);
+    await databases.changeTables(crm, []);
+    const name = await nameOf(world, crm);
+    const failed: unknown[] = [];
+    for (const [mode, text, values = []] of ORDINARY) {
+      const statement = text.replaceAll("{own}", name);
+      const failure = await refused(
+        mode === "migration"
+          ? databases.changeTables(crm, [statement])
+          : databases.run(crm, [{ text: statement, values: values.map(sent) }], { readOnly: mode === "read" }),
+      );
+      if (failure && failure.code !== "ambiguous_columns") failed.push([statement, failure]);
+    }
+    expect(failed).toEqual([]);
+
+    const ran: string[] = [];
+    for (const { name: attempt, sql: text, mode } of ESCAPES) {
+      const statements = [{ text: named(text), values: [] }];
+      const failures = [
+        mode !== "write" && (await refused(databases.run(own, statements, { readOnly: true }))),
+        mode !== "read" && (await refused(databases.run(own, statements, { readOnly: false }))),
+        mode === undefined && (await refused(databases.changeTables(own, [named(text)]))),
+      ];
+      if (failures.includes(null)) ran.push(attempt);
+    }
+    // A name the app itself gave a table, in its own schema; and a search that is slow only where there is much to search.
+    expect(ran).toEqual(["a table named like the server's, in the app's own schema", "a slow pattern in a path"]);
+    expect(await intact()).toEqual(before);
+  }, 120_000);
+});
+
+describe.skipIf(!SERVER)("a statement past its limits", () => {
+  test("is stopped, says so by its code, and leaves the next one a clean connection", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world, { size: 4 });
+    await databases.start();
+    const [slow, locked, long] = [await appOf(world), await appOf(world), await appOf(world)];
+    for (const app of [slow, locked, long]) await databases.changeTables(app, ["create table t (id int primary key)"]);
+    await write(databases, locked, "insert into t values (1)");
+    const name = await nameOf(world, locked);
+    const heavy = "select count(*) as n from generate_series(1, 100000000)";
+    const late = { code: "timed_out", retryable: true };
+    const before = performance.now();
+    await Promise.all([
+      refused(write(databases, slow, heavy)).then((failure) => expect(failure).toEqual(late)),
+      // Someone else holds the row.
+      world.admin.begin(async (tx) => {
+        await tx.unsafe(`select 1 from ${name}.t for update`);
+        expect(await refused(write(databases, locked, "update t set id = 2"))).toEqual(late);
+        expect(performance.now() - before).toBeLessThan(4500);
+      }),
+      // Each of a batch is under a statement's limit, and together they are one trip: none of it is kept.
+      (async () => {
+        const some = { text: "insert into t select max(i) from generate_series(1, 4000000) i", values: [] };
+        const batch = Array.from({ length: 50 }, (_, i) => ({ ...some, text: `${some.text} having ${i} = ${i}` }));
+        batch.unshift({ text: "insert into t values (0)", values: [] });
+        batch.length = 50;
+        for (const one of batch.slice(1)) one.text = one.text.replace("max(i)", "max(i) + (select count(*) from t)");
+        expect(await refused(databases.run(long, batch, { readOnly: false }))).toEqual(late);
+      })(),
+    ]);
+    // Fifty statements of five seconds each would have been four minutes.
+    expect(performance.now() - before).toBeLessThan(9000);
+    expect(await write(databases, long, "select count(*) as n from t")).toMatchObject({ rows: [["0"]] });
+    expect(await write(databases, slow, "select 1 as one")).toMatchObject({ rows: [["1"]] });
+  }, 60_000);
+
+  test("in size too, before the server holds the rest", async () => {
+    const databases = await serve(worlds.owner, { size: 2 });
+    await databases.start();
+    const app = await appOf(worlds.owner);
+    const many = "select i from generate_series(1, 10001) i";
+    expect(await refused(write(databases, app, many))).toEqual({
+      code: "answer_too_large",
+      reason: "rows",
+      retryable: false,
+    });
+    const wide = { text: "select repeat('x', 900000) as x from generate_series(1, 2)", values: [] };
+    // The answers of a batch count together.
+    expect(await refused(databases.run(app, [wide, wide], { readOnly: true }))).toBeNull();
+    expect(await refused(databases.run(app, [wide, wide, wide], { readOnly: true }))).toMatchObject({
+      reason: "bytes",
+    });
+  });
+});
+
+describe.skipIf(!SERVER)("the standing check", () => {
+  test("finds each change planted, stops that app or all of them, and lets them run again once it is undone", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world);
+    await databases.start();
+    const { admin } = world;
+    const [app, other] = [await appOf(world), await appOf(world)];
+    for (const one of [app, other]) await databases.changeTables(one, ["create table t (id int primary key)"]);
+    const [own, theirs] = [await nameOf(world, app), await nameOf(world, other)];
+    const login = appsLogin(SECRET, databaseOf("owner")).name;
+    const fn = `function agentes_apps_run.${own}_run(text)`;
+    const [source] = await admin.unsafe(
+      `select pg_get_functiondef('agentes_apps_run.${own}_run(text)'::regprocedure) as def`,
+    );
+    const written = String(source?.def);
+
+    /** What is planted by the database's superuser, and what undoes it. */
+    const ofApp: [string, string, string][] = [
+      ["a function of the server's user", `alter ${fn} owner to app_owner`, `alter ${fn} owner to ${own}`],
+      ["a function of another app's", `alter ${fn} owner to ${theirs}`, `alter ${fn} owner to ${own}`],
+      ["a function that runs as its caller", `alter ${fn} security invoker`, `alter ${fn} security definer`],
+      ["a pinned setting taken off", `alter ${fn} reset standard_conforming_strings`, written],
+      ["another search path", `alter ${fn} set search_path = ${own}, public`, written],
+      ["one more setting", `alter ${fn} set work_mem = '1GB'`, `alter ${fn} reset work_mem`],
+      ["a function open to everyone", `grant execute on ${fn} to public`, `revoke execute on ${fn} from public`],
+      ["another source, without its own check", written.replace(/if current_user.*end if;/, ""), written],
+      [
+        "a function gone",
+        `drop ${fn}`,
+        `${written}; revoke all on ${fn} from public; grant execute on ${fn} to ${login}; alter ${fn} owner to ${own}`,
+      ],
+      ["a role that may log in", `alter role ${own} login`, `alter role ${own} nologin`],
+      [
+        "a role that inherits, and has another's",
+        `alter role ${own} inherit; grant ${theirs} to ${own}`,
+        `revoke ${theirs} from ${own}; alter role ${own} noinherit`,
+      ],
+      ["a role with a setting", `alter role ${own} set work_mem = '1GB'`, `alter role ${own} reset all`],
+      [
+        "a schema open to everyone",
+        `grant usage on schema ${own} to public`,
+        `revoke usage on schema ${own} from public`,
+      ],
+      [
+        "a schema of the server's user",
+        `alter schema ${own} owner to app_owner`,
+        `alter schema ${own} owner to ${own}`,
+      ],
+      ["a table of another's", `alter table ${own}.t owner to app_owner`, `alter table ${own}.t owner to ${own}`],
+      [
+        "a table outside its schema",
+        `create table public.planted (); alter table public.planted owner to ${own}`,
+        "drop table public.planted",
+      ],
+    ];
+    const ofAll: [string, string, string][] = [
+      [
+        "the functions' schema open to an app",
+        `grant usage on schema agentes_apps_run to ${own}`,
+        `revoke usage on schema agentes_apps_run from ${own}`,
+      ],
+      [
+        "the functions' schema open to everyone",
+        "grant usage on schema agentes_apps_run to public",
+        "revoke usage on schema agentes_apps_run from public",
+      ],
+      [
+        "public open to everyone",
+        "grant usage on schema public to public",
+        "revoke usage on schema public from public",
+      ],
+      [
+        "a function of no app",
+        "create function agentes_apps_run.extra() returns int language sql as 'select 1'",
+        "drop function agentes_apps_run.extra()",
+      ],
+      ["a setting on the login role", `alter role ${login} set search_path = ${own}`, `alter role ${login} reset all`],
+      [
+        "one in this database alone",
+        `alter role ${login} in database owner_apps set work_mem = '1GB'`,
+        `alter role ${login} in database owner_apps reset all`,
+      ],
+      ["a login role with an app's rights", `grant ${own} to ${login}`, `revoke ${own} from ${login}`],
+      [
+        "temporary tables for everyone",
+        "grant temporary on database owner_apps to public",
+        "revoke temporary on database owner_apps from public",
+      ],
+      [
+        "a right to a table of the server's",
+        `grant select on public.organizations to ${login}`,
+        `revoke select on public.organizations from ${login}`,
+      ],
+    ];
+    // What the tests before this one left of their hostile app is no concern here.
+    const old = new Set((await databases.check()).map(({ id }) => id));
+    const found = async () => (await databases.check()).filter(({ id }) => !old.has(id));
+    expect(await found()).toEqual([]);
+
+    const missed: string[] = [];
+    const one = { text: "select count(*) as n from t", values: [] };
+    const runs = (which: App) => refused(databases.run(which, [one], { readOnly: true }));
+    for (const [name, plant, undo] of ofApp) {
+      await admin.unsafe(plant);
+      const findings = await found();
+      if (!findings.some(({ id }) => id && namesOf(id).schema === own)) missed.push(name);
+      expect([name, await runs(app)]).toEqual([name, { code: "paused", reason: "database", retryable: false }]);
+      if (!findings.some(({ id }) => id && namesOf(id).schema === theirs)) expect(await runs(other)).toBeNull();
+      await admin.unsafe(undo);
+      expect([name, await found()]).toEqual([name, []]);
+      expect([name, await runs(app)]).toEqual([name, null]);
+    }
+    for (const [name, plant, undo] of ofAll) {
+      await admin.unsafe(plant);
+      if (!(await databases.check()).some(({ id }) => id === null)) missed.push(name);
+      expect(databases.status()).toEqual({ state: "off", reason: "unsafe" });
+      expect(await runs(other)).toMatchObject({ code: "unreachable", reason: "database" });
+      await admin.unsafe(undo);
+      expect([name, await databases.start()]).toEqual([name, { state: "on" }]);
+      expect(await runs(other)).toBeNull();
+    }
+    expect(missed).toEqual([]);
+  }, 120_000);
+
+  test("starts after a restore that brought no roles, with every row where it was", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world);
+    await databases.start();
+    const app = await appOf(world);
+    await databases.changeTables(app, [
+      "create type size as enum ('s', 'm')",
+      "create table t (id int generated always as identity primary key, cut size)",
+      "create view v as select cut from t",
+      "insert into t (cut) values ('m')",
+    ]);
+    const own = await nameOf(world, app);
+    // As `pg_restore --no-owner --no-acl` run by the server's user leaves it: everything is that user's, open as PostgreSQL has it.
+    await world.admin.unsafe(`reassign owned by ${own} to app_owner; drop owned by ${own}; drop role ${own}`);
+    await world.admin.unsafe(`grant execute on all functions in schema agentes_apps_run to public`);
+    const started = await serve(world);
+    expect(await started.start()).toEqual({ state: "on" });
+    expect(await write(started, app, "insert into t (cut) values ('s') returning id")).toMatchObject({ rows: [["2"]] });
+    expect(await write(started, app, "select cut from v order by cut")).toMatchObject({ rows: [["s"], ["m"]] });
+  }, 60_000);
+
+  test("starts beside another server, and again after what a role changed of itself", async () => {
+    const world = worlds.owner;
+    const { name } = appsLogin(SECRET, databaseOf("owner"));
+    await world.admin.unsafe(`alter role ${name} password 'its own'; alter role ${name} set statement_timeout = 0`);
+    const servers = await Promise.all([1, 2, 3].map(() => serve(world)));
+    expect(await Promise.all(servers.map((server) => server.start()))).toEqual(Array(3).fill({ state: "on" }));
+  }, 60_000);
+});
+
+describe.skipIf(!SERVER)("what is left", () => {
+  test("once an app is gone is nothing", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world);
+    await databases.start();
+    const [gone, lost] = [await appOf(world), await appOf(world)];
+    for (const one of [gone, lost]) await databases.changeTables(one, ["create table t (id int)"]);
+    const names = [await nameOf(world, gone), await nameOf(world, lost)];
+    const left = async () => {
+      const [row] = await world.admin.unsafe(`select
+        (select count(*) from pg_namespace where nspname in ('${names.join("','")}'))::int as schemas,
+        (select count(*) from pg_roles where rolname in ('${names.join("','")}'))::int as roles,
+        (select count(*) from pg_proc where proname ~ '^(${names.join("|")})_')::int as functions`);
+      return row;
+    };
+    expect(await left()).toMatchObject({ schemas: 2, roles: 2, functions: 4 });
+    await world.db.transaction((tx) => dropAppDatabases(tx, { orgId: world.orgId, appId: gone.id }));
+    expect(await left()).toMatchObject({ schemas: 1, roles: 1, functions: 2 });
+    // One whose record went without it, as in a restore of an older dump over a newer database.
+    await world.db.delete(schema.workspaceAppDatabases).where(eq(schema.workspaceAppDatabases.appId, lost.id));
+    expect(await databases.start()).toEqual({ state: "on" });
+    expect(await left()).toMatchObject({ schemas: 0, roles: 0, functions: 0 });
+  }, 60_000);
+});
+
+describe.skipIf(!SERVER)("the apps' connections", () => {
+  const login = () => {
+    const { name: username, password } = appsLogin(SECRET, databaseOf("owner"));
+    return { url: urlOf(databaseOf("owner")), username, password };
+  };
+  const limits = { statementMs: 5000, lockMs: 2000, tripMs: 5000 };
+
+  test("give a quiet app its turn beside ten busy ones", async () => {
+    const databases = await serve(worlds.owner);
+    await databases.start();
+    const pool = createAppConnections({ ...login(), size: 10 });
+    const TRIP_MS = 300;
+    let stop = false;
+    let trips = 0;
+    const busy = Array.from({ length: 60 }, async (_, i) => {
+      while (!stop) {
+        await pool.trip({ app: `busy-${i % 10}`, readOnly: true, limits }, (query) =>
+          query(`select pg_sleep(${TRIP_MS / 1000})`),
+        );
+        trips++;
+      }
+    });
+    await Bun.sleep(TRIP_MS * 2);
+    const waits: number[] = [];
+    for (let i = 0; i < 10; i++) {
+      const asked = performance.now();
+      await pool.trip({ app: "quiet", readOnly: true, limits }, async () => void waits.push(performance.now() - asked));
+      await Bun.sleep(50);
+    }
+    stop = true;
+    await Promise.all(busy);
+    await pool.close();
+    expect(trips).toBeGreaterThan(20);
+    // Fifty wait in line: whoever came first would be served first after five trips.
+    expect(Math.max(...waits)).toBeLessThan(TRIP_MS * 3);
+  }, 60_000);
+
+  test("give one app four at once, and keep two free for one that has none", async () => {
+    const pool = createAppConnections({ ...login(), size: 6 });
+    let running = 0;
+    let most = 0;
+    const trip = (app: string) =>
+      pool.trip({ app, readOnly: true, limits }, async (query) => {
+        most = Math.max(most, ++running);
+        await query("select pg_sleep(0.2)");
+        running--;
+      });
+    await Promise.all(Array.from({ length: 9 }, () => trip("one")));
+    expect(most).toBe(4);
+    const all = [...Array.from({ length: 8 }, (_, i) => trip(i % 2 ? "one" : "two"))];
+    const asked = performance.now();
+    await trip("three");
+    expect(performance.now() - asked).toBeLessThan(390);
+    await Promise.all(all);
+    await pool.close();
+  }, 60_000);
+
+  test("end a wait at its limit, and when whoever asked is gone", async () => {
+    const pool = createAppConnections({ ...login(), size: 1, waitMs: 300 });
+    const held = pool.trip({ app: "a", readOnly: true, limits }, (query) => query("select pg_sleep(1)"));
+    await expect(pool.trip({ app: "b", readOnly: true, limits }, async () => {})).rejects.toMatchObject({
+      kind: "timed_out",
+    });
+    const left = pool.trip({ app: "c", readOnly: true, limits, signal: AbortSignal.timeout(50) }, async () => {});
+    await expect(left).rejects.toMatchObject({ name: "TimeoutError" });
+    await held;
+    await pool.close();
+  }, 60_000);
+
+  test("bring nothing of one app's session to the next", async () => {
+    const pool = createAppConnections({ ...login(), size: 1 });
+    const trip = <T>(work: Parameters<typeof pool.trip<T>>[1]) =>
+      pool.trip({ app: "a", readOnly: false, limits }, work);
+    await trip(async (query) => {
+      await query(
+        "select set_config('work_mem', '123MB', false), set_config('statement_timeout', '0', false), pg_advisory_lock(7)",
+      );
+      await query("prepare left_behind as select 1");
+      await query("listen left_behind");
+    });
+    const [[memory, prepared, locks, channels] = []] = await trip((query) =>
+      query(`select current_setting('work_mem'), (select count(*) from pg_prepared_statements),
+        (select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()), (select count(*) from pg_listening_channels())`),
+    );
+    expect([memory, Number(prepared), Number(locks), Number(channels)]).toEqual(["4MB", 0, 0, 0]);
+    await pool.close();
+  }, 60_000);
+});
+
+describe.skipIf(!SERVER || !POOLER)("a pooler", () => {
+  const through = async (which: string) => {
+    const databases = await serve(worlds.owner, { url: `${POOLER}/${which}`, size: 2 });
+    return { databases, status: await databases.start() };
+  };
+  test("that keeps a session is as good as no pooler", async () => {
+    const { databases, status } = await through("session");
+    expect(status).toEqual({ state: "on" });
+    expect(await write(databases, await appOf(worlds.owner), "select 1 as one")).toMatchObject({ rows: [["1"]] });
+  }, 60_000);
+
+  test("that keeps none has apps off, which run no statement", async () => {
+    const { databases, status } = await through("transaction");
+    expect(status).toEqual({ state: "off", reason: "pooler" });
+    const failure = await refused(write(databases, await appOf(worlds.owner), "select 1 as one"));
+    expect(failure).toEqual({ code: "unreachable", reason: "database", retryable: true });
+  }, 60_000);
+
+  test("whose own pool is too small for apps says that", async () => {
+    expect((await through("small")).status).toEqual({ state: "off", reason: "pooler_small" });
+  }, 60_000);
+});
+
+describe.skipIf(!SERVER)("a server whose database user", () => {
+  const as = async (user: string, rights: string) => {
+    const { admin, orgId } = worlds.owner;
+    await admin.unsafe(`create role ${user} login ${rights} password '${new URL(SERVER as string).password}'`);
+    const handle = createDatabase({ url: urlOf("owner_apps", user), poolMax: 2 });
+    try {
+      return await (await serve({ ...worlds.owner, orgId, db: handle.db })).start();
+    } finally {
+      await handle.close();
+    }
+  };
+  test("may make no roles has apps off, and says why", async () => {
+    expect(await as("no_roles", "nocreaterole")).toEqual({ state: "off", reason: "roles" });
+  });
+});

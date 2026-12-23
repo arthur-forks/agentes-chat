@@ -179,6 +179,8 @@ export async function rebuildShape(tx: Transaction, names: AppDatabaseNames, log
   const { schema } = names;
   const role = quoted(schema);
   if (!(await roleExists(tx, schema))) await run(tx, `create role ${role} nologin noinherit`);
+  await run(tx, `alter role ${role} nologin noinherit`);
+  await run(tx, `alter role ${role} reset all`);
   await run(tx, mayBecome(schema));
   await run(tx, `create schema if not exists ${role}`);
   const [owner] = rowsOf<{ mine: boolean }>(
