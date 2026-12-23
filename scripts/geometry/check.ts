@@ -301,6 +301,11 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
   void (async () => {
     while (!(await reader.read()).done);
   })();
+  return { ...(await connect(url)), close: (signal?: number) => chrome.kill(signal), exited: chrome.exited };
+}
+
+/** A running Chrome's DevTools, at the address it gives its browser. */
+export async function connect(url: string) {
   const ws = new WebSocket(url);
   await new Promise((ok, fail) => {
     ws.onopen = ok;
@@ -327,7 +332,7 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
   /** A DevTools event, from any tab, with the tab's session (`shifts.ts` counts each tab's requests in flight). */
   const on = (method: string, fn: (params: Record<string, unknown>, sessionId?: string) => void) =>
     listeners.set(method, [...(listeners.get(method) ?? []), fn]);
-  return { send, on, close: (signal?: number) => chrome.kill(signal), exited: chrome.exited };
+  return { send, on };
 }
 
 type Send = Awaited<ReturnType<typeof launch>>["send"];

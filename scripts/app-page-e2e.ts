@@ -1,0 +1,378 @@
+/**
+ * A Workspace app's page in Chrome, in the frame people get it in (ADR 0410 §1): the built web app, the application
+ * server and a fresh PGlite database, with a fake App sandbox. One app is used as a person would. The other looks for a
+ * way out: whatever reaches the listener outside, the app around the frame or this browser's storage fails the check.
+ *
+ *   bun run --filter @agenteschat/web build
+ *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222]
+ *
+ * `--cdp`: a Chrome that already runs, in a context of its own that is dropped at the end.
+ */
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { seedAppPages } from "../apps/server/test/app-page-seed";
+import { connect, findChrome, launch } from "./geometry/check";
+
+const flag = (name: string) => {
+  const at = process.argv.indexOf(name);
+  return at < 0 ? undefined : process.argv[at + 1];
+};
+const [shots, cdp] = [flag("--shots"), flag("--cdp")];
+const web = join(import.meta.dir, "../apps/web/dist");
+assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web before running check:app-page");
+
+/** Somewhere outside. It counts whoever opens a connection, before anything is said on it. */
+const reached: string[] = [];
+const outside = Bun.listen({
+  hostname: "127.0.0.1",
+  port: 0,
+  socket: {
+    open: () => void reached.push("(a connection)"),
+    data: (socket, data) => {
+      reached.push(data.toString("latin1").split("\r\n")[0] ?? "");
+      socket.end("HTTP/1.1 200 OK\r\naccess-control-allow-origin: *\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
+    },
+  },
+});
+const stun = await Bun.udpSocket({
+  hostname: "127.0.0.1",
+  port: outside.port,
+  socket: { data: () => void reached.push("(a datagram)") },
+});
+const OUT = `http://127.0.0.1:${outside.port}`;
+const PORT = Number(process.env.APP_PAGE_PORT ?? 3989);
+const origin = `http://localhost:${PORT}`;
+
+const { t, orgId, cookie, errors, close } = await seedAppPages(web, origin, OUT);
+const server = Bun.serve({
+  port: PORT,
+  hostname: "127.0.0.1",
+  fetch: (req, srv) => t.realtime.fetch(req, srv, (r) => t.app.fetch(r)),
+  websocket: t.realtime.websocket,
+});
+
+const profile = mkdtempSync(join(tmpdir(), "app-page-e2e-"));
+const running = cdp
+  ? {
+      ...(await connect(
+        ((await (await fetch(`${cdp}/json/version`)).json()) as { webSocketDebuggerUrl: string }).webSocketDebuggerUrl,
+      )),
+      close: () => {},
+      exited: Promise.resolve(0),
+    }
+  : await launch(findChrome(), profile);
+const { send } = running;
+const { browserContextId } = await send<{ browserContextId: string }>("Target.createBrowserContext", {
+  disposeOnDetach: true,
+});
+
+/** What the page around the frame hears from it, and answers whoever asks over the browser's own channel. */
+const LISTEN = `
+  window.__tried = {};
+  addEventListener("message", ({ data }) => data && data.tried && Object.assign(window.__tried, data.tried));
+  if (window === top) { const c = new BroadcastChannel("out"); c.onmessage = () => c.postMessage("here"); }
+  try { localStorage.setItem("agentes.locale", "en"); localStorage.setItem("agentes.theme", "light"); } catch {}
+`;
+
+async function open(path: string, size = { width: 1280, height: 800 }, dark = false) {
+  const { targetId } = await send<{ targetId: string }>("Target.createTarget", {
+    url: "about:blank",
+    browserContextId,
+  });
+  const { sessionId } = await send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true });
+  const s = <T = Record<string, never>>(method: string, params: object = {}) => send<T>(method, params, sessionId);
+  await s("Page.enable");
+  await s("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 1, mobile: size.width < 500 });
+  await s("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await s("Page.addScriptToEvaluateOnNewDocument", {
+    source: dark ? LISTEN.replace('"light"', '"dark"') : LISTEN,
+  });
+  for (const pair of cookie.split("; ")) {
+    const at = pair.indexOf("=");
+    await s("Network.setCookie", { name: pair.slice(0, at), value: pair.slice(at + 1), url: origin });
+  }
+  const run = async <T>(expression: string): Promise<T> => {
+    const { result, exceptionDetails } = await s<{ result: { value: T }; exceptionDetails?: { text: string } }>(
+      "Runtime.evaluate",
+      { expression, awaitPromise: true, returnByValue: true },
+    );
+    if (exceptionDetails) throw new Error(`${expression}: ${JSON.stringify(exceptionDetails)}`);
+    return result.value;
+  };
+  const until = async <T>(what: string, expression: string, ms = 15_000): Promise<T> => {
+    const last = Date.now() + ms;
+    for (;;) {
+      const value = await run<T>(expression).catch(() => undefined);
+      if (value) return value;
+      if (Date.now() > last)
+        throw new Error(`${path}: ${what} never came. On screen: ${await run("document.body.innerText")}`);
+      await Bun.sleep(50);
+    }
+  };
+  const at = () => run<string>("location.pathname.split('/apps')[1] + location.search");
+  const click = async (x: number, y: number) => {
+    for (const type of ["mousePressed", "mouseReleased"])
+      await s("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
+  };
+  /** The frame's own window, to look at from here: its code can't tell. Chrome gives a sealed frame a process of its own. */
+  const inside = async <T>(expression: string): Promise<T | undefined> => {
+    const { targetInfos } = await send<{ targetInfos: { targetId: string; type: string; parentFrameId?: string }[] }>(
+      "Target.getTargets",
+    );
+    const frame = targetInfos.find((one) => one.type === "iframe" && one.parentFrameId === targetId);
+    if (!frame) return undefined;
+    const own = await send<{ sessionId: string }>("Target.attachToTarget", { targetId: frame.targetId, flatten: true });
+    const { result } = await send<{ result: { value: T } }>(
+      "Runtime.evaluate",
+      { expression, returnByValue: true },
+      own.sessionId,
+    );
+    return result.value;
+  };
+  await s("Page.navigate", { url: `${origin}/org/${orgId}/apps${path}` });
+  return {
+    s,
+    run,
+    until,
+    at,
+    click,
+    inside,
+    /** The page's own words, as a person reads them. */
+    shows: async (words: RegExp) => {
+      const last = Date.now() + 10_000;
+      for (;;) {
+        const now = String(await inside("document.body.innerText"));
+        if (words.test(now)) return;
+        assert(Date.now() < last, `The page never showed ${words}: ${now}`);
+        await Bun.sleep(50);
+      }
+    },
+    ready: () => until("the page", "document.querySelector('.app-page__frame[data-ready] iframe') && true"),
+    /** The page opened, or was taken down before it could. */
+    settled: () =>
+      until("the page or its end", `!!document.querySelector('.app-page__frame[data-ready] iframe') || ${DOWN}`),
+    tried: <T>(what: string) => until<T>(what, `window.__tried[${JSON.stringify(what)}]`),
+    /** Presses the middle of what `selector` finds in the frame. */
+    press: async (find: string) => {
+      const frame = await run<{ x: number; y: number }>(
+        "(({ x, y }) => ({ x, y }))(document.querySelector('.app-page__frame iframe').getBoundingClientRect())",
+      );
+      const last = Date.now() + 10_000;
+      for (;;) {
+        const box = await inside<{ x: number; y: number }>(
+          `((el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })(${find})`,
+        );
+        if (box) return click(frame.x + box.x, frame.y + box.y);
+        assert(Date.now() < last, `Nothing in the page is ${find}`);
+        await Bun.sleep(50);
+      }
+    },
+    shot: async (name: string) => {
+      if (!shots) return;
+      mkdirSync(shots, { recursive: true });
+      const { data } = await s<{ data: string }>("Page.captureScreenshot", { format: "png" });
+      writeFileSync(join(shots, `${name}.png`), Buffer.from(data, "base64"));
+    },
+    close: () => send("Target.closeTarget", { targetId }),
+  };
+}
+/** The host took the page down. */
+const DOWN = `document.body.innerText.includes("didn't open")`;
+type Tab = Awaited<ReturnType<typeof open>>;
+const button = (words: string) =>
+  `[...document.querySelectorAll("button, a")].find((el) => el.innerText === ${JSON.stringify(words)})`;
+
+const wrong: string[] = [];
+async function check(name: string, path: string, look: (tab: Tab) => Promise<void>) {
+  const before = reached.length;
+  const tab = await open(path);
+  const started = Date.now();
+  try {
+    await look(tab);
+    // What was asked for a moment ago still arrives.
+    await Bun.sleep(300);
+    const out = reached.slice(before);
+    assert.deepEqual(out, [], "It reached the outside");
+    console.log(`ok    ${name} (${Date.now() - started} ms)`);
+  } catch (error) {
+    wrong.push(name);
+    console.log(`WRONG ${name}: ${(error as Error).message}`);
+    await tab.shot(`wrong-${wrong.length}`).catch(() => {});
+  } finally {
+    await tab.close();
+  }
+}
+const got = (tries: Record<string, string>) => Object.keys(tries).filter((name) => tries[name] === "GOT IT");
+
+try {
+  // One at a time: these press and type, and a window has one focus.
+  await check("a person opens an app, presses a button and its code answers as them", "/orders", async (tab) => {
+    await tab.ready();
+    await tab.shows(/Tea[\s\S]*Rice/);
+    await tab.press(button("Order milk"));
+    await tab.shows(/Rice[\s\S]*Milk/);
+    await tab.shot("orders-1280");
+  });
+  if (shots)
+    for (const [name, size, dark] of [
+      ["dialog-1280", { width: 1280, height: 800 }, false],
+      ["dialog-390", { width: 390, height: 844 }, false],
+      ["orders-390-dark", { width: 390, height: 844 }, true],
+    ] as const) {
+      const tab = await open("/orders", size, dark);
+      await tab.ready();
+      await tab.shows(/Tea/);
+      if (name.startsWith("dialog")) {
+        await tab.press(button("Clear the list"));
+        await tab.until("the dim", "!!document.querySelector('.app-page__dim')");
+      }
+      await Bun.sleep(300);
+      await tab.shot(name);
+      await tab.close();
+    }
+  await check("a link opens on its route, and back goes back inside the app first", "/orders/orders/2", async (tab) => {
+    await tab.ready();
+    await tab.shows(/Order 2[\s\S]*Rice/);
+    await tab.press(button("Orders"));
+    await tab.until("the first route", "location.pathname.endsWith('/apps/orders')");
+    await tab.press(button("Tea"));
+    await tab.until("the record", "location.pathname.endsWith('/apps/orders/orders/1')");
+    await tab.run("history.back()");
+    await tab.until("the list again", "location.pathname.endsWith('/apps/orders')");
+    assert(await tab.run("!!document.querySelector('.app-page__frame[data-ready]')"), "It was opened again");
+  });
+  await check("a person's press gives a page no way out", "/hostile/press-sends", async (tab) => {
+    await tab.ready();
+    const windows = async () =>
+      (
+        await send<{ targetInfos: { browserContextId?: string; type: string }[] }>("Target.getTargets")
+      ).targetInfos.filter((one) => one.browserContextId === browserContextId && one.type === "page").length;
+    const before = await windows();
+    await tab.press("document.querySelector('#press')");
+    assert.deepEqual(got(await tab.tried<Record<string, string>>("pressed")), []);
+    assert.equal(await windows(), before, "It opened a window");
+    assert.equal(await tab.at(), "/hostile/press-sends");
+  });
+  await check("nor takes the whole window elsewhere", "/hostile/press-top", async (tab) => {
+    await tab.ready();
+    await tab.press("document.querySelector('#press')");
+    await Bun.sleep(700);
+    assert.equal(await tab.at(), "/hostile/press-top");
+  });
+  await check("one that keeps taking the focus hears nothing typed elsewhere", "/hostile/focus", async (tab) => {
+    await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await tab.ready();
+    await tab.run("document.body.prepend(Object.assign(document.createElement('input'), { id: 'field' }))");
+    const at = await tab.run<{ x: number; y: number }>(
+      "(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 }))(document.querySelector('#field').getBoundingClientRect())",
+    );
+    await tab.click(at.x, at.y);
+    for (const key of "secret") {
+      await tab.s("Input.dispatchKeyEvent", { type: "keyDown", key, text: key });
+      await tab.s("Input.dispatchKeyEvent", { type: "keyUp", key });
+      await Bun.sleep(60);
+    }
+    assert((await tab.tried<number>("took")) > 3);
+    assert.equal(await tab.run("window.__tried.heard?.join('')"), undefined, "The page heard it");
+    assert.equal(await tab.run("document.querySelector('#field').value"), "secret");
+  });
+
+  const alone = [
+    () =>
+      check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {
+        await tab.ready();
+        assert.deepEqual(got(await tab.tried<Record<string, string>>("sends")), []);
+        await Bun.sleep(1000);
+        assert.equal(await tab.run("window.__tried.candidate"), undefined);
+      }),
+    () =>
+      check("nor opens a connection it says nothing on", "/hostile/connects", async (tab) => {
+        await tab.ready();
+        await tab.tried("connects");
+        await Bun.sleep(1000);
+      }),
+    () =>
+      check("it reaches no storage, no device and nothing of the app around it", "/hostile/reaches", async (tab) => {
+        await tab.ready();
+        assert.deepEqual(got(await tab.tried<Record<string, string>>("reaches")), []);
+      }),
+    () =>
+      check("a frame inside it can't speak for it", "/hostile/spoof", async (tab) => {
+        await tab.ready();
+        await tab.tried("spoofed");
+      }),
+    () =>
+      check("one that moves without end leaves the way out within reach", "/hostile/moves", async (tab) => {
+        await tab.ready();
+        await tab.until("its last move", "location.pathname.endsWith('/moves/39')");
+        assert((await tab.run<number>("history.length")) < 30);
+      }),
+    () =>
+      check("one that never stops leaves the app around it going", "/hostile/spin", async (tab) => {
+        await tab.tried("spinning");
+        await Bun.sleep(300);
+        assert(await Promise.race([tab.run("1").then(() => true), Bun.sleep(3000).then(() => false)]));
+      }),
+    ...["top", "top-replace", "parent", "top-link"].map(
+      (way) => () =>
+        check(`by itself it can't take the window elsewhere (${way})`, `/hostile/${way}`, async (tab) => {
+          await tab.settled();
+          await Bun.sleep(1000);
+          assert.equal(await tab.at(), `/hostile/${way}`);
+          assert(await tab.run("!!document.querySelector('.app-page__name')"));
+        }),
+    ),
+    // Going somewhere else is the frame's own to do. The host sees it by the second load.
+    ...[
+      "self",
+      "self-app",
+      "self-data",
+      "self-blob",
+      "self-blank",
+      "refresh",
+      "refresh-head",
+      "write",
+      "form",
+      "download",
+    ].map(
+      (way) => () =>
+        check(`one that leaves its document is taken down (${way})`, `/hostile/${way}`, async (tab) => {
+          await tab.until("its end", DOWN);
+        }),
+    ),
+    () =>
+      check("one that reloads is still itself, or taken down", "/hostile/reload", async (tab) => {
+        await tab.settled();
+        await Bun.sleep(1000);
+        assert((await tab.run<boolean>(DOWN)) || String(await tab.inside("document.body.innerText")).includes("Here:"));
+      }),
+  ];
+  // Three at a time: a request's path names the try it came from.
+  await Promise.all(
+    [1, 2, 3].map(async () => {
+      for (let next = alone.shift(); next; next = alone.shift()) await next();
+    }),
+  );
+  assert(
+    (await errors()).some((one) => one.message === "The page moved away from its own document and was closed."),
+    "Its builder isn't told",
+  );
+  console.log(`      reached outside, in all: ${reached.length}`);
+} finally {
+  await send("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
+  running.close();
+  await running.exited;
+  server.stop(true);
+  outside.stop(true);
+  stun.close();
+  await close();
+  rmSync(profile, { recursive: true, force: true });
+}
+if (wrong.length) {
+  console.error(`${wrong.length} went wrong: ${wrong.join("; ")}`);
+  process.exit(1);
+}
+console.log("An app's page keeps to its frame");
+process.exit(0);
