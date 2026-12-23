@@ -15,8 +15,12 @@ export interface AppCardState {
   max?: number;
   /** `live`: it has a page to open. */
   page?: boolean;
-  /** Its owner: the only person who can use a Draft. */
+  /** Whom it was made or changed for. */
   forUserId: string;
+  /** Others may use it: it is no Draft. */
+  shared?: boolean;
+  /** What it asks to reach (`requests.ts`): its card stands under this one, for its owner and whoever decides. */
+  requestId?: string;
 }
 
 /** The most cards of one reply. */
@@ -30,5 +34,9 @@ export function withAppCard(cards: readonly AppCardState[] = [], given: unknown)
   if (!card || typeof card.name !== "string" || typeof card.forUserId !== "string" || !STATES.includes(card.state))
     return cards.length > 0 ? [...cards] : undefined;
   const same = (one: AppCardState) => (card.appId === null ? one.code === card.code : one.appId === card.appId);
-  return [...cards.filter((one) => !same(one)), card].slice(-APP_CARDS_MAX);
+  // What it asked earlier in the reply still stands, or leads to what took its place.
+  const asked = cards.find(same)?.requestId;
+  return [...cards.filter((one) => !same(one)), { ...(asked ? { requestId: asked } : {}), ...card }].slice(
+    -APP_CARDS_MAX,
+  );
 }

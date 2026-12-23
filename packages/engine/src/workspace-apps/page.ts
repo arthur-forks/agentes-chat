@@ -19,12 +19,12 @@ import {
 import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { ForbiddenError, NotFoundError } from "../errors";
-import { requireActiveMembership } from "../organizations";
+import { can, requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, type AppStanding, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
 import { isUpdating, onceUpdated } from "./migrations";
-import { seesAppSql } from "./seen";
+import { type AppLevel, appLevelSql, isDraftSql } from "./seen";
 import { appVersionFiles, versionOf } from "./versions";
 
 const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
@@ -44,7 +44,9 @@ interface Asking {
 /** What the host needs to write an app's page and stand around it. */
 export interface OpenedApp {
   app: { id: string; handle: string; name: string; draft: boolean };
-  viewer: { id: string; name: string; level: "use" | "edit" };
+  viewer: { id: string; name: string; level: AppLevel };
+  /** Whether the viewer shares it and takes that back: its owner, and whoever manages the workspace's apps. */
+  manages: boolean;
   standing: AppStanding;
   /** Null: there is none to open, for `without`'s reason. */
   page: {
@@ -63,14 +65,16 @@ export interface OpenedApp {
 
 /** The app and its live Version, for a person it is open to. */
 async function openTo(db: Database, { orgId, userId, app }: Asking) {
-  await requireActiveMembership(db, userId, orgId);
+  const membership = await requireActiveMembership(db, userId, orgId);
   const [found] = await db
     .select({
       app: workspaceApps,
       version: workspaceAppVersions,
       ownerName: users.name,
+      viewerName: sql<string>`(select viewer.name from ${users} viewer where viewer.id = ${userId})`,
       updating: isUpdating,
-      open: sql<boolean>`coalesce(${seesAppSql(userId)}, false)`,
+      level: appLevelSql(userId),
+      draft: isDraftSql,
     })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
@@ -79,7 +83,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
       and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app)),
     );
   if (!found) throw new NotFoundError("This workspace has no such app", "workspace_app.not_found");
-  if (!found.open)
+  if (!found.level)
     throw new ForbiddenError("This app isn't open to you", "workspace_app.not_open", {
       app: found.app.name,
       owner: found.ownerName,
@@ -87,18 +91,20 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
   return {
     app: found.app as Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
     version: found.version && versionOf(found.version),
-    viewer: { id: userId, name: found.ownerName ?? "", level: "edit" as const },
+    viewer: { id: userId, name: found.viewerName, level: found.level },
+    draft: found.draft,
+    manages: found.app.ownerUserId === userId || can(membership, "manage_apps"),
     updating: found.updating,
   };
 }
 
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
-  const { app, version, viewer } = await openTo(deps.db, asking);
+  const { app, version, viewer, draft, manages } = await openTo(deps.db, asking);
   const standing = await appStanding(deps.db, asking.orgId);
   const [script] = version ? await appVersionFiles(deps, version, "page") : [];
   const { id, handle, name } = app;
-  const opened = { app: { id, handle, name, draft: true }, viewer, standing };
+  const opened = { app: { id, handle, name, draft }, viewer, manages, standing };
   if (!version) return { ...opened, page: null, without: "nothing_live" };
   if (!script || version.madeWith.kit === null) return { ...opened, page: null, without: "no_page" };
   return {
@@ -217,7 +223,7 @@ export async function reportPageError(
   return true;
 }
 
-/** What went wrong in an app's pages, the newest first. The caller has found the app as its owner's. */
+/** What went wrong in an app's pages, the newest first. The caller has found the app as one the person may change. */
 export async function appPageErrors(
   db: Executor,
   { id, orgId }: Pick<WorkspaceApp, "id" | "orgId">,

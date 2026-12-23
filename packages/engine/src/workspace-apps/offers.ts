@@ -15,6 +15,7 @@ import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenySco
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
+import { dropAsked } from "./requests";
 import { type AppVersion, versionOf } from "./versions";
 
 const {
@@ -317,7 +318,7 @@ export async function dropAppGrants(
   await tx.delete(approvalRules).where(and(eq(approvalRules.orgId, orgId), eq(approvalRules.connectionId, id)));
 }
 
-/** An app in the list of those that have tools, for whoever may see it. */
+/** An app made in the workspace, in the list of whoever looks after it. */
 export interface AppWithTools {
   id: string;
   handle: string;
@@ -358,7 +359,7 @@ export interface AppTools {
 const seesApp = (membership: Membership, userId: string, ownerUserId: string | null) =>
   can(membership, "manage_apps") || ownerUserId === userId;
 
-/** The apps whose tools a person may look at: their own, and every one for whoever manages the workspace's apps. */
+/** The apps whose tools and audience a person looks after: their own, and every one for whoever manages the workspace's apps. */
 export async function appsWithTools(
   db: Database,
   { orgId, userId }: { orgId: string; userId: string },
@@ -375,7 +376,7 @@ export async function appsWithTools(
   const offered = new Map((await appOfferings(db, orgId)).map(({ app, tools }) => [app.id, tools.length]));
   return rows.flatMap(({ app, version, ownerName }) => {
     const tools = versionOf(version).declaration.tools.length;
-    if (tools === 0 || !seesApp(membership, userId, app.ownerUserId)) return [];
+    if (!seesApp(membership, userId, app.ownerUserId)) return [];
     const { id, handle, name } = app;
     return [{ id, handle, name, ownerName, tools, offered: offered.get(id) ?? 0 }];
   });
@@ -511,6 +512,91 @@ export interface AppToolDecision {
   approval?: AppToolApproval;
 }
 
+const offerRow = (appId: string, tool: string) =>
+  and(eq(workspaceAppTools.appId, appId), eq(workspaceAppTools.tool, tool));
+
+const auditTool = (
+  tx: Executor,
+  app: Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
+  userId: string,
+  action: "tool_offered" | "tool_withdrawn" | "tool_approval_set",
+  details: { tool: string } & Record<string, unknown>,
+) =>
+  recordAudit(tx, {
+    orgId: app.orgId,
+    actor: { type: "person", id: userId },
+    action: `workspace_app.${action}`,
+    target: { type: "workspace_app", id: app.id },
+    details: { app: app.name, handle: app.handle, ...details },
+  });
+
+const toolChanged = () =>
+  new ConflictError(
+    "The app has a new Version, and this tool isn't what it was: look at it again.",
+    "workspace_app.tool_changed",
+  );
+
+/**
+ * Offers agents a tool of a Version, or changes whether an offered one asks, with its audit entry: in a transaction that
+ * holds the app's row, for someone who manages the workspace's apps.
+ */
+export async function offerTool(
+  tx: Executor,
+  app: Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
+  declaration: Declaration,
+  asked: Pick<AppToolDecision, "tool" | "kind" | "approval">,
+  userId: string,
+): Promise<void> {
+  const tool = declaration.tools.find((one) => appToolName(one) === asked.tool && one.agents);
+  if (!tool || appToolKind(tool, declaration) !== asked.kind) throw toolChanged();
+  const { kind } = asked;
+  if (asked.approval === "app" && !decides(tool, kind))
+    throw new ValidationError(
+      "This tool has no code that decides whether it asks",
+      "workspace_app.tool_decides_nothing",
+    );
+  const [stored] = await tx.select().from(workspaceAppTools).where(offerRow(app.id, asked.tool));
+  // One offered as doing less isn't an offer of this.
+  const offer = stored && WIDTH[kind] <= WIDTH[stored.kind] ? stored : undefined;
+  const asks = appToolChoice(tool, kind, "app") === "ask";
+  const approval = asked.approval ?? offer?.approval ?? (asks ? "ask" : "app");
+  if (!offer) {
+    await tx
+      .insert(workspaceAppTools)
+      .values({ orgId: app.orgId, appId: app.id, tool: asked.tool, kind, approval, offeredByUserId: userId })
+      .onConflictDoUpdate({
+        target: [workspaceAppTools.appId, workspaceAppTools.tool],
+        set: { kind, approval, offeredByUserId: userId, offeredAt: new Date() },
+      });
+    await auditTool(tx, app, userId, "tool_offered", { tool: asked.tool, kind, approval });
+  } else if (offer.approval !== approval) {
+    await tx.update(workspaceAppTools).set({ approval }).where(offerRow(app.id, asked.tool));
+    await auditTool(tx, app, userId, "tool_approval_set", { tool: asked.tool, approval, before: offer.approval });
+  }
+}
+
+/** The names of the tools an app offers agents. */
+export async function offeredTools(db: Executor, appId: string): Promise<Set<string>> {
+  const offers = await db
+    .select({ tool: workspaceAppTools.tool })
+    .from(workspaceAppTools)
+    .where(eq(workspaceAppTools.appId, appId));
+  return new Set(offers.map(({ tool }) => tool));
+}
+
+/** A tool as a request for it shows it. Null: the Version keeps it to its page, or has none by the name. */
+export function toolRow(declaration: Declaration, name: string) {
+  const tool = declaration.tools.find((one) => appToolName(one) === name && one.agents);
+  if (!tool) return null;
+  const kind = appToolKind(tool, declaration);
+  return {
+    title: tool.title ?? name,
+    description: tool.description,
+    choice: appToolChoice(tool, kind, "app"),
+    decides: decides(tool, kind),
+  };
+}
+
 /**
  * Offers a tool of an app to agents or stops, and says whether its calls ask: for whoever manages the workspace's apps.
  * One the app asks for, or that acts outside, is offered asking every time, and only a person's "never" lifts that: a
@@ -524,52 +610,16 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
     // What was offered, the app's owner takes back too (ADR 0401 §3): `toolsOf` lets nobody else through.
     if (decision.offered && !can(membership, "manage_apps"))
       throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
-    const tool = declaration?.tools.find((one) => appToolName(one) === decision.tool && one.agents);
-    const row = and(eq(workspaceAppTools.appId, app.id), eq(workspaceAppTools.tool, decision.tool));
-    const [stored] = await tx.select().from(workspaceAppTools).where(row);
-    const audit = (action: string, details: Record<string, unknown> = {}) =>
-      recordAudit(tx, {
-        orgId,
-        actor: { type: "person", id: userId },
-        action: `workspace_app.${action}`,
-        target: { type: "workspace_app", id: app.id },
-        details: { app: app.name, handle: app.handle, tool: decision.tool, ...details },
-      });
     if (!decision.offered) {
-      if (!stored) return;
-      await tx.delete(workspaceAppTools).where(row);
+      const gone = await tx.delete(workspaceAppTools).where(offerRow(app.id, decision.tool)).returning();
+      if (gone.length === 0) return;
       await takeBack(tx, app, [decision.tool]);
-      await audit("tool_withdrawn");
+      await auditTool(tx, app, userId, "tool_withdrawn", { tool: decision.tool });
       return;
     }
-    const kind = tool && declaration ? appToolKind(tool, declaration) : null;
-    if (!tool || !kind || kind !== decision.kind)
-      throw new ConflictError(
-        "The app has a new Version, and this tool isn't what it was: look at it again.",
-        "workspace_app.tool_changed",
-      );
-    if (decision.approval === "app" && !decides(tool, kind))
-      throw new ValidationError(
-        "This tool has no code that decides whether it asks",
-        "workspace_app.tool_decides_nothing",
-      );
-    // One offered as doing less isn't an offer of this.
-    const offer = stored && WIDTH[kind] <= WIDTH[stored.kind] ? stored : undefined;
-    const asks = appToolChoice(tool, kind, "app") === "ask";
-    const approval = decision.approval ?? offer?.approval ?? (asks ? "ask" : "app");
-    if (!offer) {
-      await tx
-        .insert(workspaceAppTools)
-        .values({ orgId, appId: app.id, tool: decision.tool, kind, approval, offeredByUserId: userId })
-        .onConflictDoUpdate({
-          target: [workspaceAppTools.appId, workspaceAppTools.tool],
-          set: { kind, approval, offeredByUserId: userId, offeredAt: new Date() },
-        });
-      await audit("tool_offered", { kind, approval });
-    } else if (offer.approval !== approval) {
-      await tx.update(workspaceAppTools).set({ approval }).where(row);
-      await audit("tool_approval_set", { approval, before: offer.approval });
-    }
+    if (!declaration) throw toolChanged();
+    await offerTool(tx, app, declaration, decision, userId);
+    await dropAsked(tx, app.id, `tool:${decision.tool}`);
   });
   forgetAppGrants(orgId);
   return appTools(db, asking);

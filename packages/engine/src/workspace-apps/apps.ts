@@ -9,7 +9,7 @@ import {
   type BlobStoreResolver,
   type PubSub,
 } from "@agenteschat/adapters";
-import { and, count, type Database, desc, type Executor, eq, not, schema, sql } from "@agenteschat/db";
+import { and, count, type Database, desc, type Executor, eq, schema } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { activeConnection } from "../connectors/transport";
@@ -20,6 +20,8 @@ import { assertCanWork } from "../standing";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
+import { tellOfRequests } from "./requests";
+import { editsAppSql, isDraftSql } from "./seen";
 import {
   type AppSubmissionAnswer,
   type AppVersion,
@@ -117,11 +119,11 @@ function firstFree(from: string, taken: (handle: string) => boolean): string {
 }
 
 /**
- * The person's Drafts. An app stops being one when anyone but its owner may use it (ADR 0401 §7), which nothing can do
- * yet, so every app is one. Its tools offered to agents don't: agents are not in an app's audience (§5).
+ * The person's Drafts. An app stops being one when anyone but its owner may use it (ADR 0401 §7), and is one again when
+ * nobody else may. Its tools offered to agents count for nothing: agents are not in an app's audience (§5).
  */
 const draftsOf = (orgId: string, userId: string) =>
-  and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId));
+  and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId), isDraftSql);
 
 /** Why the person may not own a new app, or null: a member who holds `build_apps`, and no outside collaborator, may. */
 export async function appAskerRefusal(db: Executor, orgId: string, userId: string): Promise<ForbiddenError | null> {
@@ -174,10 +176,10 @@ export async function createWorkspaceApp(
 }
 
 /**
- * The app a person may read and have changed: one they own, while they are a member. Any other is as one that isn't
- * there, so that nobody learns of someone's Draft by its name.
+ * The app a person may read and have changed: one they own or hold the edit level of, while they are a member. Any other
+ * is as one that isn't there, so that nobody learns of an app that isn't open to them by its name.
  */
-export async function ownAppByHandle(
+export async function editableApp(
   db: Executor,
   { orgId, userId, handle }: { orgId: string; userId: string; handle: string },
 ): Promise<WorkspaceApp> {
@@ -185,21 +187,41 @@ export async function ownAppByHandle(
     ? await db
         .select()
         .from(workspaceApps)
-        .where(
-          and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.handle, handle), eq(workspaceApps.ownerUserId, userId)),
-        )
+        .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.handle, handle), editsAppSql(userId)))
     : [];
   if (!row) throw noSuchApp();
   return appOf(row);
 }
 
-/** The apps a person owns, by name. */
-export async function ownApps(db: Executor, { orgId, userId }: { orgId: string; userId: string }) {
+/** Whether a person may still have an app changed, by its id. */
+export async function editsApp(
+  db: Executor,
+  { orgId, userId, app }: { orgId: string; userId: string; app: string },
+): Promise<boolean> {
+  if (!(await getMembership(db, userId, orgId))) return false;
+  const [found] = await db
+    .select({ id: workspaceApps.id })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, app), editsAppSql(userId)));
+  return found !== undefined;
+}
+
+/** Whether an app is a Draft: nobody but its owner may use it. */
+export async function isDraft(db: Executor, { id, orgId }: Pick<WorkspaceApp, "id" | "orgId">): Promise<boolean> {
+  const [found] = await db
+    .select({ draft: isDraftSql })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
+  return found?.draft ?? true;
+}
+
+/** The apps a person may read and have changed, by name. */
+export async function editableApps(db: Executor, { orgId, userId }: { orgId: string; userId: string }) {
   if (!(await getMembership(db, userId, orgId))) return [];
   const rows = await db
     .select()
     .from(workspaceApps)
-    .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId)))
+    .where(and(eq(workspaceApps.orgId, orgId), editsAppSql(userId)))
     .orderBy(workspaceApps.name, workspaceApps.handle);
   return rows.map(appOf);
 }
@@ -238,6 +260,12 @@ export async function liveVersionNumber(db: Executor, app: WorkspaceApp): Promis
 /** `to`, once it is known to be a handle and free, so that nothing is built for a change that can't be made. */
 export async function freeAppHandle(db: Executor, app: WorkspaceApp, to: string): Promise<string> {
   const handle = checkHandle(to);
+  // People and agents know it by then (ADR 0403 §12).
+  if (handle !== app.handle && !(await isDraft(db, app)))
+    throw new ConflictError(
+      "The app's handle can only change while the app is a Draft, and others use it now.",
+      "workspace_app.handle_fixed",
+    );
   if (handle !== app.handle && (await takenHandles(db, app.orgId))(handle)) throw handleTaken(handle);
   return handle;
 }
@@ -325,7 +353,7 @@ export type AppChangeAnswer = AppSubmissionAnswer | { ok: false; unmade: string[
 
 /**
  * Changes an app's source and builds it: `submitAppVersion`, over the files of `base`, the app's newest Version. The
- * caller has found the app as its owner's (`ownAppByHandle`). `unmade`: changes that can't be made, and no build ran.
+ * caller has found the app as one the person may change (`editableApp`). `unmade`: changes that can't be made, and no build ran.
  */
 export async function changeWorkspaceApp(
   deps: AppVersionDeps,
@@ -376,6 +404,8 @@ export async function removeWorkspaceApp(
   });
   forgetAppGrants(orgId);
   await publishListChanged(pubsub, orgId, "workspace_apps");
+  // What it asked is asked no more.
+  await tellOfRequests({ db, pubsub }, { orgId, appId: id });
   await mapInBatches(files, 16, async ({ blobKey, storageConfigId }) => {
     // A file the storage would not give up is left there: the app is gone either way.
     await (await blobs.forConfig(orgId, storageConfigId)).delete(blobKey).catch(() => {});

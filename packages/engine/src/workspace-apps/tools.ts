@@ -3,12 +3,14 @@
  * behind the run has to own the app: the policy (`run-policy.ts`) already refuses a routine and an unattended run.
  */
 import {
+  APP_AUDIENCE,
   APP_BUNDLE_BYTES,
   APP_DESCRIPTION_CHARS,
   APP_DRAFTS,
   APP_NAME_CHARS,
   APP_PACKAGES,
   APP_PAGE_SCRIPT_BYTES,
+  APP_REACH_WHY_CHARS,
   APP_READ_CHARS,
   APP_SOURCE_BYTES,
   APP_SOURCE_FILES,
@@ -16,7 +18,8 @@ import {
   replacedLine,
 } from "@agenteschat/adapters";
 import { authoringTypes } from "@agenteschat/adapters/app-sandbox/authoring";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
+import { findMember } from "../chat-tools";
 import {
   ConflictError,
   ForbiddenError,
@@ -38,10 +41,11 @@ import {
   appVersion,
   changeWorkspaceApp,
   createWorkspaceApp,
+  editableApp,
+  editableApps,
   freeAppHandle,
+  isDraft,
   liveVersionNumber,
-  ownAppByHandle,
-  ownApps,
   renameAppHandle,
   type WorkspaceApp,
 } from "./apps";
@@ -49,6 +53,9 @@ import type { AppCardState } from "./card";
 import type { AppHeldBack } from "./live";
 import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
+import { subjectId } from "./reach";
+import { appAccess, changeAppAccess, requestOf, type WorkspaceAppAccess } from "./requests";
+import type { AppLevel } from "./seen";
 import { type AppSubmissionAnswer, type AppVersion, type AppVersionDeps, appVersionFiles, waitsFor } from "./versions";
 
 /** Where `read_app` keeps the types, beside no app's own files: a package's name holds an `@`. */
@@ -161,7 +168,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
     },
     {
       name: "read_app",
-      description: `Read a Workspace app of the person who asked, before you change it. With no app: their apps, and the types an app's code is written against. With an app: its newest Version (or \`version\`), what it declares, its files and the last errors people met in its page; with \`path\` too, that file. A path that starts with ${TYPES} is a file of the types and needs no app. ${APP_READ_CHARS} characters at a time.`,
+      description: `Read a Workspace app that the person who asked owns or may have changed, before you change it. With no app: their apps, and the types an app's code is written against. With an app: its newest Version (or \`version\`), what it declares, its files and the last errors people met in its page; with \`path\` too, that file. A path that starts with ${TYPES} is a file of the types and needs no app. ${APP_READ_CHARS} characters at a time.`,
       scope: APPS_BUILD_SCOPE,
       inputSchema: {
         type: "object",
@@ -190,15 +197,15 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         const userId = await asker(ctx);
         if (!input.app) {
           if (path) throw new ValidationError("Say which app the file is of, by its handle", "workspace_app.no_app");
-          const apps = await ownApps(ctx.db, { orgId: ctx.orgId, userId });
+          const apps = await editableApps(ctx.db, { orgId: ctx.orgId, userId });
           const lines = apps.map(
             (app) => `- ${app.handle}: ${app.name}${app.liveVersionId ? "" : " (nothing live yet)"}`,
           );
           return say(
-            `${lines.length > 0 ? `The apps of the person who asked:\n${lines.join("\n")}` : "The person who asked has no app yet."}\n\nThe types an app's code is written against (read each with \`path\`):\n${typesList()}`,
+            `${lines.length > 0 ? `The apps the person who asked may have changed:\n${lines.join("\n")}` : "The person who asked has no app yet."}\n\nThe types an app's code is written against (read each with \`path\`):\n${typesList()}`,
           );
         }
-        const app = await ownAppByHandle(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
         const number = typeof input.version === "number" ? input.version : undefined;
         const version = await appVersion(ctx.db, app, number);
         if (!version) {
@@ -226,7 +233,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
     {
       name: "change_app",
       description:
-        "Change the source of a Workspace app of the person who asked, and build it. All of `changes` is one build: it becomes the app's next Version, live at once where nothing needs approving, or nothing is kept and you get the errors to fix. Send everything that belongs together in one call.",
+        "Change the source of a Workspace app that the person who asked owns or may have changed, and build it. All of `changes` is one build: it becomes the app's next Version, live at once where nothing needs approving, or nothing is kept and you get the errors to fix. Send everything that belongs together in one call.",
       scope: APPS_BUILD_SCOPE,
       inputSchema: {
         type: "object",
@@ -287,7 +294,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           throw new ValidationError("There is nothing to change: give changes", "workspace_app.no_changes");
         if (changes.length > 0 && !str(input.message).trim())
           throw new ValidationError("Say what changes in `message`", "workspace_app.no_message");
-        let app = await ownAppByHandle(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        let app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
         const handle = input.handle === undefined ? null : await freeAppHandle(ctx.db, app, str(input.handle));
         const rename = async () => {
           if (handle === null) return "";
@@ -356,8 +363,10 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
                 workspaceApp: await card({ state: "failed", code: DATA_UNCHANGED }),
               },
             };
+          const shared = !(await isDraft(ctx.db, app));
+          const requestId = await requestOf(ctx.db, version);
           return {
-            content: renamed + buildReport(app, answer),
+            content: renamed + buildReport(app, answer, { shared, asks: requestId !== null }),
             data: {
               app: made,
               workspaceApp: await card({
@@ -365,6 +374,8 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
                 name: version.declaration.name,
                 version: version.number,
                 ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
+                ...(shared ? { shared } : {}),
+                ...(requestId ? { requestId } : {}),
               }),
             },
           };
@@ -381,14 +392,154 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         }
       }),
     },
+    {
+      name: "share_app",
+      description:
+        "Ask to open a Workspace app of the person who asked to others, or to offer its tools to the workspace's agents. It opens nothing by itself: your reply shows a request, piece by piece, that someone who manages apps approves. Only when its owner asks for it, and only for whom they named. Taking it back is theirs to do, on the app's page.",
+      scope: APPS_BUILD_SCOPE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          app: appRef,
+          open_to: {
+            type: "array",
+            maxItems: APP_AUDIENCE,
+            items: {
+              type: "object",
+              properties: {
+                who: {
+                  type: "string",
+                  enum: ["everyone", "role", "person"],
+                  description: "Everyone in the workspace, whoever holds a role, or one person",
+                },
+                name: {
+                  type: "string",
+                  minLength: 1,
+                  maxLength: 200,
+                  description: "The role's name, or the person's name, @handle or email. Not for everyone.",
+                },
+                level: {
+                  type: "string",
+                  enum: ["use", "edit"],
+                  description: "use: open and use it. edit: have it changed too.",
+                },
+              },
+              required: ["who", "level"],
+              additionalProperties: false,
+            },
+          },
+          agents: { type: "boolean", description: "Also offer agents the tools they can't be given yet" },
+          why: {
+            type: "string",
+            minLength: 1,
+            maxLength: APP_REACH_WHY_CHARS,
+            description: "What it is for, in one or two sentences and in the language of the person who asked",
+          },
+        },
+        required: ["app", "why"],
+        additionalProperties: false,
+      },
+      describe: (input) => ({ title: `Ask to share the app ${str(input.app)}`, detail: str(input.why) }),
+      execute: guarded(async (input, ctx) => {
+        const userId = await asker(ctx);
+        const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        if (app.ownerUserId !== userId)
+          throw new ForbiddenError("Only the app's owner asks to share it", "workspace_app.not_owner");
+        const asking = { orgId: ctx.orgId, userId, app: app.id };
+        const before = await appAccess(ctx.db, asking);
+        const has = new Map(before.audience.map(({ who, level }) => [subjectId(who), level]));
+        const changes = [];
+        for (const one of Array.isArray(input.open_to) ? input.open_to : []) {
+          const { who: type, name, level } = one as { who: string; name?: string; level: AppLevel };
+          const who = type === "everyone" ? ({ type } as const) : await subjectNamed(ctx, type, str(name));
+          // It only ever asks for more: what is open already stays as it is.
+          const now = has.get(subjectId(who));
+          if (now !== "edit" && now !== level) changes.push({ who, level });
+        }
+        const unseen = await cardsUnseen(ctx);
+        const { request, decides } = await changeAppAccess({ db: ctx.db, pubsub: deps.pubsub }, asking, {
+          changes,
+          ...(input.agents === true ? { tools: true } : {}),
+          why: str(input.why),
+          agentId: ctx.agentId,
+          // Where no card shows, nobody could send it.
+          send: unseen && !before.decides,
+        });
+        if (!request)
+          return say(
+            `Nothing was asked: "${app.name}" (${app.handle}) is open to them already, and has no tool to offer.`,
+          );
+        const live = await liveNow(ctx, app);
+        const version = live === null ? null : await appVersion(ctx.db, app, live);
+        return {
+          content: `The request is made and nothing is open yet: ${request.pieces.length} ${request.pieces.length === 1 ? "thing waits" : "things wait"} to be approved, each by itself. ${whoDecides(request, decides, unseen)}`,
+          data: {
+            app: { id: app.id, handle: app.handle },
+            workspaceApp: {
+              appId: app.id,
+              name: app.name,
+              forUserId: userId,
+              state: live === null ? "waiting" : "live",
+              version: live ?? request.version,
+              ...(version && version.madeWith.kit !== null ? { page: true } : {}),
+              ...(before.app.draft ? {} : { shared: true }),
+              requestId: request.id,
+            } satisfies AppCardState,
+          },
+        };
+      }),
+    },
   ];
   return { name: "workspace-apps", tools: async () => (areAppsOn() ? tools : []) };
+}
+
+/** Whom one of `share_app`'s entries names. */
+async function subjectNamed(ctx: ToolContext, type: string, name: string) {
+  const none = (what: string) => new ValidationError(what, "workspace_app.no_such_subject");
+  if (type === "person") {
+    const [found, ...others] = await findMember(ctx, name);
+    if (!found) throw none(`Nobody in the workspace is called ${JSON.stringify(name)}`);
+    if (others.length > 0)
+      throw none(
+        `${JSON.stringify(name)} is more than one person. Ask which: ${[found, ...others].map((one) => `${one.name} (${one.email})`).join(", ")}`,
+      );
+    return { type: "person", id: found.userId } as const;
+  }
+  const { orgRoles } = schema;
+  const [role] = await ctx.db
+    .select({ id: orgRoles.id })
+    .from(orgRoles)
+    .where(
+      and(
+        eq(orgRoles.orgId, ctx.orgId),
+        eq(orgRoles.kind, "custom"),
+        sql`lower(${orgRoles.name}) = lower(${name.trim()})`,
+      ),
+    );
+  if (!role) throw none(`The workspace has no role called ${JSON.stringify(name)}`);
+  return { type: "role", id: role.id } as const;
+}
+
+/** Who has to do what with a request just made, for its builder to say. */
+function whoDecides(
+  { decider }: NonNullable<WorkspaceAppAccess["request"]>,
+  decides: boolean,
+  unseen: boolean,
+): string {
+  const who = decider?.name ?? "someone who manages apps";
+  if (unseen)
+    return decides
+      ? "They decide it themselves, on the app's page in agentes.chat."
+      : `It is in the inbox of whoever manages apps: ${who} decides it.`;
+  return decides
+    ? "They manage apps, so they decide it themselves on the card."
+    : `They send it to ${who} with the button on the card.`;
 }
 
 /** What an answer with a card says of it (ADR 0412 §8). */
 const CARD = "Your reply shows them a card of how this ended.";
 const NO_CARD =
-  "They read your reply outside agentes.chat, and no card shows there: say in it yourself how this ended and, of an app that is live, that only the person who asked can use it.";
+  "They read your reply outside agentes.chat, and no card shows there: say in it yourself how this ended and, of a Draft that is live, that only the person who asked can use it.";
 
 /** Why a build kept nothing though the source may be right: what the card says, as the person can do something about it. */
 const NOT_THE_SOURCE = new Set([
@@ -537,14 +688,21 @@ function heldBackReport(
 }
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */
-function buildReport(app: WorkspaceApp, answer: Extract<AppSubmissionAnswer, { ok: true }>): string {
+function buildReport(
+  app: WorkspaceApp,
+  answer: Extract<AppSubmissionAnswer, { ok: true }>,
+  { shared, asks }: { shared: boolean; asks: boolean },
+): string {
   const { version, live, sizes } = answer;
   const waits = waitsFor(version.declaration);
   const size = (what: string, bytes: number, most: number) => `${what} ${formatBytes(bytes)} of ${formatBytes(most)}`;
   return [
     live
-      ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and live. Only the person who asked can use the app.`
+      ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and live. ${shared ? "Everyone the app is open to has it now." : "Only its owner can use the app."}`
       : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: a person has to approve ${waits.join(", ")} first, and this server can't ask for that yet. An app that declares none of it is live at once.`,
+    ...(asks
+      ? ["It has a tool that agents aren't offered yet, and someone who manages apps decides that on its card."]
+      : []),
     ...declared(version),
     [
       `Files: ${sizes.sourceFiles} of ${APP_SOURCE_FILES}`,

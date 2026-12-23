@@ -295,6 +295,8 @@ export const RESET_ERASES = [
   "workspace_app_page_errors",
   "workspace_app_tools",
   "workspace_app_places",
+  "workspace_app_requests",
+  "workspace_app_audience",
   "workspace_app_version_files",
   "workspace_app_versions",
   "workspace_app_files",

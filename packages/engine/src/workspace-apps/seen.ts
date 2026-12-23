@@ -1,5 +1,30 @@
-/** Which Workspace apps a person sees (ADR 0401 §5, §7): the one rule for every list of them and for opening a page. */
-import { eq, type SQL, schema } from "@agenteschat/db";
+/**
+ * Whom a Workspace app is open to (ADR 0401 §5, §7): the one rule for every list of apps, for opening a page, for having
+ * one changed and for what a call is told of its caller.
+ */
+import { type SQL, type schema, sql } from "@agenteschat/db";
 
-/** Over a row of `workspace_apps`. Every app is still a Draft, so its owner is its whole audience. */
-export const seesAppSql = (userId: string): SQL => eq(schema.workspaceApps.ownerUserId, userId);
+export type AppLevel = schema.WorkspaceAppLevel;
+
+/**
+ * What the person may do with the app, over a row of `workspace_apps`: its owner edits, and anyone else has the most that
+ * the audience gives them by name, by a role or as everyone. Null: the app isn't open to them.
+ */
+export const appLevelSql = (userId: string): SQL<AppLevel | null> => sql<AppLevel | null>`case
+  when workspace_apps.owner_user_id = ${userId} then 'edit'
+  else (select case when bool_or(aud.level = 'edit') then 'edit' when count(*) > 0 then 'use' end
+    from workspace_app_audience aud
+    where aud.app_id = workspace_apps.id
+      and (aud.user_id = ${userId}
+        or (aud.user_id is null and aud.role_id is null)
+        or exists (select 1 from organization_member_roles held
+          where held.org_id = aud.org_id and held.role_id = aud.role_id and held.user_id = ${userId})))
+  end`;
+
+/** Over a row of `workspace_apps`: whether the app is there at all for the person. */
+export const seesAppSql = (userId: string): SQL<boolean> => sql<boolean>`(${appLevelSql(userId)}) is not null`;
+export const editsAppSql = (userId: string): SQL<boolean> => sql<boolean>`(${appLevelSql(userId)}) = 'edit'`;
+
+/** Over a row of `workspace_apps`: a Draft is an app nobody but its owner may use (ADR 0401 §7). */
+export const isDraftSql: SQL<boolean> = sql<boolean>`not exists (
+  select 1 from workspace_app_audience aud where aud.app_id = workspace_apps.id)`;
