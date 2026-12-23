@@ -312,13 +312,14 @@ are not measured.
 
   | The most the container held, in MB | of 1,024 | of 2,048 |
   | --- | --- | --- |
-  | Small apps called one after another, until they no longer fit | 509 | 1,498 |
-  | Two apps growing with nothing idle: one was ended | 786 | 1,806 |
-  | Two apps filling memory as fast as they can: both were ended | 715 | 1,822 |
-  | A build that holds 822 MB, an app in use and others growing: one was ended | 957 | 1,985 |
-  | A minute of idle, busy, growing and hostile apps, with that build among them | 1,002 | 1,982 |
+  | Small apps called one after another, until they no longer fit | 513 | 1,515 |
+  | Two apps growing with nothing idle: one was ended | 798 | 1,813 |
+  | Two apps filling memory as fast as they can: both were ended | 733 | 1,822 |
+  | A build that holds 822 MB, an app in use and others growing: one was ended | 958 | 1,994 |
+  | A minute of idle, busy, growing and hostile apps, with that build among them | 1,002 | 1,998 |
 
-  The kernel ended none in these runs. Of the small apps 36 stayed in 1 GB, and 48 where they need no key (§4).
+  The kernel ended none in these runs. Of the small apps some 35 stayed in 1 GB and 100 in 2, and 48 and 140 where they
+  need no key (§4).
 - **A workspace whose busy apps grow can still keep the others out.** Its next start takes nobody's process. But once
   apps it already runs grow past the ceiling and none of its own is idle, the others' idle ones are stopped, and with
   nothing idle left their next start is refused after its 15 s. Seen in 1 GB and in 2: beside 7 and 21 apps of one
@@ -329,9 +330,11 @@ are not measured.
   - A stand-in for a build that held 850 MB and its runtime, beside four apps growing by 200 MB a second each, filled the
     2 GB, and the kernel ended two processes. With the 822 MB of the largest build tried, and two such apps, it ended
     none.
-  - In 1 GB the apps have 124 MB between them then. With three hostile apps and a growing one in there as well, a busy
-    honest app of some 85 MB was once the one that held the most, and was ended, in two of three runs of a minute. In 2
-    GB no honest app was.
+  - In 1 GB the apps have 124 MB between them then, the supervisor's own 50 included. No app was ended beside a build
+    alone. But when another app grows into those 124 MB, the one that holds the most may still be the honest one: it was
+    ended in 2 of 7 runs beside one growing app, and in both runs of a minute in which a build found its memory among
+    three hostile apps and a growing one. In five others the build waited 50 s, until they were gone. In 2 GB no honest
+    app was ever ended.
 
 The 384 MB, the 300 MB, the 160 MB, the 12 MiB, the 2 GiB, the three quarters, the 500 MB, the 250 MB and the 15 s are
 starting values. Under them an app without libraries holds about 150 MB of rows and one with an unofficial WhatsApp

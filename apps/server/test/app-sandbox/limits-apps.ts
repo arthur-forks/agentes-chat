@@ -69,7 +69,7 @@ export function app(orgId: string, ask: AppCall["ask"] = () => new Response("ok"
   const version = { id, appId: `app-of-${id}`, orgId };
   return {
     appId: version.appId,
-    call: (name: string, input?: unknown, more: Partial<AppCall> = {}): Promise<AppAnswer> =>
+    call: (name: string, input?: unknown, more: Parameters<typeof toolCall>[2] = {}): Promise<AppAnswer> =>
       sandbox.call(toolCall(name, input, { version, ask, code: APP, timeoutMs: 60_000, ...more })),
   };
 }
