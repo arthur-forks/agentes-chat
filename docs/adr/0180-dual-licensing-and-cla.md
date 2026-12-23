@@ -77,8 +77,8 @@ outside contribution would stay AGPL-only.
 
 ## Addendum (2026-12-21): two more MIT packages, for what a Workspace app imports
 
-Proposed with ADR 0403, and not built. §1 keeps "MIT for the packages that say so", and `CONTRIBUTING.md` names one:
-the setup CLI, `packages/setup`. A Workspace app's source imports two packages, and an App package carries that
+Proposed with ADR 0403; the second of the two is built. §1 keeps "MIT for the packages that say so", which was the
+setup CLI alone, `packages/setup`. A Workspace app's source imports two packages, and an App package carries that
 source to other workspaces and servers.
 
 1. **`@agenteschat/app`, the Authoring package,** is new code under MIT: the builders and types an app's code is
