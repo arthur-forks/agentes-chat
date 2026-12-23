@@ -220,10 +220,16 @@ InGoTo.name = "In Go to";
 export const InSearch: StoryObj = screen(`/org/${ORG_ID}/search`, {
   state: withApps([...some, ...names]),
   play: async () => {
-    const [box] = await page().findAllByRole("combobox", { name: "Search" }, { timeout: 5000 });
-    fireEvent.change(box as HTMLElement, { target: { value: "contract" } });
-    const found = await page().findByRole("region", { name: "Workspace apps" }, { timeout: 5000 });
-    await expect(await within(found).findByRole("link", { name: /^Supplier contracts/ })).toBeVisible();
+    // Typed again until the page, just drawn, takes it: the search starts a beat after the last key.
+    await waitFor(
+      async () => {
+        const [box] = page().getAllByRole("combobox", { name: "Search" });
+        for (const value of ["", "contract"]) fireEvent.change(box as HTMLElement, { target: { value } });
+        const found = await page().findByRole("region", { name: "Workspace apps" }, { timeout: 1500 });
+        await expect(within(found).getByRole("link", { name: /^Supplier contracts/ })).toBeVisible();
+      },
+      { timeout: 10_000 },
+    );
   },
 });
 InSearch.name = "In search";
