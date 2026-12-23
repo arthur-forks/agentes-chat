@@ -141,7 +141,8 @@ question was open. A receipt links to the result in web and phone chat.
 
 ## Addendum (2026-12-21): a skill that belongs to the server, and skills that belong to a Workspace app's Version
 
-Proposed with ADR 0409, and not built. Every skill above belongs to a workspace: it is the team's or one person's, and
+Proposed with ADR 0409. The Building guide is built (`packages/engine/src/workspace-apps/guide.ts`); an App skill is
+checked and kept with its Version (ADR 0403) and reaches no agent yet. Every skill above belongs to a workspace: it is the team's or one person's, and
 people and agents change it. Workspace apps (ADR 0401) add two kinds of skill that belong to neither.
 
 1. **The Building guide** is a skill that comes with the server, the first that is not a workspace's. It teaches an

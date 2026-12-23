@@ -7,13 +7,17 @@
   room), ADR 0250 (whose words count), ADR 0251 (how an app's message looks), ADR 0151 and ADR 0202 (who sees a
   channel, a page, a task and a file), ADR 0218 (the inbox), ADR 0128 (the task manager), ADR 0173 (an agent's
   approvals level), ADR 0064 (team actions), ADR 0190 (confidential threads), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: a new value of `messages.origin`
+- Code: the Building guide (§5) is Markdown in `packages/app/skills/` (`SKILL.md` and a file for each topic that is
+  true today; a new topic is a new file), read by `packages/adapters/src/app-sandbox/authoring.ts` and given by
+  `packages/engine/src/workspace-apps/guide.ts` to an agent that holds `apps:build`, through `load_skill` and
+  `read_skill_file`. People read it on the Skills screens (`GET …/building-guide`; web
+  `components/skills/BuildingGuidePage.tsx`, phone `features/settings/BuildingGuideScreen.tsx`). None of the rest is
+  written yet. Where the decision already names a place: a new value of `messages.origin`
   (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
   kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; an app's tools as
   a source of the Tool Gateway (`tools/gateway.ts`), found through `tools/directory.ts`, their answers wrapped by
   `untrustedBlock` (`untrusted.ts`) and refused by `tools/confidential-lock.ts`; an app's line in `capabilities.ts`;
-  App skills through `load_skill` and `read_skill_file` (`skill-tools.ts`); the Building guide as Markdown under
-  `skills/` in the Authoring package (`@agenteschat/app`); a row for an app in the kit's `AccessDialog`; a new kind in
+  App skills through `load_skill` and `read_skill_file` (`skill-tools.ts`); a row for an app in the kit's `AccessDialog`; a new kind in
   `notifications.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
 
 ## Context

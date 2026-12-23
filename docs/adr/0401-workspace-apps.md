@@ -6,10 +6,14 @@
   (the settings proposal's card), ADR 0260 (the sidebar's list), ADR 0251 (the app mark), ADR 0079 (Workspace
   limits), ADR 0060 (native mode)
 - Code: whether apps run on this server is told to the installation's owner (`GET /api/app/workspace-apps`, ADR 0402).
-  None of the rest is written yet. Where the decision already names a place: the two keys in
-  `packages/engine/src/permissions.ts`, the scope in `packages/engine/src/tools/scopes.ts` (beside `NOT_IN_ALL`), the
-  audience in the kit's `AccessDialog`, the section in `apps/web/src/components/Sidebar.tsx` and a row on the phone's
-  home. ADRs 0402 to 0416 name the rest.
+  Who may ask and who may build is written: the key `build_apps` in `packages/engine/src/permissions.ts`, the scope
+  `apps:build` in `packages/engine/src/tools/scopes.ts` (in `NOT_IN_ALL`, and listed nowhere while apps are off), and
+  the Draft itself, table `workspace_apps`, in `packages/engine/src/workspace-apps/apps.ts` (`createWorkspaceApp`: its
+  owner, its handle, the 5 Drafts). A Draft is its owner's alone. Its new Version goes live as it is built, but one that
+  asks for Reach waits: there is no approval yet. None of the rest is written: `manage_apps`, a wider audience,
+  approvals, grants, pausing, archiving and deleting. Where the decision already names a place: the audience in the
+  kit's `AccessDialog`, the section in `apps/web/src/components/Sidebar.tsx` and a row on the phone's home. ADRs 0402
+  to 0416 name the rest.
 
 ## Context
 

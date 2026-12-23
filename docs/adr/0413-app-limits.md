@@ -9,7 +9,8 @@
   its answer and its log, what a source and its build may take (ADR 0403), and what one app and all of them may hold and
   compute in the App sandbox (ADR 0402), whose ceiling is worked out from its container's limit in `apps/server/app-sandbox/memory.ts`. The words of `limit_reached`
   and of a kill there are `AppLimitInFlight` and `APP_KILL_REASONS` in
-  `packages/adapters/src/app-sandbox/protocol.ts`. None of the rest is written yet. Where the decision already
+  `packages/adapters/src/app-sandbox/protocol.ts`. The 5 Drafts of one person are `APP_DRAFTS`
+  beside the Guards, held by `createWorkspaceApp` (`packages/engine/src/workspace-apps/apps.ts`). None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in
   `packages/engine/src/limits.ts` and `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters
   of `GET /orgs/{orgId}`). ADRs 0402 to 0416 name what each limit guards.

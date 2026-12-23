@@ -18,9 +18,9 @@
   `APPS_NPM_REGISTRY`. Tests: `packages/adapters/test/app-build-*`, `packages/engine/test/workspace-app-versions.test.ts`,
   and on the real service `scripts/app-sandbox-test.sh build 2g`.
 - Built: §1 to §5, §7 to §9 and §14, but for what follows. Not built yet: what `ctx` reaches, which each ADR that owns
-  a part of it adds with a protocol of its own (a call to one is refused by name); the Building guide's Markdown under
-  the package's `skills/`; making a Version live (§6) and so letting go of the output of all but the live one and the 5
-  newest (§14); the aliases and the build's report of what they replaced, and of deprecated names (§7, ADR 0402 §12);
+  a part of it adds with a protocol of its own (a call to one is refused by name); making a Version live by a
+  person's hand (§6; a Draft's goes live as it is built, `submitAppVersion`), and letting go of the output of all but
+  the live one and the 5 newest (§14); the aliases and the build's report of what they replaced, and of deprecated names (§7, ADR 0402 §12);
   the server's asking where a tool's approval answers `"ask"` to an agent, and a code of its own for `"denied"`, which
   is `failed` until ADR 0410's list has one (§2, §3); taking an app's stored files along when a workspace changes its
   storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
