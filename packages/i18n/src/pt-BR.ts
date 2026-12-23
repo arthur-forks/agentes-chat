@@ -29130,7 +29130,7 @@ export const ptBR = {
       hint: "O que você tira acaba na hora. O que você inclui, você aprova em seguida.",
       hintAsk: "O que você tira acaba na hora. O que você inclui é pedido antes.",
       everyoneText: "Também quem entrar depois",
-      level: { use: "Pode usar", edit: "Pode usar e alterar" },
+      level: { use: "Pode usar", edit: "Pode alterar" },
       waiting: "Aguardando aprovação",
       tools_one: "Oferecer a ferramenta dele aos agentes",
       tools_other: "Oferecer as {{count}} ferramentas dele aos agentes",

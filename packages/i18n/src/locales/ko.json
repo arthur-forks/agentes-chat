@@ -26864,7 +26864,7 @@
       "everyoneText": "나중에 들어오는 사람도 포함",
       "level": {
         "use": "사용 가능",
-        "edit": "사용 및 변경 가능"
+        "edit": "변경 가능"
       },
       "waiting": "승인 대기 중",
       "tools_other": "도구 {{count}}개를 에이전트에게 제공",

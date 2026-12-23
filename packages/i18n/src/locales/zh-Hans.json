@@ -27056,7 +27056,7 @@
       "everyoneText": "以后加入的人也包括在内",
       "level": {
         "use": "可以使用",
-        "edit": "可以使用和修改"
+        "edit": "可以修改"
       },
       "waiting": "等待批准",
       "tools_other": "将它的 {{count}} 个工具提供给智能体",

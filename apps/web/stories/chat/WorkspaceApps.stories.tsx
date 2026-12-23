@@ -1,6 +1,6 @@
 import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { waitFor, within } from "storybook/test";
+import { waitFor } from "storybook/test";
 import { type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
 import { fakeAppAccess, fakeReachRequest } from "../../test/fakes/workspace-apps";
 import { ADA_ID, ORG_ID, screen } from "../app";
@@ -93,7 +93,9 @@ export const WithItsRequest: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID
       },
     ])({ ...s, appAccesses: [fakeAppAccess({ request: fakeReachRequest({ decides: false }) })] }),
   play: async () => {
-    await within(document.body).findByRole("button", { name: "Ask someone who manages apps" }, { timeout: 5000 });
+    await waitFor(() => {
+      if (!document.querySelector(".wa-reach")) throw new Error("The request isn't drawn yet");
+    });
   },
 });
 

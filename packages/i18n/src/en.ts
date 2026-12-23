@@ -30186,7 +30186,7 @@ export const en = {
       hint: "What you take away ends at once. You approve what you add next.",
       hintAsk: "What you take away ends at once. What you add is asked for first.",
       everyoneText: "Whoever joins later too",
-      level: { use: "Can use", edit: "Can use and change" },
+      level: { use: "Can use", edit: "Can change" },
       /** On someone already asked for. */
       waiting: "Waiting for approval",
       tools_one: "Offer its tool to agents",

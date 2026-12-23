@@ -27681,7 +27681,7 @@
       "everyoneText": "Auch wer später dazukommt",
       "level": {
         "use": "Kann nutzen",
-        "edit": "Kann nutzen und ändern"
+        "edit": "Kann ändern"
       },
       "waiting": "Wartet auf Genehmigung",
       "tools_one": "Ihr Tool den Agenten anbieten",

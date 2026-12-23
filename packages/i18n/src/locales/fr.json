@@ -28534,7 +28534,7 @@
       "everyoneText": "Y compris qui arrive plus tard",
       "level": {
         "use": "Peut utiliser",
-        "edit": "Peut utiliser et modifier"
+        "edit": "Peut modifier"
       },
       "waiting": "En attente d'approbation",
       "tools_one": "Proposer son outil aux agents",

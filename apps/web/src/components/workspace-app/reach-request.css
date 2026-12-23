@@ -17,6 +17,9 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+.wa-reach__group + .wa-reach__group {
+  margin-top: var(--space-2);
+}
 .wa-reach__list {
   display: flex;
   flex-direction: column;
@@ -33,6 +36,7 @@
 /* The box is on the title's first line, which is a control tall where a choice ends it. */
 .wa-reach__box {
   display: flex;
+  align-self: start;
   align-items: center;
   justify-content: center;
   width: 18px;
