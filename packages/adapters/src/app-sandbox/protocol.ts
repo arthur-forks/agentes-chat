@@ -1,0 +1,121 @@
+/**
+ * What the server and the App sandbox's supervisor say to each other (ADR 0402 §6), over HTTP and both ways:
+ *
+ * - The server calls `POST /call` (`CallMessage`) and reads `GET /status` (`SandboxFacts`) at the App sandbox's address.
+ * - What the code of a call asks for arrives at the calling process's own listener (`CallMessage.callback`) as the
+ *   request the code made, whole, with the call's ticket in a header. The supervisor copies its bytes and reads only
+ *   that header.
+ *
+ * Nothing here reaches people or agents: `app-sandbox.ts` is the adapter the server uses.
+ */
+import { APP_ANSWER_BYTES, type APP_CALL_MS, APP_LOG_BYTES } from "../app-guards";
+
+/** The port the App sandbox answers on. A constant and no setting: its container gets no environment (ADR 0402 §1). */
+export const APP_SANDBOX_PORT = 3200;
+
+/** The ticket of the call that a request belongs to. */
+export const TICKET_HEADER = "x-agentes-ticket";
+/** Set on an answer to code that the platform refused: `AppFailure` as JSON. Never let through from outside. */
+export const REFUSED_HEADER = "x-agentes-refused";
+/** The key of a process, on kernels where Landlock doesn't cover Unix sockets (ADR 0402 §4). */
+export const KEY_HEADER = "x-agentes-key";
+/** Headers between the platform's parts: taken off whatever comes from or goes to anybody else. */
+export const INTERNAL_HEADERS = [TICKET_HEADER, REFUSED_HEADER, KEY_HEADER] as const;
+
+/** The most of a reply that is read: an answer and its log at their limits, the log's text escaped. */
+export const REPLY_BYTES = APP_ANSWER_BYTES + 6 * APP_LOG_BYTES + 64 * 1024;
+
+/** One Version, as the App sandbox tells them apart. */
+export interface AppVersionRef {
+  /** The Version's id. Its code never changes, so one process serves every call of it. */
+  id: string;
+  appId: string;
+  orgId: string;
+}
+
+/** What a Version's process runs: the modules its build made, and the runtime's date they were built for. */
+export interface AppProgram {
+  /** `YYYY-MM-DD`, kept with the Version (ADR 0402 §13). */
+  compatibilityDate: string;
+  /** The module the runtime starts from: its default export answers the calls (`runtime.js`). */
+  main: string;
+  /** Source by module name, `main` among them. ES modules, named as a flat list of files. */
+  modules: Record<string, string>;
+}
+
+/** What a call is for: its time limit comes with it (`APP_CALL_MS`). */
+export type AppCallKind = keyof typeof APP_CALL_MS;
+
+/** Who is behind a call, as the code reads it (ADR 0403 §2). */
+export interface AppCaller {
+  via: "page" | "agent" | "schedule" | "webhook" | "execution" | "listener" | "event";
+  agent?: { id: string; name: string };
+  person?: { id: string; name: string; level?: "use" | "edit" };
+}
+
+/** What the runtime part hands to the app's code. */
+export interface AppRequest {
+  kind: AppCallKind;
+  /** The tool, handler or function called. */
+  name: string;
+  input: unknown;
+  caller: AppCaller;
+}
+
+export interface AppLogLine {
+  level: "debug" | "info" | "warn" | "error";
+  text: string;
+  /** Milliseconds since the epoch, by the App sandbox's clock. */
+  at: number;
+}
+
+/** A refusal: `code` is one of the platform's closed list (ADR 0410 §4, ADR 0403 §3). */
+export interface AppFailure {
+  code: string;
+  /** What it is about, where the code takes one. */
+  what?: string;
+  /** Why, as a word of a list in the code. */
+  reason?: string;
+  /** The same call may work if made again. */
+  retryable: boolean;
+}
+
+/** `POST /call`. */
+export interface CallMessage {
+  version: AppVersionRef;
+  /** Sent only after `needs: "program"`: the App sandbox keeps no code of its own. */
+  program?: AppProgram;
+  ticket: string;
+  /** Where the code's requests go: the calling server's listener, or `:port` for "the address this came from". */
+  callback: string;
+  /** Milliseconds the whole call may take, the start of its process included. Null: no limit. */
+  timeoutMs: number | null;
+  /** The `AppRequest`, already JSON. */
+  request: string;
+}
+
+/**
+ * The answer to `POST /call`. `needs`: no process of this Version runs here, and nothing ran: send the call again with
+ * its program.
+ */
+export type CallReply =
+  | { ok: true; value: unknown; logs: AppLogLine[] }
+  | { ok: false; error: AppFailure; logs: AppLogLine[] }
+  | { needs: "program" };
+
+/** `GET /status`: which case of the kernel floor the App sandbox runs under (ADR 0402 §4). */
+export interface SandboxFacts {
+  /** The kernel's release, such as `6.12.4`. */
+  kernel: string;
+  /** Its Landlock ABI, 0 where there is none. */
+  landlockAbi: number;
+  /**
+   * What keeps apps off each other's sockets: `landlock` from Linux 7.1, `key` from 6.7. `none`: the kernel is below the
+   * floor, and no app's code runs.
+   */
+  sockets: "landlock" | "key" | "none";
+  /** workerd's version, as its package's (`1.20261209.1`): the newest compatibility date it knows. */
+  runtime: string;
+  /** Processes running now. */
+  processes: number;
+}

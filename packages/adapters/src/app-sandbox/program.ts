@@ -1,0 +1,28 @@
+import { APP_LOG_BYTES } from "../app-guards";
+import type { AppProgram } from "./protocol";
+import runtime from "./runtime.js" with { type: "text" };
+
+/**
+ * The runtime's date for new builds: a constant of the release, never later than the date of the workerd it ships
+ * (ADR 0402 §13).
+ */
+export const APP_COMPATIBILITY_DATE = "2026-12-01";
+
+/**
+ * A program from an app's bundle, an ES module whose default export is `{ call(request: AppRequest) }`. The runtime part
+ * is a module beside it that loads first.
+ */
+export function appProgram(bundle: string, compatibilityDate = APP_COMPATIBILITY_DATE): AppProgram {
+  return {
+    compatibilityDate,
+    main: "main.js",
+    modules: {
+      "main.js": `import { serve } from "./runtime.js";
+import app from "./app.js";
+export default serve(app, { logBytes: ${APP_LOG_BYTES} });
+`,
+      "runtime.js": runtime,
+      "app.js": bundle,
+    },
+  };
+}
