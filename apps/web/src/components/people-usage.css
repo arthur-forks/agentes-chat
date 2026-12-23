@@ -95,25 +95,9 @@
   color: inherit;
   cursor: pointer;
 }
+/* A MediaRow: the face and the name on one line, the role under them. */
 .pu-person {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-}
-/* The face (24) beside the name's line (20) and the role's under it: on the name's capitals, as a face beside one
-   line sits (the kit's `.ac-iconline`). */
-.pu-person > .ac-avatar {
-  translate: 0 calc(10px - var(--cap-mid) - 50%);
-}
-.pu-person__text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 20px;
-}
-.pu-person__name {
-  font-weight: 600;
+  row-gap: var(--space-1);
 }
 .pu-person__role {
   gap: var(--space-1);
