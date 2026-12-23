@@ -7,15 +7,19 @@
 import type {
   ApiClient,
   CallJoin,
+  CallMeetingCard,
   CallRecapCard,
   CallRecordingView,
   CallsApi,
   CallTranscriptItem,
   CallView,
   CallVoiceOption,
+  MeetingInviteAnswer,
+  MeetingInviteCard,
+  Message,
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
-import { callIdentity } from "@agenteschat/client/lib/call-card";
+import { callIdentity, meetingInviteOf } from "@agenteschat/client/lib/call-card";
 import type { Caption } from "@agenteschat/client/lib/call-faces";
 import type { CallAgentActivity, CallMember } from "@agenteschat/client/lib/call-store";
 import type { CameraReaction } from "@agenteschat/ui";
@@ -50,6 +54,8 @@ export interface FakeRoom {
   moved?: boolean;
   /** People whose connection to the call dropped. */
   away?: string[];
+  /** People on a weak connection. */
+  weak?: string[];
   /** Raised hands: when each went up (ms). */
   hands?: Record<string, number>;
   /** Agents walking over to another's desk in their shared office: to whom, and how long ago they set off (ms). */
@@ -98,6 +104,11 @@ export interface FakeVoiceCalls {
   recordAnswer?: "recording" | "starting" | `recording.${string}`;
   /** Whether the server records calls (`GET …/calls/available`'s `recording`); true unless a test turns it off. */
   recordable?: boolean;
+  /** Outside meetings by id, on a server that offers them; `meetingRefuses` refuses what is asked with this code. */
+  meetings?: Record<string, CallMeetingCard>;
+  meetingRefuses?: `meeting.${string}`;
+  /** What that refusal says with it (`params`). */
+  meetingRefusal?: Record<string, unknown>;
 }
 
 export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCalls => ({
@@ -115,7 +126,7 @@ export const fakeVoiceCalls = (patch: Partial<FakeVoiceCalls> = {}): FakeVoiceCa
 });
 
 export function createFakeCalls(
-  state: { voiceCalls?: FakeVoiceCalls; me?: { user: { id: string } } | null },
+  state: { voiceCalls?: FakeVoiceCalls; me?: { user: { id: string } } | null; messages?: Message[] },
   record: (method: string, ...args: unknown[]) => void,
 ): CallsApi {
   const calls = () => (state.voiceCalls ??= fakeVoiceCalls({ available: false }));
@@ -134,6 +145,12 @@ export function createFakeCalls(
     const next = { ...call, ...patch };
     calls().live = calls().live.map((c) => (c.id === call.id ? next : c));
     return next;
+  };
+  const meeting = (id: string, patch: Partial<CallMeetingCard> = {}) => {
+    const card = calls().meetings?.[id];
+    const code = calls().meetingRefuses ?? "meeting.off";
+    if (!card || calls().meetingRefuses) throw new ApiError(409, code, "Refused", calls().meetingRefusal);
+    return { ...card, ...patch };
   };
   const client: CallsApi = {
     available: async () => ({
@@ -272,12 +289,58 @@ export function createFakeCalls(
         stoppedAt: new Date().toISOString(),
       };
     },
+    // Off unless a test gives `meetings`, as on a server that offers none.
+    meetingWays: async () => ({ guest: calls().meetings ? ["meet", "teams"] : [] }),
+    startMeeting: noMeetings,
+    decideMeetingAsk: async (_orgId, id, askId, yes) => {
+      record("calls.decideMeetingAsk", id, askId, yes);
+      const card = meeting(id);
+      return { ...card, asks: card.asks.filter((a) => a.id !== askId) };
+    },
+    meeting: async (_orgId, id) => meeting(id),
+    leaveMeeting: async (_orgId, id) => {
+      record("calls.leaveMeeting", id);
+      return meeting(id, { state: "ended", reason: "left", shown: null });
+    },
+    meetingAgain: async (_orgId, id) => {
+      record("calls.meetingAgain", id);
+      return { ...meeting(id), meetingId: `${id}-again`, state: "starting", reason: null };
+    },
+    showInMeeting: async (_orgId, id, fileId) => {
+      record("calls.showInMeeting", id, fileId);
+      return meeting(id, { shown: fileId ? { kind: "file", id: fileId } : null });
+    },
+    answerMeetingInvite: async (_orgId, id, answer) => {
+      record("calls.answerMeetingInvite", id, answer);
+      // On the newest message that speaks of it, as the server keeps it.
+      const message = state.messages?.findLast((m) => meetingInviteOf(m.meta)?.inviteId === id);
+      const card = meetingInviteOf(message?.meta);
+      const code = calls().meetingRefuses;
+      if (!message || !card || code)
+        throw new ApiError(409, code ?? "meeting.not_found", "Refused", calls().meetingRefusal);
+      const next = { ...card, ...ANSWERED[answer](card) };
+      message.meta = { ...message.meta, meetingInvite: next };
+      return next;
+    },
     voices: async () => calls().voices,
     voicePreviewUrl: (orgId, voiceId, lang) => `/api/app/organizations/${orgId}/voices/${voiceId}/preview?lang=${lang}`,
   };
   fakeRooms.set(client, { calls, me });
   return client;
 }
+
+const ANSWERED: Record<MeetingInviteAnswer, (card: MeetingInviteCard) => Partial<MeetingInviteCard>> = {
+  yes: () => ({ state: "going", by: "yes" }),
+  always: () => ({ state: "going", by: "always" }),
+  no: () => ({ state: "no" }),
+  skip: () => ({ state: "skipped" }),
+  undo: (card) => (card.state === "skipped" ? { state: "going" } : { state: "asked", by: null }),
+  ask_first: () => ({ by: null }),
+};
+
+const noMeetings = async (): Promise<never> => {
+  throw new ApiError(409, "meeting.off", "Lodi can't join outside meetings on this server yet.");
+};
 
 const fakeRooms = new WeakMap<CallsApi, { calls: () => FakeVoiceCalls; me: () => string }>();
 
@@ -321,6 +384,7 @@ export function fakeCallMedia(api: ApiClient): ConnectCallMedia {
             voice: p.kind === "agent" ? (room.capped ? "capped" : "on") : null,
             hand: hands[identity] ?? null,
             reconnecting: room.away?.includes(identity) ?? false,
+            weak: room.weak?.includes(identity) ?? false,
             quiet: room.quiet?.includes(identity) ?? false,
           };
         });

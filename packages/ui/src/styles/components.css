@@ -104,10 +104,21 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
  * only to browsers without those (Firefox), since Chrome ignores the pseudo-elements on any element that sets them. A
  * strip that scrolls by swipe hides its own on every device: `scrollbar-width: none` and its
  * `::-webkit-scrollbar { display: none }` (older Safari has no `scrollbar-width`).
+ *
+ * `--scroll-thumb: transparent` on a box hides its thumb. It doesn't inherit: inherited, each hover or Tab that changed
+ * it on a long scroller restyled everything inside. The thumb asks its box for it (`@container style()`), as an
+ * `inherit` there would restyle every child too. An engine without that question (the ones with view transitions have
+ * it, but Firefox) keeps it inherited.
  */
+@supports selector(::-webkit-scrollbar) and (view-transition-name: none) {
+  @property --scroll-thumb {
+    syntax: "*";
+    inherits: false;
+  }
+}
 :root,
 [data-theme] {
-  --scroll-thumb: color-mix(in srgb, var(--ink) 18%, transparent);
+  --scroll-thumb-rest: color-mix(in srgb, var(--ink) 18%, transparent);
   --scroll-thumb-hover: color-mix(in srgb, var(--ink) 36%, transparent);
 }
 /* A scroller that fades its content at an end with a mask adds this layer to it: the fade then spares the strip our
@@ -146,7 +157,12 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
   ::-webkit-scrollbar-thumb {
     border: 2px solid transparent;
     border-radius: var(--radius-full);
-    background: var(--scroll-thumb) padding-box;
+    background: var(--scroll-thumb, var(--scroll-thumb-rest)) padding-box;
+  }
+  @container style(--scroll-thumb: transparent) {
+    ::-webkit-scrollbar-thumb {
+      background-color: transparent;
+    }
   }
   ::-webkit-scrollbar-thumb:vertical {
     min-height: 32px;
@@ -162,8 +178,17 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
   @supports not selector(::-webkit-scrollbar) {
     * {
       scrollbar-width: thin;
-      scrollbar-color: var(--scroll-thumb) transparent;
+      scrollbar-color: var(--scroll-thumb, var(--scroll-thumb-rest)) transparent;
     }
+  }
+}
+/* A column whose thumb is clear until the pointer or the keyboard is in it says so by this name (the app's layout.css):
+   the thumb of what scrolls inside is clear with it. The token doesn't inherit, so each such box is named, here or in
+   the app (the geometry check's `scrollthumb` finds one that isn't). A question to the column, not a selector under its
+   `:hover`: a hover restyles whatever any `:hover` rule could reach below, half a conversation. */
+@container scroll-column style(--scroll-thumb: transparent) {
+  :is(pre, textarea, .ac-approval__detail, .ac-diff, .ac-menu, .ac-tabpanel, .ac-tools__io) {
+    --scroll-thumb: transparent;
   }
 }
 
@@ -337,6 +362,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
   align-self: flex-start;
 }
 .ac-iconline > :first-child,
+.ac-call-tile__chip[data-control] > svg,
 .ac-call-tile__name > [role="img"] {
   flex: none;
   /* Browsers without the lh unit: the page's 22px line. */
@@ -346,6 +372,7 @@ html:not([data-pointer]) .ac-rings-inside :is(.ac-btn, .ac-select__trigger):focu
    unknown, so it would replace the fallback there and then compute to none. */
 @supports (top: 1lh) {
   .ac-iconline > :first-child,
+  .ac-call-tile__chip[data-control] > svg,
   .ac-call-tile__name > [role="img"] {
     translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
   }
@@ -1809,7 +1836,7 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
   + :is(.ac-msg__text, .ac-msg__error-row, .rq-done, .rq-open) {
   margin-top: 2px;
 }
-.ac-msg.ac-msg .ac-msg__body > :is(.ac-msg__own-foot, .ac-msg__foot) {
+.ac-msg.ac-msg .ac-msg__body > :is(.ac-msg__own-foot, .ac-msg__foot, .ac-msg__stamp:has(> .ac-msg__in-time)) {
   margin-top: calc(var(--msg-part-gap) / 2);
 }
 /*
@@ -2391,11 +2418,11 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
     white-space: normal;
   }
   /* Actions in words alone (no icon to fold to) take the line under the count, and Clear stays at the count's end,
-     never alone on a last line. */
-  .ac-bulkbar:has(> .ac-bulkbar__acts > .ac-btn > .ac-btn__label:first-child) > .ac-bulkbar__clear {
+     never alone on a last line. A lone one has room beside the count. */
+  .ac-bulkbar:has(> .ac-bulkbar__acts > .ac-btn:not(:only-child) > .ac-btn__label:first-child) > .ac-bulkbar__clear {
     order: 1;
   }
-  .ac-bulkbar:has(> .ac-bulkbar__acts > .ac-btn > .ac-btn__label:first-child) > .ac-bulkbar__acts {
+  .ac-bulkbar:has(> .ac-bulkbar__acts > .ac-btn:not(:only-child) > .ac-btn__label:first-child) > .ac-bulkbar__acts {
     order: 2;
     flex-basis: 100%;
   }
@@ -3769,6 +3796,8 @@ html:not([data-pointer]) .ac-tab:focus-visible {
 }
 .ac-dialog {
   --dialog-nav-width: 200px;
+  /* Its own face, for what sticks over its scroll (inside, `--raised` is the next step up). */
+  --dialog-face: var(--surface-raised);
   position: fixed;
   z-index: var(--z-dialog);
   left: 50%;
@@ -9598,6 +9627,16 @@ article.ac-msg[data-bare]:has(> .ac-msg__body > .ac-msg__bubble-head:only-child 
   white-space: nowrap;
   color: color-mix(in srgb, currentColor 72%, transparent);
   user-select: none;
+}
+/* Under a picture or a file with no bubble to hold it (`MessageTimeUnder`), a line of its own, nearer to it than to
+   the turn's next row. */
+.ac-msg__stamp:has(> .ac-msg__in-time) {
+  padding-bottom: var(--space-1);
+}
+.ac-msg__stamp > .ac-msg__in-time {
+  position: static;
+  height: auto;
+  color: inherit;
 }
 .ac-msg__in-time .ac-msg__time {
   font-size: inherit;
@@ -15564,12 +15603,12 @@ html:not([data-pointer])
  * A note with its way out (`SettingNote`'s `action`): the line, not the note, takes the note's room above. Beside its
  * one line of words the button centres on them, under them it starts at their edge.
  */
-.ac-setnote-line {
+.ac-setnote-line.ac-actline {
   margin-top: 12px;
   align-items: center;
 }
 .ac-setnote-line > .ac-setnote,
-:is(.ac-form, .ac-field, .ac-dialog__body, .ac-card) > .ac-setnote-line {
+:is(.ac-form, .ac-field, .ac-dialog__body, .ac-card) > .ac-setnote-line.ac-actline {
   margin: 0;
 }
 /* In a stack (a form, a field, a dialog's body, a card) the stack's gap is the room above it, as for any paragraph there. */
@@ -17669,7 +17708,16 @@ html:not([data-pointer]) .ac-resize:focus-visible::after {
   color: var(--on-dark-danger);
   border-radius: var(--radius-xs);
 }
-html:not([data-pointer]) .ac-call-tile__muted:focus-visible {
+/* One bar lit of three. */
+.ac-call-tile__weak {
+  display: inline-grid;
+  color: var(--on-dark-danger);
+  border-radius: var(--radius-xs);
+}
+.ac-call-tile__weak :is(.ac-signal__2, .ac-signal__3) {
+  opacity: 0.3;
+}
+html:not([data-pointer]) :is(.ac-call-tile__muted, .ac-call-tile__weak):focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -17888,13 +17936,73 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
 .ac-call-tile[data-foot="under"] :is(.ac-call-tile__chip, .ac-call-tile__silenced, .ac-call-tile__camera) {
   color: var(--ink-muted);
 }
-.ac-call-tile[data-foot="under"] .ac-call-tile__muted {
+.ac-call-tile[data-foot="under"] :is(.ac-call-tile__muted, .ac-call-tile__weak) {
   color: var(--danger);
 }
+/* Who is in control gives way before the button does: two lines at most beside it, one without. */
+.ac-call-tile__chip[data-control] {
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 0;
+}
+.ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--ink);
+}
+.ac-call-tile[data-foot="under"] .ac-call-tile__chip[data-control] > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow: hidden;
+}
+.ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > span {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* The band with a small button at its end, 8 from its edges. */
+.ac-call-tile[data-foot="under"][data-foot-action] > .ac-call-tile__foot {
+  height: calc(var(--space-6) * 2);
+  padding-inline-end: var(--space-2);
+}
+.ac-call-tile__act {
+  flex: none;
+  display: flex;
+  margin-inline-start: auto;
+}
+/* Narrower, the band has room for two: the button, and who is in control or, while nobody is, the name. */
+@container (max-width: 479px) {
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip:not([data-control]),
+  .ac-call-tile[data-foot-action] .ac-call-tile__foot:has([data-control]) > .ac-call-tile__name {
+    display: none;
+  }
+}
+/* Beside the button its words would run to three lines: the icon stays, the words for a screen reader. */
+@container (max-width: 339px) {
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > svg {
+    translate: 0;
+  }
+  .ac-call-tile[data-foot-action] .ac-call-tile__chip[data-control] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 /* A narrow tile (the phone-sized grid, a mini window) keeps the name: the chip's words would cover the face. The
-   joining face still shows it waiting. */
+   joining face still shows it waiting. With a button, the button has the room and the mark stays as its icon. */
 @container (max-width: 279px) {
-  .ac-call-tile__chip {
+  .ac-call-tile[data-foot-action] .ac-call-tile__name {
+    display: none;
+  }
+  .ac-call-tile__chip[data-control] > svg {
+    translate: 0;
+  }
+  .ac-call-tile__chip:not([data-control]),
+  .ac-call-tile__chip[data-control] > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -17903,6 +18011,16 @@ html:not([data-pointer]) .ac-call-tile__pick:focus-visible {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+/* A tile smaller than the button's longest words: its icon alone, the words for a screen reader (its menu shows them). */
+@container (max-width: 199px) {
+  .ac-call-tile__act .ac-btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

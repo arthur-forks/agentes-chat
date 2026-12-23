@@ -123,6 +123,13 @@ describe("CallTile", () => {
     expect(mark.getAttribute("title")).toBe(why);
   });
 
+  test("the weak connection mark carries its words as its name and tip, for the keyboard too", () => {
+    const { container } = render(<CallTile name="Maya" face={face} weak="Maya's connection is weak" />);
+    const mark = within(container).getByRole("img", { name: "Maya's connection is weak" });
+    expect([mark.getAttribute("title"), mark.tabIndex]).toEqual(["Maya's connection is weak", 0]);
+    expect(mark.querySelector(".ac-signal__1")).not.toBeNull();
+  });
+
   test("a long name keeps the whole of itself in its tip", () => {
     const name = "Maximiliana Wolfeschlegelsteinhausenberger";
     const { container } = render(<CallTile name={name} face={face} />);
@@ -241,6 +248,25 @@ describe("CallTileSky", () => {
     const sky = container.querySelector(".ac-call-tile__backdrop > .ac-call-sky");
     expect(sky?.getAttribute("data-mode")).toBe("quiet");
     expect(sky?.querySelectorAll("canvas.ac-sky")).toHaveLength(1);
+  });
+});
+
+describe("CallTile's control", () => {
+  test("who is in control takes the chip's place, said in full to a screen reader, with its one button beside it", () => {
+    const { container } = render(
+      <CallTile
+        name="Ada"
+        face={null}
+        chip="Sharing their screen"
+        control="Ana is in control"
+        footAction={<button type="button">Hand back</button>}
+      />,
+    );
+    const mark = within(container).getByRole("status");
+    expect(mark.textContent).toBe("Ana is in control");
+    expect(mark.getAttribute("title")).toBe("Ana is in control");
+    expect(container.textContent).not.toContain("Sharing their screen");
+    expect(container.querySelector("[data-foot-action] .ac-call-tile__act button")).not.toBeNull();
   });
 });
 

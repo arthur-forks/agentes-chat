@@ -914,6 +914,15 @@
   "permissions.record_calls.short": {
     "value": "record calls"
   },
+  "permissions.bring_agents_out.title": {
+    "value": "Send Lodi to outside meetings"
+  },
+  "permissions.bring_agents_out.desc": {
+    "value": "Send Lodi to a Google Meet or Teams meeting, where people from outside hear Lodi."
+  },
+  "permissions.bring_agents_out.short": {
+    "value": "send Lodi to outside meetings"
+  },
   "permissions.mention_everyone.title": {
     "value": "Mention everyone"
   },
@@ -8175,12 +8184,6 @@
   "rightHand.profile.nameStory": {
     "value": "The name comes from lodestar, the star sailors steer by."
   },
-  "rightHand.saved.workspace": {
-    "value": "{{name}} now thinks with {{label}} for everyone without a plan of their own."
-  },
-  "rightHand.saved.mine": {
-    "value": "Your conversation with {{name}} now thinks with {{label}}. Only yours does."
-  },
   "rightHand.settings.name": {
     "value": "Name and look"
   },
@@ -9794,9 +9797,6 @@
   "connectAi.have.other": {
     "value": "Or connect another"
   },
-  "connectAi.have.manageKeys": {
-    "value": "Manage or delete keys"
-  },
   "connectAi.have.onlyOwner": {
     "value": {
       "one": "{{count}} more of {{name}}'s accounts only {{name}} can give.",
@@ -10098,7 +10098,7 @@
     "value": "API keys open with the workspace's agentes.chat plan."
   },
   "connectAi.key.notPlan": {
-    "value": "A coding plan's key goes in its own option above."
+    "value": "For a coding plan's key, choose the plan instead of the API key."
   },
   "connectAi.key.billing": {
     "value": "Turn on billing for the key's project. Without billing, Google may use what your agents send."
@@ -10199,20 +10199,11 @@
   "connectAi.who.state.next": {
     "value": "Waiting"
   },
-  "connectAi.for": {
-    "value": "For"
-  },
   "connectAi.all": {
     "value": "All agents"
   },
   "connectAi.agentAria": {
     "value": "Agents that use this plan"
-  },
-  "connectAi.each": {
-    "value": "One sign-in per agent, with the same account."
-  },
-  "connectAi.eachHint": {
-    "value": "Each agent keeps its own sign-in. They all share your plan's limits."
   },
   "connectAi.once": {
     "value": "One sign-in for all of them."
@@ -10245,9 +10236,6 @@
   "connectAi.reuse.signedOut": {
     "value": "{{label}} is disconnected here. Sign in to it again and its agents keep it."
   },
-  "connectAi.signInFor": {
-    "value": "Sign in for {{name}}"
-  },
   "connectAi.doneAll": {
     "value": "{{names}} now think with {{label}}."
   },
@@ -10278,17 +10266,11 @@
   "connectAi.assignFailed": {
     "value": "The {{label}} account is connected, but {{agent}} couldn't switch to it."
   },
-  "connectAi.forNewAgents": {
-    "value": "{{label}} is connected. The agents you create think with it."
-  },
   "connectAi.forNewAgentsHint": {
     "value": "The agents you create think with it."
   },
   "connectAi.done": {
     "value": "Done"
-  },
-  "connectAi.agent": {
-    "value": "For which agent"
   },
   "connectAi.keyLocked": {
     "value": "Only an admin adds an API key."
@@ -16856,14 +16838,8 @@
   "agentPage.work.brain.pinnedHint": {
     "value": "At a limit, waits for this account to reset instead of moving to the next."
   },
-  "agentPage.work.brain.addAccount": {
-    "value": "Add account"
-  },
   "agentPage.work.brain.signInAgain": {
     "value": "Sign in again"
-  },
-  "agentPage.work.brain.connectPlan": {
-    "value": "Connect another plan"
   },
   "agentPage.work.brain.effort": {
     "value": "Effort"
@@ -17024,15 +17000,6 @@
   "agentPage.work.brain.copy.title": {
     "value": "Use on other agents"
   },
-  "agentPage.work.brain.copy.all": {
-    "value": "All"
-  },
-  "agentPage.work.brain.copy.allLine": {
-    "value": {
-      "one": "{{count}} agent can take it",
-      "other": "{{count}} agents can take it"
-    }
-  },
   "agentPage.work.brain.copy.none": {
     "value": "No other agent can take it now."
   },
@@ -17047,6 +17014,9 @@
   },
   "agentPage.work.brain.copy.keepsOwn": {
     "value": "Keeps its computer's account"
+  },
+  "agentPage.work.brain.copy.computer": {
+    "value": "will work on {{computer}}"
   },
   "agentPage.work.brain.copy.autonomy": {
     "value": "Autonomy: {{from}} → {{to}}"
@@ -17119,27 +17089,6 @@
       "one": "{{count}} agent didn't change.",
       "other": "{{count}} agents didn't change."
     }
-  },
-  "agentPage.work.brain.add.pickTitle": {
-    "value": "Add account"
-  },
-  "agentPage.work.brain.add.pickFoot": {
-    "value": "You sign in on the AI's own page."
-  },
-  "agentPage.work.brain.add.have": {
-    "value": {
-      "one": "You have 1",
-      "other": "You have {{count}}"
-    }
-  },
-  "agentPage.work.brain.add.others": {
-    "value": "Another plan"
-  },
-  "agentPage.work.brain.add.key": {
-    "value": "API key"
-  },
-  "agentPage.work.brain.add.keyLine": {
-    "value": "Pay as you go"
   },
   "agentPage.work.brain.add.titlePlan": {
     "value": "Add {{plan}}"
@@ -17425,9 +17374,6 @@
       "one": "{{names}} kept the account it had.",
       "other": "{{names}} kept the accounts they had."
     }
-  },
-  "agentPage.work.brain.v2.added": {
-    "value": "Account added. {{name}} now thinks with {{account}}."
   },
   "agentPage.work.brain.v2.alsoUses": {
     "value": {
@@ -29411,11 +29357,92 @@
   "jev.remove.text": {
     "value": "Agents keep working without it."
   },
-  "aiHub.tab": {
-    "value": "AI accounts"
+  "aiFlow.title": {
+    "value": "Add AI"
   },
-  "aiHub.usageTab": {
+  "aiFlow.who": {
+    "value": "Who uses {{name}}?"
+  },
+  "aiFlow.selectAll": {
+    "value": "Select all"
+  },
+  "aiFlow.of": {
+    "value": "{{count}} of {{total}}"
+  },
+  "aiFlow.uses": {
+    "value": "Already uses it"
+  },
+  "aiFlow.none": {
+    "value": "No AI"
+  },
+  "aiFlow.onlyYou": {
+    "value": "Only in your conversation"
+  },
+  "aiFlow.onlyAi": {
+    "value": "There is no other AI to use"
+  },
+  "aiFlow.yours": {
+    "value": "Your AI"
+  },
+  "aiFlow.onKey": {
+    "value": "For whoever has no AI of their own"
+  },
+  "aiFlow.spare": {
+    "value": "Keep as backup"
+  },
+  "aiFlow.spareSaved": {
+    "value": "{{name}} is ready as backup."
+  },
+  "aiFlow.connected": {
+    "value": "{{name}} is connected."
+  },
+  "aiFlow.choose": {
+    "value": "Choose AI"
+  },
+  "aiFlow.use": {
+    "value": "Use"
+  },
+  "aiFlow.useIt": {
+    "value": "Use {{name}}"
+  },
+  "aiFlow.more": {
+    "value": "Use on more agents"
+  },
+  "aiFlow.agents": {
+    "value": {
+      "one": "{{count}} agent",
+      "other": "{{count}} agents"
+    }
+  },
+  "aiFlow.tabs.accounts": {
+    "value": "Accounts"
+  },
+  "aiFlow.tabs.agents": {
+    "value": "Agents"
+  },
+  "aiFlow.tabs.usage": {
     "value": "Usage"
+  },
+  "aiFlow.limit.title": {
+    "value": "When an account hits its limit"
+  },
+  "aiFlow.limit.next": {
+    "value": "Move on to the next account"
+  },
+  "aiFlow.pass": {
+    "value": {
+      "one": "Move {{count}} agent to {{name}}",
+      "other": "Move {{count}} agents to {{name}}"
+    }
+  },
+  "aiFlow.noAgents": {
+    "value": "No agent yet."
+  },
+  "aiFlow.eachOwner": {
+    "value": "With this AI, each one answers only its own owner."
+  },
+  "aiFlow.changeOf": {
+    "value": "Change {{name}}'s AI, now {{ai}}"
   },
   "aiHub.accounts": {
     "value": "Accounts"
@@ -29452,9 +29479,6 @@
   },
   "aiHub.choice.empty": {
     "value": "No account yet."
-  },
-  "aiHub.choice.add": {
-    "value": "Add account"
   },
   "aiHub.choice.addLine": {
     "value": "Claude, ChatGPT, Gemini and more, or an API key"
@@ -29618,9 +29642,6 @@
   "aiHub.modes.replyOwner": {
     "value": "Only the agent's owner"
   },
-  "aiAccounts.addFlow.title": {
-    "value": "Add an AI account"
-  },
   "aiAccounts.addFlow.done": {
     "value": "{{label}} is connected"
   },
@@ -29671,9 +29692,6 @@
   },
   "aiAccounts.share.switch": {
     "value": "Answers other people"
-  },
-  "aiAccounts.share.switchAll": {
-    "value": "Answer other people"
   },
   "aiAccounts.share.line.off": {
     "value": "{{name}} answers only you, on your {{plan}}."
@@ -43763,6 +43781,45 @@
   "errors.call.recording.off": {
     "value": "Call recording isn't turned on here."
   },
+  "errors.meeting.forbidden": {
+    "value": "Your role can't send Lodi to outside meetings. An admin can allow it in Roles."
+  },
+  "errors.meeting.off": {
+    "value": "Lodi can't join outside meetings here yet."
+  },
+  "errors.meeting.platformOff": {
+    "value": "Lodi can't get into this kind of meeting right now. Try again later."
+  },
+  "errors.meeting.alreadyThere": {
+    "value": "Lodi is already in this meeting."
+  },
+  "errors.meeting.otherWorkspace": {
+    "value": "Lodi is already in this meeting, sent from another workspace. The recap goes to whoever sent it."
+  },
+  "errors.meeting.notFromHere": {
+    "value": "Lodi can't join this meeting from this workspace. Create a new meeting link and send that one."
+  },
+  "errors.meeting.busy": {
+    "value": "Every seat Lodi has is taken right now. Try again in a few minutes."
+  },
+  "errors.meeting.workspaceFull": {
+    "value": "Lodi is in as many meetings as this workspace can have at once. End one to send Lodi here."
+  },
+  "errors.meeting.callLive": {
+    "value": "Lodi is already busy in this conversation. End that one, or send the link in another channel."
+  },
+  "errors.meeting.dailyLimit": {
+    "value": "Lodi asked to join too many meetings for this workspace today. Try again tomorrow."
+  },
+  "errors.meeting.voiceCapped": {
+    "value": "This workspace used its voice time for the month."
+  },
+  "errors.meeting.linkGone": {
+    "value": "Send the meeting's link again."
+  },
+  "errors.meeting.notSender": {
+    "value": "Only who sent Lodi to this meeting can ask again."
+  },
   "errors.surface.off": {
     "value": "Linking chat apps was turned off. Reload to see your settings as they are now."
   },
@@ -49672,9 +49729,6 @@
   "settings.section.generalPersonal": {
     "value": "About you"
   },
-  "settings.section.keysPersonal": {
-    "value": "AI and apps"
-  },
   "settings.section.membersPersonal": {
     "value": "People"
   },
@@ -50344,17 +50398,8 @@
   "settings.keyEndsIn": {
     "value": "Ends in {{hint}}"
   },
-  "settings.keyAdded": {
-    "value": "Added {{when}}"
-  },
   "settings.makeDefault": {
     "value": "Make default"
-  },
-  "settings.addKey": {
-    "value": "Add key"
-  },
-  "settings.addKeyTitle": {
-    "value": "Add an API key"
   },
   "settings.keyLabel": {
     "value": "Key name"
@@ -50478,9 +50523,6 @@
       "one": "{{agents}} thinks with this key and has nothing else. Once it's gone, it stops answering until you connect another AI.",
       "other": "{{agents}} think with this key and have nothing else. Once it's gone, they stop answering until you connect another AI."
     }
-  },
-  "settings.noKeys": {
-    "value": "With an API key, you pay the provider directly and choose the models."
   },
   "settings.platformAvailable": {
     "value": "This server's Claude key is also available."
@@ -50852,7 +50894,7 @@
     "value": "{{days}} and {{hours}}"
   },
   "usageOverview.connect": {
-    "value": "Connect another account"
+    "value": "Add another account"
   },
   "usageOverview.chart.label": {
     "value": "{{name}} so far and at today's pace"
@@ -51432,21 +51474,6 @@
   },
   "usageViews.serves.someone": {
     "value": "its owner"
-  },
-  "usageViews.serves.label": {
-    "value": "Who uses it"
-  },
-  "usageViews.serves.all": {
-    "value": "Everyone in the workspace"
-  },
-  "usageViews.serves.me": {
-    "value": "Only me"
-  },
-  "usageViews.serves.savedEveryone": {
-    "value": "Everyone in the workspace uses this plan now."
-  },
-  "usageViews.serves.savedOwner": {
-    "value": "Only you use this plan now."
   },
   "usageViews.logins": {
     "value": {
@@ -53088,6 +53115,21 @@
   "chat.work.step.sharingScreen": {
     "value": "Changed its screen sharing in the call"
   },
+  "chat.work.step.joiningMeeting": {
+    "value": "Went to an outside meeting"
+  },
+  "chat.work.step.leavingMeeting": {
+    "value": "Left the outside meeting"
+  },
+  "chat.work.step.speakingInMeeting": {
+    "value": "Spoke in the outside meeting"
+  },
+  "chat.work.step.showingInMeeting": {
+    "value": "Changed what the outside meeting sees"
+  },
+  "chat.work.step.answeringMeetingAsk": {
+    "value": "Passed on an answer to the outside meeting"
+  },
   "chat.work.step.invitingToCall": {
     "value": "Called someone into the call"
   },
@@ -53484,6 +53526,21 @@
   "chat.activity.sharingScreen": {
     "value": "changing its screen sharing in the call"
   },
+  "chat.activity.joiningMeeting": {
+    "value": "going to an outside meeting"
+  },
+  "chat.activity.leavingMeeting": {
+    "value": "leaving the outside meeting"
+  },
+  "chat.activity.speakingInMeeting": {
+    "value": "speaking in the outside meeting"
+  },
+  "chat.activity.showingInMeeting": {
+    "value": "changing what the outside meeting sees"
+  },
+  "chat.activity.answeringMeetingAsk": {
+    "value": "passing on an answer to the outside meeting"
+  },
   "chat.activity.invitingToCall": {
     "value": "calling someone into the call"
   },
@@ -53669,6 +53726,12 @@
   },
   "chat.body.call_recording": {
     "value": "Call recording: {{name}}"
+  },
+  "chat.body.call_meeting": {
+    "value": "{{name}}: outside meeting"
+  },
+  "chat.body.meeting_invite": {
+    "value": "{{name}}: meeting invitation"
   },
   "chat.body.call_voice_capped": {
     "value": "Voice time for this month is used up. Agents in this call still listen, take notes and answer here in the chat. Voice comes back on {{date}}."
@@ -54134,6 +54197,9 @@
   },
   "chat.body.surfaceConnected": {
     "value": "{{name}} is connected. Nothing you typed there went through this chat."
+  },
+  "chat.body.surfaceMeeting": {
+    "value": "{{line}}"
   },
   "chat.body.done": {
     "value": "Done."
@@ -60672,18 +60738,6 @@
   "arrival.welcome.ready.rows.appsAction": {
     "value": "Choose"
   },
-  "arrival.stage.ready": {
-    "value": "Your team is ready"
-  },
-  "arrival.stage.wake": {
-    "value": "All it needs to wake up is an AI."
-  },
-  "arrival.stage.morning": {
-    "value": "Good morning, team"
-  },
-  "arrival.stage.awake": {
-    "value": "Everyone is awake and thinking."
-  },
   "arrival.connect.title": {
     "value": "Connect an AI for your team to think"
   },
@@ -65799,6 +65853,9 @@
   "call.tile.poorLink": {
     "value": "Weak connection"
   },
+  "call.tile.weakLink": {
+    "value": "{{name}}'s connection is weak"
+  },
   "call.tile.cameraStuck": {
     "value": "Others can't see your camera"
   },
@@ -65964,6 +66021,30 @@
   "call.spoken.failed": {
     "value": "I couldn't finish that. Ask me again in a moment."
   },
+  "call.spoken.noAi": {
+    "value": "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing."
+  },
+  "call.spoken.wait.plan": {
+    "value": "My plan is at its limit. I'll do this as soon as it resets."
+  },
+  "call.spoken.wait.planAt": {
+    "value": "My plan is at its limit. I'll do this {{when}}, when it resets."
+  },
+  "call.spoken.wait.budgetAt": {
+    "value": "My budget for the month is used up. I'll do this {{when}}, when it renews."
+  },
+  "call.spoken.wait.computer": {
+    "value": "My computer isn't available right now. I'll do this as soon as it's back."
+  },
+  "call.spoken.wait.provider": {
+    "value": "The AI I work with isn't answering right now. I'll do this as soon as it's back."
+  },
+  "call.outside.hello": {
+    "value": "Hi, I'm {{name}}, an AI, here for {{sender}}. I hear this meeting and write {{sender}} a summary of it. I stay quiet unless you call me: say \"{{name}}\" and ask. To send me away, say \"{{name}}, leave the meeting\"."
+  },
+  "call.outside.helloNoSender": {
+    "value": "Hi, I'm {{name}}, an AI. I hear this meeting and write a summary of it for who sent me. I stay quiet unless you call me: say \"{{name}}\" and ask. To send me away, say \"{{name}}, leave the meeting\"."
+  },
   "call.record": {
     "value": "Record"
   },
@@ -66041,6 +66122,201 @@
   },
   "callRecording.failed.other": {
     "value": "The video couldn't be saved."
+  },
+  "callMeeting.starting": {
+    "value": "Lodi is on the way"
+  },
+  "callMeeting.waiting": {
+    "value": "Lodi is asking to join. The host has to let Lodi in."
+  },
+  "callMeeting.admitMeet": {
+    "value": "In Meet, open People. Under “With potential risks”, press ⋮ beside Lodi AI, then Admit entry."
+  },
+  "callMeeting.admitTeams": {
+    "value": "In Teams, admit Lodi AI from the lobby. Look under “Suspected threats” too."
+  },
+  "callMeeting.in": {
+    "value": "Lodi is in the meeting"
+  },
+  "callMeeting.sees": {
+    "value": "The meeting sees <b>{{what}}</b>"
+  },
+  "callMeeting.screenOf": {
+    "value": "{{name}}'s screen"
+  },
+  "callMeeting.aFile": {
+    "value": "a file"
+  },
+  "callMeeting.stopShowing": {
+    "value": "Stop showing"
+  },
+  "callMeeting.asked": {
+    "value": "Someone in the meeting asked: “{{words}}”"
+  },
+  "callMeeting.doIt": {
+    "value": "Do it"
+  },
+  "callMeeting.notNow": {
+    "value": "Not now"
+  },
+  "callMeeting.answerAsk": {
+    "value": "Answer “Do it” or “Not now”."
+  },
+  "callMeeting.askLong": {
+    "value": "This one is too long to do with one press. Write to Lodi what you want done."
+  },
+  "callMeeting.openIt": {
+    "value": "Open it"
+  },
+  "callMeeting.askAgain": {
+    "value": "Ask again"
+  },
+  "callMeeting.anotherLink": {
+    "value": "Send another link"
+  },
+  "callMeeting.seeRecap": {
+    "value": "See the recap"
+  },
+  "callMeeting.copySetting": {
+    "value": "Copy the setting's name"
+  },
+  "callMeeting.otherWorks": {
+    "value": "A {{platform}} link works."
+  },
+  "callMeeting.ended.not_admitted": {
+    "value": "Nobody let Lodi in"
+  },
+  "callMeeting.ended.refused_by_host": {
+    "value": "The host said no"
+  },
+  "callMeeting.ended.refused_by_platform": {
+    "value": "{{platform}} turned Lodi away before the host saw anything"
+  },
+  "callMeeting.ended.sign_in_needed": {
+    "value": "This meeting only lets in people who are signed in, so Lodi couldn't join"
+  },
+  "callMeeting.ended.check_needed": {
+    "value": "This meeting asked for a check only a person can do, so Lodi left"
+  },
+  "callMeeting.ended.bots_blocked": {
+    "value": "This company doesn't let AI guests in. Their Teams admin can change that."
+  },
+  "callMeeting.ended.removed": {
+    "value": "Lodi was removed"
+  },
+  "callMeeting.ended.meeting_ended": {
+    "value": "The meeting ended"
+  },
+  "callMeeting.ended.asked_to_leave": {
+    "value": "Lodi was asked to leave"
+  },
+  "callMeeting.ended.alone": {
+    "value": "Everyone left, so Lodi did too"
+  },
+  "callMeeting.ended.quiet": {
+    "value": "Nobody spoke for a while, so Lodi left"
+  },
+  "callMeeting.ended.time_limit": {
+    "value": "Lodi left after 3 hours"
+  },
+  "callMeeting.ended.lost": {
+    "value": "Lodi lost the connection"
+  },
+  "callMeeting.ended.page_changed": {
+    "value": "Lodi can't get into {{platform}} right now. We're on it."
+  },
+  "callMeeting.ended.left": {
+    "value": "Lodi left the meeting"
+  },
+  "callMeeting.ended.canceled": {
+    "value": "Canceled before Lodi got in"
+  },
+  "callMeeting.ended.other": {
+    "value": "Lodi is out of the meeting"
+  },
+  "callMeeting.outside": {
+    "value": "Outside meeting"
+  },
+  "callMeeting.busy": {
+    "value": "Lodi is in an outside meeting from here"
+  },
+  "callMeeting.view.camera": {
+    "value": "{{name}} · AI · listening"
+  },
+  "callMeeting.view.editing": {
+    "value": "{{name}} is editing"
+  },
+  "callMeeting.view.busy": {
+    "value": "{{name}} is busy with something else"
+  },
+  "meetingInvite.untitled": {
+    "value": "Untitled meeting"
+  },
+  "meetingInvite.asked.organizer": {
+    "value": "You invited Lodi to <b>{{title}}</b>, {{when}}."
+  },
+  "meetingInvite.asked.guest": {
+    "value": "Lodi was invited to <b>{{title}}</b>, {{when}}, organized by {{organizer}}."
+  },
+  "meetingInvite.repeats": {
+    "value": "Your answer is for this one and every time it repeats."
+  },
+  "meetingInvite.going": {
+    "value": "I'll be there {{when}}."
+  },
+  "meetingInvite.goingRepeats": {
+    "value": "I'll be there {{when}}, and every time it repeats."
+  },
+  "meetingInvite.goingAlways": {
+    "value": "I'll be there {{when}}, and at the next meetings you organize."
+  },
+  "meetingInvite.soon": {
+    "value": "I'm joining <b>{{title}}</b> at {{time}}."
+  },
+  "meetingInvite.declined": {
+    "value": "I won't go."
+  },
+  "meetingInvite.declinedRepeats": {
+    "value": "I won't go to this one or any time it repeats."
+  },
+  "meetingInvite.skipped": {
+    "value": "I won't join."
+  },
+  "meetingInvite.changed": {
+    "value": "The link or the organizer changed, so I'm asking again."
+  },
+  "meetingInvite.off": {
+    "value": "<b>{{title}}</b> is off, so I won't go."
+  },
+  "meetingInvite.failed": {
+    "value": "I couldn't join <b>{{title}}</b>."
+  },
+  "meetingInvite.failedHere": {
+    "value": "Something went wrong on my side. Send me the meeting's link here and I'll join."
+  },
+  "meetingInvite.past": {
+    "value": "<b>{{title}}</b> is over."
+  },
+  "meetingInvite.answer.yes": {
+    "value": "Yes"
+  },
+  "meetingInvite.answer.no": {
+    "value": "No"
+  },
+  "meetingInvite.answer.always": {
+    "value": "Always join meetings I organize"
+  },
+  "meetingInvite.answer.undo": {
+    "value": "Undo"
+  },
+  "meetingInvite.answer.skip": {
+    "value": "Skip"
+  },
+  "meetingInvite.answer.ask_first": {
+    "value": "Ask me first"
+  },
+  "meetingInvite.asksNext": {
+    "value": "I'll ask you before the next ones."
   },
   "callRecap.title": {
     "value": "{{title}} ended"

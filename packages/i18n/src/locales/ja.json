@@ -348,6 +348,11 @@
       "desc": "通話の録画を開始・停止します。通話中の全員に通知され、動画は会話に保存されます。",
       "short": "通話を録画"
     },
+    "bring_agents_out": {
+      "title": "外部の会議にLodiを参加させる",
+      "desc": "Google MeetやTeamsの会議にLodiを参加させます。社外の人もLodiの声を聞きます。",
+      "short": "外部の会議にLodiを参加させる"
+    },
     "mention_everyone": {
       "title": "全員にメンション",
       "desc": "@全員 でチャンネルの全員（人とエージェント）に知らせます。",
@@ -3189,10 +3194,6 @@
       "configure": "設定",
       "nameStory": "名前の由来は lodestar、船乗りを導く星です。"
     },
-    "saved": {
-      "workspace": "{{name}}は、自分のプランがないすべての人に{{label}}で動くようになりました。",
-      "mine": "{{name}}とのあなたの会話は{{label}}で動くようになりました。あなたの会話だけです。"
-    },
     "settings": {
       "name": "名前と見た目",
       "nameHelp": "名前と@は変わりません。アプリでも連携したチャットでも、誰もが同じ方法で呼べます。",
@@ -3811,7 +3812,6 @@
     "have": {
       "title": "接続済み",
       "other": "または別のものを接続",
-      "manageKeys": "キーを管理または削除",
       "onlyOwner_other": "{{name}}だけが渡せるアカウントがあと{{count}}件あります。",
       "moreAgents_other": "ほか{{count}}体のエージェント",
       "plenty": "余裕あり"
@@ -3944,7 +3944,7 @@
       "testModels": "モデルをテスト",
       "savedUnchecked": "保存しましたが、{{provider}}から応答がなく、キーを確認できませんでした。失敗したときは、会話に理由が表示されます。",
       "closed": "APIキーはワークスペースのagentes.chatプランとともに使えるようになります。",
-      "notPlan": "コーディングプランのキーは、上の専用の項目に入力してください。",
+      "notPlan": "コーディングプランのキーを使う場合は、APIキーではなくプランを選んでください。",
       "billing": "キーのプロジェクトで課金を有効にしてください。課金がないと、エージェントが送った内容をGoogleが利用する場合があります。",
       "privacy": "{{provider}}は、エージェントが送る内容を、モデルを開発またはホストする会社に渡します。{{provider}}のプライバシー規約と設定に従います。"
     },
@@ -3993,11 +3993,8 @@
         "next": "待機中"
       }
     },
-    "for": "対象",
     "all": "すべてのエージェント",
     "agentAria": "このプランを使うエージェント",
-    "each": "同じアカウントで、エージェントごとにログインします。",
-    "eachHint": "各エージェントが自分のログインを持ちます。プランの上限はみんなで共有します。",
     "once": "全員まとめて1回ログインします。",
     "onceHint": "プランの上限はみんなで共有します。",
     "use": "{{label}}を使う",
@@ -4013,7 +4010,6 @@
       "active": "{{label}}はすでにここにあります。もう一度ログインするか、別のアカウントを使ってください。",
       "signedOut": "{{label}}はここで接続が切れています。もう一度ログインすると、エージェントはそのまま使えます。"
     },
-    "signInFor": "{{name}}用にログイン",
     "doneAll": "{{names}}は{{label}}で動くようになりました。",
     "otherAccount": {
       "claude_code": "Claudeは{{account}}ではなく{{email}}でログインしています。Claudeのページでログアウトして、もう一度お試しください。",
@@ -4026,10 +4022,8 @@
     },
     "useAnyway": "{{email}}を使う",
     "assignFailed": "{{label}}のアカウントは接続されましたが、{{agent}}を切り替えられませんでした。",
-    "forNewAgents": "{{label}}を接続しました。これから作るエージェントはこれで動きます。",
     "forNewAgentsHint": "これから作るエージェントはこれで動きます。",
     "done": "完了",
-    "agent": "どのエージェント用か",
     "keyLocked": "APIキーを追加できるのは管理者だけです。",
     "accountsLocked": "{{computer}}でプランを接続できるのは{{name}}だけです。",
     "connectMine": "自分のコンピューターを接続",
@@ -6558,9 +6552,7 @@
         },
         "pinned": "このアカウントのみ",
         "pinnedHint": "上限に達したら、次のアカウントに移らず、このアカウントのリセットを待ちます。",
-        "addAccount": "アカウントを追加",
         "signInAgain": "もう一度ログイン",
-        "connectPlan": "別のプランを接続",
         "effort": "思考レベル",
         "efforts": {
           "auto": "自動",
@@ -6631,13 +6623,12 @@
           "row": "他のエージェントにも使う",
           "rowLine": "同じAI、モデル、思考レベル、自律性",
           "title": "他のエージェントにも使う",
-          "all": "すべて",
-          "allLine_other": "{{count}}体のエージェントに適用できます",
           "none": "今は適用できるエージェントがほかにいません。",
           "now": "現在: {{brain}}",
           "same": "すでにこの設定です",
           "keeps": "{{account}}をそのまま使います",
           "keepsOwn": "自分のコンピューターのアカウントをそのまま使います",
+          "computer": "{{computer}}で作業します",
           "autonomy": "自律性: {{from}} → {{to}}",
           "withAutonomy": "自律性も含める",
           "withAutonomyLine": "このエージェントと同じ{{value}}にします。オフにすると、それぞれの設定のままです。",
@@ -6662,12 +6653,6 @@
           "missed_other": "{{count}}体のエージェントは変更されませんでした。"
         },
         "add": {
-          "pickTitle": "アカウントを追加",
-          "pickFoot": "ログインはそのAIのページで行います。",
-          "have_other": "{{count}}件あります",
-          "others": "その他のプラン",
-          "key": "APIキー",
-          "keyLine": "従量課金",
           "titlePlan": "{{plan}}を追加",
           "againTitle": "{{brand}}にもう一度ログイン",
           "haveNote": "ここにはすでに{{accounts}}があります。別のアカウントにするには、リンクをコピーしてプライベートウィンドウで開いてください。",
@@ -6774,7 +6759,6 @@
           "undo": "元に戻す",
           "undone": "元の状態に戻しました。",
           "missed_other": "{{names}}は前のアカウントのままです。",
-          "added": "アカウントを追加しました。{{name}}は今、{{account}}で考えています。",
           "alsoUses_other": "{{names}}も{{account}}で考えています。",
           "alsoSwitch": "こちらも切り替える",
           "idleToo_other": "{{names}}もAIがありません。",
@@ -11604,9 +11588,40 @@
       "text": "キーがなくてもエージェントは動き続けます。"
     }
   },
+  "aiFlow": {
+    "title": "AIを追加",
+    "who": "{{name}}を使うエージェント",
+    "selectAll": "すべて選択",
+    "of": "{{count}} / {{total}}",
+    "uses": "すでに使っています",
+    "none": "AIなし",
+    "onlyYou": "あなたとの会話だけ",
+    "onlyAi": "ほかに使えるAIがありません",
+    "yours": "あなたのAI",
+    "onKey": "自分のAIがない人向け",
+    "spare": "予備にする",
+    "spareSaved": "{{name}}を予備にしました。",
+    "connected": "{{name}}を接続しました。",
+    "choose": "AIを選択",
+    "use": "使う",
+    "useIt": "{{name}}を使う",
+    "more": "もっと多くのエージェントに使う",
+    "agents_other": "{{count}}体のエージェント",
+    "tabs": {
+      "accounts": "アカウント",
+      "agents": "エージェント",
+      "usage": "使用量"
+    },
+    "limit": {
+      "title": "アカウントが上限に達したとき",
+      "next": "次のアカウントに移る"
+    },
+    "pass_other": "{{count}}体のエージェントを{{name}}に移す",
+    "noAgents": "エージェントはまだいません。",
+    "eachOwner": "このAIでは、それぞれが自分のオーナーにだけ返信します。",
+    "changeOf": "{{name}}のAIを変更、現在は{{ai}}"
+  },
   "aiHub": {
-    "tab": "AIアカウント",
-    "usageTab": "使用量",
     "accounts": "アカウント",
     "apiKey": "APIキー",
     "of": "{{name}}さんの",
@@ -11622,7 +11637,6 @@
       "noMatch": "一致するアカウントはありません。",
       "noModel": "一致するモデルはありません。",
       "empty": "まだアカウントはありません。",
-      "add": "アカウントを追加",
       "addLine": "Claude、ChatGPT、Geminiなど、またはAPIキー",
       "manage": "アカウントを管理",
       "groups": {
@@ -11689,7 +11703,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "AI アカウントを追加",
       "done": "{{label}} を接続しました",
       "another": "別の {{brand}} アカウントを追加"
     },
@@ -11715,7 +11728,6 @@
     },
     "share": {
       "switch": "他の人にも返信する",
-      "switchAll": "他の人にも返信する",
       "line": {
         "off": "{{name}}はあなたの{{plan}}で、あなたにだけ返信します。",
         "on": "{{name}}はあなたの{{plan}}で、話しかけられる人全員に返信します。",
@@ -17311,6 +17323,21 @@
         "off": "ここでは通話の録画がオンになっていません。"
       }
     },
+    "meeting": {
+      "forbidden": "あなたのロールではLodiを外部の会議に参加させることができません。管理者がロールで許可できます。",
+      "off": "Lodiはここではまだ外部の会議に参加できません。",
+      "platformOff": "Lodiはいまこの種類の会議に入れません。しばらくしてからもう一度お試しください。",
+      "alreadyThere": "Lodiはすでにこの会議に参加しています。",
+      "otherWorkspace": "Lodiは別のワークスペースから、すでにこの会議に参加しています。まとめは参加を頼んだ人に届きます。",
+      "notFromHere": "Lodiはこのワークスペースからこの会議に参加できません。新しい会議リンクを作成して、そちらを送ってください。",
+      "busy": "Lodiの席はいますべて埋まっています。数分後にもう一度お試しください。",
+      "workspaceFull": "Lodiは、このワークスペースで同時に参加できる数の会議にすでに入っています。ここに参加させるには、どれかを終わらせてください。",
+      "callLive": "Lodiはこの会話ですでに別の会議に参加しています。それを終わらせるか、別のチャンネルでリンクを送ってください。",
+      "dailyLimit": "Lodiは今日、このワークスペースで参加を頼んだ会議が多すぎます。明日もう一度お試しください。",
+      "voiceCapped": "このワークスペースは今月の音声の時間を使い切りました。",
+      "linkGone": "会議のリンクをもう一度送ってください。",
+      "notSender": "もう一度頼めるのは、Lodiをこの会議に参加させた人だけです。"
+    },
     "surface": {
       "off": "チャットアプリの連携はオフになりました。再読み込みして現在の設定を確認してください。",
       "notAllowed": "チャットアプリの連携はまだあなたのアカウントで使えません。それまではこのアプリをお使いください。",
@@ -19640,7 +19667,6 @@
       "approvals": "承認",
       "about": "agentes.chat について",
       "generalPersonal": "あなたについて",
-      "keysPersonal": "AIとアプリ",
       "membersPersonal": "メンバー"
     },
     "captcha": {
@@ -19905,10 +19931,7 @@
     "provider": "プロバイダー",
     "keysTitle": "プロバイダーのキー",
     "keyEndsIn": "末尾{{hint}}",
-    "keyAdded": "{{when}}に追加",
     "makeDefault": "デフォルトにする",
-    "addKey": "キーを追加",
-    "addKeyTitle": "APIキーを追加",
     "keyLabel": "キーの名前",
     "keyLabelPlaceholder": "例: Acme {{provider}}",
     "workspaceIdPlaceholder": "任意",
@@ -19948,7 +19971,6 @@
     "removeUnused": "キーは完全に削除されます。このキーで動くエージェントはありません。",
     "removeUsedOther_other": "{{agents}}はこのキーで動いています。削除すると別のキーに移るか、モデルに合うキーがなければAIを求めます。",
     "removeUsedNone_other": "{{agents}}はこのキーで動いていて、ほかに何もありません。削除すると、別のAIを接続するまで応答しなくなります。",
-    "noKeys": "APIキーなら、プロバイダーに直接支払い、モデルを選べます。",
     "platformAvailable": "このサーバーのClaudeキーも利用できます。",
     "usageTitle": "種類別のAPI支出",
     "usageAgentLine": "{{spent}} / {{budget}}",
@@ -20109,7 +20131,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}}と{{hours}}",
-    "connect": "別のアカウントを接続",
+    "connect": "別のアカウントを追加",
     "chart": {
       "label": "{{name}}のこれまでと今日のペースでの見込み",
       "apiLabel": "今月のAPIの支出：これまでと今日のペースでの見込み",
@@ -20350,12 +20372,7 @@
       "everyone": "全員が使う",
       "onlyYou": "あなただけが使う",
       "only": "{{name}}さんだけが使う",
-      "someone": "持ち主",
-      "label": "使う人",
-      "all": "workspace 全員",
-      "me": "自分だけ",
-      "savedEveryone": "このプランは今 workspace 全員が使えます。",
-      "savedOwner": "このプランは今あなただけが使います。"
+      "someone": "持ち主"
     },
     "logins_other": "{{count}}件のログイン",
     "noWindows": "このアカウントが再び使われると、上限が表示されます。",
@@ -20992,6 +21009,11 @@
         "settingReplyStyle": "返信のしかたを調整しました",
         "settingVoice": "声を変えました",
         "sharingScreen": "通話の画面共有を切り替えました",
+        "joiningMeeting": "外部の会議に参加しに行きました",
+        "leavingMeeting": "外部の会議から退出しました",
+        "speakingInMeeting": "外部の会議で話しました",
+        "showingInMeeting": "外部の会議に見せる内容を変更しました",
+        "answeringMeetingAsk": "外部の会議への返事を伝えました",
         "invitingToCall": "通話に人を招待しました",
         "settingCommitLine": "コミットのエージェントの行を調整しました",
         "sendingFeedback": "フィードバックの送信を依頼しました",
@@ -21127,6 +21149,11 @@
       "settingReplyStyle": "返信のしかたを調整中",
       "settingVoice": "声を変えています",
       "sharingScreen": "通話の画面共有を切り替えています",
+      "joiningMeeting": "外部の会議に向かっています",
+      "leavingMeeting": "外部の会議から退出しています",
+      "speakingInMeeting": "外部の会議で話しています",
+      "showingInMeeting": "外部の会議に見せる内容を変更中",
+      "answeringMeetingAsk": "外部の会議への返事を伝えています",
       "invitingToCall": "通話に人を招待しています",
       "settingCommitLine": "コミットのエージェントの行を調整中",
       "sendingFeedback": "フィードバックを準備中",
@@ -21196,6 +21223,8 @@
       "no_reply_not_needed": "今日、#{{channel}} でのあなたのメッセージに返信がありませんでした。エージェントが必要ない内容と判断されたため、{{agent}} は返信しませんでした。返信が欲しいときは {{agent}} をメンションしてください。",
       "call_recap": "通話のまとめ: {{name}}",
       "call_recording": "通話の録画: {{name}}",
+      "call_meeting": "{{name}}: 外部の会議",
+      "meeting_invite": "{{name}}: 会議への招待",
       "call_voice_capped": "今月の音声時間を使い切りました。この通話のエージェントは引き続き聞き取り、メモを取り、このチャットで返信します。音声は{{date}}に戻ります。",
       "routine_declined": "わかりました、今回は実行しません。次回は{{when}}に実行されます。",
       "routine_declinedNoNext": "わかりました、今回は実行しません。",
@@ -21351,6 +21380,7 @@
       "surfaceAnswerAgain": "前のメッセージに返信できませんでした。もう一度送ってくれれば、ここで返信します。",
       "surfaceSecretSaved": "{{title}}をVaultに保存しました。値はこのチャットを通っていません。",
       "surfaceConnected": "{{name}}を接続しました。そこで入力した内容はこのチャットを通っていません。",
+      "surfaceMeeting": "{{line}}",
       "done": "完了しました。",
       "no_reply": "AIが返信を書かずにターンを終えました。変更した内容は下にあります。もう一度回答を求めてください。",
       "no_reply_limit": "AIが返信を書く前に出力の上限に達しました。変更した内容は下にあります。もう一度回答を求めてください。",
@@ -24253,12 +24283,6 @@
         }
       }
     },
-    "stage": {
-      "ready": "チームの準備ができました",
-      "wake": "あとはAIがあれば目を覚まします。",
-      "morning": "おはよう、チーム",
-      "awake": "みんな目を覚まして、もう考えています。"
-    },
     "connect": {
       "title": "チームが考えられるようにAIを接続しましょう",
       "others": "ほかのプラン",
@@ -26238,6 +26262,10 @@
       "more_other": "ほか{{count}}人が通話中"
     },
     "raiseHand": "手を挙げる",
+    "control": {
+      "shared": "あなたが操作中です。この画面は通話中の全員に見えています。",
+      "alone": "あなたが操作中です。この画面はあなたにだけ見えています。"
+    },
     "popOut": "別ウィンドウで開く",
     "backToApp": "アプリに戻る",
     "captionPending": "発言を書き起こしています",
@@ -26259,6 +26287,7 @@
       "muteForAll": "全員に対してミュート",
       "mutedForYou": "あなたにはミュート中",
       "poorLink": "接続が不安定です",
+      "weakLink": "{{name}}の接続が不安定です",
       "cameraStuck": "ほかの人にはあなたのカメラが見えていません",
       "remove": "通話から外す"
     },
@@ -26327,7 +26356,19 @@
       "question": "{{question}} チャットで答えてください。",
       "approval": "続ける前に、チャットで承認をお願いします。",
       "input": "続ける前に、チャットで必要なものをお願いします。",
-      "failed": "最後までできませんでした。少ししてからもう一度頼んでください。"
+      "failed": "最後までできませんでした。少ししてからもう一度頼んでください。",
+      "noAi": "今は使えるAIがないため、まだできません。足りないものはチャットに表示されています。",
+      "wait": {
+        "plan": "プランが上限に達しました。リセットされ次第、取りかかります。",
+        "planAt": "プランが上限に達しました。リセットされる{{when}}に取りかかります。",
+        "budgetAt": "今月の予算を使い切りました。更新される{{when}}に取りかかります。",
+        "computer": "今、私のコンピューターが使えません。戻り次第、取りかかります。",
+        "provider": "今、使っているAIが応答していません。戻り次第、取りかかります。"
+      }
+    },
+    "outside": {
+      "hello": "こんにちは。{{sender}}さんの依頼で参加しているAIの{{name}}です。この会議を聞いて、{{sender}}さんに要約を書きます。呼ばれない限り話しません。「{{name}}」と呼んでから質問してください。退出させるには「{{name}}、会議から退出して」と言ってください。",
+      "helloNoSender": "こんにちは。AIの{{name}}です。この会議を聞いて、私を送った人に要約を書きます。呼ばれない限り話しません。「{{name}}」と呼んでから質問してください。退出させるには「{{name}}、会議から退出して」と言ってください。"
     },
     "record": "録画",
     "stopRecording": "録画を停止",
@@ -26363,6 +26404,83 @@
       "storage": "このワークスペースのファイルストレージが動画を受け付けませんでした。",
       "other": "動画を保存できませんでした。"
     }
+  },
+  "callMeeting": {
+    "starting": "Lodiが向かっています",
+    "waiting": "Lodiが参加の許可を待っています。主催者がLodiを入れる必要があります。",
+    "admitMeet": "Meetで参加者の一覧を開いてください。Lodi AIはリスクの可能性があるグループにいます。横の⋮を押して、参加を許可してください。",
+    "admitTeams": "Teamsでは、ロビーからLodi AIを入れてください。疑わしい参加者の一覧も見てください。",
+    "in": "Lodiは会議に参加しています",
+    "sees": "会議に表示中: <b>{{what}}</b>",
+    "screenOf": "{{name}}の画面",
+    "aFile": "ファイル",
+    "stopShowing": "表示をやめる",
+    "asked": "会議の参加者からの依頼:「{{words}}」",
+    "doIt": "実行する",
+    "notNow": "今はしない",
+    "answerAsk": "「実行する」か「今はしない」と返信してください。",
+    "askLong": "長すぎるため、ワンタップでは実行できません。してほしいことをLodiに書いてください。",
+    "openIt": "開く",
+    "askAgain": "もう一度頼む",
+    "anotherLink": "別のリンクを送る",
+    "seeRecap": "まとめを見る",
+    "copySetting": "設定の名前をコピー",
+    "otherWorks": "{{platform}}のリンクなら参加できます。",
+    "ended": {
+      "not_admitted": "誰もLodiを入れませんでした",
+      "refused_by_host": "主催者が断りました",
+      "refused_by_platform": "主催者に何も表示される前に、{{platform}}がLodiを断りました",
+      "sign_in_needed": "この会議にはサインインした人しか入れないため、Lodiは参加できませんでした",
+      "check_needed": "この会議は人にしかできない確認を求めたため、Lodiは退出しました",
+      "bots_blocked": "この会社はAIのゲストを入れません。相手のTeams管理者が変更できます。",
+      "removed": "Lodiは会議から外されました",
+      "meeting_ended": "会議は終わりました",
+      "asked_to_leave": "Lodiは退出を頼まれました",
+      "alone": "全員が退出したため、Lodiも退出しました",
+      "quiet": "しばらく誰も話さなかったため、Lodiは退出しました",
+      "time_limit": "Lodiは3時間で退出しました",
+      "lost": "Lodiの接続が切れました",
+      "page_changed": "Lodiはいま{{platform}}に入れません。こちらで対応しています。",
+      "left": "Lodiは会議から退出しました",
+      "canceled": "Lodiが入る前にキャンセルされました",
+      "other": "Lodiはもう会議にいません"
+    },
+    "outside": "外部の会議",
+    "busy": "Lodiはここから外部の会議に参加しています",
+    "view": {
+      "camera": "{{name}} · AI · 聞いています",
+      "editing": "{{name}}が編集中",
+      "busy": "{{name}}は別の作業中です"
+    }
+  },
+  "meetingInvite": {
+    "untitled": "無題の会議",
+    "asked": {
+      "organizer": "<b>{{title}}</b>（{{when}}）にLodiを招待しました。",
+      "guest": "Lodiが<b>{{title}}</b>（{{when}}、主催者: {{organizer}}）に招待されました。"
+    },
+    "repeats": "回答は、この回と繰り返されるすべての回に適用されます。",
+    "going": "{{when}}に参加します。",
+    "goingRepeats": "{{when}}と、繰り返されるすべての回に参加します。",
+    "goingAlways": "{{when}}と、今後あなたが主催する会議に参加します。",
+    "soon": "{{time}}に<b>{{title}}</b>に参加します。",
+    "declined": "参加しません。",
+    "declinedRepeats": "この回にも、繰り返されるどの回にも参加しません。",
+    "skipped": "今回は参加しません。",
+    "changed": "リンクまたは主催者が変わったため、もう一度確認します。",
+    "off": "<b>{{title}}</b>は中止になったため、参加しません。",
+    "failed": "<b>{{title}}</b>に参加できませんでした。",
+    "failedHere": "こちらで問題が発生しました。会議のリンクをここに送ってください。参加します。",
+    "past": "<b>{{title}}</b>は終了しました。",
+    "answer": {
+      "yes": "はい",
+      "no": "いいえ",
+      "always": "自分が主催する会議にいつも参加",
+      "undo": "元に戻す",
+      "skip": "スキップ",
+      "ask_first": "先に確認する"
+    },
+    "asksNext": "次回からは先に確認します。"
   },
   "callRecap": {
     "title": "{{title}}が終了しました",

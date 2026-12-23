@@ -378,6 +378,11 @@
       "desc": "Lancer et arrêter l'enregistrement d'un appel. Tout le monde dans l'appel est prévenu, et la vidéo est enregistrée dans la conversation.",
       "short": "enregistrer les appels"
     },
+    "bring_agents_out": {
+      "title": "Envoyer Lodi à des réunions externes",
+      "desc": "Envoyer Lodi à une réunion Google Meet ou Teams, où des personnes extérieures entendent Lodi.",
+      "short": "envoyer Lodi à des réunions externes"
+    },
     "mention_everyone": {
       "title": "Mentionner tout le monde",
       "desc": "Utiliser @tous pour prévenir tout le monde dans un canal, personnes et agents.",
@@ -3469,10 +3474,6 @@
       "configure": "Configurer",
       "nameStory": "Le nom vient de lodestar, l'étoile qui guide les marins."
     },
-    "saved": {
-      "workspace": "{{name}} réfléchit maintenant avec {{label}} pour tous ceux qui n'ont pas de forfait à eux.",
-      "mine": "Votre conversation avec {{name}} réfléchit maintenant avec {{label}}. La vôtre seulement."
-    },
     "settings": {
       "name": "Nom et apparence",
       "nameHelp": "Son nom et son @ ne changent pas, pour que tout le monde le joigne de la même façon dans l'app et dans les chats liés.",
@@ -4137,7 +4138,6 @@
     "have": {
       "title": "Déjà connecté",
       "other": "Ou en connecter un autre",
-      "manageKeys": "Gérer ou supprimer les clés",
       "onlyOwner_one": "Encore {{count}} compte, à donner par {{name}} uniquement.",
       "onlyOwner_many": "Encore {{count}} comptes, à donner par {{name}} uniquement.",
       "onlyOwner_other": "Encore {{count}} comptes, à donner par {{name}} uniquement.",
@@ -4282,7 +4282,7 @@
       "testModels": "Tester les modèles",
       "savedUnchecked": "Enregistrée, mais {{provider}} n'a pas répondu, donc nous n'avons pas pu vérifier la clé. Si elle échoue, la conversation dit pourquoi.",
       "closed": "Les clés API s'ouvrent avec l'abonnement agentes.chat du workspace.",
-      "notPlan": "La clé d'un abonnement de code va dans sa propre option ci-dessus.",
+      "notPlan": "Pour la clé d'un abonnement de code, choisissez l'abonnement plutôt que la clé API.",
       "billing": "Activez la facturation pour le projet de la clé. Sans facturation, Google peut utiliser ce que vos agents envoient.",
       "privacy": "{{provider}} transmet ce que vos agents envoient à l'entreprise qui crée ou héberge le modèle, selon les conditions et les paramètres de confidentialité de {{provider}}."
     },
@@ -4332,11 +4332,8 @@
         "next": "En attente"
       }
     },
-    "for": "Pour",
     "all": "Tous les agents",
     "agentAria": "Agents qui utilisent cet abonnement",
-    "each": "Une connexion par agent, avec le même compte.",
-    "eachHint": "Chaque agent garde sa propre connexion. Ils partagent tous les limites de votre abonnement.",
     "once": "Une seule connexion pour tous.",
     "onceHint": "Ils partagent tous les limites de votre abonnement.",
     "use": "Utiliser {{label}}",
@@ -4352,8 +4349,6 @@
       "active": "Vous avez déjà {{label}} ici. Reconnectez-vous à ce compte, ou utilisez-en un autre.",
       "signedOut": "{{label}} est déconnecté ici. Reconnectez-vous, et ses agents le gardent."
     },
-    "signInFor": "Se connecter pour {{name}}",
-    "signInFor_female": "Se connecter pour {{name}}",
     "doneAll": "{{names}} réfléchissent désormais avec {{label}}.",
     "otherAccount": {
       "claude_code": "Claude est connecté en tant que {{email}}, et non {{account}}. Déconnectez-vous sur la page de Claude et réessayez.",
@@ -4366,10 +4361,8 @@
     },
     "useAnyway": "Utiliser {{email}}",
     "assignFailed": "Le compte {{label}} est connecté, mais {{agent}} n'a pas pu basculer dessus.",
-    "forNewAgents": "{{label}} est connecté. Les agents que vous créez réfléchissent avec lui.",
     "forNewAgentsHint": "Les agents que vous créez réfléchissent avec lui.",
     "done": "Terminé",
-    "agent": "Pour quel agent",
     "keyLocked": "Seul un admin peut ajouter une clé API.",
     "accountsLocked": "Seul {{name}} peut connecter un abonnement sur {{computer}}.",
     "connectMine": "Connecter mon ordinateur",
@@ -7086,9 +7079,7 @@
         },
         "pinned": "Ce compte uniquement",
         "pinnedHint": "À la limite, attend que ce compte se réinitialise au lieu de passer au suivant.",
-        "addAccount": "Ajouter un compte",
         "signInAgain": "Se reconnecter",
-        "connectPlan": "Connecter un autre abonnement",
         "effort": "Effort",
         "efforts": {
           "auto": "Automatique",
@@ -7159,15 +7150,12 @@
           "row": "Utiliser sur d'autres agents",
           "rowLine": "La même IA, le même modèle, le même effort et la même autonomie",
           "title": "Utiliser sur d'autres agents",
-          "all": "Tous",
-          "allLine_one": "{{count}} agent peut le reprendre",
-          "allLine_many": "{{count}} agents peuvent le reprendre",
-          "allLine_other": "{{count}} agents peuvent le reprendre",
           "none": "Aucun autre agent ne peut le reprendre pour l'instant.",
           "now": "Actuellement : {{brain}}",
           "same": "Réfléchit déjà ainsi",
           "keeps": "Garde {{account}}",
           "keepsOwn": "Garde le compte de son ordinateur",
+          "computer": "travaillera sur {{computer}}",
           "autonomy": "Autonomie : {{from}} → {{to}}",
           "withAutonomy": "Inclure l'autonomie",
           "withAutonomyLine": "{{value}}, comme sur cet agent. Désactivé : chacun garde la sienne.",
@@ -7200,14 +7188,6 @@
           "missed_other": "{{count}} agents n'ont pas changé."
         },
         "add": {
-          "pickTitle": "Ajouter un compte",
-          "pickFoot": "Vous vous connectez sur la page de l'IA elle-même.",
-          "have_one": "Vous en avez {{count}}",
-          "have_many": "Vous en avez {{count}}",
-          "have_other": "Vous en avez {{count}}",
-          "others": "Autre forfait",
-          "key": "Clé d'API",
-          "keyLine": "Paiement à l'usage",
           "titlePlan": "Ajouter {{plan}}",
           "againTitle": "Se reconnecter à {{brand}}",
           "haveNote": "Vous avez déjà {{accounts}} ici. Pour un autre compte, copiez le lien et ouvrez-le dans une fenêtre privée.",
@@ -7316,7 +7296,6 @@
           "missed_one": "{{names}} garde son compte d'avant.",
           "missed_many": "{{names}} gardent leurs comptes d'avant.",
           "missed_other": "{{names}} gardent leurs comptes d'avant.",
-          "added": "Compte ajouté. {{name}} réfléchit désormais avec {{account}}.",
           "alsoUses_one": "{{names}} réfléchit aussi avec {{account}}.",
           "alsoUses_many": "{{names}} réfléchissent aussi avec {{account}}.",
           "alsoUses_other": "{{names}} réfléchissent aussi avec {{account}}.",
@@ -12537,9 +12516,44 @@
       "text": "Les agents continuent de travailler sans elle."
     }
   },
+  "aiFlow": {
+    "title": "Ajouter une IA",
+    "who": "Qui utilise {{name}} ?",
+    "selectAll": "Tout sélectionner",
+    "of": "{{count}} sur {{total}}",
+    "uses": "L'utilise déjà",
+    "none": "Sans IA",
+    "onlyYou": "Seulement dans votre conversation",
+    "onlyAi": "Il n'y a pas d'autre IA à utiliser",
+    "yours": "Votre IA",
+    "onKey": "Pour ceux qui n'ont pas leur propre IA",
+    "spare": "Garder en réserve",
+    "spareSaved": "{{name}} reste en réserve.",
+    "connected": "{{name}} est connecté.",
+    "choose": "Choisir une IA",
+    "use": "Utiliser",
+    "useIt": "Utiliser {{name}}",
+    "more": "Utiliser sur plus d'agents",
+    "agents_one": "{{count}} agent",
+    "agents_many": "{{count}} agents",
+    "agents_other": "{{count}} agents",
+    "tabs": {
+      "accounts": "Comptes",
+      "agents": "Agents",
+      "usage": "Usage"
+    },
+    "limit": {
+      "title": "Quand un compte atteint sa limite",
+      "next": "Passer au compte suivant"
+    },
+    "pass_one": "Passer {{count}} agent sur {{name}}",
+    "pass_many": "Passer {{count}} agents sur {{name}}",
+    "pass_other": "Passer {{count}} agents sur {{name}}",
+    "noAgents": "Aucun agent pour l'instant.",
+    "eachOwner": "Avec cette IA, chacun ne répond qu'à son propre propriétaire.",
+    "changeOf": "Changer l'IA de {{name}}, actuellement {{ai}}"
+  },
   "aiHub": {
-    "tab": "Comptes IA",
-    "usageTab": "Utilisation",
     "accounts": "Comptes",
     "apiKey": "Clé d'API",
     "of": "de {{name}}",
@@ -12555,7 +12569,6 @@
       "noMatch": "Aucun compte ne correspond.",
       "noModel": "Aucun modèle ne correspond.",
       "empty": "Aucun compte pour l'instant.",
-      "add": "Ajouter un compte",
       "addLine": "Claude, ChatGPT, Gemini et d'autres, ou une clé d'API",
       "manage": "Gérer les comptes",
       "groups": {
@@ -12626,7 +12639,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "Ajouter un compte d’IA",
       "done": "{{label}} est connecté",
       "another": "Ajouter un autre compte {{brand}}"
     },
@@ -12652,7 +12664,6 @@
     },
     "share": {
       "switch": "Répond aux autres personnes",
-      "switchAll": "Répondre aux autres personnes",
       "line": {
         "off": "{{name}} ne répond qu'à vous, avec votre {{plan}}.",
         "off_female": "{{name}} ne répond qu'à vous, avec votre {{plan}}.",
@@ -18573,6 +18584,21 @@
         "off": "L'enregistrement des appels n'est pas activé ici."
       }
     },
+    "meeting": {
+      "forbidden": "Votre rôle ne peut pas envoyer Lodi à des réunions externes. Un admin peut l'autoriser dans Rôles.",
+      "off": "Lodi ne peut pas encore rejoindre de réunions externes ici.",
+      "platformOff": "Lodi ne peut pas entrer dans ce type de réunion pour l'instant. Réessayez plus tard.",
+      "alreadyThere": "Lodi est déjà dans cette réunion.",
+      "otherWorkspace": "Lodi est déjà dans cette réunion, envoyé depuis un autre espace de travail. Le résumé va à la personne qui l'a envoyé.",
+      "notFromHere": "Lodi ne peut pas rejoindre cette réunion depuis cet espace de travail. Créez un nouveau lien de réunion et envoyez celui-là.",
+      "busy": "Toutes les places de Lodi sont prises pour l'instant. Réessayez dans quelques minutes.",
+      "workspaceFull": "Lodi est déjà dans autant de réunions que cet espace de travail peut en avoir à la fois. Terminez-en une pour envoyer Lodi ici.",
+      "callLive": "Lodi est déjà occupé dans cette conversation. Terminez l'autre réunion ou envoyez le lien dans un autre canal.",
+      "dailyLimit": "Lodi a demandé à rejoindre trop de réunions pour cet espace de travail aujourd'hui. Réessayez demain.",
+      "voiceCapped": "Cet espace de travail a utilisé tout son temps de voix du mois.",
+      "linkGone": "Envoyez à nouveau le lien de la réunion.",
+      "notSender": "Seule la personne qui a envoyé Lodi à cette réunion peut redemander."
+    },
     "surface": {
       "off": "La liaison des apps de chat a été désactivée. Rechargez pour voir vos paramètres tels qu'ils sont maintenant.",
       "notAllowed": "Relier une app de chat n'est pas encore ouvert à votre compte. Continuez à utiliser l'app ici en attendant.",
@@ -20958,7 +20984,6 @@
       "approvals": "Approbations",
       "about": "À propos d’agentes.chat",
       "generalPersonal": "À propos de vous",
-      "keysPersonal": "IA et applications",
       "membersPersonal": "Personnes"
     },
     "captcha": {
@@ -21227,10 +21252,7 @@
     "provider": "Fournisseur",
     "keysTitle": "Clés des fournisseurs",
     "keyEndsIn": "Se termine par {{hint}}",
-    "keyAdded": "Ajoutée {{when}}",
     "makeDefault": "Définir par défaut",
-    "addKey": "Ajouter une clé",
-    "addKeyTitle": "Ajouter une clé API",
     "keyLabel": "Nom de la clé",
     "keyLabelPlaceholder": "Ex. : Acme {{provider}}",
     "workspaceIdPlaceholder": "Facultatif",
@@ -21278,7 +21300,6 @@
     "removeUsedNone_one": "{{agents}} réfléchit avec cette clé et n'a rien d'autre. Sans elle, il ne répond plus jusqu'à ce que vous connectiez une autre IA.",
     "removeUsedNone_many": "{{agents}} réfléchissent avec cette clé et n'ont rien d'autre. Sans elle, ils ne répondent plus jusqu'à ce que vous connectiez une autre IA.",
     "removeUsedNone_other": "{{agents}} réfléchissent avec cette clé et n'ont rien d'autre. Sans elle, ils ne répondent plus jusqu'à ce que vous connectiez une autre IA.",
-    "noKeys": "Avec une clé API, vous payez directement le fournisseur et choisissez les modèles.",
     "platformAvailable": "La clé Claude de ce serveur est aussi disponible.",
     "usageTitle": "Dépenses d'API par type",
     "usageAgentLine": "{{spent}} sur {{budget}}",
@@ -21445,7 +21466,7 @@
       "date": "le {{date}}"
     },
     "daysHours": "{{days}} et {{hours}}",
-    "connect": "Connecter un autre compte",
+    "connect": "Ajouter un autre compte",
     "chart": {
       "label": "{{name}} jusqu'ici et au rythme actuel",
       "apiLabel": "Les dépenses du mois via l'API, jusqu'ici et au rythme actuel",
@@ -21700,12 +21721,7 @@
       "everyone": "Tout le monde l'utilise",
       "onlyYou": "Vous seul l'utilisez",
       "only": "Seul {{name}} l'utilise",
-      "someone": "son propriétaire",
-      "label": "Qui l'utilise",
-      "all": "Tout le workspace",
-      "me": "Moi seul",
-      "savedEveryone": "Tout le workspace utilise désormais ce forfait.",
-      "savedOwner": "Vous êtes désormais seul à utiliser ce forfait."
+      "someone": "son propriétaire"
     },
     "logins_one": "{{count}} connexion",
     "logins_many": "{{count}} connexions",
@@ -22380,6 +22396,11 @@
         "settingReplyStyle": "A ajusté sa façon de répondre",
         "settingVoice": "A changé de voix",
         "sharingScreen": "A modifié le partage d'écran dans l'appel",
+        "joiningMeeting": "A rejoint une réunion externe",
+        "leavingMeeting": "A quitté la réunion externe",
+        "speakingInMeeting": "A parlé dans la réunion externe",
+        "showingInMeeting": "A changé ce que voit la réunion externe",
+        "answeringMeetingAsk": "A transmis une réponse à la réunion externe",
         "invitingToCall": "A invité quelqu'un dans l'appel",
         "settingCommitLine": "A ajusté la ligne des agents dans les commits",
         "sendingFeedback": "A demandé à envoyer un retour",
@@ -22515,6 +22536,11 @@
       "settingReplyStyle": "réglage de sa façon de répondre",
       "settingVoice": "change de voix",
       "sharingScreen": "modifie le partage d'écran dans l'appel",
+      "joiningMeeting": "rejoint une réunion externe",
+      "leavingMeeting": "quitte la réunion externe",
+      "speakingInMeeting": "parle dans la réunion externe",
+      "showingInMeeting": "change ce que voit la réunion externe",
+      "answeringMeetingAsk": "transmet une réponse à la réunion externe",
       "invitingToCall": "invite quelqu'un dans l'appel",
       "settingCommitLine": "réglage de la ligne des agents dans les commits",
       "sendingFeedback": "prépare un retour",
@@ -22587,6 +22613,8 @@
       "no_reply_not_needed": "Vos messages dans #{{channel}} sont restés sans réponse aujourd'hui. Ils ne semblaient pas demander d'agent, donc {{agent}} n'a pas répondu. Mentionnez {{agent}} pour avoir une réponse.",
       "call_recap": "Récapitulatif de l'appel : {{name}}",
       "call_recording": "Enregistrement de l'appel : {{name}}",
+      "call_meeting": "{{name}} : réunion externe",
+      "meeting_invite": "{{name}} : invitation à une réunion",
       "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
       "routine_declined": "D’accord, je ne la lance pas cette fois. Elle repart {{when}}.",
       "routine_declinedNoNext": "D’accord, je ne la lance pas cette fois.",
@@ -22742,6 +22770,7 @@
       "surfaceAnswerAgain": "Je n'ai pas pu répondre à ton message précédent. Renvoie-le et je réponds ici.",
       "surfaceSecretSaved": "{{title}} est enregistré dans le Vault. La valeur n'est jamais passée par ce chat.",
       "surfaceConnected": "{{name}} est connecté. Rien de ce que tu as saisi là-bas n'est passé par cette conversation.",
+      "surfaceMeeting": "{{line}}",
       "done": "C'est fait.",
       "no_reply": "L'IA a terminé son tour sans écrire de réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",
       "no_reply_limit": "L'IA a atteint sa limite de sortie avant d'écrire une réponse. Ce qu'elle a modifié est ci-dessous. Redemandez-lui sa réponse.",
@@ -25848,12 +25877,6 @@
         }
       }
     },
-    "stage": {
-      "ready": "Votre équipe est prête",
-      "wake": "Il ne lui manque qu'une IA pour se réveiller.",
-      "morning": "Bonjour, l'équipe",
-      "awake": "Tout le monde est réveillé et réfléchit déjà."
-    },
     "connect": {
       "title": "Connectez une IA pour que votre équipe réfléchisse",
       "others": "Autre abonnement",
@@ -27887,6 +27910,10 @@
       "more_other": "{{count}} autres dans l'appel"
     },
     "raiseHand": "Lever la main",
+    "control": {
+      "shared": "Vous avez la main. Tous les participants voient cet écran.",
+      "alone": "Vous avez la main. Vous seul voyez cet écran."
+    },
     "popOut": "Ouvrir dans une fenêtre",
     "backToApp": "Revenir à l'app",
     "captionPending": "Transcription de ce que vous dites",
@@ -27908,6 +27935,7 @@
       "muteForAll": "Couper le micro pour tous",
       "mutedForYou": "Son coupé pour vous",
       "poorLink": "Connexion instable",
+      "weakLink": "La connexion de {{name}} est instable",
       "cameraStuck": "Les autres ne voient pas votre caméra",
       "remove": "Retirer de l'appel"
     },
@@ -27976,7 +28004,19 @@
       "question": "{{question}} Tu peux répondre dans le chat.",
       "approval": "J'ai besoin de ton accord dans le chat avant de continuer.",
       "input": "J'ai besoin de quelque chose de ta part dans le chat avant de continuer.",
-      "failed": "Je n'ai pas pu terminer. Redemande-moi dans un instant."
+      "failed": "Je n'ai pas pu terminer. Redemande-moi dans un instant.",
+      "noAi": "Je n'ai pas d'IA pour travailler en ce moment, je ne peux donc pas encore le faire. Le chat indique ce qui manque.",
+      "wait": {
+        "plan": "Mon abonnement a atteint sa limite. Je le ferai dès qu'elle se réinitialisera.",
+        "planAt": "Mon abonnement a atteint sa limite. Je le ferai {{when}}, quand elle se réinitialisera.",
+        "budgetAt": "Mon budget du mois est épuisé. Je le ferai {{when}}, quand il sera renouvelé.",
+        "computer": "Mon ordinateur n'est pas disponible pour l'instant. Je le ferai dès qu'il sera de retour.",
+        "provider": "L'IA que j'utilise ne répond pas pour l'instant. Je le ferai dès qu'elle sera de retour."
+      }
+    },
+    "outside": {
+      "hello": "Bonjour, je suis {{name}}, une IA, et je viens de la part de {{sender}}. J'écoute cette réunion et j'en écris un résumé pour {{sender}}. Je reste en silence sauf si vous m'appelez : dites « {{name}} » et posez votre question. Pour me faire partir, dites « {{name}}, quitte la réunion ».",
+      "helloNoSender": "Bonjour, je suis {{name}}, une IA. J'écoute cette réunion et j'en écris un résumé pour la personne qui m'a envoyé. Je reste en silence sauf si vous m'appelez : dites « {{name}} » et posez votre question. Pour me faire partir, dites « {{name}}, quitte la réunion »."
     },
     "record": "Enregistrer",
     "stopRecording": "Arrêter l'enregistrement",
@@ -28012,6 +28052,83 @@
       "storage": "Le stockage de fichiers de ce workspace a refusé la vidéo.",
       "other": "La vidéo n'a pas pu être gardée."
     }
+  },
+  "callMeeting": {
+    "starting": "Lodi est en route",
+    "waiting": "Lodi demande à entrer. L'organisateur doit laisser entrer Lodi.",
+    "admitMeet": "Dans Meet, ouvrez la liste des personnes. Lodi AI y est classé parmi les risques potentiels : appuyez sur ⋮ à côté, puis autorisez son entrée.",
+    "admitTeams": "Dans Teams, laissez entrer Lodi AI depuis la salle d'attente. Regardez aussi parmi les participants suspects.",
+    "in": "Lodi est dans la réunion",
+    "sees": "La réunion voit <b>{{what}}</b>",
+    "screenOf": "Écran de {{name}}",
+    "aFile": "un fichier",
+    "stopShowing": "Ne plus montrer",
+    "asked": "Quelqu'un dans la réunion a demandé : « {{words}} »",
+    "doIt": "Le faire",
+    "notNow": "Pas maintenant",
+    "answerAsk": "Répondez « Le faire » ou « Pas maintenant ».",
+    "askLong": "C'est trop long à faire d'une simple pression. Écrivez à Lodi ce que vous voulez qu'il fasse.",
+    "openIt": "Ouvrir",
+    "askAgain": "Redemander",
+    "anotherLink": "Envoyer un autre lien",
+    "seeRecap": "Voir le résumé",
+    "copySetting": "Copier le nom du réglage",
+    "otherWorks": "Un lien {{platform}} fonctionne.",
+    "ended": {
+      "not_admitted": "Personne n'a laissé entrer Lodi",
+      "refused_by_host": "L'organisateur a dit non",
+      "refused_by_platform": "{{platform}} a refusé Lodi avant que l'organisateur ne voie quoi que ce soit",
+      "sign_in_needed": "Cette réunion n'accepte que les personnes connectées à un compte, Lodi n'a donc pas pu entrer",
+      "check_needed": "Cette réunion a demandé une vérification que seule une personne peut faire, Lodi est donc parti",
+      "bots_blocked": "Cette entreprise n'accepte pas les invités IA. Son admin Teams peut changer cela.",
+      "removed": "Lodi a été retiré",
+      "meeting_ended": "La réunion est terminée",
+      "asked_to_leave": "On a demandé à Lodi de partir",
+      "alone": "Tout le monde est parti, Lodi aussi",
+      "quiet": "Personne n'a parlé pendant un moment, Lodi est donc parti",
+      "time_limit": "Lodi est parti après 3 heures",
+      "lost": "Lodi a perdu la connexion",
+      "page_changed": "Lodi ne peut pas entrer dans {{platform}} pour l'instant. Nous nous en occupons.",
+      "left": "Lodi a quitté la réunion",
+      "canceled": "Annulé avant l'entrée de Lodi",
+      "other": "Lodi n'est plus dans la réunion"
+    },
+    "outside": "Réunion externe",
+    "busy": "Lodi est dans une réunion externe, envoyé d'ici",
+    "view": {
+      "camera": "{{name}} · IA · à l'écoute",
+      "editing": "{{name}} modifie le fichier",
+      "busy": "{{name}} est sur autre chose"
+    }
+  },
+  "meetingInvite": {
+    "untitled": "Réunion sans titre",
+    "asked": {
+      "organizer": "Vous avez invité Lodi à <b>{{title}}</b>, {{when}}.",
+      "guest": "Lodi a été invité à <b>{{title}}</b>, {{when}}, organisée par {{organizer}}."
+    },
+    "repeats": "Votre réponse vaut pour cette réunion et chaque fois qu'elle se répète.",
+    "going": "J'y serai, {{when}}.",
+    "goingRepeats": "J'y serai, {{when}} et chaque fois qu'elle se répète.",
+    "goingAlways": "J'y serai, {{when}}, ainsi qu'aux prochaines réunions que vous organisez.",
+    "soon": "Je rejoins <b>{{title}}</b> à {{time}}.",
+    "declined": "Je n'irai pas.",
+    "declinedRepeats": "Je n'irai pas à cette réunion, ni aux fois où elle se répète.",
+    "skipped": "Je ne rejoindrai pas la réunion.",
+    "changed": "Le lien ou l'organisateur a changé, donc je redemande.",
+    "off": "<b>{{title}}</b> est annulée, je n'irai donc pas.",
+    "failed": "Je n'ai pas pu rejoindre <b>{{title}}</b>.",
+    "failedHere": "Un problème est survenu de mon côté. Envoyez-moi le lien de la réunion ici et je la rejoindrai.",
+    "past": "<b>{{title}}</b> est terminée.",
+    "answer": {
+      "yes": "Oui",
+      "no": "Non",
+      "always": "Toujours rejoindre les réunions que j'organise",
+      "undo": "Annuler",
+      "skip": "Passer",
+      "ask_first": "Me demander d'abord"
+    },
+    "asksNext": "Je vous demanderai avant les prochaines."
   },
   "callRecap": {
     "title": "{{title}} est terminé",

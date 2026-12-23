@@ -1,4 +1,4 @@
-import { spawn, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import type { EventEmitter } from "node:events";
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -28,6 +28,7 @@ import {
   type BrowserStreamMode,
   type BrowserTabs,
   type BrowserViewport,
+  type BrowserWait,
   browserViewportOf,
   CAPTCHA_DESCRIPTOR_MAX_BYTES,
   CHROME_FAILURES,
@@ -291,6 +292,8 @@ const CAPTURE_LEFTOVER_MS = 60_000;
 const DESKTOP_RETRY_MS = 5 * 60_000;
 /** A new Chrome's first command waits this long at most for its traffic counter to attach. */
 const TRAFFIC_ATTACH_MS = 1000;
+/** While another app is in front of a browser whose tabs are to hide, it is looked at again this often. */
+const FRONT_LOOK_MS = 1000;
 
 /** What the server may ask for: everything else (vault, plugins, chat, dashboard, sessions, installs) is refused. */
 const COMMANDS = new Set([
@@ -433,7 +436,8 @@ const VAULT_PASSWORD = "VAULT_PASSWORD";
 
 /** For the runner's log: `worker 1.2 s, install 28.1 s, launch 1.4 s`. */
 export function browserSetupText(setup: BrowserSetup): string {
-  return Object.entries(setup)
+  const { commands = [], ...waits } = setup;
+  return [...Object.entries(waits), ...commands.map((c) => [c.command, c.ms] as const)]
     .map(([step, ms]) => `${step} ${(ms / 1000).toFixed(1)} s`)
     .join(", ");
 }
@@ -758,6 +762,14 @@ export function chromeEnv(on: ChromeDisplay, base: NodeJS.ProcessEnv = process.e
   }
   return { ...env, DISPLAY: `:${on.display}`, XAUTHORITY: on.xauthority };
 }
+
+/** The process whose window is in front on that desktop; null when it can't be told (no xdotool, no window). */
+const frontWindowPid = (on: ChromeDisplay) =>
+  new Promise<number | null>((resolve) =>
+    execFile("xdotool", ["getactivewindow", "getwindowpid"], { env: chromeEnv(on), timeout: 2000 }, (err, out) =>
+      resolve(err ? null : Number(out) || null),
+    ),
+  );
 
 /** The version of Chrome that last ran on `profile` (its `extensions.last_chrome_version`), or null. */
 export function profileChromeVersion(profile: string): string | null {
@@ -1841,7 +1853,10 @@ export interface BrowserManagerOptions {
   windowMs?: number;
   windowDrawMs?: number;
   /** The agents' desktops (ADR 0058 §7; a worker's are root's): without them every Chrome is headless. */
-  desktops?: Pick<DesktopSessions, "ensure" | "status"> & { session(agentId: string): ChromeDisplay | null };
+  desktops?: Pick<DesktopSessions, "ensure" | "status"> &
+    Partial<Pick<DesktopSessions, "inCall">> & { session(agentId: string): ChromeDisplay | null };
+  /** Tests: whose window is in front on a desktop (default: `frontWindowPid`). */
+  frontWindowPid?: typeof frontWindowPid;
   /** Tests: whether a pid left in `chromes.json` is still that Chrome (default: asks the system). */
   isOurChrome?: (pid: number, profile: string) => Promise<boolean>;
   /** Tests: when a process started (default: `processStartedAt`, Windows only). */
@@ -1947,6 +1962,9 @@ interface Session {
   pointerView?: { width: number; height: number };
   /** Where the page's corner was on the agent's desktop then, while its window is there. */
   pointerCorner?: Point;
+  /** The Chrome whose tabs are hidden, and the next look while another app is in front (`hideTabs`). */
+  tabsHidden?: OwnChrome;
+  tabsLook?: ReturnType<typeof setTimeout>;
   /** The tab the agent works in, by target id (`workTab`); unknown until its first look, and after a person's turn. */
   tab?: string;
   /** `agent-browser`'s own name for that tab (`t3`), to send it back there at once (`goBack`). */
@@ -2536,17 +2554,19 @@ export class BrowserManager {
       const opening = this.vaultOpening(actor, session);
       if (!person) session.agentRunning = (session.agentRunning ?? 0) + 1;
       try {
-        const [done] = await this.perform(
-          agent,
-          session,
-          [prepared],
-          allowed,
-          req.link,
-          desktop,
-          signal,
-          setup,
-          { actor, opening },
-          call.signal,
+        const [done] = await this.timed(setup, [prepared], () =>
+          this.perform(
+            agent,
+            session,
+            [prepared],
+            allowed,
+            req.link,
+            desktop,
+            signal,
+            setup,
+            { actor, opening },
+            call.signal,
+          ),
         );
         const told =
           (acts ? (this.takeCrash(session, true) ?? this.takeBlocked(session)) : null) ?? (done as BrowserAnswer);
@@ -2686,17 +2706,19 @@ export class BrowserManager {
           const at = answers.length;
           try {
             answers.push(
-              ...(await this.perform(
-                agent,
-                session,
-                group,
-                allowed,
-                req.link,
-                desktop,
-                signal,
-                setup,
-                { actor, opening },
-                call.signal,
+              ...(await this.timed(setup, group, () =>
+                this.perform(
+                  agent,
+                  session,
+                  group,
+                  allowed,
+                  req.link,
+                  desktop,
+                  signal,
+                  setup,
+                  { actor, opening },
+                  call.signal,
+                ),
               )),
             );
           } catch (err) {
@@ -2829,9 +2851,22 @@ export class BrowserManager {
   }
 
   /** `setup[step]`: the time since `since`, when it took 10 ms or more. */
-  private mark(setup: BrowserSetup | undefined, step: keyof BrowserSetup, since: number) {
+  private mark(setup: BrowserSetup | undefined, step: BrowserWait, since: number) {
     const ms = Math.round(this.now() - since);
     if (setup && ms >= 10) setup[step] = ms;
+  }
+
+  /** `run`, the commands of `group`, timed in `setup.commands` without the starts it waited on (`mark`). */
+  private async timed<T>(setup: BrowserSetup, group: Prepared[], run: () => Promise<T>): Promise<T> {
+    const waited = () => (setup.desktop ?? 0) + (setup.launch ?? 0);
+    const before = waited();
+    const since = this.now();
+    try {
+      return await run();
+    } finally {
+      const ms = Math.max(0, Math.round(this.now() - since - (waited() - before)));
+      setup.commands = [...(setup.commands ?? []), { command: group.map((p) => p.command).join("+"), ms }];
+    }
   }
 
   /** The agent's session; when it wasn't open, the time getting it ready took (or waiting on that) is `install`. */
@@ -4155,6 +4190,7 @@ export class BrowserManager {
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([counter.attached, new Promise((r) => (timer = setTimeout(r, TRAFFIC_ATTACH_MS)))]);
     clearTimeout(timer);
+    this.hideTabs(session.agentId);
   }
 
   /** `agentes:viewport` (protocol 52): every tab of the session's Chrome shows its page at that size, or its own. */
@@ -5313,7 +5349,41 @@ export class BrowserManager {
         ...(isLink(handoff.link) ? { link: handoff.link } : {}),
       });
     } else this.handoffs.delete(agentId);
+    this.hideTabs(agentId);
     this.changed();
+  }
+
+  /**
+   * While a live call shows the agent's desktop, its Chrome there is full screen: the titles of its other tabs are for
+   * nobody in the call, nor in its recording. A person in control gets them back, to work in the browser. Not while
+   * another app is in front: the window manager puts a window that goes full screen above it, so it waits.
+   */
+  hideTabs(agentId: string) {
+    const session = this.sessions.get(agentId);
+    const chrome = session?.chrome;
+    const counter = chrome && this.counters.get(chrome);
+    if (!session || !counter || chrome.display === undefined) return;
+    const hidden = () =>
+      session.chrome === chrome &&
+      this.opts.desktops?.inCall?.(agentId) === true &&
+      this.handoffs.get(agentId)?.status !== "active";
+    const set = (on: boolean) => {
+      session.tabsHidden = on ? chrome : undefined;
+      // The page's corner on that screen moves with it.
+      session.pointerCorner = undefined;
+      counter.fullScreen(on);
+    };
+    clearTimeout(session.tabsLook);
+    if (!hidden()) return set(false);
+    const on = this.opts.desktops?.session(agentId);
+    if (!on || session.tabsHidden === chrome) return;
+    void (this.opts.frontWindowPid ?? frontWindowPid)(on).then((pid) => {
+      if (!hidden()) return;
+      if (pid === null || pid === chrome.pid) return set(true);
+      clearTimeout(session.tabsLook);
+      session.tabsLook = setTimeout(() => this.hideTabs(agentId), FRONT_LOOK_MS);
+      session.tabsLook.unref?.();
+    });
   }
 
   /**

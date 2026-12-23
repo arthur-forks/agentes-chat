@@ -348,6 +348,11 @@
       "desc": "Mulai dan hentikan rekaman panggilan. Semua orang di panggilan diberi tahu, dan videonya disimpan di percakapan.",
       "short": "rekam panggilan"
     },
+    "bring_agents_out": {
+      "title": "Mengirim Lodi ke rapat luar",
+      "desc": "Mengirim Lodi ke rapat Google Meet atau Teams, tempat orang luar mendengar Lodi.",
+      "short": "mengirim Lodi ke rapat luar"
+    },
     "mention_everyone": {
       "title": "Sebut semua",
       "desc": "Pakai @semua untuk memberi tahu semua orang di kanal, orang dan agen.",
@@ -3189,10 +3194,6 @@
       "configure": "Atur",
       "nameStory": "Namanya berasal dari lodestar, bintang penunjuk arah para pelaut."
     },
-    "saved": {
-      "workspace": "{{name}} sekarang berpikir dengan {{label}} untuk semua orang tanpa paket sendiri.",
-      "mine": "Percakapanmu dengan {{name}} sekarang berpikir dengan {{label}}. Hanya percakapanmu."
-    },
     "settings": {
       "name": "Nama dan tampilan",
       "nameHelp": "Nama dan @-nya tetap sama, agar semua orang menjangkaunya dengan cara yang sama di aplikasi dan di chat yang terhubung.",
@@ -3826,7 +3827,6 @@
     "have": {
       "title": "Sudah terhubung",
       "other": "Atau hubungkan yang lain",
-      "manageKeys": "Kelola atau hapus kunci",
       "onlyOwner_other": "{{count}} akun lagi yang hanya bisa diberikan {{name}}.",
       "moreAgents_other": "dan {{count}} agen lagi",
       "plenty": "Masih longgar"
@@ -3959,7 +3959,7 @@
       "testModels": "Uji model",
       "savedUnchecked": "Tersimpan, tetapi {{provider}} tidak menjawab, jadi kami tidak bisa memeriksa kuncinya. Jika gagal, percakapan memberi tahu alasannya.",
       "closed": "Kunci API terbuka bersama paket agentes.chat workspace.",
-      "notPlan": "Kunci paket coding dimasukkan di opsinya sendiri di atas.",
+      "notPlan": "Untuk kunci paket coding, pilih paketnya, bukan kunci API.",
       "billing": "Aktifkan penagihan untuk proyek kunci ini. Tanpa penagihan, Google bisa memakai apa yang dikirim agenmu.",
       "privacy": "{{provider}} meneruskan apa yang dikirim agenmu ke perusahaan yang membuat atau menghosting model, sesuai ketentuan dan pengaturan privasi {{provider}}."
     },
@@ -4009,11 +4009,8 @@
         "next": "Menunggu"
       }
     },
-    "for": "Untuk",
     "all": "Semua agen",
     "agentAria": "Agen yang memakai paket ini",
-    "each": "Satu proses masuk per agen, dengan akun yang sama.",
-    "eachHint": "Tiap agen punya sesi masuknya sendiri. Semuanya berbagi batas paketmu.",
     "once": "Satu proses masuk untuk semuanya.",
     "onceHint": "Semuanya berbagi batas paketmu.",
     "use": "Pakai {{label}}",
@@ -4029,8 +4026,6 @@
       "active": "Kamu sudah punya {{label}} di sini. Masuk lagi ke akun itu, atau pakai akun lain.",
       "signedOut": "{{label}} terputus di sini. Masuk lagi dan agennya tetap memakainya."
     },
-    "signInFor": "Masuk untuk {{name}}",
-    "signInFor_female": "Masuk untuk {{name}}",
     "doneAll": "{{names}} sekarang berpikir dengan {{label}}.",
     "otherAccount": {
       "claude_code": "Claude masuk sebagai {{email}}, bukan {{account}}. Keluar di halaman Claude lalu coba lagi.",
@@ -4043,10 +4038,8 @@
     },
     "useAnyway": "Pakai {{email}}",
     "assignFailed": "Akun {{label}} sudah terhubung, tapi {{agent}} tidak bisa beralih ke akun itu.",
-    "forNewAgents": "{{label}} sudah terhubung. Agen yang kamu buat berpikir dengannya.",
     "forNewAgentsHint": "Agen yang kamu buat berpikir dengannya.",
     "done": "Selesai",
-    "agent": "Untuk agen mana",
     "keyLocked": "Hanya Admin yang bisa menambahkan kunci API.",
     "accountsLocked": "Hanya {{name}} yang bisa menghubungkan paket di {{computer}}.",
     "connectMine": "Hubungkan komputer saya",
@@ -6580,9 +6573,7 @@
         },
         "pinned": "Hanya akun ini",
         "pinnedHint": "Saat mencapai batas, menunggu akun ini direset alih-alih pindah ke akun berikutnya.",
-        "addAccount": "Tambah akun",
         "signInAgain": "Masuk lagi",
-        "connectPlan": "Hubungkan paket lain",
         "effort": "Upaya",
         "efforts": {
           "auto": "Otomatis",
@@ -6653,13 +6644,12 @@
           "row": "Pakai di agen lain",
           "rowLine": "AI, model, upaya, dan otonomi yang sama",
           "title": "Pakai di agen lain",
-          "all": "Semua",
-          "allLine_other": "{{count}} agen bisa memakainya",
           "none": "Tidak ada agen lain yang bisa memakainya sekarang.",
           "now": "Sekarang: {{brain}}",
           "same": "Sudah berpikir dengan cara ini",
           "keeps": "Tetap memakai {{account}}",
           "keepsOwn": "Tetap memakai akun komputernya",
+          "computer": "akan bekerja di {{computer}}",
           "autonomy": "Otonomi: {{from}} → {{to}}",
           "withAutonomy": "Sertakan otonomi",
           "withAutonomyLine": "{{value}}, seperti di agen ini. Mati: masing-masing tetap dengan miliknya.",
@@ -6684,12 +6674,6 @@
           "missed_other": "{{count}} agen tidak berubah."
         },
         "add": {
-          "pickTitle": "Tambah akun",
-          "pickFoot": "Kamu masuk di halaman AI itu sendiri.",
-          "have_other": "Kamu punya {{count}}",
-          "others": "Paket lain",
-          "key": "Kunci API",
-          "keyLine": "Bayar sesuai pemakaian",
           "titlePlan": "Tambah {{plan}}",
           "againTitle": "Masuk lagi ke {{brand}}",
           "haveNote": "Kamu sudah punya {{accounts}} di sini. Untuk akun lain, salin tautannya dan buka di jendela pribadi.",
@@ -6796,7 +6780,6 @@
           "undo": "Batalkan",
           "undone": "Kembali seperti semula.",
           "missed_other": "{{names}} tetap memakai akun sebelumnya.",
-          "added": "Akun ditambahkan. {{name}} sekarang berpikir dengan {{account}}.",
           "alsoUses_other": "{{names}} juga berpikir dengan {{account}}.",
           "alsoSwitch": "Ganti juga",
           "idleToo_other": "{{names}} juga belum punya AI.",
@@ -11657,9 +11640,40 @@
       "text": "Agen tetap bekerja tanpanya."
     }
   },
+  "aiFlow": {
+    "title": "Tambah AI",
+    "who": "Siapa yang memakai {{name}}?",
+    "selectAll": "Pilih semua",
+    "of": "{{count}} dari {{total}}",
+    "uses": "Sudah memakainya",
+    "none": "Tanpa AI",
+    "onlyYou": "Hanya di percakapanmu",
+    "onlyAi": "Tidak ada AI lain untuk dipakai",
+    "yours": "AI milikmu",
+    "onKey": "Untuk yang tidak punya AI sendiri",
+    "spare": "Jadikan cadangan",
+    "spareSaved": "{{name}} siap sebagai cadangan.",
+    "connected": "{{name}} sudah terhubung.",
+    "choose": "Pilih AI",
+    "use": "Pakai",
+    "useIt": "Pakai {{name}}",
+    "more": "Pakai di lebih banyak agen",
+    "agents_other": "{{count}} agen",
+    "tabs": {
+      "accounts": "Akun",
+      "agents": "Agen",
+      "usage": "Pemakaian"
+    },
+    "limit": {
+      "title": "Saat sebuah akun mencapai batasnya",
+      "next": "Pindah ke akun berikutnya"
+    },
+    "pass_other": "Pindahkan {{count}} agen ke {{name}}",
+    "noAgents": "Belum ada agen.",
+    "eachOwner": "Dengan AI ini, masing-masing hanya menjawab pemiliknya sendiri.",
+    "changeOf": "Ganti AI {{name}}, sekarang {{ai}}"
+  },
   "aiHub": {
-    "tab": "Akun AI",
-    "usageTab": "Penggunaan",
     "accounts": "Akun",
     "apiKey": "Kunci API",
     "of": "milik {{name}}",
@@ -11675,7 +11689,6 @@
       "noMatch": "Tidak ada akun yang cocok.",
       "noModel": "Tidak ada model yang cocok.",
       "empty": "Belum ada akun.",
-      "add": "Tambah akun",
       "addLine": "Claude, ChatGPT, Gemini, dan lainnya, atau kunci API",
       "manage": "Kelola akun",
       "groups": {
@@ -11742,7 +11755,6 @@
   },
   "aiAccounts": {
     "addFlow": {
-      "title": "Tambahkan akun AI",
       "done": "{{label}} sudah terhubung",
       "another": "Tambahkan akun {{brand}} lain"
     },
@@ -11768,7 +11780,6 @@
     },
     "share": {
       "switch": "Menjawab orang lain",
-      "switchAll": "Jawab orang lain",
       "line": {
         "off": "{{name}} hanya menjawab kamu, dengan {{plan}} kamu.",
         "on": "{{name}} menjawab siapa pun yang bisa berbicara dengannya, dengan {{plan}} kamu.",
@@ -17368,6 +17379,21 @@
         "off": "Perekaman panggilan belum dinyalakan di sini."
       }
     },
+    "meeting": {
+      "forbidden": "Peranmu tidak bisa mengirim Lodi ke rapat luar. Admin bisa mengizinkannya di Peran.",
+      "off": "Lodi belum bisa ikut rapat luar di sini.",
+      "platformOff": "Lodi tidak bisa masuk ke jenis rapat ini sekarang. Coba lagi nanti.",
+      "alreadyThere": "Lodi sudah ada di rapat ini.",
+      "otherWorkspace": "Lodi sudah ada di rapat ini, dikirim dari ruang kerja lain. Ringkasannya dikirim ke orang yang mengirim Lodi.",
+      "notFromHere": "Lodi tidak bisa masuk ke rapat ini dari ruang kerja ini. Buat tautan rapat baru dan kirim yang itu.",
+      "busy": "Semua tempat Lodi sedang terpakai. Coba lagi beberapa menit lagi.",
+      "workspaceFull": "Lodi sudah berada di rapat sebanyak yang bisa dimiliki ruang kerja ini sekaligus. Akhiri salah satu untuk mengirim Lodi ke sini.",
+      "callLive": "Lodi sedang sibuk di percakapan ini. Akhiri rapat itu, atau kirim tautannya di kanal lain.",
+      "dailyLimit": "Lodi sudah meminta masuk ke terlalu banyak rapat untuk ruang kerja ini hari ini. Coba lagi besok.",
+      "voiceCapped": "Ruang kerja ini sudah memakai semua waktu suaranya bulan ini.",
+      "linkGone": "Kirim lagi tautan rapatnya.",
+      "notSender": "Hanya orang yang mengirim Lodi ke rapat ini yang bisa meminta lagi."
+    },
     "surface": {
       "off": "Penautan aplikasi chat sudah dimatikan. Muat ulang untuk melihat pengaturanmu yang sekarang.",
       "notAllowed": "Menautkan aplikasi chat belum dibuka untuk akunmu. Tetap pakai aplikasi di sini sampai dibuka.",
@@ -19697,7 +19723,6 @@
       "approvals": "Persetujuan",
       "about": "Tentang agentes.chat",
       "generalPersonal": "Tentang kamu",
-      "keysPersonal": "AI dan aplikasi",
       "membersPersonal": "Orang"
     },
     "captcha": {
@@ -19962,10 +19987,7 @@
     "provider": "Penyedia",
     "keysTitle": "Kunci penyedia",
     "keyEndsIn": "Berakhiran {{hint}}",
-    "keyAdded": "Ditambahkan {{when}}",
     "makeDefault": "Jadikan default",
-    "addKey": "Tambah kunci",
-    "addKeyTitle": "Tambahkan kunci API",
     "keyLabel": "Nama kunci",
     "keyLabelPlaceholder": "Misalnya {{provider}} Acme",
     "workspaceIdPlaceholder": "Opsional",
@@ -20005,7 +20027,6 @@
     "removeUnused": "Kunci hilang untuk selamanya. Tidak ada agen yang berpikir dengannya.",
     "removeUsedOther_other": "{{agents}} berpikir dengan kunci ini. Setelah kunci hilang, mereka pindah ke kunci lain, atau meminta AI jika tidak ada yang cocok dengan modelnya.",
     "removeUsedNone_other": "{{agents}} berpikir dengan kunci ini dan tidak punya yang lain. Setelah kunci hilang, mereka berhenti menjawab sampai kamu menghubungkan AI lain.",
-    "noKeys": "Dengan kunci API, kamu membayar langsung ke penyedia dan memilih modelnya.",
     "platformAvailable": "Kunci Claude server ini juga tersedia.",
     "usageTitle": "Pengeluaran API per jenis",
     "usageAgentLine": "{{spent}} dari {{budget}}",
@@ -20166,7 +20187,7 @@
       "date": "pada {{date}}"
     },
     "daysHours": "{{days}} dan {{hours}}",
-    "connect": "Hubungkan akun lain",
+    "connect": "Tambah akun lain",
     "chart": {
       "label": "{{name}} sejauh ini dan dengan laju hari ini",
       "apiLabel": "Pengeluaran API bulan ini sejauh ini dan dengan laju hari ini",
@@ -20407,12 +20428,7 @@
       "everyone": "Semua orang memakainya",
       "onlyYou": "Hanya kamu yang memakainya",
       "only": "Hanya {{name}} yang memakainya",
-      "someone": "pemiliknya",
-      "label": "Siapa yang memakai",
-      "all": "Seluruh workspace",
-      "me": "Hanya saya",
-      "savedEveryone": "Sekarang seluruh workspace memakai paket ini.",
-      "savedOwner": "Sekarang hanya kamu yang memakai paket ini."
+      "someone": "pemiliknya"
     },
     "logins_other": "{{count}} login",
     "noWindows": "Batasnya muncul setelah akun ini dipakai lagi.",
@@ -21049,6 +21065,11 @@
         "settingReplyStyle": "Menyesuaikan cara menjawab",
         "settingVoice": "Mengganti suaranya",
         "sharingScreen": "Mengubah berbagi layar di panggilan",
+        "joiningMeeting": "Pergi ke rapat luar",
+        "leavingMeeting": "Keluar dari rapat luar",
+        "speakingInMeeting": "Berbicara di rapat luar",
+        "showingInMeeting": "Mengubah yang dilihat rapat luar",
+        "answeringMeetingAsk": "Menyampaikan jawaban ke rapat luar",
         "invitingToCall": "Mengundang seseorang ke panggilan",
         "settingCommitLine": "Menyesuaikan baris agen di commit",
         "sendingFeedback": "Meminta mengirim masukan",
@@ -21184,6 +21205,11 @@
       "settingReplyStyle": "menyesuaikan cara menjawab",
       "settingVoice": "mengganti suaranya",
       "sharingScreen": "mengubah berbagi layar di panggilan",
+      "joiningMeeting": "pergi ke rapat luar",
+      "leavingMeeting": "keluar dari rapat luar",
+      "speakingInMeeting": "berbicara di rapat luar",
+      "showingInMeeting": "mengubah yang dilihat rapat luar",
+      "answeringMeetingAsk": "menyampaikan jawaban ke rapat luar",
       "invitingToCall": "mengundang seseorang ke panggilan",
       "settingCommitLine": "menyesuaikan baris agen di commit",
       "sendingFeedback": "menyiapkan masukan",
@@ -21253,6 +21279,8 @@
       "no_reply_not_needed": "Pesanmu di #{{channel}} tidak mendapat jawaban hari ini. Pesan itu tampak tidak memerlukan agen, jadi {{agent}} tidak menjawab. Sebut {{agent}} untuk mendapat jawaban.",
       "call_recap": "Ringkasan panggilan: {{name}}",
       "call_recording": "Rekaman panggilan: {{name}}",
+      "call_meeting": "{{name}}: rapat luar",
+      "meeting_invite": "{{name}}: undangan rapat",
       "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan, mencatat, dan menjawab di chat ini. Suara kembali pada {{date}}.",
       "routine_declined": "Oke, kali ini tidak saya jalankan. Rutinitas ini berjalan lagi {{when}}.",
       "routine_declinedNoNext": "Oke, kali ini tidak saya jalankan.",
@@ -21408,6 +21436,7 @@
       "surfaceAnswerAgain": "Aku tidak bisa menjawab pesanmu sebelumnya. Kirim lagi dan aku jawab di sini.",
       "surfaceSecretSaved": "{{title}} tersimpan di Vault. Nilainya tidak pernah lewat obrolan ini.",
       "surfaceConnected": "{{name}} sudah terhubung. Tidak ada yang kamu ketik di sana yang lewat chat ini.",
+      "surfaceMeeting": "{{line}}",
       "done": "Selesai.",
       "no_reply": "AI mengakhiri gilirannya tanpa menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
       "no_reply_limit": "AI mencapai batas keluarannya sebelum menulis balasan. Yang diubahnya ada di bawah. Minta lagi jawabannya.",
@@ -24356,12 +24385,6 @@
         }
       }
     },
-    "stage": {
-      "ready": "Timmu sudah siap",
-      "wake": "Tinggal butuh AI supaya bangun.",
-      "morning": "Selamat pagi, tim",
-      "awake": "Semua sudah bangun dan mulai berpikir."
-    },
     "connect": {
       "title": "Hubungkan AI supaya timmu bisa berpikir",
       "others": "Paket lain",
@@ -26342,6 +26365,10 @@
       "more_other": "{{count}} lainnya dalam panggilan"
     },
     "raiseHand": "Angkat tangan",
+    "control": {
+      "shared": "Kamu mengendalikan. Semua di panggilan melihat layar ini.",
+      "alone": "Kamu mengendalikan. Hanya kamu yang melihat layar ini."
+    },
     "popOut": "Buka di jendela",
     "backToApp": "Kembali ke aplikasi",
     "captionPending": "Mencatat yang kamu katakan",
@@ -26363,6 +26390,7 @@
       "muteForAll": "Bisukan untuk semua",
       "mutedForYou": "Dibisukan untukmu",
       "poorLink": "Koneksi lemah",
+      "weakLink": "Koneksi {{name}} lemah",
       "cameraStuck": "Orang lain tidak bisa melihat kamera Anda",
       "remove": "Keluarkan dari panggilan"
     },
@@ -26431,7 +26459,19 @@
       "question": "{{question}} Kamu bisa menjawab di chat.",
       "approval": "Aku perlu persetujuanmu di chat sebelum lanjut.",
       "input": "Aku perlu sesuatu darimu di chat sebelum lanjut.",
-      "failed": "Aku tidak bisa menyelesaikannya. Minta lagi sebentar lagi, ya."
+      "failed": "Aku tidak bisa menyelesaikannya. Minta lagi sebentar lagi, ya.",
+      "noAi": "Saat ini aku tidak punya AI untuk bekerja, jadi ini belum bisa kulakukan. Chat menunjukkan apa yang kurang.",
+      "wait": {
+        "plan": "Paketku mencapai batasnya. Aku akan melakukannya begitu batasnya direset.",
+        "planAt": "Paketku mencapai batasnya. Aku akan melakukannya {{when}}, saat batasnya direset.",
+        "budgetAt": "Anggaranku untuk bulan ini sudah habis. Aku akan melakukannya {{when}}, saat anggarannya diperbarui.",
+        "computer": "Komputerku sedang tidak tersedia. Aku akan melakukannya begitu komputernya kembali.",
+        "provider": "AI yang kupakai sedang tidak merespons. Aku akan melakukannya begitu AI-nya kembali."
+      }
+    },
+    "outside": {
+      "hello": "Halo, saya {{name}}, sebuah AI, hadir untuk {{sender}}. Saya mendengarkan rapat ini dan menulis ringkasannya untuk {{sender}}. Saya diam kecuali dipanggil: sebut \"{{name}}\" lalu bertanya. Agar saya pergi, katakan \"{{name}}, keluar dari rapat\".",
+      "helloNoSender": "Halo, saya {{name}}, sebuah AI. Saya mendengarkan rapat ini dan menulis ringkasannya untuk orang yang mengirim saya. Saya diam kecuali dipanggil: sebut \"{{name}}\" lalu bertanya. Agar saya pergi, katakan \"{{name}}, keluar dari rapat\"."
     },
     "record": "Rekam",
     "stopRecording": "Hentikan rekaman",
@@ -26467,6 +26507,83 @@
       "storage": "Penyimpanan file workspace ini menolak video tersebut.",
       "other": "Video tidak bisa disimpan."
     }
+  },
+  "callMeeting": {
+    "starting": "Lodi sedang menuju ke sana",
+    "waiting": "Lodi meminta masuk. Penyelenggara harus mengizinkan Lodi masuk.",
+    "admitMeet": "Di Meet, buka daftar orang. Lodi AI ada di kelompok yang mungkin berisiko: tekan ⋮ di sebelahnya, lalu izinkan masuk.",
+    "admitTeams": "Di Teams, izinkan Lodi AI masuk dari ruang tunggu. Lihat juga daftar yang mencurigakan.",
+    "in": "Lodi ada di rapat",
+    "sees": "Rapat melihat <b>{{what}}</b>",
+    "screenOf": "Layar {{name}}",
+    "aFile": "sebuah file",
+    "stopShowing": "Berhenti menampilkan",
+    "asked": "Seseorang di rapat meminta: “{{words}}”",
+    "doIt": "Lakukan",
+    "notNow": "Jangan sekarang",
+    "answerAsk": "Jawab “Lakukan” atau “Jangan sekarang”.",
+    "askLong": "Ini terlalu panjang untuk dilakukan dengan sekali tekan. Tulis ke Lodi apa yang Anda inginkan.",
+    "openIt": "Buka",
+    "askAgain": "Minta lagi",
+    "anotherLink": "Kirim tautan lain",
+    "seeRecap": "Lihat ringkasan",
+    "copySetting": "Salin nama setelannya",
+    "otherWorks": "Tautan {{platform}} bisa dipakai.",
+    "ended": {
+      "not_admitted": "Tidak ada yang mengizinkan Lodi masuk",
+      "refused_by_host": "Penyelenggara menolak",
+      "refused_by_platform": "{{platform}} menolak Lodi sebelum penyelenggara melihat apa pun",
+      "sign_in_needed": "Rapat ini hanya menerima orang yang sudah masuk dengan akun, jadi Lodi tidak bisa ikut",
+      "check_needed": "Rapat ini meminta pemeriksaan yang hanya bisa dilakukan manusia, jadi Lodi keluar",
+      "bots_blocked": "Perusahaan ini tidak mengizinkan tamu AI. Admin Teams mereka bisa mengubahnya.",
+      "removed": "Lodi dikeluarkan",
+      "meeting_ended": "Rapat sudah berakhir",
+      "asked_to_leave": "Lodi diminta keluar",
+      "alone": "Semua orang keluar, jadi Lodi juga keluar",
+      "quiet": "Tidak ada yang berbicara cukup lama, jadi Lodi keluar",
+      "time_limit": "Lodi keluar setelah 3 jam",
+      "lost": "Koneksi Lodi terputus",
+      "page_changed": "Lodi tidak bisa masuk ke {{platform}} sekarang. Kami sedang menanganinya.",
+      "left": "Lodi keluar dari rapat",
+      "canceled": "Dibatalkan sebelum Lodi masuk",
+      "other": "Lodi sudah tidak ada di rapat"
+    },
+    "outside": "Rapat luar",
+    "busy": "Lodi sedang di rapat luar yang dikirim dari sini",
+    "view": {
+      "camera": "{{name}} · AI · mendengarkan",
+      "editing": "{{name}} sedang mengedit",
+      "busy": "{{name}} sedang mengerjakan hal lain"
+    }
+  },
+  "meetingInvite": {
+    "untitled": "Rapat tanpa judul",
+    "asked": {
+      "organizer": "Kamu mengundang Lodi ke <b>{{title}}</b>, {{when}}.",
+      "guest": "Lodi diundang ke <b>{{title}}</b>, {{when}}, diselenggarakan oleh {{organizer}}."
+    },
+    "repeats": "Jawabanmu berlaku untuk rapat ini dan setiap kali berulang.",
+    "going": "Aku akan hadir, {{when}}.",
+    "goingRepeats": "Aku akan hadir, {{when}} dan setiap kali berulang.",
+    "goingAlways": "Aku akan hadir, {{when}} dan di rapat berikutnya yang kamu selenggarakan.",
+    "soon": "Aku akan bergabung ke <b>{{title}}</b> pukul {{time}}.",
+    "declined": "Aku tidak akan hadir.",
+    "declinedRepeats": "Aku tidak akan hadir di rapat ini atau setiap kali berulang.",
+    "skipped": "Aku tidak akan bergabung.",
+    "changed": "Tautan atau penyelenggaranya berubah, jadi aku bertanya lagi.",
+    "off": "<b>{{title}}</b> dibatalkan, jadi aku tidak akan hadir.",
+    "failed": "Aku tidak bisa bergabung ke <b>{{title}}</b>.",
+    "failedHere": "Ada masalah di pihakku. Kirimkan tautan rapatnya di sini dan aku akan bergabung.",
+    "past": "<b>{{title}}</b> sudah selesai.",
+    "answer": {
+      "yes": "Ya",
+      "no": "Tidak",
+      "always": "Selalu bergabung ke rapat yang kuselenggarakan",
+      "undo": "Urungkan",
+      "skip": "Lewati",
+      "ask_first": "Tanya aku dulu"
+    },
+    "asksNext": "Aku akan bertanya dulu untuk rapat berikutnya."
   },
   "callRecap": {
     "title": "{{title}} selesai",

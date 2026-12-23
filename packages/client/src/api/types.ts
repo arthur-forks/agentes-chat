@@ -8114,8 +8114,15 @@ export interface AccountAudience {
   roleIds: string[];
 }
 
-/** Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). */
-export type AccountReleaseTo = { kind: "account"; accountId: string; name: string } | { kind: "own" } | { kind: "api" };
+/**
+ * Where an agent taken off an account thinks then (`POST …/ai-accounts/{id}/release`). `none`: with nothing, its
+ * computer signed out or no key there (an older server says `own` or `api`).
+ */
+export type AccountReleaseTo =
+  | { kind: "account"; accountId: string; name: string }
+  | { kind: "own" }
+  | { kind: "api" }
+  | { kind: "none" };
 
 /** One agent of an account's "Agentes" taken off it: `moved` (in a preview, would be) and where, or why it stays. */
 export interface AccountReleaseResult {
@@ -8123,6 +8130,8 @@ export interface AccountReleaseResult {
   status: "moved" | "skipped";
   reason?: "not_allowed" | "not_on_account";
   to?: AccountReleaseTo;
+  /** Moved: what it thought with before, a setup that puts it back (Desfazer). */
+  before?: AgentSetup;
 }
 
 /**
@@ -8297,6 +8306,10 @@ export interface AgentSetup {
   onlyOwner?: boolean;
   /** Its Autonomia, wherever the caller may set it by hand, whatever the AI takes; omitted = each keeps its own. */
   autonomy?: CommandApproval;
+  /** Only in what puts an agent back (`AgentSetupResult.before`): it had no computer. */
+  noComputer?: true;
+  /** Only the account or the key changes: each agent keeps how it thinks where the new one runs its model. */
+  accountOnly?: true;
 }
 
 /** Why an agent can't take a setup. */
@@ -8316,6 +8329,8 @@ export interface AgentSetupResult {
   status: "applied" | "same" | "skipped";
   /** It keeps the account it has (another person's plan) and takes the rest: its name; null = its computer's own. */
   keeps?: { account: string | null };
+  /** It had no computer: it works on the account's from now on (in a preview, would). */
+  computer?: { id: string; name: string };
   reason?: AgentSetupReason;
   /** `owner` (account_owner, not the caller's), `agent` (account_single), `computer`, `plan` and `model`. */
   params?: Record<string, string>;
@@ -9913,6 +9928,11 @@ export interface BrowserHandoff {
    * person's own (ADR 0175). Absent for every other handoff.
    */
   seat?: Seat;
+  /**
+   * The live call this desktop was taken from: the people in it who may watch the desktop see it meanwhile, with this
+   * person's pointer (`personPointerFrame`). Absent: private, and from older servers, which know no pointer frame.
+   */
+  callId?: string;
   /** What the person told the agent when it ended ("Não consegui"'s reason, or a note on "Pronto"/"Devolver"). */
   note: string | null;
   /** While nobody has opened it: when it expires. Null once someone is in control (no deadline then). */
@@ -9957,6 +9977,8 @@ export interface DesktopStatus {
   startedAt: string | null;
   /** Who is in control (of the desktop, or of the browser showing the same window), and that handoff. */
   controllerUserId: string | null;
+  /** Someone else is in control from a call this person is in, so they go on watching. Absent from older servers. */
+  controlShared?: boolean;
   handoff: BrowserHandoff | null;
   viewers: number;
   /** This person may take control. */

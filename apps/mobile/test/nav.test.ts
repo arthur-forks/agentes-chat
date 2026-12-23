@@ -7,6 +7,7 @@ import {
   androidStackProps,
   androidTabBadge,
   contrastRatio,
+  endOnce,
   needsHeaderBlur,
   pushOnce,
   TAB_BADGE,
@@ -210,6 +211,31 @@ describe("a quick double tap opens a screen once", () => {
     expect(pushed).toHaveLength(5);
   });
 
+  test("a screen that saves and closes takes one press until it is gone, and another only once a save failed", async () => {
+    let locked = false;
+    let saves = 0;
+    let closed = 0;
+    const end = endOnce((on) => {
+      locked = on;
+    });
+    const press = (went: boolean) =>
+      end(
+        async () => {
+          saves++;
+          return went;
+        },
+        () => {
+          closed++;
+        },
+      );
+    await press(false);
+    expect({ saves, closed, locked }).toEqual({ saves: 1, closed: 0, locked: false });
+    // Pressed twice as it saves, then again while a slow phone still shows it.
+    await Promise.all([press(true), press(true)]);
+    await press(true);
+    expect({ saves, closed, locked }).toEqual({ saves: 2, closed: 1, locked: true });
+  });
+
   test("every screen navigates with the app's router, never expo-router's own (which pushes a double tap twice)", () => {
     const root = join(import.meta.dir, "..");
     const own = join(root, "src/ui/navigation.tsx");
@@ -229,7 +255,7 @@ describe("Android pushes from the native tabs", () => {
   const tabs = { name: "(tabs)", key: "root" };
   const chat = { name: "chat/[channelId]", key: "chat" };
   const next = { name: "chat/[channelId]", key: "next" };
-  const held = { stackPresentation: "transparentModal" };
+  const held = { stackPresentation: "transparentModal" } as const;
 
   test("opening a cold link keeps the native toolbar above the page, even as it changes tone", () => {
     expect(androidStackProps(false, [tabs], chat)).toEqual({});

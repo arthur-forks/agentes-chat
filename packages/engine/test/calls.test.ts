@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { createFakeVoiceService, type FakeVoiceService, userTopic, VoiceServiceError } from "@agenteschat/adapters";
+import {
+  channelTopic,
+  createFakeVoiceService,
+  type FakeVoiceService,
+  userTopic,
+  VoiceServiceError,
+} from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   applyVoiceEvents,
@@ -39,6 +45,7 @@ import {
   ringTimedOut,
   STALE_END_MS,
   setCallMedia,
+  spokenMessages,
   startOrJoinCall,
   sweepCalls,
   updateAgent,
@@ -103,6 +110,10 @@ beforeEach(async () => {
 
 const later = (ms: number) => {
   clock = new Date(clock.getTime() + ms);
+};
+
+const until = async (done: () => boolean) => {
+  for (let i = 0; !done() && i < 100; i++) await new Promise((r) => setTimeout(r, 20));
 };
 
 async function channel(name: string, visibility: "public" | "private" = "public") {
@@ -401,7 +412,7 @@ test("someone whose app died as it joined again leaves within a minute, on the m
   await callToken(calls, bia.id, f.org.id, call.id);
   await voice.media(f.org.id, call.id, {
     identity: `u:${bia.id}`,
-    name: "",
+    name: "Bia",
     publish: { audio: true, video: true, screen: true },
     request: { op: "close" },
   });
@@ -1271,12 +1282,60 @@ test("the first agent out of voice time gets one line from the right hand, never
   await endCall(calls, call.id, "empty");
 });
 
-test("a call in a DM with an agent brings the agent in", async () => {
+test("a call in a DM with an agent brings the agent in, and the person's join never waits for it", async () => {
   const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id }, { pubsub: f.pubsub });
+  const { addAgent } = voice;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  voice.addAgent = async (...args) => {
+    await held;
+    return addAgent(...args);
+  };
+  const heard: string[] = [];
+  const off = f.pubsub.subscribe(channelTopic(dm.id), (event) => void heard.push((event as { type: string }).type));
+  const seat = async (callId: string) => (await participants(callId)).find((p) => p.agentId === f.agent.id)?.state;
   const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
-  expect(call.participants.find((p) => p.kind === "agent")).toMatchObject({ id: f.agent.id, state: "in" });
+  expect(call.participants.find((p) => p.kind === "agent")).toMatchObject({ id: f.agent.id, state: "joining" });
+  expect(voice.agentsIn.get(call.id)?.has(f.agent.id)).toBe(false);
+  const before = heard.length;
+  answer();
+  await until(() => heard.length > before);
+  expect(heard.at(-1)).toBe("call.updated");
+  expect(await seat(call.id)).toBe("in");
   expect(voice.agentsIn.get(call.id)?.has(f.agent.id)).toBe(true);
   await endCall(calls, call.id, "empty");
+
+  // Left before the service answered: its late answer never brings the ended call back.
+  const again = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  let answered = false;
+  voice.addAgent = async () => {
+    await again;
+    answered = true;
+    return { state: "joined", voice: "on", voiceId: "v1" };
+  };
+  const next = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
+  await endCall(calls, next.call.id, "empty");
+  heard.length = 0;
+  answer();
+  await until(() => answered);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(heard).toEqual([]);
+  expect(await seat(next.call.id)).toBe("left");
+
+  // One the service can't take: the person is in all the same, and its tile goes.
+  voice.addAgent = async () => {
+    throw new Error("voice service down");
+  };
+  const alone = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
+  await until(() => heard.includes("call.updated"));
+  expect(heard).toContain("call.updated");
+  expect(await seat(alone.call.id)).toBe("left");
+  await endCall(calls, alone.call.id, "empty");
+  off();
 });
 
 test("the voice service hears how the name reads, and may pick an automatic voice again but never a chosen one", async () => {
@@ -1405,6 +1464,35 @@ test("a call's hearing knows the workspace's names, the ones in the call first, 
   await endCall(calls, call.id, "empty");
 });
 
+test("a call's conversation for its spoken answers: Claude gets a block per line, so each turn opens with the last one's blocks; the words are the same", () => {
+  type Said = Parameters<typeof spokenMessages>[0];
+  const before: Said = [
+    { role: "user", content: "Ada: Hi there." },
+    { role: "assistant", content: "Hello.\n\n  How can I help?\n" },
+    { role: "user", content: "Ada: What went out today?" },
+  ];
+  const more = Array.from({ length: 24 }, (_, i) => `\nBob: Line ${i}.`).join("");
+  const after = before.map((m, i) => (i === 2 ? { ...m, content: m.content + more } : m));
+  const blocks = (messages: Said, lines: boolean) => spokenMessages(messages, lines).flatMap((m) => m.content);
+  const texts = (messages: Said) => blocks(messages, true).map((b) => b.text);
+  const marks = (messages: Said, lines: boolean) =>
+    blocks(messages, lines).flatMap((b, i, all) => (b.cache ? [i - all.length] : []));
+
+  expect(texts(after).slice(0, texts(before).length)).toEqual(texts(before));
+  expect(texts(after).every((t) => t.trim())).toBe(true);
+  // A cache point looks 20 blocks back: the second one starts where the first one's look ends.
+  expect(marks(before, true)).toEqual([-1]);
+  expect(marks(after, true)).toEqual([-21, -1]);
+  // Another provider's model gets each message whole.
+  expect(marks(after, false)).toEqual([-1]);
+  expect(blocks(after, false).map((b) => b.text)).toEqual(after.map((m) => m.content));
+  for (const lines of [true, false])
+    expect(spokenMessages(after, lines).map((m) => m.content.map((b) => b.text).join(""))).toEqual(
+      after.map((m) => m.content),
+    );
+  expect(blocks([{ role: "user", content: "" }], true)).toEqual([{ type: "text", text: "", cache: true }]);
+});
+
 test("the calls' own model: spoken answers and the recap go to the server's endpoint at its prices, nothing else can", async () => {
   const serverModel = {
     endpoint: { style: "anthropic" as const, baseURL: "https://api.example.com" },
@@ -1457,7 +1545,7 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
       messages: [
         { role: "user", content: "Ada: How did the deploy go?" },
         { role: "assistant", content: "It went out at noon." },
-        { role: "user", content: "Ada: And the rollback plan?" },
+        { role: "user", content: "Ada: And the rollback plan?\nBob: It is in the wiki." },
       ],
       notes: "Ada just asked you this out loud.",
     },
@@ -1466,12 +1554,13 @@ test("the calls' own model: spoken answers and the recap go to the server's endp
   expect(f.provider.calls.at(-1)?.request).toMatchObject({
     system: ask.system,
     messages: [
-      { role: "user", content: "Ada: How did the deploy go?" },
-      { role: "assistant", content: "It went out at noon." },
+      { role: "user", content: [{ type: "text", text: "Ada: How did the deploy go?" }] },
+      { role: "assistant", content: [{ type: "text", text: "It went out at noon." }] },
       {
         role: "user",
         content: [
-          { type: "text", text: "Ada: And the rollback plan?", cache: true },
+          { type: "text", text: "Ada: And the rollback plan?" },
+          { type: "text", text: "\nBob: It is in the wiki.", cache: true },
           { type: "text", text: expect.stringMatching(/^Ada just asked you this out loud\.\n\n# Now\n/) },
         ],
       },

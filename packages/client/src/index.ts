@@ -27,6 +27,7 @@ export * from "./api/queries";
 export * from "./api/snapshot";
 export * from "./api/types";
 export type { DiskFile } from "./api/upload";
+export * from "./api/who-uses";
 export {
   AGENT_ARROW,
   applyBrowserHandoff,
@@ -426,9 +427,11 @@ export {
   desktopSwitch,
   drivesOnDesktop,
   PASTE_MAX_BYTES,
+  PERSON_POINTER_MS,
   PICTURE_IDLE_MS,
   PICTURE_WORKING_MS,
   pasteBytes,
+  personPointerFrame,
   pictureRefreshMs,
   previewGivesUp,
   SCREEN_LINGER_MS,

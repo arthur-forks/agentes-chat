@@ -213,8 +213,11 @@ test("a spoken answer streams as NDJSON and is recorded as voice usage with the 
   const lines = (await res.text())
     .trim()
     .split("\n")
-    .map((l) => JSON.parse(l) as { delta?: string; done?: boolean; costNanoUsd?: number });
+    .map((l) => JSON.parse(l) as { delta?: string; done?: boolean; costNanoUsd?: number; screen?: boolean });
   expect(lines.at(-1)?.done).toBe(true);
+  // Whether its screen can show now, said once.
+  expect(lines.map((l) => l.screen).filter((s) => s !== undefined)).toEqual([false]);
+  expect(lines[0]).toEqual({ delta: expect.any(String), screen: false });
   expect(lines.some((l) => typeof l.delta === "string")).toBe(true);
   const usage = await t.db
     .select()
@@ -325,8 +328,8 @@ test("a spoken answer sees the screen a person shares, as a look's result after 
   expect(t.provider.calls.length).toBe(before + 1);
   expect(request?.tools?.map((x) => x.name)).toEqual(["look_at_shared_screen"]);
   const [first, answer, words, look, seen] = request?.messages ?? [];
-  expect(first?.content).toBe("Owner: hi Dev");
-  expect(answer?.content).toBe("Hi!");
+  expect(first?.content).toEqual([{ type: "text", text: "Owner: hi Dev" }]);
+  expect(answer?.content).toEqual([{ type: "text", text: "Hi!" }]);
   expect(words?.content).toEqual([
     { type: "text", text: "Owner: can you see my screen?", cache: true },
     { type: "text", text: expect.stringMatching(/^# Now\n/) },

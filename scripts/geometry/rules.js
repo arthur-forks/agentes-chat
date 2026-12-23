@@ -2611,6 +2611,24 @@
       }
     },
     /**
+     * Rule 30: what scrolls inside a column whose thumb is clear (`scroll-column` in layout.css) has a clear one too. The
+     * color doesn't inherit there, so a box in neither list of names (layout.css, the kit's components.css) shows its
+     * thumb while the column hides its own.
+     */
+    scrollthumb(out) {
+      const thumb = (el) => style(el).getPropertyValue("--scroll-thumb");
+      const columns = [...document.querySelectorAll("body *")].filter(
+        (el) => style(el).containerName.split(" ").includes("scroll-column") && thumb(el) === "transparent",
+      );
+      const scrolls = (s) =>
+        s.scrollbarWidth !== "none" && [s.overflowX, s.overflowY].some((o) => o === "auto" || o === "scroll");
+      const found = new Map();
+      for (const column of columns)
+        for (const el of column.querySelectorAll("*"))
+          if (scrolls(style(el)) && thumb(el) !== "transparent") found.set(el, column);
+      for (const [el, column] of found) out.push({ rule: "scrollthumb", node: el, el: sig(el), box: sig(column) });
+    },
+    /**
      * A call's tiles stand in rows centred in their box within 1 px, the last one too: fewer tiles than the row above
      * them stand under its middle, never under its start.
      */
@@ -3557,6 +3575,38 @@
         const line = dialog.getBoundingClientRect().right - parseFloat(style(dialog).borderRightWidth) - pad;
         if (Math.abs(ink - line) > 1)
           out.push({ ...base, box: sig(dialog), side: "ink", px: +(ink - line).toFixed(1) });
+      }
+    },
+    /**
+     * The docked column's header ends where the conversation's header beside it does, within 0.5px, so the lines under
+     * the two meet, before any script has measured either. Loading, what a conversation's header holds never makes it
+     * taller than a header's own least height, within 1px, or its line moves as the conversation comes.
+     */
+    headmeet(out) {
+      for (const head of document.querySelectorAll(".channel__skeleton > .channel__header:not(.thread-head)")) {
+        const px = seen(head) ? head.getBoundingClientRect().height - (parseFloat(style(head).minHeight) || 0) : 0;
+        if (px > 1) out.push({ rule: "headmeet", node: head, el: sig(head), px: +px.toFixed(1) });
+      }
+      for (const head of document.querySelectorAll(".shell__pages > .members-side > .side-col__head")) {
+        const pages = head.closest(".shell__pages");
+        const page = [...pages.querySelectorAll(":scope > .shell__main > .channel__header")].find(seen);
+        if (!page || !seen(head)) continue;
+        const px = head.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom;
+        if (Math.abs(px) > 0.5)
+          out.push({ rule: "headmeet", node: head, el: sig(head), box: sig(page), px: +px.toFixed(1) });
+      }
+    },
+    /**
+     * Over a phone's whole screen, the least height of the details' header is a page's header there (56), or the height it
+     * sets for itself (`--side-head-h`). Words that wrap may still grow it. Phone widths only (`PHONE_ONLY` in check.ts).
+     */
+    sidehead(out) {
+      if (innerWidth >= 640) return;
+      for (const head of document.querySelectorAll(".side-col__head")) {
+        if (!seen(head)) continue;
+        const own = parseFloat(style(head).getPropertyValue("--side-head-h")) || 56;
+        const px = parseFloat(style(head).minHeight) - own;
+        if (px) out.push({ rule: "sidehead", node: head, el: sig(head), px: +px.toFixed(1) });
       }
     },
     /**

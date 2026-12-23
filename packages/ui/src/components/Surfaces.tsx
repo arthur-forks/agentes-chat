@@ -2,6 +2,7 @@ import {
   type ButtonHTMLAttributes,
   type CSSProperties,
   type HTMLAttributes,
+  type ReactElement,
   type ReactNode,
   type Ref,
   useEffect,
@@ -37,11 +38,20 @@ export function CardHeader({
 }: Omit<CardHeadProps, "lead" | "title"> & {
   title: ReactNode;
   icon?: IconName;
-  /** A provider's official logo (`ProviderLogo` id) in place of the icon. */
-  mark?: string;
+  /** An official logo in place of the icon: a provider's (`ProviderLogo` id), or a service's own mark. */
+  mark?: string | ReactElement;
 }) {
   return (
-    <CardHead lead={mark ? <ProviderLogo id={mark} size="xs" /> : icon && <Icon name={icon} size={16} />} {...rest} />
+    <CardHead
+      lead={
+        typeof mark === "string" ? (
+          <ProviderLogo id={mark} size="xs" />
+        ) : (
+          (mark ?? (icon && <Icon name={icon} size={16} />))
+        )
+      }
+      {...rest}
+    />
   );
 }
 

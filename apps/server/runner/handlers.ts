@@ -6,6 +6,7 @@ import { ASK_AGAIN, inBrowserProfile } from "@agenteschat/adapters/command-polic
 import {
   type AgentScope,
   browserSetupOf,
+  type DesktopMode,
   type FileEntry,
   inRange,
   isProviderFailureCause,
@@ -1283,7 +1284,12 @@ function handleDesktop(
       return desktops.stop(req.agent);
     case "desktop.session.status": {
       const status = desktops.status(req.agent);
-      return { ...status, streams: status.streams + (ctx.terminals?.count(req.agent.id) ?? 0) };
+      const hasWindow = req.windows && status.running ? desktops.hasWindow(req.agent.id) : undefined;
+      return {
+        ...status,
+        streams: status.streams + (ctx.terminals?.count(req.agent.id) ?? 0),
+        ...(hasWindow === undefined ? {} : { hasWindow }),
+      };
     }
     case "desktop.session.start":
       requireTool(ctx, "desktop");
@@ -1360,12 +1366,13 @@ async function handleStream(
     }
     if (req.mode === "control") ctx.desktopTaken?.(agent.id);
     // A switch to control in place (protocol 30) is new work too, as a control stream's open is.
-    await openDesktopStream(ctx.desktops, agent, req.mode, dial, (mode) => {
+    const may = (mode: DesktopMode) => {
       requireTool(ctx, "desktop");
       if (mode !== "control") return;
       if (ctx.paused?.()) throw new RunnerError("paused", PAUSED);
       ctx.desktopTaken?.(agent.id);
-    });
+    };
+    await openDesktopStream(ctx.desktops, agent, req.mode, dial, may, req.inCall === true);
   } else if (req.kind === "terminal") {
     requireTool(ctx, "terminal");
     if (!ctx.terminals) throw new RunnerError("terminal_unavailable", "This runner opens no terminals");

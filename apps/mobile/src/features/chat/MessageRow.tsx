@@ -150,7 +150,7 @@ import { FailureActions, FilesTextOnlyFix, ReceiptMark } from "./AgentReceipts";
 import { secretRequestOf } from "./ask-store";
 import { useBubbleCap } from "./bubble-cap";
 import { ChatMedia } from "./ChatMedia";
-import { ClippedMessage, OpenedMessagesContext } from "./ClippedMessage";
+import { ClippedMessage, OpenedMessagesContext, useRowGrows } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
 import { ApprovalInline, CodingThreadLink, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { ContactOfferRow, FeedbackOfferRow } from "./FeedbackOffer";
@@ -372,13 +372,16 @@ function RowBody({
   // (that report's own line folds into this message). Unfolded, it comes back unfolded with its row (`keptOpen`).
   const routine = routineReplyOf(m);
   const [reportOpen, setReportOpen] = useState(() => keptOpen(`report:${m.id}`));
+  const grows = useRowGrows();
   const toggleReport = () => {
+    grows?.(!reportOpen);
     keepOpen(`report:${m.id}`, !reportOpen);
     setReportOpen(!reportOpen);
   };
   // A done reply's work, opened from its quiet line (`WorkViaLine`): it comes back open with its row.
   const [workOpen, setWorkOpen] = useState(() => keptOpen(`tools:${m.id}`));
   const toggleWork = () => {
+    grows?.(!workOpen);
     keepOpen(`tools:${m.id}`, !workOpen);
     setWorkOpen(!workOpen);
   };
@@ -820,7 +823,8 @@ function RowBody({
   const quoteAbove = Boolean(quote && !inBubble);
   // In bubbles the time is the bubble's, after its words with the receipt beside it (where a phone's chat puts it),
   // always seen: in every bubble whose typed words end it. On their last line when they keep its room (`endsInWords`),
-  // that line's height up; else on a line of its own. Anything else (a card, a file, a voice message) keeps the pull.
+  // that line's height up; else on a line of its own. A picture, a GIF, a sticker or a file someone else sent with no
+  // words holds its own under it (`bareTime`). Anything else (a card, a voice message) keeps the pull.
   const stamped =
     bubbled &&
     Boolean(body) &&
@@ -833,27 +837,26 @@ function RowBody({
   const stampLift =
     stamped && endsInWords(body) ? (look.text?.lineHeight ?? 24) * Math.min(fontScale, CHAT_TEXT_MAX_SCALE) : 0;
   const stampWords = stamped ? { time: when.time(m.createdAt), marks: Boolean(receipt || seenBy || mine) } : undefined;
+  const timeMark = (ownRow: boolean, spoken: boolean, ink?: string, alone = false) => (
+    <View style={[styles.stamp, alone && styles.stampAlone]}>
+      <Text
+        variant="caption"
+        tone="muted"
+        style={ink ? [styles.stampInk, { color: ink }] : undefined}
+        {...(spoken
+          ? {}
+          : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
+      >
+        {when.time(m.createdAt)}
+      </Text>
+      {receipt || seenBy || ownRow ? (
+        <ReceiptMark message={m} mine={ownRow} receipt={receipt} seenBy={seenBy} {...(ink ? { ink } : {})} />
+      ) : null}
+    </View>
+  );
   // The words' room (`MessageText`'s `stamp`) is text a screen reader reads with them: the time shown is then not read.
   const stampOf = (ownRow: boolean, ink?: string) =>
-    stamped
-      ? (spoken: boolean) => (
-          <View style={styles.stamp}>
-            <Text
-              variant="caption"
-              tone="muted"
-              style={ink ? [styles.stampInk, { color: ink }] : undefined}
-              {...(spoken
-                ? {}
-                : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
-            >
-              {when.time(m.createdAt)}
-            </Text>
-            {receipt || seenBy || ownRow ? (
-              <ReceiptMark message={m} mine={ownRow} receipt={receipt} seenBy={seenBy} {...(ink ? { ink } : {})} />
-            ) : null}
-          </View>
-        )
-      : undefined;
+    stamped ? (spoken: boolean) => timeMark(ownRow, spoken, ink) : undefined;
   // The gap above the row, empty: its hold lifts the message without it (ADR 0310). Someone's mention of me has a
   // plate reaching into its lower half, and a consultation's line stands a turn under what is above.
   const plated = !onRight && tintsMe && !inBubble && !quoteAbove && liveRef === null;
@@ -1249,6 +1252,7 @@ function RowBody({
   const textShape = inBubble && cardCount ? bubbleCorners(bubbleAt(run, 0, count), false) : shape;
   const placement = bubbled && look.faces ? bubbleFaceAt(runAt, hasBubble || Boolean(attachments || media)) : null;
   const faceLane = placement === "base" || placement === "space";
+  const bareTime = bubbled && !hasBubble && (attachments || media) && m.local !== "failed";
   const face = (size: number) =>
     app ? <AppMark color={app.color} name={app.name} size={size} /> : <Face who={m.author} size={size} live={false} />;
   const endFace = placement === "base" ? <View style={lookRows.bubbleFace}>{face(BUBBLE_FACE_SIZE)}</View> : null;
@@ -1494,6 +1498,7 @@ function RowBody({
                   {routines.map((ref, i) => cardAt(<RoutineRunBubble routineRef={ref} />, routineIndex + i, ref.runId))}
                   {!m.local && works?.length ? <HandedWorkLines message={m} works={works} before={before} /> : null}
                   {captioned ? null : attachments}
+                  {bareTime ? timeMark(mine, true, undefined, true) : null}
                   {trails && m.author.id && trails.browser.length > 0 ? (
                     <TrailCard
                       agentId={m.author.id}
@@ -2190,6 +2195,8 @@ const styles = StyleSheet.create({
   meSlide: { alignSelf: "stretch" },
   // The bubble's time, at its end after the words: 8 off them, its receipt 4 after it, on the line's foot.
   stamp: { flexDirection: "row", alignItems: "flex-end", alignSelf: "flex-end", gap: 4, marginLeft: 8 },
+  // Under a picture or a file with no bubble to hold it, where they start, nearer to it than to the turn's next row.
+  stampAlone: { alignSelf: "flex-start", marginLeft: 0, marginVertical: SPACE[1] },
   stampInk: { opacity: 0.75 },
   meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, minHeight: 16 },
   mePressed: { opacity: 0.7 },

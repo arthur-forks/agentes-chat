@@ -174,15 +174,6 @@
     "onlyOwnerRole": "決められるのは{{role}}ロールを持つ人か管理者だけです。",
     "onlyAdmins": "決定できるのは管理者だけです。",
     "notFound": "このリクエストは存在しないか、表示する権限がありません。",
-    "trait": {
-      "production": "全員向け、本番環境",
-      "irreversible": "元に戻せません",
-      "reversible": "元に戻せます",
-      "external": "社外に出ます",
-      "externalPersonal": "ワークスペースの外に出ます",
-      "unsent": "何も送信されません",
-      "deletable": "削除できます"
-    },
     "status": {
       "approved": "すでに承認済みです。",
       "refused": "すでに却下済みです。",
@@ -2199,7 +2190,6 @@
     "dontRunTitle": "このリクエストを実行しませんか？",
     "dontRunText": "キャンセルされ、上限が戻っても実行されません。",
     "change": "変更",
-    "how": "接続方法",
     "whose": "誰のキーか",
     "meanwhile": "それまでの間、エージェントはAPIキーで考えることができます。",
     "failed": "このキーを保存できませんでした。正しいか確認して、もう一度お試しください。",
@@ -2213,13 +2203,7 @@
     "audience": "応答する相手",
     "audience_female": "応答する相手",
     "another": "別のAI",
-    "question": "{{name}}は何を使って考えますか？",
-    "questionAny": "エージェントは何を使って考えますか？",
-    "planRow": "自分のAIプラン",
-    "planRowSub": "エージェントのコンピューターでログイン、キー不要",
-    "keyRow": "キー",
-    "keyRowSub": "使った分だけ、提供元に直接支払います",
-    "stepOf": "{{step}}/{{total}}",
+    "whoUses": "このAIを使うエージェント",
     "useOn": "{{name}}で使う",
     "useOn_female": "{{name}}で使う"
   },
@@ -3096,8 +3080,6 @@
     }
   },
   "aiHub": {
-    "accounts": "アカウント",
-    "accountsHint": "このワークスペースのすべてのプランとAPIキー(接続した人を問わず)。アカウントをタップすると、上限と使える人を確認できます。",
     "order": "使用順",
     "orderSub": "上限に達すると、エージェントは次のアカウントで続けます。",
     "skipped": "スキップ",
@@ -3245,6 +3227,7 @@
     "connecting": "接続中",
     "reconnecting": "再接続中",
     "micBlocked": "マイクがブロックされているため、誰にも聞こえていません。設定で許可してください。",
+    "micTroubleBody": "マイクがふさがれていないか、ヘッドセット側でミュートになっていないか確認して、もう一度お試しください。",
     "openSettings": "設定を開く",
     "cameraBlocked": "カメラがブロックされています。オンにするには設定で許可してください。",
     "stillHereTitle": "まだいますか？",
@@ -3274,6 +3257,7 @@
     "channelDescription": "あなたへの着信",
     "recap": {
       "title": "通話のまとめ",
+      "outside": "外部の会議",
       "meta_other": "{{count}}分 · 通話に{{people}}人",
       "minutes_other": "{{count}}分",
       "seconds_other": "{{count}}秒",
@@ -3325,6 +3309,46 @@
         "upload": "動画をDriveに保存できませんでした。",
         "disk": "録画サーバーの空き容量がなくなったため、この通話の動画はありません。",
         "storage": "ワークスペースのファイルストレージが動画を受け付けませんでした。管理者が 設定 › ストレージ で確認できます。"
+      }
+    },
+    "meeting": {
+      "starting": "Lodiが向かっています",
+      "waiting": "Lodiが参加をリクエストしています。主催者の許可が必要です。",
+      "admit": {
+        "meet": "Meetで参加者の一覧を開き、リスクの可能性がある人の欄でLodi AIの横の⋮を押して、参加を許可してください。",
+        "teams": "Teamsで参加者の一覧を開き、Lodi AIの参加を許可してください。脅威の可能性がある人の欄も確認してください。"
+      },
+      "in": "Lodiは会議に参加中です",
+      "sees": {
+        "file": "会議に「{{title}}」が表示されています",
+        "someFile": "会議にファイルが表示されています",
+        "screen": "会議に{{name}}の画面が表示されています",
+        "someScreen": "会議にエージェントの画面が表示されています"
+      },
+      "stopShowing": "表示をやめる",
+      "again": "もう一度リクエスト",
+      "otherLink": "別のリンクを送る",
+      "sameLink": "リンクをもう一度送る",
+      "copySetting": "設定の名前をコピー",
+      "otherWorks": "{{place}}のリンクなら参加できます。",
+      "ended": {
+        "not_admitted": "Lodiの参加が許可されませんでした",
+        "refused_by_host": "主催者が参加を断りました",
+        "refused_by_platform": "主催者に届く前に{{place}}がLodiを断りました",
+        "sign_in_needed": "この会議はログインした人だけが参加できるため、Lodiは参加できません",
+        "check_needed": "この会議で人にしかできない確認を求められたため、Lodiは退出しました",
+        "bots_blocked": "この会社はAIのゲストを受け入れていません。先方のTeams管理者が変更できます。",
+        "removed": "Lodiは会議から外されました",
+        "meeting_ended": "会議が終了しました",
+        "asked_to_leave": "Lodiは退出を求められました",
+        "alone": "全員が退出したため、Lodiも退出しました",
+        "quiet": "15分間誰も話さなかったため、Lodiは退出しました",
+        "time_limit": "3時間が経ったため、Lodiは退出しました",
+        "lost": "Lodiの接続が切れました",
+        "page_changed": "Lodiは{{place}}に入れませんでした。現在対応しています。",
+        "left": "Lodiは会議から退出しました",
+        "canceled": "Lodiは参加のリクエストをやめました",
+        "other": "Lodiは会議に参加していません"
       }
     },
     "voice": {

@@ -1,4 +1,4 @@
-import { pointIn } from "@agenteschat/ui";
+import { pointIn, scrollerOf } from "@agenteschat/ui";
 import {
   type CSSProperties,
   type DragEvent as ReactDragEvent,
@@ -130,15 +130,6 @@ function placed(ids: readonly string[], id: string, index: number) {
   const rest = ids.filter((x) => x !== id);
   rest.splice(Math.max(0, Math.min(index, rest.length)), 0, id);
   return rest;
-}
-
-/** The element that scrolls the page under the grid (the work area, else the document). */
-function scrollerOf(el: HTMLElement | null): HTMLElement | null {
-  for (let p = el?.parentElement; p; p = p.parentElement) {
-    const o = getComputedStyle(p).overflowY;
-    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
-  }
-  return (document.scrollingElement as HTMLElement | null) ?? null;
 }
 
 interface Press {

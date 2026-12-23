@@ -392,6 +392,7 @@
     ],
     "es": [
       "settings.workspaceApps.sandbox",
+      "meetingInvite.answer.no",
       "approval.planAsk.no",
       "call.page.chat",
       "agentPage.voice.looks.natural",
@@ -1312,6 +1313,9 @@
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
+      "aiFlow.agents",
+      "aiFlow.tabs.agents",
+      "aiFlow.tabs.usage",
       "devices.browser.agentCount"
     ],
     "de": [
@@ -1892,6 +1896,7 @@
     ],
     "it": [
       "settings.workspaceApps.sandbox",
+      "meetingInvite.answer.no",
       "call.voice.noise.standard",
       "approval.planAsk.no",
       "call.page.chat",
@@ -3108,6 +3113,9 @@
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
+      "aiFlow.agents",
+      "aiFlow.tabs.accounts",
+      "aiFlow.tabs.agents",
       "devices.browser.agentCount"
     ],
     "ja": [
@@ -4658,6 +4666,7 @@
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
+      "aiFlow.agents",
       "devices.browser.agentCount"
     ],
     "ru": [
@@ -5295,7 +5304,6 @@
       "live.doc.styles.code",
       "coding.project",
       "coding.commit",
-      "aiHub.accounts",
       "aiHub.orderGroup",
       "aiHub.choice.account",
       "aiHub.choice.model",

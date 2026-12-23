@@ -57,6 +57,7 @@ import { fullLook } from "../agents/edit";
 import { openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
 import { type AskAnswer, AskButtons, AskCard, AskFoot } from "../chat/asks";
+import { useRowGrows } from "../chat/ClippedMessage";
 import { MESSAGE_STICKER } from "../chat/media";
 import { useOpenDm } from "../new/useOpenDm";
 import { useFailed } from "../routines/hooks";
@@ -224,6 +225,7 @@ export function TeamRows({
   const { t, i18n } = useTranslation();
   const c = useColors();
   const [open, setOpen] = useState(false);
+  const grows = useRowGrows();
   const channelOf = (a: TeamAgentDraft) => (personal ? "" : a.channel);
   const more =
     teamRoutines(plan).length > 0 || plan.skills.length > 0 || Boolean(plan.approvals) || Boolean(plan.apps?.length);
@@ -271,7 +273,16 @@ export function TeamRows({
       ))}
       {folded && more ? (
         <View style={styles.moreRow}>
-          <Button variant="text" size="sm" muted label={t("approval.seeDetails")} onPress={() => setOpen((o) => !o)} />
+          <Button
+            variant="text"
+            size="sm"
+            muted
+            label={t("approval.seeDetails")}
+            onPress={() => {
+              grows?.(!open);
+              setOpen(!open);
+            }}
+          />
         </View>
       ) : null}
       {shown && teamRoutines(plan).length > 0 ? (
@@ -494,7 +505,7 @@ function TeamCardView({ message: m, card }: { message: Message; card: TeamPropos
                         plan.agents.map((a) => ({ key: a.handle, name: a.name, appearance: a.appearance })),
                       );
                       if (held) setWaveFrom(Date.now());
-                      else if (noAi?.[0]) openConnectAi({ agentId: noAi[0] });
+                      else if (noAi?.length) openConnectAi(noAi.length === 1 ? { agentId: noAi[0] } : {});
                     },
                     onError: failed,
                   })

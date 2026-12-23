@@ -314,6 +314,10 @@
   --shape: var(--screen-shape, 1280 / 900);
   --band: var(--space-8);
 }
+/* Take control or Hand back in the band. */
+.call-stage__strip > .call-tile-slot[data-main][data-sharing][data-act] {
+  --band: calc(var(--space-6) * 2);
+}
 
 /* It scrolls sideways, so it runs out over the stage's padding to its edges, its own padding keeping the first tile on
    the stage's line. */
@@ -397,6 +401,34 @@
   border-radius: 0;
   /* Flush with the tile, whose own edge frames it: a shadow there would be cut. */
   box-shadow: none;
+}
+
+/* Its last picture while the window was out of sight, where the live view draws the same one. */
+.call-agent-screen__still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* In control: what the clipboard did and a touch screen's Keyboard button, on a plate over the picture's foot. */
+.call-agent-screen .dsk-line {
+  position: absolute;
+  inset: auto auto var(--space-2) 50%;
+  translate: -50% 0;
+  z-index: var(--z-lifted);
+  max-width: calc(100% - 2 * var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: var(--e2);
+}
+/* Taking control, handing back and a drop: the last picture stays in sight, dimmed and not frosted. */
+.call-agent-screen .brw-dim.is-clear {
+  background: color-mix(in srgb, var(--bg) 30%, transparent);
+  backdrop-filter: none;
 }
 
 /* Half the stage at most, however tall the person dragged it in a bigger window. */
@@ -944,12 +976,46 @@
   display: none;
 }
 
-.call-recap {
+.call-recap,
+.call-meeting {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   max-width: var(--msg-card-w);
   margin-top: var(--space-2);
+}
+
+/* An outside meeting's card: where Lodi is and its clock on one line, then what the host does, what is shown. */
+.call-meeting__state {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.call-meeting
+  :is(.call-meeting__state > p, .call-meeting__line, .call-meeting__how, .call-meeting__shown, .call-meeting__ask > p) {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.call-meeting__how {
+  color: var(--ink2);
+}
+/* Something asked there, whole, with its own two answers: apart from what the meeting itself offers under it. */
+.call-meeting__ask {
+  display: grid;
+  gap: var(--space-2);
+}
+.call-meeting__screen {
+  position: relative;
+  width: min(320px, 100%);
+  aspect-ratio: var(--screen-shape, 1280 / 900);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+}
+.call-meeting__screen > .call-agent-screen {
+  height: 100%;
 }
 
 /* A recording's card: the recap's width, a 16:9 box held in every state (saving, the video, why it failed). */

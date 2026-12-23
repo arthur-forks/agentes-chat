@@ -87,7 +87,9 @@ export function sizesAsked(args: string[]) {
  * - `jumps`: painted frames in which rows of a `.channel__messages` list on screen before or after moved with no input
  *   in the last 500 ms, scored as CLS scores a shift (moved area over the window's, times the distance over its longest
  *   side).
- *   Rows gliding (an entrance that moves them) are motion on purpose and skipped; a row only fading in still counts.
+ *   A row gliding (an entrance that moves it) is motion on purpose: only what it moved past the glide's own way since
+ *   the last frame counts, also in the frame that finds the glide played out (on a slow machine, the very next one). The
+ *   move of a glide cancelled midway, or of a row only fading in, counts whole.
  *   Positions are relative to the list, so a panel sliding in moves nothing.
  * `__shift.why(ms)` watches the page for `ms` when a step never ends (`stuck`), and says where it is, what changed
  * (element and attribute, or `childList`), how often layout moved, its ResizeObserver loops and endless animations.
@@ -141,8 +143,9 @@ export const MEASURE = String.raw`(() => {
   const changing = { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'aria-busy', 'data-loading', 'src'] };
   const watch = () => new MutationObserver(() => { s.lastChange = performance.now(); }).observe(document, changing);
   if (document.documentElement) watch(); else addEventListener('DOMContentLoaded', watch);
-  const gliding = (row) => row.getAnimations().some((a) => a.effect && a.effect.getKeyframes().some((k) => 'transform' in k || 'translate' in k || 'top' in k));
-  // Where the last painted frame had the rows, where this frame has them so far, and the jump this frame counted.
+  const glidesOf = (row) => row.getAnimations().filter((a) => a.effect && a.effect.getKeyframes().some((k) => 'transform' in k || 'translate' in k || 'top' in k));
+  // Where the last painted frame had the rows (their glides, and where they rest without them), where this frame has
+  // them so far, and the jump this frame counted.
   let before = new Map();
   let seen = new Map();
   let jump = null;
@@ -165,12 +168,23 @@ export const MEASURE = String.raw`(() => {
         const r = row.getBoundingClientRect();
         if (r.height <= 0) continue;
         const top = r.top - box.top;
-        seen.set(row, top);
+        const glides = glidesOf(row);
+        const by = new DOMMatrix(glides.length ? getComputedStyle(row).transform : 'none');
+        const rest = top - by.m42;
+        seen.set(row, { top, rest, glides });
         if (!firstPainted.has(row)) firstPainted.set(row, now);
-        const was = before.get(row);
+        const last = before.get(row);
+        if (!last) continue;
+        // A glide may have left the row anywhere on the way it went since: the rows' 6 px below the last one also
+        // lengthen a list pinned to its end, so there the list scrolls back as they rise and nothing moves on screen.
+        const cut = !glides.length && last.glides.some((a) => a.playState !== 'finished');
+        const went = cut ? 0 : top - rest - (last.top - last.rest);
+        const was = Math.min(Math.max(top, last.top + Math.min(0, went)), last.top + Math.max(0, went));
         // A day's divider goes to the top of its day when an older page of that day lands above: the rows it leaves
         // stay where they are (the list keeps its place), so its move is no jump.
-        if (was === undefined || Math.abs(was - top) <= 1 || gliding(row)) continue;
+        if (Math.abs(was - top) <= 1) continue;
+        // How far a glide by anything but a plain translation has gone isn't known.
+        if (glides.length && (by.a !== 1 || by.d !== 1 || glides.some((a) => a.effect.getKeyframes().some((k) => 'translate' in k || 'top' in k)))) continue;
         if (row.classList.contains('ac-divider')) continue;
         // On screen before or after: a row the app scrolls out of view moved under the reader's eyes too.
         const shown = (at) => Math.max(0, Math.min(box.height, at + r.height) - Math.max(0, at));
@@ -767,7 +781,9 @@ type Tab = Awaited<ReturnType<typeof openTab>>;
 /**
  * `shifts-fixture.html`'s cases: a shift Chromium counts, a jump in a list pinned to its end that it doesn't, and a list
  * that starts to overflow, which it reports moved when only its scroll followed (and that does jump when it follows late),
- * and a corner's stack of notes, whose older note moved by a transform is no shift (the kit's toasts).
+ * a corner's stack of notes, whose older note moved by a transform is no shift (the kit's toasts), and rows that rise as
+ * they come, whose rise a slow page plays out between two frames, with a jump besides or not, or cuts midway, and rows
+ * that jump or not while they still rise.
  */
 export const TWINS = [
   "bad-shift--grow",
@@ -782,6 +798,12 @@ export const TWINS = [
   "good-shift--late",
   "bad-shift--stack",
   "good-shift--stack",
+  "bad-shift--rise",
+  "good-shift--rise",
+  "bad-shift--rise-jump",
+  "good-shift--rise-jump",
+  "bad-shift--rising",
+  "good-shift--rising",
 ];
 
 /** `shifts-fixture.html`'s cases for `settle`: a page that never settles must fail naming what kept changing. */
@@ -991,13 +1013,12 @@ async function screens(
   );
   tab.at("connect-ai");
   await press(".ac-dialog .ac-close");
-  // Settings › Usage, its AI accounts, then Add account: Connect an AI opens on the tab Claude's gate decides (the
-  // seed's server has no computer: the key), never on the plan's first and then the key's.
+  // Settings › AI and usage, then Add AI: the dialog opens with its choices whole, never one and then the others.
   await tab.navigate(`${app}/org/${ids.orgId}/settings/usage?tab=accounts`);
   await tab.settle();
-  await measure("connect-ai", () => press("button", "Adicionar conta"), shots);
+  await measure("connect-ai", () => press("button", "Adicionar IA"), shots);
   if (!(await tab.run<boolean>("Boolean(document.querySelector('.ac-dialog'))")))
-    throw new Error("connect-ai: Add account opened no dialog");
+    throw new Error("connect-ai: Add AI opened no dialog");
   tab.at("voice-page");
   await press(".ac-dialog .ac-close");
   // What turns voice into text, for the server's owner (the seed's person, its first): Settings › Voice opened cold,
@@ -1297,7 +1318,9 @@ async function main() {
   const sizes = noAnchoring ? [] : sizesAsked(process.argv.slice(2));
   const whole = sizes.length === SIZES.length;
   const out = mkdtempSync(join(tmpdir(), "shifts-"));
-  const browser = await launch(findChrome(), join(out, "profile"));
+  // Its pictures are only for people to look at. Rastered whole, one now and then never came, and the tab drew no frame
+  // again: the scroll that followed hung until the check gave up.
+  const browser = await launch(findChrome(), join(out, "profile"), false, false);
   try {
     // Once over CI's machines: what it proves is the measure, the same for all.
     const proveOnly = process.argv.includes("--self-test");

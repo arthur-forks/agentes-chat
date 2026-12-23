@@ -229,7 +229,7 @@ describe("the app's screens twice: under the sheets, and inside a section sheet"
     const sheet = read("src/features/dock/SectionSheet.tsx");
     // Held from the first frame (a layout effect, before any screen in it follows a link) until it is gone, with how
     // it closes: back down to its navigator's base route, every sheet over it closing.
-    expect(sheet).toMatch(/useLayoutEffect\(\s*\(\) =>\s*holdSectionSheet\(\(\) => \{/);
+    expect(sheet).toMatch(/useLayoutEffect\(\s*\(\) =>\s*holdSectionSheet\(\(go\) =>/);
     expect(sheet).toContain('if (base) latest.current.dispatch({ type: "POP_TO", payload: { name: base } });');
     expect(sheet).toContain("sheet.setOptions({ backgroundColor: background } as never);");
     expect(sheet).toContain("follow(backgroundOf(screenOptions({ route: props.route })));");
@@ -393,7 +393,7 @@ describe("the router follows a link where it lives on this phone", () => {
     const up = { docked: true, sheetUp: true };
     const c1 = { channelId: "c1", threadId: null };
     const t1 = { channelId: "c1", threadId: "t1" };
-    const pushed = (path: string) => ({ kind: "leave", path, push: true });
+    const pushed = (path: string) => ({ kind: "leave" as const, path, push: true as const });
     expect(CONVERSATION_ROUTE).toBe("chat/[channelId]");
     expect(existsSync(join(APP, SHARED, `${CONVERSATION_ROUTE}.tsx`))).toBe(true);
     // In one action only TrueSheet's navigator gets the link's push: expo-router reaches the stack under it with a
@@ -420,7 +420,7 @@ describe("the router follows a link where it lives on this phone", () => {
     const up = { docked: true, sheetUp: true };
     const c1 = { channelId: "c1", threadId: null };
     const t1 = { channelId: "c1", threadId: "t1" };
-    const back = (path: string) => ({ kind: "base", path });
+    const back = (path: string) => ({ kind: "base" as const, path });
     // The same channel and thread: the sheet closes as it lands there, the conversation taking the link's params (a
     // message to open at, a request's card); a thread that is the channel's own id is the channel, as `chatHref` says.
     for (const href of ["/chat/c1", "/chat/c1?m=x", "/chat/c1?handoff=h1", "/chat/c1?thread=c1"])
@@ -487,7 +487,7 @@ describe("the router follows a link where it lives on this phone", () => {
     // The link is followed once the sheet is gone, pushed whatever it asked.
     const nav = read("src/ui/navigation.tsx");
     expect(nav).toMatch(
-      /const then = place\.push \? "push" : how;\s*afterSheets\(\(\) => FOLLOW\[then\]\(href, options\)\);/,
+      /const then = place\.push \? "push" : how;\s*leaveSectionSheet\(\(close\) => \{\s*afterSheets\(\(\) => FOLLOW\[then\]\(href, options\)\);/,
     );
   });
 
@@ -545,15 +545,16 @@ describe("the router follows a link where it lives on this phone", () => {
 
   test("a link that leaves the sheet closes the latest one up", () => {
     const closed: string[] = [];
-    const first = holdSectionSheet(() => closed.push("first"));
-    const second = holdSectionSheet(() => closed.push("second"));
-    leaveSectionSheet();
+    const first = holdSectionSheet((go) => go(() => closed.push("first")));
+    const second = holdSectionSheet((go) => go(() => closed.push("second")));
+    const leave = () => leaveSectionSheet((close) => close());
+    leave();
     expect(closed).toEqual(["second"]);
     second();
-    leaveSectionSheet();
+    leave();
     expect(closed).toEqual(["second", "first"]);
     first();
-    leaveSectionSheet();
+    leave();
     expect(closed).toEqual(["second", "first"]);
     expect(sectionSheetUp()).toBe(false);
   });

@@ -19,6 +19,8 @@ import type { ChoicesView, PollView } from "./blocks";
 import type { BrainPhase } from "./brains/types";
 import type { BrowserHandoffView } from "./browser/handoff";
 import type { CalendarEventView, CalendarProposalView } from "./calendar";
+import type { MeetingInviteCard } from "./calls/meeting-invites";
+import type { CallMeetingCard } from "./calls/meetings";
 import type { CallMediaList, CallRecapCard, CallRecordingCard, CallRoomEvent, CallView } from "./calls/types";
 import type { CliProgress, CliToolSummary } from "./cli-tools";
 import type { CodeSuggestion } from "./code-suggestions";
@@ -842,6 +844,22 @@ export type ChannelEvent =
       threadId: string | null;
       messageId: string;
       recording: CallRecordingCard;
+    }
+  /** An agent's outside meeting changed (let in, showing a file, over): the message's whole `meta.callMeeting` now. */
+  | {
+      type: "call_meeting.updated";
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      meeting: CallMeetingCard;
+    }
+  /** A calendar invitation's card changed (answered, moved, called off): the message's whole `meta.meetingInvite` now. */
+  | {
+      type: "meeting_invite.updated";
+      channelId: string;
+      threadId: string | null;
+      messageId: string;
+      invite: MeetingInviteCard;
     };
 
 const INLINE_LIMIT = 6000;

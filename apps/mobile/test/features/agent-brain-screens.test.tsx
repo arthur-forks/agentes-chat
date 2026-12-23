@@ -44,8 +44,9 @@ const account = (id: string, over: Partial<AiAccounts["accounts"][number]> = {})
 });
 const FULL: PlanUsage = {
   windows: [{ kind: "five_hour", usedPercent: 100, resetsAt: new Date(Date.now() + 3_600_000).toISOString() }],
-  updatedAt: new Date().toISOString(),
-} as PlanUsage;
+  source: "probe",
+  at: new Date().toISOString(),
+};
 
 /** Atlas's own login, Ada's (made for her alone), one at its limit, and João's plan. */
 const ACCOUNTS = [
@@ -377,7 +378,7 @@ describe("Use on other agents", () => {
         await press(/^Include the autonomy/);
         expect(toggle()).toBe("false");
       }
-      await press(/^All/);
+      await press(/^Select all/);
       await press(/^Use on/);
       const sent = asked(state, "agents.applySetup").map(([, input]) => input as { preview?: boolean; setup: object });
       const applied = sent.filter((s) => !s.preview);
