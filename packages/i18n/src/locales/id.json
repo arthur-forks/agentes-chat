@@ -19561,7 +19561,7 @@
         "removed": "Mengeluarkan kolaborator eksternal untuk {{outsideOf}}",
         "left": "Keluar dari ruang kerja, kolaborator eksternal untuk {{outsideOf}}"
       },
-      "workspaceAppData": "Meminta file berisi semua data aplikasi {{app}}",
+      "workspaceAppData": "Meminta file berisi semua data aplikasi ruang kerja {{app}}",
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
         "permission_set_computers": "Mengubah siapa yang memakai komputer agen"
@@ -20031,7 +20031,7 @@
       "whatsIn": "Isi file ini",
       "apps": {
         "title": "Data aplikasi ruang kerja",
-        "line": "Semua tabel sebuah aplikasi dalam satu zip, sesuai keadaannya saat Anda memintanya. File tersimpan di sini selama sehari, dan log audit mencatatnya.",
+        "line": "Satu zip berisi semua tabel sebuah aplikasi, tersimpan di sini selama sehari.",
         "prepare": "Siapkan file",
         "preparing": "Menyiapkan file",
         "ready": "Siap, {{size}}. Tersimpan di sini sampai {{date}}.",

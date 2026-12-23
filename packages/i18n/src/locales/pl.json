@@ -21479,7 +21479,7 @@
         "removed": "Usunięto współpracownika zewnętrznego dla {{outsideOf}}",
         "left": "Opuszczono przestrzeń roboczą, współpracownik zewnętrzny dla {{outsideOf}}"
       },
-      "workspaceAppData": "Poproszono o plik ze wszystkimi danymi aplikacji {{app}}",
+      "workspaceAppData": "Poproszono o plik ze wszystkimi danymi aplikacji przestrzeni roboczej {{app}}",
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
         "permission_set_computers": "Zmieniono, kto używa komputerów agentów"
@@ -21964,7 +21964,7 @@
       "whatsIn": "Co jest w pliku",
       "apps": {
         "title": "Dane aplikacji przestrzeni roboczej",
-        "line": "Wszystkie tabele aplikacji w jednym pliku zip, w stanie z chwili prośby. Plik zostaje tu przez dzień, a dziennik audytu to odnotowuje.",
+        "line": "Plik zip ze wszystkimi tabelami aplikacji, dostępny tu przez dzień.",
         "prepare": "Przygotuj plik",
         "preparing": "Przygotowywanie pliku",
         "ready": "Gotowe, {{size}}. Zostaje tu do {{date}}.",

@@ -21119,7 +21119,7 @@ export const ptBR = {
         removed: "Removeu um colaborador externo de {{outsideOf}}",
         left: "Saiu do workspace, colaborador externo de {{outsideOf}}",
       },
-      workspaceAppData: "Pediu um arquivo com todos os dados do app {{app}}",
+      workspaceAppData: "Pediu um arquivo com todos os dados do app do workspace {{app}}",
       role: {
         /** Todos and the roles at once ("Quem pode…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Mudou quem pode {{short}}",
@@ -21613,7 +21613,7 @@ export const ptBR = {
       whatsIn: "O que vai no arquivo",
       apps: {
         title: "Dados dos apps do workspace",
-        line: "Todas as tabelas de um app em um zip, como estão quando você pede. Ele fica aqui por um dia, e o log de auditoria registra.",
+        line: "Um zip com todas as tabelas de um app, que fica aqui por um dia.",
         prepare: "Preparar o arquivo",
         preparing: "Preparando o arquivo",
         ready: "Pronto, {{size}}. Fica aqui até {{date}}.",

@@ -4,24 +4,29 @@ import { appDataLine } from "@agenteschat/client/lib/workspace-app-data";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { LoadFailed } from "../shared/FirstUse";
 import { saveDownload } from "./save-download";
 
 /** The data of the Workspace apps I may take out (ADR 0404 §12), as the web's card. Nothing where there is none. */
 export function WorkspaceAppsData({ orgId }: { orgId: string }) {
   const { t } = useTranslation();
-  const apps = useWorkspaceAppsData(orgId).data;
-  if (!apps?.length) return null;
+  const { data: apps, isError, refetch } = useWorkspaceAppsData(orgId);
+  if (apps ? apps.length === 0 : !isError) return null;
   const title = t("settings.import.apps.title");
   return (
     <>
       <GroupedHeader hint={{ name: t("common.about", { label: title }), text: t("settings.import.apps.line") }}>
         {title}
       </GroupedHeader>
-      <GroupedList>
-        {apps.map((app) => (
-          <AppRow key={app.id} orgId={orgId} app={app} />
-        ))}
-      </GroupedList>
+      {apps ? (
+        <GroupedList>
+          {apps.map((app) => (
+            <AppRow key={app.id} orgId={orgId} app={app} />
+          ))}
+        </GroupedList>
+      ) : (
+        <LoadFailed onRetry={() => void refetch()} />
+      )}
     </>
   );
 }

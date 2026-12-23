@@ -21759,7 +21759,7 @@ export const en = {
         removed: "Removed an outside collaborator for {{outsideOf}}",
         left: "Left the workspace, an outside collaborator for {{outsideOf}}",
       },
-      workspaceAppData: "Asked for a file with all the data of the app {{app}}",
+      workspaceAppData: "Asked for a file with all the data of the Workspace app {{app}}",
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
         permission_set: "Changed who can {{short}}",
@@ -22279,7 +22279,7 @@ export const en = {
       /** An app's data taken out (ADR 0404): `date` with its time; `size` as "3 MB". */
       apps: {
         title: "Workspace apps' data",
-        line: "Every table of an app in one zip, as the tables are when you ask. It stays here for a day, and the audit log records it.",
+        line: "A zip of all of an app's tables, kept here for a day.",
         prepare: "Prepare the file",
         preparing: "Preparing the file",
         ready: "Ready, {{size}}. It stays here until {{date}}.",

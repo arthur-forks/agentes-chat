@@ -19497,7 +19497,7 @@
         "removed": "{{outsideOf}}의 외부 협력자를 내보냈어요",
         "left": "{{outsideOf}}의 외부 협력자로서 워크스페이스를 떠났어요"
       },
-      "workspaceAppData": "{{app}} 앱의 모든 데이터가 담긴 파일을 요청했어요",
+      "workspaceAppData": "워크스페이스 앱 {{app}}의 모든 데이터가 담긴 파일을 요청했어요",
       "role": {
         "permission_set": "{{short}} 권한을 가진 사람을 변경했어요",
         "permission_set_computers": "에이전트 컴퓨터를 쓰는 사람을 변경했어요"
@@ -19967,7 +19967,7 @@
       "whatsIn": "파일에 포함된 내용",
       "apps": {
         "title": "워크스페이스 앱 데이터",
-        "line": "앱의 모든 테이블을 요청한 시점 그대로 zip 하나에 담아요. 파일은 하루 동안 여기에 남고, 감사 로그에 기록돼요.",
+        "line": "앱의 모든 테이블을 zip 하나에 담아 여기에 하루 동안 보관해요.",
         "prepare": "파일 준비",
         "preparing": "파일 준비 중",
         "ready": "준비 완료, {{size}}. {{date}}까지 여기에 남아 있어요.",

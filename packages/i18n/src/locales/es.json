@@ -20741,7 +20741,7 @@
         "removed": "Quitó a un colaborador externo de {{outsideOf}}",
         "left": "Salió del espacio de trabajo, colaborador externo de {{outsideOf}}"
       },
-      "workspaceAppData": "Pidió un archivo con todos los datos de la app {{app}}",
+      "workspaceAppData": "Pidió un archivo con todos los datos de la app del espacio de trabajo {{app}}",
       "role": {
         "permission_set": "Cambió quién puede {{short}}",
         "permission_set_computers": "Cambió quién usa las computadoras de los agentes"
@@ -21221,7 +21221,7 @@
       "whatsIn": "Qué hay en el archivo",
       "apps": {
         "title": "Datos de las apps del espacio de trabajo",
-        "line": "Todas las tablas de una app en un zip, tal como están cuando lo pides. Se queda aquí un día y el registro de auditoría lo anota.",
+        "line": "Un zip con todas las tablas de una app, que se queda aquí un día.",
         "prepare": "Preparar el archivo",
         "preparing": "Preparando el archivo",
         "ready": "Listo, {{size}}. Se queda aquí hasta el {{date}}.",

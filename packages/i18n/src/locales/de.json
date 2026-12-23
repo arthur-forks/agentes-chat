@@ -20193,7 +20193,7 @@
         "removed": "Hat eine externe Person für {{outsideOf}} entfernt",
         "left": "Hat den Workspace verlassen, als externe Person für {{outsideOf}}"
       },
-      "workspaceAppData": "Hat eine Datei mit allen Daten der App {{app}} angefordert",
+      "workspaceAppData": "Hat eine Datei mit allen Daten der Workspace-App {{app}} angefordert",
       "role": {
         "permission_set": "Hat geändert, wer {{short}} darf",
         "permission_set_computers": "Hat geändert, wer die Computer der Agenten nutzt"
@@ -20668,7 +20668,7 @@
       "whatsIn": "Was in der Datei steht",
       "apps": {
         "title": "Daten der Workspace-Apps",
-        "line": "Alle Tabellen einer App in einer Zip-Datei, so wie sie beim Anfordern sind. Sie bleibt einen Tag hier, und das Audit-Log hält es fest.",
+        "line": "Eine Zip-Datei mit allen Tabellen einer App, die einen Tag hier bleibt.",
         "prepare": "Datei vorbereiten",
         "preparing": "Datei wird vorbereitet",
         "ready": "Bereit, {{size}}. Sie bleibt hier bis {{date}}.",

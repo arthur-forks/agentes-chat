@@ -5,6 +5,7 @@ import { Alert, Button, Card, CardHeader, SettingRow, SettingRows } from "@agent
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { fileSaver } from "@/components/artifacts/fileSaver";
+import { ErrorState } from "@/components/Loading";
 
 /**
  * The data of the Workspace apps I may take out (ADR 0404 §12): a zip of each one's tables, prepared when asked and
@@ -12,8 +13,8 @@ import { fileSaver } from "@/components/artifacts/fileSaver";
  */
 export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
   const { t } = useTranslation();
-  const apps = useWorkspaceAppsData(orgId).data;
-  if (!apps?.length) return null;
+  const { data: apps, error, refetch } = useWorkspaceAppsData(orgId);
+  if (apps ? apps.length === 0 : !error) return null;
   return (
     <Card aria-labelledby="imp-apps-title">
       <CardHeader
@@ -22,11 +23,15 @@ export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
         title={t("settings.import.apps.title")}
         subtitle={t("settings.import.apps.line")}
       />
-      <SettingRows>
-        {apps.map((app) => (
-          <AppRow key={app.id} orgId={orgId} app={app} />
-        ))}
-      </SettingRows>
+      {apps ? (
+        <SettingRows>
+          {apps.map((app) => (
+            <AppRow key={app.id} orgId={orgId} app={app} />
+          ))}
+        </SettingRows>
+      ) : (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      )}
     </Card>
   );
 }

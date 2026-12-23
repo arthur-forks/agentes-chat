@@ -19573,7 +19573,7 @@
         "removed": "移除了 {{outsideOf}} 的外部协作者",
         "left": "以 {{outsideOf}} 外部协作者身份离开了工作区"
       },
-      "workspaceAppData": "请求了包含应用 {{app}} 全部数据的文件",
+      "workspaceAppData": "请求了包含工作区应用 {{app}} 全部数据的文件",
       "role": {
         "permission_set": "更改了谁可以{{short}}",
         "permission_set_computers": "更改了谁可以使用智能体的电脑"
@@ -20043,7 +20043,7 @@
       "whatsIn": "文件中包含什么",
       "apps": {
         "title": "工作区应用的数据",
-        "line": "将一个应用的所有数据表按您请求时的内容打包成一个 zip 文件。文件在此保留一天，审计日志会记录。",
+        "line": "包含一个应用全部数据表的 zip 文件，在此保留一天。",
         "prepare": "准备文件",
         "preparing": "正在准备文件",
         "ready": "已就绪，{{size}}。保留至 {{date}}。",

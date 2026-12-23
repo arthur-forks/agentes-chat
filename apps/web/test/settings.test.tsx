@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { Credential } from "@agenteschat/client";
+import { ApiError } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -148,6 +149,16 @@ describe("Configurações do workspace", () => {
     cleanup();
     await go(seedState(), "settings/import");
     expect(card()).toBeNull();
+    cleanup();
+
+    // A list that didn't load isn't a workspace without apps.
+    const api = createFakeApi(seedState());
+    api.imports.apps = async () => {
+      throw new ApiError(503, "unavailable", "Try again");
+    };
+    await renderApp(`/org/${ORG_ID}/settings/import`, { api });
+    await settle(5);
+    expect(within(card()).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
   });
 
   test("Workspace apps: the installation's owner reads whether they run here, and why not; others get no card", async () => {

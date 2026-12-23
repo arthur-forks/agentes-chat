@@ -49292,7 +49292,7 @@
     "value": "Left the workspace, an outside collaborator for {{outsideOf}}"
   },
   "audit.change.workspaceAppData": {
-    "value": "Asked for a file with all the data of the app {{app}}"
+    "value": "Asked for a file with all the data of the Workspace app {{app}}"
   },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
@@ -50495,7 +50495,7 @@
     "value": "Workspace apps' data"
   },
   "settings.import.apps.line": {
-    "value": "Every table of an app in one zip, as the tables are when you ask. It stays here for a day, and the audit log records it."
+    "value": "A zip of all of an app's tables, kept here for a day."
   },
   "settings.import.apps.prepare": {
     "value": "Prepare the file"
