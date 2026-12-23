@@ -17,6 +17,7 @@ import {
   type BuiltApp,
   limitHit,
   type RateLimiter,
+  type ReplacedPackage,
 } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
@@ -59,6 +60,8 @@ export interface AppVersion {
   declaration: AppDeclaration & { skills: AppSkill[] };
   /** The opt-in pieces of the App kit its page imports. */
   pieces: string[];
+  /** Its npm packages that the platform's own modules stand in for: `replacedLine` says one in words. */
+  replaced: ReplacedPackage[];
   madeWith: AppMadeWith;
   message: string;
   by: { userId: string | null; agentId: string | null };
@@ -211,6 +214,7 @@ async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp
           baseNumber: base,
           declaration: { ...built.declaration, skills },
           pieces: built.pieces,
+          replaced: built.replaced,
           protocol: built.madeWith.protocol,
           appPackage: built.madeWith.app,
           kitMajor: built.madeWith.kit,
@@ -260,6 +264,7 @@ const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVersion =>
   base: row.baseNumber,
   declaration: row.declaration as unknown as AppVersion["declaration"],
   pieces: row.pieces,
+  replaced: row.replaced,
   madeWith: { protocol: row.protocol, app: row.appPackage, kit: row.kitMajor },
   message: row.message,
   by: { userId: row.userId, agentId: row.agentId },

@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_app_versions" ADD COLUMN "replaced" jsonb DEFAULT '[]'::jsonb NOT NULL;

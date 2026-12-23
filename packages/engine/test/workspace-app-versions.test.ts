@@ -30,6 +30,8 @@ const registry = await npmRegistry([
     files: { "index.js": "exports.left = 'from the package';", "index.d.ts": "export const left: string;" },
     more: { types: "index.d.ts" },
   },
+  { name: "asks", version: "2.0.0", files: { "index.js": 'require("inherits");' }, dependencies: { inherits: "*" } },
+  { name: "inherits", version: "2.0.4" },
 ]);
 const sandbox = createFakeAppSandbox({ npmRegistry: registry.url });
 afterAll(async () => {
@@ -107,6 +109,16 @@ describe("a source that builds", () => {
     expect(Object.keys(texts(await appVersionFiles(deps(), of, "page")))).toEqual(["page.js"]);
     // Another workspace's reader finds none of it.
     expect(await appVersionFiles(deps(), { ...of, orgId: crypto.randomUUID() }, "source")).toEqual([]);
+  });
+
+  test("keeps which of its packages the platform replaced, and for whom", async () => {
+    const files = {
+      "index.ts": running("return 1;", 'import "asks";'),
+      "package.json": JSON.stringify({ dependencies: { asks: "2.0.0" } }),
+    };
+    expect(kept(await submit(files)).replaced).toEqual([
+      { name: "inherits", version: "2.0.4", askedBy: ["asks 2.0.0"] },
+    ]);
   });
 
   test("runs from what was stored", async () => {
