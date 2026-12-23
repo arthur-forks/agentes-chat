@@ -60,8 +60,10 @@ that reach outside the database, that wait or that lock, and every extension's.
 `ctx.sql` throws a `PlatformError`. Its `code` says why, `what` which part:
 
 - `sql_error`: PostgreSQL's own refusal, with its state in `reason`. `23505` is a value that has to be unique and is
-  there already: catch that one and say so with an `AppError`.
-- `timed_out`, `answer_too_large`: ask for less, or for a part at a time. Nothing of a change was kept.
+  there already: catch that one and say so with an `AppError`. `53100` or `53400` is a statement that sorts or gathers
+  more rows than the server has room for: ask for less, or for a part at a time.
+- `timed_out`, `answer_too_large`: ask for less, or for a part at a time. Nothing of a change was kept. Two changes that
+  wait on each other's rows end as `timed_out` too: change rows in the same order everywhere.
 - `unreachable`: with `retryable` the same call may work in a moment. Without it, nobody knows whether a change was kept:
   read before you write it again.
 - `store_full`: the app's or the workspace's room is used up. Deleting still works.
