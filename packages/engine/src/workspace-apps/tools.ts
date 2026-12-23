@@ -26,6 +26,7 @@ import {
 } from "../errors";
 import { formatBytes } from "../format";
 import { personBehindCall } from "../requester";
+import { cardsUnseen } from "../surfaces/turn";
 import { REFUSALS } from "../tools/run-policy";
 import { APPS_BUILD_SCOPE } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -87,11 +88,9 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
   const guarded =
     (run: (input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutput>): ToolDefinition["execute"] =>
     async (input, ctx) => {
-      try {
-        return await run(input, ctx);
-      } catch (error) {
-        return refused(refusal(error));
-      }
+      const output = await run(input, ctx).catch((error) => refused(refusal(error)));
+      if (!output.data?.workspaceApp) return output;
+      return { ...output, content: `${output.content}\n${(await cardsUnseen(ctx)) ? NO_CARD : CARD}` };
     };
 
   const tools: ToolDefinition[] = [
@@ -139,7 +138,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         } catch (error) {
           const { code, message } = refusal(error);
           if (code !== "workspace_app.drafts_limit") throw error;
-          const more = `${message} Your reply shows them why. They can have one of their Drafts changed into this instead (read_app lists them).`;
+          const more = `${message} They can have one of their Drafts changed into this instead (read_app lists them).`;
           return refused(
             { code, message: more },
             { state: "refused", code, name, appId: null, forUserId: ownerUserId, max: APP_DRAFTS },
@@ -346,6 +345,11 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
   return { name: "workspace-apps", tools: async () => tools };
 }
 
+/** What an answer with a card says of it (ADR 0412 §8). */
+const CARD = "Your reply shows them a card of how this ended.";
+const NO_CARD =
+  "They read your reply outside agentes.chat, and no card shows there: say in it yourself how this ended and, of an app that is live, that only the person who asked can use it.";
+
 /** Why a build kept nothing though the source may be right: what the card says, as the person can do something about it. */
 const NOT_THE_SOURCE = new Set([
   "workspace_app.no_memory",
@@ -459,6 +463,6 @@ function buildReport(app: WorkspaceApp, answer: Extract<AppSubmissionAnswer, { o
       ...(sizes.packages > 0 ? [`npm packages ${sizes.packages} of ${APP_PACKAGES}`] : []),
     ].join("; "),
     ...version.replaced.map(replacedLine),
-    `The next change is made on base_version ${version.number}. Your reply already shows a card with the app's state.`,
+    `The next change is made on base_version ${version.number}.`,
   ].join("\n");
 }

@@ -3,7 +3,7 @@ import { SHOW_BLOCK_TOOL } from "../blocks";
 import { MAX_HANDOFF_LINKS } from "../stretch";
 import type { ToolContext, ToolDefinition } from "../tools/types";
 import { surfaceOn } from "./config";
-import { surfaceOfRun } from "./deliveries";
+import { readOutside, surfaceOfRun } from "./deliveries";
 
 /**
  * What a surface turn (ADR 0187) may not do. Only what the surface can't carry: a card, whose buttons and fields are
@@ -50,15 +50,15 @@ export const SET_UP_BY_WORDS = new Set([
 ]);
 
 /**
- * The surface turn behind a run: its own, or the one of the run that asked or told it, up the chain of questions and
- * notes between agents. An agent handed work from a surface turn answers in words too: the right hand passes on what it
- * says, and a card of its own would stay where the person isn't reading.
+ * What `of` finds of a run, or of the one that asked or told it, up the chain of questions and notes between agents. An
+ * agent handed work from a surface turn answers in words too: the right hand passes on what it says, and a card of its
+ * own would stay where the person isn't reading.
  */
-async function surfaceTurnBehind(db: Executor, orgId: string, runId: string) {
+async function behind<T>(db: Executor, orgId: string, runId: string, of: (runId: string) => Promise<T | null>) {
   let current = runId;
   for (let depth = 0; depth <= MAX_HANDOFF_LINKS; depth++) {
-    const turn = await surfaceOfRun(db, orgId, current);
-    if (turn) return turn;
+    const found = await of(current);
+    if (found) return found;
     const [asker] = await db
       .select({ runId: schema.agentConsultations.askerRunId })
       .from(schema.agentConsultations)
@@ -71,6 +71,10 @@ async function surfaceTurnBehind(db: Executor, orgId: string, runId: string) {
   return null;
 }
 
+/** Whether what this run says is read where no card of ours is drawn: outside our apps, itself or through who asked it. */
+export const cardsUnseen = async ({ db, orgId, runId }: ToolContext): Promise<boolean> =>
+  (await behind(db, orgId, runId, (run) => readOutside(db, orgId, run))) === true;
+
 /**
  * The line the model reads instead of the result when a surface turn, or an agent it asked or told, calls a tool the
  * surface can't carry. Null when nothing applies.
@@ -80,7 +84,7 @@ export async function surfaceRefusal(ctx: ToolContext, tool: Pick<ToolDefinition
   if (!surface || !surfaceRefuses(tool)) return null;
   const own = await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId);
   if (own && (PAGE_TOOLS.has(tool.name) || SET_UP_BY_WORDS.has(tool.name))) return null;
-  const turn = own ?? (await surfaceTurnBehind(ctx.db, ctx.orgId, ctx.runId));
+  const turn = own ?? (await behind(ctx.db, ctx.orgId, ctx.runId, (run) => surfaceOfRun(ctx.db, ctx.orgId, run)));
   if (!turn) return null;
   return `${surface.name} can't show this card. Say it in words instead, or tell them in one line that it is done in the agentes.chat app. Don't try another way.`;
 }

@@ -58,7 +58,7 @@ Start with the smallest app that does the one thing asked. Add to it when the pe
 - Never put a password, a key or a token in the source. A build refuses what looks like one.
 - Never invent data for a real app to show. An empty app says what will be there.
 - Tell the person what you built and what it can't do yet, in their words. The card on your reply already says whether
-  the app is live and who can use it, so don't repeat that.
+  the app is live and who can use it, so don't repeat that. Where a tool's answer says that no card shows, say both.
 
 ## Topics
 

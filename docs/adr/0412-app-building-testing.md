@@ -11,7 +11,9 @@
   routine or unattended run may write with them (kind `app` in `tools/run-policy.ts`). How each app's last try in a run
   ended is on its reply, `meta.workspaceApps` (`workspace-apps/card.ts`), drawn as a card in the words of
   `packages/client/src/lib/workspace-app-cards.ts` (web `components/WorkspaceAppCards.tsx`, phone
-  `features/chat/WorkspaceAppCards.tsx`). Not built yet: the other tools of §2 (`ctx.bridge` in
+  `features/chat/WorkspaceAppCards.tsx`). Where the reply is read outside our apps (`cardsUnseen` in
+  `surfaces/turn.ts`) the tools tell the agent to say in words how it ended; the link to the Version's page (§8) comes
+  with that page. Not built yet: the other tools of §2 (`ctx.bridge` in
   `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); asking for "build only"
   (§4), so a Draft's Version is live at once unless it asks for Reach; of the report (§3), the approval card's words
   and the retired names; and all of the rest.

@@ -48,6 +48,7 @@ import {
   skillZipOfFile,
 } from "./skills";
 import { notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
+import { APPS_BUILD_SCOPE, grantedScopeKeys, toolAccess } from "./tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { type BuildingGuide, guideForAgent } from "./workspace-apps/guide";
 
@@ -194,6 +195,30 @@ function guideFile(guide: BuildingGuide, path: string): ToolOutput {
   const list = guide.files.map((one) => `- ${one.path}: ${one.title}`).join("\n");
   return { content: `${guide.name} has no file ${path}. It has:\n${list}`, isError: !path.endsWith("/") };
 }
+
+/**
+ * The skill readers of an agent that may build apps and has no skills (ADR 0409 §5): the same two names, under the
+ * permission to build, and good for the Building guide alone.
+ */
+async function guideReaders(ctx: ToolContext, tools: ToolDefinition[]): Promise<ToolDefinition[]> {
+  if (!(await guideForAgent(ctx.db, ctx.orgId, ctx.agentId))) return [];
+  const granted = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
+  return tools
+    .filter((tool) => tool.name in GUIDE_READERS && toolAccess(granted, tool) === "off")
+    .map((tool) => ({
+      ...tool,
+      scope: APPS_BUILD_SCOPE,
+      description: GUIDE_READERS[tool.name] ?? tool.description,
+      execute: async (input, call) =>
+        (await guideNamed(call, input.name))
+          ? tool.execute(input, call)
+          : { content: `The only skill you have is ${BUILDING_GUIDE}.`, isError: true },
+    }));
+}
+const GUIDE_READERS: Readonly<Record<string, string>> = {
+  [LOAD_SKILL_TOOL]: `Load the skill ${BUILDING_GUIDE}, how a Workspace app is written, before you make or change one: returns its instructions and the topics you can read.`,
+  read_skill_file: `Read a topic of the skill ${BUILDING_GUIDE}, by the path ${LOAD_SKILL_TOOL} lists it under.`,
+};
 
 /** The files `load_skill` names one by one: the list goes into the conversation of every run that loads the skill. */
 const LISTED_FILES = 100;
@@ -996,5 +1021,9 @@ export function createSkillToolSource(
       },
     },
   ];
-  return { name: "skills", tools: async () => tools };
+  return {
+    name: "skills",
+    // The gateway keeps the first tool of a name.
+    tools: async (ctx) => [...(await guideReaders(ctx, tools)), ...tools],
+  };
 }
