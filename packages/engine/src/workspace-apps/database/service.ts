@@ -25,6 +25,7 @@ import {
   type AppTripLimits,
   type AppTripQuery,
   type BlobStoreResolver,
+  type PubSub,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../../errors";
@@ -33,6 +34,7 @@ import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, ve
 import {
   away,
   countAnswer,
+  NONE_COUNTED,
   databaseRefusal,
   isOfServer,
   isOwnFault,
@@ -42,6 +44,7 @@ import {
   refusal,
   rowsAnswer,
 } from "./answers";
+import { createAppChanges } from "./changes";
 import { type Finding, findDrift, STAND_IN } from "./check";
 import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, sweepAppDatabases } from "./records";
 import {
@@ -62,6 +65,7 @@ import {
   LISTS,
   type StatementMode,
   splitStatements,
+  type TableWrite,
 } from "./statement";
 
 const { workspaceAppDatabases } = schema;
@@ -100,6 +104,8 @@ export interface AppDatabasesOptions {
   /** The apps' login role. Null only in tests on PGlite. */
   login: AppsLogin | null;
   log?: { [level in "info" | "warn" | "error"]: (message: string, fields?: Record<string, unknown>) => void };
+  /** Where the other processes hear that an app's tables changed. Left out: they don't. */
+  pubsub?: PubSub;
   /** Where the Versions' files are, once the server has it. Left out: applied migrations can't be read again. */
   blobs?: () => BlobStoreResolver;
 }
@@ -119,6 +125,11 @@ export interface AppDatabases {
    * answers is what comes back once they are kept.
    */
   run<T = string>(app: AppRef, statements: AskedStatement[], call: AppStatementsCall<T>): Promise<T>;
+  /**
+   * Done once every write of the app's that `run` kept so far has its revision (`appRevision`), so that what was read
+   * before it can be told from what wasn't. False: it couldn't be written down yet.
+   */
+  written(appId: string): Promise<boolean>;
   /** Makes and changes an app's tables, views, indexes and enums, all or none. Tests alone call it: apps `migrate`. */
   changeTables(app: AppRef, statements: string[]): Promise<void>;
   /** What of an app's migrations is refused before any runs, null if nothing is. Reads the app's enums and changes nothing. */
@@ -148,6 +159,8 @@ export interface AppStatementsCall<T> {
   readOnly: boolean;
   signal?: AbortSignal;
   whole?: (run: () => Promise<string>) => Promise<T>;
+  /** Hears the tables and views the statements name to read, before they run. */
+  reads?: (tables: string[]) => void;
 }
 
 /** How long what is known of one app's database stands: another process may have found a fault with it. */
@@ -160,11 +173,21 @@ interface Known {
   full?: { yes: boolean; at: number };
 }
 
-export function createAppDatabases({ db, connections, login, log, blobs }: AppDatabasesOptions): AppDatabases {
+export function createAppDatabases({
+  db,
+  connections,
+  login,
+  log,
+  pubsub,
+  blobs,
+}: AppDatabasesOptions): AppDatabases {
   const role = login?.name ?? null;
   let status: AppDatabaseStatus = connections ? { state: "starting" } : { state: "off", reason: "built_in" };
   let postgres: Pick<KnownNames, "types" | "functions"> = { types: new Set(), functions: new Set() };
   const known = new Map<string, Known>();
+  const changes = createAppChanges(db, pubsub, (appId, error) =>
+    log?.warn("a change of an app's data couldn't be told yet", { appId, error: String(causeOf(error)) }),
+  );
 
   let told = "";
   /** What it is now, and once in the log that it changed: it is asked again and again while apps are off. */
@@ -504,15 +527,24 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
     return databaseRefusal(error, place);
   };
 
+  /** `kept`: what it did stands, or nobody knows whether it does. */
   const trip = async <T>(
     app: AppRef,
     limits: AppTripLimits,
-    { readOnly, signal, turn = app.id }: { readOnly: boolean; signal?: AbortSignal; turn?: string },
+    {
+      readOnly,
+      signal,
+      turn = app.id,
+      kept,
+    }: { readOnly: boolean; signal?: AbortSignal; turn?: string; kept?: () => void },
     work: (query: AppTripQuery) => Promise<T>,
   ): Promise<T> => {
     try {
-      return await (connections as AppConnections).trip({ app: turn, readOnly, limits, signal }, work);
+      const answer = await (connections as AppConnections).trip({ app: turn, readOnly, limits, signal }, work);
+      kept?.();
+      return answer;
     } catch (error) {
+      if (error instanceof AppDatabaseError && error.unsure) kept?.();
       throw error instanceof AppDatabaseError ? tell(error, { at: 0, of: 1, readOnly }, app.id) : error;
     }
   };
@@ -525,7 +557,7 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
     async run<T = string>(
       app: AppRef,
       statements: AskedStatement[],
-      { readOnly, signal, whole = (run) => run() as Promise<T> }: AppStatementsCall<T>,
+      { readOnly, signal, whole = (run) => run() as Promise<T>, reads }: AppStatementsCall<T>,
     ) {
       const of = statements.length;
       if (of > APP_SQL_BATCH)
@@ -539,13 +571,21 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
       if (ready.reduce((sum, { text }) => sum + Buffer.byteLength(text), 0) > APP_SQL_BATCH_BYTES)
         throw refusal("sql_refused", { what: `a batch of more than ${APP_SQL_BATCH_BYTES / 1024 / 1024} MB` });
       if (ready.some(({ grows }) => grows)) await requireRoom(app, database);
+      reads?.(ready.flatMap((statement) => statement.reads));
       const limits = { statementMs: APP_SQL_STATEMENT_MS, lockMs: APP_SQL_LOCK_MS, tripMs: APP_SQL_TRIP_MS };
-      const answer = await trip(app, limits, { readOnly, signal }, (query) =>
+      const writes: TableWrite[] = [];
+      const kept = () => {
+        if (writes.length > 0) changes.changed(app, namesOf(database.record.id).schema, writes);
+      };
+      const answer = await trip(app, limits, { readOnly, signal, kept }, (query) =>
         whole(async () => {
           const left = { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES };
           const answers: string[] = [];
-          for (const [at, statement] of ready.entries())
-            answers.push(await ask(query, database, statement, left, { at, of, readOnly }));
+          for (const [at, statement] of ready.entries()) {
+            const answer = await ask(query, database, statement, left, { at, of, readOnly });
+            if (!(statement.counted && answer.endsWith(NONE_COUNTED))) writes.push(...statement.writes);
+            answers.push(answer);
+          }
           return `[${answers.join(",")}]`;
         }),
       );
@@ -560,6 +600,8 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
       return answer;
     },
 
+    written: changes.written,
+
     async changeTables(app, statements) {
       const database = await databaseOf(app);
       if (database.record.broken !== null) throw notSafe();
@@ -572,7 +614,8 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
         steps.push({ place, statement });
       }
       await requireRoom(app, database);
-      await trip(app, MIGRATION_LIMITS, { readOnly: false }, (query) =>
+      const kept = () => changes.changed(app, namesOf(database.record.id).schema, null);
+      await trip(app, MIGRATION_LIMITS, { readOnly: false, kept }, (query) =>
         changeWithin(query, database, steps, ({ place, statement }) => ask(query, database, statement, room(), place)),
       ).finally(() => known.delete(app.id));
     },
@@ -600,7 +643,8 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
         const tripMs = Math.min(APP_MIGRATION_MS, Math.max(1, Math.floor((until ?? Infinity) - performance.now())));
         // Everyone's migrations wait in one line, so that they never hold more connections than one app may.
         const turn = "migrations";
-        await trip(app, { ...MIGRATION_LIMITS, tripMs }, { readOnly: false, signal, turn }, async (query) => {
+        const kept = () => changes.changed(app, name, null);
+        await trip(app, { ...MIGRATION_LIMITS, tripMs }, { readOnly: false, signal, turn, kept }, async (query) => {
           waits.for = "the lock";
           await query(TAKE_CHANGE_LOCK, [app.id]);
           waits.for = null;
@@ -643,6 +687,7 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
     },
 
     async close() {
+      await changes.close();
       await connections?.close();
     },
   };

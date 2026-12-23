@@ -56,3 +56,5 @@ export function rowsAnswer([types = "[]", names, ...rows]: string[], place: Plac
   return `{"types":${types},"names":${names},"rows":[${rows.join(",")}],"count":${rows.length}}`;
 }
 export const countAnswer = (count: unknown) => `{"count":${Number(count)}}`;
+/** How the answer of a statement that found or changed no row ends. */
+export const NONE_COUNTED = `"count":0}`;

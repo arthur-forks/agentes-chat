@@ -281,6 +281,14 @@ export const APP_DATABASE_BYTES = 5 * 1024 * MiB;
 /** How old a reading of that size may be when a write ends, before it is read again. */
 export const APP_DATABASE_READ_EVERY_MS = MINUTE;
 
+/**
+ * How often at most the server's processes tell each other that one app's tables changed: ten times in what a Watch waits
+ * before it runs again.
+ */
+export const APP_CHANGES_TOLD_EVERY_MS = 100;
+/** How long until a change that couldn't be written down is tried again. */
+export const APP_CHANGE_RETRY_MS = SECOND;
+
 /** How long the zip of an app's tables is kept, from when it was asked for. Chosen, not measured. */
 export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
 /** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
