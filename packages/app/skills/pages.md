@@ -4,8 +4,9 @@ Read this before you write `page.tsx`.
 
 An app has at most one page: `page.tsx`, whose default export is a React component. The person opens it with the button
 "Open" on the card of your reply, on the web and on the phone, or at `/apps/<handle>`. A page someone has open keeps the
-look of the Version it opened with, while its calls already run the live one: tell them to open it again after a change,
-and keep a tool that open pages still call working.
+look of the Version it opened with, while its calls already run the live one. A line over it says that there is a new
+Version, with a button that opens it, which clears what they haven't saved. So keep a tool that open pages still call
+working.
 
 ```tsx page.tsx
 import { Card, Field, Form, Page, TextInput, useCall, useWatch, WatchView } from "@agenteschat/app-kit";
@@ -60,8 +61,15 @@ export default function BillPage() {
   as `call`, which then shows that it is running and what was refused. Put a `Confirm` before what can't be taken back.
 - The page's names and types of the tools come from `index.ts` at each build. When a type is wrong in the page, mend the
   tool's `output`.
-- A Watch is read again after any call of the same page that changes something, so nothing has to be asked for again.
-  What another person changes shows once the page is opened again, for now.
+- A Watch is read again when a table it read changes, whoever changed it: this page, another person's or an agent's
+  call. Nothing has to be asked for again, so write no timer and no "Refresh" button. What others change shows after
+  about a second, and after a few more when many people have the page open. A page nobody is looking at catches up once
+  it is seen again.
+- Only the app's own tables wake a Watch. A `query` that reads elsewhere, the clock or an outside service, reads again
+  after a change in the tables it read too, and after any change of the app's if it read none.
+- A change can show before it is kept: `useCall("bills.settle", { update: (input, lay) => lay("bills.open", (bills) =>
+  bills.filter((bill) => bill.id !== input.id)) })`. It is laid over the Watches of that tool at once, and taken back by
+  itself when the call fails. Use it where the outcome is as good as sure, such as a tick or a move in a list.
 
 ## Moving inside the page
 

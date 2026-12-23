@@ -57,6 +57,18 @@ export const WorkspaceOnHold: StoryObj = screen(at, {
   play: drawn,
 });
 
+/** Another Version went live while this page was open. A call the server refuses makes the screen ask how the app is. */
+const outdated = {
+  newer: 2,
+  answer: () => Promise.reject(new ApiError(403, "workspace_app.not_open", "")),
+  page: {
+    ...page,
+    script: `document.body.textContent = "Orders";
+setTimeout(() => parent.postMessage('{"agentes":1,"type":"call","id":1,"tool":"add_order"}', "*"), 50);`,
+  },
+};
+export const NewVersion: StoryObj = screen(at, { ...app(outdated), play: says("Open new Version") });
+
 /** Its script broke before it drew. */
 export const DidNotOpen: StoryObj = screen(at, {
   ...app({
@@ -102,6 +114,11 @@ export const LongName: StoryObj = screen(at, {
     standing: { state: "paused", reason: "workspace_hold" },
   }),
   play: drawn,
+});
+
+export const LongNameNewVersion: StoryObj = screen(at, {
+  ...app({ ...outdated, app: { id: "app-orders", handle: "orders", name: LONG, draft: true } }),
+  play: says("Open new Version"),
 });
 
 /** The same name where there is no page to show. */

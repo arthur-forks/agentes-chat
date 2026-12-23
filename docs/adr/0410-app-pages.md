@@ -20,13 +20,15 @@
   side is `packages/app-kit-runtime/src/{wire.ts,bridge.ts,page.tsx}`. The host's side is shared by the web and the
   phone: what a page is drawn from `packages/client/src/lib/workspace-app-page.ts` and the scripts of ours that draw it
   `page-text.ts`, the messages `workspace-app-bridge.ts`, what an opening goes through `workspace-app-host.ts`, over the
-  frame's sandbox and policy in `isolated-page.ts`. The web draws it in `apps/web/src/components/workspace-app/` at
+  frame's sandbox and policy in `isolated-page.ts`. What others change (§4) reaches an open page through
+  `packages/engine/src/workspace-apps/watchers.ts`, on the person's own connection
+  (`apps/server/src/realtime/app-pages.ts`, `packages/client/src/realtime/app-pages.ts`). The web draws it in `apps/web/src/components/workspace-app/` at
   `/org/<org>/apps/<app>/<path>`, the phone in `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page
   that looks for a way out of the frame, in a real browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
 - Not built yet: of §2, everything around the frame but the app's name and the two notices of a workspace on hold or
   being deleted; of §3, `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have
-  nothing to open yet, so the host drops them; of §4, a Watch runs again after any call of the same page that changes
-  things, and not yet for what others change; the parts for files and for workspace things by id (§6); majors (§9); of
+  nothing to open yet, so the host drops them; of §4, the state of a Durable execution, which wakes no Watch until there
+  are some (ADR 0405); the parts for files and for workspace things by id (§6); majors (§9); of
   §11, the keyboard, the strip along the iPhone's left edge and a real device.
 
 ## Context
@@ -198,6 +200,33 @@ ways, is `{agentes: 1, type, …}`.
   its Durable executions changes, as the person looking, and the page hears the answer only when it differs. The
   server knows which tables a write named and which a Watch read (ADR 0404, ADR 0405). A Watch is run again at most
   once a second, and a read or a write that takes too long answers `timed_out`. Both are Guards (ADR 0413).
+- **How a page hears of others.** The server gives the host, with each answer, a sealed note of what the run read. The
+  host hands it back on the person's connection, and the server answers with the numbers of the Watches that are out of
+  date. The host then runs them, and each run asks again whether the person may open the app. Nothing on the way names a
+  table, a row or who changed it: the note is closed to the host, and good for that person and that app alone. The
+  page's own call hears the same in its answer, so its Watches are fresh before its `reply`, and one whose tables it
+  didn't change isn't run.
+- **A page nobody can see costs no runs.** While its tab is behind another, or the phone shows another screen or app,
+  what others change is only noted. The Watches that are out of date run once as the page is seen again, whatever
+  happened meanwhile. The page's own calls refresh it all the same.
+- **After a lost connection a page catches up.** The host says again what each Watch read, and the server compares it
+  with the tables as they are now. Nothing is kept for a page that is away, so it can be away for as long as it likes. A
+  Watch whose run never reached the server, or that a limit held back, keeps its last good answer and runs again by
+  itself, after 1 second and then less and less often, 15 seconds apart at most.
+- **Many people on one page.** Each Watch is run for each person, since an answer can depend on who asks. So a server
+  process runs 3 of one app's at once, with the rest in line, and says to 100 in a second that they are out of date.
+  Three leaves one of the app's four connections (ADR 0404) to what people do in it. Many pages open on a busy app
+  therefore get fresh a few seconds late, and a person's press doesn't wait for them. ADR 0413 §12 has the
+  measurement.
+- **When the app itself changes.** The host holds one note more, of the app: when its Version, its state or who may open
+  it changes, it asks the server how the app stands. The page then hears `standing`, and the page of a person who may no
+  longer open the app closes and says so.
+- **A new Version leaves an open page as it is,** a recommendation still to be confirmed. The page keeps the look it was
+  opened with, its calls run the live Version as they always do, and its Watches run again. A line over the page says
+  that there is a new Version and that opening it clears what wasn't saved, with a button that opens it on the same
+  route. Opening it for the person would clear what they were typing, and the host can't see whether they were. The cost
+  is a page that may call a tool the new Version no longer has until its person presses the button, which is refused in
+  words. The Building guide tells the builder to keep such a tool.
 - **Four states.** A Watch is loading, slow after 2 seconds, ok, or in error with a retry. It keeps its last good
   answer through the other three.
 - **A write shown before it lands.** A call may carry an update that is laid over the watched answers at once.
@@ -211,6 +240,9 @@ ways, is `{agentes: 1, type, …}`.
 | A message from a page, a pasted or dropped file apart (the File picker's limits, ADR 0415) | 64 KB | chosen, not yet measured |
 | An answer to a page | 256 KB | 100 rows of a 30-column table measured 77 KB |
 | Calls from one person's pages to one app | 600 a minute | chosen, not yet measured |
+| Runs of one person's Watches of one app, apart from those calls | 1,200 a minute | 20 Watches once a second |
+| Watches of one app a server process runs at once | 3 | measured (ADR 0413 §12) |
+| Watches of one app a server process says are out of date | 100 a second | measured (ADR 0413 §12) |
 
 - A Watch sends its whole answer again on every change, so the limit on an answer is also the limit on what a page
   keeps fresh. A table asks for its next rows instead of holding them all (§6).
