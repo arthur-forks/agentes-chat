@@ -149,12 +149,15 @@ export async function callFromPage(
   asking: Asking,
   call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
 ): Promise<AppPageAnswer> {
-  const { app, version, viewer, updating } = await onceUpdated(() => openTo(deps.db, asking), call.signal);
+  const open = await openTo(deps.db, asking);
+  const { app, viewer } = open;
+  // Counted before it waits: a page can ask far more often than it may, and a call that waits looks again and again.
   const rule = { limit: APP_PAGE_CALLS_A_MINUTE, windowMs: 60_000 };
   const { allowed, resetAt } = await deps.rateLimiter.consume(`app-page:${app.id}:${asking.userId}`, rule);
   if (!allowed) {
     return refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true });
   }
+  const { version, updating } = open.updating ? await onceUpdated(() => openTo(deps.db, asking), call.signal) : open;
   if (updating) return refused("updating", { retryable: true });
   const tool = version?.declaration.tools.find((one) => appToolName(one) === call.tool);
   if (!version || !tool) return refused("unknown_tool");
