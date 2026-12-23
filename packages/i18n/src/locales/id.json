@@ -19984,6 +19984,7 @@
     "workspaceApps": {
       "title": "Aplikasi ruang kerja",
       "sandbox": "App sandbox",
+      "database": "Basis data",
       "state": {
         "off": "Mati",
         "on": "Aktif",
@@ -19995,6 +19996,16 @@
         "on": "Kode aplikasi ruang kerja berjalan di App sandbox, terpisah dari server ini.",
         "unreachable": "Aplikasi ruang kerja tidak berjalan selama App sandbox tidak menjawab, dan kembali sendiri begitu App sandbox menjawab.",
         "unsupported": "Aplikasi ruang kerja membutuhkan Linux 6.7 atau lebih baru dengan Landlock, dan App sandbox berjalan di Linux {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Aplikasi ruang kerja mati: datanya disimpan di PostgreSQL, sedangkan server ini memakai basis data bawaannya.",
+        "version": "Aplikasi ruang kerja mati: basis data server ini lebih lama dari PostgreSQL 17.",
+        "roles": "Aplikasi ruang kerja mati: pengguna basis data server ini tidak boleh membuat peran (lihat `SELF_HOSTING.md`).",
+        "open": "Aplikasi ruang kerja mati: pengguna basis data server ini tidak bisa menutup skema `public` bagi yang lain (lihat `SELF_HOSTING.md`).",
+        "pooler": "Aplikasi ruang kerja mati: pooler di depan basis data tidak mempertahankan sesi. Isi `APPS_DATABASE_URL` dengan alamat yang mempertahankannya (lihat `SELF_HOSTING.md`).",
+        "pooler_small": "Aplikasi ruang kerja mati: pooler di depan basis data tidak punya koneksi kosong untuknya. Tambah jumlah koneksinya.",
+        "unreachable": "Aplikasi ruang kerja mati: basis data tidak menerima koneksinya. Server ini mencoba lagi setiap menit.",
+        "unsafe": "Aplikasi ruang kerja mati: datanya tidak lolos pemeriksaan keamanan, dan log server ini menyebutkan alasannya. Aplikasi kembali sendiri begitu lolos."
       }
     },
     "telemetry": {

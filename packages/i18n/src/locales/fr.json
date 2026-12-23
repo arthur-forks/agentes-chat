@@ -21247,6 +21247,7 @@
     "workspaceApps": {
       "title": "Apps de l'espace de travail",
       "sandbox": "App sandbox",
+      "database": "Base de données",
       "state": {
         "off": "Désactivées",
         "on": "Activées",
@@ -21258,6 +21259,16 @@
         "on": "Le code des apps de l'espace de travail s'exécute dans App sandbox, à part de ce serveur.",
         "unreachable": "Les apps de l'espace de travail ne fonctionnent pas tant qu'App sandbox ne répond pas, et reviennent d'elles-mêmes dès qu'il répond.",
         "unsupported": "Les apps de l'espace de travail ont besoin de Linux 6.7 ou plus récent avec Landlock, et App sandbox est sur Linux {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Les apps de l'espace de travail sont désactivées : elles gardent leurs données dans PostgreSQL, et ce serveur utilise sa base de données intégrée.",
+        "version": "Les apps de l'espace de travail sont désactivées : la base de données de ce serveur est antérieure à PostgreSQL 17.",
+        "roles": "Les apps de l'espace de travail sont désactivées : l'utilisateur de la base de données de ce serveur ne peut pas créer de rôles (voir `SELF_HOSTING.md`).",
+        "open": "Les apps de l'espace de travail sont désactivées : l'utilisateur de la base de données de ce serveur ne peut pas fermer le schéma `public` aux autres (voir `SELF_HOSTING.md`).",
+        "pooler": "Les apps de l'espace de travail sont désactivées : le pooler devant la base de données ne garde pas la session. Mettez dans `APPS_DATABASE_URL` une adresse qui la garde (voir `SELF_HOSTING.md`).",
+        "pooler_small": "Les apps de l'espace de travail sont désactivées : le pooler devant la base de données n'avait aucune connexion libre pour elles. Augmentez son nombre de connexions.",
+        "unreachable": "Les apps de l'espace de travail sont désactivées : la base de données n'accepte pas leur connexion. Ce serveur réessaie toutes les minutes.",
+        "unsafe": "Les apps de l'espace de travail sont désactivées : leurs données n'ont pas passé un contrôle de sécurité, et le journal de ce serveur dit pourquoi. Elles reviennent d'elles-mêmes dès qu'il réussit."
       }
     },
     "telemetry": {

@@ -19996,6 +19996,7 @@
     "workspaceApps": {
       "title": "工作区应用",
       "sandbox": "App sandbox",
+      "database": "数据库",
       "state": {
         "off": "已关闭",
         "on": "已开启",
@@ -20007,6 +20008,16 @@
         "on": "工作区应用的代码在 App sandbox 中运行，与此服务器分开。",
         "unreachable": "App sandbox 没有响应时，工作区应用无法运行，恢复响应后会自动恢复。",
         "unsupported": "工作区应用需要带 Landlock 的 Linux 6.7 或更高版本，而 App sandbox 运行在 Linux {{kernel}} 上。"
+      },
+      "databaseLine": {
+        "built_in": "工作区应用已关闭：应用的数据保存在 PostgreSQL 中，而此服务器使用的是内置数据库。",
+        "version": "工作区应用已关闭：此服务器的数据库版本低于 PostgreSQL 17。",
+        "roles": "工作区应用已关闭：此服务器的数据库用户无权创建角色（见 `SELF_HOSTING.md`）。",
+        "open": "工作区应用已关闭：此服务器的数据库用户无法对其他用户关闭 `public` 模式（见 `SELF_HOSTING.md`）。",
+        "pooler": "工作区应用已关闭：数据库前面的连接池不保持会话。请将 `APPS_DATABASE_URL` 设为能保持会话的地址（见 `SELF_HOSTING.md`）。",
+        "pooler_small": "工作区应用已关闭：数据库前面的连接池没有可供应用使用的空闲连接。请增大连接池。",
+        "unreachable": "工作区应用已关闭：数据库不接受应用的连接。此服务器每分钟会重试一次。",
+        "unsafe": "工作区应用已关闭：应用数据未通过安全检查，原因见此服务器的日志。通过后会自动恢复。"
       }
     },
     "telemetry": {

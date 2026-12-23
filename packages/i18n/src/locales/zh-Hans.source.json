@@ -50389,6 +50389,9 @@
   "settings.workspaceApps.sandbox": {
     "value": "App sandbox"
   },
+  "settings.workspaceApps.database": {
+    "value": "Database"
+  },
   "settings.workspaceApps.state.off": {
     "value": "Off"
   },
@@ -50412,6 +50415,30 @@
   },
   "settings.workspaceApps.line.unsupported": {
     "value": "Workspace apps need Linux 6.7 or later with Landlock, and the App sandbox is on Linux {{kernel}}."
+  },
+  "settings.workspaceApps.databaseLine.built_in": {
+    "value": "Workspace apps are off: they keep their data in PostgreSQL, and this server uses the database built into it."
+  },
+  "settings.workspaceApps.databaseLine.version": {
+    "value": "Workspace apps are off: this server's database is older than PostgreSQL 17."
+  },
+  "settings.workspaceApps.databaseLine.roles": {
+    "value": "Workspace apps are off: this server's database user may not create roles (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.open": {
+    "value": "Workspace apps are off: this server's database user can't close the `public` schema to everyone else (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.pooler": {
+    "value": "Workspace apps are off: the pooler in front of the database doesn't keep a session. Set `APPS_DATABASE_URL` to an address that does (see `SELF_HOSTING.md`)."
+  },
+  "settings.workspaceApps.databaseLine.pooler_small": {
+    "value": "Workspace apps are off: the pooler in front of the database had no free connection for them. Give it a larger pool."
+  },
+  "settings.workspaceApps.databaseLine.unreachable": {
+    "value": "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute."
+  },
+  "settings.workspaceApps.databaseLine.unsafe": {
+    "value": "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does."
   },
   "settings.telemetry.title": {
     "value": "Usage statistics"

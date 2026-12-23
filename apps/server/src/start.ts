@@ -95,6 +95,7 @@ import {
   meterComposio,
   moveIssueComments,
   noticeLendingComputers,
+  openAppDatabases,
   poolNeededFor,
   publicHostAddress,
   publicHttpsFetch,
@@ -127,6 +128,7 @@ import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters }
 import { createModelProviders, enableModelFeeds, enableOpenRouterModels } from "@agenteschat/providers";
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { createApp } from "./app";
+import { watchAppDatabases } from "./app-database";
 import { watchAppSandbox } from "./app-sandbox";
 import { approvalWording } from "./approval-words";
 import { createAuth } from "./auth";
@@ -545,9 +547,22 @@ async function boot(
         npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
       })
     : null;
+  // Where they keep their data (ADR 0404), on connections of their own.
+  const appDatabases = appSandbox
+    ? await openAppDatabases({
+        db: database.db,
+        masterSecret: config.AGENTES_SECRET,
+        url: database.client && (config.APPS_DATABASE_URL ?? config.DATABASE_URL),
+        size: config.APPS_DATABASE_POOL_MAX,
+        applicationName: `agentes:apps:${hostname()}`,
+        log,
+      })
+    : null;
+  const appDatabasesWatch = appDatabases ? watchAppDatabases(appDatabases, log) : undefined;
   const engine = buildEngine({
     siteIcons,
     appSandbox,
+    appDatabases,
     db: database.db,
     config,
     adapters,
@@ -813,6 +828,7 @@ async function boot(
       context: engine.context,
       sandbox: engine.sandbox,
       appSandbox,
+      appDatabases,
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
@@ -952,6 +968,7 @@ async function boot(
         humanCheck: adapters.humanCheck,
         eventLoopLag,
         appSandbox: appSandboxWatch,
+        appDatabases,
         rateLimiter: adapters.rateLimiter,
         sessions: engine.sessions,
         surface: services,
@@ -987,6 +1004,7 @@ async function boot(
     poolWatch?.stop();
     processHealth.stop();
     appSandboxWatch?.stop();
+    appDatabasesWatch?.stop();
     void server?.stop();
     void operator?.stop();
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
@@ -1022,6 +1040,7 @@ async function boot(
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
     await appSandbox?.close();
+    await appDatabases?.close();
     for (const module of modules) await module.onStop?.();
     await adapters.pubsub.close?.();
     await database.close();

@@ -226,18 +226,19 @@ export const VAULT_SAVE_TOOL = "vault_save";
 /** Building Workspace apps (ADR 0401 §2): off for new agents, and never covered by "all tools". */
 export const APPS_BUILD_SCOPE = "apps:build";
 
-let appsOn = false;
+let appsOn = () => false;
 /**
- * Whether this server builds Workspace apps (it has an App sandbox): set when it starts. Where it doesn't, their scope
- * gives no tool, so no agent asks for it and nobody is offered it (`offeredScopes`).
+ * Whether this server runs Workspace apps (it has an App sandbox, and a database that can keep their data): set when it
+ * starts, and asked each time. Where it doesn't, their scope gives no tool, so no agent asks for it and nobody is
+ * offered it (`offeredScopes`).
  */
-export const setAppsOn = (on: boolean) => {
-  appsOn = on;
+export const setAppsOn = (on: boolean | (() => boolean)) => {
+  appsOn = typeof on === "function" ? on : () => on;
 };
-export const areAppsOn = () => appsOn;
+export const areAppsOn = () => appsOn();
 /** The built-in scopes that give something on this server, with what they say. */
 export const offeredScopes = () =>
-  Object.entries(BUILTIN_SCOPES).filter(([scope]) => appsOn || scope !== APPS_BUILD_SCOPE);
+  Object.entries(BUILTIN_SCOPES).filter(([scope]) => appsOn() || scope !== APPS_BUILD_SCOPE);
 
 /** A built-in scope by name: own keys only, so "constructor" or "toString" never passes as one. */
 export const isBuiltinScope = (scope: string) => Object.hasOwn(BUILTIN_SCOPES, scope);

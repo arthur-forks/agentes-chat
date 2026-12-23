@@ -2,6 +2,7 @@ import type { BlobStore, HumanCheck, PubSub, RateLimiter } from "@agenteschat/ad
 import type { Config } from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
+  type AppDatabases,
   type CallsEngine,
   type JevKey,
   type MachineHub,
@@ -66,6 +67,8 @@ export interface OperatorDeps {
   eventLoopLag?: () => EventLoopLag | null;
   /** This process's last reading of the App sandbox, reported by `/health`; absent: Workspace apps are off. */
   appSandbox?: Pick<AppSandboxWatch, "latest">;
+  /** Where apps keep their data, reported by `/health`; null or absent with no App sandbox. */
+  appDatabases?: Pick<AppDatabases, "status"> | null;
   /** Counts the reveal door's calls a minute; absent: this process counts its own. */
   rateLimiter?: RateLimiter;
   /** Screened sessions (ADR 0076), read through the review door; absent: none, so every one is a 404. */

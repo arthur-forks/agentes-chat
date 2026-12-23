@@ -14,6 +14,7 @@ import { settingsFrozen } from "@agenteschat/client/lib/deletion";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
+import { serverWorkspaceApps } from "@agenteschat/client/lib/server-workspace-apps";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useQueryClient } from "@tanstack/react-query";
 import * as ImagePicker from "expo-image-picker";
@@ -567,18 +568,14 @@ function WorkspaceApps() {
   const { t } = useTranslation();
   const apps = useServerWorkspaceApps().data;
   if (!apps) return null;
+  const { state, part, line } = serverWorkspaceApps(t, apps);
   return (
     <>
       <GroupedHeader>{t("settings.workspaceApps.title")}</GroupedHeader>
       <GroupedList>
-        <GroupedRow
-          label={t("settings.workspaceApps.sandbox")}
-          value={t(`settings.workspaceApps.state.${apps.state}` as const)}
-        />
+        <GroupedRow label={part} value={state} />
       </GroupedList>
-      <GroupedFooter>
-        {t(`settings.workspaceApps.line.${apps.state}` as const, { kernel: apps.kernel ?? "" })}
-      </GroupedFooter>
+      <GroupedFooter>{line}</GroupedFooter>
     </>
   );
 }

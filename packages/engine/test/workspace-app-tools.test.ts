@@ -14,6 +14,7 @@ import {
   invokeToolForRun,
   postPersonMessage,
   removeWorkspaceApp,
+  setAppsOn,
   setSurface,
   type ToolContext,
   takeBridgeResult,
@@ -40,12 +41,14 @@ const source = () =>
     rateLimiter: createMemoryRateLimiter(),
   });
 beforeEach(async () => {
+  setAppsOn(true);
   f = await setup();
   store = createMemoryBlobStore();
   gateway = createToolGateway({ sources: [source()] });
   await grant("apps:build");
 });
 afterEach(async () => {
+  setAppsOn(false);
   sandbox.noMemoryForBuilds(false);
   await f.close();
 });

@@ -21914,6 +21914,7 @@
     "workspaceApps": {
       "title": "Aplikacje przestrzeni roboczej",
       "sandbox": "App sandbox",
+      "database": "Baza danych",
       "state": {
         "off": "Wyłączone",
         "on": "Włączone",
@@ -21925,6 +21926,16 @@
         "on": "Kod aplikacji przestrzeni roboczej działa w App sandbox, oddzielnie od tego serwera.",
         "unreachable": "Aplikacje przestrzeni roboczej nie działają, dopóki App sandbox nie odpowiada, i wrócą same, gdy znowu odpowie.",
         "unsupported": "Aplikacje przestrzeni roboczej wymagają Linuksa 6.7 lub nowszego z Landlock, a App sandbox działa na Linuksie {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Aplikacje przestrzeni roboczej są wyłączone: trzymają dane w PostgreSQL, a ten serwer używa wbudowanej bazy danych.",
+        "version": "Aplikacje przestrzeni roboczej są wyłączone: baza danych tego serwera jest starsza niż PostgreSQL 17.",
+        "roles": "Aplikacje przestrzeni roboczej są wyłączone: użytkownik bazy danych tego serwera nie może tworzyć ról (zobacz `SELF_HOSTING.md`).",
+        "open": "Aplikacje przestrzeni roboczej są wyłączone: użytkownik bazy danych tego serwera nie może zamknąć schematu `public` przed innymi (zobacz `SELF_HOSTING.md`).",
+        "pooler": "Aplikacje przestrzeni roboczej są wyłączone: pooler przed bazą danych nie utrzymuje sesji. Ustaw w `APPS_DATABASE_URL` adres, który ją utrzymuje (zobacz `SELF_HOSTING.md`).",
+        "pooler_small": "Aplikacje przestrzeni roboczej są wyłączone: pooler przed bazą danych nie miał dla nich wolnego połączenia. Zwiększ jego pulę połączeń.",
+        "unreachable": "Aplikacje przestrzeni roboczej są wyłączone: baza danych nie przyjmuje ich połączenia. Ten serwer próbuje ponownie co minutę.",
+        "unsafe": "Aplikacje przestrzeni roboczej są wyłączone: ich dane nie przeszły kontroli bezpieczeństwa, a powód podaje dziennik tego serwera. Wrócą same, gdy ją przejdą."
       }
     },
     "telemetry": {

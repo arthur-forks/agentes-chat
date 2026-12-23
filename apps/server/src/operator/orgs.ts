@@ -13,6 +13,7 @@ import {
   setOrgLogo,
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
+import { APP_DATABASE_REASONS, APP_DATABASE_WHY } from "../app-database";
 import { APP_SANDBOX_STATES } from "../app-sandbox";
 import { apiError, errorResponse } from "../http/errors";
 import { body, iso, json, OrgParams } from "../routes/app/context";
@@ -89,6 +90,16 @@ function appSandboxHealth(watch: OperatorDeps["appSandbox"]): z.infer<typeof App
   return { ...nothing, ...status, at: latest?.at.toISOString() ?? null };
 }
 
+const AppDatabaseHealth = z
+  .object({
+    state: z.enum(["off", "starting", "on"]).openapi({
+      description:
+        "`off`: apps are off, for `reason`, or for no App sandbox where that is null. `starting`: not ready.",
+    }),
+    reason: z.enum(APP_DATABASE_REASONS).nullable().openapi({ description: APP_DATABASE_WHY }),
+  })
+  .openapi("OperatorAppDatabase");
+
 const Health = z
   .object({
     ok: z.literal(true),
@@ -103,6 +114,10 @@ const Health = z
       }),
     appSandbox: AppSandboxHealth.openapi({
       description: "The service that runs Workspace apps' code (ADR 0402), as this process last read it.",
+    }),
+    appDatabase: AppDatabaseHealth.openapi({
+      description:
+        "Whether this server's database can keep Workspace apps' data (ADR 0404), as this process last read it.",
     }),
   })
   .openapi("OperatorHealth");
@@ -375,7 +390,7 @@ const JevCheck = z
 
 export function registerOperatorOrgs(
   api: OpenAPIHono,
-  { db, version, humanCheck, eventLoopLag, appSandbox, pubsub, blobs, jev }: OperatorDeps,
+  { db, version, humanCheck, eventLoopLag, appSandbox, appDatabases, pubsub, blobs, jev }: OperatorDeps,
 ) {
   const started = new Date();
   api.openapi(
@@ -401,6 +416,7 @@ export function registerOperatorOrgs(
           botCheck: { ...check, since: check.since.toISOString() },
           eventLoopLag: eventLoopLag?.() ?? null,
           appSandbox: appSandboxHealth(appSandbox),
+          appDatabase: { state: "off" as const, reason: null, ...appDatabases?.status() },
         },
         200,
       );

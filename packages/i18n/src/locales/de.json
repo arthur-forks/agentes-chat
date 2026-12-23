@@ -20620,6 +20620,7 @@
     "workspaceApps": {
       "title": "Workspace-Apps",
       "sandbox": "App sandbox",
+      "database": "Datenbank",
       "state": {
         "off": "Aus",
         "on": "An",
@@ -20631,6 +20632,16 @@
         "on": "Der Code von Workspace-Apps läuft in der App sandbox, getrennt von diesem Server.",
         "unreachable": "Workspace-Apps laufen nicht, solange die App sandbox nicht antwortet, und kommen von selbst zurück, sobald sie es tut.",
         "unsupported": "Workspace-Apps brauchen Linux 6.7 oder neuer mit Landlock, und die App sandbox läuft auf Linux {{kernel}}."
+      },
+      "databaseLine": {
+        "built_in": "Workspace-Apps sind aus: Sie speichern ihre Daten in PostgreSQL, und dieser Server nutzt die eingebaute Datenbank.",
+        "version": "Workspace-Apps sind aus: Die Datenbank dieses Servers ist älter als PostgreSQL 17.",
+        "roles": "Workspace-Apps sind aus: Der Datenbankbenutzer dieses Servers darf keine Rollen anlegen (siehe `SELF_HOSTING.md`).",
+        "open": "Workspace-Apps sind aus: Der Datenbankbenutzer dieses Servers kann das Schema `public` nicht für alle anderen schließen (siehe `SELF_HOSTING.md`).",
+        "pooler": "Workspace-Apps sind aus: Der Pooler vor der Datenbank behält keine Sitzung bei. Trage in `APPS_DATABASE_URL` eine Adresse ein, die das tut (siehe `SELF_HOSTING.md`).",
+        "pooler_small": "Workspace-Apps sind aus: Der Pooler vor der Datenbank hatte keine freie Verbindung für sie. Gib ihm einen größeren Pool.",
+        "unreachable": "Workspace-Apps sind aus: Die Datenbank nimmt ihre Verbindung nicht an. Dieser Server versucht es jede Minute erneut.",
+        "unsafe": "Workspace-Apps sind aus: Eine Sicherheitsprüfung ihrer Daten ist fehlgeschlagen, den Grund nennt das Protokoll dieses Servers. Sie kommen von selbst zurück, sobald die Prüfung besteht."
       }
     },
     "telemetry": {

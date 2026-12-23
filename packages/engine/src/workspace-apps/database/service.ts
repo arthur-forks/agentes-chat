@@ -75,7 +75,7 @@ export interface AppDatabasesOptions {
   connections: AppConnections | null;
   /** The apps' login role. Null only in tests on PGlite. */
   login: AppsLogin | null;
-  log?: Pick<Console, "info" | "error">;
+  log?: { [level in "info" | "warn" | "error"]: (message: string, fields?: Record<string, unknown>) => void };
 }
 
 export interface AppDatabases {
@@ -124,7 +124,18 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
   let catalogTypes: ReadonlySet<string> = new Set();
   const known = new Map<string, Known>();
 
-  const off = (reason: AppDatabaseReason): AppDatabaseStatus => ({ state: "off", reason });
+  let told = "";
+  /** What it is now, and once in the log that it changed: it is asked again and again while apps are off. */
+  const become = (now: AppDatabaseStatus, because?: string) => {
+    status = now;
+    const reason = now.state === "off" ? now.reason : null;
+    if (told === `${now.state} ${reason}`) return now;
+    told = `${now.state} ${reason}`;
+    if (reason) log?.error("Workspace apps are off: this server's database can't keep their data", { reason, because });
+    else log?.info("Workspace apps keep their data in this server's database");
+    return now;
+  };
+  const off = (reason: AppDatabaseReason, because?: string) => become({ state: "off", reason }, because);
 
   /** Marks the apps a check found a fault with, and the ones that pass again. */
   const mark = async (findings: Finding[]) => {
@@ -182,8 +193,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       });
     } catch (error) {
       if (stateOf(error) !== "42501") throw error;
-      log?.error("the database's user can't make what Workspace apps need", { error: String(causeOf(error)) });
-      return off("roles");
+      return off("roles", String(causeOf(error)));
     }
     const swept = await sweepAppDatabases(db);
     if (swept > 0) log?.info("databases of apps that are gone were dropped", { databases: swept });
@@ -204,10 +214,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     }
     await mark(findings);
     const [all] = ofAll(findings);
-    if (all) {
-      log?.error("Workspace apps are off: their databases aren't kept apart", { wrong: all.wrong });
-      return off(all.wrong.startsWith("everyone may") ? "open" : "unsafe");
-    }
+    if (all) return off(all.wrong.startsWith("everyone may") ? "open" : "unsafe", all.wrong);
     const sessions = await (connections as AppConnections).sessions();
     if (sessions !== "kept") return off(sessions);
     catalogTypes = new Set(
@@ -216,21 +223,26 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
       ).map(({ name }) => name),
     );
     await measure();
-    return { state: "on" };
+    await reportLockRoom();
+    return become({ state: "on" });
+  };
+
+  /** A dump or a deletion locks every table it touches, and the room for locks is the whole server's (ADR 0404 §10). */
+  const reportLockRoom = async () => {
+    const [row] = rowsOf<{ tables: number; room: number }>(
+      await db.execute(sql`
+        select (select count(*)::int from pg_class where relkind in ('r', 'p')) as tables,
+          current_setting('max_locks_per_transaction')::int * current_setting('max_connections')::int as room`),
+    );
+    if (row && row.tables > row.room / 2)
+      log?.warn("the database's tables pass half of its room for locks: raise max_locks_per_transaction", { ...row });
   };
 
   let starting: Promise<AppDatabaseStatus> | null = null;
   const start = () => {
-    if (!connections) return Promise.resolve(status);
+    if (!connections) return Promise.resolve(off("built_in"));
     starting ??= prepare()
-      .catch((error): AppDatabaseStatus => {
-        log?.error("Workspace apps are off: their databases can't be looked at", { error: String(causeOf(error)) });
-        return off("unreachable");
-      })
-      .then((now) => {
-        status = now;
-        return now;
-      })
+      .catch((error) => off("unreachable", String(causeOf(error))))
       .finally(() => {
         starting = null;
       });
@@ -241,10 +253,7 @@ export function createAppDatabases({ db, connections, login, log }: AppDatabases
     const findings = await findDrift(db, role);
     await mark(findings);
     const [all] = ofAll(findings);
-    if (all) {
-      log?.error("Workspace apps are off: their databases aren't kept apart", { wrong: all.wrong });
-      status = off("unsafe");
-    }
+    if (all) off("unsafe", all.wrong);
     await measure();
     return findings;
   };

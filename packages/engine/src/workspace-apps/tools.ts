@@ -28,7 +28,7 @@ import { formatBytes } from "../format";
 import { personBehindCall } from "../requester";
 import { cardsUnseen } from "../surfaces/turn";
 import { REFUSALS } from "../tools/run-policy";
-import { APPS_BUILD_SCOPE } from "../tools/scopes";
+import { APPS_BUILD_SCOPE, areAppsOn } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import {
   APP_HANDLE_CHARS,
@@ -342,7 +342,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
       }),
     },
   ];
-  return { name: "workspace-apps", tools: async () => tools };
+  return { name: "workspace-apps", tools: async () => (areAppsOn() ? tools : []) };
 }
 
 /** What an answer with a card says of it (ADR 0412 §8). */

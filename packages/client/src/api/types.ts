@@ -95,8 +95,13 @@ export interface ServerTelemetry {
 
 /** Whether this server runs Workspace apps, for the installation's owner (`GET /api/app/workspace-apps`, ADR 0402). */
 export interface ServerWorkspaceApps {
-  /** `unsupported`: the App sandbox's Linux is too old. `unreachable`: it doesn't answer. */
-  state: "off" | "on" | "unsupported" | "unreachable";
+  /**
+   * `unsupported`: the App sandbox's Linux is too old. `unreachable`: it doesn't answer. `database`: it would run them,
+   * and the server's database can't keep their data.
+   */
+  state: "off" | "on" | "unsupported" | "unreachable" | "database";
+  /** Why it can't. */
+  database: "built_in" | "version" | "roles" | "open" | "pooler" | "pooler_small" | "unreachable" | "unsafe" | null;
   /** The Linux it runs on, while it answers. */
   kernel: string | null;
 }

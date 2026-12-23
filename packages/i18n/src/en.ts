@@ -22226,6 +22226,7 @@ export const en = {
     workspaceApps: {
       title: "Workspace apps",
       sandbox: "App sandbox",
+      database: "Database",
       state: { off: "Off", on: "On", unreachable: "Not answering", unsupported: "Can't run here" },
       line: {
         off: "Workspace apps are off until whoever runs this server starts the App sandbox (see `SELF_HOSTING.md`).",
@@ -22234,6 +22235,17 @@ export const en = {
           "Workspace apps don't run while the App sandbox isn't answering, and come back by themselves when it does.",
         unsupported:
           "Workspace apps need Linux 6.7 or later with Landlock, and the App sandbox is on Linux {{kernel}}.",
+      },
+      /** Why this server's database can't keep apps' data, by the reason the server gives. */
+      databaseLine: {
+        built_in: "Workspace apps are off: they keep their data in PostgreSQL, and this server uses the database built into it.",
+        version: "Workspace apps are off: this server's database is older than PostgreSQL 17.",
+        roles: "Workspace apps are off: this server's database user may not create roles (see `SELF_HOSTING.md`).",
+        open: "Workspace apps are off: this server's database user can't close the `public` schema to everyone else (see `SELF_HOSTING.md`).",
+        pooler: "Workspace apps are off: the pooler in front of the database doesn't keep a session. Set `APPS_DATABASE_URL` to an address that does (see `SELF_HOSTING.md`).",
+        pooler_small: "Workspace apps are off: the pooler in front of the database had no free connection for them. Give it a larger pool.",
+        unreachable: "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute.",
+        unsafe: "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does.",
       },
     },
     telemetry: {
