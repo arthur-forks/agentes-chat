@@ -909,6 +909,30 @@ beforeAll(async () => {
     size: 12,
     blobKey: `orgs/${orgId}/workspace-apps/${appId}/${appFileId}/tripwire-app-blob`,
   });
+  // What it asks to reach (ADR 0401 §4), whose words are its asker's.
+  const appVersionId = crypto.randomUUID();
+  await db.insert(schema.workspaceAppVersions).values({
+    id: appVersionId,
+    orgId,
+    appId,
+    number: 1,
+    declaration: { name: "tripwire app version" },
+    pieces: [],
+    protocol: 1,
+    appPackage: "1",
+    compatibilityDate: "2026-12-01",
+    compatibilityFlags: [],
+    message: "tripwire app change",
+  });
+  await db.insert(schema.workspaceAppRequests).values({
+    orgId,
+    appId,
+    versionId: appVersionId,
+    pieces: [{ id: "tool:tripwire.tool", kind: "tool" }],
+    why: "tripwire app reason",
+    userId: ownerId,
+  });
+  await db.insert(schema.workspaceAppAudience).values({ orgId, appId, level: "use" });
   await db
     .insert(schema.workspaceAppDatabases)
     .values({ orgId, appId, bytes: 34, broken: "tripwire-app-fault", brokenAt: new Date() });

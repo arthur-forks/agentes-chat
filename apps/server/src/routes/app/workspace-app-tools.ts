@@ -1,12 +1,12 @@
-import { type AppTools, appsWithTools, appTools, decideAppTool } from "@agenteschat/engine";
+import { type AppTools, appsWithTools, appTools, decideAppTool, tellOfRequests } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
-const Kind = z.enum(["read", "internal", "external"]).openapi({
+export const AppToolKind = z.enum(["read", "internal", "external"]).openapi({
   description:
     "What the tool may do: only read, change the app's own data, or act outside the workspace. Worked out from the app's live Version.",
 });
-const Approval = z.enum(["ask", "app", "never"]).openapi({
+export const AppToolApproval = z.enum(["ask", "app", "never"]).openapi({
   description:
     "Whether an agent's call asks a person first: every time, as the app's own code says at each call, or never. `never` lifts neither the app's own refusal nor the workspace's protections.",
 });
@@ -37,8 +37,8 @@ const Tools = z
         tool: z.string().openapi({ description: "As the app's code names it: `orders.list`." }),
         title: z.string(),
         description: z.string(),
-        kind: Kind,
-        choice: Approval,
+        kind: AppToolKind,
+        choice: AppToolApproval,
         decides: z.boolean().openapi({
           description: "Whether its code decides at each call, so that `app` can be chosen.",
         }),
@@ -56,9 +56,9 @@ const Tools = z
 
 const Decision = z
   .object({
-    kind: Kind,
+    kind: AppToolKind,
     offered: z.boolean(),
-    approval: Approval.optional().openapi({ description: "Left out: as it stands." }),
+    approval: AppToolApproval.optional().openapi({ description: "Left out: as it stands." }),
   })
   .openapi("WorkspaceAppToolDecision");
 
@@ -82,9 +82,8 @@ export function workspaceAppToolsRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/workspace-app-tools",
       tags,
       security,
-      summary: "The apps whose tools I may look at",
-      description:
-        "Those whose live Version has tools: my own, and every one of the workspace for whoever manages its apps.",
+      summary: "The apps made here that I look after",
+      description: "Those with a live Version: my own, and every one of the workspace for whoever manages its apps.",
       request: { params: OrgParams },
       responses: { 200: json(Apps), ...errors },
     }),
@@ -126,7 +125,10 @@ export function workspaceAppToolsRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, app: asked, tool } = c.req.valid("param");
       const asking = { orgId, app: asked, userId: c.get("user").id };
-      return c.json(answer(await decideAppTool(deps.db, asking, { tool, ...c.req.valid("json") })), 200);
+      const tools = await decideAppTool(deps.db, asking, { tool, ...c.req.valid("json") });
+      // A tool offered here is asked for no more, which may have been all that an open request asked.
+      await tellOfRequests({ db: deps.db, pubsub: deps.adapters.pubsub }, { orgId, appId: tools.app.id });
+      return c.json(answer(tools), 200);
     },
   );
 

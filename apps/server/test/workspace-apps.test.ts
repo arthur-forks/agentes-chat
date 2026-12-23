@@ -416,6 +416,76 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     await sandbox.close();
   });
 
+  test("is opened to the workspace piece by piece, and closed again under whoever is in it", async () => {
+    const sandbox = createFakeAppSandbox();
+    t = await createTestServer({
+      env: { ALLOW_SIGNUP: "true" },
+      appSandbox: sandbox,
+      appDatabases: { status: () => ({ state: "on" }) } as Partial<AppDatabases> as AppDatabases,
+    });
+    const owner = browser(t);
+    await signUp(owner, "owner@example.com");
+    const org = await newOrg(owner);
+    const [user] = await t.db.select().from(schema.users);
+    const [app] = await t.db
+      .insert(schema.workspaceApps)
+      .values({ orgId: org.id, handle: "front-desk", name: "Front desk", ownerUserId: user?.id })
+      .returning();
+    const files = {
+      ...FILES,
+      "skills/greet/SKILL.md": "---\nname: greet\ndescription: How to greet\n---\nSay hello first.\n",
+    };
+    const kept = await submitAppVersion(
+      {
+        db: t.db,
+        blobs: singleStoreResolver(t.adapters.platformBlobs),
+        appSandbox: sandbox,
+        rateLimiter: t.adapters.rateLimiter,
+      },
+      { orgId: org.id, appId: app?.id ?? "", base: null, files: source(files), message: "First", by: { userId: null } },
+    );
+    expect(kept).toMatchObject({ ok: true });
+    const member = browser(t);
+    const joined = (await (await signUp(member, "member@example.com")).json()) as { user: { id: string } };
+    await t.db.insert(schema.organizationMembers).values({ orgId: org.id, userId: joined.user.id, role: "member" });
+
+    const path = `/api/app/organizations/${org.id}`;
+    const access = `${path}/workspace-apps/front-desk/access`;
+    const page = `${path}/workspace-apps/front-desk/page`;
+    const everyone = (level: string | null) => ({ changes: [{ who: { type: "everyone" }, level }] });
+    expect(await (await member(access)).json()).toMatchObject({ error: { code: "workspace_app.not_found" } });
+    expect(await (await member(page)).json()).toMatchObject({ error: { code: "workspace_app.not_open" } });
+
+    const { request } = (await (await owner(access, { json: { ...everyone("use"), tools: true } })).json()) as {
+      request: { id: string; pieces: { id: string; kind: string }[]; decides: boolean };
+    };
+    expect(request).toMatchObject({
+      decides: true,
+      sent: false,
+      pieces: [{ kind: "audience" }, { kind: "tool" }, { kind: "tool" }],
+      skills: [{ name: "greet" }],
+    });
+    const asked = `${path}/workspace-app-requests/${request.id}`;
+    expect((await member(asked)).status).toBe(404);
+    expect(await (await owner(`${asked}/skills/greet`)).json()).toMatchObject({ text: "Say hello first." });
+    const approve = request.pieces.slice(0, 1).map(({ id }) => ({ id }));
+    expect((await member(`${asked}/decide`, { json: { approve } })).status).toBe(404);
+    expect(await (await owner(`${asked}/decide`, { json: { approve } })).json()).toMatchObject({
+      status: "approved",
+      approved: ["audience:everyone"],
+    });
+    expect(await (await owner(`${asked}/decide`, { json: { approve } })).json()).toMatchObject({
+      error: { code: "workspace_app.request_closed" },
+    });
+
+    expect(await (await member(page)).json()).toMatchObject({ viewer: { level: "use" }, app: { draft: false } });
+    expect(await (await member(access)).json()).toMatchObject({ error: { code: "workspace_app.not_found" } });
+    const closed = await owner(access, { json: everyone(null) });
+    expect(await closed.json()).toMatchObject({ audience: [], request: null, app: { draft: true } });
+    expect(await (await member(page)).json()).toMatchObject({ error: { code: "workspace_app.not_open" } });
+    await sandbox.close();
+  });
+
   test("isn't there where the server runs no apps, nor for whoever isn't signed in", async () => {
     t = await createTestServer();
     const owner = browser(t);

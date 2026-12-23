@@ -211,6 +211,11 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "dashboard_proposal":
       // Only the board's name: publishing happens in the app, never from the notification.
       return out(s.dashboardProposalTitle(actor), s.dashboardProposalBody(what));
+    case "workspace_app_request":
+      // The app's name and why, in whose words asked: deciding happens in the app, never from the notification.
+      return out(s.appRequestTitle(what), text || s.appRequestBody);
+    case "workspace_app_decided":
+      return out(s.appDecidedTitle(what), s.appDecidedBody);
     case "join_request": {
       // The name the person typed, never their note: approving happens in the app, never from the notification.
       const who = input.title?.trim() || s.someone;
