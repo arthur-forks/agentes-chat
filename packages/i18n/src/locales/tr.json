@@ -27431,7 +27431,7 @@
       "moreAgents_other": "Size gösterilmeyen {{count}} tane daha",
       "none": "Ajanlar için henüz araç yok",
       "pageOnly": "Yalnızca kendi sayfası için",
-      "ask": "Bunu değiştirmek için uygulamaları yöneten birinden isteyin.",
+      "ask": "Bir aracı sunmayı bırakabilirsiniz. Bir araç sunmak için uygulamaları yöneten birinden isteyin.",
       "kind": {
         "read": "Yalnızca okur",
         "internal": "Uygulamanın kendi verilerini değiştirir",

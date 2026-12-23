@@ -27516,7 +27516,7 @@
       "moreAgents_other": "{{count}} weitere, die dir nicht angezeigt werden",
       "none": "Noch keine Tools für Agenten",
       "pageOnly": "Nur für die eigene Seite",
-      "ask": "Bitte jemanden, der Apps verwaltet, dies zu ändern.",
+      "ask": "Du kannst aufhören, ein Tool anzubieten. Um eines anzubieten, bitte jemanden, der Apps verwaltet.",
       "kind": {
         "read": "Liest nur",
         "internal": "Ändert die eigenen Daten der App",

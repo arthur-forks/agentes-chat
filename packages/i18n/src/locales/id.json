@@ -26812,7 +26812,7 @@
       "moreAgents_other": "{{count}} lagi yang tidak ditampilkan kepadamu",
       "none": "Belum ada alat untuk agen",
       "pageOnly": "Hanya untuk halamannya",
-      "ask": "Minta seseorang yang mengelola aplikasi untuk mengubah ini.",
+      "ask": "Kamu bisa berhenti menawarkan alat. Untuk menawarkannya, minta seseorang yang mengelola aplikasi.",
       "kind": {
         "read": "Hanya membaca",
         "internal": "Mengubah data aplikasi itu sendiri",

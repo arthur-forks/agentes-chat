@@ -28367,7 +28367,7 @@
       "moreAgents_other": "{{count}} autres qui ne vous sont pas montrés",
       "none": "Pas encore d'outils pour les agents",
       "pageOnly": "Seulement pour sa page",
-      "ask": "Demandez à une personne qui gère les apps de modifier ceci.",
+      "ask": "Vous pouvez cesser de proposer un outil. Pour en proposer un, demandez à une personne qui gère les apps.",
       "kind": {
         "read": "Lecture seule",
         "internal": "Modifie les données de l'app",

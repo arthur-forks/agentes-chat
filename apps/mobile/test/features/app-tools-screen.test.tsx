@@ -39,10 +39,15 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     expect(words()).toContain("Ada, 2 more that aren't shown to you");
   });
 
-  test("the app's owner reads them and is told who decides", async () => {
-    await open(fakeAppTools({ manages: false }));
-    expect(words()).toContain("Ask someone who manages apps to change this.");
+  test("the app's owner may only take one back, and is told whom to ask to offer one", async () => {
+    const state = await open(fakeAppTools({ manages: false }));
+    expect(words()).toContain("ask someone who manages apps");
     expect(controls().filter((name) => name.startsWith("Send a payment"))).toEqual([expect.stringMatching(/\(off\)$/)]);
+    await press(/^List the orders/);
+    await press("Not offered");
+    expect(asked(state, "workspaceApps.decideTool").map((args) => args.slice(2))).toEqual([
+      ["orders.list", { kind: "read", offered: false }],
+    ]);
   });
 
   test("a tool a new Version changed meanwhile stays as it was, and says why", async () => {

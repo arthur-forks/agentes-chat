@@ -187,7 +187,7 @@ export interface WorkspaceAppToolDecision {
   approval?: WorkspaceAppTool["choice"];
 }
 
-/** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and for an administrator any. */
+/** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and any for whoever manages the apps. */
 export interface WorkspaceAppData {
   id: string;
   name: string;

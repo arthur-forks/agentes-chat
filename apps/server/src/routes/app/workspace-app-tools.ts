@@ -29,7 +29,9 @@ const Apps = z
 const Tools = z
   .object({
     app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
-    manages: z.boolean().openapi({ description: "Whether I may decide any of it. The app's owner only reads." }),
+    manages: z.boolean().openapi({
+      description: "Whether I may decide any of it. The app's owner reads, and may only stop offering a tool.",
+    }),
     tools: z.array(
       z.object({
         tool: z.string().openapi({ description: "As the app's code names it: `orders.list`." }),
@@ -114,7 +116,7 @@ export function workspaceAppToolsRoutes(deps: AppDeps) {
       security,
       summary: "Offer one of an app's tools to agents, or stop",
       description:
-        "For whoever manages the workspace's apps (`manage_apps`). `kind` is what the tool did when it was looked at: 409 `workspace_app.tool_changed` when a new Version made it something else. One no longer offered is taken from every agent that has it. Each change is an audit entry.",
+        "For whoever manages the workspace's apps (`manage_apps`). The app's owner may only stop offering a tool. `kind` is what the tool did when it was looked at: 409 `workspace_app.tool_changed` when a new Version made it something else. One no longer offered is taken from every agent that has it. Each change is an audit entry.",
       request: {
         params: AppParams.extend({ tool: z.string().max(200) }),
         body: { content: { "application/json": { schema: Decision } }, required: true },

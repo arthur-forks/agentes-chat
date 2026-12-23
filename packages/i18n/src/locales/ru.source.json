@@ -66859,7 +66859,7 @@
     "value": "Only for its page"
   },
   "workspaceApps.tools.ask": {
-    "value": "Ask someone who manages apps to change this."
+    "value": "You can stop offering a tool. To offer one, ask someone who manages apps."
   },
   "workspaceApps.tools.kind.read": {
     "value": "Only reads"

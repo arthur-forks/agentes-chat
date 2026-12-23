@@ -66,7 +66,7 @@ export function AppToolsScreen({ app }: { app: string }) {
 /**
  * What agents may be given of an app's tools (ADR 0409 §2), as on the web: each one's title in the app's words, what it
  * may do and which agents have it, and at the row's end whether it is offered and asks, changed in the row and saved at
- * once. The app's owner only reads.
+ * once. The app's owner reads and takes back what is offered.
  */
 export function AppTools({ orgId, app }: { orgId: string; app: string }) {
   const { t } = useTranslation();
@@ -127,7 +127,7 @@ function ToolRow({
     const picked = await pickOne({
       title: tool.title,
       value: now,
-      options: [OFF, ...choices].map((key) => ({ key, label: words(key as typeof now) })),
+      options: [OFF, ...(manages ? choices : [tool.choice])].map((key) => ({ key, label: words(key as typeof now) })),
     });
     const approval = choices.find((choice) => choice === picked);
     if (picked === null || picked === now) return;
@@ -152,7 +152,7 @@ function ToolRow({
       {...(having.length > 0 ? { belowText: having.join(", ") } : {})}
       value={words(now)}
       wholeValue
-      {...(manages ? { menu: true, disabled: decide.isPending, onPress: () => void pick() } : {})}
+      {...(manages || tool.offered ? { menu: true, disabled: decide.isPending, onPress: () => void pick() } : {})}
     />
   );
 }

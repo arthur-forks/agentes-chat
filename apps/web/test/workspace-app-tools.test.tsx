@@ -73,11 +73,14 @@ describe("the tools of an app made here (ADR 0409)", () => {
     expect(text).toContain("Mais 2 que não aparecem para você");
   });
 
-  test("the app's owner reads them and is told who decides", async () => {
+  test("the app's owner may only take one back, and is told whom to ask to offer one", async () => {
     const state = await open(fakeAppTools({ manages: false }));
+    expect(within(row("Send a payment")).getByRole("switch").hasAttribute("disabled")).toBe(true);
+    expect(within(row("List the orders")).getByRole("combobox").hasAttribute("disabled")).toBe(true);
+    expect(screen().getByText(/peça a alguém que gerencia apps/)).toBeTruthy();
+    await flip("List the orders");
+    expect(asked(state)).toEqual([["orders.list", { kind: "read", offered: false }]]);
     expect(within(row("List the orders")).getByRole("switch").hasAttribute("disabled")).toBe(true);
-    expect(screen().getByText("Peça a alguém que gerencia apps para mudar isto.")).toBeTruthy();
-    expect(asked(state)).toEqual([]);
   });
 
   test("a tool a new Version changed meanwhile goes back, and says why", async () => {
@@ -90,7 +93,7 @@ describe("the tools of an app made here (ADR 0409)", () => {
   });
 
   // What breaks a row (break-ui): the geometry check lays these out at 1280, 390 and 320.
-  test("a tool with a long title and one with no title but its name keep their rows", async () => {
+  test("a tool with a long title and one with no title but its name are laid out whole", async () => {
     const long = "Reconcile every invoice of the previous quarter with the bank's statement and tell the finance team";
     const name = "accounting.reconciliation.quarterly_statement_with_bank";
     await open(
@@ -98,12 +101,13 @@ describe("the tools of an app made here (ADR 0409)", () => {
         app: { id: "app-orders", handle: "orders", name: "Orders and invoices of the shops of the whole south region" },
         ownerName: "Maria Fernanda Albuquerque de Vasconcelos",
         tools: [
-          fakeAppTool({ title: long, kind: "external", offered: true, choice: "app", decides: true }),
+          fakeAppTool({ title: long, kind: "internal", offered: true, choice: "app", decides: true }),
           fakeAppTool({
             tool: name,
             title: name,
-            kind: "internal",
+            kind: "external",
             offered: true,
+            choice: "ask",
             agents: { count: 41, ids: [ADA_ID] },
           }),
         ],
@@ -111,6 +115,7 @@ describe("the tools of an app made here (ADR 0409)", () => {
       }),
     );
     expect(within(row(long)).getByRole("combobox").textContent).toBe("O app decide");
+    expect(row(name).textContent).toContain("41 agentes têm");
   });
 
   test("an app that keeps every tool for its page has none for agents", async () => {

@@ -41,7 +41,7 @@ const TOOLS = [
 /** One of them open: which of its tools agents may be given, and whether each asks. */
 export const ToolsForAgents = madeHere(fakeAppTools({ tools: TOOLS }));
 
-/** The same for the app's owner, who reads what someone else decides. */
+/** The same for the app's owner, who reads what someone else decides and may only take a tool back. */
 export const ToolsForAgentsRead = madeHere(fakeAppTools({ tools: TOOLS, manages: false }));
 
 /** Long titles in the app's own words, and tools that have no title but their name. */
@@ -52,7 +52,7 @@ export const ToolsForAgentsLong = madeHere(
     tools: [
       fakeAppTool({
         title: "Reconcile every invoice of the previous quarter with the bank's statement and tell the finance team",
-        kind: "external",
+        kind: "internal",
         choice: "app",
         decides: true,
         offered: true,

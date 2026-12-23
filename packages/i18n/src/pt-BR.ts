@@ -28960,7 +28960,7 @@ export const ptBR = {
       moreAgents_other: "Mais {{count}} que não aparecem para você",
       none: "Ainda sem ferramentas para agentes",
       pageOnly: "Só para a página dele",
-      ask: "Peça a alguém que gerencia apps para mudar isto.",
+      ask: "Você pode deixar de oferecer uma ferramenta. Para oferecer uma, peça a alguém que gerencia apps.",
       kind: {
         read: "Só lê",
         internal: "Altera os dados do próprio app",

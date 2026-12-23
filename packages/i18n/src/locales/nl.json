@@ -27694,7 +27694,7 @@
       "moreAgents_other": "Nog {{count}} die je niet te zien krijgt",
       "none": "Nog geen tools voor agents",
       "pageOnly": "Alleen voor de eigen pagina",
-      "ask": "Vraag iemand die apps beheert om dit te wijzigen.",
+      "ask": "Je kunt stoppen met een tool aanbieden. Vraag iemand die apps beheert om er een aan te bieden.",
       "kind": {
         "read": "Leest alleen",
         "internal": "Wijzigt de eigen gegevens van de app",

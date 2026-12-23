@@ -28216,7 +28216,7 @@
       "moreAgents_other": "{{count}} más que no se te muestran",
       "none": "Aún no hay herramientas para agentes",
       "pageOnly": "Solo para su página",
-      "ask": "Pide a alguien que gestione apps que cambie esto.",
+      "ask": "Puedes dejar de ofrecer una herramienta. Para ofrecer una, pídelo a alguien que gestione apps.",
       "kind": {
         "read": "Solo lee",
         "internal": "Cambia los datos de la propia app",

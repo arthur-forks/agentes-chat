@@ -29975,7 +29975,8 @@ export const en = {
       none: "No tools for agents yet",
       /** Heads the tools the app keeps for its own page: no agent can be given them. */
       pageOnly: "Only for its page",
-      ask: "Ask someone who manages apps to change this.",
+      /** Under the list, for the app's owner, who may only take a tool back. */
+      ask: "You can stop offering a tool. To offer one, ask someone who manages apps.",
       /** What a tool may do. */
       kind: {
         read: "Only reads",

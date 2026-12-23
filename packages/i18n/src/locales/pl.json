@@ -29121,7 +29121,7 @@
       "moreAgents_other": "Jeszcze {{count}}, których nie widzisz",
       "none": "Brak narzędzi dla agentów",
       "pageOnly": "Tylko dla jej strony",
-      "ask": "Poproś osobę, która zarządza aplikacjami, aby to zmieniła.",
+      "ask": "Możesz przestać udostępniać narzędzie. Aby je udostępnić, poproś osobę, która zarządza aplikacjami.",
       "kind": {
         "read": "Tylko odczytuje",
         "internal": "Zmienia własne dane aplikacji",

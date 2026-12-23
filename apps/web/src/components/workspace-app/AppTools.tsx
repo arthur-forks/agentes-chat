@@ -28,7 +28,7 @@ import "./app-tools.css";
 /**
  * What agents may be given of an app's tools (ADR 0409 §2): each one's title in the app's words, what it may do,
  * whether it is offered, whether a call asks, and the agents that have it. Whoever manages the workspace's apps
- * decides, the app's owner reads. Which agent has which tool is set on the agent.
+ * decides, the app's owner reads and takes back. Which agent has which tool is set on the agent.
  */
 export function AppTools({ orgId, app }: { orgId: string; app: string }) {
   const { t } = useTranslation();
@@ -96,7 +96,6 @@ function ToolRow({
       { tool: tool.tool, kind: tool.kind, ...decision },
       { onError: (error) => toast.show(errorText(t, error), "error") },
     );
-  const off = !manages || decide.isPending;
   return (
     <SettingRow
       fit
@@ -111,14 +110,14 @@ function ToolRow({
           aria-label={t("workspaceApps.tools.choice.label", { tool: tool.title })}
           value={choice}
           options={appToolChoices(tool).map((value) => ({ value, label: t(`workspaceApps.tools.choice.${value}`) }))}
-          disabled={off}
+          disabled={!manages || decide.isPending}
           onValueChange={(approval) => set({ offered: true, approval })}
         />
       )}
       <Switch
         aria-label={t("workspaceApps.tools.offer", { tool: tool.title })}
         checked={offered}
-        disabled={off}
+        disabled={!(manages || offered) || decide.isPending}
         onCheckedChange={(on) => set({ offered: on })}
       />
     </SettingRow>
