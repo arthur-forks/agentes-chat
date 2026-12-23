@@ -1,7 +1,7 @@
 import type { WorkspaceAppEntry } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { APP_PLACES, appsAt } from "@agenteschat/client/lib/workspace-apps";
-import { AppMark, Button, Chip, EmptyState, GroupHeading, List, MoreMenu, PageHeader } from "@agenteschat/ui";
+import { AppMark, Button, EmptyState, GroupHeading, List, MoreMenu, PageHeader } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +10,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { usePageTitle } from "@/lib/page-title";
+import { AppChips } from "./AppChips";
 import { AskForApp, type MyApps, useMyApps } from "./SidebarApps";
 import "./workspace-app.css";
 
@@ -104,7 +105,7 @@ function ListedApp({ app, entries }: { app: WorkspaceAppEntry; entries: () => Re
   const { t } = useTranslation();
   const { org } = useOrg();
   return (
-    <div className="ac-list__row app-listed ac-mediarow ac-mediarow--row" data-app={app.id}>
+    <div className="ac-list__row app-listed ac-mediarow ac-mediarow--row ac-mediarow--control" data-app={app.id}>
       <span className="ac-mediarow__face">
         <AppMark color={workspaceAppColor(app.id)} name={app.name} size={24} />
       </span>
@@ -117,24 +118,13 @@ function ListedApp({ app, entries }: { app: WorkspaceAppEntry; entries: () => Re
           >
             {app.name}
           </Link>
-          {app.draft && (
-            <Chip tone="neutral" title={t("workspaceApps.draftLine")}>
-              {t("workspaceApps.draft")}
-            </Chip>
-          )}
-          {app.state === "paused" && (
-            <Chip tone="neutral" icon="pause">
-              {t("workspaceApps.paused")}
-            </Chip>
-          )}
+          <AppChips app={app} />
         </span>
       </span>
-      <span className="ac-mediarow__end">
-        <span className="ac-captail ac-captop app-listed__menu">
-          <MoreMenu label={t("agentGroups.options", { name: app.name })}>
-            <MenuEntries entries={entries} />
-          </MoreMenu>
-        </span>
+      <span className="ac-mediarow__end app-listed__menu">
+        <MoreMenu label={t("agentGroups.options", { name: app.name })}>
+          <MenuEntries entries={entries} />
+        </MoreMenu>
       </span>
     </div>
   );

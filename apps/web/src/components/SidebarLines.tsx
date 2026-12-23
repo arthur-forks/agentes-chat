@@ -33,11 +33,12 @@ export function RowName({ name, tag }: { name: string; tag: string }) {
 
 /**
  * A row's name: one line, its end an ellipsis short of room. The row's tip says it whole then, and on the icon rail,
- * where it is only for screen readers (`whole`: what to say instead of its words, "#general" for "general").
+ * where it is only for screen readers (`whole`: what to say instead of its words, "#general" for "general"). It is cut
+ * at its own end, an Arabic one's too.
  */
 export function RowLabel({ children, whole }: { children: ReactNode; whole?: string }) {
   return (
-    <span className="sidebar__item-label" data-tip-whole={whole ?? ""}>
+    <span className="sidebar__item-label" dir="auto" data-tip-whole={whole ?? ""}>
       {children}
     </span>
   );

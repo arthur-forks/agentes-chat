@@ -1,6 +1,6 @@
-import type { WorkspaceAppEntry, WorkspaceAppList } from "@agenteschat/client";
+import { ApiError, type WorkspaceAppEntry, type WorkspaceAppList } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { askSidebarRoom } from "@/components/sidebar-state";
 import type { FakeState } from "../../test/fake-api";
 import { fakeAppEntry } from "../../test/fakes/workspace-apps";
@@ -122,7 +122,10 @@ export const RowMenu: StoryObj = screen(home, {
   state: withApps(some),
   play: async () => {
     await sidebar();
-    await rightClick(await page().findByRole("link", { name: /^Vacations/ }, { timeout: 5000 }));
+    const row = await page().findByRole("link", { name: /^Vacations/ }, { timeout: 5000 });
+    // A phone's drawer is still sliding in: the menu opens where the row ends up.
+    await waitFor(() => expect(row.getBoundingClientRect().left).toBeGreaterThan(0));
+    await rightClick(row);
     await expect(await page().findByRole("menuitem", { name: "Move to More apps" })).toBeVisible();
   },
 });
@@ -145,7 +148,7 @@ export const Shrunk: StoryObj = screen(home, {
     app("Orders", { waiting: 3 }),
     app("Vacations", { state: "paused" }),
     ...names,
-    app("Hidden", { place: "more" }),
+    app("In More apps", { place: "more" }),
   ]),
   play: shrunk,
 });
@@ -170,6 +173,22 @@ AllAppsWorstNames.name = "All apps, worst names";
 export const AllAppsForty: StoryObj = screen(all, { state: withApps(forty) });
 AllAppsForty.name = "All apps, forty";
 
+export const AllAppsLoading: StoryObj = screen(all, {
+  prepare: (api) => {
+    api.workspaceApps.list = () => new Promise(() => {});
+  },
+});
+AllAppsLoading.name = "All apps, loading";
+
+export const AllAppsError: StoryObj = screen(all, {
+  prepare: (api) => {
+    api.workspaceApps.list = async () => {
+      throw new ApiError(500, "internal", "Server fallback");
+    };
+  },
+});
+AllAppsError.name = "All apps, couldn't load";
+
 export const AllAppsNone: StoryObj = screen(all, { state: withApps([]) });
 AllAppsNone.name = "All apps, none";
 
@@ -189,8 +208,10 @@ export const InGoTo: StoryObj = screen(home, {
   state: withApps(some),
   play: async () => {
     window.dispatchEvent(new Event("agentes:palette"));
-    await userEvent.type(await page().findByPlaceholderText("Go to, or ask an agent…", {}, { timeout: 5000 }), "invo");
-    await expect(await page().findByRole("option", { name: /Old invoices/ })).toBeVisible();
+    const box = await page().findByPlaceholderText("Go to, or ask an agent…", {}, { timeout: 5000 });
+    fireEvent.change(box, { target: { value: "invo" } });
+    await waitFor(() => expect(page().queryByRole("option", { name: /#eng/ })).toBeNull(), { timeout: 5000 });
+    await expect(page().getByRole("option", { name: /Old invoices/ })).toBeVisible();
   },
 });
 InGoTo.name = "In Go to";
@@ -200,8 +221,9 @@ export const InSearch: StoryObj = screen(`/org/${ORG_ID}/search`, {
   state: withApps([...some, ...names]),
   play: async () => {
     const [box] = await page().findAllByRole("combobox", { name: "Search" }, { timeout: 5000 });
-    await userEvent.type(box as HTMLElement, "contract");
-    await expect(await page().findByRole("region", { name: "Workspace apps" }, { timeout: 5000 })).toBeVisible();
+    fireEvent.change(box as HTMLElement, { target: { value: "contract" } });
+    const found = await page().findByRole("region", { name: "Workspace apps" }, { timeout: 5000 });
+    await expect(await within(found).findByRole("link", { name: /^Supplier contracts/ })).toBeVisible();
   },
 });
 InSearch.name = "In search";

@@ -3,7 +3,7 @@ import { useArrangeWorkspaceApps, useWorkspaceApps } from "@agenteschat/client";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { badgeCount } from "@agenteschat/client/lib/unread";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { appBeside, appsAt, moveApp, placeApp, putApp } from "@agenteschat/client/lib/workspace-apps";
+import { APP_PLACES, appBeside, appsAt, moveApp, placeApp, putApp } from "@agenteschat/client/lib/workspace-apps";
 import {
   AppMark,
   CountBadge,
@@ -69,7 +69,7 @@ export function useMyApps(orgId: string) {
     };
     return [
       { kind: "header", label: app.name },
-      ...(["shown", "more", "hidden"] as const).filter((place) => place !== app.place).map((place) => placed[place]),
+      ...APP_PLACES.filter((place) => place !== app.place).map((place) => placed[place]),
       { kind: "separator" },
       item("move-up", t("contextMenu.moveUp"), "chevronUp", move(-1), !appBeside(apps, app.id, -1)),
       item("move-down", t("contextMenu.moveDown"), "chevronDown", move(1), !appBeside(apps, app.id, 1)),
@@ -80,12 +80,12 @@ export function useMyApps(orgId: string) {
   const ask = data?.ask && {
     agents,
     /** To the agent's conversation, the request begun in its box. */
-    of: (agent: Agent) => {
+    askAgent: (agent: Agent) => {
       setDraftFor(`agent:${agent.id}`, `${t("workspaceApps.askDraft")} `);
       void navigate({ to: "/org/$orgId/dm/agent/$agentId", params: { orgId, agentId: agent.id } });
     },
     /** With no agent that builds apps, the page says what is missing. */
-    why: () => void navigate({ to: "/org/$orgId/apps", params: { orgId } }),
+    openPage: () => void navigate({ to: "/org/$orgId/apps", params: { orgId } }),
   };
 
   return {
@@ -110,12 +110,12 @@ export function useMyApps(orgId: string) {
   };
 }
 
-const agentItems = ({ agents, of }: NonNullable<MyApps["ask"]>) =>
+const agentItems = ({ agents, askAgent }: NonNullable<MyApps["ask"]>) =>
   agents.map((agent) => (
     <MenuItem
       key={agent.id}
       leading={<AgentAvatar agentId={agent.id} name={agent.name} size="sm" />}
-      onSelect={() => of(agent)}
+      onSelect={() => askAgent(agent)}
     >
       {agent.name}
     </MenuItem>
@@ -132,7 +132,7 @@ export function AskForApp({
 }) {
   const { t } = useTranslation();
   const [first, ...others] = ask.agents;
-  if (others.length === 0) return as({ onClick: () => (first ? ask.of(first) : ask.why()) });
+  if (others.length === 0) return as({ onClick: () => (first ? ask.askAgent(first) : ask.openPage()) });
   return (
     <Menu label={t("workspaceApps.ask")} trigger={as({})}>
       {agentItems(ask)}
@@ -162,7 +162,7 @@ export function AppsSectionMenu({ apps: { ask } }: { apps: MyApps }) {
               {agentItems(ask)}
             </MenuSub>
           ) : (
-            <MenuItem icon="message" onSelect={() => ask.of(only)}>
+            <MenuItem icon="message" onSelect={() => ask.askAgent(only)}>
               {t("workspaceApps.ask")}
             </MenuItem>
           )}
@@ -173,7 +173,7 @@ export function AppsSectionMenu({ apps: { ask } }: { apps: MyApps }) {
 }
 
 /**
- * The section's rows: the apps in sight, "More apps" and, under it, the app that is open while it is in neither place.
+ * The section's rows: the apps in sight, "More apps" and, under it, the open app when it isn't in sight.
  * With no app at all, the one row that asks for the first. `rail`: the shrunk sidebar has the marks alone.
  */
 export function SidebarApps({
@@ -287,7 +287,7 @@ export function AppsWaiting({ apps }: { apps: MyApps }) {
 }
 
 /** What an app is beside its name, in words. */
-const appTags = ({ draft, state }: WorkspaceAppEntry) => [
+export const appTags = ({ draft, state }: WorkspaceAppEntry) => [
   ...(draft ? (["workspaceApps.draft"] as const) : []),
   ...(state === "paused" ? (["workspaceApps.paused"] as const) : []),
 ];
@@ -318,9 +318,11 @@ function MoreApps({ apps }: { apps: WorkspaceAppEntry[] }) {
           <span className={cx("ac-menu__mark", app.state === "paused" && "sidebar__app-faded")} aria-hidden="true">
             <AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />
           </span>
-          <span className={cx("ac-menu__label", app.state === "paused" && "sidebar__app-faded")}>{app.name}</span>
+          <span className={cx("ac-menu__label sidebar__more-name", app.state === "paused" && "sidebar__app-faded")}>
+            {app.name}
+          </span>
           {appTags(app).map((tag) => (
-            <span key={tag} className="ac-tag">
+            <span key={tag} className="ac-tag sidebar__more-tag">
               {t(tag)}
             </span>
           ))}

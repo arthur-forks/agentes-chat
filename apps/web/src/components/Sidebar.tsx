@@ -846,7 +846,7 @@ export const Sidebar = memo(function Sidebar() {
   // Favoritos, the channels by their initials, Mensagens diretas; the counts stay on the faces.
   const railList = !personal && rail && (
     <div className="sidebar__col-list">
-      {apps.apps.length > 0 && <hr className="sidebar__col-line" />}
+      {apps.shown.length > 0 && <hr className="sidebar__col-line" />}
       {appRows}
       {favoriteRows.length > 0 && <hr className="sidebar__col-line" />}
       {favoriteRows}

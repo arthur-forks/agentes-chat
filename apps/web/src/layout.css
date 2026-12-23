@@ -780,6 +780,8 @@ html:not([data-pointer]) .sidebar__item:focus-visible {
 }
 .sidebar__item-label {
   flex: 1;
+  /* Beside its mark, in either direction of writing. */
+  text-align: left;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -12098,6 +12100,14 @@ html:not([data-pointer]) .sidebar__more:focus-visible {
 .sidebar__more-item {
   text-decoration: none;
 }
+/* A Workspace app's name can be a sentence: it wraps, its tags whole beside it. */
+.sidebar__more-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sidebar__more-tag {
+  flex: none;
+}
 .sidebar__more-item[data-status="active"] {
   background: var(--tray, var(--surface-sunken));
 }
@@ -14401,6 +14411,10 @@ html:not([data-pointer]) .sidebar__tile:focus-visible {
 }
 /* A Workspace app (ADR 0401 §8): its tags stand after its name, its count at the row's end. A Paused one is dimmed,
    but for the one that is open. */
+.sidebar:not([data-rail="true"]) .sidebar__app {
+  /* What every row led by a face keeps from its plate's edges. */
+  padding-block: var(--space-2);
+}
 .sidebar__app-paused {
   display: inline-flex;
   flex: none;

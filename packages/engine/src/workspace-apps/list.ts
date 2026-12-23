@@ -57,10 +57,11 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
     appAskerRefusal(db, orgId, userId),
   ]);
   let inSight = rows.filter(({ place }) => place === "shown").length;
-  const apps = rows.map(({ place, ...app }): ListedApp => {
-    const start = () => (inSight++ < APPS_IN_SIGHT ? "shown" : "more");
-    return { ...app, draft: true, state, place: place ?? start() };
-  });
+  const apps: ListedApp[] = [];
+  for (const { place, ...app } of rows) {
+    apps.push({ ...app, draft: true, state, place: place ?? (inSight < APPS_IN_SIGHT ? "shown" : "more") });
+    if (!place) inSight++;
+  }
   if (refusal) return { on: true, ask: null, apps };
   const reach = audienceSql("agents", sql`${userId}::text`, { plan: false });
   const agents = await agentsThatBuild(db, orgId, "create_app", reach);
@@ -82,7 +83,7 @@ export async function arrangeWorkspaceApps(
     const wanted = sql`(select distinct on (id) id::uuid, place, position from jsonb_to_recordset(${JSON.stringify(
       arrangement.map((one, position) => ({ ...one, position })),
     )}::jsonb) as t(id text, place text, position int) order by id, position) w`;
-    // In the apps' order, so that two devices that arrange at once wait for each other and never both.
+    // In the apps' order: two devices that arrange at once take the same rows in turn, and neither deadlocks.
     await db.execute(sql`
       insert into ${workspaceAppPlaces} (org_id, app_id, user_id, place, position)
       select ${workspaceApps.orgId}, ${workspaceApps.id}, ${userId}, w.place, w.position

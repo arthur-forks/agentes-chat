@@ -38,9 +38,10 @@ const go = async (
 ) => {
   const state = seedState({ workspaceAppList });
   change(state);
-  const app = await renderApp(`/org/${ORG_ID}/${path}`, { api: createFakeApi(state) });
+  const api = createFakeApi(state);
+  const app = await renderApp(`/org/${ORG_ID}/${path}`, { api });
   await settle(10);
-  return { ...app, state };
+  return { ...app, api, state };
 };
 const nav = () => document.getElementById("app-nav") as HTMLElement;
 const section = () => nav().querySelector<HTMLElement>('.sidebar__block[data-section="apps"]');
@@ -118,6 +119,37 @@ describe("the section", () => {
     await act(async () => socket.push({ type: "event", scope: "org", event: { type: "workspace_apps.changed" } }));
     await settle(8);
     expect(labels(section())).toEqual(["Pedidos da loja", "Estoque"]);
+  });
+
+  test("a list read while a move is being saved doesn't put the app back", async () => {
+    const { api, sockets } = await go(list([ORDERS, STOCK, VACATIONS]));
+    const socket = sockets.last();
+    await act(async () => socket.open());
+    const { arrange } = api.workspaceApps;
+    let save = () => {};
+    const saving = new Promise<void>((done) => {
+      save = done;
+    });
+    api.workspaceApps.arrange = async (...args) => {
+      await saving;
+      return arrange(...args);
+    };
+    await press(rowOf("Pedidos"), { key: "ArrowDown", altKey: true, shiftKey: true });
+    await act(async () => socket.push({ type: "event", scope: "org", event: { type: "workspace_apps.changed" } }));
+    await settle(8);
+    expect(labels(section())).toEqual(["Estoque", "Pedidos", "Mais apps"]);
+    await act(async () => save());
+    await settle(8);
+    expect(labels(section())).toEqual(["Estoque", "Pedidos", "Mais apps"]);
+  });
+
+  test("shrunk with no app in sight: nothing of them, not even a line", async () => {
+    await go(list([VACATIONS, OLD]));
+    await click(nav().querySelector("[data-sidebar-toggle]") as HTMLElement);
+    const drawn = [...(nav().querySelector(".sidebar__col-list")?.children ?? [])];
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(drawn.filter((el, i) => el.tagName === "HR" && drawn[i + 1]?.tagName === "HR")).toEqual([]);
+    await click(nav().querySelector("[data-sidebar-toggle]") as HTMLElement);
   });
 
   test("shrunk: only the apps in sight, by their marks", async () => {

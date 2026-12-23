@@ -16,7 +16,7 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   answer?: (ask: { tool: string; input: unknown; watch: boolean }) => AppPageAnswer | Promise<AppPageAnswer>;
 }
 
-/** An app as my sidebar lists it, its id and handle made from its name's place in the test. */
+/** An app as my sidebar lists it, its handle the `id` given and its id made from it. */
 export const fakeAppEntry = (id: string, over: Partial<WorkspaceAppEntry> = {}): WorkspaceAppEntry => ({
   id: `app-${id}`,
   handle: id,

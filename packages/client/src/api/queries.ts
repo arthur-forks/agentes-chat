@@ -776,11 +776,17 @@ export const useServerWorkspaceApps = () => {
 };
 
 /** My Workspace apps with a page, in my order. A server from before them has none. */
+const appPlacesKey = (orgId: string) => ["workspace-app-places", orgId];
 export const useWorkspaceApps = (orgId: string) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.workspaceAppList(orgId),
-    queryFn: () => api.workspaceApps.list(orgId),
+    queryFn: async ({ client, queryKey }) => {
+      const list = await api.workspaceApps.list(orgId);
+      // Read while a move is being saved: it may not have it yet, and the save answers with the list.
+      const saving = client.isMutating({ mutationKey: appPlacesKey(orgId) }) > 0;
+      return (saving && client.getQueryData<WorkspaceAppList>(queryKey)) || list;
+    },
     staleTime: 60_000,
     refetchOnMount: unlessBooting,
   });
@@ -794,7 +800,7 @@ export function useArrangeWorkspaceApps(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   const key = keys.workspaceAppList(orgId);
-  const mutationKey = ["workspace-app-places", orgId];
+  const mutationKey = appPlacesKey(orgId);
   const last = () => qc.isMutating({ mutationKey }) <= 1;
   const save = useMutation({
     mutationKey,
