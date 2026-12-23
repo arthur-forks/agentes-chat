@@ -50,7 +50,7 @@ export interface AppExtras {
   /** Agents' computers (ADR 0025): the machine hub, Run code settings and git; null/absent = none on this server. */
   sandbox?: SandboxDeps | null;
   /** Where Workspace apps' code runs (ADR 0402); null/absent: apps are off on this server. */
-  appSandbox?: Pick<AppSandbox, "status"> | null;
+  appSandbox?: Pick<AppSandbox, "status" | "build"> | null;
   /** The git proxy for agents' computers (ADR 0024); absent = off. */
   gitProxy?: GitProxyDeps;
   /** Outbound HTTP to GitHub for the desktop app's releases (ADR 0036; tests inject a fake GitHub). */

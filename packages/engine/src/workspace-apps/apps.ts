@@ -1,0 +1,296 @@
+/**
+ * Workspace apps (ADR 0401): whose one is, what it is called and how its source changes. An app starts as a Draft, which
+ * only its owner can use, and its owner is always a person.
+ */
+import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type BlobStoreResolver } from "@agenteschat/adapters";
+import { and, count, type Database, desc, type Executor, eq, schema, sql } from "@agenteschat/db";
+import { mapInBatches } from "../batches";
+import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
+import { can, getMembership } from "../organizations";
+import { assertCanWork } from "../standing";
+import {
+  type AppSubmissionAnswer,
+  type AppVersion,
+  type AppVersionDeps,
+  appVersionFiles,
+  staleBase,
+  submitAppVersion,
+  versionOf,
+} from "./versions";
+
+const { organizationMembers, workspaceAppFiles, workspaceApps, workspaceAppVersions } = schema;
+
+export interface WorkspaceApp {
+  id: string;
+  orgId: string;
+  handle: string;
+  name: string;
+  ownerUserId: string | null;
+  liveVersionId: string | null;
+}
+
+const appOf = ({ id, orgId, handle, name, ownerUserId, liveVersionId }: typeof workspaceApps.$inferSelect) => ({
+  id,
+  orgId,
+  handle,
+  name,
+  ownerUserId,
+  liveVersionId,
+});
+
+const HANDLE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const HANDLE_CHARS = 32;
+
+function checkHandle(handle: string) {
+  if (HANDLE.test(handle) && handle.length <= HANDLE_CHARS) return handle;
+  throw new ValidationError(
+    `An app's handle is lowercase letters, digits and dashes, a letter first, up to ${HANDLE_CHARS} characters`,
+    "workspace_app.invalid_handle",
+    { max: HANDLE_CHARS },
+  );
+}
+const handleTaken = (handle: string) =>
+  new ConflictError(`Another app here has the handle "${handle}": choose another.`, "workspace_app.handle_taken", {
+    handle,
+  });
+
+/** A handle from an app's name: "Pedidos & Peças" → `pedidos-pecas`. A name with no Latin letter gives `app`. */
+function handleFrom(name: string): string {
+  const words = name
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  if (!/^[a-z]/.test(words[0] ?? "")) words.unshift("app");
+  return cutHandle(words.join("-"), HANDLE_CHARS);
+}
+const cutHandle = (handle: string, max: number) => handle.slice(0, max).replace(/-+$/, "");
+
+/**
+ * The person's Drafts. An app stops being one when its Reach takes in anyone else (ADR 0401 §7), which nothing can do
+ * yet, so every app is one.
+ */
+const draftsOf = (orgId: string, userId: string) =>
+  and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId));
+
+/** Throws unless the person may own a new app: a member who holds `build_apps`, and no outside collaborator. */
+async function requireAppAsker(db: Executor, orgId: string, userId: string) {
+  const membership = await getMembership(db, userId, orgId);
+  if (!membership) throw new ForbiddenError("You are not a member of this organization");
+  if (!can(membership, "build_apps"))
+    throw new ForbiddenError("Your roles don't let you ask for a Workspace app", "workspace_app.not_allowed");
+  const [member] = await db
+    .select({ outsideOf: organizationMembers.outsideOf })
+    .from(organizationMembers)
+    .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
+  if (member?.outsideOf != null)
+    throw new ForbiddenError("An outside collaborator can't own a Workspace app", "workspace_app.outside_collaborator");
+}
+
+/** Makes an empty Draft, `ownerUserId`'s own. A handle that isn't asked for comes from the name. */
+export async function createWorkspaceApp(
+  db: Database,
+  ask: { orgId: string; ownerUserId: string; agentId: string; name: string; handle?: string },
+): Promise<WorkspaceApp> {
+  const { orgId, ownerUserId, agentId } = ask;
+  const name = ask.name.replace(/\s+/g, " ").trim();
+  if (!name || name.length > APP_NAME_CHARS)
+    throw new ValidationError(`An app's name has 1 to ${APP_NAME_CHARS} characters`, "workspace_app.invalid_name", {
+      max: APP_NAME_CHARS,
+    });
+  await assertCanWork(db, orgId, agentId);
+  await requireAppAsker(db, orgId, ownerUserId);
+  return db.transaction(async (tx) => {
+    // One at a time in a workspace, so that two asked for at once are counted and named one after the other.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`workspace-apps:${orgId}`}))`);
+    const [drafts] = await tx.select({ n: count() }).from(workspaceApps).where(draftsOf(orgId, ownerUserId));
+    if ((drafts?.n ?? 0) >= APP_DRAFTS)
+      throw new ConflictError(
+        `This person has ${APP_DRAFTS} Drafts, the most one person may have. Nothing was made.`,
+        "workspace_app.drafts_limit",
+        { max: APP_DRAFTS },
+      );
+    const taken = new Set(
+      (await tx.select({ handle: workspaceApps.handle }).from(workspaceApps).where(eq(workspaceApps.orgId, orgId))).map(
+        ({ handle }) => handle,
+      ),
+    );
+    let handle = ask.handle === undefined ? handleFrom(name) : checkHandle(ask.handle);
+    if (ask.handle !== undefined && taken.has(handle)) throw handleTaken(handle);
+    const first = handle;
+    for (let n = 2; taken.has(handle); n++) handle = `${cutHandle(first, HANDLE_CHARS - `-${n}`.length)}-${n}`;
+    const [row] = await tx
+      .insert(workspaceApps)
+      .values({ orgId, handle, name, ownerUserId, builderAgentId: agentId })
+      .returning();
+    return appOf(row as typeof workspaceApps.$inferSelect);
+  });
+}
+
+/**
+ * The app a person may read and have changed: one they own, while they are a member. Any other is as one that isn't
+ * there, so that nobody learns of someone's Draft by its name.
+ */
+export async function ownAppByHandle(
+  db: Executor,
+  { orgId, userId, handle }: { orgId: string; userId: string; handle: string },
+): Promise<WorkspaceApp> {
+  const [row] = (await getMembership(db, userId, orgId))
+    ? await db
+        .select()
+        .from(workspaceApps)
+        .where(
+          and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.handle, handle), eq(workspaceApps.ownerUserId, userId)),
+        )
+    : [];
+  if (!row) throw new NotFoundError("This person has no such app", "workspace_app.not_found");
+  return appOf(row);
+}
+
+/** The apps a person owns, by name. */
+export async function ownApps(db: Executor, { orgId, userId }: { orgId: string; userId: string }) {
+  if (!(await getMembership(db, userId, orgId))) return [];
+  const rows = await db
+    .select()
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId)))
+    .orderBy(workspaceApps.name, workspaceApps.handle);
+  return rows.map(appOf);
+}
+
+/** One Version of an app, its newest where no number is given. Null: it has none such. */
+export async function appVersion(
+  db: Executor,
+  app: Pick<WorkspaceApp, "id" | "orgId">,
+  number?: number,
+): Promise<AppVersion | null> {
+  const [row] = await db
+    .select()
+    .from(workspaceAppVersions)
+    .where(
+      and(
+        eq(workspaceAppVersions.orgId, app.orgId),
+        eq(workspaceAppVersions.appId, app.id),
+        number === undefined ? undefined : eq(workspaceAppVersions.number, number),
+      ),
+    )
+    .orderBy(desc(workspaceAppVersions.number))
+    .limit(1);
+  return row ? versionOf(row) : null;
+}
+
+/** Changes a Draft's handle. */
+export async function renameAppHandle(db: Executor, app: WorkspaceApp, to: string): Promise<WorkspaceApp> {
+  const handle = checkHandle(to);
+  try {
+    await db
+      .update(workspaceApps)
+      .set({ handle, updatedAt: new Date() })
+      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)));
+  } catch (error) {
+    throw isUniqueViolation(error) ? handleTaken(handle) : error;
+  }
+  return { ...app, handle };
+}
+
+/** A change to one file of an app's source (ADR 0412 §2). */
+export type AppFileChange =
+  | { op: "write"; path: string; text: string }
+  /** `find` stands in the file exactly once. */
+  | { op: "replace"; path: string; find: string; with: string }
+  | { op: "delete"; path: string }
+  | { op: "rename"; path: string; to: string };
+
+/** The source after the changes, made in their order, or what in them can't be done. */
+export function changedSource(
+  files: readonly AppSourceFile[],
+  changes: readonly AppFileChange[],
+): { files: AppSourceFile[] } | { problems: string[] } {
+  const now = new Map(files.map(({ path, data }) => [path, data]));
+  const problems: string[] = [];
+  for (const change of changes) {
+    const { path } = change;
+    const data = now.get(path);
+    if (change.op === "write") {
+      now.set(path, new TextEncoder().encode(change.text));
+      continue;
+    }
+    if (!data) {
+      problems.push(`${path}: there is no such file to ${change.op}`);
+      continue;
+    }
+    if (change.op === "delete") now.delete(path);
+    else if (change.op === "rename") {
+      if (now.has(change.to)) problems.push(`${path}: there is already a file ${change.to}`);
+      else {
+        now.delete(path);
+        now.set(change.to, data);
+      }
+    } else {
+      const text = new TextDecoder().decode(data);
+      const times = text.split(change.find).length - 1;
+      if (times !== 1)
+        problems.push(
+          times === 0
+            ? `${path}: the text to replace isn't in it. Read the file again and copy the text as it is: ${JSON.stringify(cut(change.find))}`
+            : `${path}: the text to replace is in it ${times} times. Give more of what is around it: ${JSON.stringify(cut(change.find))}`,
+        );
+      // A function, so that a "$&" in the new text is itself.
+      else now.set(path, new TextEncoder().encode(text.replace(change.find, () => change.with)));
+    }
+  }
+  if (problems.length > 0) return { problems };
+  return { files: [...now].map(([path, data]) => ({ path, data })) };
+}
+const cut = (text: string) => (text.length > 200 ? `${text.slice(0, 200)}…` : text);
+
+export type AppChangeAnswer = AppSubmissionAnswer | { ok: false; unmade: string[] };
+
+/**
+ * Changes an app's source and builds it: `submitAppVersion`, over the files of `base`, the app's newest Version. The
+ * caller has found the app as its owner's (`ownAppByHandle`). `unmade`: changes that can't be made, and no build ran.
+ */
+export async function changeWorkspaceApp(
+  deps: AppVersionDeps,
+  app: WorkspaceApp,
+  change: {
+    base: number | null;
+    changes: readonly AppFileChange[];
+    message: string;
+    by: { userId: string; agentId: string };
+    signal?: AbortSignal;
+  },
+): Promise<AppChangeAnswer> {
+  const { base, message, by, signal } = change;
+  const newest = await appVersion(deps.db, app);
+  if ((newest?.number ?? null) !== base) throw staleBase(newest?.number ?? null);
+  const made = changedSource(newest ? await appVersionFiles(deps, newest, "source") : [], change.changes);
+  if ("problems" in made) return { ok: false, unmade: made.problems };
+  return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files: made.files, message, by, signal });
+}
+
+/** Deletes an app with its Versions, and then its files from the storage. */
+export async function removeWorkspaceApp(
+  { db, blobs }: { db: Database; blobs: BlobStoreResolver },
+  { orgId, id }: { orgId: string; id: string },
+): Promise<void> {
+  const files = await db.transaction(async (tx) => {
+    // A Version being kept waits for the row, and then finds no app to belong to and takes its own files back.
+    await tx
+      .select({ id: workspaceApps.id })
+      .from(workspaceApps)
+      .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
+      .for("update");
+    const kept = await tx
+      .select({ blobKey: workspaceAppFiles.blobKey, storageConfigId: workspaceAppFiles.storageConfigId })
+      .from(workspaceAppFiles)
+      .where(and(eq(workspaceAppFiles.appId, id), eq(workspaceAppFiles.orgId, orgId)));
+    await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
+    return kept;
+  });
+  await mapInBatches(files, 16, async ({ blobKey, storageConfigId }) => {
+    // A file the storage would not give up is left there: the app is gone either way.
+    await (await blobs.forConfig(orgId, storageConfigId)).delete(blobKey).catch(() => {});
+  });
+}

@@ -536,8 +536,18 @@ async function boot(
   // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
   const siteIcons = createSiteIcons({ db: database.db, log });
   await loadManagedCaptchaPolicy(database.db, config.CAPTCHA_BLOCKED_DOMAINS);
+  // Where Workspace apps' code runs (ADR 0402): in a worker too, whose jobs call apps.
+  const appSandbox = config.APP_SANDBOX_URL
+    ? createAppSandbox({
+        url: config.APP_SANDBOX_URL,
+        callbackUrl: config.APP_SANDBOX_CALLBACK_URL,
+        onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
+        npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
+      })
+    : null;
   const engine = buildEngine({
     siteIcons,
+    appSandbox,
     db: database.db,
     config,
     adapters,
@@ -774,15 +784,6 @@ async function boot(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
-  // Where Workspace apps' code runs (ADR 0402): in a worker too, whose jobs call apps.
-  const appSandbox = config.APP_SANDBOX_URL
-    ? createAppSandbox({
-        url: config.APP_SANDBOX_URL,
-        callbackUrl: config.APP_SANDBOX_CALLBACK_URL,
-        onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
-        npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
-      })
-    : null;
   const appSandboxWatch = appSandbox ? watchAppSandbox(appSandbox, log) : undefined;
   let stopping = false;
   const load = worker

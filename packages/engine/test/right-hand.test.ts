@@ -178,7 +178,10 @@ test("it holds every built-in scope an agent can be given, a computer's as rows 
   expect(keys.has(grantKey(connectionId, "connector:*"))).toBe(true);
   expect(toolAccess(keys, { name: "send_dm", scope: "" })).toBe("denied");
   // Its computer's scopes are rows it is made with, so an admin takes one away like any agent's.
-  for (const scope of NOT_IN_ALL) expect(keys.has(grantKey(null, scope))).toBe(true);
+  for (const scope of ["sandbox:run", "sandbox:files", "browser:use", "desktop:use"])
+    expect(keys.has(grantKey(null, scope))).toBe(true);
+  // Building apps is off until someone gives it, as on any agent (ADR 0401 §2).
+  expect(keys.has(grantKey(null, "apps:build"))).toBe(false);
   await f.db
     .delete(schema.agentScopes)
     .where(and(eq(schema.agentScopes.agentId, lodi.id), eq(schema.agentScopes.scope, "desktop:use")));

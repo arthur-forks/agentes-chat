@@ -226,6 +226,7 @@ export async function createTestServer(
     emailArt: options.emailArt,
     jevFetch: options.jevFetch,
     routerQuietMs: 0,
+    appSandbox: options.appSandbox,
   });
   // As at boot: the saved Jev and GIPHY keys and GitHub App are read before anything serves.
   await engine.jevKey.ready();

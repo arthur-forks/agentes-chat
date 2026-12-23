@@ -14,7 +14,8 @@ import type { ToolDefinition } from "./types";
  *
  * - `person` and `unattended` (nobody behind it: it works as the agent itself): every tool but
  *   `hand_off`; scopes and the tools' own approvals decide. A tool that needs a person's request
- *   refuses on its own when nobody is behind the run.
+ *   refuses on its own when nobody is behind the run, but the ones that make or change a Workspace app (`app`): this
+ *   table keeps them to `person`, whatever woke the run (ADR 0401 §2).
  * - `unattended` that a routine's report or work woke (`fedByRoutine`): what the routine read (inbound mail, a
  *   webhook) feeds it, so it keeps the routine's bounds (below), plus the reply where it is (`here`), never
  *   `hand_off` nor a mission's tools; every write to a connected app asks a person, except, on the run its report
@@ -86,6 +87,8 @@ export type ToolKind =
   | { kind: "computer" }
   /** A mission's machine tools for its main session (`start_task`, `upload_artifact`): its own work only. */
   | { kind: "mission" }
+  /** Makes or changes a Workspace app (ADR 0401 §2): only for a person who asks. */
+  | { kind: "app" }
   /** `update_widget`: a widget's refresh run reports its data (ADR 0135 §5); no other run's. */
   | { kind: "widget" }
   /** A tool this table doesn't know (no scope it reads): never a routine's. */
@@ -254,6 +257,8 @@ const READS = new Set([
   "phone_logs",
   "list_repositories",
   "wait_for_code",
+  // Its scope builds: this one reads an app's source, or the types it is written against.
+  "read_app",
 ]);
 
 /**
@@ -419,6 +424,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
   const named = INTERNAL_BY_NAME[tool.name];
   if (named) return { kind: "internal", area: named };
   if (isReadScope(tool.scope)) return { kind: "read" };
+  if (tool.scope === "apps:build") return { kind: "app" };
   const area = INTERNAL_BY_SCOPE[tool.scope];
   if (area) return { kind: "internal", area };
   // Anything else (a new tool without a scope this table knows): a sensitive one asks a person, like a
@@ -443,6 +449,8 @@ export const REFUSALS = {
     "A routine's report or work started this, so you keep within what that routine may do: you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, or use this tool. Say it in your reply here; the people decide.",
   fedMission:
     "A routine's report or work started this, not the mission: say in your reply what you'd do; the people decide.",
+  appsNeedPerson:
+    "Nobody is behind this run, so it can't make or change a Workspace app: only a person who asks can have that done, for an app of theirs. Say in your report or reply what you would change and why, and they can ask you for it.",
   handOffOnly: "Only background work (a routine's run) hands off: just reply.",
   missionOnly:
     "A routine's background work doesn't start a mission's tasks or upload its files: put what you'd do in hand_off; the people decide.",
@@ -540,6 +548,8 @@ function asksAtAlways(what: ToolKind, tool: PolicyTool): boolean {
       return true;
     case "elsewhere":
       return !ASKS_ITSELF.has(tool.name);
+    case "app":
+      return true;
     case "internal":
     case "unknown":
       return !LOOKS_ONLY.has(tool.name);
@@ -565,6 +575,10 @@ export function toolPolicy(
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
   if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what, tool);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
+  if (what.kind === "app") {
+    if (authority.kind !== "person") return refuse(REFUSALS.appsNeedPerson);
+    return asks ? APPROVE : ALLOW;
+  }
   if (what.kind === "directory" || what.kind === "pass" || what.kind === "self" || what.kind === "computer") {
     return ALLOW;
   }

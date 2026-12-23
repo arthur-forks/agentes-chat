@@ -130,9 +130,9 @@ function lineFields(yaml: string): Record<string, unknown> {
 /**
  * Parses a `SKILL.md`: YAML frontmatter and the Markdown body. `name` and
  * `description` are required (kebab-case ≤ 64; ≤ 1024 characters); other
- * fields are kept as metadata, nested ones included.
+ * fields are kept as metadata, nested ones included. `ours`: one that comes with the server, whose name no other takes.
  */
-export function parseSkillMarkdown(text: string): ParsedSkill {
+export function parseSkillMarkdown(text: string, options: { ours?: boolean } = {}): ParsedSkill {
   const src = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
   const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(src);
   if (!m) {
@@ -150,11 +150,22 @@ export function parseSkillMarkdown(text: string): ParsedSkill {
     body: (m[2] ?? "").trim(),
     metadata,
   };
-  validateSkill(parsed);
+  validateSkill(parsed, options);
   return parsed;
 }
 
-export function validateSkill(s: { name: string; description: string; body: string }) {
+/** The name of the skill that comes with the server (ADR 0409 §5): no workspace's may take it. */
+export const BUILDING_GUIDE = "building-workspace-apps";
+
+export function validateSkill(
+  s: { name: string; description: string; body: string },
+  { ours = false }: { ours?: boolean } = {},
+) {
+  if (!ours && s.name === BUILDING_GUIDE)
+    throw new ValidationError(
+      "A skill that comes with agentes.chat has this name: choose another",
+      "skill.name_reserved",
+    );
   if (!SKILL_NAME.test(s.name) || s.name.length > 64) {
     throw new ValidationError(
       "name: kebab-case (lowercase letters, numbers and hyphens), up to 64 characters",

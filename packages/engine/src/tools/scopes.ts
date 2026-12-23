@@ -195,6 +195,11 @@ export const BUILTIN_SCOPES: Record<string, { label: string; description: string
     description:
       "Offer to connect an AI, an app or an MCP server, or to invite people, with a card a person clicks, and create channels for the person who asked, with Undo.",
   },
+  "apps:build": {
+    label: "Build Workspace apps",
+    description:
+      "Write and change Workspace apps for the person who asks. A new app starts as a Draft only that person can use.",
+  },
   "vault:read": {
     label: "See the Vault",
     description:
@@ -217,6 +222,22 @@ export const VAULT_WRITE_SCOPE = "vault:write";
 export const VAULT_LIST_TOOL = "vault_list";
 /** The tool whose grant stands for keeping things in the Vault: a password an agent makes checks it. */
 export const VAULT_SAVE_TOOL = "vault_save";
+
+/** Building Workspace apps (ADR 0401 §2): off for new agents, and never covered by "all tools". */
+export const APPS_BUILD_SCOPE = "apps:build";
+
+let appsOn = false;
+/**
+ * Whether this server builds Workspace apps (it has an App sandbox): set when it starts. Where it doesn't, their scope
+ * gives no tool, so no agent asks for it and nobody is offered it (`offeredScopes`).
+ */
+export const setAppsOn = (on: boolean) => {
+  appsOn = on;
+};
+export const areAppsOn = () => appsOn;
+/** The built-in scopes that give something on this server, with what they say. */
+export const offeredScopes = () =>
+  Object.entries(BUILTIN_SCOPES).filter(([scope]) => appsOn || scope !== APPS_BUILD_SCOPE);
 
 /** A built-in scope by name: own keys only, so "constructor" or "toString" never passes as one. */
 export const isBuiltinScope = (scope: string) => Object.hasOwn(BUILTIN_SCOPES, scope);
@@ -308,7 +329,7 @@ export function toolAccess(
   const writeScope = impliedByWrite(tool.scope);
   if (!conn && writeScope && granted.has(grantKey(null, writeScope))) return "inherited";
   // "All tools" never includes running code (ADR 0021), the agent's screens (ADR 0040), anyone's mailbox (ADR 0038)
-  // nor a database (ADR 0039):
+  // nor a database (ADR 0039), nor building Workspace apps (ADR 0401):
   // always separate, explicit grants.
   if (
     granted.has(grantKey(null, ALL_TOOLS)) &&
@@ -327,8 +348,14 @@ export function impliedByWrite(scope: string) {
   return m ? `${m[1]}:write` : null;
 }
 
-/** Computer access always needs separate explicit grants. */
-export const NOT_IN_ALL: ReadonlySet<string> = new Set(["sandbox:run", "sandbox:files", "browser:use", "desktop:use"]);
+/** Computer access and building apps always need separate explicit grants. */
+export const NOT_IN_ALL: ReadonlySet<string> = new Set([
+  "sandbox:run",
+  "sandbox:files",
+  "browser:use",
+  "desktop:use",
+  APPS_BUILD_SCOPE,
+]);
 
 export const isAllowed = (state: AccessState) => state === "granted" || state === "inherited";
 

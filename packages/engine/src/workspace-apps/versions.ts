@@ -26,7 +26,7 @@ import { assertCanWork } from "../standing";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
 
-const { workspaceAppFiles, workspaceAppVersionFiles, workspaceAppVersions } = schema;
+const { workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
 type Role = schema.WorkspaceAppFileRole;
 
 export interface AppVersionDeps {
@@ -65,10 +65,43 @@ export interface AppVersion {
   createdAt: Date;
 }
 
-/** `problems`: what in the source has to change, for whoever wrote it. */
-export type AppSubmissionAnswer = { ok: true; version: AppVersion } | { ok: false; problems: AppBuildProblem[] };
+/** What a Version came to, for the limits on it (ADR 0403 §14). */
+export interface AppSizes {
+  sourceFiles: number;
+  sourceBytes: number;
+  bundleBytes: number;
+  /** Null: it has no page. */
+  pageBytes: number | null;
+  packages: number;
+}
 
-const staleBase = (newest: number | null) =>
+/**
+ * `live`: the Version is the app's live one now, as a Draft's is unless it waits for something (`waitsFor`). `problems`:
+ * what in the source has to change, for whoever wrote it.
+ */
+export type AppSubmissionAnswer =
+  | { ok: true; version: AppVersion; live: boolean; sizes: AppSizes }
+  | { ok: false; problems: AppBuildProblem[] };
+
+/**
+ * What of a Declaration widens an app's Reach (ADR 0401 §3), a line each: a person has to approve it before the Version
+ * is live. Its tools are none, since the agent that builds for the owner needs no approval to call them.
+ */
+export function waitsFor({ needs, accounts, hosts, webhooks, listeners }: AppVersion["declaration"]): string[] {
+  const named = (what: string, of: Record<string, unknown>) => Object.keys(of).map((name) => `${what} "${name}"`);
+  return [
+    ...named("the account", accounts),
+    ...hosts.map((one) => {
+      if (typeof one === "string") return `the outside host ${one}`;
+      return "host" in one ? `the outside host ${one.host}` : "any public address of the web";
+    }),
+    ...Object.entries(needs).map(([name, { need, label }]) => `the Need "${name}" (${need}: ${label})`),
+    ...named("the App webhook", webhooks),
+    ...named("the Listener", listeners),
+  ];
+}
+
+export const staleBase = (newest: number | null) =>
   new ConflictError(
     newest === null
       ? "The app has no Version yet: its first is made from none. Nothing was kept."
@@ -128,7 +161,7 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   }
   // A build and its wait take minutes, and the workspace may have been stopped in them.
   await assertCanWork(db, orgId, by.agentId);
-  return { ok: true, version: await keep(deps, change, answer.built, skills) };
+  return { ok: true, ...(await keep(deps, change, answer.built, skills)) };
 }
 
 async function newestNumber(db: Executor, orgId: string, appId: string) {
@@ -161,10 +194,25 @@ function filesOf(source: readonly AppSourceFile[], built: BuiltApp): { role: Rol
 /** Object storage takes them side by side; more at a time holds more connections than one build may. */
 const AT_A_TIME = 16;
 
-/** Stores what the app doesn't have yet, and then the Version in one transaction. */
+const sizesOf = (files: { role: Role; path: string; data: Uint8Array }[]): AppSizes => {
+  const of = (role: Role) => files.filter((file) => file.role === role);
+  const bytesOf = (some: typeof files) => some.reduce((sum, { data }) => sum + data.byteLength, 0);
+  const page = of("page");
+  return {
+    sourceFiles: of("source").length,
+    sourceBytes: bytesOf(of("source")),
+    bundleBytes: bytesOf(of("program").filter(({ path }) => path === "app.js")),
+    pageBytes: page.length > 0 ? bytesOf(page) : null,
+    packages: of("package").length,
+  };
+};
+
+/** Stores what the app doesn't have yet, and then the Version in one transaction, live where nothing holds it. */
 async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp, skills: AppSkill[]) {
   const { db } = deps;
   const { orgId, appId, base, by } = change;
+  const declaration = { ...built.declaration, skills };
+  const live = waitsFor(declaration).length === 0;
   const files = filesOf(change.files, built).map((file) => ({
     ...file,
     sha256: createHash("sha256").update(file.data).digest("hex"),
@@ -209,7 +257,7 @@ async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp
           appId,
           number: (base ?? 0) + 1,
           baseNumber: base,
-          declaration: { ...built.declaration, skills },
+          declaration,
           pieces: built.pieces,
           protocol: built.madeWith.protocol,
           appPackage: built.madeWith.app,
@@ -234,9 +282,17 @@ async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp
           fileId: ids.get(sha256) as string,
         })),
       );
+      await tx
+        .update(workspaceApps)
+        .set({
+          ...(live ? { liveVersionId: version.id, name: declaration.name } : {}),
+          ...(by.agentId ? { builderAgentId: by.agentId } : {}),
+          updatedAt: new Date(),
+        })
+        .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)));
       return version;
     });
-    return versionOf(row);
+    return { version: versionOf(row), live, sizes: sizesOf(files) };
   } catch (error) {
     // Not after a commit whose answer was lost, nor where that can't be asked: a Version's files are never deleted.
     const isKept = await db
@@ -252,7 +308,7 @@ async function keep(deps: AppVersionDeps, change: AppSubmission, built: BuiltApp
   }
 }
 
-const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVersion => ({
+export const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVersion => ({
   id: row.id,
   orgId: row.orgId,
   appId: row.appId,

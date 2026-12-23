@@ -735,7 +735,7 @@ describe("what a workspace's files take", () => {
     const old = await upload(deps, f.org.id, "antigo.zip", 7000);
     await deleteArtifact(deps, f.owner.id, f.org.id, old.id);
     await skill(deps, f.org.id, [["modelo.md", 400]]);
-    const { skillFiles, voiceClips, artifacts, liveDocs, liveAssets, workspaceAppFiles } = schema;
+    const { skillFiles, voiceClips, artifacts, liveDocs, liveAssets, workspaceAppFiles, workspaceApps } = schema;
     const [stored] = await f.db.select().from(skillFiles).where(eq(skillFiles.orgId, f.org.id));
     if (!stored) throw new Error("no skill file");
     // Listed only: nothing of it was stored.
@@ -764,7 +764,9 @@ describe("what a workspace's files take", () => {
       { ...picture, artifactId: board.id, blobKey: "live/kept", size: 70 },
       { ...picture, artifactId: trashed.id, blobKey: "live/trashed", size: 90 },
     ]);
-    const ofApp = { orgId: f.org.id, appId: crypto.randomUUID(), sha256: "", blobKey: "apps/source" };
+    const app = { id: crypto.randomUUID(), orgId: f.org.id, handle: "app", name: "App" };
+    await f.db.insert(workspaceApps).values(app);
+    const ofApp = { orgId: f.org.id, appId: app.id, sha256: "", blobKey: "apps/source" };
     await f.db.insert(workspaceAppFiles).values({ ...ofApp, size: 30 });
 
     const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Outra" });

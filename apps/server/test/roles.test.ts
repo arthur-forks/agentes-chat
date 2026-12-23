@@ -40,6 +40,7 @@ test("GET /me: an owner may do everything; a member what the base role gives", a
   expect([...(members?.permissions ?? [])].sort()).toEqual([
     "assign_work",
     "bring_agents_out",
+    "build_apps",
     "create_agents",
     "create_channels",
     "dm_agents",

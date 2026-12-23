@@ -38,6 +38,7 @@ import {
   mailConnectionIds,
   NOT_IN_ALL,
   notMailGrant,
+  offeredScopes,
   type ScopeGrant,
   toolAccess,
   toolAllowScope,
@@ -1360,8 +1361,8 @@ export async function resolveApps(db: Executor, orgId: string, names: string[], 
   }
   const choices = [
     ...connections.map((c) => `${CONNECTOR_LINE}${c.id} (${c.label})`),
-    ...Object.entries(BUILTIN_SCOPES).map(([scope, info]) => `${scope} (${info.label})`),
-    `a built-in area at a level: ${ACCESS_AREAS.join(", ")}`,
+    ...offeredScopes().map(([scope, info]) => `${scope} (${info.label})`),
+    `a built-in area at a level: ${[...new Set(offeredScopes().map(([scope]) => areaOf(scope)))].join(", ")}`,
   ];
   return { found, unknown, personal, choices };
 }

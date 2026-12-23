@@ -1,4 +1,5 @@
 import {
+  type AnyPgColumn,
   foreignKey,
   index,
   integer,
@@ -15,6 +16,35 @@ import { users } from "./auth";
 import { organizations } from "./tenancy";
 
 /**
+ * An app a workspace's agents build (ADR 0401). What it is called, does and needs is its Versions' to say
+ * (`workspace_app_versions.declaration`); this row says whose it is and which Version is live.
+ */
+export const workspaceApps = pgTable(
+  "workspace_apps",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** Before its tools' names and in its address: letters, digits and dashes, one of a kind in the workspace. */
+    handle: text().notNull(),
+    /** The live Version's name, and what it was asked for as until one is. */
+    name: text().notNull(),
+    /** Always a person (ADR 0401 §2). Null: their account is gone. */
+    ownerUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** The agent that last built it. */
+    builderAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
+    /** Null: none is live yet. */
+    liveVersionId: uuid().references((): AnyPgColumn => workspaceAppVersions.id, { onDelete: "set null" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.orgId, t.handle), index().on(t.orgId, t.ownerUserId)],
+);
+
+/**
  * A file that Versions of an app are made of (ADR 0403 §5), on the workspace's storage: kept once per app however many
  * of its Versions hold it.
  */
@@ -27,7 +57,9 @@ export const workspaceAppFiles = pgTable(
     orgId: uuid()
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    appId: uuid().notNull(),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
     sha256: text().notNull(),
     size: integer().notNull(),
     /** Null: platform storage, as on `artifact_versions`. */
@@ -51,7 +83,9 @@ export const workspaceAppVersions = pgTable(
     orgId: uuid()
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    appId: uuid().notNull(),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
     /** 1, 2, 3 per app. */
     number: integer().notNull(),
     /** The Version its source was changed from. Null: the app's first. */
@@ -102,6 +136,7 @@ export const workspaceAppVersionFiles = pgTable(
       columns: [t.versionId],
       foreignColumns: [workspaceAppVersions.id],
     }).onDelete("cascade"),
+    // Checked as a transaction ends (migration 0518): an app's files may go before what of its Versions points at them.
     foreignKey({
       name: "workspace_app_version_files_file_fk",
       columns: [t.fileId],

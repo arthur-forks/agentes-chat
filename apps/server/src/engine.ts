@@ -8,6 +8,7 @@ import {
   type SpeechFetch,
   STREAM_CLOSE,
 } from "@agenteschat/adapters";
+import type { AppSandbox } from "@agenteschat/adapters/app-sandbox";
 import {
   type Config,
   connectorOAuthApps,
@@ -49,6 +50,7 @@ import {
   createAgentGifPoster,
   createAgentStyleToolSource,
   createApprovalRequestToolSource,
+  createAppToolSource,
   createArtifactToolSource,
   createAskAgentToolSource,
   createAskLocationToolSource,
@@ -190,6 +192,7 @@ import {
   type SiteIcons,
   type SkillDeps,
   type StorageDeps,
+  setAppsOn,
   setLiveExporter,
   settleConnectCards,
   setWorkOrgCap,
@@ -221,6 +224,8 @@ export interface EngineOptions {
   config: Config;
   adapters: Adapters;
   modelProviders: Record<string, ModelProvider>;
+  /** Where Workspace apps are built and run (ADR 0402); null or absent: apps are off. */
+  appSandbox?: Pick<AppSandbox, "build"> | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
   toolSources?: ToolSource[];
   mcpConnect?: McpConnect;
@@ -554,6 +559,7 @@ export function buildEngine(o: EngineOptions) {
   });
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
+  setAppsOn(Boolean(o.appSandbox));
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
   // hand's catalog actions, and their Undo by words on an outside chat.
   const actionServices: ActionServices = {
@@ -706,6 +712,16 @@ export function buildEngine(o: EngineOptions) {
         connectors: connectorDeps,
       }),
       createWikiToolSource({ pubsub: adapters.pubsub, search: context }),
+      // Workspace apps, written and built here (ADR 0412): only where the server has an App sandbox.
+      ...(o.appSandbox
+        ? [
+            createAppToolSource({
+              blobs: artifacts.blobs,
+              appSandbox: o.appSandbox,
+              rateLimiter: adapters.rateLimiter,
+            }),
+          ]
+        : []),
       createContextToolSource(context),
       createNotebookToolSource(),
       createProductHelpToolSource(isAgentesCloud(config.PUBLIC_URL) ? "cloud" : "selfhost"),

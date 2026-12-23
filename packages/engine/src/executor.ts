@@ -623,6 +623,8 @@ import {
   workQueueWaitId,
   workTopic,
 } from "./works";
+import type { AppCardState } from "./workspace-apps/card";
+import { guideForAgent } from "./workspace-apps/guide";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -866,6 +868,8 @@ export interface Transcript {
   routineRuns?: StartedRoutineRun[];
   /** Widgets it made, not yet on a posted message (`meta.widgets`, drawn for whoever sees their boards). */
   widgets?: MadeWidget[];
+  /** Workspace apps it worked on, not yet on a posted message (`meta.workspaceApps`, their cards). */
+  workspaceApps?: AppCardState[];
   /** A report it offered about the app, not yet on a posted message (`meta.feedbackOffer`, ADR 0160 §12). */
   feedbackOffer?: PendingFeedbackOffer;
   /** A Contact us button it offered (`offer_contact_us`), not yet on a posted message (`meta.contactOffer`). */
@@ -3308,7 +3312,12 @@ async function executeRunInner(
             }).catch(() => [])
           : ([] as { label: string; reason: string }[]),
         // Skills: only names and descriptions here; the body loads with `load_skill` (progressive disclosure).
-        tools.some((t) => t.name === "load_skill") ? enabledSkills(db, run.orgId, agent.id, run.id) : [],
+        // The Building guide is among them for an agent that may build apps (ADR 0409 §5).
+        tools.some((t) => t.name === "load_skill")
+          ? Promise.all([enabledSkills(db, run.orgId, agent.id, run.id), guideForAgent(db, run.orgId, agent.id)]).then(
+              ([own, guide]) => [...own, ...(guide ? [guide] : [])],
+            )
+          : [],
         // Limited to some GitHub repositories: which ones, and where to start.
         granted.some((t) => t.scope.startsWith("github:"))
           ? agentRepositoryList(db, run.orgId, agent.id)
@@ -9813,7 +9822,8 @@ const FEEDBACK_SEND = "feedbackSend";
  * message being posted (the "memory updated", file preview, mission link, code session,
  * "message from @agent", browser and desktop cards, the phone lines), a report it offered about the app (its row under
  * the reply), the views it sent a link to on the outside chat (their buttons in the app), the routine runs it started
- * (their cards), the widgets it made (drawn on the reply) and that a file it opened reached it as text only.
+ * (their cards), the widgets it made (drawn on the reply), the Workspace apps it worked on (their cards) and that a file
+ * it opened reached it as text only.
  */
 function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const updates = t.memoryUpdates ?? [];
@@ -9827,6 +9837,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   const tasks = t.tasks ?? [];
   const routineRuns = t.routineRuns ?? [];
   const widgets = t.widgets ?? [];
+  const workspaceApps = t.workspaceApps ?? [];
   const offer = t.feedbackOffer;
   const contact = t.contactOffer;
   const textOnly = t.filesTextOnly === true;
@@ -9848,6 +9859,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
     tasks.length === 0 &&
     routineRuns.length === 0 &&
     widgets.length === 0 &&
+    workspaceApps.length === 0 &&
     views.length === 0
   )
     return undefined;
@@ -9862,6 +9874,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   t.tasks = [];
   t.routineRuns = [];
   t.widgets = [];
+  t.workspaceApps = [];
   t.feedbackOffer = undefined;
   t.contactOffer = undefined;
   t.filesTextOnly = undefined;
@@ -9882,6 +9895,7 @@ function takeMemoryUpdates(t: Transcript): Record<string, unknown> | undefined {
   if (tasks.length > 0) meta.tasks = tasks;
   if (routineRuns.length > 0) meta.routineRuns = routineRuns;
   if (widgets.length > 0) meta.widgets = widgets;
+  if (workspaceApps.length > 0) meta.workspaceApps = workspaceApps;
   // The outside chat sends at most `VIEWS_PER_REPLY` links: the app shows the same ones.
   if (views.length > 0) meta.views = views.slice(0, VIEWS_PER_REPLY);
   if (contact) meta.contactOffer = contact;

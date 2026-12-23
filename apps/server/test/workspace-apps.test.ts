@@ -40,7 +40,7 @@ describe("whether this server runs Workspace apps", () => {
   test("on, down and back as the App sandbox is, and why where its Linux is too old", async () => {
     const sandbox = createFakeAppSandbox();
     let status = sandbox.status;
-    t = await createTestServer({ appSandbox: { status: () => status() } });
+    t = await createTestServer({ appSandbox: { ...sandbox, status: () => status() } });
     const owner = browser(t);
     await signUp(owner, "owner@acme.test");
     const read = async () => (await owner(PATH)).json();
