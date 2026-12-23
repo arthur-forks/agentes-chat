@@ -144,6 +144,8 @@ export interface WorkspaceAppPage {
   viewer: { id: string; name: string; level: WorkspaceAppLevel };
   /** Whether I share it and take that back: its owner, and whoever manages the workspace's apps. */
   manages: boolean;
+  /** Whether it asks to reach something now, where I manage it. */
+  asks: boolean;
   /** `deleting`: the workspace's own line says it. */
   standing: { state: "live" | "paused"; reason?: "workspace_hold" | "deleting" };
   /** Null: there is none to open, for `without`'s reason. */

@@ -1,6 +1,6 @@
 import type { AiStatus, AppNotification, NotificationKind, NotificationSource, RecentPlace } from "@agenteschat/client";
 import { APP_PAGES } from "@agenteschat/client/lib/app-pages";
-import { openTarget, ROUTINE_TROUBLE, targetPath } from "@agenteschat/client/lib/notifications";
+import { isAppRequestNotice, openTarget, ROUTINE_TROUBLE, targetPath } from "@agenteschat/client/lib/notifications";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
 
@@ -355,8 +355,7 @@ export function notificationHref(
     return isSafeId(s.agentId) ? `/agent/${s.agentId}` : s.routineId ? routineHref(s.routineId) : null;
   if (n.kind === "join_request") return "/join-requests";
   // What a Workspace app asks to reach (ADR 0401), and how it was answered.
-  if (n.kind === "workspace_app_request" || n.kind === "workspace_app_decided")
-    return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
+  if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";

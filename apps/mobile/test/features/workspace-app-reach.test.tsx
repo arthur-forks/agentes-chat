@@ -144,6 +144,7 @@ describe("who may use a Workspace app, on the phone (ADR 0401 §3)", () => {
     const state = withAccess({ tools: { count: 2, offered: 0 } });
     await show(<AppAccessScreen app="app-orders" />, { state });
     await press(/^Everyone in the workspace/);
+    await press("Offer its 2 tools to agents");
     await press("Save");
     expect(sent(state, "changeAccess")).toEqual([
       ["app-orders", { changes: [{ who: { type: "everyone" }, level: "use" }], tools: true }],

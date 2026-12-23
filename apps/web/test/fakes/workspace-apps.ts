@@ -50,6 +50,7 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
     app: { id: "app-orders", handle: "orders", name: "Orders", draft: true },
     viewer: { id: "u-walter", name: "Walter", level: "edit" },
     manages: false,
+    asks: false,
     standing: { state: "live" },
     page: {
       version: 1,

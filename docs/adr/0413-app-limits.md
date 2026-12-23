@@ -105,7 +105,9 @@ Nothing else of an app gets a Workspace limit of its own.
   whoever manages apps is told, with the apps that used most named. The 80% is a starting value, chosen and not yet
   measured.
 - **At the apps limit** a new app is refused and existing ones are untouched.
-- **A sixth Draft** of one person is refused. Drafts also count toward the workspace's apps limit.
+- **A sixth Draft** of one person is refused. Drafts also count toward the workspace's apps limit. Closing a shared app
+  to everyone else is never refused, though it makes it a Draft again: its owner may hold more than five then, and makes
+  no other while they do.
 - **Two of the platform's reasons to pause a whole app are at a limit**: the workspace's computing for the day, and
   the app's process being killed again and again (§7). ADR 0401 holds the full list of five, and its other three are
   not limits. A schedule or an App webhook that keeps failing is paused by itself (ADR 0406).

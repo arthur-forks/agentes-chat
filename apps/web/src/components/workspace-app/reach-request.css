@@ -36,7 +36,8 @@
   align-items: center;
   justify-content: center;
   width: 18px;
-  height: 20px;
+  height: 1lh;
+  line-height: 20px;
 }
 .wa-reach__text {
   display: flex;

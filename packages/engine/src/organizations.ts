@@ -260,7 +260,7 @@ export function assertActiveMembership(membership: Membership): void {
 }
 
 /** Requires an active organization member before acting on its resources. */
-export async function requireActiveMembership(db: Database, userId: string, orgId: string): Promise<Membership> {
+export async function requireActiveMembership(db: Executor, userId: string, orgId: string): Promise<Membership> {
   const membership = await getMembership(db, userId, orgId);
   if (!membership) throw new ForbiddenError("You are not a member of this organization");
   assertActiveMembership(membership);

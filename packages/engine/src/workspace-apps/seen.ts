@@ -2,7 +2,11 @@
  * Whom a Workspace app is open to (ADR 0401 §5, §7): the one rule for every list of apps, for opening a page, for having
  * one changed and for what a call is told of its caller.
  */
-import { type SQL, type schema, sql } from "@agenteschat/db";
+import { and, eq, type SQL, schema, sql } from "@agenteschat/db";
+import { UUID } from "../authority";
+import { can, type Membership } from "../organizations";
+
+const { workspaceApps } = schema;
 
 export type AppLevel = schema.WorkspaceAppLevel;
 
@@ -28,3 +32,15 @@ export const editsAppSql = (userId: string): SQL<boolean> => sql<boolean>`(${app
 /** Over a row of `workspace_apps`: a Draft is an app nobody but its owner may use (ADR 0401 §7). */
 export const isDraftSql: SQL<boolean> = sql<boolean>`not exists (
   select 1 from workspace_app_audience aud where aud.app_id = workspace_apps.id)`;
+
+/** Over a row of `workspace_apps`: whether it has a request that nobody decided yet. */
+export const asksSql: SQL<boolean> = sql<boolean>`exists (
+  select 1 from workspace_app_requests asked where asked.app_id = workspace_apps.id and asked.status = 'pending')`;
+
+/** Who looks after an app, whatever its audience: its owner, and whoever manages the workspace's apps. */
+export const managesApp = (membership: Membership, userId: string, ownerUserId: string | null): boolean =>
+  can(membership, "manage_apps") || ownerUserId === userId;
+
+/** The workspace's app by its handle or its id. */
+export const appNamed = (orgId: string, app: string) =>
+  and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app));

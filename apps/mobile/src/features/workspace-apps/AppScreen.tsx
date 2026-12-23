@@ -63,7 +63,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
             : undefined
         }
       />
-      {opened?.manages ? <Asks app={opened.app} /> : null}
+      {opened?.manages ? <Asks opened={opened} /> : null}
       {opened?.standing.reason === "workspace_hold" ? (
         <View style={[styles.strip, { backgroundColor: c.plate }]} accessibilityRole="alert">
           <Icon name="pause" size={16} color={c.ink2} />
@@ -86,21 +86,24 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
 }
 
 /** Over the page, for whoever manages the app: what it asks now, or that a Draft may be shared. */
-function Asks({ app }: { app: AppWithPage["app"] }) {
+function Asks({ opened: { app, asks } }: { opened: Pick<AppWithPage, "app" | "asks"> }) {
   const { t } = useTranslation();
   const c = useColors();
   const { data: access } = useWorkspaceAppAccess(useOrg().orgId, app.id);
   const request = access?.request;
-  if (!access || !(request || app.draft)) return null;
+  // Its line is there as the page opens, so nothing under it moves once the request is read.
+  const asking = access ? Boolean(request) : asks;
+  if (!asking && !app.draft) return null;
   return (
     <View style={[styles.asks, { backgroundColor: c.plate }]}>
       <Text variant="footnote" tone="ink2" style={styles.fill}>
-        {request ? reachTitle(t, request) : t("workspaceApps.draftLine")}
+        {request ? reachTitle(t, request) : asking ? "\u00a0" : t("workspaceApps.draftLine")}
       </Text>
       <Button
         variant="text"
         size="sm"
-        label={t(request ? "workspaceApps.reach.see" : "workspaceApps.share.open")}
+        disabled={asking && !request}
+        label={t(asking ? "workspaceApps.reach.see" : "workspaceApps.share.open")}
         onPress={() => router.push(request ? appRequestHref(request.id) : appAccessHref(app.id))}
       />
     </View>

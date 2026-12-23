@@ -439,6 +439,10 @@ export function quickReply(n: AppNotification, deleting: boolean) {
   };
 }
 
+/** What a Workspace app asks to reach (ADR 0401), or how that was answered: `source.requestId` is the request. */
+export const isAppRequestNotice = (kind: NotificationKind | string): boolean =>
+  kind === "workspace_app_request" || kind === "workspace_app_decided";
+
 /** Where "Abrir" goes (the app's routes). */
 export type OpenTarget =
   | { to: "/org/$orgId/threads/$threadId"; params: { threadId: string }; search?: { m: string } }
@@ -522,8 +526,7 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // A change someone sent to whoever decides (ADR 0137) is decided on its card in the row: the DM it came from is theirs.
   if (n.kind === "change_request") return null;
   // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
-  if (n.kind === "workspace_app_request" || n.kind === "workspace_app_decided")
-    return { to: "/org/$orgId/notifications", search: { item: n.id } };
+  if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };

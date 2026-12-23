@@ -89,7 +89,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           <span>{t("workspaceApps.onHold", { workspace: org.name })}</span>
         </p>
       )}
-      {manages && <Asks orgId={org.id} app={opened.app} onShare={() => setSharing(true)} />}
+      {manages && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />}
       {sharing && <ShareApp app={id} name={called} onClose={() => setSharing(false)} />}
       {page ? (
         <AppFrame
@@ -108,21 +108,35 @@ export function WorkspaceAppPage({ app }: { app: string }) {
 }
 
 /** Over the page, for whoever manages the app: what it asks now, or that a Draft may be shared. */
-function Asks({ orgId, app, onShare }: { orgId: string; app: AppWithPage["app"]; onShare: () => void }) {
+function Asks({
+  orgId,
+  opened: { app, asks },
+  onShare,
+}: {
+  orgId: string;
+  opened: Pick<AppWithPage, "app" | "asks">;
+  onShare: () => void;
+}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
   const { data: access } = useWorkspaceAppAccess(orgId, app.id);
   const request = access?.request;
+  // Its line is there as the page opens, so nothing under it moves once the request is read.
+  const asking = access ? Boolean(request) : asks;
   return (
     <>
-      {access && (request || app.draft) && (
+      {(asking || app.draft) && (
         <div className="app-page__strip ac-actline" role="status">
           <span className="ac-iconline">
-            <Icon name={request ? "waiting" : "lock"} size={16} />
-            <span>{request ? reachTitle(t, request) : t("workspaceApps.draftLine")}</span>
+            <Icon name={asking ? "waiting" : "lock"} size={16} />
+            <span>{request ? reachTitle(t, request) : asking ? "\u00a0" : t("workspaceApps.draftLine")}</span>
           </span>
-          <Button variant="link" onClick={() => (request ? setOpen(request.id) : onShare())}>
-            {t(request ? "workspaceApps.reach.see" : "workspaceApps.share.open")}
+          <Button
+            variant="link"
+            disabled={asking && !request}
+            onClick={() => (request ? setOpen(request.id) : onShare())}
+          >
+            {t(asking ? "workspaceApps.reach.see" : "workspaceApps.share.open")}
           </Button>
         </div>
       )}

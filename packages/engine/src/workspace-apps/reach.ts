@@ -1,7 +1,7 @@
 /**
  * The pieces of an app's Reach (ADR 0401 §3): what each kind of widening is, what a person reads of it and what approving
- * it does. A new kind of piece is a new member of `ReachPiece`, a new entry of `KINDS` and, where a Version asks for it,
- * a line in `asksOf`. What a request does with them, whatever they are, is `requests.ts`'s.
+ * it does. A new kind of piece is a new member of `ReachPiece` and a new entry of `KINDS`; where a Version asks for it as
+ * it goes live, `askForNewTools` in `requests.ts` is where it joins the app's request.
  */
 import { and, type Executor, eq, isNull, schema } from "@agenteschat/db";
 import { recordAudit } from "../audit";
@@ -53,7 +53,7 @@ export interface ReachChoice {
   approval?: AppToolApproval;
 }
 
-type ReachApp = Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">;
+export type ReachApp = Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">;
 type Declaration = AppVersion["declaration"];
 
 interface Approving {
@@ -156,12 +156,13 @@ export function audienceRow(appId: string, who: ReachSubject) {
 
 /* The tools. */
 
+export const toolPieceId = (tool: string) => `tool:${tool}`;
 /** The pieces that would offer agents the tools of a Version that `wanted` picks. A tool for the page alone is none. */
 export const toolPieces = (declaration: Declaration, wanted: (tool: string) => boolean): ToolPiece[] =>
   declaration.tools.flatMap((tool) => {
     const name = appToolName(tool);
     if (!tool.agents || !wanted(name)) return [];
-    return [{ id: `tool:${name}`, kind: "tool" as const, tool: name, does: appToolKind(tool, declaration) }];
+    return [{ id: toolPieceId(name), kind: "tool" as const, tool: name, does: appToolKind(tool, declaration) }];
   });
 
 /* The audit log. */

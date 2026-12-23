@@ -100,8 +100,13 @@ afterEach(async () => {
   await f.close();
 });
 
-async function version(orders: Record<string, string>, base: number | null, more?: Record<string, string>) {
-  const by = { userId: ana };
+async function version(
+  orders: Record<string, string>,
+  base: number | null,
+  more?: Record<string, string>,
+  userId = ana,
+) {
+  const by = { userId };
   const files = source(appOf(orders, more));
   const kept = await submitAppVersion(deps, { orgId: f.org.id, appId: app.id, base, files, message: "A change", by });
   if (!kept.ok) throw new Error(JSON.stringify(kept));
@@ -162,7 +167,7 @@ describe("asking", () => {
     expect(new Set(told.map(({ userId }) => userId))).toEqual(new Set([bia, f.owner.id]));
     for (const one of told) expect(one).toMatchObject({ request: request.id, waiting: true });
     expect(await levelOf(caio)).toBeNull();
-    expect((await openAppPage(deps, by(ana))).app.draft).toBe(true);
+    expect(await openAppPage(deps, by(ana))).toMatchObject({ app: { draft: true }, asks: true });
   });
 
   test("whoever decides what they ask is sent nothing", async () => {
@@ -276,6 +281,18 @@ describe("deciding", () => {
     await decide(bia, await ask(bia, [to(EVERYONE)]), ["audience:everyone"]);
     expect(await levelOf(caio)).toBe("use");
     expect((await audited()).at(-1)).toMatchObject({ action: "reach_approved", actorId: bia });
+  });
+
+  test("what waits is in the inbox of whoever holds the key by now, and of nobody who lost it", async () => {
+    const request = await ask(ana, [to(EVERYONE)]);
+    const roles = await f.db.select().from(schema.orgRoles).where(eq(schema.orgRoles.name, "Keepers"));
+    const keepers = roles[0]?.id as string;
+    await setMemberRoles(f.db, f.owner.id, f.org.id, caio, [keepers]);
+    await setMemberRoles(f.db, f.owner.id, f.org.id, bia, []);
+    const told = await waiting();
+    expect(new Set(told.map(({ userId }) => userId))).toEqual(new Set([caio, f.owner.id]));
+    expect(told).toHaveLength(2);
+    expect(await decide(caio, request, ["audience:everyone"])).toMatchObject({ status: "approved" });
   });
 
   test("whoever left the workspace meanwhile is nobody to open it to", async () => {
@@ -437,6 +454,20 @@ describe("a later Version", () => {
     await decide(bia, sent, []);
     await version({ list: tool("mutation"), tidy: tool("mutation"), add: tool("mutation") }, 3, { "notes.md": "More" });
     expect((await appAccess(f.db, by(ana))).request).toBeNull();
+  });
+
+  test("had built by someone who may edit it goes to those who decide, whom they can't ask", async () => {
+    const request = await ask(ana, [to(person(caio), "edit")], { tools: true });
+    await decide(
+      bia,
+      request,
+      request.pieces.map(({ id }) => id),
+    );
+    expect(await waiting()).toEqual([]);
+    await version({ ...LIST, add: tool("mutation") }, 1, undefined, caio);
+    const { request: made } = await appAccess(f.db, by(ana));
+    expect(made).toMatchObject({ sent: true, version: 2, pieces: [{ id: "tool:orders.add" }] });
+    expect(new Set((await waiting()).map(({ userId }) => userId))).toEqual(new Set([bia, f.owner.id]));
   });
 
   test("a tool offered in Settings meanwhile is asked no more", async () => {

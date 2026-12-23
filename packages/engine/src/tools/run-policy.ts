@@ -296,6 +296,7 @@ const ASKS_ITSELF = new Set([
   "send_feedback",
   "propose_event",
   "schedule_action",
+  "share_app",
 ]);
 
 /**
@@ -560,9 +561,8 @@ function asksAtAlways(what: ToolKind, tool: PolicyTool): boolean {
     case "external":
       return true;
     case "elsewhere":
-      return !ASKS_ITSELF.has(tool.name);
     case "app":
-      return true;
+      return !ASKS_ITSELF.has(tool.name);
     case "internal":
     case "unknown":
       return !LOOKS_ONLY.has(tool.name);

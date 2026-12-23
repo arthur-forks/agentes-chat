@@ -60,6 +60,7 @@ const AppPage = z
     app: z.object({ id: z.string(), handle: z.string(), name: z.string(), draft: z.boolean() }),
     viewer: z.object({ id: z.string(), name: z.string(), level: z.enum(["use", "edit"]) }),
     manages: z.boolean().openapi({ description: "Whether I share it and take that back (`…/access`)" }),
+    asks: z.boolean().openapi({ description: "Whether it asks to reach something now, where I manage it" }),
     standing: z.object({
       state: z.enum(["live", "paused"]),
       reason: z.enum(["workspace_hold", "deleting"]).optional(),

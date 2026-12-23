@@ -364,9 +364,9 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               },
             };
           const shared = !(await isDraft(ctx.db, app));
-          const requestId = await requestOf(ctx.db, version);
+          const request = await requestOf(ctx.db, version);
           return {
-            content: renamed + buildReport(app, answer, { shared, asks: requestId !== null }),
+            content: renamed + buildReport(app, answer, { shared, asks: request }),
             data: {
               app: made,
               workspaceApp: await card({
@@ -375,7 +375,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
                 version: version.number,
                 ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
                 ...(shared ? { shared } : {}),
-                ...(requestId ? { requestId } : {}),
+                ...(request ? { requestId: request.id } : {}),
               }),
             },
           };
@@ -691,7 +691,7 @@ function heldBackReport(
 function buildReport(
   app: WorkspaceApp,
   answer: Extract<AppSubmissionAnswer, { ok: true }>,
-  { shared, asks }: { shared: boolean; asks: boolean },
+  { shared, asks }: { shared: boolean; asks: { sent: boolean } | null },
 ): string {
   const { version, live, sizes } = answer;
   const waits = waitsFor(version.declaration);
@@ -701,7 +701,9 @@ function buildReport(
       ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and live. ${shared ? "Everyone the app is open to has it now." : "Only its owner can use the app."}`
       : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: a person has to approve ${waits.join(", ")} first, and this server can't ask for that yet. An app that declares none of it is live at once.`,
     ...(asks
-      ? ["It has a tool that agents aren't offered yet, and someone who manages apps decides that on its card."]
+      ? [
+          `It has a tool that agents aren't offered yet: ${asks.sent ? "that is in the inbox of whoever manages apps, who decides it" : "that is asked on the card, for whoever manages apps to decide"}.`,
+        ]
       : []),
     ...declared(version),
     [

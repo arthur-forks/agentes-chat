@@ -17,14 +17,13 @@ import {
   retryInSeconds,
 } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sql } from "@agenteschat/db";
-import { UUID } from "../authority";
 import { ForbiddenError, NotFoundError } from "../errors";
-import { can, requireActiveMembership } from "../organizations";
+import { requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, type AppStanding, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
 import { isUpdating, onceUpdated } from "./migrations";
-import { type AppLevel, appLevelSql, isDraftSql } from "./seen";
+import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
 import { appVersionFiles, versionOf } from "./versions";
 
 const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
@@ -47,6 +46,8 @@ export interface OpenedApp {
   viewer: { id: string; name: string; level: AppLevel };
   /** Whether the viewer shares it and takes that back: its owner, and whoever manages the workspace's apps. */
   manages: boolean;
+  /** Whether it asks to reach something now, for whoever manages it. */
+  asks: boolean;
   standing: AppStanding;
   /** Null: there is none to open, for `without`'s reason. */
   page: {
@@ -75,13 +76,12 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
       updating: isUpdating,
       level: appLevelSql(userId),
       draft: isDraftSql,
+      asks: asksSql,
     })
     .from(workspaceApps)
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
-    .where(
-      and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app)),
-    );
+    .where(appNamed(orgId, app));
   if (!found) throw new NotFoundError("This workspace has no such app", "workspace_app.not_found");
   if (!found.level)
     throw new ForbiddenError("This app isn't open to you", "workspace_app.not_open", {
@@ -93,18 +93,19 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     version: found.version && versionOf(found.version),
     viewer: { id: userId, name: found.viewerName, level: found.level },
     draft: found.draft,
-    manages: found.app.ownerUserId === userId || can(membership, "manage_apps"),
+    manages: managesApp(membership, userId, found.app.ownerUserId),
+    asks: found.asks,
     updating: found.updating,
   };
 }
 
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
-  const { app, version, viewer, draft, manages } = await openTo(deps.db, asking);
+  const { app, version, viewer, draft, manages, asks } = await openTo(deps.db, asking);
   const standing = await appStanding(deps.db, asking.orgId);
   const [script] = version ? await appVersionFiles(deps, version, "page") : [];
   const { id, handle, name } = app;
-  const opened = { app: { id, handle, name, draft }, viewer, manages, standing };
+  const opened = { app: { id, handle, name, draft }, viewer, manages, asks: manages && asks, standing };
   if (!version) return { ...opened, page: null, without: "nothing_live" };
   if (!script || version.madeWith.kit === null) return { ...opened, page: null, without: "no_page" };
   return {
@@ -139,14 +140,17 @@ export async function callFromPage(
   call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
 ): Promise<AppPageAnswer> {
   const open = await openTo(deps.db, asking);
-  const { app, viewer } = open;
+  const { app } = open;
   // Counted before it waits: a page can ask far more often than it may, and a call that waits looks again and again.
   const rule = { limit: APP_PAGE_CALLS_A_MINUTE, windowMs: 60_000 };
   const { allowed, resetAt } = await deps.rateLimiter.consume(`app-page:${app.id}:${asking.userId}`, rule);
   if (!allowed) {
     return refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true });
   }
-  const { version, updating } = open.updating ? await onceUpdated(() => openTo(deps.db, asking), call.signal) : open;
+  // As it is once it has waited: what the person may do can change meanwhile.
+  const { version, viewer, updating } = open.updating
+    ? await onceUpdated(() => openTo(deps.db, asking), call.signal)
+    : open;
   if (updating) return refused("updating", { retryable: true });
   const tool = version?.declaration.tools.find((one) => appToolName(one) === call.tool);
   if (!version || !tool) return refused("unknown_tool");

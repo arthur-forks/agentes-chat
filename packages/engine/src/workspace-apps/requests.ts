@@ -4,13 +4,26 @@
  * `manage_apps` decides it, piece by piece. Narrowing is never asked.
  */
 import { APP_AUDIENCE, APP_REACH_WHY_CHARS, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gte, isNull, like, ne, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gte,
+  isNotNull,
+  isNull,
+  like,
+  ne,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { UUID } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishListChanged } from "../events";
 import { adminsOf } from "../notification-producers";
 import { notificationSnippet, notify, resolveNotifications } from "../notifications";
-import { can, type Membership, requireActiveMembership } from "../organizations";
+import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { parseSkillMarkdown } from "../skills";
 import { areAppsOn } from "../tools/scopes";
 import { makeLive } from "./live";
@@ -30,7 +43,7 @@ import {
   toolPieces,
   viewPiece,
 } from "./reach";
-import type { AppLevel } from "./seen";
+import { type AppLevel, appNamed, managesApp } from "./seen";
 import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsFor } from "./versions";
 
 const { notifications, users, workspaceAppAudience, workspaceAppRequests, workspaceApps, workspaceAppVersions } =
@@ -55,19 +68,17 @@ interface Asking {
 const noApp = () => new NotFoundError("This workspace has no such app", "workspace_app.not_found");
 const LEVELS: Record<AppLevel, number> = { use: 0, edit: 1 };
 
-const mayManage = (membership: Membership, userId: string, app: Pick<App, "ownerUserId">) =>
-  can(membership, "manage_apps") || app.ownerUserId === userId;
+/** Who reads or changes a request. */
+interface Viewer {
+  membership: Membership;
+  userId: string;
+}
 
 /** An app for its owner or whoever manages the workspace's apps. Anyone else gets the answer of one that isn't there. */
 async function managedApp(db: Executor, { orgId, userId, app }: Asking, membership: Membership, lock = false) {
-  const query = db
-    .select()
-    .from(workspaceApps)
-    .where(
-      and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app)),
-    );
+  const query = db.select().from(workspaceApps).where(appNamed(orgId, app));
   const [found] = areAppsOn() ? await (lock ? query.for("update") : query) : [];
-  if (!found || !mayManage(membership, userId, found)) throw noApp();
+  if (!found || !managesApp(membership, userId, found.ownerUserId)) throw noApp();
   return found;
 }
 
@@ -177,9 +188,9 @@ export async function changeAppAccess(
   },
 ): Promise<WorkspaceAppAccess> {
   const { orgId, userId } = asking;
-  const membership = await requireActiveMembership(deps.db, userId, orgId);
   const by = { userId, agentId: change.agentId };
   await deps.db.transaction(async (tx) => {
+    const membership = await requireActiveMembership(tx, userId, orgId);
     const app = await managedApp(tx, asking, membership, true);
     const open = await openRequest(tx, app.id);
     const pieces = new Map(piecesOf(open).map((piece) => [piece.id, piece]));
@@ -204,7 +215,8 @@ export async function changeAppAccess(
         await auditReach(tx, app, "taken_back", audiencePiece(who, has), by, level ? { keeps: level } : {});
       }
     }
-    const audience = new Set([...now.keys(), ...pieces.keys()].filter((id) => id.startsWith("audience:")));
+    const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
+    const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
     if (audience.size > APP_AUDIENCE)
       throw new ValidationError(
         `An app is open to at most ${APP_AUDIENCE} people and roles by name: a role holds as many people as you like`,
@@ -219,11 +231,13 @@ export async function changeAppAccess(
         for (const piece of toolPieces(version.declaration, (tool) => !offered.has(tool))) pieces.set(piece.id, piece);
       }
     }
-    if (pieces.size > 0 && !version)
+    if (!version) {
+      if (pieces.size === 0) return;
       throw new ConflictError("The app has no Version yet: there is nothing to open", "workspace_app.no_version");
+    }
     const send = change.send ?? !can(membership, "manage_apps");
     const why = change.why?.replace(/\s+/g, " ").trim().slice(0, APP_REACH_WHY_CHARS);
-    await askFor(tx, app, version?.id ?? "", open, [...pieces.values()], { by, why, send });
+    await askFor(tx, app, version.id, open, [...pieces.values()], { by, why, send });
   });
   await reachChanged(deps, orgId, asking.app);
   return appAccess(deps.db, asking);
@@ -232,7 +246,8 @@ export async function changeAppAccess(
 /**
  * A Version went live: its app's open request asks for what of its tools that Version has, and one is made where the app
  * offers agents tools and this Version brings one more, or one that came to do more (ADR 0409 §2). In the transaction that
- * made it live, after `settleAppOffers`. `before`: the Version that was live, and what was offered then.
+ * made it live, after `settleAppOffers`. `before`: the Version that was live, and what was offered then. Its builder's
+ * card asks for it, unless whoever had it built may neither decide nor send it: then it goes to those who decide.
  */
 export async function askForNewTools(
   tx: Executor,
@@ -253,9 +268,11 @@ export async function askForNewTools(
     ({ id, tool }) => wasAsked.has(id) || isNew(tool),
   );
   const rest = piecesOf(open).filter(({ kind }) => kind !== "tool");
+  const builder = version.by.userId && (await getMembership(tx, version.by.userId, app.orgId));
+  const onCard = Boolean(builder) && managesApp(builder as Membership, version.by.userId as string, app.ownerUserId);
   await askFor(tx, app, version.id, open, [...rest, ...tools], {
     by: open ? { userId: open.userId, agentId: open.agentId } : version.by,
-    send: false,
+    send: !onCard && tools.some(({ id }) => !wasAsked.has(id)),
   });
 }
 
@@ -298,12 +315,7 @@ export interface ReachRequest {
   next: { id: string; version: number } | null;
 }
 
-async function requestView(
-  db: Database,
-  row: RequestRow,
-  app: App,
-  viewer: { membership: Membership; userId: string },
-): Promise<ReachRequest> {
+async function requestView(db: Database, row: RequestRow, app: App, viewer: Viewer): Promise<ReachRequest> {
   const [version] = await db.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, row.versionId));
   // Its row goes with its app's: there is one.
   const { number, declaration } = versionOf(version as typeof workspaceAppVersions.$inferSelect);
@@ -353,7 +365,7 @@ async function lastOf(db: Database, row: RequestRow): Promise<ReachRequest["next
 const noRequest = () => new NotFoundError("There is no such request", "workspace_app.no_request");
 
 /** A request with its app, for the app's owner and whoever manages the workspace's apps. */
-async function requestFor(db: Executor, orgId: string, id: string, viewer: { membership: Membership; userId: string }) {
+async function requestFor(db: Executor, orgId: string, id: string, viewer: Viewer) {
   const [found] =
     areAppsOn() && UUID.test(id)
       ? await db
@@ -362,7 +374,7 @@ async function requestFor(db: Executor, orgId: string, id: string, viewer: { mem
           .innerJoin(workspaceApps, eq(workspaceApps.id, workspaceAppRequests.appId))
           .where(and(eq(workspaceAppRequests.id, id), eq(workspaceAppRequests.orgId, orgId)))
       : [];
-  if (!found || !mayManage(viewer.membership, viewer.userId, found.app)) throw noRequest();
+  if (!found || !managesApp(viewer.membership, viewer.userId, found.app.ownerUserId)) throw noRequest();
   return found;
 }
 
@@ -450,13 +462,16 @@ async function onOpen(
   { orgId, userId, request }: AskingRequest,
   change: (tx: Executor, row: RequestRow, app: App, membership: Membership) => Promise<void>,
 ): Promise<ReachRequest> {
-  const membership = await requireActiveMembership(deps.db, userId, orgId);
-  const viewer = { membership, userId };
-  const { app } = await requestFor(deps.db, orgId, request, viewer);
+  const { app } = await requestFor(deps.db, orgId, request, {
+    membership: await requireActiveMembership(deps.db, userId, orgId),
+    userId,
+  });
   await deps.db.transaction(async (tx) => {
     // The app before its request, as everything takes them. One deleted meanwhile took its request along.
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
-    const found = await requestFor(tx, orgId, request, viewer);
+    // Read again in turn: whoever waited for it may have lost the key meanwhile.
+    const membership = await requireActiveMembership(tx, userId, orgId);
+    const found = await requestFor(tx, orgId, request, { membership, userId });
     if (found.row.status !== "pending") throw closed(found.row.status);
     await change(tx, found.row, found.app, membership);
   });
@@ -533,12 +548,6 @@ export async function decideReachRequest(
       .where(eq(workspaceAppRequests.id, row.id));
     if (approved.length > 0 && !app.liveVersionId) waited = version;
   });
-  // Nothing was live: the Version it names goes live now, with its App migrations, unless it waits for more.
-  const version = waited as AppVersion | null;
-  if (version && waitsFor(version.declaration).length === 0) {
-    await makeLive(deps, version);
-    await publishListChanged(deps.pubsub, asking.orgId, "workspace_apps");
-  }
   await notify(deps, {
     orgId: asking.orgId,
     userIds: [answer.askedBy.userId, (await ownerOf(deps.db, answer.app.id)) ?? null],
@@ -548,6 +557,13 @@ export async function decideReachRequest(
     source: { requestId: answer.id, label: answer.app.name },
     latest: { title: answer.app.name, reason: answer.status },
   }).catch(() => []);
+  // Nothing was live: the Version it names goes live now, with its App migrations, unless it waits for more. Where those
+  // fail again, what was approved stands, and the app's next Version goes live as any does.
+  const version = waited as AppVersion | null;
+  if (version && waitsFor(version.declaration).length === 0) {
+    await makeLive(deps, version);
+    await publishListChanged(deps.pubsub, asking.orgId, "workspace_apps");
+  }
   return answer;
 }
 
@@ -568,12 +584,7 @@ const requestGroup = (appId: string, requestId = "") => `app-request:${appId}:${
 async function reachChanged(deps: ReachDeps, orgId: string, app: string): Promise<void> {
   forgetAppGrants(orgId);
   await publishListChanged(deps.pubsub, orgId, "workspace_apps");
-  const [found] = await deps.db
-    .select({ id: workspaceApps.id })
-    .from(workspaceApps)
-    .where(
-      and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app)),
-    );
+  const [found] = await deps.db.select({ id: workspaceApps.id }).from(workspaceApps).where(appNamed(orgId, app));
   if (found) await tellOfRequests(deps, { orgId, appId: found.id });
 }
 
@@ -600,16 +611,19 @@ export async function tellOfRequests(
     );
   await resolveNotifications(deps, orgId, { ids: over.map(({ id }) => id) });
   if (!open?.sentAt || !group) return;
-  const [told] = await deps.db
-    .select({ id: notifications.id })
+  const holders = await adminsOf(deps, orgId, "manage_apps");
+  const told = await deps.db
+    .select({ id: notifications.id, userId: notifications.userId, doneAt: notifications.doneAt })
     .from(notifications)
-    .where(and(eq(notifications.orgId, orgId), eq(notifications.groupKey, group)))
-    .limit(1);
-  const [app] = told ? [] : await deps.db.select().from(workspaceApps).where(eq(workspaceApps.id, appId));
+    .where(and(eq(notifications.orgId, orgId), eq(notifications.groupKey, group)));
+  const lost = told.filter(({ userId, doneAt }) => doneAt === null && !holders.includes(userId));
+  await resolveNotifications(deps, orgId, { ids: lost.map(({ id }) => id) });
+  const untold = holders.filter((id) => !told.some(({ userId }) => userId === id));
+  const [app] = untold.length > 0 ? await deps.db.select().from(workspaceApps).where(eq(workspaceApps.id, appId)) : [];
   if (!app) return;
   await notify(deps, {
     orgId,
-    userIds: await adminsOf(deps, orgId, "manage_apps"),
+    userIds: untold,
     kind: "workspace_app_request",
     groupKey: group,
     waiting: true,
@@ -619,10 +633,29 @@ export async function tellOfRequests(
   });
 }
 
+/** Who manages the workspace's apps changed: those who do now have in their inbox what waits, and nobody else has. */
+export async function tellWhoDecides(deps: ReachDeps, orgId: string): Promise<void> {
+  if (!areAppsOn()) return;
+  const open = await deps.db
+    .select({ appId: workspaceAppRequests.appId })
+    .from(workspaceAppRequests)
+    .where(
+      and(
+        eq(workspaceAppRequests.orgId, orgId),
+        eq(workspaceAppRequests.status, "pending"),
+        isNotNull(workspaceAppRequests.sentAt),
+      ),
+    );
+  for (const { appId } of open) await tellOfRequests(deps, { orgId, appId });
+}
+
 /** The open request a Version came to ask as it went live, for its builder's card. One that stood before is none. */
-export async function requestOf(db: Executor, version: Pick<AppVersion, "id">): Promise<string | null> {
+export async function requestOf(
+  db: Executor,
+  version: Pick<AppVersion, "id">,
+): Promise<{ id: string; sent: boolean } | null> {
   const [found] = await db
-    .select({ id: workspaceAppRequests.id })
+    .select({ id: workspaceAppRequests.id, sent: sql<boolean>`${workspaceAppRequests.sentAt} is not null` })
     .from(workspaceAppRequests)
     .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceAppRequests.versionId))
     .where(
@@ -632,7 +665,7 @@ export async function requestOf(db: Executor, version: Pick<AppVersion, "id">): 
         gte(workspaceAppRequests.createdAt, workspaceAppVersions.createdAt),
       ),
     );
-  return found?.id ?? null;
+  return found ?? null;
 }
 
 export type { AppLevel, ReachPiece, ReachPieceView, ReachSubject };

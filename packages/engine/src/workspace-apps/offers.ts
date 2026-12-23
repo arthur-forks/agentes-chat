@@ -7,7 +7,6 @@ import { createHash } from "node:crypto";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import { ACCESS_COLUMNS, listsAgentTo } from "../audience";
 import { recordAudit } from "../audit";
-import { UUID } from "../authority";
 import { caches } from "../cache";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { can, type Membership, requireActiveMembership } from "../organizations";
@@ -15,7 +14,9 @@ import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenySco
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
+import { type ReachApp, toolPieceId } from "./reach";
 import { dropAsked } from "./requests";
+import { appNamed, managesApp } from "./seen";
 import { type AppVersion, versionOf } from "./versions";
 
 const {
@@ -240,7 +241,7 @@ async function toolsEver(tx: Executor, appId: string): Promise<AppTool[]> {
  */
 export async function settleAppOffers(
   tx: Executor,
-  app: Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
+  app: ReachApp,
   declaration: Declaration,
   by: { userId: string | null; agentId?: string | null },
 ): Promise<void> {
@@ -356,9 +357,6 @@ export interface AppTools {
   pageOnly: { tool: string; title: string }[];
 }
 
-const seesApp = (membership: Membership, userId: string, ownerUserId: string | null) =>
-  can(membership, "manage_apps") || ownerUserId === userId;
-
 /** The apps whose tools and audience a person looks after: their own, and every one for whoever manages the workspace's apps. */
 export async function appsWithTools(
   db: Database,
@@ -376,7 +374,7 @@ export async function appsWithTools(
   const offered = new Map((await appOfferings(db, orgId)).map(({ app, tools }) => [app.id, tools.length]));
   return rows.flatMap(({ app, version, ownerName }) => {
     const tools = versionOf(version).declaration.tools.length;
-    if (!seesApp(membership, userId, app.ownerUserId)) return [];
+    if (!managesApp(membership, userId, app.ownerUserId)) return [];
     const { id, handle, name } = app;
     return [{ id, handle, name, ownerName, tools, offered: offered.get(id) ?? 0 }];
   });
@@ -384,14 +382,9 @@ export async function appsWithTools(
 
 /** An app's live Version for whoever may look at its tools. Any other person gets the answer of an app that isn't there. */
 async function toolsOf(db: Executor, { orgId, userId, app }: Asking, membership: Membership, lock = false) {
-  const query = db
-    .select()
-    .from(workspaceApps)
-    .where(
-      and(eq(workspaceApps.orgId, orgId), UUID.test(app) ? eq(workspaceApps.id, app) : eq(workspaceApps.handle, app)),
-    );
+  const query = db.select().from(workspaceApps).where(appNamed(orgId, app));
   const [found] = areAppsOn() ? await (lock ? query.for("update") : query) : [];
-  if (!found || !seesApp(membership, userId, found.ownerUserId))
+  if (!found || !managesApp(membership, userId, found.ownerUserId))
     throw new NotFoundError("This workspace has no such app", "workspace_app.not_found");
   const [version] = found.liveVersionId
     ? await db.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, found.liveVersionId))
@@ -517,7 +510,7 @@ const offerRow = (appId: string, tool: string) =>
 
 const auditTool = (
   tx: Executor,
-  app: Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
+  app: ReachApp,
   userId: string,
   action: "tool_offered" | "tool_withdrawn" | "tool_approval_set",
   details: { tool: string } & Record<string, unknown>,
@@ -542,7 +535,7 @@ const toolChanged = () =>
  */
 export async function offerTool(
   tx: Executor,
-  app: Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">,
+  app: ReachApp,
   declaration: Declaration,
   asked: Pick<AppToolDecision, "tool" | "kind" | "approval">,
   userId: string,
@@ -619,7 +612,7 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
     }
     if (!declaration) throw toolChanged();
     await offerTool(tx, app, declaration, decision, userId);
-    await dropAsked(tx, app.id, `tool:${decision.tool}`);
+    await dropAsked(tx, app.id, toolPieceId(decision.tool));
   });
   forgetAppGrants(orgId);
   return appTools(db, asking);

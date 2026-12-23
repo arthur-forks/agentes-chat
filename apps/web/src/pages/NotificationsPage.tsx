@@ -39,6 +39,7 @@ import {
   type InboxFilter,
   inboxFilterKey,
   inboxListFilter,
+  isAppRequestNotice,
   isExpandable,
   isHistoryFilter,
   MENTION_RE,
@@ -188,9 +189,6 @@ function Snippet({ text, mine }: { text: string; mine: string | null }) {
   );
 }
 
-/** What a Workspace app asks to reach, and how it was answered: read and decided on its card, right here. */
-const APP_REQUESTS: ReadonlySet<string> = new Set(["workspace_app_request", "workspace_app_decided"]);
-
 /** Where it happened, its icon and words, unless the headline says it. */
 function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) => string): [IconName, string] | null {
   const s = n.source;
@@ -203,7 +201,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   const device = deviceNoticeOf(n);
   if (device) [icon, label] = [device.phoneId ? "phone" : "computer", t("devices.notice.source")];
   else if (WIDGET_NOTICES.has(n.kind)) [icon, label] = ["grid", t("notifications.source.dashboard")];
-  else if (APP_REQUESTS.has(n.kind)) [icon, label] = ["grid", t("workspaceApps.one")];
+  else if (isAppRequestNotice(n.kind)) [icon, label] = ["grid", t("workspaceApps.one")];
   else if (n.kind === "approval") [icon, label] = ["shield", t("notifications.source.approval")];
   // A sign-in on another device: Your account, where a new password ends every other session.
   else if (n.kind === "new_sign_in") [icon, label] = ["lock", t("settings.section.account")];
@@ -1063,7 +1061,7 @@ function InboxRead({
     );
   } else {
     const say = n.waiting ? waitingWords(t, n, dir) : words.text;
-    const appRequest = APP_REQUESTS.has(n.kind) ? n.source.requestId : undefined;
+    const appRequest = isAppRequestNotice(n.kind) ? n.source.requestId : undefined;
     body = (
       <div className="ib-item">
         <p className="ib-read__who">

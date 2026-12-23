@@ -17,8 +17,8 @@ import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
 
-const PEOPLE = {
-  id: "audience:person:u-bia",
+const EVERYONE = {
+  id: "audience:everyone",
   kind: "audience",
   who: { type: "everyone" },
   level: "use",
@@ -74,12 +74,12 @@ describe("what a Workspace app asks to reach, in the inbox of who decides (ADR 0
     );
 
   test("only the ticked things are approved, with what was chosen of each tool", async () => {
-    const { calls } = await inbox({ pieces: [PEOPLE, LIST, PAY] });
+    const { calls } = await inbox({ pieces: [EVERYONE, LIST, PAY] });
     expect(ticked()).toEqual(["true", "true", "true"]);
     await act(async () => fireEvent.click(boxes()[1] as HTMLElement));
     await press("Aprovar 2");
     expect(calls("decideRequest")).toEqual([
-      ["ask-1", [{ id: PEOPLE.id }, { id: "tool:orders.pay", approval: "ask" }]],
+      ["ask-1", [{ id: EVERYONE.id }, { id: "tool:orders.pay", approval: "ask" }]],
     ]);
     expect(screen().getByText("2 de 3 aprovados")).toBeTruthy();
     expect(screen().queryByRole("button", { name: /^Aprovar/ })).toBeNull();
@@ -87,7 +87,7 @@ describe("what a Workspace app asks to reach, in the inbox of who decides (ADR 0
 
   test("what reaches anywhere starts unticked, and neither Marcar todos nor the button takes it along", async () => {
     const tools = ["a", "b", "c", "d"].map((name) => fakeToolPiece(name, { title: name }));
-    const { calls } = await inbox({ pieces: [PEOPLE, ...tools, ANYWHERE, PAY] });
+    const { calls } = await inbox({ pieces: [EVERYONE, ...tools, ANYWHERE, PAY] });
     expect(screen().getByText("Alcança qualquer lugar")).toBeTruthy();
     const far = screen().getByRole("checkbox", { name: /Read a site/ });
     expect(far.getAttribute("aria-checked")).toBe("false");
@@ -186,7 +186,7 @@ describe("the app's owner, who doesn't decide", () => {
   });
 });
 
-test("whoever decides shares a Draft and approves it on the spot, with its tools", async () => {
+test("whoever decides shares a Draft and approves it on the spot, with its tools where they say so", async () => {
   const { calls } = await open(
     "/settings/connectors?service=app:app-orders",
     { tools: { count: 2, offered: 0 } },
@@ -199,6 +199,10 @@ test("whoever decides shares a Draft and approves it on the spot, with its tools
   expect(screen().getByText("Só você")).toBeTruthy();
   await press("Compartilhar");
   await pick(within(screen().getByRole("dialog")).getByRole("combobox", { name: /Todos/ }), "Pode usar");
+  // Whom an app is open to and what agents get are two questions: the second is only asked by who turns it on.
+  const offer = within(screen().getByRole("dialog")).getByRole("switch");
+  expect(offer.getAttribute("aria-checked")).toBe("false");
+  await act(async () => fireEvent.click(offer));
   await press("Salvar", within(screen().getByRole("dialog")));
   expect(calls("changeAccess")).toEqual([
     ["app-orders", { changes: [{ who: { type: "everyone" }, level: "use" }], tools: true }],

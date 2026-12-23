@@ -78,11 +78,9 @@ function Access({
   // As it was when it opened: what someone else changes meanwhile isn't undone by saving this.
   const [before] = useState(() => accessOf(access));
   const [levels, setLevels] = useState(before.levels);
-  // A Draft's tools go with its first sharing, unless the person says otherwise.
-  const [tools, setTools] = useState<boolean | null>(null);
+  const [tools, setTools] = useState(before.tools);
   const [why, setWhy] = useState("");
   const missing = access.tools.count - access.tools.offered;
-  const offers = tools ?? (before.tools || access.app.draft);
 
   const set = (key: string, level: Level | null) => {
     const next = new Map(levels);
@@ -118,9 +116,7 @@ function Access({
   ];
 
   const save = () => {
-    const people = accessChange(before, { levels, tools: before.tools });
-    const asks = missing > 0 && (people !== null || tools !== null) ? offers : before.tools;
-    const sent = accessChange(before, { levels, tools: asks, why });
+    const sent = accessChange(before, { levels, tools, why });
     if (!sent) return onClose();
     change.mutate(sent, {
       onError: (error) => toast.show(errorText(t, error), "error"),
@@ -174,7 +170,7 @@ function Access({
             >
               <Switch
                 aria-label={t("workspaceApps.share.tools", { count: missing })}
-                checked={offers}
+                checked={tools}
                 onCheckedChange={setTools}
               />
             </SettingRow>

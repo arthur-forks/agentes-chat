@@ -1,7 +1,6 @@
 import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
-import type { FakeState } from "../../test/fake-api";
+import { userEvent, waitFor } from "storybook/test";
 import { notification } from "../../test/fakes/notifications";
 import {
   type FakeAppAccess,
@@ -24,12 +23,20 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-const body = () => within(document.body);
-const says = (words: string | RegExp) => async () => {
-  await body().findByText(words, {}, { timeout: 5000 });
+/** By what draws it, never by its words: each of these is pictured in German too. `nth` from the end: -1 is the last. */
+const found = async (selector: string, nth = 0): Promise<HTMLElement> =>
+  waitFor(
+    () => {
+      const one = [...document.querySelectorAll<HTMLElement>(selector)].at(nth);
+      if (!one) throw new Error(`Nothing matches ${selector}`);
+      return one;
+    },
+    { timeout: 5000 },
+  );
+const shows = (selector: string) => async () => {
+  await found(selector);
 };
-const press = async (name: string | RegExp) =>
-  userEvent.click(await body().findByRole("button", { name }, { timeout: 5000 }));
+const press = async (selector: string, nth?: number) => userEvent.click(await found(selector, nth));
 
 const EVERYONE: WorkspaceAppReachPiece = {
   id: "audience:everyone",
@@ -85,21 +92,29 @@ const inbox = (
   });
 
 /** One thing: no box, one button. */
-export const OneThing: StoryObj = inbox({}, says("Everyone in the workspace can use it"));
+export const OneThing: StoryObj = inbox({}, shows(".wa-reach__piece"));
+
+const A_FEW = {
+  pieces: [EVERYONE, JOAO, LIST, PAY],
+  skills: [SKILL],
+  askedBy: { userId: "u-joao", agentId: ADA_ID },
+  why: "The shop takes orders in three places.",
+};
 
 /** A few things, each with its box, and how each tool asks. */
-export const AFew: StoryObj = inbox(
-  {
-    pieces: [EVERYONE, JOAO, LIST, PAY],
-    skills: [SKILL],
-    askedBy: { userId: "u-joao", agentId: ADA_ID },
-    why: "The shop takes orders in three places.",
-  },
-  says("orders-by-phone"),
-);
+export const AFew: StoryObj = inbox(A_FEW, shows(".wa-reach__skills"));
+
+/** What agents are told with its tools, read before anything is approved. */
+export const ItsSkill: StoryObj = inbox(A_FEW, async () => {
+  await press(".wa-reach__skills button");
+  await found('[role="dialog"] .ac-md, [role="dialog"] p');
+});
 
 /** What reaches anywhere starts unticked, and says so. */
-export const ReachesAnywhere: StoryObj = inbox({ pieces: [EVERYONE, PAY, ANYWHERE] }, says("Reaches anywhere"));
+export const ReachesAnywhere: StoryObj = inbox(
+  { pieces: [EVERYONE, PAY, ANYWHERE] },
+  shows(".wa-reach__piece[data-off]"),
+);
 
 const many = Array.from({ length: 9 }, (_, i) =>
   fakeToolPiece(`orders.report_${i}`, { title: `Report ${i + 1}`, description: "Adds up a month." }),
@@ -107,9 +122,8 @@ const many = Array.from({ length: 9 }, (_, i) =>
 
 /** Past six things they stand in groups, and "Tick all" left out what reaches anywhere. */
 export const ManyInGroups: StoryObj = inbox({ pieces: [EVERYONE, JOAO, ...many, ANYWHERE] }, async () => {
-  await press("Untick all");
-  await press("Tick all");
-  await says("11 of 12 ticked")();
+  await press(".wa-reach .ac-grouphead button", -1);
+  await press(".wa-reach .ac-grouphead button", -1);
 });
 
 const LONG = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen und vierteljährliche Lagerabstimmung";
@@ -134,48 +148,63 @@ export const LongNames: StoryObj = inbox(
     ],
     skills: [{ ...SKILL, name: "reconcile-accounts-payable-with-the-supplier-statement" }, SKILL],
   },
-  says("Reaches anywhere"),
+  shows(".wa-reach__piece[data-off]"),
 );
 
 /** Something was left out. */
 export const PartlyApproved: StoryObj = inbox({ pieces: [EVERYONE, LIST, ANYWHERE] }, async () => {
-  await press("Approve 2");
-  await press("What it asked for");
-  await says("2 of 3 approved")();
+  await press(".ac-approval button.ac-btn--primary");
+  await press("details > summary");
+  await found(".wa-reach__was");
+});
+
+/** Nothing of it was approved. */
+export const Declined: StoryObj = inbox({ pieces: [EVERYONE, LIST] }, async () => {
+  await press(".ac-approval__actions button", -1);
+  await press("details > summary");
+  await found(".wa-reach__was");
 });
 
 /** A later Version asks for something else: this one says so and leads to it. */
-export const OutOfDate: StoryObj = inbox({}, says(/Version 7 asks for something else/), {
+export const OutOfDate: StoryObj = inbox({}, shows(".ac-approval--done"), {
   request: fakeReachRequest({ id: "ask-2", version: 7, pieces: [EVERYONE, LIST] }),
   was: [fakeReachRequest({ status: "superseded", next: { id: "ask-2", version: 7 } })],
 });
 
 /** The app opened by who manages it, with `access`. */
-const managed = (access: Partial<FakeAppAccess>, more: Partial<FakeState>, play: () => Promise<void>) =>
-  screen(`/org/${ORG_ID}/apps/orders`, {
+const managed = (access: Partial<FakeAppAccess>, play: () => Promise<void>) => {
+  const reads = fakeAppAccess(access);
+  return screen(`/org/${ORG_ID}/apps/orders`, {
     state: {
-      openedApps: [fakeWorkspaceApp({ manages: true, page: null, without: "no_page" })],
-      appAccesses: [fakeAppAccess(access)],
-      ...more,
+      openedApps: [
+        fakeWorkspaceApp({
+          app: reads.app,
+          manages: true,
+          asks: reads.request !== null,
+          page: null,
+          without: "no_page",
+        }),
+      ],
+      appAccesses: [reads],
     },
     play,
   });
+};
 const NOT_MINE = { decides: false, decider: { id: "u-joao", name: "João Lima" } };
 
 /** Its owner doesn't decide: the request, opened over the app, goes to the one person who does. */
 export const AskingTheOneWhoDecides: StoryObj = managed(
   { ...NOT_MINE, request: fakeReachRequest({ ...NOT_MINE, pieces: [EVERYONE, LIST] }) },
-  {},
   async () => {
-    await press("See the request");
-    await body().findByRole("button", { name: "Ask João Lima" });
+    await press(".app-page__strip button");
+    await found('[role="dialog"] .wa-reach');
   },
 );
 
 /** Who may use the app, for whoever approves by themselves. */
-export const Share: StoryObj = managed({ tools: { count: 3, offered: 0 } }, {}, async () => {
-  await press("Share");
-  await says(/Offer its 3 tools to agents/)();
+export const Share: StoryObj = managed({ tools: { count: 3, offered: 0 } }, async () => {
+  await press(".app-page__strip button");
+  await found('[role="dialog"] [role="switch"]');
 });
 
 /** The same for its owner, who asks and says why, with someone asked for already. */
@@ -186,9 +215,8 @@ export const ShareByAsking: StoryObj = managed(
     audience: [{ who: { type: "everyone" }, level: "use", approvedAt: NOW.toISOString() }],
     request: fakeReachRequest({ ...NOT_MINE, sent: true, pieces: [JOAO] }),
   },
-  {},
   async () => {
-    await press("Share");
-    await says("Waiting for approval")();
+    await press(".app-page__share");
+    await found('[role="dialog"] textarea');
   },
 );

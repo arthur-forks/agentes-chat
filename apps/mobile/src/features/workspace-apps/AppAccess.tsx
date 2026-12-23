@@ -99,17 +99,10 @@ function Access({ access }: { access: WorkspaceAppAccess }) {
   // As it was when it opened: what someone else changes meanwhile isn't undone by saving this.
   const [before] = useState(() => accessOf(access));
   const [levels, setLevels] = useState(before.levels);
-  // A Draft's tools go with its first sharing, unless the person says otherwise.
-  const [tools, setTools] = useState<boolean | null>(null);
+  const [tools, setTools] = useState(before.tools);
   const [why, setWhy] = useState("");
   const missing = access.tools.count - access.tools.offered;
-  const offers = tools ?? (before.tools || access.app.draft);
-  const people = accessChange(before, { levels, tools: before.tools });
-  const sent = accessChange(before, {
-    levels,
-    tools: missing > 0 && (people !== null || tools !== null) ? offers : before.tools,
-    why,
-  });
+  const sent = accessChange(before, { levels, tools, why });
   const leave = useUnsavedGuard(sent !== null);
 
   const save = () => {
@@ -188,8 +181,8 @@ function Access({ access }: { access: WorkspaceAppAccess }) {
             <GroupedRow
               label={t("workspaceApps.share.tools", { count: missing })}
               labelLines={0}
-              toggle={offers}
-              onPress={() => setTools(!offers)}
+              toggle={tools}
+              onPress={() => setTools(!tools)}
             />
           </GroupedList>
           <GroupedFooter>{t("workspaceApps.tools.hint")}</GroupedFooter>
