@@ -23751,12 +23751,16 @@ export const en = {
       live: "Version {{version}}, live",
       waiting: "Version {{version}}, not live yet",
       notBuilt: "Didn't build",
+      /** It was built, and didn't become the Version people use. */
+      notLive: "Didn't go live",
       notMade: "Not made",
       onlyYou: "Only you can use it.",
       onlyThem: "Only {{name}} can use it.",
       /** This Version reaches something outside, which a person has to approve. */
       needsApproval: "It asks for something that has to be approved before it goes live.",
       codeErrors: "There are errors in its code.",
+      /** A new Version was to change the app's tables, and that failed. */
+      dataUnchanged: "The change to its data failed, so nothing was changed.",
       /** `limit`: one of `limits` below, in the middle of the sentence. */
       stopped: "The build stopped: {{limit}}.",
       stillLive: "Version {{version}} stays live.",

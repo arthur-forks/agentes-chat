@@ -34,10 +34,12 @@ export async function putLive(
   return live !== undefined;
 }
 
-/** Why a Version that waits for nobody isn't live: what of its App migrations failed. */
+/** Why a Version that waits for nobody isn't live: what of its App migrations failed, or one made after it is live. */
 export interface AppHeldBack extends Pick<AppBuildProblem, "text" | "file" | "line"> {
   /** Nothing is wrong with its source: the same may work later. */
   again: boolean;
+  /** Nothing failed: a Version made after it went live first. */
+  overtaken?: true;
 }
 
 /** How often a change that another one got ahead of starts over. */
@@ -75,7 +77,7 @@ export async function makeLive(
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, version.id));
     if (row && (await putLive(tx, row))) return null;
-    return { text: "Another Version of the app, made after it, is live already.", again: false };
+    return { text: "A Version made after it went live first.", again: false, overtaken: true };
   });
 }
 

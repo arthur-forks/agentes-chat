@@ -53829,6 +53829,9 @@
   "chat.workspaceApp.notBuilt": {
     "value": "Didn't build"
   },
+  "chat.workspaceApp.notLive": {
+    "value": "Didn't go live"
+  },
   "chat.workspaceApp.notMade": {
     "value": "Not made"
   },
@@ -53843,6 +53846,9 @@
   },
   "chat.workspaceApp.codeErrors": {
     "value": "There are errors in its code."
+  },
+  "chat.workspaceApp.dataUnchanged": {
+    "value": "The change to its data failed, so nothing was changed."
   },
   "chat.workspaceApp.stopped": {
     "value": "The build stopped: {{limit}}."

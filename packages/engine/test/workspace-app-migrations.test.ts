@@ -3,34 +3,18 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import {
   type AppConnections,
   AppDatabaseError,
-  type AppSandbox,
   createMemoryBlobStore,
   createMemoryRateLimiter,
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
-import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema } from "@agenteschat/db";
-import { running, source } from "../../adapters/test/app-build-contract";
 import { type AppDatabases, type AppSubmissionAnswer, createAppDatabases, submitAppVersion } from "../src/index";
+import { builtOnce, sourceWith } from "./app-database/versions";
 import { type Fixture, setup } from "./fixtures";
 
-const sandbox = createFakeAppSandbox();
-afterAll(() => sandbox.close());
-const CODE = { "index.ts": running("") };
-/** What the code is built to is no concern here: it is built once. */
-const built = sandbox.build({ orgId: "org", files: source(CODE) });
-let builds = 0;
-let hosts: string[] = [];
-const appSandbox: Pick<AppSandbox, "build"> = {
-  async build() {
-    builds++;
-    const answer = await built;
-    if (!answer.ok) throw new Error(JSON.stringify(answer));
-    const declaration = { ...answer.built.declaration, hosts };
-    return { ok: true, built: { ...answer.built, declaration } };
-  },
-};
+const { build, seen, close } = builtOnce();
+afterAll(close);
 
 let f: Fixture;
 let store: ReturnType<typeof createMemoryBlobStore>;
@@ -43,7 +27,7 @@ async function serve(connections: AppConnections = real()) {
   expect(await databases.start()).toEqual({ state: "on" });
 }
 beforeEach(async () => {
-  [builds, hosts] = [0, []];
+  Object.assign(seen, { builds: 0, hosts: [] });
   f = await setup();
   store = createMemoryBlobStore();
   const [row] = await f.db
@@ -60,7 +44,7 @@ const submit = (base: number | null, migrations: Record<string, string>) =>
     {
       db: f.db,
       blobs: singleStoreResolver(store),
-      appSandbox,
+      appSandbox: { build },
       appDatabases: databases,
       rateLimiter: createMemoryRateLimiter(),
     },
@@ -68,10 +52,7 @@ const submit = (base: number | null, migrations: Record<string, string>) =>
       orgId: app.orgId,
       appId: app.id,
       base,
-      files: source({
-        ...CODE,
-        ...Object.fromEntries(Object.entries(migrations).map(([name, text]) => [`migrations/${name}`, text])),
-      }),
+      files: sourceWith(migrations),
       message: "It keeps orders",
       by: { userId: f.owner.id },
     },
@@ -150,7 +131,7 @@ describe("a Version that brings App migrations", () => {
 
   test("is kept without touching the data while it waits for an approval", async () => {
     await submit(null, FIRST);
-    hosts = ["example.com"];
+    seen.hosts = ["example.com"];
     expect(await submit(1, SECOND)).toMatchObject({ ok: true, live: false });
     await expect(run("select size from orders")).rejects.toMatchObject({ failure: { code: "sql_error" } });
     expect(await live()).toBe(1);
@@ -185,7 +166,7 @@ describe("before anything is built", () => {
     const answer = await submit(null, migrations);
     expect(problems(answer)).toEqual([expect.stringContaining(words)]);
     expect(answer).toMatchObject({ problems: [{ kind: "migration", file: expect.stringMatching(/^migrations\//) }] });
-    expect(builds).toBe(0);
+    expect(seen.builds).toBe(0);
   });
 
   test("an enum one file makes may be a column's type in the next", async () => {
@@ -214,17 +195,17 @@ describe("before anything is built", () => {
       [first, "migrations/0002_size.sql was applied already and is gone from the source"],
       [{}, "migrations/0001_orders.sql was applied already and is gone"],
     ];
-    builds = 0;
+    seen.builds = 0;
     for (const [migrations, words] of cases)
       expect(problems(await submit(2, migrations))).toContainEqual(expect.stringContaining(words));
-    expect(builds).toBe(0);
+    expect(seen.builds).toBe(0);
     expect(await submit(2, SECOND)).toMatchObject({ ok: true, live: true });
   });
 
   test("a server whose database takes nothing now says so, and blames no source", async () => {
     databases = createAppDatabases({ db: f.db, connections: real(), login: null });
     await expect(submit(null, FIRST)).rejects.toMatchObject({ code: "workspace_app.not_building" });
-    expect(builds).toBe(0);
+    expect(seen.builds).toBe(0);
   });
 });
 

@@ -16,6 +16,7 @@ import {
   replacedLine,
 } from "@agenteschat/adapters";
 import { authoringTypes } from "@agenteschat/adapters/app-sandbox/authoring";
+import { and, eq, schema } from "@agenteschat/db";
 import {
   ConflictError,
   ForbiddenError,
@@ -81,6 +82,15 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
     const userId = await personBehindCall(ctx);
     if (!userId) throw new ForbiddenError(REFUSALS.appsNeedPerson, "workspace_app.no_person");
     return userId;
+  }
+  /** Which Version is live by now, for a card. */
+  async function newestLive(ctx: ToolContext, { id, orgId }: WorkspaceApp): Promise<{ version?: number }> {
+    const [now] = await ctx.db
+      .select()
+      .from(schema.workspaceApps)
+      .where(and(eq(schema.workspaceApps.orgId, orgId), eq(schema.workspaceApps.id, id)));
+    const version = now ? await liveVersionNumber(ctx.db, now) : null;
+    return version === null ? {} : { version };
   }
   const appRef = {
     type: "string",
@@ -329,6 +339,11 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           // Only with a Version kept. Someone may have taken the handle meanwhile, which undoes no build.
           const renamed = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
           const made = { id: app.id, handle: app.handle, version: version.number };
+          if (heldBack?.overtaken)
+            return {
+              content: `${renamed}Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live. ${heldBack.text} Read the app again before you change it.`,
+              data: { app: made, workspaceApp: card({ state: "live", ...(await newestLive(ctx, app)) }) },
+            };
           if (heldBack)
             return {
               content: renamed + heldBackReport(app, version, heldBack, liveNow),
