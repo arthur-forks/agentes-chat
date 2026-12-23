@@ -399,6 +399,15 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   box-shadow: var(--e3);
   pointer-events: auto;
 }
+/* A × alone stays beside the words on a phone too. */
+.app-foot__notice:has(> .ac-acts > .ac-btn--glyph:only-child) {
+  flex-wrap: nowrap;
+}
+.app-foot__notice:has(> .ac-acts > .ac-btn--glyph:only-child) > :first-child {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 /* A sheet stands on the frame's foot, which the product's bar covers on the phone. */
 @media (max-width: 640px) {
   .app-dialog {

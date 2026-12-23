@@ -5014,6 +5014,13 @@ html:not([data-pointer]) .ac-row:focus-visible {
   flex-wrap: wrap;
   row-gap: var(--space-2);
 }
+/* A × there stands in those 8 with its whole box: reaching out by its air, its plate crossed the notice's edge. */
+.ac-notice .ac-acts > .ac-btn--glyph:last-child {
+  margin-inline-end: 0;
+}
+.ac-notice .ac-acts > .ac-btn--glyph:only-child {
+  margin-inline-start: 0;
+}
 .ac-notice--warn {
   --notice-ground: var(--attention-soft);
   --stack-ring: var(--notice-ground);
