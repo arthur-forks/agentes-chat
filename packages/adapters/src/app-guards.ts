@@ -48,6 +48,11 @@ export const APP_ANSWER_BYTES = MiB;
  * whole server, for 8.5 s. The 100 is chosen.
  */
 export const APP_ANSWER_DEPTH = 100;
+/**
+ * And how deep what a page sends to a tool may, before the server looks inside: the reason is the answer's. Chosen, not
+ * yet measured.
+ */
+export const APP_PAGE_INPUT_DEPTH = 100;
 /** What one call may write to the console; the rest is dropped, and a last line says so. Chosen, not yet measured. */
 export const APP_LOG_BYTES = 64 * KiB;
 /** What a line of the log counts for besides its text, so that empty ones end too. About what it takes as JSON. */
@@ -185,6 +190,41 @@ export const APP_SKILL_CHARS = 50_000;
 export const APP_DRAFTS = 5;
 /** Of a file of an app's source, or of the types it is written against, that an agent reads at once: a skill file's. */
 export const APP_READ_CHARS = 40_000;
+
+/*
+ * An app's page (ADR 0410). What is held here is held by the host around the frame, never by the page.
+ */
+
+/** A message from a page to its host, a pasted or dropped file apart. Chosen, not yet measured. */
+export const APP_PAGE_MESSAGE_BYTES = 64 * KiB;
+/** Reads one page keeps fresh. Chosen, not yet measured. */
+export const APP_PAGE_WATCHES = 20;
+/** How long until a Watch may be read again, however much changed meanwhile. Chosen, not yet measured. */
+export const APP_PAGE_WATCH_EVERY_MS = SECOND;
+/** The longest route a page may be on, in characters. Chosen, not yet measured. */
+export const APP_PAGE_ROUTE_CHARS = 2000;
+/** How long a press in a page lets it open something or copy: no more than browsers count one. Chosen, not yet measured. */
+export const APP_PAGE_PRESS_MS = 5 * SECOND;
+/** How often a page may take the focus from a field outside it before it is closed. Chosen, not yet measured. */
+export const APP_PAGE_STEALS = 3;
+/** Calls from one person's pages to one app. Chosen, not yet measured. */
+export const APP_PAGE_CALLS_A_MINUTE = 600;
+/** A page that said nothing by then after it was written has not opened. Chosen, not yet measured. */
+export const APP_PAGE_START_MS = 15 * SECOND;
+/** Messages a page may send in a second. A page past it is not heard until the second turns. Chosen, not yet measured. */
+export const APP_PAGE_MESSAGES_A_SECOND = 200;
+/** Moves of a page in 10 seconds that get a step of their own in the browser's history; the rest take the last one's place. */
+export const APP_PAGE_MOVES = 20;
+export const APP_PAGE_MOVES_MS = 10 * SECOND;
+/** Errors one opening of a page reports, and one person's pages of one app in a minute. Chosen, not yet measured. */
+export const APP_PAGE_REPORTS = 10;
+export const APP_PAGE_REPORTS_A_MINUTE = 30;
+/** Of an error, in characters: what it says and where. Chosen, not yet measured. */
+export const APP_PAGE_ERROR_CHARS = 1000;
+export const APP_PAGE_STACK_CHARS = 4000;
+/** Different errors kept per app, the newest, and for how long: a plain call's detail. Chosen, not yet measured. */
+export const APP_PAGE_ERRORS = 100;
+export const APP_PAGE_ERROR_DAYS = 30;
 
 /*
  * An app's database (ADR 0404 §10). The number of connections is an Instance setting and not here.

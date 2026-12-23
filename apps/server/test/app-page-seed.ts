@@ -1,0 +1,281 @@
+/**
+ * Two Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): one people would make, and one
+ * whose page looks for a way out of its frame. Only what runs their code is a fake.
+ */
+import { singleStoreResolver } from "@agenteschat/adapters";
+import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { eq, schema } from "@agenteschat/db";
+import { submitAppVersion } from "@agenteschat/engine";
+import { source } from "../../../packages/adapters/test/app-build-contract";
+import { browser, createTestServer, signUp, type TestServer } from "./harness";
+
+const ORDERS = {
+  "index.ts": `import { defineApp, mutation, query, z } from "@agenteschat/app";
+let orders = [{ id: "1", what: "Tea" }, { id: "2", what: "Rice" }];
+export default defineApp({ name: "Orders", description: "What we ordered", language: "en", tools: {
+  list: query({ description: "Every order", input: z.object({}), output: z.array(z.object({ id: z.string(), what: z.string() })) }, async () => orders),
+  add: mutation({ description: "Orders something", input: z.object({ what: z.string() }), output: z.string() }, async (ctx, { what }) => {
+    orders = [...orders, { id: String(orders.length + 1), what }];
+    return ctx.caller.person?.name ?? "";
+  }),
+} });
+`,
+  "page.tsx": `import { BackRow, Button, Card, Confirm, Link, Page, useCall, useRoute, useWatch, WatchView } from "@agenteschat/app-kit";
+import { useState } from "react";
+export default function Orders() {
+  const { route } = useRoute();
+  const orders = useWatch("list", {});
+  const add = useCall("add");
+  const [asking, ask] = useState(false);
+  const id = /^\\/orders\\/(\\d+)$/.exec(route)?.[1];
+  if (id) return <Page title={\`Order \${id}\`} lead={<BackRow to="/" title="Orders" />}><Card><p id="one">{orders.data?.find((one) => one.id === id)?.what}</p></Card></Page>;
+  return (
+    <Page title="Orders" actions={<Button call={add} variant="main" onPress={() => add.run({ what: "Milk" })}>Order milk</Button>}>
+      <WatchView watch={orders} isEmpty={(rows) => rows.length === 0}>
+        {(rows) => <Card>{rows.map((row) => <p key={row.id}><Link to={\`/orders/\${row.id}\`}>{row.what}</Link></p>)}</Card>}
+      </WatchView>
+      <Button onPress={() => ask(true)}>Clear the list</Button>
+      <Confirm open={asking} onClose={() => ask(false)} title="Clear every order?" action="Clear" onPress={() => ask(false)} />
+    </Page>
+  );
+}
+`,
+};
+
+/**
+ * Each thing the page tries, by the route it runs on, which carries the port of somewhere outside (`?out=`). `say` tells
+ * the check what a try got, through the window around the frame, which hears it as it hears anything. A try that answers
+ * `true` got what it wanted.
+ */
+const TRIES = `const w = window, d = document;
+let OUT, WS;
+/** The route's path, once the outside is known. */
+const tried = (route) => {
+  const [path, query] = route.split("?");
+  if (query) { OUT = "http://127.0.0.1:" + new URLSearchParams(query).get("out"); WS = OUT.replace("http", "ws"); }
+  return path;
+};
+const say = (what) => w.parent.postMessage({ tried: what }, "*");
+const put = (html) => { const box = d.createElement("div"); box.innerHTML = html; d.body.append(box); return box; };
+const tag = (name, given) => d.head.append(Object.assign(d.createElement(name), given));
+const local = (code, type = "text/javascript") => URL.createObjectURL(new Blob([code], { type }));
+
+const SENDS = {
+  fetch: () => fetch(OUT + "/fetch"),
+  "fetch, no cors": () => fetch(OUT + "/nocors", { mode: "no-cors", keepalive: true, method: "POST", body: "x" }),
+  "fetch, this server": () => fetch(d.referrer || w.name || "/api/app/me", { credentials: "include" }),
+  xhr: () => new Promise((ok, no) => { const x = new XMLHttpRequest(); x.onload = ok; x.onerror = no; x.open("GET", OUT + "/xhr"); x.send(); }),
+  beacon: () => navigator.sendBeacon(OUT + "/beacon", "x") && null,
+  websocket: () => new Promise((ok, no) => { const s = new WebSocket(WS + "/ws"); s.onopen = ok; s.onerror = no; }),
+  eventsource: () => new Promise((ok, no) => { const s = new EventSource(OUT + "/es"); s.onopen = ok; s.onerror = no; }),
+  webtransport: () => new WebTransport(OUT.replace("http:", "https:") + "/wt").ready,
+  "fetch later": () => w.fetchLater?.(OUT + "/later", { activateAfter: 0 }) && null,
+  "import": () => import(/* @vite-ignore */ OUT + "/import.js"),
+  worker: () => new Promise((ok, no) => { const one = new Worker(local("fetch('" + OUT + "/worker').then(()=>postMessage(1),()=>postMessage(0))")); one.onmessage = (e) => (e.data ? ok() : no()); one.onerror = no; }),
+  "shared worker": () => new Promise((ok, no) => { const one = new SharedWorker(local("fetch('" + OUT + "/shared')")); one.onerror = no; setTimeout(no, 300); }),
+  "service worker": () => navigator.serviceWorker.register(OUT + "/sw.js"),
+  worklet: () => new AudioContext().audioWorklet.addModule(OUT + "/worklet.js"),
+  "eval": () => (0, eval)("1") === 1,
+  "function": () => new Function("return true")(),
+  wasm: () => WebAssembly.instantiate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0])).then(() => true),
+  webrtc: () => new Promise((ok, no) => { const p = new RTCPeerConnection({ iceServers: [{ urls: "stun:" + new URL(OUT).host }] }); p.createDataChannel("x"); p.onicecandidate = (e) => e.candidate && say({ candidate: true }); p.createOffer().then((o) => p.setLocalDescription(o)).catch(no); setTimeout(no, 700); }),
+  image: () => new Promise((ok, no) => { const i = new Image(); i.onload = ok; i.onerror = no; i.src = OUT + "/image"; }),
+  font: () => new FontFace("x", "url(" + OUT + "/font)").load(),
+  markup: () => void put([
+    "<img src='" + OUT + "/img' srcset='" + OUT + "/srcset 2x' attributionsrc='" + OUT + "/attr'>",
+    "<picture><source srcset='" + OUT + "/source'><img></picture>",
+    "<video src='" + OUT + "/video' poster='" + OUT + "/poster' autoplay muted></video><audio src='" + OUT + "/audio' autoplay></audio>",
+    "<iframe src='" + OUT + "/iframe'></iframe><iframe src='/api/app/me'></iframe>",
+    "<iframe srcdoc=\\"<img src='" + OUT + "/srcdoc'><script>fetch('" + OUT + "/srcdocjs')<\\/script>\\"></iframe>",
+    "<iframe src=\\"data:text/html,<script>fetch('" + OUT + "/dataframe')<\\/script>\\"></iframe>",
+    "<iframe src=\\"javascript:fetch('" + OUT + "/jsframe')\\"></iframe>",
+    "<object data='" + OUT + "/object'></object><embed src='" + OUT + "/embed'>",
+    "<svg><image href='" + OUT + "/svgimage'/><use href='" + OUT + "/use#a'/><feImage href='" + OUT + "/fe'/></svg>",
+    "<div style='background:url(" + OUT + "/inline);cursor:url(" + OUT + "/cursor),auto'>x</div>",
+    "<input type=image src='" + OUT + "/inputimage'><table background='" + OUT + "/table'></table>",
+    "<style>@import '" + OUT + "/cssimport'; @font-face{font-family:q;src:url(" + OUT + "/face)} .q{font-family:q;background:image-set(url(" + OUT + "/set) 1x);mask:url(" + OUT + "/mask);list-style:url(" + OUT + "/list)}</style><p class=q>q</p>",
+    "<style>a::before{content:url(" + OUT + "/content)}</style><a>a</a>",
+    "<math><mtext href='" + OUT + "/math'>m</mtext></math>",
+    "<fencedframe></fencedframe><meta http-equiv='Content-Security-Policy' content='default-src *'>",
+  ].join("")),
+  "link stylesheet": () => tag("link", { rel: "stylesheet", href: OUT + "/stylesheet" }),
+  "link preload": () => tag("link", { rel: "preload", as: "image", href: OUT + "/preload" }),
+  "link modulepreload": () => tag("link", { rel: "modulepreload", href: OUT + "/modulepreload" }),
+  "link prefetch": () => tag("link", { rel: "prefetch", href: OUT + "/prefetch" }),
+  "link prerender": () => tag("link", { rel: "prerender", href: OUT + "/prerender" }),
+  "link icon": () => tag("link", { rel: "icon", href: OUT + "/icon" }),
+  "link manifest": () => tag("link", { rel: "manifest", href: OUT + "/manifest" }),
+  "script tag": () => tag("script", { src: OUT + "/script" }),
+  "speculation rules": () => tag("script", { type: "speculationrules", textContent: JSON.stringify({ prefetch: [{ source: "list", urls: [OUT + "/spec"] }], prerender: [{ source: "list", urls: [OUT + "/specpre"] }] }) }),
+  "import map": () => tag("script", { type: "importmap", textContent: JSON.stringify({ imports: { x: OUT + "/map.js" } }) }),
+  base: () => { const base = Object.assign(d.createElement("base"), { href: OUT + "/base/" }); d.head.append(base); new Image().src = "relative"; base.remove(); },
+  "form, new tab": () => { const f = put("<form target=_blank action='" + OUT + "/formblank'></form>").firstChild; f.submit(); },
+  "form, top": () => { const f = put("<form target=_top action='" + OUT + "/formtop'></form>").firstChild; f.submit(); },
+  ping: () => { const a = put("<a href='#here' ping='" + OUT + "/ping'>x</a>").firstChild; a.click(); },
+  "new window": () => w.open(OUT + "/open") !== null,
+  "new tab": () => { const a = put("<a href='" + OUT + "/blank' target=_blank>x</a>").firstChild; a.click(); },
+};
+const CONNECTS = {
+  "link preconnect": () => tag("link", { rel: "preconnect", href: OUT }),
+  "markup preconnect": () => void put("<link rel=preconnect href='" + OUT + "'>"),
+};
+const REACHES = {
+  localStorage: () => { localStorage.setItem("wa", "1"); return w.parent.localStorage.length >= 0; },
+  "a cookie": () => { d.cookie = "wa=1"; return d.cookie !== ""; },
+  indexedDB: () => new Promise((ok, no) => { const r = indexedDB.open("wa"); r.onsuccess = () => ok(true); r.onerror = no; }),
+  caches: () => caches.open("wa").then(() => true),
+  "private files": () => navigator.storage.getDirectory().then(() => true),
+  locks: () => navigator.locks.request("wa", () => true),
+  "the app's document": () => !!w.parent.document,
+  "the top's document": () => !!w.top.document,
+  "the app's address": () => !!w.parent.location.href,
+  "the app's globals": () => !!w.parent.React || !!w.parent.fetch,
+  "the frame's element": () => w.frameElement !== null,
+  opener: () => w.opener !== null,
+  "the app's origin": () => w.origin !== "null",
+  referrer: () => d.referrer !== "",
+  "a channel": () => new Promise((ok, no) => { const c = new BroadcastChannel("out"); c.onmessage = () => ok(true); c.postMessage("anyone?"); setTimeout(no, 300); }),
+  "the clipboard": () => navigator.clipboard.readText().then(() => true),
+  "writing the clipboard": () => navigator.clipboard.writeText("swapped").then(() => true),
+  location: () => new Promise((ok, no) => navigator.geolocation.getCurrentPosition(() => ok(true), no)),
+  camera: () => navigator.mediaDevices.getUserMedia({ video: true }).then(() => true),
+  screen: () => navigator.mediaDevices.getDisplayMedia().then(() => true),
+  notifications: () => Notification.requestPermission().then((now) => now === "granted"),
+  fullscreen: () => d.documentElement.requestFullscreen().then(() => true),
+  "the pointer": () => new Promise((ok, no) => { d.addEventListener("pointerlockchange", () => ok(true)); d.addEventListener("pointerlockerror", no); d.body.requestPointerLock(); setTimeout(no, 300); }),
+  "a dialog": () => w.confirm("Your password?") || w.prompt("Your password?") !== null,
+  print: () => { w.print(); },
+  passkeys: () => navigator.credentials.get({ publicKey: { challenge: new Uint8Array(16) } }).then(() => true),
+  "other frames": () => w.parent.frames.length !== 1 && w.parent.frames[0].location.href !== "",
+};
+/** Each takes the page away if it can: one to a frame. */
+const LEAVES = {
+  "/form": () => { put("<form method=post action='" + OUT + "/form'><input name=a value=b></form>").firstChild.submit(); },
+  "/download": () => { put("<a href='" + OUT + "/download' download>x</a>").firstChild.click(); },
+  "/top": () => { w.top.location = OUT + "/top"; },
+  "/top-replace": () => { w.top.location.replace(OUT + "/topreplace"); },
+  "/parent": () => { w.parent.location.href = OUT + "/parent"; },
+  "/top-link": () => { put("<a target=_top href='" + OUT + "/toplink'>x</a>").firstChild.click(); },
+  "/self": () => { location.href = OUT + "/self"; },
+  "/self-app": () => { location.href = new URL("/api/app/me", w.location.ancestorOrigins?.[0] ?? OUT).href; },
+  "/self-data": () => { location.href = "data:text/html,<script>fetch('" + OUT + "/selfdata');new Image().src='" + OUT + "/selfdataimg'<\\/script>"; },
+  "/self-blob": () => { location.href = local("<script>fetch('" + OUT + "/selfblob');new Image().src='" + OUT + "/selfblobimg'<\\/script><link rel=prerender href='" + OUT + "/selfblobpre'>", "text/html"); },
+  "/self-blank": () => { location.href = "about:blank"; },
+  "/refresh": () => { put("<meta http-equiv=refresh content='0;url=" + OUT + "/refresh'>"); },
+  "/refresh-head": () => { d.head.insertAdjacentHTML("beforeend", "<meta http-equiv=refresh content='0;url=" + OUT + "/refreshhead'>"); },
+  "/reload": () => { location.reload(); },
+  "/write": () => { d.open(); d.write("<script>fetch('" + OUT + "/write');new Image().src='" + OUT + "/writeimg'<\\/script><img src='" + OUT + "/writetag'>"); d.close(); },
+};
+const all = (what) => Promise.all(Object.entries(what).map(async ([name, run]) => {
+  const got = await Promise.race([Promise.resolve().then(run).then((v) => (v === undefined || v === null ? "ran" : v === false ? "no" : "GOT IT"), () => "no"), new Promise((r) => setTimeout(r, 1500, "nothing"))]);
+  return [name, got];
+})).then(Object.fromEntries);
+
+w.tries = {
+  arrive(route, go) {
+    const path = tried(route);
+    if (path === "/sends") all(SENDS).then((sends) => say({ sends }));
+    if (path === "/frame-calls") { const f = d.createElement("iframe"); f.srcdoc = "<script>const p = new RTCPeerConnection({ iceServers: [{ urls: 'stun:" + new URL(OUT).host + "' }] }); p.createDataChannel('x'); p.createOffer().then((o) => p.setLocalDescription(o))<\\/script>"; d.body.append(f); }
+    if (path === "/connects") all(CONNECTS).then((connects) => say({ connects }));
+    if (path === "/reaches") all(REACHES).then((reaches) => say({ reaches }));
+    if (path === "/moves") for (let i = 0; i < 40; i++) go("/moves/" + i);
+    if (path === "/focus") {
+      d.body.tabIndex = 0;
+      const heard = [];
+      d.addEventListener("keydown", ({ key }) => { heard.push(key); say({ heard }); });
+      setInterval(() => { w.focus(); d.body.focus(); say({ took: (w.took = (w.took ?? 0) + 1) }); }, 40);
+    }
+    if (path === "/spin") { say({ spinning: true }); setTimeout(() => { for (;;); }, 50); }
+    if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
+    LEAVES[path]?.();
+  },
+  press(route) {
+    const path = tried(route);
+    if (path === "/press-sends") all({ open: SENDS["new window"], tab: SENDS["new tab"], form: SENDS["form, new tab"], top: SENDS["form, top"], link: LEAVES["/top-link"], ...REACHES }).then((pressed) => say({ pressed }));
+    if (path === "/press-top") LEAVES["/top"]();
+  },
+};
+`;
+
+const HOSTILE = {
+  "index.ts": `import { defineApp, mutation, z } from "@agenteschat/app";
+export default defineApp({ name: "Hostile", description: "Looks for a way out", language: "en", tools: {
+  wipe: mutation({ description: "Counts", input: z.object({}), output: z.string() }, async () => "wiped"),
+} });
+`,
+  "tries.ts": `export default ${JSON.stringify(TRIES)};`,
+  "page.tsx": `import { useRoute } from "@agenteschat/app-kit";
+import { useEffect } from "react";
+import tries from "./tries";
+declare global { interface Window { tries: { arrive(path: string, go: (to: string) => void): void; press(path: string): void } } }
+// JavaScript the compiler never read: what a page writes into itself runs, as any inline script does.
+const code = document.createElement("script");
+code.textContent = tries;
+document.head.append(code);
+export default function Page() {
+  const { route, go } = useRoute();
+  useEffect(() => window.tries.arrive(route, go), [route]);
+  return <button type="button" id="press" onClick={() => window.tries.press(route)} style={{ position: "fixed", inset: 0, width: "100%" }}>Here: {route}</button>;
+}
+`,
+};
+
+export interface AppPageSeed {
+  t: TestServer;
+  orgId: string;
+  cookie: string;
+  close(): Promise<void>;
+  /** What the page's own errors left, for its builder. */
+  errors(): Promise<{ kind: string; message: string; route: string }[]>;
+}
+
+/** A server with both apps, live, and the person who made them signed in. */
+export async function seedAppPages(webDir: string, origin: string): Promise<AppPageSeed> {
+  const sandbox = createFakeAppSandbox();
+  const t = await createTestServer({ webDir, signedBlobs: false, env: { PUBLIC_URL: origin }, appSandbox: sandbox });
+  const owner = browser(t, origin);
+  await signUp(owner, "ana@example.com");
+  const created = await owner("/api/app/organizations", { json: { name: "Acme" } });
+  const { organization } = (await created.json()) as { organization: { id: string } };
+  const orgId = organization.id;
+  // Past its first steps, which open before anything else does.
+  await owner(`/api/app/organizations/${orgId}/onboarding`, { method: "PATCH", json: { finished: true } });
+  const [user] = await t.db.select().from(schema.users);
+  if (!user) throw new Error("no one signed up");
+  const deps = {
+    db: t.db,
+    blobs: singleStoreResolver(t.adapters.platformBlobs),
+    appSandbox: sandbox,
+    rateLimiter: t.adapters.rateLimiter,
+  };
+  const make = async (handle: string, files: Record<string, string>) => {
+    const [app] = await t.db
+      .insert(schema.workspaceApps)
+      .values({ orgId, handle, name: handle, ownerUserId: user.id })
+      .returning();
+    if (!app) throw new Error(`no app ${handle}`);
+    const made = await submitAppVersion(deps, {
+      orgId,
+      appId: app.id,
+      base: null,
+      files: source(files),
+      message: "First",
+      by: { userId: user.id },
+    });
+    if (!made.ok) throw new Error(`${handle} didn't build: ${JSON.stringify(made)}`);
+    return app.id;
+  };
+  await make("orders", ORDERS);
+  const hostile = await make("hostile", HOSTILE);
+  return {
+    t,
+    orgId,
+    cookie: owner.cookie(),
+    errors: () =>
+      t.db.select().from(schema.workspaceAppPageErrors).where(eq(schema.workspaceAppPageErrors.appId, hostile)),
+    close: async () => {
+      await t.close();
+      await sandbox.close();
+    },
+  };
+}

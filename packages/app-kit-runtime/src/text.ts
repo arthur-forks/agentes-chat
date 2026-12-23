@@ -2,7 +2,6 @@
  * The kit's own words (ADR 0410 §8). The host picks them from the product's strings in the viewer's language
  * (`kitText`) and hands them over as the page starts, so a frame carries one language and never fourteen.
  */
-import type { KitWordsValue } from "@agenteschat/ui";
 
 /** Each word's place among the product's strings. */
 const PLACES = {
@@ -106,25 +105,3 @@ export const apart =
   (say: Say): Say =>
   (word, vars) =>
     `\u2068${say(word, vars)}\u2069`;
-
-/** What the product's own kit says by itself (`KitWords`), in the same words. */
-export const productWords = (say: Say): KitWordsValue => ({
-  close: say("close"),
-  more: say("more"),
-  discardChanges: say("discardChanges"),
-  discard: say("discard"),
-  keepEditing: say("keepEditing"),
-  about: (label) => say("about", { label }),
-  table: {
-    sortBy: say("sortBy"),
-    order: say("order"),
-    ascending: say("ascending"),
-    descending: say("descending"),
-    inside: (count) => say("inside", { count }),
-    more: say("showMore"),
-    pick: (name) => say("pick", { name }),
-    pickAll: say("pickAll"),
-    picked: (count) => say("picked", { count }),
-    clear: say("clearPicked"),
-  },
-});

@@ -13,9 +13,12 @@
   beside the Guards, held by `createWorkspaceApp` (`packages/engine/src/workspace-apps/apps.ts`). The App database's
   (ADR 0404), `APP_SQL_*` and those beside them, are held by `packages/engine/src/workspace-apps/database/` and
   `packages/adapters/src/app-database.ts`, and its tables count in the workspace's stored bytes
-  (`packages/engine/src/storage.ts`). None of the rest is written yet. Where the decision already names a place: the two
-  Workspace limits beside the others in `packages/engine/src/limits.ts` and `apps/server/src/operator/limits.ts` (`PUT
-  /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to 0416 name what each limit guards.
+  (`packages/engine/src/storage.ts`). A page's Guards (`APP_PAGE_*`) are held by the host around it,
+  `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
+  also by `packages/engine/src/workspace-apps/page.ts`. None of the rest is written yet. Where the decision already
+  names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
+  `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
+  0416 name what each limit guards.
 
 ## Context
 
@@ -522,10 +525,23 @@ of 16 MiB came within 26 MB of it. The rates and counts are chosen and not yet m
 | A Watch reads as slow after | 2 seconds |
 | The App kit's core | 500 KB of script, 120 KB of styles |
 | The App kit's inlined font | 40 KB, outside the styles' budget |
+| How deep what a page sends to a tool nests lists and objects | 100 |
+| A route inside an app | 2,000 characters |
+| How often a page may take the focus from a field outside it before it is closed | 3 times |
+| How long a press in a page lets it open something or copy | 5 s |
+| Messages from a page in a second, past which it is not heard until the second turns | 200 |
+| A page that said nothing since its document was written has failed | after 15 s |
+| Moves inside the app with a step of their own in the history; past them a move takes the last one's place | 20 in 10 s |
+| Errors one opening of a page reports | 10 |
+| Errors one person's pages of one app report | 30 a minute |
+| What is kept of an error: what it says, and where | 1,000 and 4,000 characters |
+| Different errors kept for one app, the newest | 100 |
 
-A page's message, its answer and its calls a minute are in "Sizes of what a call carries". Measured: the kit's
-styles are 88 KB and its font 39 KB, so the font counted inside the styles would put the kit over its budget on the
-day it ships. The 20 Watches and the 2 seconds are chosen and not yet measured.
+A page's message, its answer and its calls a minute are in "Sizes of what a call carries", and how long an error is
+kept is in "How long things are kept". Measured: the kit's styles are 111 KB and its font 38 KB, so the font counted
+inside the styles would put the kit over its budget. The rest is chosen and not yet measured. A page's input has a
+depth because the server reads it against the tool's schema before the app's code sees it, and a text of 64 KB can
+nest some 30,000 lists.
 
 #### Majors and protocol numbers (ADR 0403, ADR 0410)
 
@@ -565,6 +581,7 @@ Both chosen and not yet measured. The request was drawn with one to twenty piece
 | Record | Kept |
 | --- | --- |
 | A plain tool or page call's detail | 30 days |
+| An error of an app's page | 30 days after it last came |
 | An App webhook call's record, never its body | 30 days |
 | A Listener's log lines, a socket's closing | 30 days |
 | A Test run's records | 7 days |

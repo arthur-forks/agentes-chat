@@ -19449,6 +19449,7 @@ export const ptBR = {
       notBuilding:
         "O servidor não está construindo apps agora. Não há nada de errado com o app: envie de novo mais tarde.",
       staleBase: "O app tem uma Versão mais nova. Faça a mudança nela e envie de novo.",
+      notOpen: "Este app não está aberto para você. Peça a quem é dono dele para compartilhar.",
     },
   },
   agentProxy: {
@@ -23066,6 +23067,9 @@ export const ptBR = {
      */
     workspaceApp: {
       label: "App do workspace {{name}}",
+      open: "Abrir",
+      /** The same button, for a screen reader. */
+      openName: "Abrir {{name}}",
       live: "Versão {{version}}, no ar",
       waiting: "Versão {{version}}, ainda não está no ar",
       notBuilt: "Não foi construído",
@@ -28879,6 +28883,53 @@ export const ptBR = {
     watch: "Assistir",
     handUp: "(levantou a mão)",
     handDown: "(abaixou a mão)",
+  },
+  /** A página de um app do workspace, e o que fica no lugar dela quando não há uma para mostrar (ADR 0410). */
+  workspaceApps: {
+    page: "Página de {{name}}",
+    draft: "Rascunho",
+    draftLine: "Só você pode usar este app enquanto ele é um Rascunho.",
+    onHold:
+      "{{workspace}} está em espera, então todos os apps estão pausados. Dá para ler este. Nada pode ser alterado.",
+    states: {
+      off: { title: "Os apps do workspace estão desligados", line: "Ninguém abre um app até eles serem ligados." },
+      gone: { title: "Este app não está aqui", line: "Ele foi apagado, ou o endereço está errado." },
+      notOpen: { title: "{{name}} não está aberto para você", line: "Peça a {{owner}} para compartilhar com você." },
+      nothingLive: {
+        title: "{{name}} ainda não tem nada para abrir",
+        line: "Ele abre aqui quando uma Versão dele estiver no ar.",
+      },
+      noPage: { title: "{{name}} não tem página", line: "Ele é usado pelas ferramentas dele." },
+      needsUpdate: {
+        title: "{{name}} precisa de uma atualização",
+        line: "Foi feito para uma versão do agentes.chat que não é mais mantida. Peça a quem construiu para refazer.",
+      },
+      failed: {
+        title: "{{name}} não abriu",
+        line: "A página dele teve um problema ao começar. Quem constrói o app pode ler o que deu errado.",
+      },
+    },
+    refusals: {
+      unknownTool: "Este app não tem essa ferramenta.",
+      invalidInput: "O que foi enviado não é o que esta ferramenta aceita.",
+      notARead: "Só uma leitura pode ser mantida atualizada.",
+      tooManyWatches: "Uma página mantém no máximo 20 leituras atualizadas.",
+      messageTooLarge: "Isto é maior do que o app aceita de uma vez.",
+      answerTooLarge: "A resposta ficou grande demais para mostrar.",
+      paused: "Este app está pausado. Nada pode ser alterado até ser retomado.",
+      updating: "Este app está sendo atualizado. Tente de novo em instantes.",
+      unreachable: "O app não respondeu. Tente de novo.",
+      timedOut: "Isto demorou demais e foi interrompido.",
+      failed: "O código do app falhou.",
+      hostNotApproved: "O app não tem aprovação para chamar {{host}}.",
+      rateLimited: "Muitas de uma vez. Tente de novo em {{seconds}} s.",
+      limitReached: "O app chegou a um limite: {{what}}.",
+    },
+    limits: {
+      calls: "chamadas demais ao mesmo tempo",
+      bytes: "dados demais em trânsito ao mesmo tempo",
+      other: "o que um app pode usar",
+    },
   },
   appKit: {
     choose: "Escolher",

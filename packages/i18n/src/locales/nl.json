@@ -18656,7 +18656,8 @@
     "workspaceApps": {
       "noMemory": "De server heeft geen geheugen vrij om de app te bouwen. Er is niets mis met de app: dien hem later opnieuw in.",
       "notBuilding": "De server bouwt op dit moment geen apps. Er is niets mis met de app: dien hem later opnieuw in.",
-      "staleBase": "De app heeft een nieuwere Versie. Maak de wijziging daarin en dien hem opnieuw in."
+      "staleBase": "De app heeft een nieuwere Versie. Maak de wijziging daarin en dien hem opnieuw in.",
+      "notOpen": "Deze app staat niet voor je open. Vraag de eigenaar hem met je te delen."
     }
   },
   "agentProxy": {
@@ -22053,6 +22054,8 @@
     },
     "workspaceApp": {
       "label": "Werkruimte-app {{name}}",
+      "open": "Openen",
+      "openName": "{{name}} openen",
       "live": "Versie {{version}}, live",
       "waiting": "Versie {{version}}, nog niet live",
       "notBuilt": "Niet gebouwd",
@@ -27604,6 +27607,63 @@
     "watch": "Bekijken",
     "handUp": "(stak een hand op)",
     "handDown": "(liet de hand zakken)"
+  },
+  "workspaceApps": {
+    "page": "Pagina van {{name}}",
+    "draft": "Concept",
+    "draftLine": "Alleen jij kunt deze app gebruiken zolang het een Concept is.",
+    "onHold": "{{workspace}} staat in de wacht, dus alle apps zijn gepauzeerd. Deze is te lezen. Er kan niets worden gewijzigd.",
+    "states": {
+      "off": {
+        "title": "Werkruimte-apps staan uit",
+        "line": "Niemand kan een app openen totdat ze worden aangezet."
+      },
+      "gone": {
+        "title": "Deze app is hier niet",
+        "line": "Hij is verwijderd, of het adres klopt niet."
+      },
+      "notOpen": {
+        "title": "{{name}} staat niet voor je open",
+        "line": "Vraag {{owner}} de app met je te delen."
+      },
+      "nothingLive": {
+        "title": "{{name}} heeft nog niets om te openen",
+        "line": "De app opent hier zodra een Versie ervan live is."
+      },
+      "noPage": {
+        "title": "{{name}} heeft geen pagina",
+        "line": "De app wordt via zijn tools gebruikt."
+      },
+      "needsUpdate": {
+        "title": "{{name}} heeft een update nodig",
+        "line": "De app is gebouwd voor een versie van agentes.chat die niet meer wordt bewaard. Vraag de bouwer hem opnieuw te bouwen."
+      },
+      "failed": {
+        "title": "{{name}} ging niet open",
+        "line": "De pagina had een probleem bij het starten. Wie de app bouwt, kan lezen wat er misging."
+      }
+    },
+    "refusals": {
+      "unknownTool": "Deze app heeft die tool niet.",
+      "invalidInput": "Wat is verstuurd, is niet wat deze tool aanneemt.",
+      "notARead": "Alleen een leesactie kan actueel worden gehouden.",
+      "tooManyWatches": "Een pagina kan hooguit 20 leesacties actueel houden.",
+      "messageTooLarge": "Dit is groter dan de app in één keer aanneemt.",
+      "answerTooLarge": "Het antwoord was te groot om te tonen.",
+      "paused": "Deze app is gepauzeerd. Er kan niets worden gewijzigd totdat hij wordt hervat.",
+      "updating": "Deze app wordt bijgewerkt. Probeer het zo opnieuw.",
+      "unreachable": "De app gaf geen antwoord. Probeer het opnieuw.",
+      "timedOut": "Dit duurde te lang en is gestopt.",
+      "failed": "De code van de app is mislukt.",
+      "hostNotApproved": "De app is niet goedgekeurd om {{host}} aan te roepen.",
+      "rateLimited": "Te veel tegelijk. Probeer het over {{seconds}} s opnieuw.",
+      "limitReached": "De app heeft een limiet bereikt: {{what}}."
+    },
+    "limits": {
+      "calls": "te veel aanroepen tegelijk",
+      "bytes": "te veel gegevens tegelijk onderweg",
+      "other": "wat één app mag gebruiken"
+    }
   },
   "appKit": {
     "choose": "Kiezen",

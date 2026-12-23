@@ -30,6 +30,7 @@ import { cardsUnseen } from "../surfaces/turn";
 import { REFUSALS } from "../tools/run-policy";
 import { APPS_BUILD_SCOPE, areAppsOn } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
+import { untrustedBlock } from "../untrusted";
 import {
   APP_HANDLE_CHARS,
   type AppFileChange,
@@ -44,6 +45,7 @@ import {
   type WorkspaceApp,
 } from "./apps";
 import type { AppCardState } from "./card";
+import { type AppPageError, appPageErrors } from "./page";
 import { type AppSubmissionAnswer, type AppVersion, type AppVersionDeps, appVersionFiles, waitsFor } from "./versions";
 
 /** Where `read_app` keeps the types, beside no app's own files: a package's name holds an `@`. */
@@ -148,7 +150,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
     },
     {
       name: "read_app",
-      description: `Read a Workspace app of the person who asked, before you change it. With no app: their apps, and the types an app's code is written against. With an app: its newest Version (or \`version\`), what it declares and its files; with \`path\` too, that file. A path that starts with ${TYPES} is a file of the types and needs no app. ${APP_READ_CHARS} characters at a time.`,
+      description: `Read a Workspace app of the person who asked, before you change it. With no app: their apps, and the types an app's code is written against. With an app: its newest Version (or \`version\`), what it declares, its files and the last errors people met in its page; with \`path\` too, that file. A path that starts with ${TYPES} is a file of the types and needs no app. ${APP_READ_CHARS} characters at a time.`,
       scope: APPS_BUILD_SCOPE,
       inputSchema: {
         type: "object",
@@ -197,7 +199,10 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           );
         }
         const files = await appVersionFiles(at(ctx), version, "source");
-        if (!path) return say(summary(app, version, files));
+        if (!path) {
+          const errors = await appPageErrors(ctx.db, app, ERRORS_READ);
+          return say(`${summary(app, version, files)}${pageErrors(errors)}`);
+        }
         const file = files.find((one) => one.path === path);
         if (!file) throw new NotFoundError(`Version ${version.number} has no file ${path}`, "workspace_app.no_file");
         const text = readable(file.data);
@@ -325,6 +330,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
                 state: live ? "live" : "waiting",
                 name: version.declaration.name,
                 version: version.number,
+                ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
               }),
             },
           };
@@ -444,6 +450,26 @@ function summary(app: WorkspaceApp, version: AppVersion, files: { path: string; 
     ...files.map(({ path, data }) => `- ${path} (${formatBytes(data.byteLength)})`),
   ].join("\n");
 }
+
+/** How many of a page's errors `read_app` tells, the newest. */
+const ERRORS_READ = 5;
+
+/** What went wrong in the app's page while people had it open. The words are the page's, and whatever it put in them. */
+function pageErrors(errors: readonly AppPageError[]): string {
+  if (errors.length === 0) return "";
+  const lines = errors.map(({ kind, version, route, times, lastAt, message, stack }) =>
+    [
+      `- Version ${version}, on ${JSON.stringify(route)}, ${PAGE_ERROR[kind]}, ${times} ${times === 1 ? "time" : "times"}, last ${lastAt.toISOString()}: ${message}`,
+      ...(stack ? [stack] : []),
+    ].join("\n"),
+  );
+  return `\nErrors of its page, the newest first:\n${untrustedBlock("the page of a Workspace app", lines.join("\n"))}`;
+}
+const PAGE_ERROR = {
+  load: "before it drew anything",
+  draw: "while it was drawing",
+  code: "in code of its own",
+} as const satisfies Record<AppPageError["kind"], string>;
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */
 function buildReport(app: WorkspaceApp, answer: Extract<AppSubmissionAnswer, { ok: true }>): string {

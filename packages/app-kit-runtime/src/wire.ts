@@ -1,0 +1,41 @@
+/**
+ * What a page and its host say to each other (ADR 0410 §3). Every message, both ways, is the JSON text of `{agentes: 1,
+ * type, …}`: as text the host can weigh one before it looks inside. Promised to nobody but the two ends.
+ */
+import type { OpenKind } from "@agenteschat/app-kit";
+import type { Answer, Look, PageStart, Standing } from "./host";
+
+/** The wire this kit speaks, said in `ready`: the phone keeps kits on disk, so the two ends can be of different ages. */
+export const WIRE = 1;
+
+/**
+ * Where a page's error came. `load`: its script failed before it drew. `draw`: it threw while drawing. `code`: anywhere
+ * else, a promise's among them.
+ */
+export type PageErrorKind = "load" | "draw" | "code";
+
+export type ToHost =
+  | { type: "ready"; wire: number }
+  | { type: "error"; kind: PageErrorKind; message: string; stack?: string }
+  /** `id` comes first: the host finds it in a message too large to read. */
+  | { type: "call" | "watch"; id: number; tool: string; input: unknown }
+  | { type: "unwatch"; id: number }
+  | { type: "go"; path: string }
+  | { type: "back"; fallback: string }
+  | { type: "open"; kind: OpenKind; id: string }
+  | { type: "dim"; on: boolean }
+  | { type: "review"; what?: string }
+  | { type: "copy"; text: string }
+  | { type: "connect"; account: string };
+
+export type ToPage =
+  /** `reply` ends a call. `data` is a Watch's answer, each time it differs. */
+  | ({ type: "reply" | "data"; id: number } & Answer)
+  | { type: "route"; path: string }
+  | ({ type: "theme" } & Look)
+  | { type: "inset"; bottom: number }
+  | ({ type: "standing" } & Standing)
+  | { type: "undim" };
+
+/** What the host writes into the page's document for `agentesKit.open`. */
+export type { PageStart };

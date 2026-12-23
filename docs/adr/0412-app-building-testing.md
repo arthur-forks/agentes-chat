@@ -13,7 +13,9 @@
   `packages/client/src/lib/workspace-app-cards.ts` (web `components/WorkspaceAppCards.tsx`, phone
   `features/chat/WorkspaceAppCards.tsx`). Where the reply is read outside our apps (`cardsUnseen` in
   `surfaces/turn.ts`) the tools tell the agent to say in words how it ended; the link to the Version's page (§8) comes
-  with that page. Not built yet: the other tools of §2 (`ctx.bridge` in
+  with that page. The card of an app that is live and has a page opens it. A page that crashes is read by its builder in
+  `read_app`, whose answer about an app ends with its page's five newest errors (§7, ADR 0410). Not built yet: the other
+  tools of §2 (`ctx.bridge` in
   `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); asking for "build only"
   (§4), so a Draft's Version is live at once unless it asks for Reach; of the report (§3), the approval card's words
   and the retired names; and all of the rest.

@@ -56,6 +56,7 @@ import {
   pollTelegramBots,
   postAutonomyDigests,
   pruneAgentPictures,
+  pruneAppPageErrors,
   pruneConfidential,
   pruneDeletionCodes,
   pruneDoneJobs,
@@ -760,6 +761,12 @@ export function startWorkers(deps: WorkerDeps) {
   daily("confidentialPrune", async () => {
     const pruned = await pruneConfidential({ db, pubsub: deps.pubsub, blobs: voice?.blobs });
     if (pruned.sealed + pruned.messages + pruned.runs > 0) log.info("confidential threads pruned", pruned);
+  });
+
+  // What went wrong in Workspace apps' pages, once nobody met it again for its time (ADR 0413 §12).
+  daily("appPageErrors", async () => {
+    const pruned = await pruneAppPageErrors(db);
+    if (pruned > 0) log.info("old errors of Workspace apps' pages pruned", { pruned });
   });
 
   every("notifications", WORKER_INTERVALS_MS.notifications, async () => {

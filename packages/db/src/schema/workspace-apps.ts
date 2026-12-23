@@ -211,3 +211,51 @@ export const workspaceAppDownloads = pgTable(
   },
   (t) => [unique().on(t.appId, t.userId), index().on(t.orgId), index().on(t.userId)],
 );
+
+/**
+ * What went wrong in an app's page while someone had it open (ADR 0410 §3, ADR 0412 §7), for whoever builds the app: one
+ * row per error of a Version, however often it came. Its words are the page's own, so outside text to an agent.
+ */
+export const workspaceAppPageErrors = pgTable(
+  "workspace_app_page_errors",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid().notNull(),
+    versionId: uuid().notNull(),
+    /** Of what it says and where: the same one again is counted on its row. */
+    digest: text().notNull(),
+    kind: text().$type<WorkspaceAppPageErrorKind>().notNull(),
+    message: text().notNull(),
+    /** Its places in the page's script, as the browser wrote them. */
+    stack: text(),
+    /** Where in the app the last one came. */
+    route: text().notNull(),
+    times: integer().notNull().default(1),
+    firstAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    lastAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("workspace_app_page_errors_same").on(t.versionId, t.digest),
+    index().on(t.appId, t.lastAt),
+    index().on(t.orgId),
+    index().on(t.lastAt),
+    foreignKey({
+      name: "workspace_app_page_errors_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_page_errors_version_fk",
+      columns: [t.versionId],
+      foreignColumns: [workspaceAppVersions.id],
+    }).onDelete("cascade"),
+  ],
+);
+
+/** `load`: its script failed before it drew. `draw`: it threw while drawing. `code`: anywhere else, a promise's among them. */
+export type WorkspaceAppPageErrorKind = "load" | "draw" | "code";

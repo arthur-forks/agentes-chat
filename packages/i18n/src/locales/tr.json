@@ -18516,7 +18516,8 @@
     "workspaceApps": {
       "noMemory": "Sunucuda uygulamayı derlemek için boş bellek yok. Uygulamada bir sorun yok: daha sonra yeniden gönderin.",
       "notBuilding": "Sunucu şu anda uygulama derlemiyor. Uygulamada bir sorun yok: daha sonra yeniden gönderin.",
-      "staleBase": "Uygulamanın daha yeni bir Sürümü var. Değişikliği onda yapıp yeniden gönderin."
+      "staleBase": "Uygulamanın daha yeni bir Sürümü var. Değişikliği onda yapıp yeniden gönderin.",
+      "notOpen": "Bu uygulama size açık değil. Sahibinden sizinle paylaşmasını isteyin."
     }
   },
   "agentProxy": {
@@ -21898,6 +21899,8 @@
     },
     "workspaceApp": {
       "label": "Çalışma alanı uygulaması {{name}}",
+      "open": "Aç",
+      "openName": "{{name}} uygulamasını aç",
       "live": "Sürüm {{version}}, yayında",
       "waiting": "Sürüm {{version}}, henüz yayında değil",
       "notBuilt": "Derlenmedi",
@@ -27341,6 +27344,63 @@
     "watch": "İzle",
     "handUp": "(el kaldırdı)",
     "handDown": "(elini indirdi)"
+  },
+  "workspaceApps": {
+    "page": "{{name}} sayfası",
+    "draft": "Taslak",
+    "draftLine": "Taslak olduğu sürece bu uygulamayı yalnızca siz kullanabilirsiniz.",
+    "onHold": "{{workspace}} beklemede, bu yüzden tüm uygulamalar duraklatıldı. Bu uygulama okunabilir. Hiçbir şey değiştirilemez.",
+    "states": {
+      "off": {
+        "title": "Çalışma alanı uygulamaları kapalı",
+        "line": "Açılana kadar kimse bir uygulamayı açamaz."
+      },
+      "gone": {
+        "title": "Bu uygulama burada değil",
+        "line": "Silinmiş veya adres yanlış."
+      },
+      "notOpen": {
+        "title": "{{name}} size açık değil",
+        "line": "{{owner}} adlı kişiden sizinle paylaşmasını isteyin."
+      },
+      "nothingLive": {
+        "title": "{{name}} için henüz açılacak bir şey yok",
+        "line": "Bir Sürümü yayına girince burada açılır."
+      },
+      "noPage": {
+        "title": "{{name}} uygulamasının sayfası yok",
+        "line": "Araçları üzerinden kullanılır."
+      },
+      "needsUpdate": {
+        "title": "{{name}} güncelleme gerektiriyor",
+        "line": "Artık tutulmayan bir agentes.chat sürümü için yapılmış. Yapan kişiden yeniden derlemesini isteyin."
+      },
+      "failed": {
+        "title": "{{name}} açılmadı",
+        "line": "Sayfası başlarken bir sorunla karşılaştı. Uygulamayı yapan kişi neyin ters gittiğini okuyabilir."
+      }
+    },
+    "refusals": {
+      "unknownTool": "Bu uygulamada böyle bir araç yok.",
+      "invalidInput": "Gönderilen, bu aracın kabul ettiği şey değil.",
+      "notARead": "Yalnızca bir okuma güncel tutulabilir.",
+      "tooManyWatches": "Bir sayfa en fazla 20 okumayı güncel tutabilir.",
+      "messageTooLarge": "Bu, uygulamanın bir kerede kabul ettiğinden büyük.",
+      "answerTooLarge": "Yanıt gösterilemeyecek kadar büyüktü.",
+      "paused": "Bu uygulama duraklatıldı. Devam ettirilene kadar hiçbir şey değiştirilemez.",
+      "updating": "Bu uygulama güncelleniyor. Birazdan tekrar deneyin.",
+      "unreachable": "Uygulama yanıt vermedi. Tekrar deneyin.",
+      "timedOut": "Bu çok uzun sürdü ve durduruldu.",
+      "failed": "Uygulamanın kodu başarısız oldu.",
+      "hostNotApproved": "Uygulamanın {{host}} adresini çağırma onayı yok.",
+      "rateLimited": "Aynı anda çok fazla. {{seconds}} sn sonra tekrar deneyin.",
+      "limitReached": "Uygulama bir sınıra ulaştı: {{what}}."
+    },
+    "limits": {
+      "calls": "aynı anda çok fazla çağrı",
+      "bytes": "aynı anda aktarılan çok fazla veri",
+      "other": "bir uygulamanın kullanabileceği miktar"
+    }
   },
   "appKit": {
     "choose": "Seç",

@@ -1,14 +1,22 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { schema } from "@agenteschat/db";
-import { type AppDatabaseStatus, type AppDatabases, areAppsOn, createAppDatabases } from "@agenteschat/engine";
+import {
+  type AppDatabaseStatus,
+  type AppDatabases,
+  areAppsOn,
+  createAppDatabases,
+  submitAppVersion,
+} from "@agenteschat/engine";
+import { source } from "../../../packages/adapters/test/app-build-contract";
 import { watchAppDatabases } from "../src/app-database";
 import { watchAppSandbox } from "../src/app-sandbox";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
-import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
 
 const OLD = {
   state: "unsupported",
@@ -33,9 +41,9 @@ describe("whether this server runs Workspace apps", () => {
   test("off with no App sandbox set, for the installation's owner alone", async () => {
     t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     const other = browser(t);
-    await signUp(other, "other@acme.test");
+    await signUp(other, "other@example.com");
     expect(await (await owner(PATH)).json()).toEqual({ state: "off", database: null, kernel: null });
     expect((await other(PATH)).status).toBe(404);
     expect((await browser(t)(PATH)).status).toBe(401);
@@ -46,7 +54,7 @@ describe("whether this server runs Workspace apps", () => {
     let status = sandbox.status;
     t = await createTestServer({ appSandbox: { ...sandbox, status: () => status() } });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     const read = async () => (await owner(PATH)).json();
     expect(await read()).toMatchObject({ state: "on" });
     sandbox.down();
@@ -66,7 +74,7 @@ describe("whether this server runs Workspace apps", () => {
       appDatabases: { status: () => status } as unknown as AppDatabases,
     });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     const { orgId } = await seedOrg(owner);
     const kernel = expect.any(String);
     // Drawn in the roles' editor; the key itself is an administrator's either way.
@@ -86,7 +94,7 @@ describe("whether this server runs Workspace apps", () => {
   test("never on agentes.chat itself", async () => {
     t = await createTestServer({ env: { PUBLIC_URL: "https://app.agentes.chat", ALLOW_SIGNUP: "true" } });
     const owner = browser(t);
-    await signUp(owner, "owner@acme.test");
+    await signUp(owner, "owner@example.com");
     expect((await owner(PATH)).status).toBe(404);
   });
 });
@@ -196,10 +204,10 @@ test("the operator reads which case of the kernel floor it runs under", async ()
 test("the owner takes an app's data out, also while the workspace waits to be deleted, and nobody else does", async () => {
   t = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
   const owner = browser(t);
-  const { user } = (await (await signUp(owner, "owner@acme.test")).json()) as { user: { id: string } };
+  const { user } = (await (await signUp(owner, "owner@example.com")).json()) as { user: { id: string } };
   const { orgId } = await seedOrg(owner);
   const other = browser(t);
-  await signUp(other, "other@acme.test");
+  await signUp(other, "other@example.com");
   const { db } = t;
   const [app] = await db
     .insert(schema.workspaceApps)
@@ -231,4 +239,115 @@ test("the owner takes an app's data out, also while the workspace waits to be de
   expect(bytes.length).toBe(apps[0]?.download.size as number);
   expect(new TextDecoder("latin1").decode(bytes)).toContain("items.jsonl");
   expect((await other(ZIP)).status).toBe(403);
+});
+
+describe("an app's page", () => {
+  const FILES = {
+    "index.ts": `import { defineApp, mutation, query, z } from "@agenteschat/app";
+export default defineApp({ name: "Front desk", description: "Who came", language: "pt-BR", tools: {
+  list: query({ description: "Who came", input: z.object({}), output: z.array(z.string()) },
+    async (ctx) => (await ctx.sql.exec<{ name: string }>("select name from visits")).rows.map(({ name }) => name)),
+  add: mutation({ description: "Someone came", input: z.object({ name: z.string() }), output: z.string() },
+    async (ctx, { name }) => {
+      await ctx.sql.exec("insert into visits values ($1)", name);
+      return name + ", said " + ctx.caller.person?.name;
+    }),
+} });
+`,
+    "page.tsx": `import { DateInput } from "@agenteschat/app-kit/date";
+export default function Page() { return <p title={typeof DateInput}>here</p>; }
+`,
+  };
+
+  const newOrg = async (b: Browser) =>
+    ((await (await b("/api/app/organizations", { json: { name: "Acme" } })).json()) as { organization: { id: string } })
+      .organization;
+
+  test("is written with this server's kit, and what it asks for is answered as its person", async () => {
+    const sandbox = createFakeAppSandbox();
+    // They stand on the server's own database, which is there once it runs.
+    let databases: AppDatabases | undefined;
+    const run: AppDatabases["run"] = (...asked) => (databases as AppDatabases).run(...asked);
+    const appDatabases = { run, status: () => ({ state: "on" }) } as Partial<AppDatabases> as AppDatabases;
+    t = await createTestServer({ appSandbox: sandbox, appDatabases });
+    databases = createAppDatabases({
+      db: t.db,
+      connections: createFakeAppConnections(t.pglite as NonNullable<typeof t.pglite>),
+      login: null,
+    });
+    await databases.start();
+    const owner = browser(t);
+    await signUp(owner, "owner@example.com");
+    const org = await newOrg(owner);
+    const [user] = await t.db.select().from(schema.users);
+    if (!user) throw new Error("no user");
+    const [app] = await t.db
+      .insert(schema.workspaceApps)
+      .values({ orgId: org.id, handle: "front-desk", name: "Front desk", ownerUserId: user.id })
+      .returning();
+    if (!app) throw new Error("no app");
+    const blobs = t.adapters.platformBlobs;
+    const kept = await submitAppVersion(
+      { db: t.db, blobs: singleStoreResolver(blobs), appSandbox: sandbox, rateLimiter: t.adapters.rateLimiter },
+      { orgId: org.id, appId: app.id, base: null, files: source(FILES), message: "First", by: { userId: user.id } },
+    );
+    expect(kept.ok).toBe(true);
+    await databases.changeTables({ id: app.id, orgId: org.id }, ["create table visits (name text)"]);
+
+    const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
+    const { page, viewer } = (await (await owner(path)).json()) as {
+      page: { kit: { frame: string; scripts: [string, string]; styles: [string, string] } };
+      viewer: { id: string };
+    };
+    expect(viewer).toMatchObject({ id: user.id, level: "edit" });
+    expect(page).toMatchObject({ version: 1, language: "pt-BR", reads: ["list"], kit: { major: 1 } });
+    // The core, then the one piece it takes. Its files are for anyone, and for good.
+    expect(page.kit.scripts).toHaveLength(2);
+    const anyone = browser(t);
+    for (const [file, type] of [
+      [page.kit.scripts[0], "text/javascript"],
+      [page.kit.styles[1], "text/css"],
+    ] as const) {
+      const res = await anyone(file);
+      expect(res.headers.get("content-type")).toStartWith(type);
+      expect(res.headers.get("cache-control")).toContain("immutable");
+      expect(await res.text()).toContain(type === "text/css" ? "@layer kit" : "agentesKit");
+    }
+    expect((await anyone("/api/app-kit/core.0000000000000000.js")).status).toBe(404);
+    // The frame it is drawn in: no connection of its own, no origin, and in no one else's site.
+    const frame = await anyone(page.kit.frame);
+    expect(frame.headers.get("content-type")).toStartWith("text/html");
+    expect(frame.headers.get("connection-allowlist")).toBe("()");
+    expect(frame.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    const policy = frame.headers.get("content-security-policy")?.split("; ") ?? [];
+    for (const rule of ["default-src 'none'", "sandbox allow-scripts allow-forms", "frame-ancestors 'self'"])
+      expect(policy).toContain(rule);
+
+    const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
+    expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toEqual({
+      ok: true,
+      value: `Bruno, said ${user.name}`,
+    });
+    expect(await call({ tool: "gone", watch: true })).toMatchObject({ ok: false, error: { code: "unknown_tool" } });
+    const error = { version: 1, kind: "draw", message: "total is undefined", route: "/7" };
+    expect(await (await owner(`${path}/errors`, { method: "POST", json: error })).json()).toEqual({ kept: true });
+
+    // While the workspace is being deleted its page still reads, and changes nothing.
+    await t.db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
+    expect(await call({ tool: "list", input: {}, watch: true })).toEqual({ ok: true, value: ["Bruno"] });
+    expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({
+      error: { code: "paused", reason: "deleting" },
+    });
+    await sandbox.close();
+  });
+
+  test("isn't there where the server runs no apps, nor for whoever isn't signed in", async () => {
+    t = await createTestServer();
+    const owner = browser(t);
+    await signUp(owner, "owner@example.com");
+    const org = await newOrg(owner);
+    const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
+    expect(await (await owner(path)).json()).toMatchObject({ error: { code: "workspace_app.off" } });
+    expect((await browser(t)(path)).status).toBe(401);
+  });
 });

@@ -860,7 +860,6 @@ const PLAIN_LINE = new Set([
   "workspace_app.no_message",
   "workspace_app.no_person",
   "workspace_app.not_allowed",
-  "workspace_app.not_found",
   "workspace_app.outside_collaborator",
   // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
   "videos.frame",

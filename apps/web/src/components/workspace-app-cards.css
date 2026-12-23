@@ -27,3 +27,12 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+.wa-card__open {
+  align-self: flex-start;
+}
+/* A card's lone button fills it on a phone. */
+@media (max-width: 640px) {
+  .wa-card__open {
+    align-self: stretch;
+  }
+}

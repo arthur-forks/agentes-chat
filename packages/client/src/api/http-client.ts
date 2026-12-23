@@ -81,6 +81,7 @@ import type {
   AiStatus,
   AppConsent,
   AppNotification,
+  AppPageAnswer,
   Approval,
   ApprovalCovers,
   ApprovalRule,
@@ -344,6 +345,7 @@ import type {
   WorkspaceActionCardView,
   WorkspaceAppData,
   WorkspaceAppDownload,
+  WorkspaceAppPage,
   WorkspaceBoot,
   WorkspaceLimits,
   WorkThreadResult,
@@ -1835,6 +1837,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       newWebhookSecret: (orgId, appId) =>
         request<IntegrationAppSecrets>(`${org(orgId)}/integration-apps/${enc(appId)}/webhook-secret`, { json: {} }),
       remove: (orgId, appId) => request<void>(`${org(orgId)}/integration-apps/${enc(appId)}`, { method: "DELETE" }),
+    },
+    workspaceApps: {
+      page: (orgId, app) => request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/page`),
+      call: (orgId, app, ask) =>
+        request<AppPageAnswer>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),
+      reportError: (orgId, app, error) =>
+        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
+      kitFile: (path) => files.text(path),
     },
     skills: {
       list: async (orgId) => (await request<{ skills: Skill[] }>(`${org(orgId)}/skills`)).skills,

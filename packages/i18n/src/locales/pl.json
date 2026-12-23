@@ -19830,7 +19830,8 @@
     "workspaceApps": {
       "noMemory": "Serwer nie ma wolnej pamięci, aby zbudować aplikację. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
       "notBuilding": "Serwer teraz nie buduje aplikacji. Z aplikacją wszystko jest w porządku: prześlij ją ponownie później.",
-      "staleBase": "Aplikacja ma nowszą Wersję. Wprowadź zmianę w tej wersji i prześlij ją ponownie."
+      "staleBase": "Aplikacja ma nowszą Wersję. Wprowadź zmianę w tej wersji i prześlij ją ponownie.",
+      "notOpen": "Ta aplikacja nie jest dla Ciebie otwarta. Poproś osobę, do której należy, o udostępnienie."
     }
   },
   "agentProxy": {
@@ -23341,6 +23342,8 @@
     },
     "workspaceApp": {
       "label": "Aplikacja przestrzeni roboczej {{name}}",
+      "open": "Otwórz",
+      "openName": "Otwórz: {{name}}",
       "live": "Wersja {{version}}, aktywna",
       "waiting": "Wersja {{version}}, jeszcze nieaktywna",
       "notBuilt": "Nie zbudowano",
@@ -29027,6 +29030,63 @@
     "watch": "Obejrzyj",
     "handUp": "(ręka w górę)",
     "handDown": "(ręka w dół)"
+  },
+  "workspaceApps": {
+    "page": "Strona aplikacji {{name}}",
+    "draft": "Szkic",
+    "draftLine": "Tylko Ty możesz używać tej aplikacji, dopóki jest Szkicem.",
+    "onHold": "Przestrzeń {{workspace}} jest wstrzymana, więc wszystkie aplikacje są wstrzymane. Tę można czytać. Niczego nie można zmienić.",
+    "states": {
+      "off": {
+        "title": "Aplikacje przestrzeni roboczej są wyłączone",
+        "line": "Nikt nie otworzy aplikacji, dopóki nie zostaną włączone."
+      },
+      "gone": {
+        "title": "Tej aplikacji tu nie ma",
+        "line": "Została usunięta albo adres jest błędny."
+      },
+      "notOpen": {
+        "title": "Aplikacja {{name}} nie jest dla Ciebie otwarta",
+        "line": "Poproś o udostępnienie: {{owner}}."
+      },
+      "nothingLive": {
+        "title": "{{name}} nie ma jeszcze czego otworzyć",
+        "line": "Otworzy się tutaj, gdy jej Wersja będzie aktywna."
+      },
+      "noPage": {
+        "title": "{{name}} nie ma strony",
+        "line": "Tej aplikacji używa się przez jej narzędzia."
+      },
+      "needsUpdate": {
+        "title": "{{name}} wymaga aktualizacji",
+        "line": "Zbudowano ją dla wersji agentes.chat, która nie jest już utrzymywana. Poproś osobę, która ją zbudowała, o zbudowanie od nowa."
+      },
+      "failed": {
+        "title": "Nie udało się otworzyć: {{name}}",
+        "line": "Strona napotkała problem przy uruchamianiu. Osoba, która buduje aplikację, może przeczytać, co poszło nie tak."
+      }
+    },
+    "refusals": {
+      "unknownTool": "Ta aplikacja nie ma takiego narzędzia.",
+      "invalidInput": "Wysłane dane nie są tym, co przyjmuje to narzędzie.",
+      "notARead": "Tylko odczyt można utrzymywać na bieżąco.",
+      "tooManyWatches": "Strona może utrzymywać na bieżąco najwyżej 20 odczytów.",
+      "messageTooLarge": "To więcej, niż aplikacja przyjmuje naraz.",
+      "answerTooLarge": "Odpowiedź była za duża, aby ją pokazać.",
+      "paused": "Ta aplikacja jest wstrzymana. Niczego nie można zmienić, dopóki nie zostanie wznowiona.",
+      "updating": "Ta aplikacja jest aktualizowana. Spróbuj ponownie za chwilę.",
+      "unreachable": "Aplikacja nie odpowiedziała. Spróbuj ponownie.",
+      "timedOut": "Trwało to za długo i zostało zatrzymane.",
+      "failed": "Kod aplikacji zawiódł.",
+      "hostNotApproved": "Aplikacja nie ma zgody na łączenie się z {{host}}.",
+      "rateLimited": "Za dużo naraz. Spróbuj ponownie za {{seconds}} s.",
+      "limitReached": "Aplikacja osiągnęła limit: {{what}}."
+    },
+    "limits": {
+      "calls": "za dużo wywołań jednocześnie",
+      "bytes": "za dużo danych przesyłanych jednocześnie",
+      "other": "tyle, ile może użyć jedna aplikacja"
+    }
   },
   "appKit": {
     "choose": "Wybierz",

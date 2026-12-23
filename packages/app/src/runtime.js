@@ -140,6 +140,8 @@ export function serve(app, { logBytes, lineBytes }) {
             const failure = { code: "app_error", appCode: error.code, message: error.message, retryable: false };
             return `{"ok":false,"error":${JSON.stringify(failure)}`;
           }
+          if (error instanceof Error && error.name === "InvalidInput")
+            return `{"ok":false,"error":${JSON.stringify({ code: "invalid_input", what: error.what, retryable: false })}`;
           log("error", error instanceof Error ? (error.stack ?? String(error)) : format(error));
           return `{"ok":false,"error":{"code":"failed","retryable":false}`;
         } finally {

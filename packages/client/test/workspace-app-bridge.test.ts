@@ -1,0 +1,301 @@
+import { afterEach, beforeEach, describe, expect, jest, setSystemTime, test } from "bun:test";
+import type { AppPageAnswer } from "../src/api/types";
+import { AppBridge, type AppBridgeHost, type AppPageTold } from "../src/lib/workspace-app-bridge";
+
+type Ask = Parameters<AppBridgeHost["call"]>[0];
+const TOLD: AppPageTold = {
+  route: "/",
+  look: { theme: "light", accent: null },
+  standing: { state: "live" },
+  inset: 0,
+};
+const LIMITS = { bytes: 64 * 1024, messages: 200, watches: 20, reports: 10 };
+
+/** A host that keeps what was asked of it, over an app whose answers `answer` gives. */
+function opened(answer: (ask: Ask) => AppPageAnswer | Promise<AppPageAnswer> = () => ({ ok: true, value: 1 })) {
+  const did: unknown[][] = [];
+  const said: Record<string, unknown>[] = [];
+  const asked: Ask[] = [];
+  const note =
+    (what: string) =>
+    (...args: unknown[]) =>
+      void did.push([what, ...args]);
+  const bridge = new AppBridge(
+    {
+      post: (text) => {
+        const { agentes, ...message } = JSON.parse(text);
+        expect(agentes).toBe(1);
+        said.push(message);
+      },
+      call: async (ask) => {
+        asked.push(ask);
+        return answer(ask);
+      },
+      say: ({ code }) => `said ${code}`,
+      ready: note("ready"),
+      go: note("go"),
+      back: note("back"),
+      dim: note("dim"),
+      copy: note("copy"),
+      open: note("open"),
+      report: note("report"),
+    },
+    { ...TOLD },
+    new Set(["list", "read"]),
+  );
+  const hear = (message: object) => bridge.hear(JSON.stringify({ agentes: 1, ...message }));
+  return { bridge, hear, did, said, asked };
+}
+const settle = async () => {
+  for (let i = 0; i < 20; i++) await Promise.resolve();
+};
+const errorOf = (message: Record<string, unknown> | undefined) => (message?.error as { code: string })?.code;
+
+describe("a call", () => {
+  test("is run once and answered by its id, a refusal in the person's words", async () => {
+    const { hear, said, asked } = opened(({ tool }) =>
+      tool === "add"
+        ? { ok: true, value: { id: 7 } }
+        : { ok: false, error: { code: "unknown_tool", retryable: false } },
+    );
+    hear({ type: "call", id: 1, tool: "add", input: { name: "Tea" } });
+    hear({ type: "call", id: 2, tool: "nope", input: {} });
+    await settle();
+    expect(asked).toEqual([
+      { tool: "add", input: { name: "Tea" }, watch: false },
+      { tool: "nope", input: {}, watch: false },
+    ]);
+    expect(said.sort((a, b) => Number(a.id) - Number(b.id))).toEqual([
+      { type: "reply", id: 1, ok: true, value: { id: 7 } },
+      {
+        type: "reply",
+        id: 2,
+        ok: false,
+        error: { code: "unknown_tool", retryable: false, message: "said unknown_tool" },
+      },
+    ]);
+  });
+
+  test("the server out of reach is an answer too", async () => {
+    const { hear, said } = opened(() => Promise.reject(new Error("offline")));
+    hear({ type: "call", id: 1, tool: "add", input: {} });
+    await settle();
+    expect(errorOf(said[0])).toBe("unreachable");
+  });
+
+  test("a wait the server asked for is kept here: it hears nothing until then", async () => {
+    try {
+      setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      const { hear, said, asked } = opened(() => ({
+        ok: false,
+        error: { code: "rate_limited", seconds: 5, retryable: true },
+      }));
+      hear({ type: "call", id: 1, tool: "add", input: {} });
+      await settle();
+      hear({ type: "call", id: 2, tool: "add", input: {} });
+      await settle();
+      expect(asked).toHaveLength(1);
+      expect(said.map(errorOf)).toEqual(["rate_limited", "rate_limited"]);
+      setSystemTime(new Date("2026-01-01T00:00:06Z"));
+      hear({ type: "call", id: 3, tool: "add", input: {} });
+      await settle();
+      expect(asked).toHaveLength(2);
+    } finally {
+      setSystemTime();
+    }
+  });
+});
+
+describe("a Watch", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const aSecond = async () => {
+    jest.advanceTimersByTime(1000);
+    await settle();
+  };
+
+  test("hears only an answer that differs, and hears it before the write's reply", async () => {
+    let rows = ["Tea"];
+    const { hear, said } = opened(({ tool }) => {
+      if (tool === "add") rows = ["Tea", "Rice"];
+      return { ok: true, value: rows };
+    });
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await settle();
+    hear({ type: "call", id: 2, tool: "read", input: {} });
+    await aSecond();
+    hear({ type: "call", id: 3, tool: "add", input: {} });
+    await settle();
+    expect(said.map(({ type, id, value }) => [type, id, value])).toEqual([
+      ["data", 1, ["Tea"]],
+      ["reply", 2, ["Tea"]],
+      ["data", 1, ["Tea", "Rice"]],
+      ["reply", 3, ["Tea", "Rice"]],
+    ]);
+  });
+
+  test("a read that was going when the write ran is read again", async () => {
+    let rows = 1;
+    const slow: (() => void)[] = [];
+    const { hear, said } = opened(async ({ watch }) => {
+      const seen = rows;
+      if (!watch) rows = 2;
+      else await new Promise<void>((done) => void slow.push(done));
+      return { ok: true, value: watch ? seen : "done" };
+    });
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    hear({ type: "call", id: 2, tool: "add", input: {} });
+    await settle();
+    expect(said).toEqual([]);
+    slow.shift()?.();
+    await aSecond();
+    slow.shift()?.();
+    await settle();
+    expect(said.map(({ type, value }) => [type, value])).toEqual([
+      ["data", 1],
+      ["data", 2],
+      ["reply", "done"],
+    ]);
+  });
+
+  test("is read once a second at most, however often the page writes", async () => {
+    let rows = 0;
+    const { hear, said, asked } = opened(({ watch }) => ({ ok: true, value: watch ? rows : ++rows }));
+    const read = () => asked.filter((ask) => ask.watch).length;
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await settle();
+    for (let id = 2; id < 12; id++) hear({ type: "call", id, tool: "add", input: {} });
+    await settle();
+    expect(read()).toBe(1);
+    await aSecond();
+    expect(read()).toBe(2);
+    // All ten were answered over the one read that came after them.
+    expect(said.filter((m) => m.type === "data").map((m) => m.value)).toEqual([0, 10]);
+    expect(said.filter((m) => m.type === "reply")).toHaveLength(10);
+  });
+
+  test("past the most a page may keep it is refused, and one that ended makes room", async () => {
+    const { hear, said, asked } = opened();
+    for (let id = 1; id <= LIMITS.watches + 1; id++) hear({ type: "watch", id, tool: "list", input: { id } });
+    await settle();
+    expect(asked).toHaveLength(LIMITS.watches);
+    expect(said.filter((m) => errorOf(m) === "too_many_watches").map(({ id }) => id)).toEqual([LIMITS.watches + 1]);
+    hear({ type: "unwatch", id: 1 });
+    hear({ type: "watch", id: 50, tool: "list", input: {} });
+    await settle();
+    expect(said.at(-1)).toEqual({ type: "data", id: 50, ok: true, value: 1 });
+  });
+});
+
+describe("what is not to be believed", () => {
+  test("anything that isn't one of the page's messages is nothing", async () => {
+    const { bridge, did, said, asked } = opened();
+    for (const raw of [
+      undefined,
+      null,
+      7,
+      { agentes: 1, type: "copy", text: "x" },
+      "",
+      "{",
+      "null",
+      "[]",
+      '"text"',
+      '{"type":"copy","text":"x"}',
+      '{"agentes":2,"type":"copy","text":"x"}',
+      '{"agentes":1,"type":"constructor"}',
+      '{"agentes":1,"type":"call","id":"1","tool":"add"}',
+      '{"agentes":1,"type":"call","id":1,"tool":{}}',
+      '{"agentes":1,"type":"go","path":"https://example.com"}',
+      '{"agentes":1,"type":"open","kind":"settings","id":"x"}',
+      '{"agentes":1,"type":"open","kind":"channel","id":"../../settings"}',
+      '{"agentes":1,"type":"copy","text":5}',
+    ])
+      bridge.hear(raw);
+    await settle();
+    expect([did, said, asked]).toEqual([[], [], []]);
+  });
+
+  test("a message past its size is refused by its id, counted in bytes, and never sent on", async () => {
+    const { hear, said, asked } = opened();
+    hear({ type: "call", id: 1, tool: "add", input: "a".repeat(LIMITS.bytes) });
+    hear({ type: "call", id: 2, tool: "add", input: "é".repeat(LIMITS.bytes / 2) });
+    hear({ type: "watch", id: 3, tool: "list", input: "😀".repeat(LIMITS.bytes / 4) });
+    hear({ type: "call", id: 4, tool: "add", input: "é".repeat(LIMITS.bytes / 2 - 100) });
+    await settle();
+    expect(said.map((m) => [m.type, m.id, errorOf(m)])).toEqual([
+      ["reply", 1, "message_too_large"],
+      ["reply", 2, "message_too_large"],
+      ["data", 3, "message_too_large"],
+      ["reply", 4, undefined],
+    ]);
+    expect(asked).toHaveLength(1);
+  });
+
+  test("a page that floods its host is heard no more for the rest of the second", async () => {
+    try {
+      setSystemTime(new Date("2026-01-01T00:00:00Z"));
+      const { hear, did, said, asked } = opened();
+      for (let i = 0; i < LIMITS.messages; i++) hear({ type: "dim", on: true });
+      hear({ type: "copy", text: "one more" });
+      hear({ type: "call", id: 9, tool: "add", input: {} });
+      await settle();
+      expect(did).toHaveLength(LIMITS.messages);
+      expect(asked).toEqual([]);
+      expect(said.map(errorOf)).toEqual(["rate_limited"]);
+      setSystemTime(new Date("2026-01-01T00:00:01Z"));
+      hear({ type: "copy", text: "later" });
+      expect(did.at(-1)).toEqual(["copy", "later"]);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test("a page that throws without end is written down a few times, each cut short", () => {
+    const { hear, did } = opened();
+    for (let i = 0; i < 50; i++)
+      hear({ type: "error", kind: "draw", message: "x".repeat(5000), stack: "y".repeat(9000) });
+    expect(did).toHaveLength(LIMITS.reports);
+    expect(did[0]?.[1]).toEqual({ kind: "draw", message: "x".repeat(1000), stack: "y".repeat(4000) });
+  });
+});
+
+describe("what the page is told", () => {
+  test("what changed while it was loading is said when it is ready, and only that", () => {
+    const { bridge, hear, said, did } = opened();
+    bridge.update({ route: "/orders/12", look: { theme: "dark", accent: "#aa3300" } });
+    expect(said).toEqual([]);
+    hear({ type: "ready", wire: 1 });
+    expect(did).toEqual([["ready"]]);
+    expect(said).toEqual([
+      { type: "route", path: "/orders/12" },
+      { type: "theme", theme: "dark", accent: "#aa3300" },
+    ]);
+    bridge.update({ standing: { state: "paused", reason: "workspace_hold" }, inset: 34 });
+    bridge.update({ inset: 34 });
+    expect(said.slice(2)).toEqual([
+      { type: "inset", bottom: 34 },
+      { type: "standing", state: "paused", reason: "workspace_hold" },
+    ]);
+  });
+
+  test("once it is closed nothing is heard or answered", async () => {
+    const waiting: ((answer: AppPageAnswer) => void)[] = [];
+    const { bridge, hear, said, did } = opened(() => new Promise((done) => void waiting.push(done)));
+    hear({ type: "call", id: 1, tool: "add", input: {} });
+    bridge.close();
+    waiting[0]?.({ ok: true, value: 1 });
+    hear({ type: "copy", text: "x" });
+    await settle();
+    expect([said, did]).toEqual([[], []]);
+  });
+
+  test("a step back lands on a route of the app, whatever the page asked", () => {
+    const { hear, did } = opened();
+    hear({ type: "back", fallback: "/orders" });
+    hear({ type: "back", fallback: "//example.com" });
+    expect(did).toEqual([
+      ["back", "/orders"],
+      ["back", "/"],
+    ]);
+  });
+});

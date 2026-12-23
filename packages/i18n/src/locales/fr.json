@@ -19192,7 +19192,8 @@
     "workspaceApps": {
       "noMemory": "Le serveur n'a pas de mémoire libre pour construire l'app. L'app n'a aucun problème : renvoyez-la plus tard.",
       "notBuilding": "Le serveur ne construit pas d'apps pour le moment. L'app n'a aucun problème : renvoyez-la plus tard.",
-      "staleBase": "L'app a une Version plus récente. Faites la modification sur celle-ci et renvoyez-la."
+      "staleBase": "L'app a une Version plus récente. Faites la modification sur celle-ci et renvoyez-la.",
+      "notOpen": "Cette app ne vous est pas ouverte. Demandez à la personne à qui elle appartient de la partager avec vous."
     }
   },
   "agentProxy": {
@@ -22649,6 +22650,8 @@
     },
     "workspaceApp": {
       "label": "App de l'espace de travail {{name}}",
+      "open": "Ouvrir",
+      "openName": "Ouvrir {{name}}",
       "live": "Version {{version}}, en ligne",
       "waiting": "Version {{version}}, pas encore en ligne",
       "notBuilt": "Non construite",
@@ -28275,6 +28278,63 @@
     "watch": "Regarder",
     "handUp": "(a levé la main)",
     "handDown": "(a baissé la main)"
+  },
+  "workspaceApps": {
+    "page": "Page de {{name}}",
+    "draft": "Brouillon",
+    "draftLine": "Vous seul pouvez utiliser cette app tant qu'elle est un Brouillon.",
+    "onHold": "{{workspace}} est en attente, donc toutes les apps sont en pause. Celle-ci peut être lue. Rien ne peut être modifié.",
+    "states": {
+      "off": {
+        "title": "Les apps de l'espace de travail sont désactivées",
+        "line": "Personne ne peut ouvrir une app tant qu'elles ne sont pas activées."
+      },
+      "gone": {
+        "title": "Cette app n'est pas ici",
+        "line": "Elle a été supprimée, ou l'adresse est incorrecte."
+      },
+      "notOpen": {
+        "title": "{{name}} ne vous est pas ouverte",
+        "line": "Demandez à {{owner}} de la partager avec vous."
+      },
+      "nothingLive": {
+        "title": "{{name}} n'a encore rien à ouvrir",
+        "line": "Elle s'ouvrira ici dès qu'une de ses Versions sera en ligne."
+      },
+      "noPage": {
+        "title": "{{name}} n'a pas de page",
+        "line": "Elle s'utilise par ses outils."
+      },
+      "needsUpdate": {
+        "title": "{{name}} a besoin d'une mise à jour",
+        "line": "Elle a été construite pour une version d'agentes.chat qui n'est plus conservée. Demandez à la personne qui l'a construite de la refaire."
+      },
+      "failed": {
+        "title": "{{name}} ne s'est pas ouverte",
+        "line": "Sa page a rencontré un problème au démarrage. La personne qui construit l'app peut lire ce qui n'a pas marché."
+      }
+    },
+    "refusals": {
+      "unknownTool": "Cette app n'a pas cet outil.",
+      "invalidInput": "Ce qui a été envoyé n'est pas ce que cet outil accepte.",
+      "notARead": "Seule une lecture peut être tenue à jour.",
+      "tooManyWatches": "Une page peut tenir à jour au plus 20 lectures.",
+      "messageTooLarge": "C'est plus grand que ce que l'app accepte en une fois.",
+      "answerTooLarge": "La réponse était trop grande pour être affichée.",
+      "paused": "Cette app est en pause. Rien ne peut être modifié avant sa reprise.",
+      "updating": "Cette app est en cours de mise à jour. Réessayez dans un instant.",
+      "unreachable": "L'app n'a pas répondu. Réessayez.",
+      "timedOut": "Cela a pris trop de temps et a été arrêté.",
+      "failed": "Le code de l'app a échoué.",
+      "hostNotApproved": "L'app n'est pas autorisée à appeler {{host}}.",
+      "rateLimited": "Trop de demandes à la fois. Réessayez dans {{seconds}} s.",
+      "limitReached": "L'app a atteint une limite : {{what}}."
+    },
+    "limits": {
+      "calls": "trop d'appels en même temps",
+      "bytes": "trop de données en transit en même temps",
+      "other": "ce qu'une app peut utiliser"
+    }
   },
   "appKit": {
     "choose": "Choisir",

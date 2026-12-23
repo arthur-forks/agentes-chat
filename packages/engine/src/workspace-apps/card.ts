@@ -13,6 +13,8 @@ export interface AppCardState {
   limit?: string;
   /** The number `code` is about: how many Drafts one person may have, or how many bytes a storage limit is. */
   max?: number;
+  /** `live`: it has a page to open. */
+  page?: boolean;
   /** Its owner: the only person who can use a Draft. */
   forUserId: string;
 }

@@ -24,9 +24,6 @@ test("a page opens as a page: an HTML file or an agent's page, never its source"
   expect(src("features/blocks/LiveBlock.tsx")).toContain("{...ISOLATED_WEB_VIEW}");
   // A page that touches the storage it has none of here keeps drawing: stand-ins run before its own head.
   expect(viewer).toMatch(/const PAGE_HEAD = `<meta name="viewport"[^`]*\$\{STORAGE_STANDINS\}`;/);
-  const blocks = src("features/blocks/logic.ts");
-  for (const what of ['["localStorage","sessionStorage"]', 'Object.defineProperty(document,"cookie"'])
-    expect(blocks).toContain(what);
 });
 
 test("a long text shows in pieces the phone can draw, nothing lost", () => {

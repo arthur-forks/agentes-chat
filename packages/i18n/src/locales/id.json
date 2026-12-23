@@ -17985,7 +17985,8 @@
     "workspaceApps": {
       "noMemory": "Server tidak punya memori kosong untuk membangun aplikasi ini. Tidak ada yang salah dengan aplikasinya: kirim lagi nanti.",
       "notBuilding": "Server sedang tidak membangun aplikasi. Tidak ada yang salah dengan aplikasinya: kirim lagi nanti.",
-      "staleBase": "Aplikasi ini punya Versi yang lebih baru. Buat perubahannya di versi itu, lalu kirim lagi."
+      "staleBase": "Aplikasi ini punya Versi yang lebih baru. Buat perubahannya di versi itu, lalu kirim lagi.",
+      "notOpen": "Aplikasi ini tidak dibuka untukmu. Minta pemiliknya membagikannya kepadamu."
     }
   },
   "agentProxy": {
@@ -21317,6 +21318,8 @@
     },
     "workspaceApp": {
       "label": "Aplikasi ruang kerja {{name}}",
+      "open": "Buka",
+      "openName": "Buka {{name}}",
       "live": "Versi {{version}}, aktif",
       "waiting": "Versi {{version}}, belum aktif",
       "notBuilt": "Gagal dibangun",
@@ -26724,6 +26727,63 @@
     "watch": "Tonton",
     "handUp": "(mengangkat tangan)",
     "handDown": "(menurunkan tangan)"
+  },
+  "workspaceApps": {
+    "page": "Halaman {{name}}",
+    "draft": "Draf",
+    "draftLine": "Hanya kamu yang bisa memakai aplikasi ini selama masih berupa Draf.",
+    "onHold": "{{workspace}} sedang ditahan, jadi semua aplikasi dijeda. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah.",
+    "states": {
+      "off": {
+        "title": "Aplikasi ruang kerja mati",
+        "line": "Tidak ada yang bisa membuka aplikasi sampai dinyalakan."
+      },
+      "gone": {
+        "title": "Aplikasi ini tidak ada di sini",
+        "line": "Aplikasinya sudah dihapus, atau alamatnya salah."
+      },
+      "notOpen": {
+        "title": "{{name}} tidak dibuka untukmu",
+        "line": "Minta {{owner}} membagikannya kepadamu."
+      },
+      "nothingLive": {
+        "title": "{{name}} belum punya apa pun untuk dibuka",
+        "line": "Aplikasi ini terbuka di sini setelah salah satu Versinya aktif."
+      },
+      "noPage": {
+        "title": "{{name}} tidak punya halaman",
+        "line": "Aplikasi ini dipakai lewat alatnya."
+      },
+      "needsUpdate": {
+        "title": "{{name}} perlu pembaruan",
+        "line": "Aplikasi ini dibuat untuk versi agentes.chat yang sudah tidak disimpan. Minta pembuatnya membangunnya ulang."
+      },
+      "failed": {
+        "title": "{{name}} tidak terbuka",
+        "line": "Halamannya bermasalah saat dimulai. Pembuat aplikasi bisa membaca apa yang salah."
+      }
+    },
+    "refusals": {
+      "unknownTool": "Aplikasi ini tidak punya alat itu.",
+      "invalidInput": "Yang dikirim bukan yang diterima alat ini.",
+      "notARead": "Hanya pembacaan yang bisa terus diperbarui.",
+      "tooManyWatches": "Satu halaman bisa terus memperbarui paling banyak 20 pembacaan.",
+      "messageTooLarge": "Ini lebih besar dari yang diterima aplikasi sekaligus.",
+      "answerTooLarge": "Jawabannya terlalu besar untuk ditampilkan.",
+      "paused": "Aplikasi ini dijeda. Tidak ada yang bisa diubah sampai dilanjutkan.",
+      "updating": "Aplikasi ini sedang diperbarui. Coba lagi sebentar lagi.",
+      "unreachable": "Aplikasi tidak menjawab. Coba lagi.",
+      "timedOut": "Ini terlalu lama dan dihentikan.",
+      "failed": "Kode aplikasi gagal.",
+      "hostNotApproved": "Aplikasi ini tidak disetujui untuk memanggil {{host}}.",
+      "rateLimited": "Terlalu banyak sekaligus. Coba lagi dalam {{seconds}} dtk.",
+      "limitReached": "Aplikasi mencapai suatu batas: {{what}}."
+    },
+    "limits": {
+      "calls": "terlalu banyak panggilan bersamaan",
+      "bytes": "terlalu banyak data yang dikirim bersamaan",
+      "other": "yang boleh dipakai satu aplikasi"
+    }
   },
   "appKit": {
     "choose": "Pilih",

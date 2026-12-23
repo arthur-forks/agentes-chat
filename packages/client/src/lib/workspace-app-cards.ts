@@ -22,6 +22,8 @@ export interface WorkspaceAppCard {
   limit?: string;
   /** The number `code` is about: how many Drafts one person may have, or how many bytes a storage limit is. */
   max?: number;
+  /** `live`: it has a page to open. */
+  page?: boolean;
   /** Its owner, the only person who can use a Draft. */
   forUserId: string;
 }
@@ -50,6 +52,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
           ...(code ? { code } : {}),
           ...(limit ? { limit } : {}),
           ...(max === undefined ? {} : { max }),
+          ...(card.page === true ? { page: true } : {}),
         },
       ];
     })
@@ -59,6 +62,10 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
 /** A Workspace app's color, always the same for one app: nobody picks it (ADR 0401 §8). */
 export const workspaceAppColor = (appId: string | null): string =>
   appId === null ? "graphite" : (PROJECT_COLORS[hashOf(appId) % PROJECT_COLORS.length] as string);
+
+/** The app a card opens for this person, by its id; null where there is nothing of it they can open. */
+export const workspaceAppToOpen = ({ appId, state, page, forUserId }: WorkspaceAppCard, meId: string | null) =>
+  state === "live" && page && forUserId === meId ? appId : null;
 
 /** A build's limits as a person reads them. Several are one thing to them: how large its npm packages are. */
 const LIMITS = {

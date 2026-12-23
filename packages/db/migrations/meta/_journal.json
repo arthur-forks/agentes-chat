@@ -3403,6 +3403,13 @@
       "when": 1798046425195,
       "tag": "0525_workspace_app_downloads",
       "breakpoints": true
+    },
+    {
+      "idx": 526,
+      "version": "7",
+      "when": 1798051079317,
+      "tag": "0526_workspace_app_page_errors",
+      "breakpoints": true
     }
   ]
 }

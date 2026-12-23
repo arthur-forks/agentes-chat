@@ -17,6 +17,7 @@ import { serveStatic } from "hono/bun";
 import { requestId } from "hono/request-id";
 import composeFile from "../../../docker-compose.yml" with { type: "text" };
 import installScript from "../../../install.sh" with { type: "text" };
+import { createAppKit, registerAppKit } from "./app-kit";
 import { registerAppLinks } from "./app-links";
 import { authHandler, signInPageUrl } from "./auth";
 import { apiBodyLimit } from "./http/body-limit";
@@ -162,6 +163,7 @@ export interface AppOptions {
  * Layout:
  * - `/api/health`         health probe
  * - `/api/fonts/*`        public: the fonts live files use, their `@font-face` CSS and files (ADR 0220)
+ * - `/api/app-kit/*`      public: the App kit a Workspace app's page is written with, by hash (ADR 0410)
  * - `/api/help/guide.md`  public: the help pages and the app's labels as one Markdown file, for a support assistant
  * - `/api/instance`       public: what this server is, for the phone and desktop apps choosing a server
  * - `/api/auth/*`         Better Auth (sign-up, sign-in, sessions, OAuth callbacks)
@@ -213,6 +215,8 @@ export function createApp(options: AppOptions) {
   });
 
   registerFonts(api);
+  const appKit = createAppKit(options.webDir);
+  registerAppKit(api, appKit);
   registerHelpGuide(api);
   registerHealth(api, {
     version,
@@ -323,7 +327,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", firstAgentRoutes(deps));
     api.route("/app", dashboardRoutes(deps));
     api.route("/app", telemetryRoutes(deps));
-    api.route("/app", workspaceAppsRoutes(deps));
+    api.route("/app", workspaceAppsRoutes(deps, appKit));
     api.route("/app", workspaceAppDataRoutes(deps));
     api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));

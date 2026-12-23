@@ -13,6 +13,17 @@ interface Request {
 /** The protocol this package speaks to the server, kept with every Version built with it. */
 export const PROTOCOL = 1;
 
+/**
+ * What was sent is not what the tool takes. The runtime part knows it by its name: this file is read on the server too,
+ * where that module may not load.
+ */
+class InvalidInput extends Error {
+  override name = "InvalidInput";
+  constructor(readonly what: string | undefined) {
+    super(what ? `the input's ${what} is not what the tool takes` : "the input is not what the tool takes");
+  }
+}
+
 /** What `ctx` holds that this protocol number has no way to ask the server for. */
 const NOT_YET = [
   "needs",
@@ -63,6 +74,9 @@ export function serve(app: App | undefined) {
       if (kind === "declaration") return declarationOf(app);
       const found = kind === "tool" || kind === "read" || kind === "action" ? tools.get(name) : undefined;
       if (!found) throw new Error(`the app has nothing to run for ${kind} ${name}`);
+      // Whoever called sent it, so it is their mistake and no failure of the app's code.
+      const given = await found.tool.input.safeParseAsync(input);
+      if (!given.success) throw new InvalidInput(given.error.issues[0]?.path.join(".") || undefined);
       return run(found.tool, ctxOf(caller, signal), input);
     },
   };

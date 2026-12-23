@@ -45290,6 +45290,9 @@
   "errors.workspaceApps.staleBase": {
     "value": "The app has a newer Version. Make the change on that one and submit it again."
   },
+  "errors.workspaceApps.notOpen": {
+    "value": "This app isn't open to you. Ask its owner to share it with you."
+  },
   "agentProxy.title": {
     "value": "Proxy for agents"
   },
@@ -53807,6 +53810,12 @@
   },
   "chat.workspaceApp.label": {
     "value": "Workspace app {{name}}"
+  },
+  "chat.workspaceApp.open": {
+    "value": "Open"
+  },
+  "chat.workspaceApp.openName": {
+    "value": "Open {{name}}"
   },
   "chat.workspaceApp.live": {
     "value": "Version {{version}}, live"
@@ -66668,6 +66677,111 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "workspaceApps.page": {
+    "value": "Page of {{name}}"
+  },
+  "workspaceApps.draft": {
+    "value": "Draft"
+  },
+  "workspaceApps.draftLine": {
+    "value": "Only you can use this app while it is a Draft."
+  },
+  "workspaceApps.onHold": {
+    "value": "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed."
+  },
+  "workspaceApps.states.off.title": {
+    "value": "Workspace apps are off"
+  },
+  "workspaceApps.states.off.line": {
+    "value": "Nobody can open an app until they are turned on."
+  },
+  "workspaceApps.states.gone.title": {
+    "value": "This app isn't here"
+  },
+  "workspaceApps.states.gone.line": {
+    "value": "It was deleted, or the address is wrong."
+  },
+  "workspaceApps.states.notOpen.title": {
+    "value": "{{name}} isn't open to you"
+  },
+  "workspaceApps.states.notOpen.line": {
+    "value": "Ask {{owner}} to share it with you."
+  },
+  "workspaceApps.states.nothingLive.title": {
+    "value": "{{name}} has nothing to open yet"
+  },
+  "workspaceApps.states.nothingLive.line": {
+    "value": "It opens here once a Version of it is live."
+  },
+  "workspaceApps.states.noPage.title": {
+    "value": "{{name}} has no page"
+  },
+  "workspaceApps.states.noPage.line": {
+    "value": "It is used through its tools."
+  },
+  "workspaceApps.states.needsUpdate.title": {
+    "value": "{{name}} needs an update"
+  },
+  "workspaceApps.states.needsUpdate.line": {
+    "value": "It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it."
+  },
+  "workspaceApps.states.failed.title": {
+    "value": "{{name}} didn't open"
+  },
+  "workspaceApps.states.failed.line": {
+    "value": "Its page met a problem as it started. Whoever builds the app can read what went wrong."
+  },
+  "workspaceApps.refusals.unknownTool": {
+    "value": "This app has no such tool."
+  },
+  "workspaceApps.refusals.invalidInput": {
+    "value": "What was sent is not what this tool takes."
+  },
+  "workspaceApps.refusals.notARead": {
+    "value": "Only a read can be kept fresh."
+  },
+  "workspaceApps.refusals.tooManyWatches": {
+    "value": "A page can keep at most 20 reads fresh."
+  },
+  "workspaceApps.refusals.messageTooLarge": {
+    "value": "This is larger than the app takes at once."
+  },
+  "workspaceApps.refusals.answerTooLarge": {
+    "value": "The answer was too large to show."
+  },
+  "workspaceApps.refusals.paused": {
+    "value": "This app is paused. Nothing can be changed until it is resumed."
+  },
+  "workspaceApps.refusals.updating": {
+    "value": "This app is being updated. Try again in a moment."
+  },
+  "workspaceApps.refusals.unreachable": {
+    "value": "The app did not answer. Try again."
+  },
+  "workspaceApps.refusals.timedOut": {
+    "value": "This took too long and was stopped."
+  },
+  "workspaceApps.refusals.failed": {
+    "value": "The app's code failed."
+  },
+  "workspaceApps.refusals.hostNotApproved": {
+    "value": "The app is not approved to call {{host}}."
+  },
+  "workspaceApps.refusals.rateLimited": {
+    "value": "Too many at once. Try again in {{seconds}} s."
+  },
+  "workspaceApps.refusals.limitReached": {
+    "value": "The app reached a limit: {{what}}."
+  },
+  "workspaceApps.limits.calls": {
+    "value": "too many calls at the same time"
+  },
+  "workspaceApps.limits.bytes": {
+    "value": "too much data on its way at the same time"
+  },
+  "workspaceApps.limits.other": {
+    "value": "what one app may use"
   },
   "appKit.choose": {
     "value": "Choose"

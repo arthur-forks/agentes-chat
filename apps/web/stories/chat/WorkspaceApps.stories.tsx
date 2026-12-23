@@ -53,7 +53,7 @@ const EVERY_END: Reply[] = [
   {
     asked: "Can you make an app for our orders?",
     body: "Done. It adds up an order's total. It can't keep orders yet.",
-    cards: [{ ...orders, state: "live", version: 1 }],
+    cards: [{ ...orders, state: "live", version: 1, page: true }],
   },
   {
     asked: "Add a discount to it.",
@@ -72,7 +72,7 @@ const EVERY_END: Reply[] = [
   },
 ];
 
-/** How an app's last try ended, each under its reply: live, didn't build, not live yet, and no app made. */
+/** How an app's last try ended, each under its reply: live and ready to open, didn't build, not live yet, and no app made. */
 export const EveryEnd: StoryObj = story("bubbles", EVERY_END);
 
 /** The same without bubbles. */
@@ -97,8 +97,9 @@ export const WorstCase: StoryObj = story("bubbles", [
       {
         appId: "app-b",
         name: "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen",
-        state: "waiting",
+        state: "live",
         version: 3,
+        page: true,
       },
       { appId: "app-c", name: "Q", state: "failed", limit: "packed_bytes", version: 12 },
       { appId: "app-d", name: "注文の管理", state: "failed", code: "workspace_app.no_memory" },

@@ -1,4 +1,5 @@
 import { isolatedPage, PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
+import { STORAGE_STANDINS } from "@agenteschat/client/lib/page-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,20 +14,15 @@ export const HTML_SANDBOX = PAGE_SANDBOX;
 const READY_MS = 4000;
 
 /**
- * Runs first inside the page. In an opaque origin `localStorage`,
- * `sessionStorage` and `document.cookie` throw, and a page that touches them
- * dies before drawing anything (a blank frame): give it in-memory stand-ins.
- * It also tells us the page started (so a load the browser refused can be
+ * Runs first inside the page, after the in-memory stand-ins for its storage.
+ * It tells us the page started (so a load the browser refused can be
  * retried) and passes on its errors, as plain text. Its style gives the page
  * our scrollbars (the kit's, in `packages/ui` components.css) in a grey that
  * reads on any page's colours. The track takes its element's background: Chrome
  * styles the page's own scrollbar from its `<body>`, and a clear one would show
  * the frame's white beside a dark page. The page's own rules come after it and win.
  */
-const SHIM = `<script>(function(){
-function mem(){var d={};return{getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[String(k)]=String(v)},removeItem:function(k){delete d[String(k)]},clear:function(){d={}},key:function(i){var k=Object.keys(d)[i];return k===undefined?null:k},get length(){return Object.keys(d).length}}}
-["localStorage","sessionStorage"].forEach(function(n){try{void window[n].length}catch(e){try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(_){}}});
-try{void document.cookie}catch(e){try{Object.defineProperty(document,"cookie",{get:function(){return""},set:function(){},configurable:true})}catch(_){}}
+const SHIM = `${STORAGE_STANDINS}<script>(function(){
 function post(m){try{parent.postMessage(m,"*")}catch(_){}}
 window.addEventListener("error",function(e){post({agentesHtml:"error",message:String(e&&e.message||"").slice(0,300)})});
 post({agentesHtml:"ready"});

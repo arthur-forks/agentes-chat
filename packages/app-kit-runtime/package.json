@@ -12,10 +12,13 @@
     "./table": "./src/pieces/table.tsx",
     "./chart": "./src/pieces/chart.tsx",
     "./date": "./src/pieces/date.tsx",
+    "./bridge": "./src/bridge.ts",
     "./host": "./src/host.ts",
     "./text": "./src/text.ts",
+    "./wire": "./src/wire.ts",
     "./page": "./src/page.tsx",
     "./build": "./scripts/build.ts",
+    "./files": "./scripts/files.ts",
     "./testing": "./testing/index.ts"
   },
   "scripts": {

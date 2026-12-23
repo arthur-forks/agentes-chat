@@ -78,6 +78,11 @@ describe("web addresses → the app's screens", () => {
     expect(to("/drive")).toBe("/drive");
     expect(to("/wiki")).toBe("/wiki");
     expect(to("/wiki/onboarding")).toBe("/wiki/onboarding");
+    // A Workspace app on a route of its own, which its page reads as it was written.
+    expect(to("/apps/orders")).toBe("/apps/orders");
+    expect(to("/apps/orders/v/1%2F2?tab=a%26b")).toBe(`/apps/orders?route=${encodeURIComponent("/v/1%2F2?tab=a%26b")}`);
+    expect(to("/apps/orders/../../settings")).toBe("/apps/orders");
+    expect(to("/apps")).toBeUndefined();
     expect(to("/members")).toBe("/me/members");
     expect(to("/settings")).toBe("/settings");
     expect(to("/settings/connectors")).toBe("/connectors");

@@ -73,6 +73,7 @@ import { Route as OrgOrgIdThreadsThreadIdRouteImport } from './routes/org.$orgId
 import { Route as OrgOrgIdWikiSlugRouteImport } from './routes/org.$orgId.wiki_.$slug'
 import { Route as OrgOrgIdAgentsAgentIdIndexRouteImport } from './routes/org.$orgId.agents.$agentId.index'
 import { Route as OrgOrgIdAgentsAgentIdMemoryRouteImport } from './routes/org.$orgId.agents.$agentId.memory'
+import { Route as OrgOrgIdAppsAppSplatRouteImport } from './routes/org.$orgId.apps.$app.$'
 import { Route as OrgOrgIdDmAgentAgentIdRouteImport } from './routes/org.$orgId.dm.agent.$agentId'
 import { Route as OrgOrgIdDmPersonUserIdRouteImport } from './routes/org.$orgId.dm.person.$userId'
 import { Route as OrgOrgIdSettingsComputersMachineIdRouteImport } from './routes/org.$orgId.settings_.computers.$machineId'
@@ -406,6 +407,11 @@ const OrgOrgIdAgentsAgentIdMemoryRoute =
     path: '/agents/$agentId/memory',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppsAppSplatRoute = OrgOrgIdAppsAppSplatRouteImport.update({
+  id: '/apps/$app/$',
+  path: '/apps/$app/$',
+  getParentRoute: () => OrgOrgIdRoute,
+} as any)
 const OrgOrgIdDmAgentAgentIdRoute = OrgOrgIdDmAgentAgentIdRouteImport.update({
   id: '/dm/agent/$agentId',
   path: '/dm/agent/$agentId',
@@ -523,6 +529,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
   '/org/$orgId/dm/person/$userId': typeof OrgOrgIdDmPersonUserIdRoute
   '/org/$orgId/settings/computers/$machineId': typeof OrgOrgIdSettingsComputersMachineIdRoute
@@ -597,6 +604,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/skills': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
   '/org/$orgId/dm/person/$userId': typeof OrgOrgIdDmPersonUserIdRoute
   '/org/$orgId/settings/computers/$machineId': typeof OrgOrgIdSettingsComputersMachineIdRoute
@@ -673,6 +681,7 @@ export interface FileRoutesById {
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
   '/org/$orgId/dm/person/$userId': typeof OrgOrgIdDmPersonUserIdRoute
   '/org/$orgId/settings_/computers/$machineId': typeof OrgOrgIdSettingsComputersMachineIdRoute
@@ -750,6 +759,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
     | '/org/$orgId/dm/person/$userId'
     | '/org/$orgId/settings/computers/$machineId'
@@ -824,6 +834,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills'
     | '/org/$orgId/threads'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
     | '/org/$orgId/dm/person/$userId'
     | '/org/$orgId/settings/computers/$machineId'
@@ -899,6 +910,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
     | '/org/$orgId/dm/person/$userId'
     | '/org/$orgId/settings_/computers/$machineId'
@@ -1392,6 +1404,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdAgentsAgentIdMemoryRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/apps/$app/$': {
+      id: '/org/$orgId/apps/$app/$'
+      path: '/apps/$app/$'
+      fullPath: '/org/$orgId/apps/$app/$'
+      preLoaderRoute: typeof OrgOrgIdAppsAppSplatRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/dm/agent/$agentId': {
       id: '/org/$orgId/dm/agent/$agentId'
       path: '/dm/agent/$agentId'
@@ -1494,6 +1513,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSkillsIndexRoute: typeof OrgOrgIdSkillsIndexRoute
   OrgOrgIdThreadsIndexRoute: typeof OrgOrgIdThreadsIndexRoute
   OrgOrgIdAgentsAgentIdMemoryRoute: typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  OrgOrgIdAppsAppSplatRoute: typeof OrgOrgIdAppsAppSplatRoute
   OrgOrgIdDmAgentAgentIdRoute: typeof OrgOrgIdDmAgentAgentIdRoute
   OrgOrgIdDmPersonUserIdRoute: typeof OrgOrgIdDmPersonUserIdRoute
   OrgOrgIdSettingsComputersMachineIdRoute: typeof OrgOrgIdSettingsComputersMachineIdRoute
@@ -1542,6 +1562,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSkillsIndexRoute: OrgOrgIdSkillsIndexRoute,
   OrgOrgIdThreadsIndexRoute: OrgOrgIdThreadsIndexRoute,
   OrgOrgIdAgentsAgentIdMemoryRoute: OrgOrgIdAgentsAgentIdMemoryRoute,
+  OrgOrgIdAppsAppSplatRoute: OrgOrgIdAppsAppSplatRoute,
   OrgOrgIdDmAgentAgentIdRoute: OrgOrgIdDmAgentAgentIdRoute,
   OrgOrgIdDmPersonUserIdRoute: OrgOrgIdDmPersonUserIdRoute,
   OrgOrgIdSettingsComputersMachineIdRoute:
