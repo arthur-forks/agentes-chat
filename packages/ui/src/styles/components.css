@@ -18339,3 +18339,266 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
   place-items: center;
   background: color-mix(in srgb, var(--raised) 60%, transparent);
 }
+
+/*
+ * Table: records in columns. Its own box decides, not the window: from 560 wide a table in a card, every row on the
+ * columns' shared tracks (`--table-tracks`, by each column's `width`), scrolling sideways once each is at its least;
+ * under it, one card a row (below).
+ */
+.ac-table {
+  container: ac-table / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.ac-table__frame {
+  overflow: hidden;
+  border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
+  background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 64px);
+  box-shadow: var(--card-shadow);
+}
+.ac-table__scroll {
+  --table-fade: linear-gradient(to left, transparent, #000 var(--space-8));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+/* By the attribute: the build turns `:dir()` into a list of languages, which a page may not name. */
+[dir="rtl"] .ac-table__scroll {
+  --table-fade: linear-gradient(to right, transparent, #000 var(--space-8));
+}
+/* The side that still hides columns fades, our scrollbar spared. */
+.ac-table__scroll:is([data-more="end"], [data-more="both"]) {
+  -webkit-mask-image: var(--table-fade), var(--scroll-strip-x);
+  mask-image: var(--table-fade), var(--scroll-strip-x);
+}
+.ac-table__grid {
+  display: grid;
+  grid-template-columns: var(--table-tracks);
+  padding-block: var(--space-1);
+  font-size: var(--text-md);
+  line-height: 20px;
+}
+.ac-table__grid > :is(thead, tbody) {
+  display: contents;
+}
+.ac-table__grid tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+  padding-inline: var(--space-2);
+}
+.ac-table__cell {
+  box-sizing: border-box;
+  min-width: 144px;
+  padding: var(--space-3) var(--space-2);
+  font-weight: 400;
+  text-align: start;
+  /* An address or a name with no spaces breaks anywhere; a heading only between words. */
+  overflow-wrap: anywhere;
+}
+.ac-table__cell[data-width="narrow"] {
+  min-width: 64px;
+}
+.ac-table__cell[data-width="wide"] {
+  min-width: 208px;
+}
+.ac-table__cell[data-align="end"] {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+@container ac-table (min-width: 560px) {
+  .ac-table__grid tr[data-opens]:hover {
+    background: var(--plate-soft);
+  }
+  .ac-table__grid tr[data-picked] {
+    background: var(--plate);
+  }
+  /* Its values end where the next column's begin: more room keeps the two apart. */
+  .ac-table__cell[data-align="end"]:has(+ .ac-table__cell) {
+    padding-inline-end: var(--space-6);
+  }
+}
+td.ac-table__cell[data-align="end"] {
+  white-space: nowrap;
+}
+th.ac-table__cell {
+  align-self: end;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+/* As tall as its heading and a row's first line: the box centres on them. */
+.ac-table__cell.ac-table__pick {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: calc(1lh + 2 * var(--space-3));
+}
+/* A heading that sorts: its words, and the order's arrow where the rows are in its order (under the pointer, the
+   order a press gives). The arrow keeps its room, before the words of a column that ends its line. */
+.ac-table__sort {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* On its line's own height, whichever comes first in it, the words or the arrow. */
+  vertical-align: top;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.ac-table__sort::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-3)) 0;
+}
+.ac-table__cell[data-align="end"] .ac-table__sort {
+  flex-direction: row-reverse;
+}
+.ac-table__sort > .ac-icon {
+  flex: none;
+  opacity: 0;
+}
+.ac-table__sort:hover,
+.ac-table__cell[aria-sort] .ac-table__sort {
+  color: var(--ink);
+}
+.ac-table__sort:hover > .ac-icon {
+  opacity: 0.5;
+}
+.ac-table__cell[aria-sort] .ac-table__sort > .ac-icon {
+  opacity: 1;
+}
+/* The whole row opens; its first cell is the button the keys reach. */
+.ac-table__open {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  overflow-wrap: inherit;
+  cursor: pointer;
+}
+html:not([data-pointer]) :is(.ac-table__open, .ac-table__sort):focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+html:not([data-pointer]) .ac-table__scroll:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+.ac-table__grid tr[data-opens] {
+  cursor: pointer;
+}
+.ac-table__more {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+.ac-table__tools,
+.ac-table__cell > .ac-table__name,
+.ac-table__inside {
+  display: none;
+}
+/*
+ * Under it, each row is a card: its first column the title, the others by name, one a line, and what the card leaves
+ * for the row's own page. The headings' box and order go over them.
+ */
+@container ac-table (max-width: 559px) {
+  .ac-table__tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+  }
+  .ac-table__tools > .ac-check {
+    margin-inline-start: var(--space-4);
+  }
+  .ac-table__frame {
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .ac-table__scroll {
+    overflow-x: visible;
+  }
+  .ac-table__grid {
+    display: block;
+    padding: 0;
+  }
+  .ac-table__grid > thead {
+    display: none;
+  }
+  .ac-table__grid > tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .ac-table__grid tr {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-section) var(--radius-section) var(--radius-section) var(--radius-xs);
+    background: linear-gradient(180deg, var(--card-face-top), var(--surface-raised) 64px);
+    box-shadow: var(--card-shadow);
+  }
+  .ac-table__grid tr:has(> .ac-table__pick) {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .ac-table__grid tr[data-opens]:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+  .ac-table__grid tr[data-picked] {
+    background: linear-gradient(var(--plate), var(--plate)), var(--surface-raised);
+  }
+  td.ac-table__cell[data-width] {
+    display: grid;
+    grid-column: -2 / -1;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-3);
+    min-width: 0;
+    padding: 0;
+    text-align: start;
+  }
+  td.ac-table__cell[data-title] {
+    display: block;
+    font-size: var(--text-base);
+    font-weight: 600;
+  }
+  .ac-table__cell.ac-table__pick {
+    height: 1lh;
+    padding: 0;
+  }
+  .ac-table__cell > .ac-table__name {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--muted);
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  td.ac-table__cell[data-inside] {
+    display: none;
+  }
+  .ac-table__inside {
+    display: block;
+    grid-column: -2 / -1;
+    padding: 0;
+    font-size: var(--text-sm);
+    color: var(--muted);
+  }
+  .ac-table__more {
+    padding: var(--space-4) 0 0;
+  }
+}

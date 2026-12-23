@@ -256,7 +256,7 @@ export { HintLine, type HintLineProps, InfoHint, type InfoHintProps } from "./co
 export { InlineName, type InlineNameProps } from "./components/InlineName";
 export { type Journey, JourneyScene } from "./components/JourneyScene";
 export { isApple, Kbd, modKey, shortcut } from "./components/Kbd";
-export { KitWords, type KitWordsValue, useKitWords } from "./components/KitWords";
+export { KitWords, type KitWordsValue, type TableWords, useKitWords } from "./components/KitWords";
 export { Logo, LogoMark, type LogoProps } from "./components/Logo";
 export {
   GifPicker,
@@ -439,6 +439,7 @@ export {
   OptionCard,
   Steps,
 } from "./components/Surfaces";
+export { Table, type TableColumn, type TableProps, type TableSelection, type TableSort } from "./components/Table";
 export { type TabItem, TabPanel, Tabs, type TabsMore } from "./components/Tabs";
 export { normalizeTime, TimeSelect, type TimeSelectProps, timeOptions } from "./components/TimeSelect";
 export { TimezoneSelect, type TimezoneSelectLabels, type TimezoneSelectProps } from "./components/TimezoneSelect";

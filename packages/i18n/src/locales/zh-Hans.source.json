@@ -122,6 +122,42 @@
   "common.table": {
     "value": "Table"
   },
+  "common.tableWords.sortBy": {
+    "value": "Sort by"
+  },
+  "common.tableWords.order": {
+    "value": "Order"
+  },
+  "common.tableWords.ascending": {
+    "value": "Ascending"
+  },
+  "common.tableWords.descending": {
+    "value": "Descending"
+  },
+  "common.tableWords.inside": {
+    "value": {
+      "one": "{{count}} more inside",
+      "other": "{{count}} more inside"
+    }
+  },
+  "common.tableWords.more": {
+    "value": "Show more"
+  },
+  "common.tableWords.pick": {
+    "value": "Select {{name}}"
+  },
+  "common.tableWords.pickAll": {
+    "value": "Select all"
+  },
+  "common.tableWords.picked": {
+    "value": {
+      "one": "{{count}} selected",
+      "other": "{{count}} selected"
+    }
+  },
+  "common.tableWords.clear": {
+    "value": "Clear selection"
+  },
   "common.tableRows": {
     "value": {
       "one": "Table · {{count}} row",
@@ -51078,6 +51114,9 @@
   },
   "peopleUsage.empty": {
     "value": "When someone talks to an agent, this month's usage shows up here."
+  },
+  "peopleUsage.none": {
+    "value": "Nobody matches these filters."
   },
   "peopleUsage.emptyTitle": {
     "value": "See what each person does with the agents"

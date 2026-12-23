@@ -59,6 +59,25 @@ export const en = {
     /** A formatted block (JSON) shown as it was written. */
     raw: "Raw",
     table: "Table",
+    /** The kit's `Table`: records in columns, each row a card on a narrow screen. */
+    tableWords: {
+      /** The menu that stands for the headings over the cards, and its two groups. */
+      sortBy: "Sort by",
+      order: "Order",
+      ascending: "Ascending",
+      descending: "Descending",
+      /** At a card's foot: how many more columns the row opens to. */
+      inside_one: "{{count}} more inside",
+      inside_other: "{{count}} more inside",
+      /** Under the last row drawn. */
+      more: "Show more",
+      /** A row's box, by the row's own name. */
+      pick: "Select {{name}}",
+      pickAll: "Select all",
+      picked_one: "{{count}} selected",
+      picked_other: "{{count}} selected",
+      clear: "Clear selection",
+    },
     /** A Markdown table's card in a message or a document: its top line, beside Copy and Full screen. */
     tableRows_one: "Table · {{count}} row",
     tableRows_other: "Table · {{count}} rows",
@@ -22477,6 +22496,8 @@ export const en = {
     export: "Export CSV",
     limitsHint: "Set a limit per person in Limits",
     empty: "When someone talks to an agent, this month's usage shows up here.",
+    /** In place of the rows when the filters leave nobody. */
+    none: "Nobody matches these filters.",
     emptyTitle: "See what each person does with the agents",
     owner: "Owner",
     member: "Member",
