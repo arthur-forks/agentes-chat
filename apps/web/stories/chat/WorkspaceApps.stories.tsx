@@ -1,7 +1,8 @@
 import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { waitFor } from "storybook/test";
+import { waitFor, within } from "storybook/test";
 import { type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
+import { fakeAppAccess, fakeReachRequest } from "../../test/fakes/workspace-apps";
 import { ADA_ID, ORG_ID, screen } from "../app";
 import { said } from "./said";
 
@@ -80,6 +81,21 @@ export const InComfortable: StoryObj = story("comfortable", EVERY_END);
 
 /** In Compacto, in the tight rhythm. */
 export const InCompact: StoryObj = story("compact", EVERY_END);
+
+/** It is ready and asks to be opened to others: what it asks stands under it, for its owner and whoever manages apps. */
+export const WithItsRequest: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: (s) =>
+    talk("bubbles", [
+      {
+        asked: "Share it with everyone.",
+        body: "I prepared the request.",
+        cards: [{ ...orders, state: "live", version: 6, page: true, requestId: "ask-1" }],
+      },
+    ])({ ...s, appAccesses: [fakeAppAccess({ request: fakeReachRequest({ decides: false }) })] }),
+  play: async () => {
+    await within(document.body).findByRole("button", { name: "Ask someone who manages apps" }, { timeout: 5000 });
+  },
+});
 
 /** Several apps in one reply, with someone else's among them, long names and a name with no space in it. */
 export const WorstCase: StoryObj = story("bubbles", [

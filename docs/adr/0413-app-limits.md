@@ -10,8 +10,8 @@
   hold and compute in the App sandbox (ADR 0402), whose ceiling is worked out from its container's limit in
   `apps/server/app-sandbox/memory.ts`. The words of `limit_reached` and of a kill there are `AppLimitInFlight` and
   `APP_KILL_REASONS` in `packages/adapters/src/app-sandbox/protocol.ts`. The 5 Drafts of one person are `APP_DRAFTS`
-  beside the Guards, held by `createWorkspaceApp` (`packages/engine/src/workspace-apps/apps.ts`). The App database's
-  (ADR 0404), `APP_SQL_*` and those beside them, are held by `packages/engine/src/workspace-apps/database/` and
+  beside the Guards, held by `createWorkspaceApp` (`packages/engine/src/workspace-apps/apps.ts`). So are the 200 people and roles an app's audience names (`APP_AUDIENCE`) and the
+  500 characters of why it asks (`APP_REACH_WHY_CHARS`), held by `requests.ts`. The App database's (ADR 0404), `APP_SQL_*` and those beside them, are held by `packages/engine/src/workspace-apps/database/` and
   `packages/adapters/src/app-database.ts`, and its tables count in the workspace's stored bytes
   (`packages/engine/src/storage.ts`). A page's Guards (`APP_PAGE_*`) are held by the host around it,
   `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
@@ -565,6 +565,7 @@ All chosen and not yet measured.
 | Limit | Starting value |
 | --- | --- |
 | Drafts one person owns at a time | 5 |
+| People and roles one app's audience names, characters of why a request is made | 200, 500 |
 | Test runs per app | 120 an hour |
 | One file read by `read_app` | 40,000 characters |
 | The answer of `query_app_test_data` | 200 rows, 50,000 characters |

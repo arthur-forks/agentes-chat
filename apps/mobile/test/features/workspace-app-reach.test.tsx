@@ -6,6 +6,7 @@ import {
   fakeAppTools,
   fakeReachRequest,
   fakeToolPiece,
+  fakeWorkspaceApp,
 } from "../../../web/test/fakes/workspace-apps";
 import { message, openChat } from "../chat";
 import {
@@ -22,6 +23,7 @@ import {
   words,
 } from "../render";
 
+const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 const { AppRequestScreen } = await import("../../src/features/workspace-apps/AppRequest");
 const { AppAccessScreen } = await import("../../src/features/workspace-apps/AppAccess");
 const { AppToolsScreen } = await import("../../src/features/workspace-apps/AppTools");
@@ -129,6 +131,15 @@ describe("what a Workspace app asks to reach, on the phone (ADR 0401 §4)", () =
 });
 
 describe("who may use a Workspace app, on the phone (ADR 0401 §3)", () => {
+  test("a Draft offers over its page to be shared, to its owner alone", async () => {
+    const opened = fakeWorkspaceApp({ manages: true });
+    await show(<AppScreen app="orders" />, { state: seedState({ openedApps: [opened] }) });
+    await press("Share");
+    expect(phone.opened.at(-1)).toBe("/app-access/app-orders");
+    await show(<AppScreen app="orders" />, { state: seedState({ openedApps: [{ ...opened, manages: false }] }) });
+    expect(controls()).not.toContain("Share");
+  });
+
   test("whoever decides goes from what they added to its request", async () => {
     const state = withAccess({ tools: { count: 2, offered: 0 } });
     await show(<AppAccessScreen app="app-orders" />, { state });

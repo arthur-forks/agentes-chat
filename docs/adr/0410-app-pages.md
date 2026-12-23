@@ -23,8 +23,8 @@
   frame's sandbox and policy in `isolated-page.ts`. The web draws it in `apps/web/src/components/workspace-app/` at
   `/org/<org>/apps/<app>/<path>`, the phone in `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page
   that looks for a way out of the frame, in a real browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
-- Not built yet: of §2, everything around the frame but the app's name and the two notices of a workspace on hold or
-  being deleted; of §3, `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have
+- Not built yet: of §2, everything around the frame but the app's name, sharing it, the strip with what it asks or that a
+  Draft may be shared, and the two notices of a workspace on hold or being deleted; of §3, `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have
   nothing to open yet, so the host drops them; of §4, a Watch runs again after any call of the same page that changes
   things, and not yet for what others change; the parts for files and for workspace things by id (§6); majors (§9); of
   §11, the keyboard, the strip along the iPhone's left edge and a real device.

@@ -107,10 +107,8 @@ const EVERYONE: WorkspaceAppReachPiece = {
   level: "use",
 };
 /** A tool an app asks to offer agents. */
-export const fakeToolPiece = (
-  tool: string,
-  over: Partial<Extract<WorkspaceAppReachPiece, { kind: "tool" }>> = {},
-): WorkspaceAppReachPiece => ({
+type ToolPiece = Extract<WorkspaceAppReachPiece, { kind: "tool" }>;
+export const fakeToolPiece = (tool: string, over: Partial<ToolPiece> = {}): ToolPiece => ({
   id: `tool:${tool}`,
   kind: "tool",
   tool,
@@ -259,9 +257,14 @@ export function createFakeWorkspaceApps(
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };
+  /** Apps nothing was said about who may use: their owner alone. */
+  const untold = () =>
+    [...withTools(), ...apps()]
+      .filter(({ app }) => !accesses().some((one) => one.app.id === app.id))
+      .map(({ app, manages }) => fakeAppAccess({ app: { ...app, draft: true }, decides: manages }));
   const list = () => structuredClone(kept.get() ?? listOf(apps()));
   return {
-    ...createFakeReach(log, accesses, refusal),
+    ...createFakeReach(log, () => [...accesses(), ...untold()], refusal),
     list: async () => list(),
     arrange: async (orgId, places) => {
       log("workspaceApps.arrange", orgId, places);

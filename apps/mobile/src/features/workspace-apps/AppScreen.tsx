@@ -51,7 +51,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         title={opened?.app.name ?? ""}
         subtitle={opened?.app.draft ? t("workspaceApps.draft") : undefined}
         actions={
-          opened?.manages
+          opened?.manages && !opened.app.draft
             ? [
                 {
                   icon: "share",
@@ -63,7 +63,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
             : undefined
         }
       />
-      {opened?.manages ? <Asks app={opened.app.id} /> : null}
+      {opened?.manages ? <Asks app={opened.app} /> : null}
       {opened?.standing.reason === "workspace_hold" ? (
         <View style={[styles.strip, { backgroundColor: c.plate }]} accessibilityRole="alert">
           <Icon name="pause" size={16} color={c.ink2} />
@@ -85,22 +85,23 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   );
 }
 
-/** What the app asks now, over its page, for whoever manages it. */
-function Asks({ app }: { app: string }) {
+/** Over the page, for whoever manages the app: what it asks now, or that a Draft may be shared. */
+function Asks({ app }: { app: AppWithPage["app"] }) {
   const { t } = useTranslation();
   const c = useColors();
-  const request = useWorkspaceAppAccess(useOrg().orgId, app).data?.request;
-  if (!request) return null;
+  const { data: access } = useWorkspaceAppAccess(useOrg().orgId, app.id);
+  const request = access?.request;
+  if (!access || !(request || app.draft)) return null;
   return (
     <View style={[styles.asks, { backgroundColor: c.plate }]}>
       <Text variant="footnote" tone="ink2" style={styles.fill}>
-        {reachTitle(t, request)}
+        {request ? reachTitle(t, request) : t("workspaceApps.draftLine")}
       </Text>
       <Button
         variant="text"
         size="sm"
-        label={t("workspaceApps.reach.see")}
-        onPress={() => router.push(appRequestHref(request.id))}
+        label={t(request ? "workspaceApps.reach.see" : "workspaceApps.share.open")}
+        onPress={() => router.push(request ? appRequestHref(request.id) : appAccessHref(app.id))}
       />
     </View>
   );
