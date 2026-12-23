@@ -16,13 +16,19 @@ const sqlRequest = z.object({
 /** Written as JSON a value may grow to twice its bytes and more: each statement is held to its own limit after. */
 const SQL_REQUEST_BYTES = 4 * APP_SQL_BATCH_BYTES;
 
-/** `readOnly`: what was called is declared a read, so nothing it asks for may change anything. */
-export function answerApp(deps: AppAskDeps, app: AppRef, { readOnly }: { readOnly: boolean }): AppCall["ask"] {
+export interface AppAsking {
+  /** What was called is declared a read, so nothing it asks for may change anything. */
+  readOnly: boolean;
+  /** Hears the tables and views its statements read. */
+  reads?: (tables: string[]) => void;
+}
+
+export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): AppCall["ask"] {
   return async (request, whole) => {
     const { origin, hostname, pathname } = new URL(request.url);
     // No outside address can be approved yet.
     if (origin !== PLATFORM_URL) throw new AppRefusal({ code: "host_not_approved", what: hostname, retryable: false });
-    if (request.method === "POST" && pathname === "/sql") return answerSql(deps, app, readOnly, request, whole);
+    if (request.method === "POST" && pathname === "/sql") return answerSql(deps, app, asking, request, whole);
     return new Response(null, { status: 404 });
   };
 }
@@ -30,7 +36,7 @@ export function answerApp(deps: AppAskDeps, app: AppRef, { readOnly }: { readOnl
 async function answerSql(
   { appDatabases }: AppAskDeps,
   app: AppRef,
-  readOnly: boolean,
+  asking: AppAsking,
   request: Request,
   whole: AnswerWhole,
 ): Promise<Response> {
@@ -45,5 +51,5 @@ async function answerSql(
     return new Response(null, { status: 400 });
   }
   const statements = asked.statements.map(([text, ...values]) => ({ text, values }));
-  return appDatabases.run(app, statements, { readOnly, signal: request.signal, whole });
+  return appDatabases.run(app, statements, { ...asking, signal: request.signal, whole });
 }

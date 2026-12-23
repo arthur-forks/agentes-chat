@@ -12,6 +12,7 @@ import {
   APP_PAGE_MESSAGE_BYTES,
   APP_PAGE_REPORTS_A_MINUTE,
   APP_PAGE_STACK_CHARS,
+  APP_PAGE_WATCH_RUNS_A_MINUTE,
   type AppFailure,
   type RateLimiter,
   retryInSeconds,
@@ -23,14 +24,18 @@ import { requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, type AppStanding, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
+import type { AppDatabases } from "./database";
 import { isUpdating, onceUpdated } from "./migrations";
 import { appVersionFiles, versionOf } from "./versions";
+import type { AppWatchers, HeldWatch } from "./watchers";
 
-const { users, workspaceAppPageErrors, workspaceApps, workspaceAppVersions } = schema;
+const { users, workspaceAppPageErrors, workspaceAppRevisions, workspaceApps, workspaceAppVersions } = schema;
 
 export interface AppPageDeps extends Omit<AppCallDeps, "db"> {
   db: Database;
   rateLimiter: RateLimiter;
+  appDatabases?: Pick<AppDatabases, "run" | "written"> | null;
+  watchers: Pick<AppWatchers, "seal" | "stale" | "inLine">;
 }
 
 interface Asking {
@@ -45,6 +50,8 @@ export interface OpenedApp {
   app: { id: string; handle: string; name: string; draft: boolean };
   viewer: { id: string; name: string; level: "use" | "edit" };
   standing: AppStanding;
+  /** For its host to hold beside the page's Watches: out of date once `appPageNow` may say something else. */
+  seen: string;
   /** Null: there is none to open, for `without`'s reason. */
   page: {
     version: number;
@@ -64,8 +71,15 @@ export interface OpenedApp {
 async function openTo(db: Database, { orgId, userId, app }: Asking) {
   await requireActiveMembership(db, userId, orgId);
   const [found] = await db
-    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name, updating: isUpdating })
+    .select({
+      app: workspaceApps,
+      version: workspaceAppVersions,
+      ownerName: users.name,
+      updating: isUpdating,
+      revision: workspaceAppRevisions.revision,
+    })
     .from(workspaceApps)
+    .leftJoin(workspaceAppRevisions, eq(workspaceAppRevisions.appId, workspaceApps.id))
     .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
     .where(
@@ -83,16 +97,18 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     version: found.version && versionOf(found.version),
     viewer: { id: userId, name: found.ownerName ?? "", level: "edit" as const },
     updating: found.updating,
+    revision: found.revision ?? 0,
   };
 }
 
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
-  const { app, version, viewer } = await openTo(deps.db, asking);
+  const { app, version, viewer, revision } = await openTo(deps.db, asking);
   const standing = await appStanding(deps.db, asking.orgId);
   const [script] = version ? await appVersionFiles(deps, version, "page") : [];
   const { id, handle, name } = app;
-  const opened = { app: { id, handle, name, draft: true }, viewer, standing };
+  const seen = sealPage(deps, app, viewer.id, revision);
+  const opened = { app: { id, handle, name, draft: true }, viewer, standing, seen };
   if (!version) return { ...opened, page: null, without: "nothing_live" };
   if (!script || version.madeWith.kit === null) return { ...opened, page: null, without: "no_page" };
   return {
@@ -109,6 +125,20 @@ export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<Op
   };
 }
 
+/** No table is the page's own: only what changes everything is news to it. */
+const sealPage = ({ watchers }: AppPageDeps, { id, orgId }: Pick<WorkspaceApp, "id" | "orgId">, userId: string, at: number) =>
+  watchers.seal({ orgId, appId: id, userId }, { revision: at, tables: [] });
+
+/** What the host of an open page asks when it hears that something about the app itself may have changed. */
+export async function appPageNow(
+  deps: AppPageDeps,
+  asking: Asking,
+): Promise<{ version: number | null; standing: AppStanding; seen: string }> {
+  const { app, version, revision } = await openTo(deps.db, asking);
+  const standing = await appStanding(deps.db, asking.orgId);
+  return { version: version?.number ?? null, standing, seen: sealPage(deps, app, asking.userId, revision) };
+}
+
 /** A call's answer to a page. The host says a refusal in the viewer's words; an app's own come as it wrote them. */
 export type AppPageAnswer = { ok: true; value: unknown } | { ok: false; error: AppFailure };
 
@@ -117,42 +147,87 @@ const refused = (code: string, more: Partial<AppFailure> = {}): AppPageAnswer =>
   error: { code, retryable: false, ...more },
 });
 
+/** What the page's host alone is told with an answer. */
+export interface AppPageNews {
+  /** With a Watch's: what it was read from, sealed, for the host to hold. */
+  seen?: string;
+  /** With a call's that ran: the held Watches to run again. Left out: nobody can say, so all of them. */
+  stale?: number[];
+}
+
 /**
  * Runs a tool of the app's live Version for the person whose page asks. A refusal is an answer; only an app that isn't
  * theirs, or a workspace they can't use, throws. `watch`: the page keeps the answer fresh, which only a read can be.
+ * `held`: the page's Watches, to hear which of them the call put out of date.
  */
 export async function callFromPage(
   deps: AppPageDeps,
   asking: Asking,
-  call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
-): Promise<AppPageAnswer> {
+  call: { tool: string; input: unknown; watch: boolean; held?: readonly HeldWatch[]; signal?: AbortSignal },
+): Promise<AppPageAnswer & AppPageNews> {
   const open = await openTo(deps.db, asking);
-  const { app, viewer } = open;
+  const { app } = open;
+  const reader = { orgId: app.orgId, appId: app.id, userId: asking.userId };
   // Counted before it waits: a page can ask far more often than it may, and a call that waits looks again and again.
-  const rule = { limit: APP_PAGE_CALLS_A_MINUTE, windowMs: 60_000 };
-  const { allowed, resetAt } = await deps.rateLimiter.consume(`app-page:${app.id}:${asking.userId}`, rule);
+  // Watches apart: what others change must not use up what the person may do.
+  const [counted, limit] = call.watch
+    ? ["app-page-watch", APP_PAGE_WATCH_RUNS_A_MINUTE]
+    : ["app-page", APP_PAGE_CALLS_A_MINUTE];
+  const rule = { limit, windowMs: 60_000 };
+  const { allowed, resetAt } = await deps.rateLimiter.consume(`${counted}:${app.id}:${asking.userId}`, rule);
   if (!allowed) {
     return refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true });
   }
-  const { version, updating } = open.updating ? await onceUpdated(() => openTo(deps.db, asking), call.signal) : open;
-  if (updating) return refused("updating", { retryable: true });
+  if (!call.watch) {
+    const { answer, ran } = await runFromPage(deps, asking, open, call);
+    if (!ran) return answer;
+    const kept = await deps.appDatabases?.written(app.id);
+    return kept === false ? answer : { ...answer, stale: await deps.watchers.stale(reader, call.held ?? []) };
+  }
+  const tables = new Set<string>();
+  const reads = (names: string[]) => {
+    for (const name of names) tables.add(name);
+  };
+  const { answer, revision } = (await deps.watchers.inLine(app.id, call.signal, async (waited) =>
+    runFromPage(deps, asking, waited ? await openTo(deps.db, asking) : open, call, reads),
+  )) ?? { answer: refused("limit_reached", { what: "calls_in_flight", retryable: true }), revision: open.revision };
+  // One that failed, or read no table, may have another answer after any change.
+  const known = answer.ok && tables.size > 0;
+  return { ...answer, seen: deps.watchers.seal(reader, { revision, tables: known ? [...tables] : null }) };
+}
+
+async function runFromPage(
+  deps: AppPageDeps,
+  asking: Asking,
+  opened: Awaited<ReturnType<typeof openTo>>,
+  call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
+  reads?: (tables: string[]) => void,
+): Promise<{ answer: AppPageAnswer; ran: boolean; revision: number }> {
+  const { version, updating, viewer, revision } = opened.updating
+    ? await onceUpdated(() => openTo(deps.db, asking), call.signal)
+    : opened;
+  const not = (code: string, more?: Partial<AppFailure>) => ({ answer: refused(code, more), ran: false, revision });
+  if (updating) return not("updating", { retryable: true });
   const tool = version?.declaration.tools.find((one) => appToolName(one) === call.tool);
-  if (!version || !tool) return refused("unknown_tool");
-  if (call.watch && tool.kind !== "read") return refused("not_a_read");
+  if (!version || !tool) return not("unknown_tool");
+  const isRead = tool.kind === "read";
+  if (call.watch && !isRead) return not("not_a_read");
   // Looked at before anything goes down into it: writing or checking what nests too deep can hold the server.
-  if (valueNestsPast(call.input, APP_INPUT_DEPTH)) return refused("message_too_large", { reason: "depth" });
+  if (valueNestsPast(call.input, APP_INPUT_DEPTH)) return not("message_too_large", { reason: "depth" });
   const input = call.input ?? {};
-  if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return refused("message_too_large");
-  if (validateJson(tool.input as JsonSchema, input).length > 0) return refused("invalid_input");
+  if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return not("message_too_large");
+  if (validateJson(tool.input as JsonSchema, input).length > 0) return not("invalid_input");
   const { state, reason } = await appStanding(deps.db, asking.orgId);
-  if (state === "paused" && tool.kind !== "read") return refused("paused", { reason });
-  const answer = await callAppTool(deps, version, tool, {
-    kind: tool.kind === "read" ? "read" : "action",
+  if (state === "paused" && !isRead) return not("paused", { reason });
+  const called = await callAppTool(deps, version, tool, {
+    kind: isRead ? "read" : "action",
     input,
     caller: { via: "page", person: viewer },
     signal: call.signal,
+    reads,
   });
-  return answer.ok ? { ok: true, value: answer.value } : { ok: false, error: answer.error };
+  const answer: AppPageAnswer = called.ok ? { ok: true, value: called.value } : { ok: false, error: called.error };
+  return { answer, ran: !isRead, revision };
 }
 
 export type AppPageErrorKind = schema.WorkspaceAppPageErrorKind;

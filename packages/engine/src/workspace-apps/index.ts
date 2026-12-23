@@ -12,3 +12,4 @@ export * from "./page";
 export type { AppSkill } from "./skills";
 export { createAppToolSource } from "./tools";
 export * from "./versions";
+export { type AppWatchers, createAppWatchers, type FollowedPage, type HeldWatch } from "./watchers";
