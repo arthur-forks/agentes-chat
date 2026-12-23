@@ -1,10 +1,10 @@
 import { useBuildingGuide } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
-import { BUILDING_GUIDE, skillBodyToRead } from "@agenteschat/client/lib/skills";
+import { BUILDING_GUIDE_PATH, skillBodyToRead } from "@agenteschat/client/lib/skills";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { CARD_PAD, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
+import { CARD_PAD, EmptyState, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { MessageText } from "../chat/MessageText";
 import { LoadFailed } from "../shared/FirstUse";
@@ -29,7 +29,7 @@ export function BuildingGuideScreen({ topic }: { topic?: string }) {
     <SettingsPage title={title} subtitle={topic ? undefined : t("skills.guide.about")}>
       {guide.isLoading ? <SkeletonList rows={3} /> : null}
       {guide.isError && !guide.data ? <LoadFailed onRetry={() => void guide.refetch()} /> : null}
-      {guide.isSuccess && !guide.data ? <GroupedFooter>{t("skills.one.goneTitle")}</GroupedFooter> : null}
+      {guide.isSuccess && !guide.data ? <EmptyState size="inline" title={t("skills.one.goneTitle")} /> : null}
       {guide.data && !topic ? (
         <>
           <GroupedHeader>{t("skills.one.who")}</GroupedHeader>
@@ -60,7 +60,7 @@ export function BuildingGuideScreen({ topic }: { topic?: string }) {
                 labelLines={0}
                 chevron
                 onPress={() =>
-                  router.push({ pathname: "/settings/skills/[id]", params: { id: BUILDING_GUIDE, topic: path } })
+                  router.push({ pathname: "/settings/skills/[id]", params: { id: BUILDING_GUIDE_PATH, topic: path } })
                 }
               />
             ))}

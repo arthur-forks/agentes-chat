@@ -26,6 +26,8 @@ import { isSensitive } from "./tools/gateway";
 import {
   type AccessState,
   ALL_TOOLS,
+  APPS_BUILD_SCOPE,
+  areAppsOn,
   BUILTIN_SCOPES,
   CONNECTOR_ALL,
   freshGrantedKeys,
@@ -160,7 +162,12 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
   "sandbox:files": ["read_file", "write_file", "list_files", "search_files"],
   [BROWSER_SCOPE]: [...BROWSER_TOOLS, PERSONAL_BROWSER],
   [DESKTOP_SCOPE]: Object.keys(DESKTOP_TOOL_INFO),
+  [APPS_BUILD_SCOPE]: ["create_app", "read_app", "change_app"],
 };
+
+/** The rows of the access page: building Workspace apps only where this server runs them. */
+const listedBuiltins = () =>
+  Object.entries(BUILTIN_TOOLS).filter(([scope]) => areAppsOn() || scope !== APPS_BUILD_SCOPE);
 
 /**
  * Tools a built-in scope carries with no row of their own on the access page: turned off with their scope.
@@ -313,6 +320,18 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   find_free_time: { label: "Find free time", description: "Looks for free slots in common." },
   propose_event: { label: "Propose event", description: "Suggests an event. The person who asked confirms." },
   load_skill: { label: "Load skill", description: "Loads a skill's instructions." },
+  create_app: {
+    label: "Start a Workspace app",
+    description: "Makes an empty Draft for the person who asked.",
+  },
+  read_app: {
+    label: "Read a Workspace app",
+    description: "Reads the code of an app owned by the person who asked.",
+  },
+  change_app: {
+    label: "Change a Workspace app",
+    description: "Changes the code of an app owned by the person who asked, and builds it.",
+  },
   read_skill_file: { label: "Read skill file", description: "Reads a reference file of a skill." },
   update_skill: { label: "Fix skill", description: "Fixes a skill it loaded. A person's skill becomes a proposal." },
   create_skill: {
@@ -623,7 +642,7 @@ function treeFor(
   catalog: Awaited<ReturnType<typeof orgToolCatalog>>,
   rightHand = false,
 ): AccessTree {
-  const builtins: AccessScope[] = Object.entries(BUILTIN_TOOLS)
+  const builtins: AccessScope[] = listedBuiltins()
     .filter(([scope]) => !(rightHand && scope === RIGHT_HAND_ALWAYS))
     .map(([scope, names]) => ({
       scope,
@@ -889,6 +908,15 @@ export async function setAgentAccess(
     const scope = key.slice(key.indexOf("|") + 1);
     unique.set(key, { connectionId, scope });
   }
+  // Where apps are off the page has no row for building them, so no save speaks of it: what the agent holds stays.
+  if (!areAppsOn())
+    for (const scope of [
+      APPS_BUILD_SCOPE,
+      ...(BUILTIN_TOOLS[APPS_BUILD_SCOPE] ?? []).flatMap((name) => [toolAllowScope(name), toolDenyScope(name)]),
+    ]) {
+      const key = grantKey(null, scope);
+      if (current.has(key)) unique.set(key, { connectionId: null, scope });
+    }
   // The actor's own personal connection is theirs to give, on an agent they may change.
   const mine = new Set(live.filter((c) => c.ownerUserId === actorId).map((c) => c.id));
   const widening = new Map([...unique].filter(([, g]) => !g.connectionId || !mine.has(g.connectionId)));
@@ -1333,12 +1361,14 @@ export async function resolveApps(db: Executor, orgId: string, names: string[], 
   const apps = active.filter((c) => !own.has(c.id));
   const connections = apps.filter((c) => !c.ownerUserId);
   const theirs = apps.filter((c) => c.ownerUserId);
+  const offered = new Map(offeredScopes());
+  const areas = new Set([...offered.keys()].map(areaOf));
   const found = new Map<string, { id: string; label: string }>();
   const unknown: string[] = [];
   const personal: string[] = [];
   for (const name of new Set(names)) {
     const key = name.trim();
-    const builtin = isBuiltinScope(key) ? BUILTIN_SCOPES[key] : undefined;
+    const builtin = offered.get(key);
     if (builtin) {
       found.set(name, { id: key, label: builtin.label });
       continue;
@@ -1351,8 +1381,7 @@ export async function resolveApps(db: Executor, orgId: string, names: string[], 
     const [only] = matches;
     // A connection by that name first: "calendar" is the team's calendar app when it connected one by that name.
     const area = lineArea(lower) ?? lower;
-    if (matches.length === 0 && ACCESS_AREAS.includes(area))
-      found.set(name, { id: `${AREA_LINE}${area}`, label: areaLabel(area) });
+    if (matches.length === 0 && areas.has(area)) found.set(name, { id: `${AREA_LINE}${area}`, label: areaLabel(area) });
     else if (only && matches.length === 1) found.set(name, { id: `${CONNECTOR_LINE}${only.id}`, label: only.label });
     else {
       unknown.push(name);
@@ -1361,8 +1390,8 @@ export async function resolveApps(db: Executor, orgId: string, names: string[], 
   }
   const choices = [
     ...connections.map((c) => `${CONNECTOR_LINE}${c.id} (${c.label})`),
-    ...offeredScopes().map(([scope, info]) => `${scope} (${info.label})`),
-    `a built-in area at a level: ${[...new Set(offeredScopes().map(([scope]) => areaOf(scope)))].join(", ")}`,
+    ...[...offered].map(([scope, info]) => `${scope} (${info.label})`),
+    `a built-in area at a level: ${[...areas].join(", ")}`,
   ];
   return { found, unknown, personal, choices };
 }
@@ -1376,7 +1405,7 @@ export async function accessMatrix(db: Database, actorId: string, orgId: string)
   const membership = await requirePermission(db, actorId, orgId, "manage_agents");
   const catalog = await orgToolCatalog(db, orgId);
   const tools: (Omit<AccessTool, "state"> & { group: string; key: string })[] = [
-    ...Object.entries(BUILTIN_TOOLS).flatMap(([scope, names]) =>
+    ...listedBuiltins().flatMap(([scope, names]) =>
       names.map((name) => ({ ...builtinInfo(name, scope), group: "agentes", key: `builtin|${name}` })),
     ),
     ...catalog.flatMap((c) =>

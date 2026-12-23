@@ -14,7 +14,7 @@
   `features/chat/WorkspaceAppCards.tsx`). Not built yet: the other tools of §2 (`ctx.bridge` in
   `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); asking for "build only"
   (§4), so a Draft's Version is live at once unless it asks for Reach; of the report (§3), the approval card's words,
-  the replaced packages, the App kit's pieces and the retired names; and all of the rest.
+  the replaced packages and the retired names; and all of the rest.
 
 ## Context
 

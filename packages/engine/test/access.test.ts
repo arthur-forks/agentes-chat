@@ -19,6 +19,7 @@ import {
   resolveApps,
   setAgentAccess,
   setAgentScopes,
+  setAppsOn,
   toolAccess,
   ValidationError,
 } from "../src";
@@ -29,6 +30,7 @@ let f: Fixture;
 afterEach(async () => {
   const current = f;
   f = undefined as unknown as Fixture;
+  setAppsOn(false);
   await current?.close();
 });
 
@@ -304,4 +306,33 @@ test("every tool the Acesso page lists has its label and description, in English
   expect(listed.filter((name) => !BUILTIN_TOOL_INFO[name]?.description)).toEqual([]);
   expect(listed.filter((name) => !worded(en, name))).toEqual([]);
   expect(listed.filter((name) => !worded(ptBR, name))).toEqual([]);
+});
+
+test("building Workspace apps is given by its own row, which only a server that runs apps has, and no save there loses it", async () => {
+  f = await setup();
+  const save = (input: Parameters<typeof setAgentAccess>[4]) =>
+    setAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id, input);
+  const apps = async () =>
+    (await getAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id)).builtins.find((b) => b.scope === "apps:build");
+  const columns = async () => (await accessMatrix(f.db, f.owner.id, f.org.id)).tools.map((t) => t.name);
+  setAppsOn(true);
+  await save({ ...none, all: true });
+  expect((await apps())?.tools.map((t) => [t.name, t.state])).toEqual([
+    ["create_app", "off"],
+    ["read_app", "off"],
+    ["change_app", "off"],
+  ]);
+  await save({ ...none, scopes: [{ connectionId: null, scope: "apps:build" }] });
+  expect(await columns()).toContain("create_app");
+
+  setAppsOn(false);
+  expect(await apps()).toBeUndefined();
+  expect(await columns()).not.toContain("create_app");
+  expect((await resolveApps(f.db, f.org.id, ["apps:build", "apps"])).unknown).toEqual(["apps:build", "apps"]);
+  // Saved from a page that shows no such row: it stays for when apps are back.
+  await save(none);
+  setAppsOn(true);
+  expect((await apps())?.state).toBe("granted");
+  await save(none);
+  expect((await apps())?.state).toBe("off");
 });

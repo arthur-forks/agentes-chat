@@ -22,6 +22,7 @@ import { and, type Database, desc, type Executor, eq, inArray, schema } from "@a
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { assertStorageRoom } from "../limits";
+import { getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
@@ -101,6 +102,8 @@ export function waitsFor({ needs, accounts, hosts, webhooks, listeners }: AppVer
   ];
 }
 
+export const noSuchApp = () => new NotFoundError("This person has no such app", "workspace_app.not_found");
+
 export const staleBase = (newest: number | null) =>
   new ConflictError(
     newest === null
@@ -159,8 +162,9 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
     if ("error" in answer) throw notBuilt(answer.error);
     return answer;
   }
-  // A build and its wait take minutes, and the workspace may have been stopped in them.
+  // A build and its wait take minutes, and in them the workspace may have been stopped or the asker have left it.
   await assertCanWork(db, orgId, by.agentId);
+  if (by.userId !== null && !(await getMembership(db, by.userId, orgId))) throw noSuchApp();
   return { ok: true, ...(await keep(deps, change, answer.built, skills)) };
 }
 

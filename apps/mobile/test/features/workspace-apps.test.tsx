@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { BUILDING_GUIDE } from "@agenteschat/client/lib/skills";
+import { BUILDING_GUIDE_PATH } from "@agenteschat/client/lib/skills";
 import { fakeBuildingGuide } from "../../../web/test/fakes/skills";
 import { message, openChat } from "../chat";
 import { ADA_ID, controls, phone, press, seedState, show, words } from "../render";
@@ -29,7 +29,7 @@ describe("Workspace apps on the phone", () => {
     };
     await show(<SkillsScreen />, { server });
     await press(/^Building guide/);
-    expect(phone.opened.at(-1)).toBe(`/settings/skills/${BUILDING_GUIDE}`);
+    expect(phone.opened.at(-1)).toBe(`/settings/skills/${BUILDING_GUIDE_PATH}`);
     await show(<BuildingGuideScreen />, { server });
     expect(words()).toContain("Ada");
     expect(words()).toContain("Know what the person wants the app to do for them.");

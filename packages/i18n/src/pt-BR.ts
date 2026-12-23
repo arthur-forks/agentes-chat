@@ -12598,7 +12598,6 @@ export const ptBR = {
       taught: "O {{name}} agora sabe {{skill}}.",
       taught_female: "A {{name}} agora sabe {{skill}}.",
     },
-    /** "Ensinar algo novo": the person says how the work is done, the right hand writes the skill. */
     /** A skill que vem com o servidor e ensina os agentes a escrever apps do workspace (ADR 0409): dá para ler, não para editar. */
     guide: {
       title: "Guia de construção",
@@ -12607,6 +12606,7 @@ export const ptBR = {
       about: "O que um agente lê antes de construir um app do workspace. Vem com o agentes.chat e ninguém edita.",
       topics: "Assuntos",
     },
+    /** "Ensinar algo novo": the person says how the work is done, the right hand writes the skill. */
     teach: {
       ask: "O que o time precisa saber fazer?",
       askMine: "O que seus agentes precisam saber fazer?",

@@ -4,6 +4,7 @@
  */
 import type { TFunction } from "i18next";
 import { PROJECT_COLORS } from "./issue-projects";
+import { limitRefusalText } from "./limits";
 import { hashOf } from "./wiki-scene";
 
 const STATES = ["live", "waiting", "failed", "refused"] as const;
@@ -19,7 +20,7 @@ export interface WorkspaceAppCard {
   code?: string;
   /** The limit a build met, by its name in the build's answer. */
   limit?: string;
-  /** How many Drafts one person may have, where a new one was refused. */
+  /** The number `code` is about: how many Drafts one person may have, or how many bytes a storage limit is. */
   max?: number;
   /** Its owner, the only person who can use a Draft. */
   forUserId: string;
@@ -82,7 +83,9 @@ const LIMITS = {
 const limitOf = (limit: string) => (Object.hasOwn(LIMITS, limit) ? LIMITS[limit as keyof typeof LIMITS] : "other");
 
 /** Why a build kept nothing. */
-function notBuilt(t: TFunction, { code, limit }: WorkspaceAppCard): string {
+function notBuilt(t: TFunction, locale: string, { code, limit, max }: WorkspaceAppCard): string {
+  const storage = limitRefusalText(t, locale, code, { limitBytes: max });
+  if (storage) return storage;
   if (code === "workspace_app.no_memory") return t("errors.workspaceApps.noMemory");
   if (code) return t("errors.workspaceApps.notBuilding");
   if (limit) return t("chat.workspaceApp.stopped", { limit: t(`chat.workspaceApp.limits.${limitOf(limit)}`) });
@@ -93,7 +96,7 @@ function notBuilt(t: TFunction, { code, limit }: WorkspaceAppCard): string {
 export function workspaceAppCardWords(
   t: TFunction,
   card: WorkspaceAppCard,
-  { meId, nameOf }: { meId: string | null; nameOf: (userId: string) => string },
+  { meId, locale, nameOf }: { meId: string | null; locale: string; nameOf: (userId: string) => string },
 ): { chip: string; lines: string[] } {
   const { version, max, forUserId } = card;
   const mine = forUserId === meId;
@@ -114,7 +117,10 @@ export function workspaceAppCardWords(
     case "failed":
       return {
         chip: t("chat.workspaceApp.notBuilt"),
-        lines: [notBuilt(t, card), ...(version === undefined ? [] : [t("chat.workspaceApp.stillLive", { version })])],
+        lines: [
+          notBuilt(t, locale, card),
+          ...(version === undefined ? [] : [t("chat.workspaceApp.stillLive", { version })]),
+        ],
       };
   }
 }

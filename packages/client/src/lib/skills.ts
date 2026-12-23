@@ -15,7 +15,7 @@ import { headingOf } from "./markdown";
 import { ownerSplit, ownerTabsShown } from "./owner-split";
 
 /** The Building guide's place in the addresses of the Skills screens, where a skill has its id (ADR 0409). */
-export const BUILDING_GUIDE = "building-guide";
+export const BUILDING_GUIDE_PATH = "building-guide";
 
 /** A save refused because the skill moved past the version it was begun on (`saveSkillText`). */
 export const skillChangedMeanwhile = (error: unknown) =>

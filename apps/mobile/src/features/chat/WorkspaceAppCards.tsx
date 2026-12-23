@@ -23,7 +23,7 @@ const ICON: Record<WorkspaceAppCard["state"], IconName> = {
  * try ended, and who can use it or why there is nothing new.
  */
 export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | null | undefined }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const cardTop = useCardTop();
   const frame = useMessageCardFrame();
   const edges = CHAT_CARD_EDGES[frame.bubble ? "bubbles" : "lines"];
@@ -31,7 +31,7 @@ export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | nu
   const dir = useRowDirectory();
   const nameOf = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
   return workspaceAppCardsOf(meta).map((card) => {
-    const { chip, lines } = workspaceAppCardWords(t, card, { meId, nameOf });
+    const { chip, lines } = workspaceAppCardWords(t, card, { meId, locale: i18n.language, nameOf });
     return (
       <View
         key={card.appId ?? card.name}

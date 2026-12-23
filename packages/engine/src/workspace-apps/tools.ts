@@ -29,10 +29,12 @@ import { REFUSALS } from "../tools/run-policy";
 import { APPS_BUILD_SCOPE } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import {
+  APP_HANDLE_CHARS,
   type AppFileChange,
   appVersion,
   changeWorkspaceApp,
   createWorkspaceApp,
+  freeAppHandle,
   liveVersionNumber,
   ownAppByHandle,
   ownApps,
@@ -55,12 +57,16 @@ const str = (value: unknown) => (typeof value === "string" ? value : "");
 const say = (content: string): ToolOutput => ({ content });
 
 /** A refusal in words the agent acts on. Anything else thrown is a fault of ours, and the gateway's to report. */
-function refusal(error: unknown): (ToolOutput & { code: string }) | null {
+function refusal(error: unknown): Pick<ConflictError, "message" | "code" | "params"> {
   const known = [ConflictError, ForbiddenError, NotFoundError, TooManyError, UnavailableError, ValidationError];
-  if (!known.some((kind) => error instanceof kind)) return null;
-  const { message, code } = error as ConflictError;
-  return { content: message, isError: true, code };
+  if (!known.some((kind) => error instanceof kind)) throw error;
+  return error as ConflictError;
 }
+const refused = ({ message, code }: ReturnType<typeof refusal>, workspaceApp?: AppCardState): ToolOutput => ({
+  content: message,
+  isError: true,
+  data: { code, ...(workspaceApp ? { workspaceApp } : {}) },
+});
 
 export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSource {
   const at = (ctx: ToolContext): AppVersionDeps => ({ ...deps, db: ctx.db });
@@ -83,10 +89,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
       try {
         return await run(input, ctx);
       } catch (error) {
-        const refused = refusal(error);
-        if (!refused) throw error;
-        const { code, ...output } = refused;
-        return { ...output, data: { code } };
+        return refused(refusal(error));
       }
     };
 
@@ -108,7 +111,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           handle: {
             type: "string",
             minLength: 1,
-            maxLength: 32,
+            maxLength: APP_HANDLE_CHARS,
             description:
               "Its short name in addresses and before its tools' names: lowercase letters, digits and dashes. Left out, it comes from the name.",
           },
@@ -117,12 +120,13 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         additionalProperties: false,
       },
       describe: (input) => ({ title: `Create the app ${str(input.name)}`, detail: "A Draft only the asker can use" }),
-      async execute(input, ctx) {
+      execute: guarded(async (input, ctx) => {
         const name = str(input.name);
+        const ownerUserId = await asker(ctx);
         try {
           const app = await createWorkspaceApp(ctx.db, {
             orgId: ctx.orgId,
-            ownerUserId: await asker(ctx),
+            ownerUserId,
             agentId: ctx.agentId,
             name,
             ...(input.handle === undefined ? {} : { handle: str(input.handle) }),
@@ -132,19 +136,15 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
             data: { app: { id: app.id, handle: app.handle } },
           };
         } catch (error) {
-          const refused = refusal(error);
-          if (!refused) throw error;
-          const { code, ...output } = refused;
-          if (code !== "workspace_app.drafts_limit") return { ...output, data: { code } };
-          const forUserId = await asker(ctx);
-          const card: AppCardState = { state: "refused", code, name, appId: null, forUserId, max: APP_DRAFTS };
-          return {
-            ...output,
-            content: `${output.content} Your reply shows them why. They can have one of their Drafts changed into this instead (read_app lists them).`,
-            data: { code, workspaceApp: card },
-          };
+          const { code, message } = refusal(error);
+          if (code !== "workspace_app.drafts_limit") throw error;
+          const more = `${message} Your reply shows them why. They can have one of their Drafts changed into this instead (read_app lists them).`;
+          return refused(
+            { code, message: more },
+            { state: "refused", code, name, appId: null, forUserId: ownerUserId, max: APP_DRAFTS },
+          );
         }
-      },
+      }),
     },
     {
       name: "read_app",
@@ -253,7 +253,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           handle: {
             type: "string",
             minLength: 1,
-            maxLength: 32,
+            maxLength: APP_HANDLE_CHARS,
             description: "A new handle for the app, while it is a Draft. Alone, nothing is built.",
           },
         },
@@ -270,9 +270,13 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         if (changes.length > 0 && !str(input.message).trim())
           throw new ValidationError("Say what changes in `message`", "workspace_app.no_message");
         let app = await ownAppByHandle(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
-        if (input.handle !== undefined) app = await renameAppHandle(ctx.db, app, str(input.handle));
-        const renamed = input.handle === undefined ? "" : `The app's handle is ${app.handle} now. `;
-        if (changes.length === 0) return say(renamed.trim());
+        const handle = input.handle === undefined ? null : await freeAppHandle(ctx.db, app, str(input.handle));
+        const rename = async () => {
+          if (handle === null) return "";
+          app = await renameAppHandle(ctx.db, app, handle);
+          return `The app's handle is ${app.handle} now. `;
+        };
+        if (changes.length === 0) return say((await rename()).trim());
 
         const base = typeof input.base_version === "number" ? input.base_version : null;
         const liveNow = await liveVersionNumber(ctx.db, app);
@@ -296,13 +300,13 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           if (!answer.ok) {
             if ("unmade" in answer)
               return {
-                content: `${renamed}Nothing was built, because some changes can't be made:\n${answer.unmade.map((line) => `- ${line}`).join("\n")}`,
+                content: `Nothing was built, because some changes can't be made:\n${answer.unmade.map((line) => `- ${line}`).join("\n")}`,
                 isError: true,
                 data: { code: "workspace_app.unmade_changes" },
               };
             const limit = answer.problems.find((one) => one.limit)?.limit;
             return {
-              content: `${renamed}The build failed and nothing was kept.\n\n${problemsText(answer.problems)}`,
+              content: `The build failed and nothing was kept.\n\n${problemsText(answer.problems)}`,
               isError: true,
               data: {
                 code: "workspace_app.build_failed",
@@ -311,6 +315,8 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
             };
           }
           const { version, live } = answer;
+          // Only with a Version kept. Someone may have taken the handle meanwhile, which undoes no build.
+          const renamed = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
           return {
             content: renamed + buildReport(app, answer),
             data: {
@@ -324,21 +330,28 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           };
         } catch (thrown) {
           const error = late?.aborted && !ctx.signal?.aborted && thrown === late.reason ? tooLate() : thrown;
-          const refused = refusal(error);
-          if (!refused) throw error;
-          const { code, ...output } = refused;
-          const tryLater = code === "workspace_app.no_memory" || code === "workspace_app.not_building";
-          return {
-            ...output,
-            content: renamed + output.content,
-            data: { code, ...(tryLater ? { workspaceApp: card({ state: "failed", code }) } : {}) },
-          };
+          const known = refusal(error);
+          const max = known.params?.limitBytes;
+          return refused(
+            known,
+            NOT_THE_SOURCE.has(known.code ?? "")
+              ? card({ state: "failed", code: known.code, ...(typeof max === "number" ? { max } : {}) })
+              : undefined,
+          );
         }
       }),
     },
   ];
   return { name: "workspace-apps", tools: async () => tools };
 }
+
+/** Why a build kept nothing though the source may be right: what the card says, as the person can do something about it. */
+const NOT_THE_SOURCE = new Set([
+  "workspace_app.no_memory",
+  "workspace_app.not_building",
+  "storage.full",
+  "storage.daily_full",
+]);
 
 const tooLate = () =>
   new UnavailableError(

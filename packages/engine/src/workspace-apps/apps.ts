@@ -3,9 +3,9 @@
  * only its owner can use, and its owner is always a person.
  */
 import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type BlobStoreResolver } from "@agenteschat/adapters";
-import { and, count, type Database, desc, type Executor, eq, schema, sql } from "@agenteschat/db";
+import { and, count, type Database, desc, type Executor, eq, not, schema, sql } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
-import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError, ValidationError } from "../errors";
+import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } from "../errors";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import {
@@ -13,6 +13,7 @@ import {
   type AppVersion,
   type AppVersionDeps,
   appVersionFiles,
+  noSuchApp,
   staleBase,
   submitAppVersion,
   versionOf,
@@ -39,20 +40,24 @@ const appOf = ({ id, orgId, handle, name, ownerUserId, liveVersionId }: typeof w
 });
 
 const HANDLE = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
-const HANDLE_CHARS = 32;
+export const APP_HANDLE_CHARS = 32;
 
 function checkHandle(handle: string) {
-  if (HANDLE.test(handle) && handle.length <= HANDLE_CHARS) return handle;
+  if (HANDLE.test(handle) && handle.length <= APP_HANDLE_CHARS) return handle;
   throw new ValidationError(
-    `An app's handle is lowercase letters, digits and dashes, a letter first, up to ${HANDLE_CHARS} characters`,
+    `An app's handle is lowercase letters, digits and dashes, a letter first, up to ${APP_HANDLE_CHARS} characters`,
     "workspace_app.invalid_handle",
-    { max: HANDLE_CHARS },
+    { max: APP_HANDLE_CHARS },
   );
 }
 const handleTaken = (handle: string) =>
-  new ConflictError(`Another app here has the handle "${handle}": choose another.`, "workspace_app.handle_taken", {
-    handle,
-  });
+  new ConflictError(
+    `The handle "${handle}" isn't free in this workspace: choose another.`,
+    "workspace_app.handle_taken",
+    {
+      handle,
+    },
+  );
 
 /** A handle from an app's name: "Pedidos & Peças" → `pedidos-pecas`. A name with no Latin letter gives `app`. */
 function handleFrom(name: string): string {
@@ -63,7 +68,7 @@ function handleFrom(name: string): string {
     .split(/[^a-z0-9]+/)
     .filter(Boolean);
   if (!/^[a-z]/.test(words[0] ?? "")) words.unshift("app");
-  return cutHandle(words.join("-"), HANDLE_CHARS);
+  return cutHandle(words.join("-"), APP_HANDLE_CHARS);
 }
 const cutHandle = (handle: string, max: number) => handle.slice(0, max).replace(/-+$/, "");
 
@@ -119,7 +124,7 @@ export async function createWorkspaceApp(
     let handle = ask.handle === undefined ? handleFrom(name) : checkHandle(ask.handle);
     if (ask.handle !== undefined && taken.has(handle)) throw handleTaken(handle);
     const first = handle;
-    for (let n = 2; taken.has(handle); n++) handle = `${cutHandle(first, HANDLE_CHARS - `-${n}`.length)}-${n}`;
+    for (let n = 2; taken.has(handle); n++) handle = `${cutHandle(first, APP_HANDLE_CHARS - `-${n}`.length)}-${n}`;
     const [row] = await tx
       .insert(workspaceApps)
       .values({ orgId, handle, name, ownerUserId, builderAgentId: agentId })
@@ -144,7 +149,7 @@ export async function ownAppByHandle(
           and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.handle, handle), eq(workspaceApps.ownerUserId, userId)),
         )
     : [];
-  if (!row) throw new NotFoundError("This person has no such app", "workspace_app.not_found");
+  if (!row) throw noSuchApp();
   return appOf(row);
 }
 
@@ -188,6 +193,19 @@ export async function liveVersionNumber(db: Executor, app: WorkspaceApp): Promis
     .from(workspaceAppVersions)
     .where(and(eq(workspaceAppVersions.orgId, app.orgId), eq(workspaceAppVersions.id, app.liveVersionId)));
   return row?.number ?? null;
+}
+
+/** `to`, once it is known to be a handle and free, so that nothing is built for a change that can't be made. */
+export async function freeAppHandle(db: Executor, app: WorkspaceApp, to: string): Promise<string> {
+  const handle = checkHandle(to);
+  const [other] = await db
+    .select({ id: workspaceApps.id })
+    .from(workspaceApps)
+    .where(
+      and(eq(workspaceApps.orgId, app.orgId), eq(workspaceApps.handle, handle), not(eq(workspaceApps.id, app.id))),
+    );
+  if (other) throw handleTaken(handle);
+  return handle;
 }
 
 /** Changes a Draft's handle. */

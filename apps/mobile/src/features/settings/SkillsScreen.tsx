@@ -38,7 +38,7 @@ import { ownerTabOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
 import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
 import {
-  BUILDING_GUIDE,
+  BUILDING_GUIDE_PATH,
   changedByText,
   changesSinceLink,
   githubRepoLink,
@@ -163,7 +163,7 @@ export function SkillsScreen() {
               </Text>
             }
             chevron
-            onPress={() => openSkill(BUILDING_GUIDE)}
+            onPress={() => openSkill(BUILDING_GUIDE_PATH)}
           />
         </GroupedList>
       </>

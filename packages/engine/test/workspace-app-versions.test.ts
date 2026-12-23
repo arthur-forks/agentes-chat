@@ -17,12 +17,13 @@ import {
   type AppVersion,
   appVersionFiles,
   appVersionProgram,
+  removeMember,
   requestReset,
   resetWorkspace,
   storageUsage,
   submitAppVersion,
 } from "../src/index";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 const registry = await npmRegistry([
   {
@@ -325,6 +326,21 @@ describe("no build is made, and the source isn't blamed", () => {
     const change = { orgId: f.org.id, appId, base: null, message: "It starts", by: { userId: f.owner.id } };
     const submitted = submitAppVersion({ ...deps(), appSandbox }, { ...change, files: source(APP) });
     await expect(submitted).rejects.toMatchObject({ name: "OrgPausedError" });
+    await nothingKept();
+  });
+
+  test("for someone who left the workspace while it was built", async () => {
+    const asker = await addMember(f.db, f.org.id, "member", "bia");
+    const appSandbox = {
+      build: async (asked: Parameters<typeof sandbox.build>[0]) => {
+        const answer = await sandbox.build(asked);
+        await removeMember(f.db, f.owner.id, f.org.id, asker.id);
+        return answer;
+      },
+    };
+    const change = { orgId: f.org.id, appId, base: null, message: "It starts", by: { userId: asker.id } };
+    const submitted = submitAppVersion({ ...deps(), appSandbox }, { ...change, files: source(APP) });
+    await expect(submitted).rejects.toMatchObject({ code: "workspace_app.not_found" });
     await nothingKept();
   });
 

@@ -3,7 +3,7 @@ import { useAgentSkills, useBuildingGuide, useSkillAction, useSkillSettings, use
 import { cardInstallAgent, cardInstallOf } from "@agenteschat/client/lib/action-cards";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
-import { BUILDING_GUIDE, skillRemovalText, skillScopes, skillsSplit } from "@agenteschat/client/lib/skills";
+import { BUILDING_GUIDE_PATH, skillRemovalText, skillScopes, skillsSplit } from "@agenteschat/client/lib/skills";
 import {
   Button,
   Dialog,
@@ -298,7 +298,7 @@ export function SkillsPage({
           <Link
             className="sk-row__link"
             to="/org/$orgId/skills/$skillId"
-            params={{ orgId: org.id, skillId: BUILDING_GUIDE }}
+            params={{ orgId: org.id, skillId: BUILDING_GUIDE_PATH }}
           >
             {t("skills.guide.title")}
           </Link>

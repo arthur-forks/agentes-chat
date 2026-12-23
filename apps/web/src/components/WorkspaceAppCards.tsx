@@ -22,12 +22,12 @@ const LOOK: Record<WorkspaceAppCard["state"], { icon: IconName; tone: ChipTone }
  * try ended, and who can use it or why there is nothing new.
  */
 export function WorkspaceAppCards({ meta }: { meta: Record<string, unknown> | null | undefined }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);
   const nameOf = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
   return workspaceAppCardsOf(meta).map((card) => {
-    const { chip, lines } = workspaceAppCardWords(t, card, { meId: me.user.id, nameOf });
+    const { chip, lines } = workspaceAppCardWords(t, card, { meId: me.user.id, locale: i18n.language, nameOf });
     return (
       <section
         key={card.appId ?? card.name}

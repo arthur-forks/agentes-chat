@@ -329,6 +329,7 @@ describe("a change", () => {
     await orders(ctx);
     const refused = await call(ctx, "change_app", {
       app: "orders",
+      handle: "sales",
       base_version: 1,
       message: "x",
       changes: [{ op: "replace", path: "lib/total.ts", find: "of.reduce(", with: "of.reduse(" }],

@@ -11,7 +11,7 @@ export interface AppCardState {
   code?: string;
   /** The limit a build met, by its name in the build's problems. */
   limit?: string;
-  /** Where it was `refused`: how many Drafts one person may have. */
+  /** The number `code` is about: how many Drafts one person may have, or how many bytes a storage limit is. */
   max?: number;
   /** Its owner: the only person who can use a Draft. */
   forUserId: string;

@@ -11,7 +11,7 @@ const ANA = "u-ana";
 function said(card: Record<string, unknown>, meId = ANA) {
   const [one] = workspaceAppCardsOf({ workspaceApps: [{ appId: "a1", name: "Orders", forUserId: ANA, ...card }] });
   if (!one) throw new Error("no card");
-  const { chip, lines } = workspaceAppCardWords(words.t, one, { meId, nameOf: () => "Ana Souza" });
+  const { chip, lines } = workspaceAppCardWords(words.t, one, { meId, locale: "en", nameOf: () => "Ana Souza" });
   return [chip, ...lines];
 }
 
@@ -34,6 +34,7 @@ describe("the card of a Workspace app under a reply (ADR 0412)", () => {
     // A newer server's limit still reads as a sentence.
     expect(said({ state: "failed", limit: "toString" })[1]).toBe("The build stopped: it met a limit.");
     expect(said({ state: "failed", code: "workspace_app.no_memory" })[1]).toContain("Nothing is wrong with the app");
+    expect(said({ state: "failed", code: "storage.full", max: 5 * 1024 ** 3 })[1]).toContain("5 GB");
   });
 
   test("a sixth Draft says what to do to its owner, and only what happened to anyone else", () => {
