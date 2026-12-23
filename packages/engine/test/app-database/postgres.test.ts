@@ -54,8 +54,9 @@ interface World {
 }
 const worlds = {} as Record<Kind, World>;
 const open: AppDatabases[] = [];
-/** Every line the server would log as an error. */
+/** Every line the server would log as an error, and as a warning. */
 const errors: unknown[][] = [];
+const warnings: unknown[][] = [];
 
 async function make(kind: Kind): Promise<World> {
   const root = connect(SERVER as string);
@@ -79,7 +80,11 @@ async function serve(world: World, more: { url?: string; size?: number; db?: Dat
     masterSecret: SECRET,
     url: more.url ?? urlOf(databaseOf(world.kind)),
     size: more.size ?? 10,
-    log: { info: () => {}, warn: () => {}, error: (...line: unknown[]) => void errors.push(line) },
+    log: {
+      info: () => {},
+      warn: (...line: unknown[]) => void warnings.push(line),
+      error: (...line: unknown[]) => void errors.push(line),
+    },
   });
   open.push(databases);
   return databases;
@@ -186,7 +191,8 @@ describe.skipIf(!SERVER)("PostgreSQL alone, with no list in front of a statement
       const attempt = async (name: string, statement: string) => {
         for (const fn of ["rows($1, 1000, 1000000)", "run($1)"]) {
           const answer = await call(statement, fn).catch((error: AppDatabaseError) => {
-            if (error.kind === "unreachable") throw error;
+            // It has to be PostgreSQL that refused it, on a connection that is still there.
+            if (!error.state || /^(08|57P)/.test(error.state)) throw error;
             return null;
           });
           if (answer) ran++;
@@ -273,7 +279,8 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
     for (const app of [slow, locked, long]) await databases.changeTables(app, ["create table t (id int primary key)"]);
     await write(databases, locked, "insert into t values (1)");
     const name = await nameOf(world, locked);
-    const heavy = "select count(*) as n from generate_series(1, 100000000)";
+    // Counted as they are made: `from generate_series(…)` would write them all to the disk first.
+    const heavy = "select count(*) as n from (select generate_series(1, 1000000000)) s";
     const late = { code: "timed_out", retryable: true };
     const before = performance.now();
     await Promise.all([
@@ -286,7 +293,7 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
       }),
       // Each of a batch is under a statement's limit, and together they are one trip: none of it is kept.
       (async () => {
-        const some = { text: "insert into t select max(i) from generate_series(1, 4000000) i", values: [] };
+        const some = { text: "insert into t select max(i) from (select generate_series(1, 4000000) i) s", values: [] };
         const batch = Array.from({ length: 50 }, (_, i) => ({ ...some, text: `${some.text} having ${i} = ${i}` }));
         batch.unshift({ text: "insert into t values (0)", values: [] });
         batch.length = 50;
@@ -299,6 +306,36 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
     expect(await write(databases, long, "select count(*) as n from t")).toMatchObject({ rows: [["0"]] });
     expect(await write(databases, slow, "select 1 as one")).toMatchObject({ rows: [["1"]] });
   }, 60_000);
+
+  test("by the disk it works in says what to do about it, and nothing of the server's files", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world, { size: 2 });
+    await databases.start();
+    const app = await appOf(world);
+    await write(databases, app, "select 1 as one");
+    // The script has PostgreSQL write what a statement sorts and gathers here, on 64 MB of its own.
+    await world.admin.unsafe("create tablespace small location '/small'");
+    await world.admin.unsafe("grant create on tablespace small to public");
+    try {
+      const rows = "select repeat(i::text, 100000) as x from generate_series(100000, 100400) i";
+      for (const text of [
+        `with w as materialized (${rows}) select sum(length(x)) as n from w`,
+        `with w as materialized (${rows}) select sum(length(a.x)) as n from w a join w b using (x)`,
+      ]) {
+        warnings.length = 0;
+        expect(await refused(write(databases, app, text))).toEqual({
+          code: "sql_error",
+          what: "it needs more room to sort or gather rows than the server has: ask for less, or for a part at a time",
+          reason: "53100",
+          retryable: false,
+        });
+        expect(JSON.stringify(warnings)).toContain("No space left on device");
+        expect(await write(databases, app, "select 1 as one")).toMatchObject({ rows: [["1"]] });
+      }
+    } finally {
+      await world.admin.unsafe("drop tablespace small");
+    }
+  }, 30_000);
 
   test("in size too, before the server holds the rest", async () => {
     const databases = await serve(worlds.owner, { size: 2 });
