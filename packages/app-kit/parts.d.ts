@@ -24,7 +24,10 @@ export interface PageProps extends Boxed {
   actions?: ReactNode;
   /** Before the title: a `BackRow`'s place on a page inside another. */
   lead?: ReactNode;
-  /** How wide the page grows on a large screen: `regular` for reading and forms, `wide` for tables. */
+  /**
+   * How wide the page grows on a large screen: `regular` for reading and forms, `wide` for tables.
+   * @default "regular"
+   */
   width?: "regular" | "wide";
   children?: ReactNode;
 }
@@ -51,7 +54,7 @@ export interface CardProps extends Boxed {
 export declare function Card(props: CardProps): ReactNode;
 
 export interface StackProps extends Boxed {
-  /** 4 when left out. */
+  /** @default 4 */
   gap?: Gap;
   align?: "stretch" | "start" | "center" | "end";
   children?: ReactNode;
@@ -60,11 +63,14 @@ export interface StackProps extends Boxed {
 export declare function Stack(props: StackProps): ReactNode;
 
 export interface RowProps extends Boxed {
-  /** 2 when left out. */
+  /** @default 2 */
   gap?: Gap;
   align?: "center" | "start" | "baseline" | "end";
   justify?: "start" | "between" | "end";
-  /** Whether what doesn't fit goes to a next line. It does when left out. */
+  /**
+   * Whether what doesn't fit goes to a next line.
+   * @default true
+   */
   wrap?: boolean;
   children?: ReactNode;
 }
@@ -72,9 +78,12 @@ export interface RowProps extends Boxed {
 export declare function Row(props: RowProps): ReactNode;
 
 export interface GridProps extends Boxed {
-  /** How wide each cell wants to be: as many go on a line as fit. `regular` when left out. */
+  /**
+   * How wide each cell wants to be: as many go on a line as fit.
+   * @default "regular"
+   */
   cells?: "narrow" | "regular" | "wide";
-  /** 3 when left out. */
+  /** @default 3 */
   gap?: Gap;
   children?: ReactNode;
 }
@@ -94,7 +103,10 @@ export declare function ScrollArea(props: ScrollAreaProps): ReactNode;
 // ── Acting ───────────────────────────────────────────────────────────────────
 
 export interface ButtonProps extends Boxed {
-  /** `main` for the one thing the place is for, at most one. `quiet` when left out. */
+  /**
+   * `main` for the one thing the place is for, at most one.
+   * @default "quiet"
+   */
   variant?: "main" | "quiet" | "danger";
   size?: "sm" | "md";
   icon?: IconName;
@@ -123,6 +135,7 @@ export interface MenuProps extends Boxed {
   /** The button's words. */
   title: string;
   icon?: IconName;
+  /** @default "quiet" */
   variant?: "main" | "quiet" | "danger";
   size?: "sm" | "md";
   disabled?: boolean;
@@ -141,7 +154,7 @@ export interface MoreMenuProps extends Boxed {
 /** The ⋯ at the end of a row or a card. */
 export declare function MoreMenu(props: MoreMenuProps): ReactNode;
 
-export interface MenuItemProps {
+export interface MenuItemProps extends Boxed {
   icon?: IconName;
   tone?: "neutral" | "danger";
   /** A quiet line under its words. */
@@ -200,6 +213,7 @@ export interface FormProps extends Boxed {
 export declare function Form(props: FormProps): ReactNode;
 
 export interface FieldProps extends Boxed {
+  /** Shown over the control, and its name read aloud. */
   label: string;
   /** What it is for, in plain sentences, behind an ⓘ after the label. */
   hint?: string;
@@ -212,7 +226,10 @@ export interface FieldProps extends Boxed {
 export declare function Field(props: FieldProps): ReactNode;
 
 export interface TextInputProps extends InputProps<string> {
-  /** What it holds, for the phone's keyboard and the browser's own help. */
+  /**
+   * What it holds, for the phone's keyboard and the browser's own help.
+   * @default "text"
+   */
   kind?: "text" | "email" | "phone" | "url";
   placeholder?: string;
   maxLength?: number;
@@ -221,7 +238,10 @@ export declare function TextInput(props: TextInputProps): ReactNode;
 
 export interface LongTextProps extends InputProps<string> {
   placeholder?: string;
-  /** Lines it starts with. It grows with its text. 4 when left out. */
+  /**
+   * Lines it starts with. It grows with its text.
+   * @default 4
+   */
   rows?: number;
   maxLength?: number;
 }
@@ -237,7 +257,10 @@ export declare function SearchInput(props: SearchInputProps): ReactNode;
 export interface NumberInputProps extends InputProps<number | null> {
   min?: number;
   max?: number;
-  /** Digits it keeps after the point. 0 when left out. */
+  /**
+   * Digits it keeps after the point.
+   * @default 0
+   */
   digits?: number;
   /** After the number: "kg". */
   unit?: string;
@@ -286,8 +309,13 @@ export declare function Segmented<Value extends string>(props: SegmentedProps<Va
 export interface TimeInputProps extends Omit<InputProps<string>, "value"> {
   /** A time of day, as "09:30". */
   value: string | null;
-  /** Minutes between the times it offers. 15 when left out. */
+  /**
+   * Minutes between the times it offers.
+   * @default 15
+   */
   step?: number;
+  /** What it says with no time. "Choose" in the viewer's language when left out. */
+  placeholder?: string;
 }
 export declare function TimeInput(props: TimeInputProps): ReactNode;
 
@@ -388,7 +416,10 @@ export declare function Key(props: KeyProps): ReactNode;
 
 export interface IconProps extends Boxed {
   name: IconName;
-  /** 14, 16 or 20 pixels. `md` when left out. */
+  /**
+   * 14, 16 or 20 pixels.
+   * @default "md"
+   */
   size?: "sm" | "md" | "lg";
   tone?: "muted" | "ok" | "warn" | "danger";
   /** Read aloud. Without it the icon only decorates. */
@@ -429,14 +460,21 @@ export declare function Markdown(props: MarkdownProps): ReactNode;
 // ── States ───────────────────────────────────────────────────────────────────
 
 export interface SkeletonProps extends Boxed {
-  /** The shape of what is on its way. `lines` when left out. */
+  /**
+   * The shape of what is on its way.
+   * @default "lines"
+   */
   kind?: "lines" | "list" | "cards";
-  /** How many. 3 when left out. */
+  /**
+   * How many.
+   * @default 3
+   */
   count?: number;
 }
 export declare function Skeleton(props: SkeletonProps): ReactNode;
 
 export interface SpinnerProps extends Boxed {
+  /** @default "md" */
   size?: "sm" | "md" | "lg";
   label?: string;
 }
@@ -446,7 +484,10 @@ export interface EmptyProps extends Boxed {
   title: string;
   icon?: IconName;
   actions?: ReactNode;
-  /** `page` for a whole page, `panel` for a card or a column, `line` inside a list. `panel` when left out. */
+  /**
+   * `page` for a whole page, `panel` for a card or a column, `line` inside a list.
+   * @default "panel"
+   */
   size?: "page" | "panel" | "line";
   /** One line: what will be here, or how to get it. */
   children?: ReactNode;
@@ -454,6 +495,7 @@ export interface EmptyProps extends Boxed {
 export declare function Empty(props: EmptyProps): ReactNode;
 
 export interface AlertProps extends Boxed {
+  /** @default "neutral" */
   tone?: "neutral" | "warn" | "danger";
   title?: string;
   actions?: ReactNode;
@@ -464,7 +506,10 @@ export declare function Alert(props: AlertProps): ReactNode;
 export interface NotLentProps extends Boxed {
   /** What was not lent: a refusal's `what`. */
   what?: string;
-  /** `line` for a place one line high. */
+  /**
+   * `line` for a place one line high.
+   * @default "panel"
+   */
   size?: "panel" | "line";
 }
 /** "Not shown", with the way to lend the app what it asks to read. `WatchView` draws it by itself. */
@@ -481,7 +526,10 @@ export interface WatchViewProps<Data> extends Boxed {
   empty?: ReactNode;
   /** While the first answer is on its way: a `Skeleton` of its shape. */
   skeleton?: ReactNode;
-  /** `line` for a place one line high. */
+  /**
+   * `line` for a place one line high.
+   * @default "panel"
+   */
   size?: "panel" | "line";
 }
 /** Draws a Watch: on its way, slow, failed with "Try again", not lent, empty, or its answer. */
@@ -498,8 +546,6 @@ export interface DialogProps extends Boxed {
   size?: "sm" | "md" | "lg";
   /** Its buttons, at its foot, the main one last. A `Form` inside brings its own. */
   actions?: ReactNode;
-  /** It holds writing that isn't saved: leaving asks first. */
-  unsaved?: boolean;
   children?: ReactNode;
 }
 /** Over the page's middle, and from its foot on a narrow one. */
@@ -511,6 +557,7 @@ export interface ConfirmProps extends Boxed {
   title: string;
   /** The words of the button that does it: "Delete order". */
   action: string;
+  /** @default "main" */
   variant?: "main" | "danger";
   call?: CallState;
   onPress: () => void;
@@ -524,6 +571,7 @@ export interface PopoverProps extends Boxed {
   /** The words of the button that opens it. */
   title: string;
   icon?: IconName;
+  /** @default "quiet" */
   variant?: "main" | "quiet" | "danger";
   size?: "sm" | "md";
   disabled?: boolean;

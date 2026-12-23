@@ -58,7 +58,10 @@ export interface ChartProps {
   /** What it shows, read aloud. */
   label: string;
   spec: ChartSpec;
-  /** How tall it is. `md` when left out. */
+  /**
+   * How tall it is.
+   * @default "md"
+   */
   size?: "sm" | "md" | "lg";
   /** In place of a chart with nothing to draw: an `Empty`. */
   empty?: ReactNode;

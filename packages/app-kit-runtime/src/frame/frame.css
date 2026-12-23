@@ -37,6 +37,3 @@
 * {
   box-sizing: border-box;
 }
-:is(h1, h2, p) {
-  overflow-wrap: anywhere;
-}

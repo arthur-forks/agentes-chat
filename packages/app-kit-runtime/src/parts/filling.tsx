@@ -115,7 +115,7 @@ export const LongText: typeof Kit.LongText = ({
   onChange,
   label,
   placeholder,
-  rows,
+  rows = 4,
   maxLength,
   disabled,
   className,
@@ -402,16 +402,28 @@ export const Segmented: typeof Kit.Segmented = ({ value, onChange, options, labe
   );
 };
 
-export const TimeInput: typeof Kit.TimeInput = ({ value, onChange, step, label, disabled, className }) => (
-  <TimeSelect
-    value={value ?? ""}
-    onChange={onChange}
-    step={step}
-    aria-label={label}
-    disabled={disabled}
-    className={className}
-  />
-);
+export const TimeInput: typeof Kit.TimeInput = ({
+  value,
+  onChange,
+  step = 15,
+  label,
+  placeholder,
+  disabled,
+  className,
+}) => {
+  const say = useSay();
+  return (
+    <TimeSelect
+      value={value ?? ""}
+      onChange={onChange}
+      step={step}
+      placeholder={placeholder ?? say("choose")}
+      aria-label={label}
+      disabled={disabled}
+      className={className}
+    />
+  );
+};
 
 /** Typed words as separate values: a comma, a semicolon or a line apart. */
 const valuesIn = (text: string) =>

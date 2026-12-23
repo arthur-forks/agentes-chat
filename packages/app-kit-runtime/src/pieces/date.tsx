@@ -32,7 +32,7 @@ export const DateInput: typeof Kit.DateInput = ({
       onClear={clears ? () => onChange(null) : undefined}
       min={min}
       max={max}
-      placeholder={placeholder}
+      placeholder={placeholder ?? say("choose")}
       size={size}
       disabled={disabled}
       // The trigger is a button: its label would be read in place of the day it shows.

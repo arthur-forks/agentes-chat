@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent } from "@testing-library/react";
 import { type ComponentType, useState } from "react";
 import {
   Button,
+  Card,
   Checkbox,
   ChipsInput,
   Confirm,
@@ -252,6 +253,34 @@ describe("over the page", () => {
     expect(askedFor(host, "dim")).toEqual([[true], [false]]);
   });
 
+  test("a dialog the page never lets go of closes all the same, and opens again once the page does", async () => {
+    let asked = 0;
+    const Stuck = () => {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Dialog open={open} onClose={() => asked++} title="Edit order 12" />
+          <ListRow title="Let go" onPress={() => setOpen(false)} />
+          <ListRow title="Open" onPress={() => setOpen(true)} />
+        </>
+      );
+    };
+    const { host } = await show(Stuck);
+    await press(button("Open"));
+    expect(body().getByRole("dialog")).toBeTruthy();
+    await act(async () => void fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await settle(400);
+    expect(body().queryByRole("dialog")).toBeNull();
+    expect(asked).toBe(1);
+    expect(askedFor(host, "dim")).toEqual([[true], [false]]);
+    await press(button("Let go"));
+    await press(button("Open"));
+    expect(body().getByRole("dialog")).toBeTruthy();
+    expect(askedFor(host, "dim")).toEqual([[true], [false], [true]]);
+    await act(async () => host.say({ type: "undim" }));
+    await settle(400);
+  });
+
   test("a popover keeps itself, or follows the page", async () => {
     const heard: string[] = [];
     await show(() => (
@@ -289,7 +318,7 @@ describe("moving inside the app", () => {
       { route: "/orders/12?from=mail" },
     );
     const current = () => document.querySelector("[aria-current=page]")?.textContent;
-    expect(current()).toBe("Orders1,200");
+    expect(current()).toBe("Orders 1,200");
     await press(body().getByRole("link", { name: "Today" }));
     expect(askedFor(host, "go")).toEqual([["/"]]);
     expect(current()).toBe("Today");
@@ -312,6 +341,21 @@ describe("moving inside the app", () => {
     await press(button("Back to Orders"));
     expect(askedFor(host, "back")).toEqual([["/orders"]]);
     expect(body().queryByText("The order")).toBeNull();
+  });
+
+  test("a list that is the app's first place has every other route as its page", async () => {
+    const { host } = await show(
+      () => (
+        <ListAndPage to="/" title="Orders" list="The list" empty="Pick one">
+          <p>The order</p>
+        </ListAndPage>
+      ),
+      { route: "/" },
+    );
+    expect(body().queryByText("The order")).toBeNull();
+    await act(async () => host.go("/orders/12"));
+    expect(body().getByText("The order")).toBeTruthy();
+    expect(body().queryByText("Pick one")).toBeNull();
   });
 });
 
@@ -392,6 +436,12 @@ describe("filling in", () => {
 });
 
 describe("showing", () => {
+  test("a card keeps its actions with no title over them", async () => {
+    await show(() => <Card actions={<Button>Edit</Button>}>Order 12</Card>);
+    expect(button("Edit")).toBeTruthy();
+    expect(body().queryByRole("heading")).toBeNull();
+  });
+
   test("Markdown: a route moves, an outside link is words and an address, and HTML is text", async () => {
     const { host } = await show(() => (
       <Markdown

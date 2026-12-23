@@ -26,6 +26,8 @@ export interface PageStart {
   /** The app's one language (ADR 0416): the page's direction. */
   appLanguage: string;
   route: string;
+  /** The app's tools that only read: they answer while it is Paused. */
+  reads: readonly string[];
   look: Look;
   standing: Standing;
   /** What covers the page's foot on the phone, in pixels. */

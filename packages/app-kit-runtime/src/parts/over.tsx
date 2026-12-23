@@ -1,39 +1,19 @@
 import type * as Kit from "@agenteschat/app-kit";
-import {
-  Popover as Card,
-  cx,
-  DialogBody,
-  DialogFooter,
-  Icon,
-  Dialog as Modal,
-  Button as PlainButton,
-  useHoverCard,
-} from "@agenteschat/ui";
+import { Popover as Card, cx, DialogBody, DialogFooter, Dialog as Modal, useHoverCard } from "@agenteschat/ui";
 import { useState } from "react";
 import { useOver } from "../hooks";
 import { useSay } from "../page";
-import { Button, LOOKS } from "./acting";
+import { Button, Opener } from "./acting";
 
-export const Dialog: typeof Kit.Dialog = ({
-  open,
-  onClose,
-  title,
-  meta,
-  size,
-  actions,
-  unsaved,
-  className,
-  children,
-}) => {
-  useOver(open, onClose);
+export const Dialog: typeof Kit.Dialog = ({ open, onClose, title, meta, size, actions, className, children }) => {
+  const [shown, close] = useOver(open, onClose);
   return (
     <Modal
-      open={open}
-      onOpenChange={(now) => !now && onClose()}
+      open={shown}
+      onOpenChange={(now) => !now && close()}
       title={title}
       description={meta}
       size={size}
-      unsaved={unsaved}
       className={cx("app-dialog", className)}
     >
       {children && <DialogBody>{children}</DialogBody>}
@@ -63,7 +43,7 @@ export const Confirm: typeof Kit.Confirm = ({
       className={className}
       actions={
         <>
-          <PlainButton onClick={onClose}>{say("cancel")}</PlainButton>
+          <Button onPress={onClose}>{say("cancel")}</Button>
           <Button variant={variant} call={call} onPress={onPress}>
             {action}
           </Button>
@@ -108,17 +88,7 @@ export const Popover: typeof Kit.Popover = ({
       }}
       className="app-popover"
       trigger={
-        <PlainButton
-          variant={LOOKS[variant] ?? "default"}
-          size={size}
-          icon={icon}
-          wrap
-          disabled={disabled}
-          className={className}
-        >
-          <span className="ac-btn__label">{title}</span>
-          <Icon name="chevronDown" size={14} />
-        </PlainButton>
+        <Opener title={title} icon={icon} variant={variant} size={size} disabled={disabled} className={className} />
       }
     >
       {children}

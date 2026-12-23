@@ -40,7 +40,7 @@ export class Watches {
   private readonly watches = new Map<string, Watch>();
   private layers: Layer[] = [];
   /** Calls that lay a change run one at a time. */
-  private line: Promise<unknown> = Promise.resolve();
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly host: PageHost) {}
 
@@ -60,6 +60,8 @@ export class Watches {
       setTimeout(() => {
         if (watch.hearing.size > 0 || !watch.stop) return;
         watch.stop();
+        // Two parts that leave together both come here: the second finds nothing left to end.
+        watch.stop = undefined;
         clearTimeout(watch.timer);
         this.watches.delete(this.keyOf(tool, input));
       });
@@ -72,8 +74,8 @@ export class Watches {
     const laid: Layer[] = [];
     lay((tool, change) => laid.push({ call, tool, change }));
     this.relay([...this.layers, ...laid]);
-    const done = this.line.then(run).finally(() => this.relay(this.layers.filter((l) => l.call !== call)));
-    this.line = done.catch(() => {});
+    const done = this.queue.then(run).finally(() => this.relay(this.layers.filter((l) => l.call !== call)));
+    this.queue = done.catch(() => {});
     return done;
   }
 

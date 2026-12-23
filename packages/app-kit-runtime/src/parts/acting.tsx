@@ -6,6 +6,7 @@ import {
   Icon,
   MenuItem as Item,
   MoreMenu as More,
+  PixelOrbit,
   Button as PlainButton,
   type ButtonProps as PlainProps,
   Tip as TipOver,
@@ -15,7 +16,8 @@ import { usePage } from "../page";
 import { press } from "../refusal";
 
 /** The app's three looks as the product's own. */
-export const LOOKS = { main: "primary", quiet: "default", danger: "danger" } as const;
+const LOOKS = { main: "primary", quiet: "default", danger: "danger" } as const;
+const lookOf = (variant: keyof typeof LOOKS) => LOOKS[variant] ?? "default";
 
 /** The kit's one look of a tip. */
 const TIP_LOOK = "ac-msg__tip";
@@ -40,7 +42,7 @@ function KitButton({
   const locked = call?.refused ?? null;
   const words = children !== undefined && children !== null && children !== false && children !== "";
   const props: PlainProps = {
-    variant: LOOKS[variant] ?? "default",
+    variant: lookOf(variant),
     size,
     icon: locked ? "lock" : icon,
     iconOnly: !words,
@@ -70,7 +72,7 @@ function KitButton({
 }
 
 export const Button: typeof Kit.Button = ({
-  variant,
+  variant = "quiet",
   size,
   icon,
   label,
@@ -139,7 +141,7 @@ export const SplitButton: typeof Kit.SplitButton = ({
       label={label}
       trigger={
         <PlainButton
-          variant={LOOKS[variant] ?? "default"}
+          variant={lookOf(variant)}
           size={size}
           icon="chevronDown"
           iconOnly
@@ -153,21 +155,23 @@ export const SplitButton: typeof Kit.SplitButton = ({
   </span>
 );
 
+/** The button a menu or a popover opens from. `handed` is what the opener puts on its trigger. */
+export const Opener = ({
+  title,
+  variant,
+  ...handed
+}: { title: string; variant: keyof typeof LOOKS } & Omit<PlainProps, "title" | "variant" | "children">) => (
+  <PlainButton {...handed} variant={lookOf(variant)} wrap>
+    <span className="ac-btn__label">{title}</span>
+    <Icon name="chevronDown" size={14} />
+  </PlainButton>
+);
+
 export const Menu: typeof Kit.Menu = ({ title, icon, variant = "quiet", size, disabled, className, children }) => (
   <DropMenu
     label={title}
     trigger={
-      <PlainButton
-        variant={LOOKS[variant] ?? "default"}
-        size={size}
-        icon={icon}
-        wrap
-        disabled={disabled}
-        className={className}
-      >
-        <span className="ac-btn__label">{title}</span>
-        <Icon name="chevronDown" size={14} />
-      </PlainButton>
+      <Opener title={title} icon={icon} variant={variant} size={size} disabled={disabled} className={className} />
     }
   >
     {children}
@@ -180,15 +184,17 @@ export const MoreMenu: typeof Kit.MoreMenu = ({ label, disabled, loading, classN
   </More>
 );
 
-export const MenuItem: typeof Kit.MenuItem = ({ icon, tone, meta, disabled, call, onPress, children }) => {
+export const MenuItem: typeof Kit.MenuItem = ({ icon, tone, meta, disabled, call, onPress, className, children }) => {
   const locked = call?.refused ?? null;
   return (
     <Item
       icon={locked ? "lock" : icon}
+      mark={call?.pending ? <PixelOrbit size={14} /> : undefined}
       danger={tone === "danger"}
       disabled={disabled || call?.pending || locked !== null}
       description={locked ?? meta}
       onSelect={() => press(onPress)}
+      className={className}
     >
       {children}
     </Item>

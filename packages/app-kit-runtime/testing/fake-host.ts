@@ -69,6 +69,7 @@ export function fakeHost({ tools = {}, ...start }: FakeStart = {}): FakeHost {
       viewer: { id: "u_ana", name: "Ana Souza", level: "use" },
       language: "en",
       appLanguage: "en",
+      reads: [],
       look: { theme: "light", accent: null },
       standing: { state: "live" },
       inset: 0,

@@ -16,7 +16,7 @@ import {
 } from "react";
 import { type HostEvent, type Look, type PageHost, reportOf, type Standing } from "./host";
 import { Crashed, Notices } from "./notices";
-import { productWords, type Say, sayIn } from "./text";
+import { apart, productWords, type Say, sayIn } from "./text";
 import { Watches } from "./watches";
 
 interface Live {
@@ -40,8 +40,9 @@ export class PageState {
   constructor(readonly host: PageHost) {
     const { language, appLanguage, text, route, look, standing, inset } = host.start;
     this.watches = new Watches(host);
-    this.say = sayIn(language, text);
     this.dir = directionOf(appLanguage);
+    const say = sayIn(language, text);
+    this.say = this.dir === directionOf(language) ? say : apart(say);
     this.live = { route, look, standing, inset };
   }
 

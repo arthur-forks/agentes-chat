@@ -5,6 +5,19 @@
  */
 
 /* ── The page ───────────────────────────────────────────────────────────── */
+/* A page's own words stand by the gaps of what holds them, never by the browser's margins on top of those. Weighs
+   nothing, so any class of a part or of the page still sets its own. */
+:where(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, dd, figure, blockquote, pre) {
+  margin: 0;
+}
+/* A word too long for its line breaks, in a dialog or a popover too. `break-word`, not `anywhere`: that one counts a
+   word as a letter wide, and a control that shares its width out would then split "Baking" to fit a count. */
+body {
+  overflow-wrap: break-word;
+}
+.app-row > * {
+  max-width: 100%;
+}
 .app-page {
   display: flex;
   flex-direction: column;
@@ -77,6 +90,9 @@
 }
 .app-split > .ac-btn:last-child {
   flex: none;
+  /* As tall as the words beside it, on two lines too. */
+  align-self: stretch;
+  height: auto;
   border-start-start-radius: var(--radius-cut);
   border-end-start-radius: var(--radius-cut);
 }
@@ -102,8 +118,9 @@
   text-underline-offset: 3px;
 }
 .app-popover {
+  gap: var(--space-3);
+  padding: var(--space-3);
   max-width: min(360px, calc(100vw - 2 * var(--space-4)));
-  overflow-wrap: anywhere;
 }
 
 /* ── Filling in ─────────────────────────────────────────────────────────── */
@@ -132,7 +149,8 @@
 }
 .app-worded > :first-child {
   flex: none;
-  /* On its first line's middle, whatever its own height. */
+  /* On its first line's middle, whatever its own height: `lh` is the words' line, not the browser's button font's. */
+  font: inherit;
   margin-block: calc((1lh - var(--control, 18px)) / 2);
 }
 .app-worded > .ac-switch {
@@ -225,6 +243,10 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   z-index: var(--z-raised);
   margin-inline-start: auto;
 }
+/* It is set for a sentence's line; in a row it stands on the row's middle. */
+.app-row > .app-hint {
+  translate: 0 calc(-1 * var(--cap-mid));
+}
 .app-tabs,
 .app-meter {
   min-width: 0;
@@ -236,9 +258,6 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   gap: var(--space-3);
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.app-md :is(p, h3, h4, h5, h6, ul, ol, blockquote, pre, hr) {
-  margin: 0;
 }
 .app-md :is(h3, h4, h5, h6) {
   font-size: var(--text-base);
@@ -273,6 +292,7 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
 }
 .app-md hr {
   width: 100%;
+  margin: 0;
   border: 0;
   border-top: 1px solid var(--line);
 }
@@ -301,6 +321,10 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   border-bottom: 1px solid var(--line);
   text-align: start;
   vertical-align: top;
+}
+/* A figure stays whole; the words beside it wrap. */
+.app-md [data-align="right"] {
+  white-space: nowrap;
 }
 .app-md :is(th, td):first-child {
   padding-inline-start: 0;
@@ -423,8 +447,9 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.app-pair__sides[data-open] > .app-pair__list,
-.app-pair__sides:not([data-open]) > .app-pair__page {
+/* One at a time. Weightless, so the wide rule below shows the list again. */
+:where(.app-pair__sides[data-open] > .app-pair__list),
+:where(.app-pair__sides:not([data-open]) > .app-pair__page) {
   display: none;
 }
 .app-pair__back {
@@ -460,6 +485,13 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   min-width: 0;
   margin: 0;
 }
+/* Its figures side by side take the size that keeps the longest in its own column, as on a board. */
+.app-chart .wk-stat {
+  container-type: inline-size;
+}
+.app-chart .wk-stat__v {
+  font-size: clamp(var(--text-md), calc(100cqi / (var(--stat-chars) * 0.54)), var(--text-display));
+}
 .app-chart[data-size="lg"] .wk-bars {
   height: 210px;
 }
@@ -471,4 +503,19 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
 /* What points along the line turns with it. */
 [dir="rtl"] .app-turns {
   scale: -1 1;
+}
+/* A chart's time runs left to right on every page: its line is drawn that way, and its days' names stand under it. */
+[dir="rtl"] .app-chart :is(.wk-line, .wk-bars, .wk-axis, .wk-days) {
+  direction: ltr;
+}
+/* A figure keeps its sign and its unit on their own sides: "+12%", never "12%+". */
+[dir="rtl"] .app-chart :is(.wk-num, .wk-stat__v, .wk-up, .wk-down) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir="rtl"] .app-chart .wk-num {
+  justify-content: flex-end;
+}
+[dir="rtl"] .app-chart .wk-stat__v {
+  text-align: end;
 }

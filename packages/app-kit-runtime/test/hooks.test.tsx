@@ -7,8 +7,8 @@ import type { Refusal, ToolOutput } from "@agenteschat/app-kit";
 import { act, cleanup } from "@testing-library/react";
 import { useCall, useLocale, useRoute, useViewer, useWatch } from "../src";
 import { localeOf } from "../src/hooks";
-import { SLOW_MS } from "../src/watches";
-import { never, refuse } from "../testing";
+import { SLOW_MS, Watches } from "../src/watches";
+import { fakeHost, never, refuse } from "../testing";
 import { askedFor, body, press, settle, show } from "./around";
 
 afterEach(cleanup);
@@ -76,6 +76,24 @@ describe("useWatch", () => {
     });
     await host.refresh();
     expect(heard).toBe(0);
+  });
+
+  test("two that leave together end the Watch once, and one that comes in between keeps its own", async () => {
+    const host = fakeHost({ tools: { list_orders: [ANA] } });
+    const watches = new Watches(host);
+    const leave = [1, 2].map(() => watches.subscribe("list_orders", {}, () => {}));
+    for (const end of leave) end();
+    // After the first of the two has ended it, before the second looks.
+    const late = Promise.withResolvers<() => void>();
+    const { setTimeout: soon } = globalThis;
+    const ended = watches.read("list_orders", {});
+    soon(() => late.resolve(watches.subscribe("list_orders", {}, () => {})));
+    await late.promise;
+    await settle(5);
+    expect(watches.read("list_orders", {})).not.toBe(ended);
+    expect(watches.read("list_orders", {}).status).toBe("ok");
+    await host.refresh();
+    expect(watches.read("list_orders", {}).data).toEqual([ANA]);
   });
 
   test("an app that is updating is only slow to the page, and is asked again by the kit", async () => {
@@ -199,6 +217,12 @@ describe("useCall", () => {
 
     await act(async () => host.say({ type: "standing", standing: { state: "paused", reason: "by_person" } }));
     expect(says()).toEndWith(PAUSED);
+  });
+
+  test("a tool that only reads runs while the app is Paused", async () => {
+    const Page = () => <p>{`${useCall("list_orders").refused} ${useCall("cancel_order").refused}`}</p>;
+    await show(Page, { reads: ["list_orders"], standing: { state: "paused" } });
+    expect(body().getByText(`null ${PAUSED}`)).toBeTruthy();
   });
 
   test("an update that throws ends the call and is told to the host", async () => {

@@ -1,5 +1,5 @@
 import type * as Kit from "@agenteschat/app-kit";
-import type { CallState, Lay, Moment, OpenKind, Refusal, WatchResult } from "@agenteschat/app-kit";
+import type { CallState, Moment, OpenKind, Refusal, WatchResult } from "@agenteschat/app-kit";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { hostOnScreen, useLive, usePage } from "./page";
 import { isKitsOwn, refusalOf } from "./refusal";
@@ -61,13 +61,14 @@ function useCallTool(tool: string, options?: AnyOptions): AnyCall {
     [page, tool],
   );
   const reset = useCallback(() => setError(null), []);
-  return { run, pending: running > 0, error, reset, refused: state === "paused" ? page.say("paused") : null };
+  // A tool that only reads answers while the app is Paused too.
+  const locked = state === "paused" && !page.host.start.reads.includes(tool);
+  return { run, pending: running > 0, error, reset, refused: locked ? page.say("paused") : null };
 }
 
 // The app's tools are only known to its build: here they are names, and the types of the two hooks are the package's.
 export const useWatch = useWatchTool as typeof Kit.useWatch;
 export const useCall = useCallTool as unknown as typeof Kit.useCall;
-export type { Lay };
 
 export const useRoute: typeof Kit.useRoute = () => {
   const { host } = usePage();
@@ -131,12 +132,24 @@ export const open = (kind: OpenKind, id: string) => hostOnScreen().open(kind, id
 export const copy = (text: string) => hostOnScreen().copy(text);
 export const connect = (account: string) => hostOnScreen().connect(account);
 
-/** While `open`, the rest of the window dims with it, and the host's word closes it. */
-export function useOver(open: boolean, onClose: () => void) {
+/**
+ * Whether what a page opens over itself shows, and what closes it. The rest of the window dims while it does. It closes
+ * itself, on the person's word or the host's, before the page hears of it: a page that never lets go of `open` can't
+ * hold the window (ADR 0410 §8).
+ */
+export function useOver(open: boolean, onClose: () => void): [shown: boolean, close: () => void] {
   const page = usePage();
-  const close = useRef(onClose);
-  close.current = onClose;
+  const [closed, setClosed] = useState(false);
+  if (closed && !open) setClosed(false);
+  const heard = useRef(onClose);
+  heard.current = onClose;
+  const close = useCallback(() => {
+    setClosed(true);
+    heard.current();
+  }, []);
+  const shown = open && !closed;
   useEffect(() => {
-    if (open) return page.opened(() => close.current());
-  }, [page, open]);
+    if (shown) return page.opened(close);
+  }, [page, shown, close]);
+  return [shown, close];
 }

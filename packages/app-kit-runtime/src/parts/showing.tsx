@@ -113,7 +113,7 @@ export const Disclosure: typeof Kit.Disclosure = ({ title, open, onOpen, onClose
 export const Hint: typeof Kit.Hint = ({ label, className, children }) => {
   const say = useSay();
   return (
-    <InfoHint name={say("about", { label })} centred className={className}>
+    <InfoHint name={say("about", { label })} className={cx("app-hint", className)}>
       {children}
     </InfoHint>
   );
@@ -133,6 +133,8 @@ export const Meter: typeof Kit.Meter = ({ label, value, max, size, className }) 
   </div>
 );
 
+const STEP_ICONS = { done: "check", now: "clock", halted: "stop", after: "more" } as const;
+
 export const StepTrack: typeof Kit.StepTrack = ({ label, steps, className }) => {
   const say = useSay();
   const [whole, setWhole] = useState(false);
@@ -143,7 +145,7 @@ export const StepTrack: typeof Kit.StepTrack = ({ label, steps, className }) => 
       steps={steps.map(({ id, title, icon, meta, state }) => ({
         key: id,
         label: title,
-        icon: icon ?? (state === "done" ? "check" : state === "halted" ? "stop" : state === "now" ? "clock" : "more"),
+        icon: icon ?? STEP_ICONS[state],
         time: meta,
         state: state === "halted" ? "failed" : state,
       }))}

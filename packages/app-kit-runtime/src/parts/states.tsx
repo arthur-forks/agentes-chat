@@ -100,12 +100,12 @@ export const NotLent: typeof Kit.NotLent = ({ what, size = "panel", className })
 };
 
 /** Whether an answer has nothing in it: an empty list, or nothing at all. */
-const isBare = (data: unknown) => data === null || data === undefined || (Array.isArray(data) && data.length === 0);
+const isNothing = (data: unknown) => data === null || data === undefined || (Array.isArray(data) && data.length === 0);
 
 export const WatchView: typeof Kit.WatchView = ({
   watch,
   children,
-  isEmpty = isBare,
+  isEmpty = isNothing,
   empty,
   skeleton,
   size = "panel",

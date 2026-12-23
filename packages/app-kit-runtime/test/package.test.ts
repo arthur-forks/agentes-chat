@@ -28,6 +28,22 @@ test("what the types promise is in the kit, and the kit gives a page nothing els
   }
 });
 
+test("a part takes what the types say when a prop is left out", () => {
+  // The value a part writes for a prop it wasn't handed: `({ variant = "quiet", … }) =>`.
+  const written = ["parts", "pieces"].flatMap((folder) => {
+    const at = join(import.meta.dir, "../src", folder);
+    return readdirSync(at).flatMap((file) =>
+      [...readFileSync(join(at, file), "utf8").matchAll(/: typeof Kit\.(\w+) = \(\{([^}]*)\}/g)].flatMap(
+        ([, part, props]) =>
+          [...(props ?? "").matchAll(/(\w+) = ("\w+"|\d+|true|false)/g)].map(
+            ([, prop, value]) => `${part}Props.${prop} is ${value} when left out`,
+          ),
+      ),
+    );
+  });
+  expect(written.sort()).toEqual(promised.filter((fact) => /^\w+Props\..* when left out$/.test(fact)).sort());
+});
+
 test("an icon and a token a page may name exist", () => {
   expect(namesOf("IconName")).toEqual(Object.keys(iconShapes).sort());
   const css = ["../../ui/src/styles/tokens.css", "../src/frame/frame.css"]

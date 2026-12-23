@@ -71,7 +71,7 @@ export type Lay = <N extends ReadToolName>(
 export interface CallState {
   pending: boolean;
   error: Refusal | null;
-  /** While the app is Paused, why it can't run now, as a sentence. */
+  /** While the app is Paused, why it can't run now, as a sentence. Null for a tool that only reads, which can. */
   refused: string | null;
 }
 

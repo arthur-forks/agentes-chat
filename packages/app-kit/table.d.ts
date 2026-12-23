@@ -13,7 +13,10 @@ export interface TableColumn<Row> {
   title: string;
   /** What the column means, behind an ⓘ. */
   hint?: string;
-  /** How much of the table it asks for: a number, some words, or a name or a sentence. `regular` when left out. */
+  /**
+   * How much of the table it asks for: a number, some words, or a name or a sentence.
+   * @default "regular"
+   */
   width?: "narrow" | "regular" | "wide";
   /** `end` for amounts and counts. */
   align?: "start" | "end";

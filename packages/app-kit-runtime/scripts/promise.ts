@@ -22,7 +22,7 @@ type Way = "in" | "out";
 const turned = (way: Way): Way => (way === "in" ? "out" : "in");
 
 export interface Promised {
-  /** One a line: `ButtonProps.variant: "main"`, `ButtonProps.variant may be left out`. */
+  /** One a line: `ButtonProps.variant: "main"`, `ButtonProps.variant is "quiet" when left out`. */
   facts: Set<string>;
   /** What a page has to hand over: a new one of these breaks the pages that don't. */
   asks: Set<string>;
@@ -66,6 +66,9 @@ export async function promisesOf(dir: string): Promise<Promised> {
   }
 }
 
+/** The app's own tools, which each app's build fills in: here they are the ones of this package's type tests. */
+const APPS_OWN = new Set(["Tools", "ToolName", "ReadToolName"]);
+
 class Walk {
   /** The package's own types, by name. */
   readonly own = new Map<string, TypeSymbol>();
@@ -89,7 +92,8 @@ class Walk {
     for (let next = this.todo.pop(); next; next = this.todo.pop()) {
       const [name, way] = next;
       const symbol = this.own.get(name);
-      if (symbol) await this.type(name, await this.checker.getDeclaredTypeOfSymbol(symbol), way, true);
+      if (symbol && !APPS_OWN.has(name))
+        await this.type(name, await this.checker.getDeclaredTypeOfSymbol(symbol), way, true);
     }
   }
 
@@ -111,12 +115,15 @@ class Walk {
     }
   }
 
-  private async member(at: string, type: Type, way: Way) {
+  private async member(at: string, type: Type, way: Way, prop?: TypeSymbol) {
     const can = await this.words(type.isUnionType() ? await type.getTypes() : [type]);
     const optional = can.includes("undefined") || can.includes("unknown");
     if (way === "in" && optional) this.facts.add(`${at} may be left out`);
     if (way === "in" && !optional) this.asks.add(at);
     if (way === "out" && !optional) this.facts.add(`${at} is always there`);
+    if (way === "out" && !can.includes("null") && !can.includes("unknown")) this.facts.add(`${at} is never null`);
+    const tags = prop && way === "in" ? await this.checker.getJsDocTagsOfSymbol(prop) : [];
+    for (const { name, text } of tags) if (name === "default") this.facts.add(`${at} is ${text?.trim()} when left out`);
     await this.type(at, type, way);
   }
 
@@ -155,7 +162,10 @@ class Walk {
       return;
     }
     if (type.isTypeReference() && (await this.checker.isArrayType(type))) {
+      // Taken, a list the kit may not change lets a page hand over one it may not either. Handed over, the other way round.
+      const readonly = (await this.checker.typeToString(type)).startsWith("readonly ");
       says("a list");
+      if (readonly === (way === "in")) says(readonly ? "a list that may be read-only" : "a list it may change");
       const [item] = await this.checker.getTypeArguments(type);
       if (item) await this.type(`${at}[]`, item, way);
       return;
@@ -170,11 +180,15 @@ class Walk {
       says("an object");
       for (const prop of await this.checker.getPropertiesOfType(type)) {
         const of = await this.checker.getTypeOfSymbol(prop);
-        if (of) await this.member(`${at}.${prop.name}`, of, way);
+        if (of) await this.member(`${at}.${prop.name}`, of, way, prop);
       }
       return;
     }
     says(await this.checker.typeToString(type));
+    if (type.isTypeParameter()) {
+      const holds = await this.checker.getConstraintOfTypeParameter(type);
+      if (holds) says(`any ${await this.checker.typeToString(holds)}`);
+    }
   }
 
   private isPlainObject = async (type: Type) => type.isObjectType() && (await type.getSymbol())?.name === "__type";
@@ -190,7 +204,7 @@ class Walk {
   }
 }
 
-const placeOf = (fact: string) => fact.split(/(?::| may be| is always| has) /, 1)[0] as string;
+const placeOf = (fact: string) => fact.split(/(?::| may be| is| has) /, 1)[0] as string;
 /** The place a place is in: `ButtonProps` of `ButtonProps.variant`. */
 const around = (place: string) => place.replace(/(\.[^.()[\]]+|\(\d*\)|\[[^\]]*\])$/, "");
 

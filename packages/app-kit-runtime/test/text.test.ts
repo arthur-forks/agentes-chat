@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { loadStrings } from "@agenteschat/i18n/load";
 import { LOCALE_CODES } from "@agenteschat/i18n/locale";
-import { type KitWord, kitText, sayIn } from "../src/text";
+import { apart, type KitWord, kitText, sayIn } from "../src/text";
 
 const english = kitText(await loadStrings.en(), {});
 const words = [...new Set(Object.keys(english).map((key) => key.replace(/_(zero|one|two|few|many|other)$/, "")))];
@@ -29,4 +29,10 @@ test("a word takes its count's form and its names, written as the language does"
   expect(say("inside", { count: 1 })).toBe("1 more");
   expect(say("inside", { count: 1200 })).toBe("1,200 more ones");
   expect(say("about", { label: "{{count}}" })).toBe("About {{count}}");
+});
+
+test("on a page read the other way, a word that starts with a number keeps its own order", () => {
+  const say = apart(sayIn("en", { picked_one: "{{count}} selected" }));
+  // Between a "first strong isolate" and its end, which a browser orders by itself.
+  expect(say("picked", { count: 1 })).toBe("\u20681 selected\u2069");
 });

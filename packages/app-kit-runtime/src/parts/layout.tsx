@@ -51,7 +51,7 @@ export const Card: typeof Kit.Card = ({ title, meta, icon, actions, className, c
   const id = useId();
   return (
     <BoxCard className={cx("app-card", className)} aria-labelledby={title ? id : undefined}>
-      {title && (
+      {(title || meta || icon || actions) && (
         <CardHead
           id={id}
           lead={icon && <Icon name={icon} size={16} />}

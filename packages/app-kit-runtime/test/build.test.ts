@@ -85,8 +85,7 @@ test("the styles follow the line's own direction", () => {
 });
 
 test("a kit over its budget is refused by name", () => {
-  const sizes = sizesOf(kit);
-  expect(over(sizes)).toEqual([]);
-  expect(over({ ...sizes, script: BUDGET.script + 1 })[0]).toStartWith("script: ");
-  expect(sizes.font).toBeGreaterThan(0);
+  expect(over(BUDGET)).toEqual([]);
+  expect(over({ ...BUDGET, script: BUDGET.script + 1 })).toEqual([expect.stringMatching(/^script: /)]);
+  expect(sizesOf(kit).font).toBeGreaterThan(0);
 });

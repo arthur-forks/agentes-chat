@@ -4,7 +4,7 @@ import { Chip, type ChipTone, cx, Icon, type IconName, PixelOrbit, useCentreCurr
 import { useRef } from "react";
 import { useLocale } from "../hooks";
 import { useLive, usePage, useSay } from "../page";
-import { isUnder, placeOf } from "../route";
+import { isPageOf, placeOf } from "../route";
 import type { KitWord } from "../text";
 
 export const NavTabs: typeof Kit.NavTabs = ({ label, items, className }) => {
@@ -27,7 +27,12 @@ export const NavTabs: typeof Kit.NavTabs = ({ label, items, className }) => {
           onClick={() => host.go(i.to)}
         >
           {i.title}
-          {i.count !== undefined && <span className="ac-tab__count">{number(i.count)}</span>}
+          {i.count !== undefined && (
+            <>
+              {" "}
+              <span className="ac-tab__count">{number(i.count)}</span>
+            </>
+          )}
         </button>
       ))}
     </nav>
@@ -52,7 +57,7 @@ export const BackRow: typeof Kit.BackRow = ({ to, title, className }) => {
 /** Both are in the page, and the page's own width says which show (`kit.css`): it follows a pane, not the window. */
 export const ListAndPage: typeof Kit.ListAndPage = ({ to, title, list, children, empty, className }) => {
   const route = useLive("route");
-  const inside = isUnder(route, to) && !isUnder(to, route);
+  const inside = isPageOf(route, to);
   return (
     <div className={cx("app-pair", className)}>
       <div className="app-pair__sides" data-open={inside || undefined}>

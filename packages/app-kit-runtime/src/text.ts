@@ -98,6 +98,15 @@ export function sayIn(language: string, text: KitText): Say {
   };
 }
 
+/**
+ * Each of the kit's words apart from the direction of the page around them: on a page that reads right to left, a
+ * viewer's "1 selected" would show as "selected 1".
+ */
+export const apart =
+  (say: Say): Say =>
+  (word, vars) =>
+    `\u2068${say(word, vars)}\u2069`;
+
 /** What the product's own kit says by itself (`KitWords`), in the same words. */
 export const productWords = (say: Say): KitWordsValue => ({
   close: say("close"),

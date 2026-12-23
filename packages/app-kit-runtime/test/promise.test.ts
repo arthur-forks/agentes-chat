@@ -7,9 +7,12 @@ import { added, broken, promisesOf } from "../scripts/promise";
 const KIT = `
 export type Tone = "ok" | "late";
 export interface Item { title: string; note?: string }
-export interface ChipProps { tone?: Tone; size: "sm" | "md"; items: readonly Item[]; onPress?: (at: { x: number }) => void }
+export interface ChipProps {
+  /** @default "ok" */
+  tone?: Tone; size: "sm" | "md"; items: readonly Item[]; onPress?: (at: { x: number }) => void }
 export declare function Chip(props: ChipProps): string;
 export declare function useRoute(): { route: string; state: "in" | "out"; go: (to: string) => void };
+export declare function useTool<N extends Tone | "x">(name: N): { rows: string[] };
 `;
 const dirs: string[] = [];
 afterAll(() => {
@@ -58,6 +61,16 @@ describe("a promise that is gone", () => {
     ["what a handler is told", "{ x: number }", "{}", "gone: ChipProps.onPress(0).x: number"],
     ["what a hook answers", "go: (to: string) => void", "", "gone: useRoute().go: a function"],
     ["what a hook always answered", "route: string", "route?: string", "gone: useRoute().route is always there"],
+    ["a default", '@default "ok"', '@default "late"', 'gone: ChipProps.tone is "ok" when left out'],
+    [
+      "a list a prop takes, read-only too",
+      "readonly Item[]",
+      "Item[]",
+      "gone: ChipProps.items: a list that may be read-only",
+    ],
+    ["a list a hook lets a page change", "string[]", "readonly string[]", "gone: useTool().rows: a list it may change"],
+    ["what a hook never answered with", "state:", "state: null |", "gone: useRoute().state is never null"],
+    ["what a hook can be asked for", 'Tone | "x"', "Tone", 'gone: useTool(0): any "x" | Tone'],
     ["what a hook's function takes", "(to: string)", "(to: number)", "gone: useRoute().go(0): string"],
   ];
   for (const [what, from, to, says] of cases) {
