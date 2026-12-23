@@ -40,6 +40,18 @@ function KitText({ children }: { children: ReactNode }) {
       keepEditing: t("common.keepEditing"),
       about: (label: string) => t("common.about", { label }),
       resizeHint: t("common.resizeHint"),
+      table: {
+        sortBy: t("common.tableWords.sortBy"),
+        order: t("common.tableWords.order"),
+        ascending: t("common.tableWords.ascending"),
+        descending: t("common.tableWords.descending"),
+        inside: (count: number) => t("common.tableWords.inside", { count }),
+        more: t("common.tableWords.more"),
+        pick: (name: string) => t("common.tableWords.pick", { name }),
+        pickAll: t("common.tableWords.pickAll"),
+        picked: (count: number) => t("common.tableWords.picked", { count }),
+        clear: t("common.tableWords.clear"),
+      },
     }),
     [t],
   );

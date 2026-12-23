@@ -11,8 +11,10 @@ let sharedRo: ResizeObserver | null = null;
 let sharedRoCtor: typeof ResizeObserver | null = null;
 
 function readSides(el: HTMLElement): ScrollSides {
-  const start = el.scrollLeft > 1;
-  const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+  // Right to left, `scrollLeft` counts down from 0: the ends are where the words start and end, not left and right.
+  const at = Math.abs(el.scrollLeft);
+  const start = at > 1;
+  const end = at + el.clientWidth < el.scrollWidth - 1;
   return start && end ? "both" : start ? "start" : end ? "end" : undefined;
 }
 

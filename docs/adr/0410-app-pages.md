@@ -5,7 +5,10 @@
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (what an agent writes runs apart from the app), ADR 0113 (the live
   blocks' frame, envelope and kit), ADR 0208 (comments on a page), ADR 0035 (the phone app), ADR 0135 (the dashboards'
   chart), ADR 0193 (a workspace's accent), ADR 0122 (the product's languages), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: the frame's sandbox and policy in
+- Code: of the App kit, the product's own `Table` (§6), which the App kit's will wrap:
+  `packages/ui/src/components/Table.tsx`, its words in `KitWords`, its states in `packages/ui/stories/Table.stories.tsx`,
+  first used by `apps/web/src/components/PeopleUsage.tsx`. It draws cards where its own box is under 560 wide.
+- Not built yet: everything else. Where the decision already names a place: the frame's sandbox and policy in
   `packages/client/src/lib/isolated-page.ts` (`PAGE_SANDBOX`, `PAGE_CSP`, `isolatedPage`), the envelope in
   `packages/client/src/lib/blocks.ts`, the phone's web view in `apps/mobile/src/features/blocks/logic.ts`
   (`ISOLATED_WEB_VIEW`), the product's kit in `packages/ui` that draws the parts, the chart's spec and painter in

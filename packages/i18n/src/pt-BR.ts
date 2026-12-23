@@ -58,6 +58,25 @@ export const ptBR = {
     /** A formatted block (JSON) shown as it was written. */
     raw: "Original",
     table: "Tabela",
+    /** The kit's `Table`: records in columns, each row a card on a narrow screen. */
+    tableWords: {
+      /** The menu that stands for the headings over the cards, and its two groups. */
+      sortBy: "Ordenar por",
+      order: "Ordem",
+      ascending: "Crescente",
+      descending: "Decrescente",
+      /** At a card's foot: how many more columns the row opens to. */
+      inside_one: "Mais {{count}} ao abrir",
+      inside_other: "Mais {{count}} ao abrir",
+      /** Under the last row drawn. */
+      more: "Mostrar mais",
+      /** A row's box, by the row's own name. */
+      pick: "Selecionar {{name}}",
+      pickAll: "Selecionar tudo",
+      picked_one: "{{count}} selecionado",
+      picked_other: "{{count}} selecionados",
+      clear: "Limpar seleção",
+    },
     /** A Markdown table's card in a message or a document: its top line, beside Copy and Full screen. */
     tableRows_one: "Tabela · {{count}} linha",
     tableRows_other: "Tabela · {{count}} linhas",
@@ -21825,6 +21844,8 @@ export const ptBR = {
     export: "Exportar CSV",
     limitsHint: "Defina um limite por pessoa em Limites",
     empty: "Quando alguém conversar com um agente, o uso deste mês aparece aqui.",
+    /** In place of the rows when the filters leave nobody. */
+    none: "Ninguém com esses filtros.",
     emptyTitle: "Veja o que cada pessoa faz com os agentes",
     owner: "Dono",
     member: "Membro",
