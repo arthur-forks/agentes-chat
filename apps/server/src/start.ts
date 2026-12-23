@@ -779,6 +779,7 @@ async function boot(
     ? createAppSandbox({
         url: config.APP_SANDBOX_URL,
         callbackUrl: config.APP_SANDBOX_CALLBACK_URL,
+        onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
         npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
       })
     : null;

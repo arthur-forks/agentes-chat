@@ -10,8 +10,10 @@ import {
   APP_REPLACE_EVERY_MS,
   APP_ROOM_WAIT_MS,
   APP_START_BYTES,
+  APP_TIGHT_WATCH_MS,
   APP_WATCH_MS,
 } from "@agenteschat/adapters/app-guards";
+import { causeOf, tellCauses } from "@agenteschat/adapters/app-sandbox/causes";
 import { type CallInFlight, InFlight } from "@agenteschat/adapters/app-sandbox/in-flight";
 import {
   type AppFailure,
@@ -97,11 +99,16 @@ export class Apps {
   private readonly processes = new Set<AppProcess>();
   private readonly memory: Memory<AppProcess>;
   private readonly sharing = new Sharing<AppProcess>(processors());
+  private planDue = 0;
   private started = 0;
   private closed = false;
   private readonly watch: Promise<void>;
   /** Processes that ended with nobody ending them. */
   vanished = 0;
+  /** What broke between here and a process, or the server, with neither of them known to be gone. */
+  private readonly broke = tellCauses((cause, times) =>
+    this.say("warn", "a call or a request of an app's broke off on its way", { cause, times }),
+  );
 
   constructor(
     private readonly confinement: Confinement,
@@ -261,6 +268,7 @@ export class Apps {
         this.tidy(place);
         this.count(place, process, how);
       },
+      this.broke,
     );
     this.processes.add(process);
     return process;
@@ -290,7 +298,8 @@ export class Apps {
         redirect: "manual",
       } as BunFetchRequestInit);
       return res.ok ? ((await res.json()) as AppProgram) : null;
-    } catch {
+    } catch (error) {
+      if (!over.aborted) this.broke(`program: ${causeOf(error)}`);
       return null;
     }
   }
@@ -360,11 +369,14 @@ export class Apps {
 
   private async keepWatch() {
     let due = performance.now();
-    for (let tick = 0; !this.closed; tick++) {
-      await Bun.sleep(Math.max(0, due - performance.now()));
-      due = Math.max(due + APP_WATCH_MS, performance.now());
+    while (!this.closed) {
+      const left = Math.max(0, due - performance.now());
+      await Bun.sleep(this.memory.tight ? Math.min(APP_TIGHT_WATCH_MS, left) : left);
+      const now = performance.now();
+      if (now >= due) due = Math.max(due + APP_WATCH_MS, now);
+      else if (!this.memory.filling()) continue;
       try {
-        this.look(tick);
+        this.look(now);
       } catch (error) {
         this.say("error", "a reading of the apps' processes failed", { error: String(error) });
       }
@@ -372,8 +384,7 @@ export class Apps {
   }
 
   /** One reading of everything, and what follows from it. */
-  private look(tick: number) {
-    const now = performance.now();
+  private look(now: number) {
     for (const process of this.processes) {
       if (process.leaving) continue;
       const computed = process.read();
@@ -387,10 +398,11 @@ export class Apps {
     }
     this.memory.tick();
     for (const place of this.places.values()) this.replace(place);
-    if (tick % (APP_PERIOD_MS / APP_WATCH_MS) === 0)
-      this.sharing.plan(
-        [...this.processes].filter(({ leaving }) => !leaving),
-        now,
-      );
+    if (now < this.planDue) return;
+    this.planDue = Math.max(this.planDue + APP_PERIOD_MS, now);
+    this.sharing.plan(
+      [...this.processes].filter(({ leaving }) => !leaving),
+      now,
+    );
   }
 }

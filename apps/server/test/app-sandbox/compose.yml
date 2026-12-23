@@ -3,6 +3,13 @@
 services:
   app-sandbox:
     user: bun
+    # Far fewer than a computer's 28,232, here and where the server is: whatever uses up one for each call shows in a few
+    # seconds of them.
+    sysctls: &few-ports
+      net.ipv4.ip_local_port_range: "32768 34815"
+    # As the image sets it.
+    environment: &fetches
+      BUN_CONFIG_MAX_HTTP_REQUESTS: "${FETCHES}"
     volumes:
       - "${CHECKOUT}:/app:ro"
       - "${BUILT}/agentes-app-launcher:/usr/local/bin/agentes-app-launcher:ro"
@@ -11,6 +18,8 @@ services:
   # Where the server is: the tests run in here. Something answers on its port, as the server would.
   agentes:
     user: bun
+    sysctls: *few-ports
+    environment: *fetches
     entrypoint: ["bun", "-e", "Bun.serve({ port: 3000, fetch: () => new Response('the server') })"]
     working_dir: /app
     volumes: !override

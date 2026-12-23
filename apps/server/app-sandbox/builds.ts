@@ -122,7 +122,9 @@ export class Builds {
   ): Promise<Omit<Built, "done">> {
     // Loaded with the first build: it brings a compiler's worth of paths and Zod, and an instance may never build.
     const { BuildRefused, buildApp } = await import("@agenteschat/adapters/app-sandbox/build/pipeline");
-    const watch = new BuildWatch(this.confinement, this.memory, room, orgId, dir, given);
+    const watch = new BuildWatch(this.confinement, this.memory, room, orgId, dir, given, (cause) =>
+      this.say("warn", "a build's app broke off", { orgId, cause }),
+    );
     const startedAt = performance.now();
     const said = () => ({ orgId, ms: Math.round(performance.now() - startedAt), peakBytes: watch.peak });
     try {
@@ -213,6 +215,7 @@ class BuildWatch {
     private readonly orgId: string,
     readonly dir: string,
     given: AbortSignal,
+    private readonly onBroke: (cause: string) => void,
   ) {
     this.over = AbortSignal.any([given, AbortSignal.timeout(APP_BUILD_MS)]);
   }
@@ -252,7 +255,7 @@ class BuildWatch {
   async declare(program: AppProgram): Promise<AppAnswer> {
     const { promise: ended, resolve: onEnd } = Promise.withResolvers<unknown>();
     const version = { id: "", appId: "", orgId: this.orgId };
-    const process = new AppProcess(version, program, join(this.dir, "run"), this.confinement, onEnd);
+    const process = new AppProcess(version, program, join(this.dir, "run"), this.confinement, onEnd, this.onBroke);
     const watched = { pid: process.pid, most: APP_MEMORY_BYTES, kill: () => void process.end("memory") };
     this.watch(watched);
     // Its start counts too: an app may loop as it loads, and never come to be asked.

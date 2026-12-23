@@ -29,6 +29,7 @@ import {
 import type { NpmMirror } from "./app-sandbox/build/npm";
 import type { AppSourceFile } from "./app-sandbox/build/source";
 import { Incoming, written } from "./app-sandbox/build/wire";
+import { causeOf, type SayCause, tellCauses } from "./app-sandbox/causes";
 import {
   APP_KILL_REASONS,
   type AppAnswer,
@@ -291,10 +292,12 @@ const STATUS_MS = 3000;
 const HELD_MS = 3000;
 /** Time for a connection to the App sandbox: one packet may be lost, and asked for again after a second. */
 const CONNECT_MS = 2000;
+/** One connection that was taken stands for every call of the next second. */
+const THERE_MS = 1000;
 
 /**
- * Whether anything takes a connection at `url`. Asked before each call: a stopped container, or a computer that is off,
- * refuses nothing, and `fetch` would wait for it as long as the call may take. It costs a round trip.
+ * Whether anything takes a connection at `url`. Asked before a call: a stopped container, or a computer that is off,
+ * refuses nothing, and `fetch` would wait for it as long as the call may take.
  */
 function takesConnections(url: string): Promise<boolean> {
   const { protocol, hostname, port } = new URL(url);
@@ -359,11 +362,27 @@ export interface AppSandboxOptions {
   callbackUrl?: string;
   /** The interface the listener for the code's requests binds to. */
   hostname?: string;
+  /** Hears why calls got no answer from the App sandbox, for the log: their own `unreachable` doesn't say. */
+  onFailure?: SayCause;
   /** The npm registry's address (`APPS_NPM_REGISTRY`). Null, or left out: apps bring no npm packages. */
   npmRegistry?: string | null;
 }
 
-export function createAppSandbox({ url, callbackUrl, hostname, npmRegistry = null }: AppSandboxOptions): AppSandbox {
+export function createAppSandbox({
+  url,
+  callbackUrl,
+  hostname,
+  onFailure,
+  npmRegistry = null,
+}: AppSandboxOptions): AppSandbox {
+  const failed = tellCauses(onFailure ?? (() => {}));
+  let asked: { at: number; there: Promise<boolean> } | undefined;
+  /** Asked once for all the calls of a second: each connection closed from this side keeps one of its ports for a minute. */
+  const isThere = () => {
+    if (!asked || performance.now() - asked.at > THERE_MS)
+      asked = { at: performance.now(), there: takesConnections(url) };
+    return asked.there;
+  };
   /** The calls in flight, by ticket. A ticket is good for as long as its call and names nothing by itself. */
   const calls = new Map<string, RunningCall>();
   /** The builds in flight, the same way: a build's ticket is in the address its installer is told. */
@@ -426,26 +445,30 @@ export function createAppSandbox({ url, callbackUrl, hostname, npmRegistry = nul
   /** Null: it couldn't be asked, or its answer broke off. */
   const post = async (message: CallMessage, refusals: Refusals, signals: AbortSignal[]) => {
     try {
-      if (!(await takesConnections(url))) return null;
-      return await send(message, refusals, AbortSignal.any(signals));
-    } catch {
-      return null;
+      if (await isThere()) return await send(message, refusals, AbortSignal.any(signals));
+      failed("no_connection");
+    } catch (error) {
+      if (signals.some(({ aborted }) => aborted)) return null;
+      failed(causeOf(error));
     }
+    // The next call asks again whether it is there.
+    asked = undefined;
+    return null;
   };
   const send = async (message: CallMessage, refusals: Refusals, signal: AbortSignal): Promise<AppAnswer> => {
-    // `keepalive: false`: Bun sends a request again by itself when a kept connection turns out to be gone.
+    // On connections that are kept: a server that opened one for each call would be out of ports after 28,232 in a minute.
+    // When one breaks Bun sends nothing twice that is a POST.
     const res = await fetch(new URL("/call", url).href, {
       method: "POST",
       body: JSON.stringify(message),
       headers: { "content-type": "application/json" },
       signal,
-      keepalive: false,
       timeout: false,
     } as BunFetchRequestInit);
     const from = res.headers.get(REPLY_HEADER) as ReplyFrom | null;
     if (from !== "process" && from !== "supervisor") {
       await res.body?.cancel();
-      throw new Error(`what answered (${res.status}) is no App sandbox`);
+      throw Object.assign(new Error("what answered is no App sandbox"), { code: `not_an_app_sandbox_${res.status}` });
     }
     const body = await readCapped(res, REPLY_BYTES);
     if (!body) return appFailed("answer_too_large", false);
@@ -480,11 +503,13 @@ export function createAppSandbox({ url, callbackUrl, hostname, npmRegistry = nul
         const ticket = crypto.randomUUID() + crypto.randomUUID();
         builds.set(ticket, mirror);
         try {
-          if (!(await takesConnections(url))) throw new Error("nothing takes a connection there");
+          if (!(await takesConnections(url)))
+            throw Object.assign(new Error("nothing is there"), { code: "no_connection" });
           const signals = [AbortSignal.timeout(BUILD_ANSWER_MS), ...(build.signal ? [build.signal] : [])];
           return await postBuild(build, ticket, AbortSignal.any(signals));
-        } catch {
+        } catch (error) {
           build.signal?.throwIfAborted();
+          failed(causeOf(error));
           return { reply: { ok: false, error: { code: "unreachable", retryable: true } }, files: new Map() };
         } finally {
           builds.delete(ticket);

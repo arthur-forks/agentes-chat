@@ -43,7 +43,11 @@ RUN --mount=type=bind,from=compiled,target=/compiled,rw \
  && bun pm cache rm
 # The root filesystem can be read-only: the server writes only to /tmp and FILES_DIR, and the
 # base image already turns off Bun's transpiler cache (BUN_RUNTIME_TRANSPILER_CACHE_PATH=0).
+# Bun makes 256 fetches at once by itself, whatever they are for, and the next one waits for one of them to end. A
+# Workspace app has up to 100 calls in flight and Listeners' calls never end (ADR 0402 §7): a few apps' would hold up
+# everything else this process asks for, here and in the App sandbox.
 ENV NODE_ENV=production \
+    BUN_CONFIG_MAX_HTTP_REQUESTS=16384 \
     WEB_DIR=/app/apps/web/dist \
     FONTS_DIR=/app/fonts \
     PORT=3000

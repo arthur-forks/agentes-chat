@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { connect } from "node:net";
+import { type AddressInfo, connect, createServer } from "node:net";
 import {
   APP_CALL_MS,
   APP_LOG_BYTES,
@@ -49,6 +49,65 @@ const raw = (message: CallMessage, text: string) =>
   });
 const request = (ticket: string, path: string) =>
   `GET ${path} HTTP/1.1\r\nhost: x\r\nx-agentes-ticket: ${ticket}\r\n\r\n`;
+
+/** The server's side, for whatever listens at `port`, and why its calls got no answer. */
+function callsTo(port: number) {
+  const causes: string[] = [];
+  const url = `http://127.0.0.1:${port}`;
+  const sandbox = createAppSandbox({ url, hostname: "127.0.0.1", onFailure: (cause) => causes.push(cause) });
+  open.push({ stop: () => sandbox.close() });
+  return { causes, call: () => sandbox.call(toolCall("x")) };
+}
+const unreachable = { ok: false, error: { code: "unreachable", retryable: true } };
+
+test("calls share their connections: a server that makes thousands a minute doesn't run out of ports", async () => {
+  const from = new Set<number | undefined>();
+  const service = Bun.serve({
+    port: 0,
+    fetch(req, server) {
+      from.add(server.requestIP(req)?.port);
+      return ok(null);
+    },
+  });
+  open.push({ stop: () => service.stop(true) });
+  const { call } = callsTo(service.port as number);
+  for (let i = 0; i < 100; i++) expect(await call()).toMatchObject({ ok: true });
+  expect(from.size).toBeLessThan(5);
+});
+
+test("a call whose connection breaks is not sent again, for it may have run", async () => {
+  const got: string[] = [];
+  const service = createServer((socket) => {
+    let text = "";
+    socket.on("error", () => {});
+    socket.on("data", (chunk) => {
+      text += chunk;
+      if (!text.endsWith("}")) return;
+      got.push(text);
+      text = "";
+      const body = `{"ok":true,"value":1,"logs":[]}`;
+      // The second one comes on the first one's connection.
+      if (got.length === 2) socket.destroy();
+      else socket.write(`HTTP/1.1 200 OK\r\n${REPLY_HEADER}: process\r\ncontent-length: ${body.length}\r\n\r\n${body}`);
+    });
+  });
+  await new Promise<void>((done) => service.listen(0, "127.0.0.1", done));
+  open.push({ stop: () => service.close() });
+  const { call, causes } = callsTo((service.address() as AddressInfo).port);
+  expect(await call()).toMatchObject({ value: 1 });
+  expect(await call()).toMatchObject(unreachable);
+  expect(got).toHaveLength(2);
+  expect(causes).toHaveLength(1);
+  expect(await call()).toMatchObject({ value: 1 });
+});
+
+test("while nothing is there the log hears it once, not once for each call", async () => {
+  const gone = Bun.serve({ port: 0, fetch: () => ok(null) });
+  await gone.stop(true);
+  const { call, causes } = callsTo(gone.port as number);
+  for (let i = 0; i < 3; i++) expect(await call()).toMatchObject(unreachable);
+  expect(causes).toEqual(["no_connection"]);
+});
 
 test("one connection carries one request: a second behind it, with another call's ticket, reaches nobody", async () => {
   const asked: string[] = [];

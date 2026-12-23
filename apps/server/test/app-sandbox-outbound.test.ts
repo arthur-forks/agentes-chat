@@ -1,20 +1,22 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { connect, type Server, type Socket } from "node:net";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { connect, createServer, type Server, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { serveOutbound } from "../app-sandbox/outbound";
+import { type Cut, serveOutbound } from "../app-sandbox/outbound";
 
 // An app's way out to the server (ADR 0402 §6), spoken to as code that escaped the isolate could: byte by byte.
 let dir = "";
 let way: Server;
 let server: ReturnType<typeof Bun.serve>;
 let asked: string[] = [];
-const calls = new Map<string, { callback: URL; open: Set<Socket> }>();
+let broke: string[] = [];
+const calls = new Map<string, { callback: URL; open: Set<Cut> }>();
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "way-out-"));
   asked = [];
+  broke = [];
   server = Bun.serve({
     port: 0,
     hostname: "127.0.0.1",
@@ -33,7 +35,12 @@ afterEach(async () => {
 });
 
 const start = async (key: string | null) => {
-  way = serveOutbound(join(dir, "out.sock"), key, (ticket) => calls.get(ticket));
+  way = serveOutbound(
+    join(dir, "out.sock"),
+    key,
+    (ticket) => calls.get(ticket),
+    (cause) => broke.push(cause),
+  );
   while (!way.listening) await Bun.sleep(1);
 };
 /** Writes `parts` one after another and gives the answer whole. */
@@ -94,10 +101,66 @@ test("headers without an end are given up, not kept in memory", async () => {
   expect(await send(`GET / HTTP/1.1\r\nx: ${"a".repeat(300_000)}`)).toStartWith("HTTP/1.1 403");
 });
 
-test("a server that went away is told as unreachable, which may be tried again", async () => {
+test("a server that went away is told as unreachable, which may be tried again, and the log hears why", async () => {
   await start(null);
   await server.stop(true);
   expect(await send(head("x-agentes-ticket: good"))).toContain(
     `"code":"unreachable","reason":"server","retryable":true`,
   );
+  expect(broke).toEqual(["server: ECONNREFUSED"]);
+});
+
+/** The ports of this computer that a closed connection to the server keeps for another minute. */
+const portsKept = () => {
+  const to = `:${(server.port as number).toString(16).toUpperCase().padStart(4, "0")}`;
+  return readFileSync("/proc/net/tcp", "utf8")
+    .split("\n")
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([, , remote, state]) => remote?.endsWith(to) && state === "06").length;
+};
+
+test.skipIf(process.platform !== "linux")(
+  "an app's requests use up no port, whether the app or its call was done with them before the server was",
+  async () => {
+    await start(null);
+    // It leaves its connections open, as every server does for the moment between its answer and its goodbye.
+    await server.stop(true);
+    server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("from the server") });
+    const call = { callback: new URL(server.url), open: new Set<Cut>() };
+    calls.set("good", call);
+    const answered = () =>
+      new Promise<Socket>((done, fail) => {
+        const socket = connect(join(dir, "out.sock"), () => socket.write(head("x-agentes-ticket: good")));
+        socket.on("data", () => done(socket));
+        socket.on("error", fail);
+      });
+    for (let i = 0; i < 20; i++) (await answered()).destroy();
+    await Promise.all(Array.from({ length: 20 }, answered));
+    for (const cut of call.open) cut();
+    for (let i = 0; i < 100 && server.pendingRequests + call.open.size > 0; i++) await Bun.sleep(5);
+    await Bun.sleep(50);
+    expect(call.open.size).toBe(0);
+    expect(portsKept()).toBe(0);
+  },
+);
+
+test("the goodbye of an app's WebSocket reaches a server that is slow to read it", async () => {
+  await start(null);
+  const heard = Promise.withResolvers<string>();
+  const slow = createServer((socket) => {
+    let got = "";
+    socket.pause();
+    setTimeout(() => socket.resume(), 200);
+    socket.on("data", (chunk) => {
+      got += chunk;
+      if (got.endsWith("goodbye")) heard.resolve(got);
+    });
+    socket.on("error", heard.reject);
+  }).listen(0, "127.0.0.1");
+  while (!slow.listening) await Bun.sleep(1);
+  const { port } = slow.address() as { port: number };
+  calls.set("good", { callback: new URL(`http://127.0.0.1:${port}`), open: new Set() });
+  connect(join(dir, "out.sock")).end(`${head("x-agentes-ticket: good", "upgrade: websocket")}goodbye`);
+  expect(await heard.promise).toEndWith("goodbye");
+  slow.close();
 });

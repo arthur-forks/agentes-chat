@@ -50,7 +50,7 @@ function made(limit: number, platform = 40) {
     run(orgId: string, mb: number, { count = 1, idle = true } = {}) {
       const started = Array.from({ length: count }, () => {
         const name = `${orgId}-${++clock}`;
-        return { name, orgId, own: mb * MB, idle, lastUsed: clock, leaving: false } as Made;
+        return { name, orgId, own: mb * MB, gained: 0, idle, lastUsed: clock, leaving: false } as Made;
       });
       processes.push(...started);
       return started;
@@ -131,6 +131,28 @@ test("with nothing idle and under 250 MB free the largest is ended, and no secon
   memory.tick();
   expect(ended()).toEqual([]);
   expect(second.leaving).toBe(false);
+});
+
+test("the one that is filling memory is ended, not an app that holds more and stays as it is", () => {
+  const { run, memory, ended } = made(GB);
+  run("steady", 300, { count: 2, idle: false });
+  const [filling] = run("filling", 160, { idle: false }) as [Made];
+  filling.gained = 160 * MB;
+  memory.tick();
+  expect(ended()).toEqual([`${filling.name} server_memory`]);
+});
+
+test("between two readings it is seen that memory fills, only where little of it is free", () => {
+  const { run, memory } = made(GB);
+  const [app] = run("one", 200, { idle: false }) as [Made];
+  memory.tick();
+  app.own += 100 * MB;
+  expect(memory.filling()).toBe(false);
+  app.own = 740 * MB;
+  memory.tick();
+  expect(memory.filling()).toBe(false);
+  app.own += 20 * MB;
+  expect(memory.filling()).toBe(true);
 });
 
 test("what a build was promised is no shortage, and what the apps hold past the rest of it is", async () => {

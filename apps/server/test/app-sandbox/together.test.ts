@@ -43,7 +43,10 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     ceiling = Math.min(limit * APP_CEILING_SHARE, limit - APP_HELD_BACK_BYTES);
     console.log(`a container of ${mb(limit)} MB, its ceiling at ${mb(ceiling)}`);
   });
+  /** Ends the test's own loops and build, also where it failed: neither is to weigh on the next test. */
+  const after: (() => unknown)[] = [];
   afterEach(async () => {
+    for (const one of after.splice(0)) await one();
     const { most, kernelKills, supervisor } = await seen();
     console.log(`held at most ${mb(most)} MB of ${mb(limit)}; the supervisor itself holds ${mb(supervisor)}`);
     const kills = kernelKills - killsBefore;
@@ -142,6 +145,10 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
   test("a build costs no app its process, and an app that takes the build's memory is ended", async () => {
     const honest = app("honest", rows);
     let on = true;
+    after.push(
+      () => build.end(),
+      () => (on = false),
+    );
     const calls = inUse(honest, () => on);
     await Bun.sleep(500);
     const asked = performance.now();
@@ -172,13 +179,16 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     console.log(`beside a build ${mb(beside.most)} MB at most were held; the apps growing then:`, outcomes, honestly);
     expect(outcomes.filter((how) => how !== "ok")).toEqual(["unreachable/server_memory"]);
     expect(steadily.filter((how) => how !== "ok")).toEqual([]);
-    // With 124 MB for both, the honest one may be the larger still when the one that grows has taken the rest.
-    const mayHappen = large ? ["ok"] : ["ok", "unreachable/server_memory"];
-    for (const { outcomes } of honestly) for (const how of Object.keys(outcomes)) expect(mayHappen).toContain(how);
+    // Also in 1 GB, where the two have 124 MB between them: who fills it goes, not who was there.
+    expect(honestly.flatMap(({ outcomes }) => Object.keys(outcomes))).toEqual(["ok", "ok", "ok", "ok"]);
   }, 90_000);
 
   test("idle, busy, growing and looping apps with a build among them: the honest ones go on", async () => {
-    const until = performance.now() + 60_000;
+    let until = performance.now() + 60_000;
+    after.push(
+      () => build.end(),
+      () => (until = 0),
+    );
     const on = () => performance.now() < until;
     const busy = Array.from({ length: limit > 1500 * MB ? 6 : 1 }, (_, i) => app(`busy-${i % 3}`, rows));
     const now_and_then = Array.from({ length: 12 }, (_, i) => app(`seldom-${i % 4}`));

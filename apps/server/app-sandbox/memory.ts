@@ -2,6 +2,7 @@ import {
   APP_BUILD_BYTES,
   APP_BUILDS,
   APP_CEILING_SHARE,
+  APP_FILLING_BYTES,
   APP_HELD_BACK_BYTES,
   APP_LAST_LINE_BYTES,
 } from "@agenteschat/adapters/app-guards";
@@ -18,6 +19,8 @@ export interface MemoryHolder {
   orgId: string;
   /** What is the process's own, in bytes: neither the runtime's code nor any other file. */
   own: number;
+  /** What of it is of the last second or two. */
+  gained: number;
   /** No call in flight, and still the one that new calls go to. */
   idle: boolean;
   /** When its last call ended. */
@@ -106,6 +109,8 @@ export class Memory<P extends MemoryHolder> {
   private readonly buildLine: Waiting<object, BuildRoom>[] = [];
   private builds = 0;
   private readonly buildPids = new Set<number>();
+  /** What the container held at the last reading. */
+  private held = 0;
 
   constructor(
     private readonly container: Container,
@@ -119,9 +124,19 @@ export class Memory<P extends MemoryHolder> {
     this.ceiling = Math.min(limit * APP_CEILING_SHARE, limit - APP_HELD_BACK_BYTES);
   }
 
+  /** So little is free that one reading to the next may be too long. */
+  get tight(): boolean {
+    return this.container.limit - this.held < APP_LAST_LINE_BYTES;
+  }
+  /** Whether that little is being filled, since the last reading: a look at one number, for in between. */
+  filling(): boolean {
+    return this.tight && this.container.held() - this.held >= APP_FILLING_BYTES;
+  }
+
   /** At each reading of the watch. */
   tick() {
     const read = this.read();
+    this.held = read.held;
     if (!read.unsure) for (const process of idleToStop(this.live(), this.over(read)).stop) this.end(process, "idle");
     this.lastLine(read);
     this.startBuild(read);
@@ -191,12 +206,14 @@ export class Memory<P extends MemoryHolder> {
 
   /** Nothing is ended before the memory of what was ended last is back: it may be all that was missing. */
   private lastLine(read: Reading) {
-    if (read.unsure || this.container.limit - read.held >= APP_LAST_LINE_BYTES) return;
+    if (read.unsure || !this.tight) return;
     const processes = this.processes();
     if (processes.some(({ leaving, idle }) => leaving || idle)) return;
     // What a build was promised is no shortage: only what the apps hold past the rest is.
     if (this.builds > 0 && this.over(read) <= 0) return;
-    const [most] = [...processes].sort((a, b) => b.own - a.own);
+    // Whoever is filling memory now, before one that holds a little more and stays as it is.
+    const weight = ({ own, gained }: P) => own + gained;
+    const [most] = [...processes].sort((a, b) => weight(b) - weight(a));
     if (most) this.end(most, "server_memory");
   }
 
