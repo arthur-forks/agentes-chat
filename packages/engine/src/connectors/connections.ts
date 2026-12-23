@@ -15,6 +15,7 @@ import { can, requireChangePermission, requirePermission } from "../organization
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
 import { CONNECTOR_ALL } from "../tools/scopes";
+import { appHandles, handleStarts, lockHandles } from "../workspace-apps/handles";
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
@@ -73,8 +74,11 @@ export const toolPrefixOfConnection = (c: Pick<ConnectorConnection, "connector" 
  * The first of `base`, `base_2`, `base_3`… that no live connection of the workspace starts its tools with. The id of a
  * catalog connector this server offers is kept for it (`own`: that connector's own connection), so tool names never
  * collide; one it doesn't offer (Linear without its OAuth app) is free for the one-click server standing in for it.
+ * A Workspace app's tools start with its handle, so a base that would share it goes after `mcp_`.
  */
-export async function freeToolPrefix(tx: Executor, orgId: string, base: string, oauthApps?: OAuthApps, own?: string) {
+export async function freeToolPrefix(tx: Executor, orgId: string, from: string, oauthApps?: OAuthApps, own?: string) {
+  await lockHandles(tx, orgId);
+  const base = (await appHandles(tx, orgId)).some((handle) => handleStarts(handle, from)) ? `mcp_${from}` : from;
   const rows = await tx
     .select({
       connector: connectorConnections.connector,

@@ -3,12 +3,15 @@
  * only its owner can use, and its owner is always a person.
  */
 import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type BlobStoreResolver } from "@agenteschat/adapters";
-import { and, count, type Database, desc, type Executor, eq, not, schema, sql } from "@agenteschat/db";
+import { and, count, type Database, desc, type Executor, eq, schema } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
+import { toolPrefixOfConnection } from "../connectors/connections";
+import { activeConnection } from "../connectors/transport";
 import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } from "../errors";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { dropAppDatabases } from "./database/records";
+import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
 import {
   type AppSubmissionAnswer,
@@ -21,7 +24,14 @@ import {
   versionOf,
 } from "./versions";
 
-const { organizationMembers, workspaceAppDownloads, workspaceAppFiles, workspaceApps, workspaceAppVersions } = schema;
+const {
+  connectorConnections,
+  organizationMembers,
+  workspaceAppDownloads,
+  workspaceAppFiles,
+  workspaceApps,
+  workspaceAppVersions,
+} = schema;
 
 export interface WorkspaceApp {
   id: string;
@@ -74,6 +84,31 @@ function handleFrom(name: string): string {
 }
 const cutHandle = (handle: string, max: number) => handle.slice(0, max).replace(/-+$/, "");
 
+/** The workspace's handles an app can't take: another app's, and one that starts the names of other tools. */
+async function takenHandles(db: Executor, orgId: string): Promise<(handle: string) => boolean> {
+  const apps = new Set(await appHandles(db, orgId));
+  const connections = await db
+    .select({
+      connector: connectorConnections.connector,
+      label: connectorConnections.label,
+      toolPrefix: connectorConnections.toolPrefix,
+    })
+    .from(connectorConnections)
+    .where(activeConnection(orgId));
+  const prefixes = connections.map(toolPrefixOfConnection);
+  return (handle) =>
+    apps.has(handle) || isReservedHandle(handle) || prefixes.some((prefix) => handleStarts(handle, prefix));
+}
+
+/** The first free handle for a name: `orders`, `orders-2`…, and `report-app` for a word that names other tools. */
+function firstFree(from: string, taken: (handle: string) => boolean): string {
+  const ending = (end: string) => `${cutHandle(from, APP_HANDLE_CHARS - end.length)}${end}`;
+  const first = isReservedHandle(from) ? ending("-app") : from;
+  let handle = first;
+  for (let n = 2; taken(handle); n++) handle = `${cutHandle(first, APP_HANDLE_CHARS - `-${n}`.length)}-${n}`;
+  return handle;
+}
+
 /**
  * The person's Drafts. An app stops being one when its Reach takes in anyone else (ADR 0401 §7), which nothing can do
  * yet, so every app is one.
@@ -110,7 +145,7 @@ export async function createWorkspaceApp(
   await requireAppAsker(db, orgId, ownerUserId);
   return db.transaction(async (tx) => {
     // One at a time in a workspace, so that two asked for at once are counted and named one after the other.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`workspace-apps:${orgId}`}))`);
+    await lockHandles(tx, orgId);
     const [drafts] = await tx.select({ n: count() }).from(workspaceApps).where(draftsOf(orgId, ownerUserId));
     if ((drafts?.n ?? 0) >= APP_DRAFTS)
       throw new ConflictError(
@@ -118,15 +153,9 @@ export async function createWorkspaceApp(
         "workspace_app.drafts_limit",
         { max: APP_DRAFTS },
       );
-    const taken = new Set(
-      (await tx.select({ handle: workspaceApps.handle }).from(workspaceApps).where(eq(workspaceApps.orgId, orgId))).map(
-        ({ handle }) => handle,
-      ),
-    );
-    let handle = ask.handle === undefined ? handleFrom(name) : checkHandle(ask.handle);
-    if (ask.handle !== undefined && taken.has(handle)) throw handleTaken(handle);
-    const first = handle;
-    for (let n = 2; taken.has(handle); n++) handle = `${cutHandle(first, APP_HANDLE_CHARS - `-${n}`.length)}-${n}`;
+    const taken = await takenHandles(tx, orgId);
+    const handle = ask.handle === undefined ? firstFree(handleFrom(name), taken) : checkHandle(ask.handle);
+    if (ask.handle !== undefined && taken(handle)) throw handleTaken(handle);
     const [row] = await tx
       .insert(workspaceApps)
       .values({ orgId, handle, name, ownerUserId, builderAgentId: agentId })
@@ -200,13 +229,7 @@ export async function liveVersionNumber(db: Executor, app: WorkspaceApp): Promis
 /** `to`, once it is known to be a handle and free, so that nothing is built for a change that can't be made. */
 export async function freeAppHandle(db: Executor, app: WorkspaceApp, to: string): Promise<string> {
   const handle = checkHandle(to);
-  const [other] = await db
-    .select({ id: workspaceApps.id })
-    .from(workspaceApps)
-    .where(
-      and(eq(workspaceApps.orgId, app.orgId), eq(workspaceApps.handle, handle), not(eq(workspaceApps.id, app.id))),
-    );
-  if (other) throw handleTaken(handle);
+  if (handle !== app.handle && (await takenHandles(db, app.orgId))(handle)) throw handleTaken(handle);
   return handle;
 }
 
@@ -215,12 +238,14 @@ export async function renameAppHandle(db: Database, app: WorkspaceApp, to: strin
   const handle = checkHandle(to);
   try {
     await db.transaction(async (tx) => {
+      await lockHandles(tx, app.orgId);
       const [before] = await tx
         .select({ id: workspaceApps.id, orgId: workspaceApps.orgId, handle: workspaceApps.handle })
         .from(workspaceApps)
         .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)))
         .for("update");
       if (!before || before.handle === handle) return;
+      await freeAppHandle(tx, app, handle);
       await tx.update(workspaceApps).set({ handle, updatedAt: new Date() }).where(eq(workspaceApps.id, app.id));
       await renameAppGrants(tx, before, handle);
     });
