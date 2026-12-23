@@ -81,12 +81,30 @@ describe("a Workspace app on the phone", () => {
     expect(controls()).not.toContain("Close");
   });
 
-  test("it opens a task and copies through the phone", async () => {
+  test("once touched, it opens a task and copies through the phone", async () => {
     await open(fakeWorkspaceApp());
+    await say({ type: "copy", text: "Not asked for" });
+    await say({ type: "open", kind: "task", id: "11" });
+    expect([phone.opened, phone.copied]).toEqual([[], []]);
+    await touch();
     await say({ type: "open", kind: "task", id: "12" });
     expect(phone.opened.at(-1)).toBe("/issues/12");
     await say({ type: "copy", text: "Order 3" });
     expect(phone.copied).toEqual(["Order 3"]);
+  });
+
+  test("once open its document is all it shows: it goes nowhere, and is closed if it does", async () => {
+    const state = await open(fakeWorkspaceApp());
+    const { onShouldStartLoadWithRequest, onLoadStart } = given.get(page() as HTMLElement) as {
+      onShouldStartLoadWithRequest: (to: { url: string; isTopFrame: boolean }) => boolean;
+      onLoadStart: () => void;
+    };
+    expect(onShouldStartLoadWithRequest({ url: "about:blank", isTopFrame: true })).toBe(false);
+    await act(async () => onLoadStart());
+    await settle();
+    expect(page()).toBeNull();
+    expect(words()).toContain("Orders didn't open");
+    expect(asked(state, "workspaceApps.reportError")).toHaveLength(1);
   });
 
   test("a page that breaks before it draws is written down, says so and opens again", async () => {
@@ -117,7 +135,7 @@ describe("a Workspace app on the phone", () => {
       fakeWorkspaceApp({
         page: {
           ...(fakeWorkspaceApp().page as NonNullable<FakeWorkspaceApp["page"]>),
-          kit: { major: 1, scripts: [`/api/app-kit/core.${hash}.js`], styles: [] },
+          kit: { major: 1, frame: "", scripts: [`/api/app-kit/core.${hash}.js`], styles: [] },
         },
       });
     const kept = () =>

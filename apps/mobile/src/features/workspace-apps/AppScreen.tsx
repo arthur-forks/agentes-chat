@@ -1,8 +1,13 @@
-import { useApi, type WorkspaceAppPage } from "@agenteschat/client";
+import { useApi } from "@agenteschat/client";
 import { useAppFrame, useKitTexts, useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
-import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
+import {
+  type AppWithPage,
+  appOpenPath,
+  appPageDocument,
+  appWithoutPage,
+} from "@agenteschat/client/lib/workspace-app-page";
 import * as Clipboard from "expo-clipboard";
-import { Stack, usePreventRemove } from "expo-router";
+import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +15,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { WebView } from "react-native-webview";
+import { useScreenReaderOn } from "@/lib/screen-reader";
 import { serverUrl } from "@/lib/server";
 import { useOrg } from "@/providers/org";
 import { Button, EmptyState, Icon, SCREEN_X, Text, useTheme, useToast } from "@/ui";
@@ -25,9 +31,9 @@ import { PushedHeader } from "../shared/parts";
 import { keptKitFile } from "./kit-files";
 import { moveTo, shownRoute, startRoutes, stepBack } from "./routes";
 
-type Opened = WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> };
-
 const IOS = Platform.OS === "ios";
+/** What a page asks for this long after a touch in it is the person's, as on the web. */
+const TOUCH_MS = 5000;
 
 /**
  * A Workspace app opened on the phone (ADR 0410 §11): its name in the bar, its page under it, and what the product has to
@@ -70,7 +76,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
  * The app's page in a web view apart from the app (`ISOLATED_WEB_VIEW`), behind the policy its document starts with. It
  * reaches the app by messages alone, which `useAppFrame` weighs.
  */
-function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
+function AppFrame({ opened, at }: { opened: AppWithPage; at?: string }) {
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
   const c = useColors();
@@ -81,6 +87,13 @@ function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
   const web = useRef<WebView<object>>(null);
   const [routes, setRoutes] = useState(() => startRoutes(at));
   const back = (fallback?: string) => setRoutes((now) => stepBack(now, fallback));
+
+  const onTop = useIsFocused();
+  const reader = useScreenReaderOn();
+  const touchedAt = useRef(Number.NEGATIVE_INFINITY);
+  /** The person is in the page: by itself, or from under another screen, it neither opens nor copies anything. */
+  // A screen reader presses inside the web view, where no touch is seen from here.
+  const asked = () => onTop && (reader || performance.now() - touchedAt.current < TOUCH_MS);
 
   const files = useKitTexts(
     opened.page.kit,
@@ -99,18 +112,25 @@ function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
       web.current?.injectJavaScript(`window.__agentesHost&&window.__agentesHost(${JSON.stringify(text)});true;`),
     go: (route) => setRoutes((now) => moveTo(now, route, Date.now())),
     back,
-    open: (kind, id) =>
+    open: (kind, id) => {
+      if (!asked()) return;
       void appOpenPath(api, orgId, kind, id).then((path) => {
         const href = path && ownLinkHref(serverUrl() + path, serverUrl(), orgId);
         if (href) router.push(href);
-      }),
-    copy: (text) =>
+      });
+    },
+    copy: (text) => {
+      if (!asked()) return;
       void Clipboard.setStringAsync(text).then(
         (copied) => copied && toast({ title: t("common.copied"), icon: "check" }),
         () => toast({ title: t("common.unknownError"), icon: "x" }),
-      ),
+      );
+    },
   });
-  const { document, stage, dimmed, hear, undim, retry } = frame;
+  const { document, stage, hear, left, undim, retry } = frame;
+  // Another screen over this one has a bar of its own.
+  const dimmed = frame.dimmed && onTop;
+  const html = useMemo(() => document && appPageDocument(document.parts), [document]);
 
   // Back closes what the page has open over itself, then goes back inside the app, and only then leaves it (ADR 0410 §11).
   usePreventRemove(dimmed || routes.stack.length > 1, ({ data, repeat }) => {
@@ -122,7 +142,7 @@ function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
   });
   const held = dimmed || routes.stack.length > 1;
   const bar = useMemo(() => {
-    const dim = (color: string) => (dimmed && !IOS ? mixHex("#000000", color, scheme === "dark" ? 0.5 : 0.32) : color);
+    const dim = (color: string) => (dimmed && !IOS ? under(c.scrim, color) : color);
     return {
       // The iPhone's own swipe takes the whole screen away, whatever the route.
       gestureEnabled: !held,
@@ -130,7 +150,7 @@ function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
       headerTintColor: dim(c.ink),
       headerTitleStyle: barTitleStyle(dim(c.ink)),
     };
-  }, [held, dimmed, scheme, c.bg, c.ink]);
+  }, [held, dimmed, c.bg, c.ink, c.scrim]);
 
   if (files.failed) return <LoadFailed size="page" onRetry={files.retry} />;
   if (stage === "failed")
@@ -147,6 +167,7 @@ function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
     <View
       style={styles.fill}
       onTouchStart={() => {
+        touchedAt.current = performance.now();
         frame.pressed();
         setRoutes((now) => (now.touched ? now : { ...now, touched: true }));
       }}
@@ -156,8 +177,13 @@ function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
         <WebView
           key={document.opening}
           ref={web}
-          source={{ html: document.html }}
+          source={{ html: html ?? "" }}
           {...ISOLATED_WEB_VIEW}
+          // Its document is there once it is open: anything that loads after it is the page going somewhere else.
+          onShouldStartLoadWithRequest={(to) =>
+            ISOLATED_WEB_VIEW.onShouldStartLoadWithRequest(to) && (stage !== "open" || to.isTopFrame === false)
+          }
+          onLoadStart={() => stage === "open" && left()}
           bounces={false}
           overScrollMode="never"
           style={[styles.fill, { backgroundColor: c.bg }]}
@@ -176,6 +202,12 @@ function AppFrame({ opened, at }: { opened: Opened; at?: string }) {
       {dimmed && IOS ? <BarScrim onPress={undim} label={t("common.close")} /> : null}
     </View>
   );
+}
+
+/** A colour of the bar's under the scrim, whose own colour is `rgba()`: Android's bar takes no view over it. */
+function under(scrim: string, color: string): string {
+  const [r = 0, g = 0, b = 0, share = 0] = (scrim.match(/[\d.]+/g) ?? []).map(Number);
+  return mixHex(`#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`, color, share);
 }
 
 /** The iPhone's bar under the tone of the dialog open in the page: its button and the status icons with it. */
