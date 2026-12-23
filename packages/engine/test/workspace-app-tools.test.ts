@@ -14,6 +14,7 @@ import {
   invokeToolForRun,
   postPersonMessage,
   removeWorkspaceApp,
+  setSurface,
   type ToolContext,
   takeBridgeResult,
 } from "../src/index";
@@ -200,6 +201,75 @@ describe("on every brain", () => {
     }
     const { effects } = await takeBridgeResult(f.db, runId);
     expect(effects?.workspaceApps).toMatchObject([card()]);
+  });
+});
+
+describe("where the reply is read", () => {
+  afterEach(() => setSurface(null));
+  const chat = { id: "example chat", name: "Example Chat", openUrl: "https://chat.example.com/?t={text}", only: null };
+  const from = (via: Record<string, unknown>, origin: "surface" | "mcp") =>
+    runOf({ origin, meta: { via, ownWords: true } });
+  const fromChat = () => from({ kind: "surface", surface: chat.id, linkId: crypto.randomUUID() }, "surface");
+  /** What the agent reads of a build that was kept, of one that failed and of a Draft too many. */
+  async function answers(ctx: ToolContext) {
+    const made = (await call(ctx, "create_app", { name: "Orders" })).data?.app as { handle: string };
+    const kept = await call(ctx, "change_app", first(made.handle));
+    const broken = { op: "write", path: "lib/total.ts", text: "export const total = 1;\n" };
+    const failed = await call(ctx, "change_app", {
+      app: made.handle,
+      base_version: 1,
+      message: "Another total",
+      changes: [broken],
+    });
+    for (let i = 0; i < 4; i++) await call(ctx, "create_app", { name: "Another" });
+    const sixth = await call(ctx, "create_app", { name: "One more" });
+    expect([kept, failed, sixth].map(codeOf)).toEqual([
+      "done",
+      "workspace_app.build_failed",
+      "workspace_app.drafts_limit",
+    ]);
+    return [kept, failed, sixth].map(({ content }) =>
+      content.includes("Your reply shows them a card")
+        ? "card"
+        : content.includes("no card shows there")
+          ? "words"
+          : "",
+    );
+  }
+
+  test("in our apps, the agent is told that its reply shows a card", async () => {
+    setSurface(chat);
+    expect(await answers(await askedBy(f.owner.id))).toEqual(["card", "card", "card"]);
+  });
+
+  test("on an outside chat, it is told to say in words how it ended", async () => {
+    setSurface(chat);
+    expect(await answers(await fromChat())).toEqual(["words", "words", "words"]);
+  });
+
+  test("in a connected AI app, too", async () => {
+    expect(await answers(await from({ kind: "app", name: "Example AI" }, "mcp"))).toEqual(["words", "words", "words"]);
+  });
+
+  test("and so is an agent that one asked from an outside chat handed the work to", async () => {
+    setSurface(chat);
+    const asker = await fromChat();
+    const told = await askedBy(f.owner.id);
+    await f.db.insert(schema.agentConsultations).values({
+      orgId: f.org.id,
+      askerRunId: asker.runId,
+      askerAgentId: asker.agentId,
+      targetAgentId: told.agentId,
+      channelId: told.channelId,
+      messageId: told.triggerMessageId,
+      targetRunId: told.runId,
+      waitId: "wait-told",
+      question: "Make them an app for their orders",
+      chain: [asker.agentId],
+      kind: "note",
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
+    expect(await answers(told)).toEqual(["words", "words", "words"]);
   });
 });
 

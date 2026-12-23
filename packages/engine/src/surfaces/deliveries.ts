@@ -168,15 +168,8 @@ export async function surfaceOfRun(
   return { userId: turn.userId, messageId: turn.messageId, linkId: turn.linkId };
 }
 
-/**
- * The latest person message the run read (its trigger, or one steered into it while it worked) when it came through
- * any surface's bridge: that message, its author, its link and its surface; null otherwise.
- */
-export async function viaOfRun(
-  db: Executor,
-  orgId: string,
-  runId: string,
-): Promise<{ userId: string; messageId: string; linkId: string; surface: string } | null> {
+/** The latest person message the run read: its trigger, or one steered into it while it worked. */
+async function latestReadBy(db: Executor, orgId: string, runId: string) {
   const [run] = await db
     .select({ channelId: agentRuns.channelId, createdAt: agentRuns.createdAt, triggerId: agentRuns.triggerMessageId })
     .from(agentRuns)
@@ -202,9 +195,34 @@ export async function viaOfRun(
     )
     .orderBy(desc(messages.createdAt))
     .limit(1);
-  const latest = [trigger, steered]
-    .filter((m) => m !== undefined)
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  return (
+    [trigger, steered]
+      .filter((m) => m !== undefined)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0] ?? null
+  );
+}
+
+/**
+ * The latest person message the run read when it came through any surface's bridge: that message, its author, its link
+ * and its surface; null otherwise.
+ */
+export const viaOfRun = async (db: Executor, orgId: string, runId: string) =>
+  surfaceVia(await latestReadBy(db, orgId, runId));
+
+/**
+ * Whether who the run answers reads its reply outside our apps: on the surface (`surfaceOfRun`), or in the connected AI
+ * app their latest message was sent from (ADR 0119).
+ */
+export async function readOutside(db: Executor, orgId: string, runId: string): Promise<boolean> {
+  const latest = await latestReadBy(db, orgId, runId);
+  if ((latest?.meta.via as { kind?: unknown } | undefined)?.kind === "app") return true;
+  const turn = surfaceVia(latest);
+  return turn !== null && turn.surface === surfaceOn()?.id;
+}
+
+function surfaceVia(
+  latest: Awaited<ReturnType<typeof latestReadBy>>,
+): { userId: string; messageId: string; linkId: string; surface: string } | null {
   const via = latest?.meta.via as { kind?: unknown; linkId?: unknown; surface?: unknown } | undefined;
   if (!latest?.userId || via?.kind !== "surface" || typeof via.linkId !== "string") return null;
   // A mark written without its surface is the chat surface's, the only one a server had before ADR 0322.
