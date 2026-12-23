@@ -8,6 +8,9 @@ export const refusal = (code: string, more: Partial<AppFailure> = {}) =>
 /** Why no statement of the app's runs: its database didn't pass the standing check, on this read or an earlier one. */
 export const notSafe = () => refusal("paused", { reason: "database" });
 
+/** The database takes no statement of an app's now, and may in a moment. */
+export const away = () => refusal("unreachable", { reason: "database", retryable: true });
+
 /** Long enough for a database's own words, and short enough for an answer's header. */
 const WHAT_CHARS = 500;
 const short = (text: string) => (text.length > WHAT_CHARS ? `${text.slice(0, WHAT_CHARS - 1)}…` : text);

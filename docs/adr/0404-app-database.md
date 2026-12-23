@@ -269,7 +269,9 @@ which reaches nothing. On the apps' own connections with `public` closed (ยง5, ย
   ended there, that lasts until someone finishes it.
 - **One change of an app's tables at a time, across every process**, by an advisory lock the migrations' transaction
   takes. PostgreSQL lets it go with the transaction, so a server that ends leaves no app "updating". Whoever had to wait
-  finds another mark than it knew and begins again from what is applied by then. All apps' migrations together wait in
+  finds another mark than it knew and begins again from what is applied by then. A Version with nothing to apply goes
+  live only while no change runs and the mark is the one it was held to, so one that was built without a file another
+  Version has just applied is held back. All apps' migrations together wait in
   one line of the pool (ยง6), so they hold 4 of a process's connections at most.
 - **While they run the app is "updating", and a call that arrives waits up to 5 s** (a starting value, ADR 0413) and then
   runs on the Version that is live by then. So nobody notices a short change. Past it the call is refused with
@@ -314,7 +316,8 @@ which reaches nothing. On the apps' own connections with `public` closed (ยง5, ย
 - **Each app has a Guard on its size**: 5 GiB for an App database and 1 GiB for a Test database, as starting values.
   It is what stops a runaway app on a server with no Workspace limit set.
 - **The Guard acts after the fact.** Past it `insert` and `update` are refused with `store_full`, while `select` and
-  `delete` run. One statement can overshoot within its time limit.
+  `delete` run. App migrations that insert, update, make an index or alter a table are refused too, and one that only
+  drops or deletes runs. One statement can overshoot within its time limit.
 - **The other Guards**, each a starting value that ADR 0413 holds:
   - a statement's time, 5 s in a call, and its wait on a lock, 2 s
   - one trip to the database, 5 s too, with a batch's 50 statements together. As 5 s for each statement one batch could

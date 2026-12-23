@@ -4,6 +4,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, test } from "bun:test";
 import {
+  APP_UPDATING_WAIT_MS,
   type AppDatabaseError,
   AppRefusal,
   createAppConnections,
@@ -467,10 +468,10 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     await waiting();
     const asked = performance.now();
     expect(await call()).toEqual({ code: "updating", retryable: true });
-    expect(performance.now() - asked).toBeGreaterThan(4500);
+    expect(performance.now() - asked).toBeGreaterThan(APP_UPDATING_WAIT_MS - 100);
     expect(await second).toMatchObject({
       live: false,
-      heldBack: { again: true, file: "migrations/0002_size.sql", text: expect.stringContaining("took too long") },
+      heldBack: { why: "server", file: "migrations/0002_size.sql", text: expect.stringContaining("took too long") },
     });
     await release();
     expect(await call()).toEqual([1, "id"]);
@@ -484,7 +485,7 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     const release = await hold();
     const second = submit(1, SECOND);
     await world.admin.unsafe(`select pg_terminate_backend(${await waiting()})`);
-    expect(await second).toMatchObject({ live: false, heldBack: { again: true } });
+    expect(await second).toMatchObject({ live: false, heldBack: { why: "server" } });
     const asked = performance.now();
     expect(await call()).toEqual([1, "id"]);
     expect(performance.now() - asked).toBeLessThan(2000);
@@ -502,8 +503,27 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     await Bun.sleep(700);
     await release();
     expect((await third).ok && (await third)).toMatchObject({ live: true, version: { number: 3 } });
-    await second;
+    // The one that went first was live for a moment, or for none.
+    const first = await second;
+    expect(first.ok && (first.live ? "live" : first.heldBack?.why)).toBeOneOf(["live", "overtaken"]);
     expect(await call()).toEqual([3, "id,size,note"]);
+  }, 60_000);
+
+  test("is what the next one has to go on from, also where that was built without its files", async () => {
+    const { submit, call, hold, waiting } = await shaped();
+    const release = await hold();
+    const second = submit(1, SECOND);
+    await waiting();
+    // Nothing is applied of the file yet, so nothing says before the build that it can't be left out.
+    const third = submit(2, FIRST);
+    await Bun.sleep(700);
+    await release();
+    expect(await second).toMatchObject({ live: true });
+    expect(await third).toMatchObject({
+      live: false,
+      heldBack: { why: "source", text: expect.stringContaining("0002_size.sql was applied already and is gone") },
+    });
+    expect(await call()).toEqual([2, "id,size"]);
   }, 60_000);
 
   test("ends before an app that is deleted meanwhile goes, with everything of it", async () => {

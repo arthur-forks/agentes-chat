@@ -22,6 +22,7 @@ import {
   type Executor,
   eq,
   isNull,
+  rowsOf,
   type SQL,
   schema,
   sql,
@@ -29,8 +30,7 @@ import {
 } from "@agenteschat/db";
 import type { AppRef } from "./database/records";
 import { schemaNameOf } from "./database/shape";
-import { putLive } from "./live";
-import { appVersionFiles } from "./versions";
+import { appVersionFiles, putLive } from "./versions";
 
 const { workspaceAppDatabases, workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } =
   schema;
@@ -45,7 +45,7 @@ export interface AppMigration {
 
 const FOLDER = "migrations/";
 const FILE = /^migrations\/(\d{4})_[A-Za-z0-9][\w-]*\.sql$/;
-const numberOf = (file: string) => Number(FILE.exec(file)?.[1]);
+export const numberOf = (file: string) => Number(FILE.exec(file)?.[1]);
 const digits = (n: number) => String(n).padStart(4, "0");
 const problem = (file: string, text: string): AppBuildProblem => ({ kind: "migration", file, text });
 
@@ -111,7 +111,11 @@ interface AppliedMigrations {
   files: { file: string; sha256: string }[];
 }
 
-export async function appliedMigrations(db: Executor, versionId: string | null): Promise<AppliedMigrations | null> {
+export async function appliedMigrations(
+  db: Executor,
+  orgId: string,
+  versionId: string | null,
+): Promise<AppliedMigrations | null> {
   if (!versionId) return null;
   const rows = await db
     .select({
@@ -125,6 +129,7 @@ export async function appliedMigrations(db: Executor, versionId: string | null):
     .where(
       and(
         eq(workspaceAppVersionFiles.versionId, versionId),
+        eq(workspaceAppVersionFiles.orgId, orgId),
         eq(workspaceAppVersionFiles.role, "source"),
         sql`starts_with(${workspaceAppVersionFiles.path}, ${FOLDER})`,
       ),
@@ -134,24 +139,19 @@ export async function appliedMigrations(db: Executor, versionId: string | null):
   return first ? { number: first.number, files: rows.map(({ file, sha256 }) => ({ file, sha256 })) } : null;
 }
 
-/**
- * Which migrations are still to be applied, or how the source goes against what was. `whole`: the source has to hold
- * every one that was applied, as a new Version's does; an older Version made live again may not know the last ones.
- */
+/** Which migrations are still to be applied, or how the source goes against what was. */
 export function pendingMigrations(
   migrations: readonly AppMigration[],
   applied: AppliedMigrations | null,
-  { whole }: { whole: boolean },
 ): { pending: AppMigration[]; problems: AppBuildProblem[] } {
   const problems: AppBuildProblem[] = [];
   for (const [i, { file, sha256: was }] of (applied?.files ?? []).entries()) {
     const now = migrations[i];
     const back = `Put it back as it is in Version ${applied?.number}`;
     const next = `write what you want changed as a new App migration, after the last one`;
-    if (!now) {
-      if (whole)
-        problems.push(problem(file, `${file} was applied already and is gone from the source. ${back}, and ${next}.`));
-    } else if (now.file !== file)
+    if (!now)
+      problems.push(problem(file, `${file} was applied already and is gone from the source. ${back}, and ${next}.`));
+    else if (now.file !== file)
       problems.push(
         problem(now.file, `${now.file} stands where ${file} was applied already. ${back}, by that name, and ${next}.`),
       );
@@ -172,8 +172,9 @@ export async function versionMigrations(
 /* The mark. */
 
 /** What the migrations' transaction writes on the app's schema. An app's own SQL can't: the list has no such COMMENT. */
-export const markOf = (versionId: string, lists: string) => `Shaped by Version ${versionId}, lists ${lists}`;
-const MARK = /^Shaped by Version ([0-9a-f-]{36}), lists ([0-9a-f]+)$/;
+export const markOf = (versionId: string, lists: string) => `${SHAPED_BY}${versionId}, lists ${lists}`;
+const SHAPED_BY = "Shaped by Version ";
+const MARK = new RegExp(`^${SHAPED_BY}([0-9a-f-]{36}), lists ([0-9a-f]+)$`);
 
 /**
  * The lock an app's migrations hold while they run, by the transaction they run in: it goes with that however it ends,
@@ -243,9 +244,25 @@ export async function settleShape(db: Database, app: AppRef): Promise<AppShape> 
   return found ? settle(db, found) : { mark: null, versionId: null };
 }
 
-/** The same for every app: what a server that ended in between left. `failed` hears of an app that can't be settled. */
+/**
+ * Whether an app's tables still stand as `shape` says. If so nothing changes them before `tx` ends. Never waits, and the
+ * caller holds the app's row: a deletion takes that first, and then waits for the lock.
+ */
+export async function holdShape(tx: Transaction, app: AppRef, { mark }: AppShape): Promise<boolean> {
+  const [lock] = rowsOf<{ held: boolean }>(
+    await tx.execute(sql`select pg_try_advisory_xact_lock_shared(${changeLock(app.id)}) as held`),
+  );
+  if (!lock?.held) return false;
+  const [now] = await marked(
+    and(eq(workspaceAppDatabases.appId, app.id), eq(workspaceAppDatabases.orgId, app.orgId)),
+    tx,
+  );
+  return (now?.mark ?? null) === mark;
+}
+
+/** `settleShape` for every app: what a server that ended in between left. `failed` hears of an app that can't be settled. */
 export async function settleShapes(db: Database, failed: (appId: string, error: unknown) => void): Promise<void> {
-  const unsettled = sql`${itsMark} not like 'Shaped by Version ' || coalesce(${workspaceAppDatabases.shapeVersionId}::text, 'none') || '%'`;
+  const unsettled = sql`${itsMark} not like ${SHAPED_BY}::text || coalesce(${workspaceAppDatabases.shapeVersionId}::text, 'none') || '%'`;
   for (const one of await marked(unsettled, db)) await settle(db, one).catch((error) => failed(one.appId, error));
 }
 

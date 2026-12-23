@@ -1,6 +1,8 @@
 /** App migrations (ADR 0404 §7) on PGlite. What takes two connections is in `app-database/postgres.test.ts`. */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
+  APP_DATABASE_BYTES,
+  APP_SQL_TRIP_MS,
   type AppConnections,
   AppDatabaseError,
   createMemoryBlobStore,
@@ -107,7 +109,7 @@ describe("a Version that brings App migrations", () => {
         file: "migrations/0003_people.sql",
         line: 4,
         text: 'migrations/0003_people.sql, line 4: the database refused it: column "name" of relation "orders" already exists (42701)',
-        again: false,
+        why: "source",
       },
     });
     expect(await live()).toBe(1);
@@ -127,6 +129,28 @@ describe("a Version that brings App migrations", () => {
     });
     expect(answer).toMatchObject({ live: false, heldBack: { file: "migrations/0001_a.sql" } });
     expect(answer).toMatchObject({ heldBack: { text: expect.stringContaining("violates foreign key constraint") } });
+  });
+
+  test("holds a constraint to its own time in every file, as each would be alone", async () => {
+    const answer = await submit(null, {
+      "0001_a.sql":
+        "create table a (id int primary key); create table b (a int, foreign key (a) references a deferrable)",
+      // Checked at once, so nothing of it is still to be checked when the table changes.
+      "0002_b.sql": "insert into a values (1); insert into b values (1); alter table b add column n int",
+      // Checked at the end: the two rows name each other.
+      "0003_c.sql": `create table c (id int primary key, other int, foreign key (other) references c deferrable initially deferred);
+        insert into c values (1, 2); insert into c values (2, 1)`,
+      "0004_d.sql": "alter table c add column n int; insert into c values (3, 4); insert into c values (4, 3)",
+    });
+    expect(answer).toMatchObject({ ok: true, live: true });
+  });
+
+  test("may still drop a table where the app's data has no room left", async () => {
+    await submit(null, FIRST);
+    await databases.check();
+    await f.db.update(schema.workspaceAppDatabases).set({ bytes: APP_DATABASE_BYTES });
+    expect(await submit(1, SECOND)).toMatchObject({ live: false, heldBack: { why: "full" } });
+    expect(await submit(2, { ...FIRST, "0002_drop.sql": "drop table orders" })).toMatchObject({ live: true });
   });
 
   test("is kept without touching the data while it waits for an approval", async () => {
@@ -209,6 +233,14 @@ describe("before anything is built", () => {
     expect(await submit(2, SECOND)).toMatchObject({ ok: true, live: true });
   });
 
+  test("an app that is stopped builds nothing until it runs again", async () => {
+    await submit(null, FIRST);
+    await f.db.update(schema.workspaceAppDatabases).set({ broken: "a function of another app's" });
+    seen.builds = 0;
+    await expect(submit(1, SECOND)).rejects.toMatchObject({ code: "workspace_app.not_building" });
+    expect(seen.builds).toBe(0);
+  });
+
   test("a server whose database takes nothing now says so, and blames no source", async () => {
     databases = createAppDatabases({ db: f.db, connections: real(), login: null });
     await expect(submit(null, FIRST)).rejects.toMatchObject({ code: "workspace_app.not_building" });
@@ -224,7 +256,7 @@ describe("a server that ends as a Version goes live", () => {
       ...connections,
       trip: async (trip, work) => {
         // Only the migrations' own trip.
-        if (trip.limits.tripMs <= 5000) return connections.trip(trip, work);
+        if (trip.limits.tripMs <= APP_SQL_TRIP_MS) return connections.trip(trip, work);
         await connections.trip(trip, async (query) => {
           await work(query);
           if (when === "before") throw how();

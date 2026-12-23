@@ -83,14 +83,13 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
     if (!userId) throw new ForbiddenError(REFUSALS.appsNeedPerson, "workspace_app.no_person");
     return userId;
   }
-  /** Which Version is live by now, for a card. */
-  async function newestLive(ctx: ToolContext, { id, orgId }: WorkspaceApp): Promise<{ version?: number }> {
+  /** Which Version is live by now: another change may have ended while this one was built. */
+  async function liveNow(ctx: ToolContext, { id, orgId }: WorkspaceApp): Promise<number | null> {
     const [now] = await ctx.db
       .select()
       .from(schema.workspaceApps)
       .where(and(eq(schema.workspaceApps.orgId, orgId), eq(schema.workspaceApps.id, id)));
-    const version = now ? await liveVersionNumber(ctx.db, now) : null;
-    return version === null ? {} : { version };
+    return now ? liveVersionNumber(ctx.db, now) : null;
   }
   const appRef = {
     type: "string",
@@ -213,7 +212,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         const files = await appVersionFiles(at(ctx), version, "source");
         if (!path) {
           const errors = await appPageErrors(ctx.db, app, ERRORS_READ);
-          const applied = await appliedMigrations(ctx.db, (await settleShape(ctx.db, app)).versionId);
+          const applied = await appliedMigrations(ctx.db, app.orgId, (await settleShape(ctx.db, app)).versionId);
           const last = applied?.files.at(-1)?.file;
           return say(`${summary(app, version, files, last)}${pageErrors(errors)}`);
         }
@@ -298,16 +297,19 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         if (changes.length === 0) return say((await rename()).trim());
 
         const base = typeof input.base_version === "number" ? input.base_version : null;
-        const liveNow = await liveVersionNumber(ctx.db, app);
-        const card = (state: Partial<AppCardState> & Pick<AppCardState, "state">): AppCardState => ({
-          appId: app.id,
-          name: app.name,
-          forUserId: userId,
-          ...(liveNow === null ? {} : { version: liveNow }),
-          ...state,
-        });
+        const card = async (state: Partial<AppCardState> & Pick<AppCardState, "state">): Promise<AppCardState> => {
+          const version = state.version ?? (await liveNow(ctx, app)) ?? undefined;
+          return {
+            appId: app.id,
+            name: app.name,
+            forUserId: userId,
+            ...state,
+            ...(version === undefined ? {} : { version }),
+          };
+        };
         const late = ctx.bridge ? AbortSignal.timeout(BRIDGE_BUILD_MS) : null;
-        const until = late ? performance.now() + BRIDGE_BUILD_MS : undefined;
+        // Before it, so that whoever waits hears which App migration it was.
+        const until = late ? performance.now() + BRIDGE_BUILD_MS - 5000 : undefined;
         const signals = [ctx.signal, late].filter((one) => one != null);
         try {
           const answer = await changeWorkspaceApp(at(ctx), app, {
@@ -331,7 +333,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               isError: true,
               data: {
                 code: "workspace_app.build_failed",
-                workspaceApp: card({ state: "failed", ...(limit ? { limit } : {}) }),
+                workspaceApp: await card({ state: "failed", ...(limit ? { limit } : {}) }),
               },
             };
           }
@@ -339,22 +341,26 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           // Only with a Version kept. Someone may have taken the handle meanwhile, which undoes no build.
           const renamed = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
           const made = { id: app.id, handle: app.handle, version: version.number };
-          if (heldBack?.overtaken)
+          if (heldBack?.why === "overtaken")
             return {
               content: `${renamed}Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live. ${heldBack.text} Read the app again before you change it.`,
-              data: { app: made, workspaceApp: card({ state: "live", ...(await newestLive(ctx, app)) }) },
+              data: { app: made, workspaceApp: await card({ state: "live" }) },
             };
           if (heldBack)
             return {
-              content: renamed + heldBackReport(app, version, heldBack, liveNow),
+              content: renamed + heldBackReport(app, version, heldBack, await liveNow(ctx, app)),
               isError: true,
-              data: { code: DATA_UNCHANGED, app: made, workspaceApp: card({ state: "failed", code: DATA_UNCHANGED }) },
+              data: {
+                code: DATA_UNCHANGED,
+                app: made,
+                workspaceApp: await card({ state: "failed", code: DATA_UNCHANGED }),
+              },
             };
           return {
             content: renamed + buildReport(app, answer),
             data: {
               app: made,
-              workspaceApp: card({
+              workspaceApp: await card({
                 state: live ? "live" : "waiting",
                 name: version.declaration.name,
                 version: version.number,
@@ -369,7 +375,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
           return refused(
             known,
             NOT_THE_SOURCE.has(known.code ?? "")
-              ? card({ state: "failed", code: known.code, ...(typeof max === "number" ? { max } : {}) })
+              ? await card({ state: "failed", code: known.code, ...(typeof max === "number" ? { max } : {}) })
               : undefined,
           );
         }
@@ -513,15 +519,20 @@ const PAGE_ERROR = {
 function heldBackReport(
   app: WorkspaceApp,
   { number, declaration }: AppVersion,
-  { text, again }: AppHeldBack,
+  { text, why }: AppHeldBack,
   liveNow: number | null,
 ): string {
+  const again = `send change_app on base_version ${number}, with one file written as it is`;
+  const next = {
+    source: `Mend it and send the change on base_version ${number}. An App migration that was never applied may still change.`,
+    server: `Nothing says that the source is wrong. Try again in a moment: ${again}.`,
+    full: `Nothing is wrong with the source. Tell the person: once some of the data is deleted, ${again}.`,
+    overtaken: "",
+  }[why];
   return [
     `Version ${number} of "${declaration.name}" (${app.handle}) is built and kept, and it is not live: its App migrations failed. None of them was applied, and ${liveNow === null ? "nothing is live yet" : `Version ${liveNow} stays live with its data as it was`}.`,
     text,
-    again
-      ? `Nothing says that the source is wrong. Try again in a moment: send change_app on base_version ${number}, with one file written as it is.`
-      : `Mend it and send the change on base_version ${number}. An App migration that was never applied may still change.`,
+    next,
   ].join("\n\n");
 }
 

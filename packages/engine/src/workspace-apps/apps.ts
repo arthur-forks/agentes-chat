@@ -289,14 +289,16 @@ export async function changeWorkspaceApp(
     message: string;
     by: { userId: string; agentId: string };
     signal?: AbortSignal;
+    until?: number;
   },
 ): Promise<AppChangeAnswer> {
-  const { base, message, by, signal } = change;
+  const { base, message, by, signal, until } = change;
   const newest = await appVersion(deps.db, app);
   if ((newest?.number ?? null) !== base) throw staleBase(newest?.number ?? null);
   const made = changedSource(newest ? await appVersionFiles(deps, newest, "source") : [], change.changes);
   if ("problems" in made) return { ok: false, unmade: made.problems };
-  return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files: made.files, message, by, signal });
+  const { files } = made;
+  return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files, message, by, signal, until });
 }
 
 /** Deletes an app with its Versions and its database, and then its files from the storage. */

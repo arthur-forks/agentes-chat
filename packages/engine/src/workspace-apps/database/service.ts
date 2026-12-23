@@ -29,8 +29,9 @@ import {
 import { and, type Database, eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../../errors";
 import { assertStorageRoom } from "../../limits";
-import { type AppMigration, markOf, settleShapes, TAKE_CHANGE_LOCK, versionMigrations } from "../migrations";
+import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, versionMigrations } from "../migrations";
 import {
+  away,
   countAnswer,
   databaseRefusal,
   isOfServer,
@@ -41,7 +42,7 @@ import {
   refusal,
   rowsAnswer,
 } from "./answers";
-import { type Finding, findDrift } from "./check";
+import { type Finding, findDrift, STAND_IN } from "./check";
 import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, sweepAppDatabases } from "./records";
 import {
   type AppsLogin,
@@ -314,7 +315,7 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
   };
 
   const databaseOf = async (app: AppRef): Promise<Known> => {
-    if (status.state !== "on") throw refusal("unreachable", { reason: "database", retryable: true });
+    if (status.state !== "on") throw away();
     const now = known.get(app.id);
     if (now && performance.now() - now.at < KNOWN_MS) return now;
     const record = (await appDatabaseOf(db, app)) ?? (await ensureAppDatabase(db, app, role));
@@ -355,7 +356,7 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
     migrations: readonly AppMigration[],
   ): Promise<{ ok: true; steps: Step[] } | ({ ok: false } & MigrationFailure)> => {
     // No statement can know the name of a schema that is still to be made.
-    const { schema: name } = namesOf(record?.id ?? NO_ID);
+    const { schema: name } = namesOf(record?.id ?? STAND_IN);
     const enums = record ? await enumsOf({ record }) : new Set<string>();
     const steps: Step[] = [];
     for (const { file, text } of migrations) {
@@ -426,7 +427,11 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
         if (!blobs) throw new Error("the server has no storage for them");
         const read = await readMigrations(record, await versionMigrations({ db, blobs: blobs() }, version));
         if (read.ok) await db.update(workspaceAppDatabases).set({ checkedLists: LISTS }).where(eq(id, record.id));
-        else findings.push({ id: record.id, wrong: `its App migration ${read.file} has ${read.failure.what}` });
+        else
+          findings.push({
+            id: record.id,
+            wrong: `its App migration ${read.file && numberOf(read.file)} has something the server's lists no longer do`,
+          });
       } catch (error) {
         findings.push({ id: record.id, wrong: `its App migrations can't be read: ${causeOf(error)}` });
       }
@@ -573,41 +578,46 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
     },
 
     async checkMigrations(app, migrations) {
-      if (status.state !== "on")
-        return { failure: refusal("unreachable", { reason: "database", retryable: true }).failure };
-      const read = await readMigrations(await appDatabaseOf(db, app), migrations);
+      if (status.state !== "on") return { failure: away().failure };
+      const record = await appDatabaseOf(db, app);
+      if (record && record.broken !== null) return { failure: notSafe().failure };
+      const read = await readMigrations(record, migrations);
       return read.ok ? null : read;
     },
 
     async migrate(app, migrations, { mark, versionId, until, signal }) {
       /** Where it is, for a failure to say. */
       const at: { file?: string; line?: number } = {};
-      let waits: "a turn" | "the lock" | null = "a turn";
+      const waits: { for: "a turn" | "the lock" | null } = { for: "a turn" };
       try {
         const database = await databaseOf(app);
         if (database.record.broken !== null) throw notSafe();
         const read = await readMigrations(database.record, migrations);
         if (!read.ok) return read;
-        await requireRoom(app, database);
+        // What only takes away runs where there is no room: it is how there is some again.
+        if (read.steps.some(({ statement }) => statement.grows)) await requireRoom(app, database);
         const { schema: name, run } = namesOf(database.record.id);
         const tripMs = Math.min(APP_MIGRATION_MS, Math.max(1, Math.floor((until ?? Infinity) - performance.now())));
         // Everyone's migrations wait in one line, so that they never hold more connections than one app may.
         const turn = "migrations";
         await trip(app, { ...MIGRATION_LIMITS, tripMs }, { readOnly: false, signal, turn }, async (query) => {
-          waits = "the lock";
+          waits.for = "the lock";
           await query(TAKE_CHANGE_LOCK, [app.id]);
-          waits = null;
+          waits.for = null;
           // Another Version's went first: which of these are still to run has to be asked again.
           const [[now] = []] = await query("select pg_catalog.obj_description($1::regnamespace, 'pg_namespace')", [
             name,
           ]);
           if (now !== mark) throw new Moved();
+          const asApp = (statement: string) => query(`select ${FUNCTIONS_SCHEMA}.${quoted(run)}($1)`, [statement]);
           // What a table checks only as a transaction ends is checked as each file does: past it, nothing would say
-          // which file it was. Then as before, for the files that follow.
+          // which file it was. By name, so that every other constraint, and one still to be made, stays as it is.
           const endFile = async () => {
             at.line = undefined;
-            await query("set constraints all immediate");
-            await query("set constraints all deferred");
+            const [[late] = []] = await query(CHECKED_LATE, [name]);
+            if (!late) return;
+            await asApp(`set constraints ${late} immediate`);
+            await asApp(`set constraints ${late} deferred`);
           };
           await changeWithin(query, database, read.steps, async ({ file, line, statement }) => {
             if (at.file !== undefined && at.file !== file) await endFile();
@@ -616,9 +626,7 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
           });
           await endFile();
           at.file = undefined;
-          await query(`select ${FUNCTIONS_SCHEMA}.${quoted(run)}($1)`, [
-            `comment on schema ${quoted(name)} is '${markOf(versionId, LISTS)}'`,
-          ]);
+          await asApp(`comment on schema ${quoted(name)} is '${markOf(versionId, LISTS)}'`);
         });
         void measure(database.record.id).catch(() => {});
         return null;
@@ -626,13 +634,8 @@ export function createAppDatabases({ db, connections, login, log, blobs }: AppDa
         if (error instanceof Moved) return "moved";
         if (!(error instanceof AppRefusal)) throw error;
         const { failure } = error;
-        if (waits && failure.code === "timed_out")
-          return {
-            failure:
-              waits === "the lock"
-                ? { code: "updating", retryable: true }
-                : { code: "unreachable", reason: "database", retryable: true },
-          };
+        if (waits.for && failure.code === "timed_out")
+          return { failure: waits.for === "the lock" ? { code: "updating", retryable: true } : away().failure };
         return { failure, ...at };
       } finally {
         known.delete(app.id);
@@ -653,13 +656,16 @@ interface Step {
 }
 /** A migration's failure says its file and line, and no place among other statements. */
 const ALONE: Place = { at: 0, of: 1, readOnly: false };
-/** Stands in for the id of a database that isn't made yet. */
-const NO_ID = "00000000-0000-0000-0000-000000000000";
 /** The app's tables aren't as whoever began to change them knew them. */
 class Moved extends Error {}
 
 const enumsOwnedBy = (id: string) => `select t.typname::text as name from pg_catalog.pg_type t
   join pg_catalog.pg_namespace n on n.oid = t.typnamespace where n.nspname = '${namesOf(id).schema}' and t.typtype = 'e'`;
+/** The constraints of a schema that wait for a transaction's end, less a name that one which can't wait has too. */
+const CHECKED_LATE = `select string_agg(format('%I.%I', n.nspname, c.conname), ', ') from (
+    select connamespace, conname from pg_catalog.pg_constraint group by connamespace, conname
+    having bool_or(condeferred) and bool_and(condeferrable)
+  ) c join pg_catalog.pg_namespace n on n.oid = c.connamespace where n.nspname = $1`;
 const COUNTS = `select count(*) filter (where c.relkind = 'r'), count(*) filter (where c.relkind = 'i'),
     coalesce(max((select count(*) from pg_catalog.pg_attribute a
       where a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped)) filter (where c.relkind = 'r'), 0)

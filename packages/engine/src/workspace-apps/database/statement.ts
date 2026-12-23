@@ -56,7 +56,7 @@ const WRITES_ALONE = words("TruncateStmt");
 const SHAPES_ALONE = words(
   "CreateStmt IndexStmt ViewStmt AlterTableStmt RenameStmt DropStmt CreateEnumStmt AlterEnumStmt CommentStmt",
 );
-const GROWS = words("InsertStmt UpdateStmt MergeStmt");
+const GROWS = words("InsertStmt UpdateStmt MergeStmt IndexStmt AlterTableStmt");
 
 /** The tree's other nodes, its capitalised keys. */
 const NODES = words(`
@@ -442,7 +442,7 @@ async function read(text: string, mode: StatementMode, schema: string, known: Kn
   const { kind, body } = reader.top(first.stmt);
   return {
     rows: kind === "SelectStmt" || Array.isArray(body.returningList),
-    grows: reader.grows,
+    grows: reader.grows || GROWS.has(kind),
     makes: reader.makes,
     params: reader.params,
   };
