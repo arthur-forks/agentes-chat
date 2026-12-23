@@ -18346,6 +18346,8 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
  * under it, one card a row (below).
  */
 .ac-table {
+  /* A row's line. The boxes that pick rows are as tall as it, to sit on the first one. */
+  --table-line: 20px;
   container: ac-table / inline-size;
   width: 100%;
   min-width: 0;
@@ -18375,9 +18377,12 @@ html:not([data-pointer]) .ac-picture-tile:focus-visible {
   grid-template-columns: var(--table-tracks);
   padding-block: var(--space-1);
   font-size: var(--text-md);
-  line-height: 20px;
+  line-height: var(--table-line);
 }
-.ac-table__grid > :is(thead, tbody) {
+/* Each by itself: a build may write `:is()` as the older `:-webkit-any()`, which counts as a class and would outrank
+   the cards' own rules for the two below. */
+.ac-table__grid > thead,
+.ac-table__grid > tbody {
   display: contents;
 }
 .ac-table__grid tr {
@@ -18433,7 +18438,7 @@ th.ac-table__cell {
   display: flex;
   align-items: center;
   min-width: 0;
-  height: calc(1lh + 2 * var(--space-3));
+  height: calc(var(--table-line) + 2 * var(--space-3));
 }
 /* A heading that sorts: its words, and the order's arrow where the rows are in its order (under the pointer, the
    order a press gives). The arrow keeps its room, before the words of a column that ends its line. */
@@ -18578,7 +18583,7 @@ html:not([data-pointer]) .ac-table__scroll:focus-visible {
     font-weight: 600;
   }
   .ac-table__cell.ac-table__pick {
-    height: 1lh;
+    height: var(--table-line);
     padding: 0;
   }
   .ac-table__cell > .ac-table__name {

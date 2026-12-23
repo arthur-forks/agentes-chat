@@ -486,10 +486,15 @@ function PeopleView({ switcher, person, onLimits }: { switcher: ReactNode; perso
 function PersonCell({ p, role }: { p: PersonRow; role?: OrgRole }) {
   const { t } = useTranslation();
   return (
-    <span className="pu-person">
-      <ActorAvatar actor={{ type: "person", id: p.userId }} name={p.name} size="sm" presence />
-      <span className="pu-person__text">
-        <span className="pu-person__name">{p.name}</span>
+    <span className="pu-person ac-mediarow ac-mediarow--row">
+      <span className="ac-mediarow__face">
+        <ActorAvatar actor={{ type: "person", id: p.userId }} name={p.name} size="sm" presence />
+      </span>
+      <span className="ac-mediarow__head">
+        <b>{p.name}</b>
+      </span>
+      {/* Under the face, not beside it: a long name keeps the column's whole width for what follows. */}
+      <span className="ac-mediarow__body">
         <span className={cx("pu-person__role", role && "ac-iconline")}>
           {role && <RoleMark color={role.color} icon={role.icon} size={14} />}
           <span>{role?.name ?? t(p.owner ? "peopleUsage.owner" : "peopleUsage.member")}</span>
