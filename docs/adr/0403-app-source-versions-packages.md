@@ -6,13 +6,23 @@
   ADR 0020 (skills: files kept per version in the blob store, the server's zip reader and writer), ADR 0055 (the
   export file a server already writes), ADR 0002 and ADR 0180 (the licenses), ADR 0079 (stored bytes), ADR 0005 (an
   optional service behind an env var), ADR 0301 (a team's package, which this is not), ADR 0060 (native mode)
-- Code: of the two MIT packages, `@agenteschat/app-kit` (types only) in `packages/app-kit`
-  (`packages/app-kit-runtime/test/package.test.ts` holds it to MIT and to no AGPL code).
-- Not built yet: everything else. Where the decision already names a place: the other MIT package, `@agenteschat/app`
-  (the Authoring package, with the Building guide's Markdown under its `skills/`);
-  source files in the blob store as `skill_files` keeps a skill's (`packages/engine/src/skills.ts`); the App package
-  read and written with `packages/engine/src/zip.ts`; the registry's address in `packages/config/src/schema.ts`; the
-  compiler and the type declarations as dependencies of the image (`Dockerfile`).
+- Code: the two MIT packages, `@agenteschat/app` (the Authoring package) in `packages/app`
+  (`packages/adapters/test/app-package.test.ts`) and `@agenteschat/app-kit` (types only) in `packages/app-kit`
+  (`packages/app-kit-runtime/test/package.test.ts`), each held to MIT and to no AGPL code. The build is
+  `packages/adapters/src/app-sandbox/build/`: `pipeline.ts` the stages, `source.ts` what a source is refused for before
+  any of them, `packages.ts` and `npm.ts` the npm packages and the mirror, `bundle.ts` and `ascii.ts` the bundle,
+  `declaration.ts` the Declaration's shape, `types.ts` the types written from it, `ask.ts` what the server gets. Where it
+  runs is ADR 0402's (`AppSandbox.build`). Versions are `packages/engine/src/workspace-apps/`: `submitAppVersion`,
+  `appVersionFiles`, `appVersionProgram`, `secrets.ts` and `skills.ts`; tables `workspace_app_versions`,
+  `workspace_app_version_files` and `workspace_app_files`, in the blob store under `workspace-apps/<app>/`. Config
+  `APPS_NPM_REGISTRY`. Tests: `packages/adapters/test/app-build-*`, `packages/engine/test/workspace-app-versions.test.ts`,
+  and on the real service `scripts/app-sandbox-test.sh build 2g`.
+- Built: §1 to §5, §7 to §9 and §14, but for what follows. Not built yet: what `ctx` reaches, which each ADR that owns a
+  part of it adds with a protocol of its own (a call to one is refused by name); the Building guide's Markdown under the
+  package's `skills/`; making a Version live (§6) and so letting go of the output of all but the live one and the 5
+  newest (§14); the aliases and the build's report of what they replaced, and of deprecated names (§7, ADR 0402 §12); the
+  check that the package's types only grow (§10); the App package (§11), which has `packages/engine/src/zip.ts` to read
+  and write with; a Version's page (§13).
 
 ## Context
 
@@ -248,7 +258,12 @@ export default defineApp({
   the newest Version, the change is refused. An agent on a computer edits a folder there and submits it. An agent
   without one reads and edits files through tools (ADR 0412).
 - **Any number of built Versions can exist without being live.** A Test run names the Version it uses (ADR 0412).
-- A Version whose source holds secret-like text is refused, with the line named.
+- A Version whose source holds secret-like text is refused, with the line named and what it holds left out. Such text is
+  a key by its known format anywhere, or a name that says password, secret, key or token set to letters with digits among
+  them, 8 or more. In code and styles only what stands in quotes counts, since there the same names carry types and
+  variables. A placeholder is none.
+- **A file is stored once per app**, whatever its role and however many of its Versions hold it, and counts once toward
+  the workspace's stored bytes.
 
 ### 6. Making a Version live, and going back
 
@@ -522,9 +537,4 @@ chosen values that nothing has tried.
 - The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen.
 - The name of the App package's one added file and of its fields, how the origin id is made, and what origin a
   separate copy keeps.
-- Which patterns count as secret-like text in source. The server has one such list for imports and memory
-  (`looksLikeSecret`).
-- How a file shared between Versions counts against stored bytes. A skill's shared file is counted once per version
-  today.
 - Whether a page may bring npm packages of its own. It was not measured.
-- What check holds the two MIT packages to import nothing under AGPL-3.0.
