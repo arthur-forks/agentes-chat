@@ -225,6 +225,12 @@ export const APP_WATCHES_AT_ONCE = 3;
 export const APP_WATCH_LINE_MS = 15 * SECOND;
 /** Watches of one app that a server process says are out of date in a second. The rest hear it in the next ones. */
 export const APP_WATCHES_TOLD_A_SECOND = 100;
+/**
+ * What one tab's connection may say of the Watches it holds in a second, each time any number of them. Its host says it
+ * twice at most (`APP_WATCH_SAY_EVERY_MS`); a few pages may be open in one tab for a moment.
+ */
+export const APP_WATCH_FRAMES_A_SECOND = 10;
+export const APP_WATCH_SAY_EVERY_MS = 500;
 /** How much of what a Watch read its host is given to keep. One that read more is run again after any change of the app's. */
 export const APP_WATCH_TABLES_BYTES = 1000;
 /** A page that said nothing by then after it was written has not opened. Chosen, not yet measured. */

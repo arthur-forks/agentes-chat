@@ -1,6 +1,7 @@
-import { APP_PAGE_ERROR_CHARS, APP_PAGE_STACK_CHARS } from "@agenteschat/adapters/app-guards";
+import { APP_PAGE_ERROR_CHARS, APP_PAGE_STACK_CHARS, APP_PAGE_WATCHES } from "@agenteschat/adapters/app-guards";
 import {
   type AppPageDeps,
+  appPageNow,
   callFromPage,
   isAgentesCloud,
   NotFoundError,
@@ -12,6 +13,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { APP_DATABASE_REASONS, APP_DATABASE_WHY, databaseFault } from "../../app-database";
 import { type AppKit, kitOf } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
+import { SEEN_CHARS } from "../../realtime/app-pages";
 import { type AppDeps, createAppRouter, errors, json, requireSession, security } from "./context";
 
 const WorkspaceApps = z
@@ -28,14 +30,21 @@ const WorkspaceApps = z
   })
   .openapi("ServerWorkspaceApps");
 
+const Standing = z.object({
+  state: z.enum(["live", "paused"]),
+  reason: z.enum(["workspace_hold", "deleting"]).optional(),
+});
+const Seen = z.string().openapi({
+  description:
+    "What it was read from, sealed for this server alone. Held on the realtime socket (`app.watch`), it says when that has changed.",
+});
+
 const AppPage = z
   .object({
     app: z.object({ id: z.string(), handle: z.string(), name: z.string(), draft: z.boolean() }),
     viewer: z.object({ id: z.string(), name: z.string(), level: z.enum(["use", "edit"]) }),
-    standing: z.object({
-      state: z.enum(["live", "paused"]),
-      reason: z.enum(["workspace_hold", "deleting"]).optional(),
-    }),
+    standing: Standing,
+    seen: Seen,
     page: z
       .object({
         version: z.number().int(),
@@ -58,11 +67,22 @@ const AppPage = z
   })
   .openapi("WorkspaceAppPage");
 
+const AppPageNow = z
+  .object({ version: z.number().int().nullable(), standing: Standing, seen: Seen })
+  .openapi("WorkspaceAppPageNow");
+
+const news = {
+  seen: Seen.optional(),
+  stale: z.array(z.number()).optional().openapi({
+    description: "With a call that ran: which of `watches` to run again. Left out of one that ran: all of them.",
+  }),
+};
 const AppPageAnswer = z
   .discriminatedUnion("ok", [
-    z.object({ ok: z.literal(true), value: z.unknown() }),
+    z.object({ ok: z.literal(true), value: z.unknown(), ...news }),
     z.object({
       ok: z.literal(false),
+      ...news,
       error: z.object({
         code: z.string().openapi({ description: "One of the closed list of ADR 0410 §4" }),
         what: z.string().optional(),
@@ -87,10 +107,10 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
   app.use("/organizations/*", requireSession(deps.auth));
 
   const pages = (): AppPageDeps => {
-    const { appSandbox, appDatabases } = deps.extras ?? {};
+    const { appSandbox, appDatabases, appWatchers: watchers } = deps.extras ?? {};
     const blobs = deps.extras?.artifacts?.blobs;
-    if (!appSandbox || !blobs) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
-    return { db: deps.db, blobs, appSandbox, appDatabases, rateLimiter: deps.adapters.rateLimiter };
+    if (!appSandbox || !blobs || !watchers) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+    return { db: deps.db, blobs, appSandbox, appDatabases, watchers, rateLimiter: deps.adapters.rateLimiter };
   };
   const params = z.object({
     orgId: z.uuid(),
@@ -121,6 +141,21 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
 
   app.openapi(
     createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/page/now",
+      tags,
+      summary: "Which Version of an app is live and whether it is Paused, for whoever has its page open",
+      description: "403 and 404 as its page: whoever could open it no longer may, or it is gone.",
+      security,
+      request: { params },
+      responses: { 200: json(AppPageNow), ...errors },
+    }),
+    async (c) =>
+      c.json(await appPageNow(pages(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),
+  );
+
+  app.openapi(
+    createRoute({
       method: "post",
       path: "/organizations/{orgId}/workspace-apps/{app}/page/call",
       tags,
@@ -138,6 +173,11 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
                 watch: z
                   .boolean()
                   .openapi({ description: "The page keeps the answer fresh, which only a read can be" }),
+                watches: z
+                  .array(z.object({ id: z.number(), seen: z.string().max(SEEN_CHARS) }))
+                  .max(APP_PAGE_WATCHES)
+                  .optional()
+                  .openapi({ description: "The page's Watches as they were last answered, for `stale`" }),
               }),
             },
           },
@@ -146,9 +186,9 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       responses: { 200: json(AppPageAnswer), ...errors },
     }),
     async (c) => {
-      const { tool, input, watch } = c.req.valid("json");
+      const { tool, input, watch, watches: held } = c.req.valid("json");
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
-      return c.json(await callFromPage(pages(), asking, { tool, input, watch, signal: c.req.raw.signal }), 200);
+      return c.json(await callFromPage(pages(), asking, { tool, input, watch, held, signal: c.req.raw.signal }), 200);
     },
   );
 

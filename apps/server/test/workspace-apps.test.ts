@@ -16,7 +16,7 @@ import { watchAppDatabases } from "../src/app-database";
 import { watchAppSandbox } from "../src/app-sandbox";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
-import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+import { type Browser, browser, createTestServer, listen, ORIGIN, seedOrg, signUp, type TestServer } from "./harness";
 
 const OLD = {
   state: "unsupported",
@@ -263,17 +263,22 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     ((await (await b("/api/app/organizations", { json: { name: "Acme" } })).json()) as { organization: { id: string } })
       .organization;
 
-  test("is written with this server's kit, and what it asks for is answered as its person", async () => {
+  /** A server with one app, live, and its owner signed in. */
+  async function desk() {
     const sandbox = createFakeAppSandbox();
     // They stand on the server's own database, which is there once it runs.
     let databases: AppDatabases | undefined;
-    const run: AppDatabases["run"] = (...asked) => (databases as AppDatabases).run(...asked);
-    const appDatabases = { run, status: () => ({ state: "on" }) } as Partial<AppDatabases> as AppDatabases;
+    const appDatabases = {
+      run: (...asked) => (databases as AppDatabases).run(...asked),
+      written: (id) => (databases as AppDatabases).written(id),
+      status: () => ({ state: "on" }),
+    } as Partial<AppDatabases> as AppDatabases;
     t = await createTestServer({ appSandbox: sandbox, appDatabases });
     databases = createAppDatabases({
       db: t.db,
       connections: createFakeAppConnections(t.pglite as NonNullable<typeof t.pglite>),
       login: null,
+      pubsub: t.adapters.pubsub,
     });
     await databases.start();
     const owner = browser(t);
@@ -293,8 +298,14 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     );
     expect(kept.ok).toBe(true);
     await databases.changeTables({ id: app.id, orgId: org.id }, ["create table visits (name text)"]);
-
+    await databases.written(app.id);
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
+    const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
+    return { t, owner, user, app, path, call, close: sandbox.close };
+  }
+
+  test("is written with this server's kit, and what it asks for is answered as its person", async () => {
+    const { t, owner, user, path, call, close } = await desk();
     const { page, viewer } = (await (await owner(path)).json()) as {
       page: { kit: { frame: string; scripts: [string, string]; styles: [string, string] } };
       viewer: { id: string };
@@ -324,8 +335,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     for (const rule of ["default-src 'none'", "sandbox allow-scripts allow-forms", "frame-ancestors 'self'"])
       expect(policy).toContain(rule);
 
-    const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
-    expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toEqual({
+    expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({
       ok: true,
       value: `Bruno, said ${user.name}`,
     });
@@ -335,11 +345,72 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
 
     // While the workspace is being deleted its page still reads, and changes nothing.
     await t.db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
-    expect(await call({ tool: "list", input: {}, watch: true })).toEqual({ ok: true, value: ["Bruno"] });
+    expect(await call({ tool: "list", input: {}, watch: true })).toMatchObject({ ok: true, value: ["Bruno"] });
     expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({
       error: { code: "paused", reason: "deleting" },
     });
-    await sandbox.close();
+    expect(await (await owner(`${path}/now`)).json()).toMatchObject({
+      version: 1,
+      standing: { state: "paused", reason: "deleting" },
+    });
+    await close();
+  });
+
+  test("hears on its person's connection which of its Watches to run again, and nothing of why", async () => {
+    const { t, owner, app, path, call, close } = await desk();
+    const server = listen(t);
+    const heard: string[] = [];
+    const connect = async () => {
+      const url = `ws://127.0.0.1:${server.port}/api/ws?orgId=${app.orgId}`;
+      const socket = new WebSocket(url, { headers: { cookie: owner.cookie(), origin: ORIGIN } } as unknown as string[]);
+      const ready = Promise.withResolvers<void>();
+      socket.onmessage = ({ data }) => {
+        if (data.includes('"ready"')) ready.resolve();
+        if (data.includes("app.") || data.includes('"error"')) heard.push(data);
+      };
+      await ready.promise;
+      return socket;
+    };
+    const next = async () => {
+      for (const until = Date.now() + 10_000; heard.length === 0; await Bun.sleep(10))
+        if (Date.now() > until) throw new Error("it heard nothing");
+      return JSON.parse(heard.shift() as string);
+    };
+    const hold = (socket: WebSocket, watches: [number, string][]) =>
+      socket.send(JSON.stringify({ type: "app.watch", page: "p1", app: app.id, watches }));
+    const run = async (id: number, tool: string): Promise<[number, string]> => [
+      id,
+      ((await call({ tool, input: {}, watch: true })) as { seen: string }).seen,
+    ];
+    const add = () => call({ tool: "add", input: { name: "Bruno" }, watch: false });
+
+    const socket = await connect();
+    const list = await run(7, "list");
+    hold(socket, [list]);
+    await add();
+    expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [7] });
+    // Its connection was lost while it changed again.
+    const again = await run(7, "list");
+    socket.close();
+    await add();
+    const back = await connect();
+    hold(back, [again]);
+    expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [7] });
+    // Another page's, or a page's that is gone, hears nothing.
+    hold(back, [await run(7, "list")]);
+    back.send(JSON.stringify({ type: "app.unwatch", page: "p1" }));
+    await Bun.sleep(100);
+    await add();
+    await Bun.sleep(300);
+    expect(heard).toEqual([]);
+    // More than a page may hold, or something that is no Watch, is held by nobody.
+    hold(back, Array.from({ length: 30 }, (_, id) => [id, "x"]));
+    expect(await next()).toEqual({ type: "error", code: "bad_frame" });
+    hold(back, [[1, "x"]]);
+    expect(await next()).toEqual({ type: "app.stale", page: "p1", watches: [1] });
+    back.close();
+    await Promise.race([server.stop(true), Bun.sleep(500)]);
+    await close();
   });
 
   test("its tools are read and offered to agents by whoever manages the workspace's apps", async () => {
