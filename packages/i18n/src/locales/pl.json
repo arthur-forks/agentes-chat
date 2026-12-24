@@ -29252,6 +29252,7 @@
       "failed": "Kod aplikacji zawiódł.",
       "hostNotApproved": "Aplikacja nie ma zgody na łączenie się z {{host}}.",
       "stopping": "Aplikacja się zatrzymuje i nie przyjmuje niczego nowego.",
+      "notRunning": "To, co miało to odebrać, nie działa.",
       "readOnly": "To wywołanie może tylko czytać.",
       "sqlRefused": "Dane aplikacji odrzuciły polecenie: {{what}}.",
       "sqlError": "Polecenie na danych aplikacji nie powiodło się.",

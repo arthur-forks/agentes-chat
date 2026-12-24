@@ -27825,6 +27825,7 @@
       "failed": "De code van de app is mislukt.",
       "hostNotApproved": "De app is niet goedgekeurd om {{host}} aan te roepen.",
       "stopping": "De app stopt en neemt niets nieuws meer aan.",
+      "notRunning": "Waarvoor dit bedoeld was, is niet actief.",
       "readOnly": "Deze aanroep mag alleen lezen.",
       "sqlRefused": "De gegevens van de app weigerden een opdracht: {{what}}.",
       "sqlError": "Een opdracht op de gegevens van de app is mislukt.",

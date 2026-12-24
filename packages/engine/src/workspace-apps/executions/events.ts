@@ -1,0 +1,147 @@
+/** Events sent to an execution (ADR 0405 §3): kept until its body comes to wait for one of their name. */
+import { APP_EVENT_BYTES, APP_EXECUTION_EVENTS } from "@agenteschat/adapters";
+import { and, eq, isNotNull, isNull, type Transaction } from "@agenteschat/db";
+import type { AppRef, StepWrite } from "../database";
+import { refusal } from "../database/answers";
+import { feedLine } from "./line";
+import {
+  type AppExecutionDeps,
+  type Execution,
+  endOf,
+  endOps,
+  events,
+  executions,
+  holdApp,
+  keepReceipt,
+  lockExecution,
+  receiptOf,
+  steps,
+  watchName,
+} from "./state";
+
+export interface AppEvent {
+  /** The Durable function, and which of its executions: by its id, or its start key. */
+  name: string;
+  to: { id: string } | { key: string };
+  event: string;
+  /** As JSON. */
+  payload: string;
+  /** A Step sends it. */
+  once?: StepWrite;
+}
+
+/** Hands an event over, or keeps it until it is waited for. Throws the `AppRefusal` the app's code meets. */
+export async function sendEvent(deps: AppExecutionDeps, app: AppRef, sent: AppEvent): Promise<void> {
+  const { name, to, event, payload, once } = sent;
+  if (Buffer.byteLength(payload) > APP_EVENT_BYTES) throw refusal("message_too_large");
+  const now = deps.now?.() ?? new Date();
+  const woke = await deps.db.transaction(async (tx) => {
+    // A paused app's events are kept, and what they wake waits for it to go on.
+    if (!(await holdApp(tx, app))) throw refusal("not_running");
+    const [found] = await tx
+      .select({ id: executions.id })
+      .from(executions)
+      .where(
+        and(
+          eq(executions.appId, app.id),
+          eq(executions.name, name),
+          "id" in to ? eq(executions.id, to.id) : eq(executions.key, to.key),
+        ),
+      );
+    const ex = found ? await lockExecution(tx, found.id) : null;
+    if (once && (await receiptOf(tx, once)) !== null) return false;
+    if (!ex || ex.endedAt) throw refusal("not_running");
+    const [waiting] = await tx
+      .select({ id: steps.id })
+      .from(steps)
+      .where(
+        and(
+          eq(steps.executionId, ex.id),
+          eq(steps.state, "open"),
+          eq(steps.kind, "wait"),
+          eq(steps.name, event),
+          isNull(steps.waitsFor),
+        ),
+      )
+      .orderBy(steps.nth)
+      .limit(1);
+    if (waiting) await endOps(tx, ex, [{ id: waiting.id, value: payload }], now);
+    else {
+      if ((await tx.$count(events, eq(events.executionId, ex.id))) >= APP_EXECUTION_EVENTS)
+        throw refusal("limit_reached", { what: "events" });
+      await tx.insert(events).values({ orgId: app.orgId, executionId: ex.id, name: event, payload });
+    }
+    if (once) await keepReceipt(tx, app.orgId, once, "null");
+    return waiting !== undefined;
+  });
+  if (!woke) return;
+  deps.appDatabases?.changed(app, [watchName(name)]);
+  await feedLine(deps, app);
+}
+
+/** The oldest event of a name kept for an execution, taken out. Its caller holds the execution. */
+export async function takeEvent(tx: Transaction, executionId: string, name: string): Promise<string | null> {
+  const [first] = await tx
+    .select({ id: events.id, payload: events.payload })
+    .from(events)
+    .where(and(eq(events.executionId, executionId), eq(events.name, name)))
+    .orderBy(events.id)
+    .limit(1);
+  if (!first) return null;
+  await tx.delete(events).where(eq(events.id, first.id));
+  return first.payload;
+}
+
+/**
+ * Tells the bodies that wait for the end of another execution (`of`: that one, or left out any). Looked at after either
+ * side has written its own: one of the two sees the other, and the minute's sweep what a server that ended left.
+ */
+export async function tellEnds(deps: AppExecutionDeps, of?: { ended?: string; waiting?: string }): Promise<void> {
+  const waits = await deps.db
+    .select({ id: steps.id, executionId: steps.executionId, state: executions.state, result: executions.result })
+    .from(steps)
+    .innerJoin(executions, and(eq(executions.id, steps.waitsFor), eq(executions.orgId, steps.orgId)))
+    .where(
+      and(
+        eq(steps.state, "open"),
+        isNotNull(steps.waitsFor),
+        isNotNull(executions.endedAt),
+        of?.ended ? eq(steps.waitsFor, of.ended) : undefined,
+        of?.waiting ? eq(steps.executionId, of.waiting) : undefined,
+      ),
+    )
+    .orderBy(steps.executionId, steps.nth)
+    .limit(1000);
+  const now = deps.now?.() ?? new Date();
+  for (const { id, executionId, ...child } of waits)
+    await withExecution(deps, executionId, async (tx, ex) => {
+      const [open] = await tx
+        .select({ id: steps.id })
+        .from(steps)
+        .where(and(eq(steps.id, id), eq(steps.state, "open")));
+      if (open) await endOps(tx, ex, [{ id, value: endOf(child) }], now);
+    });
+}
+
+/** Changes one execution that hasn't ended, tells what watches it, and brings on what became due of it. */
+export async function withExecution(
+  deps: AppExecutionDeps,
+  id: string,
+  change: (tx: Transaction, ex: Execution) => Promise<void>,
+): Promise<void> {
+  const [found] = await deps.db
+    .select({ id: executions.appId, orgId: executions.orgId, name: executions.name })
+    .from(executions)
+    .where(eq(executions.id, id));
+  if (!found) return;
+  const isChanged = await deps.db.transaction(async (tx) => {
+    if (!(await holdApp(tx, found))) return false;
+    const ex = await lockExecution(tx, id);
+    if (!ex || ex.endedAt) return false;
+    await change(tx, ex);
+    return true;
+  });
+  if (!isChanged) return;
+  deps.appDatabases?.changed(found, [watchName(found.name)]);
+  await feedLine(deps, found);
+}

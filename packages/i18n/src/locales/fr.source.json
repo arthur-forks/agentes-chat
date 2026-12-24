@@ -67167,6 +67167,9 @@
   "workspaceApps.refusals.stopping": {
     "value": "The app is stopping and takes nothing new."
   },
+  "workspaceApps.refusals.notRunning": {
+    "value": "What this was sent to isn't running."
+  },
   "workspaceApps.refusals.readOnly": {
     "value": "This call may only read."
   },

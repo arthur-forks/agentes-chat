@@ -5,9 +5,20 @@
 - Builds on: ADR 0401 (Workspace apps, Reach, the states and the manage page), ADR 0005 (the outbox, its leases and
   back-off), ADR 0163 (the lanes, and workspaces taking turns in each), ADR 0053 (background work, and how
   routines fail and pause), ADR 0218 (the inbox), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: the background lane and the turns in
-  `packages/engine/src/outbox.ts`, the inbox's grouped rows in `packages/engine/src/notifications.ts`, the names of
-  §12 in the Authoring package (ADR 0403), and the Activity tab of an app's manage page (ADR 0401).
+- Code: §1 to §5 and the names of §12 that go with them are written. What an app's process does is
+  `packages/app/src/durable.ts` (a pass, a Step's call, `ctx.durable`) and `runtime.js` beside it (what a body is
+  refused). The server's part is `packages/engine/src/workspace-apps/executions/`: `start.ts` (`startExecutions`, the
+  one way an execution begins), `line.ts` (the app's own line and its 10 places in the outbox), `run.ts` (a pass, a try
+  of a Step and what each came to), `events.ts`, `read.ts`, `ask.ts` (what the app's code asks for) and `state.ts` (the
+  order of the locks, `standingStill`, `haltExecution`). Its tables are in
+  `packages/db/src/schema/workspace-app-executions.ts`, its Guards in `packages/adapters/src/app-guards.ts` and the
+  receipts in `workspace-apps/database/{service,shape,check}.ts` (ADR 0404). Tests: engine
+  `workspace-app-executions.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
+  (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
+  yet: what a person or the app decides on an execution (§6, §7: an execution is Halted and stays so, with all it had),
+  §8 but for staying on the Version it started on, §9 but for the hold and the suspension of a workspace, the count of
+  starts per day (§4), the log (§10) and the views (§11). For those the inbox's grouped rows are in `packages/engine/src/notifications.ts` and the Activity
+  tab on an app's manage page (ADR 0401).
 
 ## Context
 
@@ -45,6 +56,11 @@ says what was measured.
 - **The body only decides, and only Steps act.** The body is handed the Steps and its input and nothing else.
   Outside its Steps it reaches nothing: no App database, no App accounts, no network and no clock of its own. The
   server refuses anything a body asks outside a Step, which is how the body is closed (ADR 0402).
+- **The clock and chance are closed as far as a global gives them.** `Date`, `Temporal.Now`, `performance.now`,
+  `Math.random`, the two random calls of `crypto` and the timers are refused in the body by the runtime part, inside the
+  app's process, so that a mistake is told where it is made. In workerd that closes `node:crypto` and `process.hrtime`
+  too. `node:timers`, `Intl` over the present moment and a variable outside the function stay open, and the Building
+  guide says so. A body they lead another way is Halted, as any other.
 - A body that takes a different path on a later pass than the one recorded is Halted (§6).
 - One pass of the body has a time limit of 30 s.
 - An execution's input, a Step's result and the execution's result are small JSON, at most 1 MiB each. Anything
@@ -62,6 +78,15 @@ says what was measured.
   that names the Step and the write's position. A Step that is retried skips the writes already applied and gets the
   same answers back, and the later ones run. A Step that failed halfway has kept its first writes. Code that needs
   all or nothing uses a batch (ADR 0404).
+- **A write's position is its own text and its number among the same text**, not its number among all writes: two
+  writes sent at once may arrive in either order, and a retry may take another branch. Its values don't count, so a write
+  whose values hold the time of the try is the same write. The cost is a Step that picks its rows and writes them one by
+  one: on another try it may pick others, and the first of those is taken for a write that was made. The Building guide
+  has one Step pick and another write. A start and an event sent in a Step have a receipt too.
+- **A receipt also proves who writes.** It is made by a function of the server's in the write's own transaction, which
+  first checks that the try still holds its Step. A try that another one took the place of keeps nothing from then on.
+  The receipts of a Step go once it succeeded or its execution ended. Those of a Step that failed for good stay with it,
+  for a retry by a person.
 - **An outside call may repeat.** The Step is given a stable key, the same on every attempt, which the app can send
   so that the other side ignores the repeat. The same key makes an Assignment only once (ADR 0409).
 - **A file is a path.** A Step that writes a file again leaves no second copy (ADR 0415).
@@ -105,13 +130,16 @@ says what was measured.
 - **What starts one.** A tool called from a page or by an agent, a schedule's handler, an App webhook's handler, the
   message handler, a Listener, or another execution.
 - **A start key** makes a second start with the same key do nothing. A schedule's firing that repeats, or a call an
-  outside service sends twice, starts nothing twice.
+  outside service sends twice, starts nothing twice. A key is its Durable function's and its app's. It holds for as long
+  as the execution's row is kept (§10), also after it ended: the second start answers the first one's `id` and
+  `started: false`.
 - **One call can start many**, up to 1,000 in one list.
 - **A start can carry a time.** That is how an app queues work for later. There is no separate queue.
 - **A parent can wait** for the executions it started.
-- **How many run at once.** A Durable function can declare how many of its executions run at once, in total and per
-  a key of the app's own (a portal, a client, a computer). The rest wait in line in the order they were started.
-  That is how an app keeps a few thousand Visits from crowding one computer.
+- **How many run at once.** A Durable function can declare how many of its executions run at once in total, and that
+  only one runs at a time for each key of the app's own (a portal, a client, a computer). The rest wait in line in the
+  order they were started. That is how an app keeps a few thousand Visits from crowding one computer. An execution
+  holds its turn from when it begins until it ended, also while it sleeps or waits, and gives it back when it is Halted.
 - One app has at most 20,000 executions in flight and starts at most 10,000 a minute. Past the rate, a start made by
   a schedule, an App webhook or an event waits in its queue, and any other is refused with the seconds to wait (ADR
   0413). The executions an app starts are counted per day, for its owner and for the operator (ADR 0413).
@@ -126,6 +154,14 @@ says what was measured.
   Each that ends brings the next. What waits in that line does not count as work waiting for a slot, so a long backlog
   neither grows the lanes nor raises their alarm.
 - A tool call from a page or an agent stays immediate. Only the execution it starts is background.
+- **How it is laid out.** One job kind, `workspace_app.execution`, runs one pass or one try of one Step. What an app has
+  to do stands in a table of the server's (`workspace_app_execution_work`), and a row there gets its job when it gets
+  one of the app's 10 places. The places are counted in the database, under a lock of the app's line, so they hold for
+  every worker process together. A place and its job go in the transaction that writes what the try came to, and the job
+  leaves no row behind. What began first ends first: the line is in the order the executions were started.
+- **Nothing hangs on the process that runs it.** A try is known by a mark made as it is taken, and what it came to is
+  written only under that mark. A process that ends leaves its job to the next one, once the outbox's lease has run
+  out.
 - **Between Steps an execution holds** its input, its recorded Step results, the events kept for it, its timers and
   the Version it is on. It holds no worker while it sleeps or waits.
 
@@ -291,15 +327,20 @@ the rest of its names are ADR 0403's.
 - **Waiting** is `step.waitFor(x, { timeout })`. `x` is the name of an event, or what a call in a Step handed back
   to wait on, as `assign` does for an Assignment (ADR 0409). It returns what arrived, or `null` when the time runs
   out.
-- **Sending an event** is `ctx.durable.<name>.send({ key }, event, payload)`: the execution by its start key, the
-  event's name and what it carries.
-- **Starting one** is `ctx.durable.<name>.start(input, { key, title, link })`, which returns `{ id, started }`.
-  `key` is the start key (§4). `title` and `link` are the ones the view shows (§11).
-- **Starting many** is `ctx.durable.<name>.startMany(list)`, each entry `{ input, key }`.
+- **Sending an event** is `ctx.durable.<name>.send({ key }, event, payload)`: the execution by its start key, or by
+  `{ id }`, the event's name and what it carries. Where there is none or it has ended it is refused with `not_running`.
+- **Starting one** is `ctx.durable.<name>.start(input, { key, title, link, at, alone })`, which returns
+  `{ id, started }`. Every option may be left out. `key` is the start key (§4). `title` and `link` are the ones the view
+  shows (§11). `at` is the time it starts, and `alone` says that an execution started in a Step stands alone (§7).
+- **Starting many** is `ctx.durable.<name>.startMany(list)`, each entry `{ input }` with the same options. It returns
+  what `start` does for each, in the list's order.
+- **Waiting for an execution** a Step started is `step.waitFor` with what `start` returned. It answers
+  `{ state: "done", result }` or `{ state: "cancelled" }`, or `null` when the time runs out.
 - **An app's own executions** are read and decided on with `ctx.durable.<name>.list({ state, limit, cursor })`,
-  `.get(id)`, `.retry(id)` and `.cancel(id)`. `get(id).result` is the execution's result.
+  `.get(id)`, `.retry(id)` and `.cancel(id)`. `get(id).result` is the execution's result. The states are `running`,
+  `sleeping`, `waiting`, `halted`, `done` and `cancelled`.
 - **The current execution.** `ctx.execution.describe({ title, link })`, called in a Step, changes its title and
-  link.
+  link. `ctx.execution.id` is its own.
 - **A failed Step** reaches the body under the code `step_failed`. The app's own refusal is an `AppError` (§2, ADR
   0403).
 - An Assignment and a Visit are made in a Step under their own names, `ctx.needs.<agent>.assign` (ADR 0409) and
@@ -337,11 +378,14 @@ the Steps in their own column and the filter, which puts the Step that took two 
 clicks away. An error of 63 lines shows as its first six. A 90-letter app name, an app called "Q", Arabic, Japanese and
 a title with no space all wrap inside their row at 1280 and at 390 wide. The App sandbox's measurements showed that
 cutting off one call at its time limit leaves the app's other calls running (ADR 0402). The open-source host's steps
-were read in its source and not run. The starts were sized by reasoning, from an inbox's history sync that starts about
+were read in its source and not run. Killing a server between a Step's write and its record, after a batch, after a
+start and after the App sandbox's answer, on a real PostgreSQL, left every write and every start once. So did 200
+executions whose every job was given to two servers at once. The burst's delay to others is in ADR 0413. The starts were sized by reasoning, from an inbox's history sync that starts about
 5,000 executions at once, and then tried: on 4 CPUs 10,000 starts in a minute used about one CPU of the database, 20,000
 executions in flight added about 50 MB, and another workspace was not slowed. With a line for each app its own workspace
-was not either. Not yet measured: the same with the App sandbox running real code, two apps bursting at once, the first
-minute after a restart, and Steps that fail. The other numbers of this ADR are chosen values that nothing has tried.
+was not either. Not yet measured: the same with the App sandbox running real code, two apps bursting at once, Steps of
+many minutes in several apps, which may fill the background lane until it grows, the first minute after a restart, and
+Steps that fail. The other numbers of this ADR are chosen values that nothing has tried.
 
 ## Alternatives turned down
 
@@ -379,15 +423,9 @@ minute after a restart, and Steps that fail. The other numbers of this ADR are c
 
 ## Not decided here
 
-- How an execution's work is laid on the outbox: its job kinds, how the 10 of one app are counted across several worker
-  processes, and what a Step's slot is sized as, since the long lane's slots are sized for an agent's run.
-- The names §12 does not hold yet:
-  - how a start carries its time (§4)
-  - how an app says that an execution it started stands alone (§7)
-  - what a body hands `step.waitFor` for an execution it started and for a Visit handed to a person
-  - how `send` names an execution that was started without a key
-  - what `startMany` returns, and the words `state` takes in `list`
-  - what `ctx.execution` holds besides `describe`
+- What a Step's slot is sized as, since the long lane's slots are sized for an agent's run.
+- Whether more than one may run at a time for a key of `atOnce.per`. One does today.
+- What a body hands `step.waitFor` for a Visit handed to a person (ADR 0411).
 - The full list of the platform's words for why a Step failed, and the words of the three notices (Halted, the
   reminder, cancelled after 30 days). They are written with the screens, under the rules of ADR 0416.
 - Whether the Halted notice is among what the inbox's summary of the day shows (ADR 0218, addendum of 2026-12-18).

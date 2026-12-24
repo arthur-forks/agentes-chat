@@ -124,9 +124,9 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   redirected: "waits",
   scheme_refused: "waits",
   handshake_failed: "waits",
-  // Durable executions and Listeners.
+  not_running: "met",
+  // What a Durable function's body meets, and no page; and Listeners.
   step_failed: "waits",
-  not_running: "waits",
   too_many_sockets: "waits",
   // Visits.
   navigation_stalled: "waits",

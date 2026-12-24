@@ -943,6 +943,35 @@ beforeAll(async () => {
     blobKey: `orgs/${orgId}/workspace-app-downloads/tripwire-app-download`,
     storeUploadId: "tripwire-app-download-upload",
   });
+  // An execution of one of its Durable functions (ADR 0405), and all an app's code puts in it.
+  const executionId = crypto.randomUUID();
+  await db.insert(schema.workspaceAppExecutions).values({
+    id: executionId,
+    orgId,
+    appId,
+    versionId: appVersionId,
+    name: "tripwireFunction",
+    key: "tripwire-start-key",
+    title: "tripwire execution title",
+    link: "/tripwire-link",
+    input: '"tripwire input"',
+    result: '"tripwire result"',
+    startedBy: { via: "page", person: { id: ownerId, name: "tripwire starter" } },
+    state: "halted",
+    halt: { why: "step_failed", op: "tripwire step", error: { code: "failed", message: "tripwire failure" } },
+  });
+  await db.insert(schema.workspaceAppExecutionSteps).values({
+    orgId,
+    executionId,
+    kind: "do",
+    name: "tripwire step",
+    nth: 0,
+    state: "failed",
+    error: { code: "failed", message: "tripwire failure" },
+  });
+  await db
+    .insert(schema.workspaceAppExecutionEvents)
+    .values({ orgId, executionId, name: "tripwire event", payload: '"tripwire payload"' });
   await db.insert(schema.storageConfigs).values({
     ...sealed,
     orgId,

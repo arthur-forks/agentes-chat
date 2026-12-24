@@ -45,6 +45,8 @@ export class AppError extends Error {
 /** V8's own collection, there by a flag of the App sandbox's (ADR 0402 §9), and not for the app to call. */
 const collect = globalThis.gc;
 globalThis.gc = undefined;
+/** Our own clock, which no body's closing reaches. */
+const now = Date.now.bind(Date);
 const COLLECT_AFTER = 200;
 const COLLECT_EVERY_MS = 250;
 let passed = 0;
@@ -54,17 +56,64 @@ let collected = 0;
  * weigh little to V8 and much to the process: left to itself it keeps those of ten thousand.
  */
 function tidy() {
-  if (++passed < COLLECT_AFTER || Date.now() - collected < COLLECT_EVERY_MS) return;
+  if (++passed < COLLECT_AFTER || now() - collected < COLLECT_EVERY_MS) return;
   collect?.();
   passed = 0;
-  collected = Date.now();
+  collected = now();
 }
+
+/**
+ * A Durable function's body runs again from the top after every Step, so it has to go the same way each time. What would
+ * lead it another way is refused outside its Steps, as far as it hangs off a global: the clock, chance, timers and the
+ * network. The server refuses what the body asks of it whatever happens here (ADR 0405 §1).
+ */
+function onlyInStep(what) {
+  if (!calls.getStore()?.closed) return;
+  throw new PlatformError({
+    code: "failed",
+    reason: "outside_step",
+    what: `the body of a Durable function has no use of ${what}: do it in a Step`,
+  });
+}
+const runtimeTimeout = globalThis.setTimeout.bind(globalThis);
+/** `holder[name]`, refused in a body where it would answer with something new. */
+function closeInBody(holder, name, what) {
+  const own = holder?.[name];
+  if (typeof own !== "function") return;
+  const value = (...args) => {
+    onlyInStep(what);
+    return own.apply(holder, args);
+  };
+  Object.defineProperty(holder, name, { value, writable: true, configurable: true });
+}
+const RuntimeDate = globalThis.Date;
+closeInBody(RuntimeDate, "now", "the clock");
+closeInBody(globalThis.performance, "now", "the clock");
+const temporal = globalThis.Temporal?.Now;
+for (const now of ["instant", "plainDateISO", "plainDateTimeISO", "plainTimeISO", "zonedDateTimeISO"])
+  closeInBody(temporal, now, "the clock");
+closeInBody(Math, "random", "chance");
+closeInBody(globalThis.crypto, "randomUUID", "chance");
+closeInBody(globalThis.crypto, "getRandomValues", "chance");
+for (const timer of ["setTimeout", "setInterval", "setImmediate"]) closeInBody(globalThis, timer, "timers");
+globalThis.Date = new Proxy(RuntimeDate, {
+  construct(date, args, made) {
+    if (args.length === 0) onlyInStep("the clock");
+    return Reflect.construct(date, args, made);
+  },
+  apply(date) {
+    onlyInStep("the clock");
+    return date();
+  },
+});
+RuntimeDate.prototype.constructor = globalThis.Date;
 
 const runtimeFetch = globalThis.fetch.bind(globalThis);
 globalThis.fetch = async (input, init) => {
   const call = calls.getStore();
   // Work left over after its call has no ticket, and nobody to ask in the name of.
   if (!call) throw new PlatformError({ code: "failed", reason: "no_call" });
+  onlyInStep("the network");
   const request = new Request(input, init);
   request.headers.set(TICKET, call.ticket);
   tidy();
@@ -96,14 +145,23 @@ function logLines(limit, lineBytes) {
       const size = encoder.encode(text).byteLength + lineBytes;
       if (size > left) {
         left = 0;
-        lines.push({ level: "warn", text: "The rest of this call's log was dropped.", at: Date.now() });
+        lines.push({ level: "warn", text: "The rest of this call's log was dropped.", at: now() });
         return;
       }
       left -= size;
-      lines.push({ level, text, at: Date.now() });
+      lines.push({ level, text, at: now() });
     },
   };
 }
+
+/** What a Durable function's body and its Steps need of the runtime (`durable.ts`), which an app's code never holds. */
+const durableOf = (call) => ({
+  PlatformError,
+  /** Runs a body: it reaches nothing. */
+  closed: (run) => calls.run({ ...call, closed: true }, run),
+  /** Resolves once everything that could go on by itself has. */
+  turn: (ms = 0) => new Promise((resolve) => runtimeTimeout(resolve, ms)),
+});
 
 /** How to tell each call in flight that it has to stop, by ticket. */
 const tells = new Map();
@@ -121,14 +179,15 @@ export function serve(app, { logBytes, lineBytes }) {
       }
       tidy();
       const { lines, log } = logLines(logBytes, lineBytes);
-      const answer = await calls.run({ ticket, log }, async () => {
+      const call = { ticket, log };
+      const answer = await calls.run(call, async () => {
         // Told through a promise of this call's own: the runtime refuses what another request does to this one's things.
         const { promise: told, resolve: tell } = Promise.withResolvers();
         const stopping = new AbortController();
         tells.set(ticket, tell);
         told.then((reason) => stopping.abort(reason));
         try {
-          const value = await app.call(await request.json(), { signal: stopping.signal });
+          const value = await app.call(await request.json(), { signal: stopping.signal, durable: durableOf(call) });
           // Turned into text here, so that what has no JSON fails as the app's code and not as the platform's.
           return `{"ok":true,"value":${JSON.stringify(value) ?? "null"}`;
         } catch (error) {

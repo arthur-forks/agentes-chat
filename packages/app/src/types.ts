@@ -252,38 +252,67 @@ export interface ToolTree {
 // Durable functions.
 
 export interface StartOptions {
-  /** The same key starts it once. */
-  key: string;
+  /** The same key starts it once, however often it is started and also after it ended. Without one each start is another. */
+  key?: string;
   title?: string;
+  /** A path inside the app. */
   link?: string;
+  /** Not before then, a year ahead at most. */
+  at?: Date | string;
+  /** Started in a Step: it goes on when the execution that started it is cancelled. */
+  alone?: boolean;
+}
+/** What a start hands back. A body waits for its end with `step.waitFor`. */
+export interface Started {
+  id: string;
+  /** False: one with this key was there already, and `id` is that one's. */
+  started: boolean;
 }
 export type ExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";
-export interface Execution {
+/** An execution as a list has it. */
+export interface ListedExecution {
   id: string;
-  key: string;
+  key: string | null;
+  title: string | null;
+  link: string | null;
+  /** `sleeping` too until the time it was given, and `waiting` too while it stands in line (`atOnce`). */
   state: ExecutionState;
+  /** The Step, sleep or wait it is on, and where it stopped if it is halted. */
+  step: string | null;
+  startedAt: string;
+  endedAt: string | null;
+}
+export interface Execution extends ListedExecution {
+  /** What its body returned. Null until it is done. */
   result: unknown;
 }
 export interface DurableHandle<I> {
-  start(input: I, options: StartOptions): Promise<{ id: string; started: boolean }>;
-  startMany(list: (StartOptions & { input: I })[]): Promise<{ id: string; started: boolean }[]>;
+  start(input: I, options?: StartOptions): Promise<Started>;
+  /** Up to 1,000, all of them or none. An answer for each, in the list's order. */
+  startMany(list: (StartOptions & { input: I })[]): Promise<Started[]>;
+  /** Refused with `not_running` where there is none, or it has ended. */
   send(to: { key: string } | { id: string }, event: string, payload?: unknown): Promise<void>;
+  /** The newest first. */
   list(options?: {
     state?: ExecutionState;
+    /** 100 at most, and by default. */
     limit?: number;
     cursor?: string;
-  }): Promise<{ executions: Execution[]; cursor: string | null }>;
+  }): Promise<{ executions: ListedExecution[]; cursor: string | null }>;
   get(id: string): Promise<Execution | null>;
   retry(id: string): Promise<void>;
   cancel(id: string): Promise<void>;
 }
 export interface StepOptions {
+  /** By default 3, after 10 seconds and then twice as long each time. 20 at most, and never an hour apart. */
   retries?: { limit: number; delay?: Duration; backoff?: "constant" | "linear" | "exponential" };
+  /** 5 minutes by default, 30 at most. */
   timeout?: Duration;
 }
 export interface StepCtx extends Ctx {
+  /** `key` is the same on every attempt: send it to an outside service, so that it ignores a repeat. */
   readonly step: { name: string; key: string; attempt: number };
-  readonly execution: { describe(what: { title?: string; link?: string }): Promise<void> };
+  readonly execution: { readonly id: string; describe(what: { title?: string; link?: string }): Promise<void> };
 }
 /** A Durable function reaches the outside only through a Step, which gets the `ctx`. */
 export interface Step {
@@ -293,12 +322,18 @@ export interface Step {
   sleepUntil(name: string, date: Date | string): Promise<void>;
   /** Null once the time is up. */
   waitFor<A>(what: Assignment<A>, options?: { timeout?: Duration }): Promise<Outcome<A> | null>;
+  /** The end of an execution a Step started. */
+  waitFor(
+    started: Started,
+    options?: { timeout?: Duration },
+  ): Promise<{ state: "done"; result: unknown } | { state: "cancelled" } | null>;
   waitFor(event: string, options?: { timeout?: Duration }): Promise<unknown>;
 }
 export interface DurableOptions<I extends z.ZodType> {
   input: I;
+  /** How many run at once: so many in all, and one for each key that `per` gives. The rest wait in line. */
   atOnce?: { total?: number; per?: (input: z.output<I>) => string };
-  /** False: an execution stays on the Version it started on. */
+  /** True: an execution moves to a new Version at its next Step. By default it stays on the one it started on. */
   moves?: boolean;
   /** Run after a cancel. */
   cleanup?: (ctx: Ctx, input: z.output<I>) => Promise<void> | void;

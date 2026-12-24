@@ -1,7 +1,8 @@
 /** What the platform calls in a built app: the bundle's default export (the build writes `serve(app)` around it). */
 import { declarationOf, toolsOf } from "./declaration";
-import { sql } from "./sql";
-import type { App, ApprovalAnswer, Caller, Ctx, Tool } from "./types";
+import { type DurableRuntime, describe, durableHandle, runDurable } from "./durable";
+import { sqlWith } from "./sql";
+import type { App, ApprovalAnswer, Caller, Ctx, StepCtx, Tool } from "./types";
 
 interface Request {
   kind: string;
@@ -45,7 +46,6 @@ const NOT_YET = [
   "needs",
   "accounts",
   "listeners",
-  "durable",
   "webhooks",
   "files",
   "workspace",
@@ -67,9 +67,20 @@ export function serve(app: App | undefined) {
     return tool.output ? tool.output.parseAsync(answer) : answer;
   };
 
-  const ctxOf = (caller: Caller, signal: AbortSignal): Ctx => {
+  /** `more`: what a Step's has beside the rest. Its writes and starts are counted, so that a retry repeats none. */
+  const ctxOf = (caller: Caller, signal: AbortSignal, more?: Pick<StepCtx, "step" | "execution">): Ctx => {
     const own: Record<string, unknown> = {};
-    const ctx = { caller, signal, sql, tools: own };
+    const asked = new Map<string, number>();
+    const count = (what: string) => {
+      const before = asked.get(what) ?? 0;
+      asked.set(what, before + 1);
+      return before;
+    };
+    const nthOf = more && count;
+    const durable = Object.fromEntries(
+      Object.entries(app?.app?.durable ?? {}).map(([name, one]) => [name, durableHandle(name, one, nthOf)]),
+    );
+    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, ...more };
     for (const { path, tool } of tools.values()) {
       let at = own;
       for (const part of path.slice(0, -1)) {
@@ -88,8 +99,19 @@ export function serve(app: App | undefined) {
   };
 
   return {
-    async call({ kind, name, input, caller }: Request, { signal }: { signal: AbortSignal }): Promise<unknown> {
+    async call(
+      { kind, name, input, caller }: Request,
+      { signal, durable: runtime }: { signal: AbortSignal; durable?: DurableRuntime },
+    ): Promise<unknown> {
       if (kind === "declaration") return declarationOf(app);
+      if (kind === "body" || kind === "step") {
+        const durable = Object.hasOwn(app?.app?.durable ?? {}, name) ? app?.app?.durable?.[name] : undefined;
+        if (!durable || !runtime) throw new Error(`the app has no Durable function ${name}`);
+        return runDurable(durable, runtime, ({ op: [, step], key, attempt }, id) => {
+          const more = { step: { name: step, key, attempt }, execution: { id, describe } };
+          return ctxOf(caller, signal, more) as StepCtx;
+        });
+      }
       const found = RUNS_A_TOOL.has(kind) ? tools.get(name) : undefined;
       if (!found) throw new Error(`the app has nothing to run for ${kind} ${name}`);
       // Whoever called sent it, so it is their mistake and no failure of the app's code.

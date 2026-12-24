@@ -27562,6 +27562,7 @@
       "failed": "Uygulamanın kodu başarısız oldu.",
       "hostNotApproved": "Uygulamanın {{host}} adresini çağırma onayı yok.",
       "stopping": "Uygulama duruyor ve yeni bir şey kabul etmiyor.",
+      "notRunning": "Bunu alması gereken iş çalışmıyor.",
       "readOnly": "Bu çağrı yalnızca okuyabilir.",
       "sqlRefused": "Uygulamanın verileri bir komutu reddetti: {{what}}.",
       "sqlError": "Uygulamanın verileri üzerindeki bir komut başarısız oldu.",

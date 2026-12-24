@@ -3,7 +3,16 @@
  * read of the catalog, over every app at once.
  */
 import { type Executor, rowsOf, sql } from "@agenteschat/db";
-import { FUNCTIONS, FUNCTIONS_SCHEMA, namesOf, pinsOf, SCHEMA_PATTERN, schemaNameOf } from "./shape";
+import {
+  FUNCTIONS,
+  FUNCTIONS_SCHEMA,
+  namesOf,
+  pinsOf,
+  RECEIPT,
+  receiptFault,
+  SCHEMA_PATTERN,
+  schemaNameOf,
+} from "./shape";
 
 export interface Finding {
   /** The id of the database it was found in. Null: it is no one app's, and lets none run. */
@@ -63,6 +72,9 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
     union all
     select null, 'a function of no app is among the apps'' functions: ' || f.proname from fn f
       where not exists (select 1 from want w where w.proname = f.proname and w.args = f.args)
+        and (f.proname, f.args) <> (${RECEIPT.name}, ${RECEIPT.args})
+    union all
+    select null, r.wrong from (${receiptFault(login)}) r
     union all
     select a.id, 'its role ' || case
         when r.rolname is null then 'is missing'

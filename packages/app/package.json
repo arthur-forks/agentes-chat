@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./serve": "./src/serve.ts",
     "./sql": "./src/sql.ts",
+    "./durable": "./src/durable.ts",
     "./runtime.js": {
       "types": "./src/runtime.d.ts",
       "default": "./src/runtime.js"

@@ -27024,6 +27024,7 @@
       "failed": "应用的代码出错了。",
       "hostNotApproved": "此应用未获批准调用 {{host}}。",
       "stopping": "应用正在停止，不再接受新的内容。",
+      "notRunning": "应接收此内容的任务没有在运行。",
       "readOnly": "此调用只能读取。",
       "sqlRefused": "应用的数据拒绝了一条语句：{{what}}。",
       "sqlError": "对应用数据的一条语句失败了。",

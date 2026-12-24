@@ -29,9 +29,8 @@
 - Not built yet: of §2, everything around the frame but the app's name, sharing it, the strip with what it asks or that a
   Draft may be shared, the line about a new Version, and the two notices of a workspace on hold or being deleted; of §3,
   `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have nothing to open yet, so
-  the host drops them; of §4, the state of a Durable execution, which wakes no Watch until there are some (ADR 0405); the
-  parts for files and for workspace things by id (§6); majors (§9); of §11, the keyboard, the strip along the iPhone's
-  left edge and a real device.
+  the host drops them; the parts for files and for workspace things by id (§6); majors (§9); of §11, the keyboard, the
+  strip along the iPhone's left edge and a real device.
 
 ## Context
 

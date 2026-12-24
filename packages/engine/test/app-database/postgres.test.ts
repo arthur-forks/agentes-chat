@@ -651,6 +651,11 @@ describe.skipIf(!SERVER)("the standing check", () => {
       `select pg_get_functiondef('agentes_apps_run.${own}_run(text)'::regprocedure) as def`,
     );
     const written = String(source?.def);
+    const receipt = "function agentes_apps_run.receipt(uuid, uuid, uuid, text)";
+    const [kept] = await admin.unsafe(
+      "select pg_get_functiondef('agentes_apps_run.receipt(uuid, uuid, uuid, text)'::regprocedure) as def",
+    );
+    const receipts = String(kept?.def);
 
     /** What is planted by the database's superuser, and what undoes it. */
     const ofApp: [string, string, string][] = [
@@ -712,6 +717,14 @@ describe.skipIf(!SERVER)("the standing check", () => {
         "create function agentes_apps_run.extra() returns int language sql as 'select 1'",
         "drop function agentes_apps_run.extra()",
       ],
+      [
+        "the function for receipts open to an app",
+        `grant execute on ${receipt} to ${own}`,
+        `revoke execute on ${receipt} from ${own}`,
+      ],
+      ["one that keeps none", receipts.replace(/insert into[^;]+;/, ""), receipts],
+      ["one with another search path", `alter ${receipt} set search_path = ${own}`, receipts],
+      ["one of an app's", `alter ${receipt} owner to ${own}`, `alter ${receipt} owner to app_owner`],
       ["a setting on the login role", `alter role ${login} set search_path = ${own}`, `alter role ${login} reset all`],
       [
         "one in this database alone",

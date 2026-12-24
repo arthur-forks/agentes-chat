@@ -61,11 +61,17 @@ const reached = (schemaName: string, writes: readonly TableWrite[]) => sql`
   select coalesce(jsonb_object_agg(c.relname, 0), '{}'::jsonb) from (select distinct oid from reached) r
     join pg_class c on c.oid = r.oid`;
 
-/** Null: all of the app changed. */
-type Changed = { schemaName: string; writes: readonly TableWrite[] } | null;
+/** What writes changed in the app's schema, or names no table has. Null: all of the app. */
+export type AppChange = { schemaName: string; writes: readonly TableWrite[] } | readonly string[] | null;
+interface Changed {
+  schemaName: string | null;
+  writes: readonly TableWrite[];
+  names: readonly string[];
+}
 
-async function record(db: Executor, { id, orgId }: AppRef, changed: Changed) {
-  const names = changed ? sql`(${reached(changed.schemaName, changed.writes)})` : sql`'{}'::jsonb`;
+async function record(db: Executor, { id, orgId }: AppRef, changed: Changed | null) {
+  const others = sql`${JSON.stringify(Object.fromEntries(changed?.names.map((name) => [name, 0]) ?? []))}::jsonb`;
+  const names = changed?.schemaName ? sql`((${reached(changed.schemaName, changed.writes)}) || ${others})` : others;
   // The app may be gone since: then there is nobody to tell.
   await db.execute(sql`
     insert into workspace_app_revisions as r (app_id, org_id, revision, everything, tables)
@@ -109,14 +115,16 @@ export async function allOfAppChanged(db: Database, pubsub: PubSub, app: AppRef)
 
 interface Pending {
   app: AppRef;
-  schemaName: string;
+  /** Null while only names no table has changed. */
+  schemaName: string | null;
   /** By table and kind. Null: everything. */
   writes: Map<string, TableWrite> | null;
+  names: Set<string>;
 }
 
 export interface AppChanges {
   /** A write was kept, or nobody knows whether it was. Null: all of the app's tables may be others now. */
-  changed(app: AppRef, schemaName: string, writes: readonly TableWrite[] | null): void;
+  changed(app: AppRef, change: AppChange): void;
   /** Done once what `changed` heard of this app so far is written down. False: it couldn't be, and is tried again. */
   written(appId: string): Promise<boolean>;
   close(): Promise<void>;
@@ -136,10 +144,12 @@ export function createAppChanges(
   /** The apps something was just said of, and whether more is to be said once that is over. */
   const quiet = new Map<string, boolean>();
 
-  const add = ({ app, schemaName, writes }: Pending) => {
-    const there = waiting.get(app.id);
-    if (!there) waiting.set(app.id, { app, schemaName, writes });
-    else if (there.writes && writes) for (const [key, write] of writes) there.writes.set(key, write);
+  const add = (pending: Pending) => {
+    const there = waiting.get(pending.app.id);
+    if (!there) return void waiting.set(pending.app.id, pending);
+    there.schemaName ??= pending.schemaName;
+    for (const name of pending.names) there.names.add(name);
+    if (there.writes && pending.writes) for (const [key, write] of pending.writes) there.writes.set(key, write);
     else there.writes = null;
   };
 
@@ -174,8 +184,8 @@ export function createAppChanges(
     waiting.delete(appId);
     clearTimeout(retries.get(appId));
     retries.delete(appId);
-    const { app, schemaName, writes } = pending;
-    const work = record(db, app, writes && { schemaName, writes: [...writes.values()] })
+    const { app, schemaName, writes, names } = pending;
+    const work = record(db, app, writes && { schemaName, writes: [...writes.values()], names: [...names] })
       .then(
         () => {
           say(appId);
@@ -196,11 +206,13 @@ export function createAppChanges(
   };
 
   return {
-    changed(app, schemaName, writes) {
+    changed(app, change) {
+      const [names, tables] = change && "writes" in change ? [[], change] : [change ?? [], null];
       add({
         app,
-        schemaName,
-        writes: writes && new Map(writes.map((one) => [`${one.how} ${one.table}`, one])),
+        schemaName: tables?.schemaName ?? null,
+        writes: change && new Map(tables?.writes.map((one) => [`${one.how} ${one.table}`, one])),
+        names: new Set(names),
       });
       void write(app.id);
     },

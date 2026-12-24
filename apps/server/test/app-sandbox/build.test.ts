@@ -15,6 +15,7 @@ import {
   refused,
   source,
 } from "../../../../packages/adapters/test/app-build-contract";
+import { durableContract } from "../../../../packages/adapters/test/app-durable-contract";
 import { toolCall } from "../../../../packages/adapters/test/app-sandbox-contract";
 import { npmRegistry } from "../../../../packages/adapters/test/npm-registry";
 import { SEEN_PORT, type Seen } from "./limits-service";
@@ -38,7 +39,10 @@ const during = (code: string) => ({
 });
 const said = (answer: AppBuildAnswer) => built(answer).declaration.description;
 
-if (url) appBuildContract("the App sandbox's builds", sandbox);
+if (url) {
+  appBuildContract("the App sandbox's builds", sandbox);
+  durableContract("a Durable function in the App sandbox", sandbox);
+}
 
 describe.skipIf(!url)("code that runs inside a build", () => {
   test("reads, writes, starts and reaches nothing but the app's own source", async () => {

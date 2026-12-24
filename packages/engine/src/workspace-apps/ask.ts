@@ -1,17 +1,22 @@
 /** What an app's code asks of the platform while a call of it runs (`AppCall.ask`), beside what goes outside. */
-import { type AnswerWhole, APP_SQL_BATCH_BYTES, type AppCall, AppRefusal } from "@agenteschat/adapters";
+import { type AnswerWhole, APP_SQL_BATCH_BYTES, type AppCall, type AppCaller, AppRefusal } from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { z } from "zod";
 import type { AppDatabases, AppRef } from "./database";
+import { type AskingStep, answerDurable, askBytes, type DurableAsk, isDurableAsk, writeOf } from "./executions/ask";
+import type { AppExecutionDeps } from "./executions/state";
 
 export interface AppAskDeps {
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: Pick<AppDatabases, "run"> | null;
+  /** Null, or left out: this server runs no Durable executions. */
+  executions?: AppExecutionDeps | null;
 }
 
 const sqlRequest = z.object({
   statements: z.array(z.tuple([z.string()], z.string().nullable())).min(1),
+  nth: z.number().int().min(0).optional(),
 });
 /** Written as JSON a value may grow to twice its bytes and more: each statement is held to its own limit after. */
 const SQL_REQUEST_BYTES = 4 * APP_SQL_BATCH_BYTES;
@@ -19,7 +24,10 @@ const SQL_REQUEST_BYTES = 4 * APP_SQL_BATCH_BYTES;
 export interface AppAsking {
   /** What was called is declared a read, so nothing it asks for may change anything. */
   readOnly: boolean;
-  /** Hears the tables and views its statements read. */
+  caller: AppCaller;
+  /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
+  step?: AskingStep;
+  /** Hears the tables and views its statements read, and the executions. */
   reads?: (tables: string[]) => void;
 }
 
@@ -29,6 +37,9 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     // No outside address can be approved yet.
     if (origin !== PLATFORM_URL) throw new AppRefusal({ code: "host_not_approved", what: hostname, retryable: false });
     if (request.method === "POST" && pathname === "/sql") return answerSql(deps, app, asking, request, whole);
+    const [, durable = ""] = /^\/durable\/(\w+)$/.exec(pathname) ?? [];
+    if (request.method === "POST" && isDurableAsk(durable))
+      return answerExecutions(deps, app, asking, durable, request, whole);
     return new Response(null, { status: 404 });
   };
 }
@@ -50,6 +61,37 @@ async function answerSql(
     // Written by the app's own code, in the place of `ctx.sql`.
     return new Response(null, { status: 400 });
   }
+  const { readOnly, reads, step } = asking;
   const statements = asked.statements.map(([text, ...values]) => ({ text, values }));
-  return appDatabases.run(app, statements, { ...asking, signal: request.signal, whole });
+  // Without it a write couldn't be told from the same one on a later try.
+  if (step && asked.nth === undefined) return new Response(null, { status: 400 });
+  const texts = statements.map(({ text }) => text);
+  const once = step && writeOf(step, ["sql", ...texts], asked.nth ?? 0);
+  return appDatabases.run(app, statements, { readOnly, reads, once, signal: request.signal, whole });
+}
+
+async function answerExecutions(
+  { executions }: AppAskDeps,
+  app: AppRef,
+  asking: AppAsking,
+  what: DurableAsk,
+  request: Request,
+  whole: AnswerWhole,
+): Promise<Response> {
+  if (!executions) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+  const body = await readCapped(new Response(request.body), askBytes(what));
+  if (!body) throw new AppRefusal({ code: "message_too_large", retryable: false });
+  let asked: unknown;
+  try {
+    asked = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  let isAsk = true;
+  const answer = await whole(async () => {
+    const text = await answerDurable(executions, app, asking, what, asked);
+    isAsk = text !== null;
+    return text ?? "null";
+  });
+  return isAsk ? answer : new Response(null, { status: 400 });
 }

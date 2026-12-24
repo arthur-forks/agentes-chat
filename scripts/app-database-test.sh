@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Apps' databases on a real PostgreSQL (ADR 0404): hostile statements with no list in front of them, limits of time and
-# size, the standing check with changes planted, the pool beside busy apps, and a pooler that keeps no session. Starts
+# size, the standing check with changes planted, the pool beside busy apps, a pooler that keeps no session, and Durable
+# executions (ADR 0405) under servers that end, several of them, and a burst. Starts
 # docker-compose.yml's PostgreSQL and a PgBouncer in containers that go once they stop, on ports Docker picks. After
 # `bun install`. What follows goes to `bun test` (`-t "a pooler"`).
 set -euo pipefail
@@ -59,4 +60,4 @@ docker exec --detach --user postgres "$prefix-pooler" pgbouncer /tmp/pgbouncer.i
 
 APP_DATABASE_TEST_URL="postgres://agentes:$password@127.0.0.1:$(port_of "$prefix-pg" 5432)/agentes" \
   APP_DATABASE_TEST_POOLER="postgres://127.0.0.1:$(port_of "$prefix-pooler" 6432)" \
-  bun test ./packages/engine/test/app-database/postgres.test.ts "$@"
+  bun test ./packages/engine/test/app-database/postgres.test.ts ./packages/engine/test/app-database/executions.test.ts "$@"

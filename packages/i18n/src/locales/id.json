@@ -26943,6 +26943,7 @@
       "failed": "Kode aplikasi gagal.",
       "hostNotApproved": "Aplikasi ini tidak disetujui untuk memanggil {{host}}.",
       "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
+      "notRunning": "Yang seharusnya menerima ini sedang tidak berjalan.",
       "readOnly": "Panggilan ini hanya boleh membaca.",
       "sqlRefused": "Data aplikasi menolak sebuah perintah: {{what}}.",
       "sqlError": "Sebuah perintah pada data aplikasi gagal.",

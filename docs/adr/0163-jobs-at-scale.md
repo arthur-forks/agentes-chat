@@ -162,17 +162,20 @@ Tests: engine `process-vitals.test.ts`.
 
 ## Addendum (2026-12-21): a Workspace app's Durable executions are background work, with a share for each app
 
-Proposed with ADR 0405, and not built. The background lane carries routines' firings and their runs today (ADR 0053
+Built with ADR 0405, whose §5 says how it is laid out. The background lane carries routines' firings and their runs today (ADR 0053
 §10, `backgroundJobSql` in `outbox.ts`), and in each lane workspaces take turns (§1). A Workspace app's Durable
 executions are a second kind of background work, and they can come by the thousand from one app.
 
 1. **The Steps of an app's Durable executions are background work.** They share the background slots with routines,
    so a burst of them never delays a person's message or an agent's reply. A tool call from a page or from an agent
    is no job of this lane: it stays immediate, and only the execution it starts is background.
-2. **Each workspace and each app gets a fair share.** The workspace's turn is §1's. A share for each app is new: how
-   a claim counts it is not decided.
+2. **Each workspace and each app gets a fair share.** The workspace's turn is §1's, and no claim counts apps. An app's
+   work waits in a table of its own, and at most 10 of it have a job (`APP_STEPS_AT_ONCE`,
+   `workspace-apps/executions/line.ts`). A routine or another app of the same workspace waits behind those 10 at most.
+   What stands in the app's line is no job, so no lane grows or warns for it.
 3. **An execution that sleeps or waits holds no slot.**
 4. Where Workspace apps are off (ADR 0401 §10) the lane carries none of this.
 
-Not measured: what a burst of 10,000 starts in a minute by one app, with 20,000 executions in flight, costs the
-database and the workers.
+What a burst of 10,000 starts by one app costs others is in ADR 0413. Measuring it found one thing: every ending job
+took the line's lock on a connection of its own, and ten of them waited there for each other. A process now fills an
+app's line once at a time, for all who asked meanwhile.

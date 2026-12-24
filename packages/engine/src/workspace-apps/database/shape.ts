@@ -121,6 +121,56 @@ export const FUNCTIONS = [
   },
 ] as const;
 
+/** Raised by `receipt` for a try that isn't the Step's any more. */
+export const SUPERSEDED_STATE = "APOLD";
+
+/**
+ * The server's own function on the apps' connections, which alone may write a row of the server's there (ADR 0405 §2):
+ * `receipt(step, claim, what, answer)`. With no answer it gives the one kept for `what`, if any; with one it keeps it, in
+ * the transaction of the write it answers. The Step's row stays held as this try's until that ends, so a write of a try
+ * that another took over is never kept. No app's role may call it, and none knows a claim.
+ */
+export const RECEIPT = {
+  name: "receipt",
+  params: "a_step uuid, a_claim uuid, a_what uuid, a_answer text",
+  args: "uuid, uuid, uuid, text",
+  pins: [["search_path", "pg_catalog, pg_temp"]],
+  source: `
+begin
+  perform 1 from public.workspace_app_execution_work w where w.id = a_step and w.claim = a_claim for share;
+  if not found then raise exception 'superseded' using errcode = '${SUPERSEDED_STATE}'; end if;
+  if a_answer is null then
+    return (select r.answer from public.workspace_app_step_receipts r where r.step_id = a_step and r.what = a_what);
+  end if;
+  insert into public.workspace_app_step_receipts (step_id, what, org_id, answer)
+    select s.id, a_what, s.org_id, a_answer from public.workspace_app_execution_steps s where s.id = a_step;
+  return null;
+end
+`,
+} as const;
+
+/** What is wrong with the stored one, as a query of one text (`wrong`) and no row where it is as the server writes it. */
+export function receiptFault(login: string | null) {
+  const pins = `{${RECEIPT.pins.map(([setting, value]) => `"${setting}=${value}"`).join(",")}}`;
+  return sql`
+    select 'the server''s own function for receipts ' || case
+        when f.oid is null then 'is missing'
+        when f.owner <> current_user then 'belongs to ' || f.owner
+        when f.grants is distinct from r.grants then 'is open to others, or closed to the apps'
+        else 'is not as the server writes it' end as wrong
+      from (select array(select g from unnest(array[current_user || ' EXECUTE', ${login}::text || ' EXECUTE']) g
+          where g is not null order by g) as grants) r
+      left join (
+        select p.oid, pg_get_userbyid(p.proowner) as owner, p.prosecdef, p.prosrc, p.proconfig, array(
+            select pg_get_userbyid(a.grantee) || ' ' || a.privilege_type || case when a.is_grantable then '*' else '' end
+            from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a order by 1) as grants
+          from pg_proc p where p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA}) and p.proname = ${RECEIPT.name}
+            and oidvectortypes(p.proargtypes) = ${RECEIPT.args}
+      ) f on true
+      where f.oid is null or f.owner <> current_user or not f.prosecdef or f.prosrc <> ${RECEIPT.source}
+        or f.proconfig is distinct from ${pins}::text[] or f.grants is distinct from r.grants`;
+}
+
 const run = (db: Executor, statement: string) => db.execute(sql.raw(statement));
 
 /** Whether the server's user is a superuser, which needs no right to the functions' schema for a role it hands one to. */
@@ -242,6 +292,19 @@ export async function createFunctionsSchema(tx: Transaction, login: string | nul
   await run(tx, `create schema if not exists ${FUNCTIONS_SCHEMA}`);
   await run(tx, `revoke all on schema ${FUNCTIONS_SCHEMA} from public`);
   if (login) await run(tx, `grant usage on schema ${FUNCTIONS_SCHEMA} to ${quoted(login)}`);
+  const receipt = `${FUNCTIONS_SCHEMA}.${RECEIPT.name}(${RECEIPT.args})`;
+  // Another server may be calling it now: it is made anew only where it isn't as it should be, and dropped first, so
+  // that one somebody else came to own or opened to others is put right with it.
+  if (rowsOf(await tx.execute(receiptFault(login))).length === 0) return;
+  await run(tx, `drop function if exists ${receipt}`);
+  await run(
+    tx,
+    `create function ${FUNCTIONS_SCHEMA}.${RECEIPT.name}(${RECEIPT.params}) returns text language plpgsql security definer ${RECEIPT.pins
+      .map(([setting, value]) => `set ${setting} = ${value}`)
+      .join(" ")} as ${literal(RECEIPT.source)}`,
+  );
+  await run(tx, `revoke all on function ${receipt} from public`);
+  if (login) await run(tx, `grant execute on function ${receipt} to ${quoted(login)}`);
 }
 
 export interface AppsLogin {

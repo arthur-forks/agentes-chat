@@ -51,6 +51,7 @@ import {
   createAgentGifPoster,
   createAgentStyleToolSource,
   createAppAgentToolSource,
+  createAppExecutions,
   createApprovalRequestToolSource,
   createAppToolSource,
   createArtifactToolSource,
@@ -228,7 +229,7 @@ export interface EngineOptions {
   adapters: Adapters;
   modelProviders: Record<string, ModelProvider>;
   /** Where Workspace apps are built and run (ADR 0402); null or absent: apps are off. */
-  appSandbox?: Pick<AppSandbox, "build" | "call"> | null;
+  appSandbox?: Pick<AppSandbox, "build" | "call" | "status"> | null;
   /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
   appDatabases?: AppDatabases | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
@@ -565,6 +566,17 @@ export function buildEngine(o: EngineOptions) {
   // The workspace's cap of live background works (ADR 0121 §7).
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
   setAppsOn(() => Boolean(o.appSandbox) && o.appDatabases?.status().state !== "off");
+  // Work of theirs that lasts days (ADR 0405).
+  const appExecutions = o.appSandbox
+    ? createAppExecutions({
+        db,
+        blobs: artifacts.blobs,
+        appSandbox: o.appSandbox,
+        appDatabases: o.appDatabases,
+        wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
+        log: o.log,
+      })
+    : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
   // hand's catalog actions, and their Undo by words on an outside chat.
   const actionServices: ActionServices = {
@@ -733,6 +745,7 @@ export function buildEngine(o: EngineOptions) {
               blobs: artifacts.blobs,
               appSandbox: o.appSandbox,
               appDatabases: o.appDatabases,
+              executions: appExecutions?.deps,
             }),
           ]
         : []),
@@ -1261,7 +1274,7 @@ export function buildEngine(o: EngineOptions) {
         : {}),
     },
   };
-  const handlers = createJobHandlers(jobDeps);
+  const handlers = createJobHandlers({ ...jobDeps, appExecutions });
   Object.assign(
     handlers,
     captchaJobHandlers({
@@ -1329,6 +1342,8 @@ export function buildEngine(o: EngineOptions) {
     tools,
     context,
     handlers,
+    /** Workspace apps' Durable executions; null where apps are off. */
+    appExecutions,
     /** The same router as `message.posted`'s, for "Responder agora" (null: routing is off). */
     router: messageRouter(jobDeps),
     connectorDeps,

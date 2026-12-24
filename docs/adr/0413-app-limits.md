@@ -17,7 +17,8 @@
   `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
   also by `packages/engine/src/workspace-apps/page.ts`. Those of a Watch and of telling it (`APP_WATCH*`, `APP_CHANGE*`)
   are held by `packages/engine/src/workspace-apps/watchers.ts`, `database/changes.ts` and
-  `apps/server/src/realtime/app-pages.ts`. What an agent is told of an app is cut at
+  `apps/server/src/realtime/app-pages.ts`. Those of Durable executions (`APP_STEP*`, `APP_EXECUTION*`, `APP_START*`)
+  are held by `packages/engine/src/workspace-apps/executions/`. What an agent is told of an app is cut at
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
   (`APP_INPUT_DEPTH`). None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
@@ -348,7 +349,12 @@ the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1
 | Steps running at once per app | 10 |
 | Starts per app | 10,000 a minute |
 | The list of one `startMany` | 1,000 |
+| The inputs of one `startMany` together | 8 MiB |
 | A page of a list call | 100 |
+| A start key; a Step's or an event's name; a title | 500, 200, 200 characters |
+| Results handed to a body at once | 4 MiB, the rest in further pages |
+| Tries of a Step kept, and the words of each failure | the last 30, 2,000 characters |
+| Work that met no App sandbox asks again | after 10 s |
 | A Halted Durable execution | reminded after a day, cancelled after 30 days |
 | The log | detail 30 days, the bare row one year |
 
@@ -357,7 +363,15 @@ Measured: a history sync of an unofficial WhatsApp client delivered 5,658 messag
 receipt. On 4 CPUs 10,000 starts in a minute, with Steps of 50 ms, use about one CPU of the database and 60 MB of WAL
 and are done in about 100 s, and 20,000 in flight add about 50 MB. With 10 Steps at once, 10,000 Steps of a second take
 17 minutes, and of 30 seconds over 8 hours (computed). 30 at once did not give three times the speed and slowed the rest
-of the server's work. The other rows are chosen and not yet measured.
+of the server's work. As built, on a real PostgreSQL held to 2 CPUs with one server process and a stand-in for the App
+sandbox that takes 20 ms, on a busy computer (`packages/engine/test/app-database/executions.test.ts`): 10,000 starts by
+one app took 3 to 5 s. While they were worked off, a person's message and an agent's reply were taken after 63 ms at the
+median and 105 ms at p95, against 29 and 83 ms before. An execution of three jobs of another app of the same workspace
+took 0.8 s at the median and 1.2 s at p95, against 0.2 and 0.3 s, and one of another workspace 0.7 and 1.1 s: it waits
+behind the app's 10 places and never behind its line. The outbox never held more than 10 jobs of the app. A pass over
+10,000 recorded Steps took 0.4 s in the App sandbox. Not measured: two apps that burst at once, and Steps that take
+minutes, which hold background slots for as long until the lane grows (ADR 0163). The other rows are chosen and not yet
+measured.
 
 #### Schedules, App webhooks and messages (ADR 0406)
 

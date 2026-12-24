@@ -1,6 +1,7 @@
 import type { ErrorReporter, PubSub, PushSender } from "@agenteschat/adapters";
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
+  type AppExecutions,
   type ArtifactDeps,
   type BrowserLive,
   CALL_SWEEP_JOB,
@@ -106,7 +107,7 @@ import type { Logger } from "./logger";
 const LANE_WORDS: Record<Lane, string> = {
   quick: "Quick jobs (messages' routing, notifications, emails)",
   long: "Agents' runs",
-  background: "Routines",
+  background: "Routines and the work of the workspaces' own apps",
 };
 
 /**
@@ -162,6 +163,8 @@ export interface WorkerDeps {
   voice?: VoiceDeps;
   /** Calls with agents (ADR 0298): their idle end's sweep is queued every minute. */
   calls?: CallsEngine;
+  /** Workspace apps' Durable executions; null or absent where apps are off. */
+  appExecutions?: Pick<AppExecutions, "tick" | "sweep"> | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
   siteIcons?: SiteIcons;
   /** Approval reminder emails. */
@@ -328,6 +331,9 @@ export const WORKER_INTERVALS_MS = {
   surfaceNudges: 15 * 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
+  /** Apps' Durable executions (ADR 0405): what came due, and what a server that ended left halfway. */
+  appExecutions: 1_000,
+  appExecutionsSweep: 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
   calls: 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
@@ -544,6 +550,11 @@ export function startWorkers(deps: WorkerDeps) {
     );
   }
   const channelSenders = deps.liveActivityChannels;
+  const { appExecutions } = deps;
+  if (appExecutions) {
+    every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
+    every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());
+  }
   if (channelSenders) {
     every(
       "liveActivityChannels",
