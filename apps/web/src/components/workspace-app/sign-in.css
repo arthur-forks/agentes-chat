@@ -3,11 +3,29 @@
   color: var(--ink-muted);
   overflow-wrap: anywhere;
 }
-.wa-sign-in__with > button {
-  margin-inline-start: var(--space-2);
+/* The room a finger's press area takes under the link, which would make a dialog that fits scroll. */
+@media (pointer: coarse) {
+  .wa-sign-in__with {
+    padding-block-end: var(--space-2);
+  }
+}
+/* Clear of the fade at the scrolling form's end. */
+.wa-sign-in__outcome {
+  scroll-margin-block: var(--space-6);
+}
+/* The service's words, and then ours. */
+.wa-sign-in__said {
+  margin-bottom: var(--space-1);
+}
+.wa-sign-in__copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--field-gap);
 }
 .wa-sign-in__scopes {
   display: flex;
+  padding: 0;
+  list-style: none;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
 }

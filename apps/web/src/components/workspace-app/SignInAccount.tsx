@@ -100,7 +100,7 @@ export function SignInAccount({
                 <>
                   <Scopes scopes={signIn.scopes} label={t("workspaceApps.signIn.scopes")} />
                   <p className="wa-sign-in__with">
-                    {softBreaks(signInClientLine(t, signIn), "._-")}
+                    {softBreaks(signInClientLine(t, signIn), "._-")}{" "}
                     {paste && (
                       <Button variant="link" disabled={busy} onClick={() => setAdding(true)}>
                         {t(`workspaceApps.${signIn.client?.from === "workspace" ? "clients.change" : "signIn.add"}`)}
@@ -113,7 +113,7 @@ export function SignInAccount({
                   icon="key"
                   title={softBreaks(t(`workspaceApps.signIn.${refused ? "refusedClient" : "none"}`, { host }), "._")}
                 >
-                  {refused?.said && <span className="wa-account__said">{refused.said}</span>}
+                  {refused?.said && <span className="wa-account__said wa-sign-in__said">{refused.said}</span>}
                   {softBreaks(t(`workspaceApps.signIn.${paste ? "noneAdd" : "noneAsk"}`, { host }), "._")}
                 </Notice>
               )}

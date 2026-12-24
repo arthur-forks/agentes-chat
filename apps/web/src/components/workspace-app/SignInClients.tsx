@@ -69,7 +69,6 @@ export function SignInClients() {
           {clients.map((one) => (
             <SettingRow
               key={one.id}
-              fit
               title={softBreaks(one.host, "._")}
               status={lines(signInClientLines(t, i18n.language, one))}
             >

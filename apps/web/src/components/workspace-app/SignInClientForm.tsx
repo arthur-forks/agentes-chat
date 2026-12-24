@@ -14,6 +14,7 @@ import {
   DialogFooter,
   Field,
   FormStack,
+  HintLine,
   Input,
   Locked,
   Notice,
@@ -181,16 +182,17 @@ function Form({
                   </RadioGroup>
                 </Field>
               )}
-              <Field
-                group
-                label={t("workspaceApps.clients.returnUrl")}
-                hint={{
-                  name: about(t("workspaceApps.clients.returnUrl")),
-                  text: t("workspaceApps.clients.returnHint", { host }),
-                }}
-              >
+              {/* A value to copy, not a field to fill: labelled like one, as tall as its words. */}
+              <div className="wa-sign-in__copy">
+                <HintLine
+                  className="ac-field__label"
+                  name={about(t("workspaceApps.clients.returnUrl"))}
+                  hint={t("workspaceApps.clients.returnHint", { host })}
+                >
+                  {t("workspaceApps.clients.returnUrl")}
+                </HintLine>
                 <CommandBlock command={returnUrl} labelled />
-              </Field>
+              </div>
               <Scopes
                 scopes={[...new Set([...(existing?.scopes ?? []), ...scopes])]}
                 label={t("workspaceApps.clients.scopes")}
@@ -237,14 +239,18 @@ function Form({
                 </Notice>
               )}
               {stops && (
-                <Notice tone="warn" icon="alert">
-                  {t("workspaceApps.clients.replacing", { count: stops.accounts, apps: joinNames(stops.apps, t) })}
-                </Notice>
+                <div ref={bring} className="wa-sign-in__outcome">
+                  <Notice tone="warn" icon="alert">
+                    {t("workspaceApps.clients.replacing", { count: stops.accounts, apps: joinNames(stops.apps, t) })}
+                  </Notice>
+                </div>
               )}
               {failed && (
-                <Notice tone="danger" icon="alert">
-                  {softBreaks(failed, "._")}
-                </Notice>
+                <div ref={bring} className="wa-sign-in__outcome">
+                  <Notice tone="danger" icon="alert">
+                    {softBreaks(failed, "._")}
+                  </Notice>
+                </div>
               )}
             </FormStack>
           </form>
@@ -265,6 +271,9 @@ function Form({
     </>
   );
 }
+
+/** What the press came to is read before the next press: the form is longer than a small screen. */
+const bring = (what: HTMLElement | null) => what?.scrollIntoView?.({ block: "nearest" });
 
 /** What the apps ask of a service, each in the service's own words. */
 export function Scopes({
