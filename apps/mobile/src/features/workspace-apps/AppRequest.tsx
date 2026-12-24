@@ -37,6 +37,7 @@ import {
   GroupedList,
   GroupedRow,
   Icon,
+  ROW_TILE,
   SkeletonList,
   useToast,
 } from "@/ui";
@@ -99,7 +100,7 @@ function Head({ request, names }: { request: WorkspaceAppReachRequest; names: Re
       <Gap />
       <GroupedList>
         <GroupedRow
-          leading={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={30} />}
+          leading={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={ROW_TILE} />}
           label={reachTitle(t, request)}
           labelLines={0}
           sub={reachAsker(t, request, names)}

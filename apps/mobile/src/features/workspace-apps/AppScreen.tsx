@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   hold: { flexDirection: "row", gap: SPACE[2], paddingHorizontal: SCREEN_X, paddingVertical: SPACE[2] },
   asks: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SCREEN_X, paddingRight: SPACE[2] },
-  news: { marginHorizontal: SCREEN_X },
+  news: { marginHorizontal: SCREEN_X, marginVertical: SPACE[2] },
   overBar: { position: "absolute", top: 0, left: 0, right: 0 },
   strip: { position: "absolute", top: 0, bottom: 0, start: 0, width: STRIP },
 });

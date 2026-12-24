@@ -104,7 +104,7 @@ import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { TextArea } from "../shared/TextArea";
 import { useStepText } from "./hooks";
-import { isGithubSkillLink, SKILLS_INLINE, searchSkills, skillLine, skillSourceKey } from "./logic";
+import { isGithubSkillLink, SKILLS_INLINE, searchSkills, skillLine, skillSourceKey, unwrapLines } from "./logic";
 import { confirmAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "./parts";
 
 /** Opens a skill of the library (its page). */
@@ -578,7 +578,7 @@ export function SkillScreen({ id }: { id: string }) {
               {manages ? <Gap /> : null}
               <GroupedList>
                 <View style={styles.page}>
-                  <MessageText body={skillBodyToRead(s.body, s.name)} />
+                  <MessageText body={unwrapLines(skillBodyToRead(s.body, s.name))} />
                 </View>
               </GroupedList>
             </>

@@ -85,7 +85,7 @@ function AppRow({ app, menu }: { app: WorkspaceAppEntry; menu: RowMenuItem[] }) 
         </View>
       }
       label={app.name}
-      labelLines={2}
+      labelLines={0}
       faint={paused}
       {...(status ? { status } : {})}
       onPress={() => router.push(`/apps/${app.handle}`)}
