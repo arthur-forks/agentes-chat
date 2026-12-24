@@ -113,6 +113,7 @@ export function fakeHost({ tools = {}, files = () => null, ...start }: FakeStart
     connect: note("connect"),
     review: note("review"),
     file: note("file"),
+    sound: note("sound"),
     files: async (ask, dropped = []) => {
       const { type, ...rest } = ask;
       asked.push([type, rest, ...(dropped.length > 0 ? [dropped.map(({ name }) => name)] : [])]);

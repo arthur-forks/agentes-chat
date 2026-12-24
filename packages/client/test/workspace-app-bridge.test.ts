@@ -17,7 +17,7 @@ const LIMITS = { bytes: 64 * 1024, messages: 200, watches: 20, reports: 10 };
 type Answer = AppPageAnswer & AppPageNews;
 function opened(
   answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: true, value: 1 }),
-  files: Partial<Pick<AppBridgeHost, "picture" | "pick">> = {},
+  files: Partial<Pick<AppBridgeHost, "picture" | "pick" | "length" | "record">> = {},
 ) {
   const did: unknown[][] = [];
   const said: Record<string, unknown>[] = [];
@@ -50,6 +50,9 @@ function opened(
       file: note("file"),
       picture: async () => ({ ok: true, value: "UklG" }),
       pick: async () => null,
+      length: async () => ({ ok: true, value: 1500 }),
+      record: async () => null,
+      sound: note("sound"),
       ...files,
     },
     { ...TOLD },
@@ -616,6 +619,77 @@ describe("the app's files", () => {
     expect(asks[1]).toMatchObject({ most: 2 });
     expect(asks[1]?.files).toHaveLength(10);
     expect(said).toHaveLength(2);
+  });
+
+  test("a sound's length is asked for by what stands for it, in the line the pictures wait in", async () => {
+    const asked: string[] = [];
+    const { hear, said } = opened(undefined, {
+      picture: () => new Promise(() => {}),
+      length: async (ref) => {
+        asked.push(ref);
+        return ref === REF ? { ok: true, value: 3000 } : { ok: false, error: { code: "failed", retryable: false } };
+      },
+    });
+    hear({ type: "length", id: 1, ref: REF });
+    hear({ type: "length", id: 2, ref: "../../payroll.ogg" });
+    hear({ type: "length", id: 3, ref: "bWFkZS11cA.bWFj" });
+    await settle();
+    expect(asked).toEqual([REF, "bWFkZS11cA.bWFj"]);
+    expect(said.map(({ id, value }) => [id, value]).sort()).toEqual([
+      [1, 3000],
+      [2, null],
+      [3, null],
+    ]);
+    for (let id = 10; id < 14; id++) hear({ type: "picture", id, ref: REF, width: 96 });
+    hear({ type: "length", id: 20, ref: REF });
+    await settle();
+    expect(asked).toHaveLength(2);
+  });
+
+  test("a sound is asked for by what stands for it alone, from a time that is one", async () => {
+    const { bridge, hear, did } = opened();
+    hear({ type: "sound", ref: REF, to: "play", at: 2.5 });
+    hear({ type: "sound", ref: REF, to: "play", at: -3 });
+    hear({ type: "sound", ref: REF, to: "play", at: "soon" });
+    bridge.hear(`{"agentes":1,"type":"sound","ref":"${REF}","to":"play","at":1e999}`);
+    hear({ type: "sound", ref: REF, to: "pause" });
+    hear({ type: "sound", ref: REF, to: "record" });
+    hear({ type: "sound", ref: "https://example.com/a.ogg", to: "play", at: 0 });
+    hear({ type: "sound", to: "play" });
+    expect(did).toEqual([
+      ["sound", { ref: REF, to: "play", at: 2.5 }],
+      ["sound", { ref: REF, to: "play", at: 0 }],
+      ["sound", { ref: REF, to: "play", at: 0 }],
+      ["sound", { ref: REF, to: "play", at: 0 }],
+      ["sound", { ref: REF, to: "pause", at: 0 }],
+    ]);
+  });
+
+  test("a person is asked to record once at a time, and never while they are asked for files", async () => {
+    const asks: string[] = [];
+    let done: (files: null) => void = () => {};
+    const { hear, said } = opened(undefined, {
+      record: (to) => {
+        asks.push(to);
+        return new Promise((end) => {
+          done = end;
+        });
+      },
+    });
+    hear({ type: "record", id: 1, to: "in/" });
+    hear({ type: "record", id: 2, to: REF });
+    hear({ type: "record", id: 3, to: REF });
+    hear({ type: "pick", id: 4, to: REF, most: 1 });
+    await settle();
+    expect(asks).toEqual([REF]);
+    expect(said.map(({ id, value }) => [id, value])).toEqual([
+      [1, null],
+      [3, null],
+      [4, null],
+    ]);
+    done(null);
+    await settle();
+    expect(said.at(-1)).toMatchObject({ id: 2, value: null });
   });
 
   test("a Watch that shows files runs again before what stands for them ends", async () => {

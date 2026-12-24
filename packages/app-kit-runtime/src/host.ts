@@ -56,6 +56,21 @@ export interface RefusalData {
 
 export type Answer = { ok: true; value: unknown } | { ok: false; error: RefusalData };
 
+/** Plays a sound from `at` seconds, also one that plays already, or pauses it. The host plays one at a time. */
+export interface SoundAsk {
+  ref: string;
+  to: "play" | "pause";
+  at?: number;
+}
+/** The sound the host has for the page, by the `ref` it was asked for with. Times are in seconds. */
+export interface SoundNow {
+  ref: string;
+  state: "starting" | "playing" | "paused" | "ended" | "failed";
+  at: number;
+  /** As its player reads it, null until it does. */
+  length: number | null;
+}
+
 /** What the host says by itself. */
 export type HostEvent =
   | { type: "route"; route: string }
@@ -64,6 +79,7 @@ export type HostEvent =
   /** The person may do something else with the app now. */
   | { type: "viewer"; viewer: Viewer }
   | { type: "inset"; inset: number }
+  | { type: "sound"; sound: SoundNow }
   /** The person cleared the dim over the rest of the window: what is open over the page closes. */
   | { type: "undim" };
 
@@ -82,8 +98,10 @@ export interface PageHost {
   connect(account: string): void;
   /** Opens one of the app's files in the product's viewer, or downloads it. */
   file(ref: string, to: "open" | "download"): void;
+  /** Asks for one of the app's sounds. The host answers with `sound`. */
+  sound(ask: SoundAsk): void;
   /**
-   * A small picture of a file, in base64, or null; or what the person added, or null for nothing. `dropped`: the files
+   * A small picture of a file, in base64, or null; a sound's length; or what the person added, or null for nothing. `dropped`: the files
    * they put on the page, which goes on to the host. Never rejects.
    */
   files(ask: FileAsk, dropped?: File[]): Promise<Answer>;

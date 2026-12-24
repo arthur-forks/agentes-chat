@@ -1,0 +1,15 @@
+/* What a person records for an app (RecordSound.tsx). */
+.record-sound {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.record-sound > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.record-sound__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

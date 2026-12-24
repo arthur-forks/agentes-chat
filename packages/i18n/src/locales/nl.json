@@ -28451,6 +28451,14 @@
       "atMost_one": "Kies maar één bestand.",
       "atMost_other": "Kies hoogstens {{count}} bestanden."
     },
+    "recorder": {
+      "title": "Opnemen voor {{name}}",
+      "who": "{{name}} krijgt de opname pas als je die toevoegt.",
+      "add": "Opname toevoegen",
+      "longest": "Langer kan een opname niet zijn. Luister ernaar en voeg die dan toe.",
+      "lost": "De microfoon is gestopt. Wat je tot dan toe zei, is bewaard.",
+      "inCall": "Je bent in gesprek. Je kunt opnemen zodra het gesprek is afgelopen."
+    },
     "refusals": {
       "unknownTool": "Deze app heeft die tool niet.",
       "invalidInput": "Wat is verstuurd, is niet wat deze tool aanneemt.",

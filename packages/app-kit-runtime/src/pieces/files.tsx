@@ -1,17 +1,17 @@
 import type { IconName } from "@agenteschat/app-kit";
 import type * as Kit from "@agenteschat/app-kit/files";
-import type { AddedFile, ShownFile } from "@agenteschat/app-kit/files";
+import type { AddedFile, RecordedFile, ShownFile } from "@agenteschat/app-kit/files";
 import { Button, cx, Icon } from "@agenteschat/ui";
-import { type DragEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type DragEvent, useEffect, useRef, useState } from "react";
 import { useLocale } from "../hooks";
 import { useLive, usePage } from "../page";
-import { usePicture } from "../pictures";
+import { usePicture, useSoundLength } from "../pictures";
 import { press } from "../refusal";
 
 const PICTURE = /^image\/(png|jpeg|webp)$/;
 /** What the product's viewer shows (ADR 0415 §6), as `previewKind` of the apps has it. Anything else only downloads. */
-const SHOWN =
-  /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(mpeg|mp[34]|x-m4a|aac|x-wav|wave?|ogg|opus|webm|(x-)?flac)|application\/pdf)$/;
+const SHOWN = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime)|application\/pdf)$/;
+const HEARD = /^audio\/(mpeg|mp[34]|x-m4a|aac|x-wav|wave?|ogg|opus|webm|(x-)?flac)$/;
 
 const iconOf = (type: string): IconName => {
   if (type.startsWith("image/")) return "image";
@@ -44,7 +44,7 @@ const useOpen = (file: ShownFile | null) => {
   const { host } = usePage();
   const ref = file?.ref ?? null;
   return {
-    canOpen: ref !== null && SHOWN.test(file?.type ?? ""),
+    canOpen: ref !== null && (SHOWN.test(file?.type ?? "") || HEARD.test(file?.type ?? "")),
     open: () => ref !== null && host.file(ref, "open"),
     download: () => ref !== null && host.file(ref, "download"),
     ref,
@@ -144,6 +144,108 @@ export const File: typeof Kit.File = ({ file, meta, actions, className }) => {
   );
 };
 
+/** As the product's own players say a time. */
+const clock = (seconds: number) => {
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+};
+
+export const Sound: typeof Kit.Sound = ({ file, ...rest }) =>
+  file && file.ref !== null && HEARD.test(file.type) ? (
+    <Player file={file} sound={file.ref} {...rest} />
+  ) : (
+    <File file={file} className={rest.className} />
+  );
+
+function Player({
+  file,
+  sound,
+  label = file.name,
+  className,
+}: { file: ShownFile; sound: string } & Omit<Kit.SoundProps, "file">) {
+  const { host, say } = usePage();
+  const { box, length: known } = useSoundLength(sound);
+  const now = useLive("sound");
+  /** What it was asked to play with: a Watch brings the file a new `ref` while the sound goes on under the old one. */
+  const [asked, setAsked] = useState<string | null>(null);
+  const [at, setAt] = useState(0);
+  const mine = now && now.ref === asked ? now : null;
+  useEffect(() => {
+    if (mine) setAt(mine.state === "ended" ? 0 : mine.at);
+  }, [mine]);
+  const [moved, setMoved] = useState<number | null>(null);
+  const length = known ?? mine?.length ?? null;
+  const isOn = mine?.state === "playing" || mine?.state === "starting";
+  const place = Math.min(moved ?? at, length ?? Number.POSITIVE_INFINITY);
+
+  const play = (from: number) => {
+    // One that goes on under the reference it has is moved there, and not begun again.
+    const ref = (isOn && asked) || sound;
+    setAsked(ref);
+    host.sound({ ref, to: "play", at: from });
+  };
+  const slider = useRef<HTMLInputElement>(null);
+  const settle = useRef(() => {});
+  settle.current = () => {
+    if (moved === null) return;
+    setAt(moved);
+    setMoved(null);
+    if (isOn) play(moved);
+  };
+  // Once it is let go: React's own `onChange` hears every step of the way there.
+  useEffect(() => {
+    const onSettled = () => settle.current();
+    const input = slider.current;
+    input?.addEventListener("change", onSettled);
+    return () => input?.removeEventListener("change", onSettled);
+  }, []);
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: a player's controls, named as one
+    <div ref={box} role="group" aria-label={label} className={cx("app-sound", className)}>
+      <div className="app-sound__bar">
+        <Button
+          iconOnly
+          icon={isOn ? "pause" : "play"}
+          aria-label={`${say(isOn ? "pause" : "play")}: ${label}`}
+          aria-busy={mine?.state === "starting" || undefined}
+          onClick={() => (isOn && asked ? host.sound({ ref: asked, to: "pause" }) : play(place))}
+        />
+        <input
+          ref={slider}
+          type="range"
+          className="app-sound__line"
+          aria-label={say("position")}
+          aria-valuetext={clock(place)}
+          min={0}
+          max={length ?? 1}
+          step={0.1}
+          value={length === null ? 0 : place}
+          disabled={length === null}
+          style={{ "--played": length ? place / length : 0 } as CSSProperties}
+          onChange={(event) => setMoved(Number(event.target.value))}
+        />
+        <span className="app-sound__time">{clock(isOn || place > 0 ? place : (length ?? 0))}</span>
+      </div>
+      {mine?.state === "failed" && (
+        <div className="app-sound__failed" role="alert">
+          <span className="ac-iconline">
+            <Icon name="alert" size={16} />
+            <span>{say("cantPlay")}</span>
+          </span>
+          <Button
+            size="sm"
+            icon="download"
+            aria-label={`${say("download")}: ${file.name}`}
+            onClick={() => host.file(sound, "download")}
+          >
+            {say("download")}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** The pickers on the page, the last one drawn first: what is pasted goes to one of them. */
 const pickers: ((files: globalThis.File[]) => void)[] = [];
 const carried = (data: DataTransfer | null) => [...(data?.files ?? [])];
@@ -225,6 +327,34 @@ export const FilePicker: typeof Kit.FilePicker = ({ to, max = 10, title, disable
       ) : (
         <span className="app-picker__line app-picker__drop">{say("orDrop")}</span>
       )}
+    </div>
+  );
+};
+
+export const Recorder: typeof Kit.Recorder = ({ to, title, disabled, onAdd, className }) => {
+  const { host, say } = usePage();
+  const isPaused = useLive("standing").state === "paused";
+  const [asking, setAsking] = useState(false);
+  const ask = async () => {
+    if (to === null) return;
+    setAsking(true);
+    const answer = await host.files({ type: "record", to });
+    setAsking(false);
+    for (const file of (answer.ok && (answer.value as RecordedFile[] | null)) || []) press(() => onAdd(file));
+  };
+  return (
+    <div className={cx("app-recorder", className)}>
+      <Button
+        icon={isPaused ? "lock" : "mic"}
+        wrap
+        disabled={isPaused || disabled || to === null}
+        loading={asking}
+        aria-description={isPaused ? say("paused") : undefined}
+        onClick={() => void ask()}
+      >
+        {title ?? say("record")}
+      </Button>
+      {isPaused && <span className="app-picker__line">{say("paused")}</span>}
     </div>
   );
 };

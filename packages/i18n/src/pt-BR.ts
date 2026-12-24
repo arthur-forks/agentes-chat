@@ -29799,6 +29799,14 @@ export const ptBR = {
       atMost_one: "Escolha só um arquivo.",
       atMost_other: "Escolha no máximo {{count}} arquivos.",
     },
+    recorder: {
+      title: "Gravar para {{name}}",
+      who: "{{name}} só recebe a gravação quando você adicionar.",
+      add: "Adicionar gravação",
+      longest: "A gravação chegou ao tamanho máximo. Ouça e adicione.",
+      lost: "O microfone parou. O que você disse até ali foi mantido.",
+      inCall: "Você está em uma ligação. Dá para gravar quando ela terminar.",
+    },
     refusals: {
       unknownTool: "Este app não tem essa ferramenta.",
       invalidInput: "O que foi enviado não é o que esta ferramenta aceita.",

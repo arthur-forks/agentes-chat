@@ -550,7 +550,6 @@ import { onAgentPanel, takeAgentPanel } from "@/lib/agent-panel-ask";
 import { onChannelDetails, takeChannelDetails } from "@/lib/channel-details";
 import type { PendingFile } from "@/lib/composer-files";
 import { inTextField, selectingIn } from "@/lib/context-menu";
-import { desktopPlatform, thisMac } from "@/lib/desktop";
 import { reportError } from "@/lib/error-reports";
 import { holdOnScreen } from "@/lib/island";
 import { composes, typingInField } from "@/lib/keys";
@@ -571,6 +570,7 @@ import { hydrateSavedChat } from "@/lib/snapshot-store";
 import { useToast } from "@/lib/toast";
 import { onInView } from "@/lib/unseen";
 import { useValueStore, type ValueStore } from "@/lib/value-store";
+import { voiceNoticeOf } from "@/lib/voice-notice";
 import {
   useChannelRealtime,
   useDismissRun,
@@ -3076,19 +3076,9 @@ function ChannelView({
             if (sentFiles.length > 0) dropFiles((f) => !sentFiles.includes(f));
           },
           onNotice: (notice: VoiceNotice) => {
-            if (notice === "blocked") {
-              // In the Mac app the way out opens right there: System Settings on the microphone's list.
-              if (desktopPlatform() === "mac")
-                toast.show(t("voice.blockedMac"), "error", {
-                  label: t("voice.openMacSettings"),
-                  run: () => void thisMac.openMicrophoneSettings().catch(() => {}),
-                });
-              else toast.show(t("voice.blockedWeb"), "error");
-            } else if (notice === "asking") {
-              toast.show(t("voice.asking"));
-            } else {
-              toast.show(t(`voice.${notice}`), "error");
-            }
+            const { text, way } = voiceNoticeOf(t, notice);
+            if (notice === "asking") toast.show(text);
+            else toast.show(text, "error", way);
           },
           labels: {
             record: t("voice.record"),

@@ -30917,6 +30917,17 @@ export const en = {
       atMost_one: "Choose only one file.",
       atMost_other: "Choose at most {{count}} files.",
     },
+    /** The product's own recorder, over a page whose app asked for a recording. */
+    recorder: {
+      title: "Record for {{name}}",
+      who: "{{name}} gets the recording only when you add it.",
+      add: "Add recording",
+      /** It stopped by itself, at the longest there is. */
+      longest: "This is as long as a recording can be. Listen to it, then add it.",
+      /** Unplugged, or taken by a phone call. */
+      lost: "The microphone stopped. What you said until then is kept.",
+      inCall: "You're in a call. You can record once it ends.",
+    },
     /** Why an app refused what was asked of it. */
     refusals: {
       unknownTool: "This app has no such tool.",

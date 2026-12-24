@@ -685,6 +685,90 @@ html:not([data-pointer]) .app-image:focus-visible {
   max-width: 100%;
   margin-inline-start: auto;
 }
+.app-sound {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 360px;
+}
+.app-sound__bar,
+.app-sound__failed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.app-sound__failed {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.app-sound__time {
+  flex: none;
+  min-width: 4ch;
+  text-align: end;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.app-sound__line {
+  --line-played: linear-gradient(var(--ink) 0 0) 0 / calc(100% * var(--played)) no-repeat var(--line-strong);
+  appearance: none;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--control-h-sm);
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+.app-sound__line:dir(rtl) {
+  --line-played: linear-gradient(var(--ink) 0 0) 100% / calc(100% * var(--played)) no-repeat var(--line-strong);
+}
+.app-sound__line:disabled {
+  cursor: default;
+}
+.app-sound__line::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-played);
+}
+.app-sound__line::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line-played);
+}
+.app-sound__line::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.app-sound__line::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.app-sound__line:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
+.app-sound__line:disabled::-moz-range-thumb {
+  visibility: hidden;
+}
+html:not([data-pointer]) .app-sound__line:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.app-recorder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
 .app-picker {
   display: flex;
   flex-wrap: wrap;

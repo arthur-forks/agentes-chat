@@ -4,11 +4,12 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ApiError } from "@agenteschat/client";
-import { act, cleanup, fireEvent } from "@testing-library/react";
+import { act, cleanup } from "@testing-library/react";
 import { fileSaver } from "@/components/artifacts/fileSaver";
-import { createFakeApi, ORG_ID, seedState } from "./fake-api";
-import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
-import { renderApp, screen, settle } from "./render";
+import { ORG_ID } from "./fake-api";
+import { openedApp, reply } from "./fakes/app-page";
+import type { FakeWorkspaceApp } from "./fakes/workspace-apps";
+import { screen } from "./render";
 
 const save = fileSaver.save;
 let saved: [string, string][] = [];
@@ -22,9 +23,6 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "userActivation");
 });
 
-/** Whether the browser counts a press as the person's now. */
-const touches = (isActive: boolean) =>
-  Object.defineProperty(navigator, "userActivation", { value: { isActive }, configurable: true });
 const FOLDER = "Zm9sZGVy.c2lnbmVk";
 const PHOTO = "cGhvdG8.c2lnbmVk";
 const PLAN = "cGxhbg.c2lnbmVk";
@@ -38,41 +36,8 @@ const a = (name: string, size = 3) => {
   return file;
 };
 
-/** An open app whose page is stood in for: `say` posts as it, `heard` is what it was told. */
-async function opened(over: Partial<FakeWorkspaceApp> = {}) {
-  const state = seedState({ openedApps: [fakeWorkspaceApp({ files, ...over })] });
-  await renderApp(`/org/${ORG_ID}/apps/orders`, { api: createFakeApi(state) });
-  await settle(8);
-  const heard: Record<string, unknown>[] = [];
-  const page = { postMessage: (said: unknown) => typeof said === "string" && heard.push(JSON.parse(said)) };
-  const frame = document.querySelector<HTMLIFrameElement>(".app-page__frame > iframe") as HTMLIFrameElement;
-  Object.defineProperty(frame, "contentWindow", { value: page, configurable: true });
-  const post = async (data: unknown) => {
-    await act(async () => window.dispatchEvent(new MessageEvent("message", { data, source: page as never })));
-    await settle(6);
-  };
-  const say = (message: object) => post(JSON.stringify({ agentes: 1, ...message }));
-  await post(READY);
-  const press = (is = true) => {
-    touches(is);
-    if (is) fireEvent.pointerOver(frame);
-  };
-  press();
-  const calls = (method: string) => state.calls.filter((c) => c.method === `workspaceApps.${method}`);
-  const choose = (...some: File[]) =>
-    act(async () => {
-      const input = document.querySelector<HTMLInputElement>("[data-upload-input]") as HTMLInputElement;
-      fireEvent.change(input, { target: { files: some } });
-      await settle(3);
-    });
-  const click = async (name: string) => {
-    await act(async () => void fireEvent.click(screen().getByRole("button", { name })));
-    await settle(8);
-  };
-  return { say, post, heard, press, calls, choose, click };
-}
+const opened = (over: Partial<FakeWorkspaceApp> = {}) => openedApp({ files, ...over });
 const dialog = () => document.querySelector("[role=dialog]");
-const reply = (id: number, value: unknown) => ({ agentes: 1, type: "reply", id, ok: true, value });
 
 test("files a person chooses go to the app once they press Add, and only then does the page hear of them", async () => {
   const { say, heard, calls, choose, click } = await opened();

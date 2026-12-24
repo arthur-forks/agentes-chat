@@ -68649,6 +68649,24 @@
       "other": "Choose at most {{count}} files."
     }
   },
+  "workspaceApps.recorder.title": {
+    "value": "Record for {{name}}"
+  },
+  "workspaceApps.recorder.who": {
+    "value": "{{name}} gets the recording only when you add it."
+  },
+  "workspaceApps.recorder.add": {
+    "value": "Add recording"
+  },
+  "workspaceApps.recorder.longest": {
+    "value": "This is as long as a recording can be. Listen to it, then add it."
+  },
+  "workspaceApps.recorder.lost": {
+    "value": "The microphone stopped. What you said until then is kept."
+  },
+  "workspaceApps.recorder.inCall": {
+    "value": "You're in a call. You can record once it ends."
+  },
   "workspaceApps.refusals.unknownTool": {
     "value": "This app has no such tool."
   },

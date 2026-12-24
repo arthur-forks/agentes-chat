@@ -80,8 +80,10 @@ export function bridge(start: PageStart): PageHost {
       case "level":
         tell({ type: "viewer", viewer: { ...start.viewer, level: message.level } });
         break;
+      // As they came: the event is the message.
       case "undim":
-        tell({ type: "undim" });
+      case "sound":
+        tell(message);
     }
   };
   window.addEventListener("message", (event) => {
@@ -122,6 +124,7 @@ export function bridge(start: PageStart): PageHost {
     copy: (text) => send({ type: "copy", text }),
     connect: (account) => send({ type: "connect", account }),
     file: (ref, to) => send({ type: "file", ref, to }),
+    sound: (ask) => send({ type: "sound", ...ask }),
     files: (ask, dropped) =>
       new Promise((done) => {
         calls.set(++last, done);

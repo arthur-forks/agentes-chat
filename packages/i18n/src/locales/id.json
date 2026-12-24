@@ -27541,6 +27541,14 @@
       "thisTooLarge": "File ini lebih besar dari {{max}}.",
       "atMost_other": "Pilih paling banyak {{count}} file."
     },
+    "recorder": {
+      "title": "Rekam untuk {{name}}",
+      "who": "{{name}} menerima rekaman hanya setelah kamu menambahkannya.",
+      "add": "Tambah rekaman",
+      "longest": "Rekaman sudah mencapai durasi maksimum. Dengarkan, lalu tambahkan.",
+      "lost": "Mikrofon berhenti. Yang kamu ucapkan sampai saat itu tetap disimpan.",
+      "inCall": "Kamu sedang dalam panggilan. Kamu bisa merekam setelah panggilan selesai."
+    },
     "refusals": {
       "unknownTool": "Aplikasi ini tidak punya alat itu.",
       "invalidInput": "Yang dikirim bukan yang diterima alat ini.",

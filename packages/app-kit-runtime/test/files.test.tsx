@@ -6,7 +6,8 @@ setupDom();
 import type { ShownFile } from "@agenteschat/app-kit/files";
 import { act, cleanup, createEvent, fireEvent } from "@testing-library/react";
 import { useState } from "react";
-import { FilePicker, File as FileRow, Image } from "../src/pieces/files";
+import type { SoundNow } from "../src/host";
+import { FilePicker, File as FileRow, Image, Recorder, Sound } from "../src/pieces/files";
 import type { FileAsk } from "../src/wire";
 import { askedFor, body, press, settle, show } from "./around";
 
@@ -185,5 +186,129 @@ describe("FilePicker", () => {
         void fireEvent.drop(document.querySelector(".app-picker") as Element, { dataTransfer: data([shot()]) }),
     );
     expect(askedFor(host, "pick")).toEqual([]);
+  });
+});
+
+describe("Sound", () => {
+  const VOICE: ShownFile = { ref: "s1", name: "voice.ogg", type: "audio/ogg", size: 12_000 };
+  const play = () => body().getByRole("button", { name: "Play: voice.ogg" });
+  const slider = () => body().getByRole("slider") as HTMLInputElement;
+  /** Moves it as a hand does: every step is heard, and the last once more as it is let go. */
+  const move = async (to: string) => {
+    await act(async () => void fireEvent.input(slider(), { target: { value: to } }));
+    await act(async () => void fireEvent(slider(), new Event("change", { bubbles: true })));
+  };
+  const files = (ask: FileAsk) => (ask.type === "length" ? 63_000 : null);
+  const told = (host: Awaited<ReturnType<typeof show>>["host"], sound: Partial<SoundNow>) =>
+    act(async () => host.say({ type: "sound", sound: { ref: "s1", state: "playing", at: 0, length: null, ...sound } }));
+
+  test("is played by the host, and shows where it is and how long it takes", async () => {
+    const { host } = await show(() => <Sound file={VOICE} />, { files });
+    expect(askedFor(host, "length")).toEqual([[{ ref: "s1" }]]);
+    expect(body().getByText("1:03")).toBeTruthy();
+    await press(play());
+    expect(askedFor(host, "sound")).toEqual([[{ ref: "s1", to: "play", at: 0 }]]);
+    await told(host, { at: 12.4 });
+    expect(body().getByText("0:12")).toBeTruthy();
+    expect([slider().value, slider().max]).toEqual(["12.4", "63"]);
+    await press(body().getByRole("button", { name: "Pause: voice.ogg" }));
+    expect(askedFor(host, "sound").at(-1)).toEqual([{ ref: "s1", to: "pause" }]);
+    await told(host, { state: "ended", at: 63 });
+    expect([slider().value, !!play()]).toEqual(["0", true]);
+  });
+
+  test("goes on from where the person moved it, playing or not", async () => {
+    const { host } = await show(() => <Sound file={VOICE} />, { files });
+    await move("30");
+    expect(askedFor(host, "sound")).toEqual([]);
+    await press(play());
+    expect(askedFor(host, "sound").at(-1)).toEqual([{ ref: "s1", to: "play", at: 30 }]);
+    await told(host, { at: 31 });
+    await move("50");
+    expect(askedFor(host, "sound").at(-1)).toEqual([{ ref: "s1", to: "play", at: 50 }]);
+  });
+
+  test("shows its own alone: another that starts leaves this one stopped where it was", async () => {
+    const { host } = await show(
+      () => (
+        <>
+          <Sound file={VOICE} />
+          <Sound file={{ ...VOICE, ref: "s2", name: "other.ogg" }} />
+        </>
+      ),
+      { files },
+    );
+    await press(play());
+    await told(host, { at: 20 });
+    await press(body().getByRole("button", { name: "Play: other.ogg" }));
+    await told(host, { ref: "s2", at: 1 });
+    expect(body().getByRole("button", { name: "Pause: other.ogg" })).toBeTruthy();
+    expect(body().getByText("0:20")).toBeTruthy();
+    await press(play());
+    expect(askedFor(host, "sound").at(-1)).toEqual([{ ref: "s1", to: "play", at: 20 }]);
+  });
+
+  test("a new reference to the same sound doesn't lose the one that plays", async () => {
+    let renew = () => {};
+    const { host } = await show(
+      () => {
+        const [ref, setRef] = useState("s1");
+        renew = () => setRef("s9");
+        return <Sound file={{ ...VOICE, ref }} />;
+      },
+      { files },
+    );
+    await press(play());
+    await told(host, { at: 8 });
+    await act(async () => renew());
+    await told(host, { at: 9 });
+    await press(body().getByRole("button", { name: "Pause: voice.ogg" }));
+    expect(askedFor(host, "sound").at(-1)).toEqual([{ ref: "s1", to: "pause" }]);
+    await told(host, { state: "paused", at: 9 });
+    await press(play());
+    expect(askedFor(host, "sound").at(-1)).toEqual([{ ref: "s9", to: "play", at: 9 }]);
+  });
+
+  test("one this device can't play is said and downloads; what is no sound is a file", async () => {
+    const { host } = await show(
+      () => (
+        <>
+          <Sound file={VOICE} />
+          <Sound file={PDF} />
+          <Sound file={null} />
+        </>
+      ),
+      { files },
+    );
+    await press(play());
+    await told(host, { state: "failed" });
+    expect(body().getByText("Couldn't play the audio.")).toBeTruthy();
+    await press(body().getByRole("button", { name: "Download: voice.ogg" }));
+    expect(askedFor(host, "file")).toEqual([["s1", "download"]]);
+    expect(body().getByRole("button", { name: "Open: contract.pdf" })).toBeTruthy();
+    expect(body().getByText(/isn't here/)).toBeTruthy();
+    expect(body().getAllByRole("slider")).toHaveLength(1);
+  });
+});
+
+describe("Recorder", () => {
+  const KEPT = { path: "in/recording.ogg", name: "recording.ogg", type: "audio/ogg", size: 9, seconds: 4.2 };
+
+  test("hands over each recording the person kept, and nothing when they kept none", async () => {
+    let give: unknown = null;
+    const got: unknown[] = [];
+    const { host } = await show(() => <Recorder to="f1" onAdd={(file) => got.push(file)} />, { files: () => give });
+    await press(body().getByRole("button", { name: "Record audio" }));
+    expect(got).toEqual([]);
+    give = [KEPT, { ...KEPT, path: "in/recording-2.ogg" }];
+    await press(body().getByRole("button", { name: "Record audio" }));
+    expect(got).toEqual([KEPT, { ...KEPT, path: "in/recording-2.ogg" }]);
+    expect(askedFor(host, "record")[0]).toEqual([{ to: "f1" }]);
+  });
+
+  test("takes nothing while the app is Paused, and says why", async () => {
+    await show(() => <Recorder to="f1" title="Say it" onAdd={() => {}} />, { standing: { state: "paused" } });
+    expect(body().getByRole("button", { name: "Say it" }).hasAttribute("disabled")).toBe(true);
+    expect(body().getByText(/This app is paused/)).toBeTruthy();
   });
 });

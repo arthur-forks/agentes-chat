@@ -146,7 +146,12 @@
 @agenteschat/app-kit/files has FileProps
 @agenteschat/app-kit/files has Image
 @agenteschat/app-kit/files has ImageProps
+@agenteschat/app-kit/files has RecordedFile
+@agenteschat/app-kit/files has Recorder
+@agenteschat/app-kit/files has RecorderProps
 @agenteschat/app-kit/files has ShownFile
+@agenteschat/app-kit/files has Sound
+@agenteschat/app-kit/files has SoundProps
 @agenteschat/app-kit/table has Table
 @agenteschat/app-kit/table has TableColumn
 @agenteschat/app-kit/table has TableProps
@@ -1276,6 +1281,42 @@ RadioGroupProps.value: Value
 RadioGroupProps.value: any string
 RadioGroupProps.value: null
 RadioGroupProps: an object
+RecordedFile.height is never null
+RecordedFile.height: number
+RecordedFile.name is always there
+RecordedFile.name is never null
+RecordedFile.name: string
+RecordedFile.path is always there
+RecordedFile.path is never null
+RecordedFile.path: string
+RecordedFile.seconds is always there
+RecordedFile.seconds is never null
+RecordedFile.seconds: number
+RecordedFile.size is always there
+RecordedFile.size is never null
+RecordedFile.size: number
+RecordedFile.type is always there
+RecordedFile.type is never null
+RecordedFile.type: string
+RecordedFile.width is never null
+RecordedFile.width: number
+RecordedFile: an object
+Recorder(): ReactNode
+Recorder(0): RecorderProps
+RecorderProps.className may be left out
+RecorderProps.className: string
+RecorderProps.disabled may be left out
+RecorderProps.disabled: boolean
+RecorderProps.onAdd(): void
+RecorderProps.onAdd(0) is always there
+RecorderProps.onAdd(0) is never null
+RecorderProps.onAdd(0): RecordedFile
+RecorderProps.onAdd: a function
+RecorderProps.title may be left out
+RecorderProps.title: string
+RecorderProps.to: null
+RecorderProps.to: string
+RecorderProps: an object
 Refusal.appCode is never null
 Refusal.appCode may be left out
 Refusal.appCode: string
@@ -1451,6 +1492,15 @@ SkeletonProps.kind: "cards"
 SkeletonProps.kind: "lines"
 SkeletonProps.kind: "list"
 SkeletonProps: an object
+Sound(): ReactNode
+Sound(0): SoundProps
+SoundProps.className may be left out
+SoundProps.className: string
+SoundProps.file: ShownFile
+SoundProps.file: null
+SoundProps.label may be left out
+SoundProps.label: string
+SoundProps: an object
 Spinner(): ReactNode
 Spinner(0): SpinnerProps
 SpinnerProps.className may be left out
