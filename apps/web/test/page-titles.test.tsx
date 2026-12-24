@@ -22,7 +22,7 @@ import {
   seedState,
 } from "./fake-api";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
-import { fakeWorkspaceApp } from "./fakes/workspace-apps";
+import { fakeAppAccess, fakeAppTools, fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, settle, showIn } from "./render";
 
 /**
@@ -93,6 +93,11 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
         `dashboards/${(await api.dashboards.create(ORG_ID, { title: "Vendas do mês", audience: "workspace", editPolicy: "viewers" })).id}`,
       ),
     title: "Vendas do mês · Painéis · Acme",
+  },
+  "/org/$orgId/app-manage/$app": {
+    path: at("app-manage/orders"),
+    state: () => seedState({ appTools: [fakeAppTools()], appAccesses: [fakeAppAccess()] }),
+    title: "Alcance · Orders · Acme",
   },
   "/org/$orgId/app-versions/$app/": {
     path: at("app-versions/orders"),

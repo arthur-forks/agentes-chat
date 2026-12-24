@@ -18,6 +18,7 @@ import {
   SettingRows,
   Switch,
 } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -28,9 +29,10 @@ import "./app-tools.css";
 /**
  * What agents may be given of an app's tools (ADR 0409 §2): each one's title in the app's words, what it may do,
  * whether it is offered, whether a call asks, and the agents that have it. Whoever manages the workspace's apps
- * decides, the app's owner reads and takes back. Which agent has which tool is set on the agent.
+ * decides, the app's owner reads and takes back; of an Archived one, both only take back. Which agent has which tool is
+ * set on the agent, by whoever manages it.
  */
-export function AppTools({ orgId, app }: { orgId: string; app: string }) {
+export function AppTools({ orgId, app, archived }: { orgId: string; app: string; archived: boolean }) {
   const { t } = useTranslation();
   const { data, error, refetch } = useWorkspaceAppTools(orgId, app);
   if (!data)
@@ -47,7 +49,7 @@ export function AppTools({ orgId, app }: { orgId: string; app: string }) {
           <Card>
             <SettingRows>
               {data.tools.map((tool) => (
-                <ToolRow key={tool.tool} orgId={orgId} app={app} tool={tool} manages={data.manages} />
+                <ToolRow key={tool.tool} orgId={orgId} app={app} tool={tool} manages={data.manages && !archived} />
               ))}
             </SettingRows>
           </Card>
@@ -136,7 +138,14 @@ function Having({ orgId, agents }: { orgId: string; agents: WorkspaceAppTool["ag
         {shown.map((agent) => (
           <li key={agent.id}>
             <AgentAvatar agentId={agent.id} name={agent.name} size="xs" />
-            <span>{agent.name}</span>
+            <Link
+              to="/org/$orgId/agents/$agentId"
+              params={{ orgId, agentId: agent.id }}
+              search={{ tab: "access" }}
+              className="ac-link"
+            >
+              {agent.name}
+            </Link>
           </li>
         ))}
         {more > 0 && <li>{t("workspaceApps.tools.moreAgents", { count: more })}</li>}

@@ -28654,7 +28654,29 @@
       "takeBack": "Retirer",
       "takeBackName": "Retirer {{host}}",
       "asking": "Empêcher {{name}} d'appeler {{host}} ?",
-      "askingLine": "Ses appels vers cette adresse s'arrêtent aussitôt. Elle la redemande avec sa prochaine Version."
+      "askingLine": "Ses appels vers cette adresse s'arrêtent aussitôt. Pour l'appeler de nouveau, il faut une nouvelle approbation."
+    },
+    "manage": {
+      "open": "Gérer",
+      "tabs": {
+        "reach": "Portée",
+        "tools": "Outils",
+        "data": "Données"
+      },
+      "removing": "Retirer l'accès à {{app}} ?",
+      "removeName": "Retirer l'accès : {{who}}",
+      "seeAll": "Tout voir ({{count}})",
+      "removingLine": "{{who}} : ce que cela donne prend fin aussitôt, aussi dans une page ouverte.",
+      "missing": "Retirée. La Version en ligne l'appelle encore, et c'est refusé.",
+      "noHosts": "Elle n'appelle aucune adresse hors de l'espace de travail.",
+      "tables": "Tables",
+      "noTables": "Elle ne garde pas encore de données dans des tables.",
+      "unread": "Ses données n'ont pas passé un contrôle de sécurité. Personne ne peut les lire d'ici là.",
+      "rows_one": "{{rows}} ligne",
+      "rows_many": "{{rows}} de lignes",
+      "rows_other": "{{rows}} lignes",
+      "moreRows": "Plus de {{rows}} lignes",
+      "takeOut": "Récupérer ses données"
     },
     "share": {
       "open": "Partager",

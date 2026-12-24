@@ -1,16 +1,29 @@
-import { useApi, usePrepareAppData, useWorkspaceAppsData, type WorkspaceAppData } from "@agenteschat/client";
+import {
+  useApi,
+  usePrepareAppData,
+  useWorkspaceApps,
+  useWorkspaceAppsData,
+  type WorkspaceAppData,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { appDataLine } from "@agenteschat/client/lib/workspace-app-data";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useOrg } from "@/providers/org";
 import { GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { LoadFailed } from "../shared/FirstUse";
 import { saveDownload } from "./save-download";
 
-/** The data of the Workspace apps I may take out (ADR 0404 §12), as the web's card. Nothing where there is none. */
+/**
+ * The data of the Workspace apps I may take out (ADR 0404 §12), as the web's card: where an app's own manage page can't be
+ * reached, on a server whose apps were turned off and in a workspace on its way out. Everywhere else it is on that page.
+ */
 export function WorkspaceAppsData({ orgId }: { orgId: string }) {
   const { t } = useTranslation();
+  const { org } = useOrg();
+  const on = useWorkspaceApps(orgId).data?.on;
   const { data: apps, isError, refetch } = useWorkspaceAppsData(orgId);
+  if (on !== false && !org?.deletion) return null;
   if (apps ? apps.length === 0 : !isError) return null;
   const title = t("settings.import.apps.title");
   return (
@@ -21,7 +34,7 @@ export function WorkspaceAppsData({ orgId }: { orgId: string }) {
       {apps ? (
         <GroupedList>
           {apps.map((app) => (
-            <AppRow key={app.id} orgId={orgId} app={app} />
+            <AppDataRow key={app.id} orgId={orgId} app={app} />
           ))}
         </GroupedList>
       ) : (
@@ -31,7 +44,8 @@ export function WorkspaceAppsData({ orgId }: { orgId: string }) {
   );
 }
 
-function AppRow({ orgId, app }: { orgId: string; app: WorkspaceAppData }) {
+/** One app's, here and on its manage page. */
+export function AppDataRow({ orgId, app }: { orgId: string; app: WorkspaceAppData }) {
   const { t, i18n } = useTranslation();
   const api = useApi();
   const toast = useToast();

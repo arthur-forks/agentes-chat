@@ -27095,7 +27095,27 @@
       "takeBack": "Cabut",
       "takeBackName": "Cabut izin {{host}}",
       "asking": "Hentikan {{name}} memanggil {{host}}?",
-      "askingLine": "Panggilannya ke sana langsung berhenti. Aplikasi ini memintanya lagi pada Versi berikutnya."
+      "askingLine": "Panggilannya ke sana langsung berhenti. Untuk memanggilnya lagi, perlu persetujuan baru."
+    },
+    "manage": {
+      "open": "Kelola",
+      "tabs": {
+        "reach": "Jangkauan",
+        "tools": "Alat",
+        "data": "Data"
+      },
+      "removing": "Cabut akses ke {{app}}?",
+      "removeName": "Cabut akses: {{who}}",
+      "seeAll": "Lihat semua {{count}}",
+      "removingLine": "{{who}}: yang diberikan akses ini langsung berakhir, juga di halaman yang sedang terbuka.",
+      "missing": "Dicabut. Versi yang aktif masih memanggilnya dan ditolak.",
+      "noHosts": "Aplikasi ini tidak memanggil alamat di luar ruang kerja.",
+      "tables": "Tabel",
+      "noTables": "Aplikasi ini belum menyimpan data dalam tabel.",
+      "unread": "Datanya tidak lolos pemeriksaan keamanan, jadi tidak ada yang bisa membacanya sampai lolos.",
+      "rows_other": "{{rows}} baris",
+      "moreRows": "Lebih dari {{rows}} baris",
+      "takeOut": "Ambil datanya"
     },
     "share": {
       "open": "Bagikan",

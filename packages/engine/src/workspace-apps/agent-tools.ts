@@ -16,7 +16,7 @@ import { getAgentCached } from "../agents";
 import { cutText } from "../format";
 import { personBehindCall } from "../requester";
 import type { JsonSchema } from "../tools/json-schema";
-import { areAppsOn, grantedScopeKeys } from "../tools/scopes";
+import { areAppsOn, freshGrantedKeys, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import { onceUpdated } from "./migrations";
@@ -28,9 +28,11 @@ import {
   choiceOf,
   heldConnections,
   type OfferedAppTool,
+  offerWhileRunning,
   outgrew,
   WORKSPACE_APP,
 } from "./offers";
+import { whileAllowed } from "./while-allowed";
 
 export type AppAgentDeps = Omit<AppCallDeps, "db">;
 
@@ -54,7 +56,11 @@ const REFUSED: Record<string, string> = {
   host_not_approved:
     "The app called an outside address that nobody approved for it, or that no app may call. Its owner has the app changed to ask for that address, and someone who manages apps approves it.",
   store_full: "The app has no room left for its data.",
+  taken_back:
+    "This tool was taken back from you while it ran, so it was stopped. It may have done part of it. Say so, and don't look for another way.",
 };
+/** What ends a call whose tool isn't the agent's any more. */
+class TakenBack extends Error {}
 
 function refusal(app: string, { code, what, reason, appCode, message, seconds, retryable }: AppFailure): ToolOutput {
   const again =
@@ -111,13 +117,31 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     const undecided = decidedBy !== undefined && decidedBy !== version.id && choiceOf(now) === "app";
     if (outgrew(now, listed) || undecided) return platformRefuses(app.name, "tool_changed");
     const caller = await callerOf(ctx);
-    const answer = await callAppTool({ ...deps, db: ctx.db }, version, now.tool, standing, {
-      kind,
-      input,
-      caller,
-      signal: ctx.signal,
-    });
-    return answer.ok ? { ...answer, versionId: version.id } : refusal(app.name, answer.error);
+    try {
+      const answer = await whileAllowed(
+        async () => ((await mayGoOn(ctx, app, listed, version)) ? null : new TakenBack()),
+        ctx.signal,
+        (signal) => callAppTool({ ...deps, db: ctx.db }, version, now.tool, standing, { kind, input, caller, signal }),
+      );
+      return answer.ok ? { ...answer, versionId: version.id } : refusal(app.name, answer.error);
+    } catch (error) {
+      if (error instanceof TakenBack) return platformRefuses(app.name, "taken_back");
+      throw error;
+    }
+  }
+
+  /** Whether no person took the tool back meanwhile, from every agent or from this one. */
+  async function mayGoOn(
+    ctx: ToolContext,
+    app: AppOffering["app"],
+    listed: OfferedAppTool,
+    runs: AppOffering["version"],
+  ): Promise<boolean> {
+    // The grants first: a Version that goes live between the two takes them along with the offer, and the offer says so.
+    const granted = await freshGrantedKeys(ctx.db, ctx.orgId, ctx.agentId);
+    const now = await offerWhileRunning(ctx.db, app, listed, runs);
+    if (now.stands !== "offered") return now.stands === "until_it_ends";
+    return isAllowed(toolAccess(granted, { name: now.name, scope: appToolScope(now.kind), connectionId: app.id }));
   }
 
   function definition(offering: AppOffering, offered: OfferedAppTool): ToolDefinition {

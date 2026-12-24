@@ -18,8 +18,8 @@
   kind (`appToolKind`, whose `reachesOutside` is what says an app acts outside). The second layer is the grant rows
   of `packages/engine/src/access.ts`. `agent-tools.ts` is the source of the Tool Gateway, `told.ts` the app's line,
   `agent-skills.ts` its App skills, `handles.ts` the handles no app may have. The list of an app's tools is web
-  `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, reached from Settings ›
-  Apps until the app's manage page is there. The first layer is also a piece of
+  `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, the
+  Tools tab of the app's manage page (ADR 0401 §5). The second layer is set on the agent, by whoever manages it. The first layer is also a piece of
   the app's request (`reach.ts`, ADR 0401), which a new Version asks again for a tool it adds or widens
   (`askForNewTools` in `requests.ts`). Of §2 to §4 these are not written yet: the caller's language on `ctx`, a Version's page and the builder told of App skills with no grant. None of the rest is
   written. Where the decision already names a place: a new value of `messages.origin`

@@ -30338,7 +30338,33 @@ export const en = {
       takeBackName: "Take back {{host}}",
       /** The dialog before that. `name`: the app's. */
       asking: "Stop {{name}} calling {{host}}?",
-      askingLine: "Its calls there end at once. It asks for it again with its next Version.",
+      askingLine: "Its calls there end at once. Calling it again takes a new approval.",
+    },
+    /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
+    manage: {
+      /** A button on the app's own page. */
+      open: "Manage",
+      /** "Reach": who can use the app, and what it may call outside. "Data": the tables it keeps. */
+      tabs: { reach: "Reach", tools: "Tools", data: "Data" },
+      /** The dialog before one of those who can use it is taken away. `app`: the app's name. */
+      removing: "Take back access to {{app}}?",
+      removeName: "Take back access: {{who}}",
+      seeAll: "See all {{count}}",
+      /** `who`: a person's name, "Everyone in the workspace" or "Everyone in the role …". */
+      removingLine: "{{who}}: what this gives ends at once, also in a page that is open.",
+      /** Under an address on the internet that a person took back while the app still needs it. */
+      missing: "Taken back. The live Version still calls it and is refused.",
+      noHosts: "It calls no address outside the workspace.",
+      /** Tables of a database, each with its name, how many rows it has and its size. */
+      tables: "Tables",
+      noTables: "It keeps no data in tables yet.",
+      unread: "Its data did not pass a safety check, so nobody can read it until it does.",
+      /** `rows`: the number, written for the language. */
+      rows_one: "{{rows}} row",
+      rows_other: "{{rows}} rows",
+      moreRows: "More than {{rows}} rows",
+      /** The row with the button that prepares a file of all its data. */
+      takeOut: "Take its data out",
     },
     /** Who may use an app: the dialog its owner and whoever manages apps open from its page. */
     share: {

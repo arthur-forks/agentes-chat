@@ -27801,7 +27801,28 @@
       "takeBack": "Entziehen",
       "takeBackName": "{{host}} entziehen",
       "asking": "{{name}} den Aufruf von {{host}} entziehen?",
-      "askingLine": "Ihre Aufrufe dorthin enden sofort. Mit ihrer nächsten Version fragt sie wieder danach."
+      "askingLine": "Ihre Aufrufe dorthin enden sofort. Für neue Aufrufe braucht es eine neue Genehmigung."
+    },
+    "manage": {
+      "open": "Verwalten",
+      "tabs": {
+        "reach": "Reichweite",
+        "tools": "Tools",
+        "data": "Daten"
+      },
+      "removing": "Zugriff auf {{app}} entziehen?",
+      "removeName": "Zugriff entziehen: {{who}}",
+      "seeAll": "Alle {{count}} ansehen",
+      "removingLine": "{{who}}: Was das erlaubt, endet sofort, auch auf einer geöffneten Seite.",
+      "missing": "Entzogen. Die Version, die live ist, ruft sie noch auf und wird abgelehnt.",
+      "noHosts": "Sie ruft keine Adresse außerhalb des Workspace auf.",
+      "tables": "Tabellen",
+      "noTables": "Sie speichert noch keine Daten in Tabellen.",
+      "unread": "Ihre Daten haben eine Sicherheitsprüfung nicht bestanden. Bis dahin kann sie niemand lesen.",
+      "rows_one": "{{rows}} Zeile",
+      "rows_other": "{{rows}} Zeilen",
+      "moreRows": "Mehr als {{rows}} Zeilen",
+      "takeOut": "Ihre Daten mitnehmen"
     },
     "share": {
       "open": "Teilen",

@@ -1,4 +1,4 @@
-import { usePrepareAppData, useWorkspaceAppsData, type WorkspaceAppData } from "@agenteschat/client";
+import { usePrepareAppData, useWorkspaceApps, useWorkspaceAppsData, type WorkspaceAppData } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { appDataLine } from "@agenteschat/client/lib/workspace-app-data";
 import { Alert, Button, Card, CardHeader, SettingRow, SettingRows } from "@agenteschat/ui";
@@ -6,14 +6,18 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { fileSaver } from "@/components/artifacts/fileSaver";
 import { ErrorState } from "@/components/Loading";
+import { useOrg } from "@/components/org-context";
 
 /**
- * The data of the Workspace apps I may take out (ADR 0404 §12): a zip of each one's tables, prepared when asked and
- * kept for a day. Nothing where there is no such app, as on a server where apps are off and never were on.
+ * The data of the Workspace apps I may take out (ADR 0404 §12), where an app's own manage page can't be reached: on a
+ * server whose apps were turned off, and in a workspace on its way out. Everywhere else it is that page's Data tab.
  */
 export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
   const { t } = useTranslation();
+  const { org } = useOrg();
+  const on = useWorkspaceApps(orgId).data?.on;
   const { data: apps, error, refetch } = useWorkspaceAppsData(orgId);
+  if (on !== false && !org.deletion) return null;
   if (apps ? apps.length === 0 : !error) return null;
   return (
     <Card aria-labelledby="imp-apps-title">
@@ -26,7 +30,7 @@ export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
       {apps ? (
         <SettingRows>
           {apps.map((app) => (
-            <AppRow key={app.id} orgId={orgId} app={app} />
+            <AppDataRow key={app.id} orgId={orgId} app={app} />
           ))}
         </SettingRows>
       ) : (
@@ -36,7 +40,18 @@ export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
   );
 }
 
-function AppRow({ orgId, app }: { orgId: string; app: WorkspaceAppData }) {
+/** One app's: `title` where the app is named already. */
+export function AppDataRow({
+  orgId,
+  app,
+  title = app.name,
+  hint,
+}: {
+  orgId: string;
+  app: WorkspaceAppData;
+  title?: string;
+  hint?: string;
+}) {
   const { t, i18n } = useTranslation();
   const api = useApi();
   const prepare = usePrepareAppData(orgId);
@@ -45,7 +60,8 @@ function AppRow({ orgId, app }: { orgId: string; app: WorkspaceAppData }) {
   const ask = () => prepare.mutate(app.id);
   return (
     <SettingRow
-      title={app.name}
+      title={title}
+      hint={hint}
       status={appDataLine(t, i18n.language, app.download)}
       under={prepare.isError && <Alert>{errorText(t, prepare.error)}</Alert>}
     >

@@ -1,7 +1,6 @@
 import {
   type ManagedWorkspaceApp,
   useDecideAppTool,
-  useManagedApps,
   useWorkspaceAppTools,
   type WorkspaceAppTool,
 } from "@agenteschat/client";
@@ -14,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   AppMark,
-  Button,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -27,13 +25,11 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { connectorsHref } from "../connectors/nav";
-import { SettingsPage } from "../settings/parts";
+import { appManageHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { OutsideHosts, WhoCanUse } from "./AppAccess";
-import { Running } from "./AppState";
+import { SeeAll } from "./AppReach";
 
 /**
  * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5): every one for whoever manages them, else my
@@ -77,22 +73,14 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
           </GroupedList>
         </>
       ) : null}
-      {folds && !all ? (
-        <View style={styles.more}>
-          <Button
-            variant="text"
-            label={t("connectors.personal.seeAll", { count: apps.length })}
-            onPress={() => setAll(true)}
-          />
-        </View>
-      ) : null}
+      {folds && !all ? <SeeAll count={apps.length} onPress={() => setAll(true)} /> : null}
     </>
   );
 }
 
 function MadeRow({ app }: { app: ManagedWorkspaceApp }) {
   const { t } = useTranslation();
-  const { id, name, draft, asks, standing } = app;
+  const { id, handle, name, draft, asks, standing } = app;
   const said = [
     draft && t("workspaceApps.draft"),
     standing.state === "paused" && t("workspaceApps.paused"),
@@ -107,49 +95,19 @@ function MadeRow({ app }: { app: ManagedWorkspaceApp }) {
       sub={said.filter(Boolean).join(" · ")}
       subLines={0}
       chevron
-      onPress={() => router.push(connectorsHref(`/made/${id}`) as never)}
+      onPress={() => router.push(appManageHref(handle))}
     />
-  );
-}
-
-/** An app made here: whether it runs, who can use it, what it asks, what it calls outside and its tools for agents (`AppTools`), pushed over the list of apps. */
-export function AppToolsScreen({ app }: { app: string }) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const { data, isError, refetch } = useManagedApps(orgId);
-  const made = data?.find(({ id }) => id === app);
-  return (
-    <SettingsPage title={made?.name ?? ""}>
-      {made ? (
-        <>
-          <Running app={made} />
-          {made.standing.state === "archived" ? null : (
-            <>
-              <WhoCanUse app={app} />
-              <OutsideHosts app={app} name={made.name} />
-              <GroupedHeader>{t("workspaceApps.tools.title")}</GroupedHeader>
-              <AppTools orgId={orgId} app={app} />
-            </>
-          )}
-        </>
-      ) : data ? (
-        <EmptyState size="inline" title={t("workspaceApps.states.gone.title")} />
-      ) : isError ? (
-        <LoadFailed onRetry={() => void refetch()} />
-      ) : (
-        <SkeletonList rows={3} />
-      )}
-    </SettingsPage>
   );
 }
 
 /**
  * What agents may be given of an app's tools (ADR 0409 §2), as on the web: each one's title in the app's words, what it
  * may do and which agents have it, and at the row's end whether it is offered and asks, changed in the row and saved at
- * once. The app's owner reads and takes back what is offered.
+ * once. The app's owner reads and takes back what is offered; of an Archived one, everyone only takes back.
  */
-export function AppTools({ orgId, app }: { orgId: string; app: string }) {
+export function AppTools({ app, archived }: { app: string; archived: boolean }) {
   const { t } = useTranslation();
+  const orgId = useOrgId();
   const { data, isError, refetch } = useWorkspaceAppTools(orgId, app);
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={3} />;
   if (data.tools.length + data.pageOnly.length === 0)
@@ -160,7 +118,7 @@ export function AppTools({ orgId, app }: { orgId: string; app: string }) {
         <>
           <GroupedList>
             {data.tools.map((tool) => (
-              <ToolRow key={tool.tool} orgId={orgId} app={app} tool={tool} manages={data.manages} />
+              <ToolRow key={tool.tool} orgId={orgId} app={app} tool={tool} manages={data.manages && !archived} />
             ))}
           </GroupedList>
           <GroupedFooter>{t(data.manages ? "workspaceApps.tools.hint" : "workspaceApps.tools.ask")}</GroupedFooter>
@@ -238,6 +196,5 @@ function ToolRow({
 }
 
 const styles = StyleSheet.create({
-  more: { alignItems: "flex-start", paddingTop: SPACE[2] },
   search: { paddingBottom: SPACE[2] },
 });

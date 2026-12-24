@@ -54,6 +54,7 @@ export const APP_LINK_PATTERNS = [
   "/org/*/agents/*",
   "/org/*/apps",
   "/org/*/apps/*",
+  "/org/*/app-manage/*",
   "/org/*/app-versions/*",
   "/org/*/approvals",
   "/org/*/proposals",

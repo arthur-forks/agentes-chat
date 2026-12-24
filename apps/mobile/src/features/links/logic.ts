@@ -7,6 +7,7 @@ import {
   ROUTINE_TROUBLE,
   targetPath,
 } from "@agenteschat/client/lib/notifications";
+import type { AppTab } from "@agenteschat/client/lib/workspace-app-manage";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
 
@@ -23,6 +24,7 @@ export type AppHref =
   | `/app-request/${string}`
   | `/app-access/${string}`
   | `/app-versions/${string}`
+  | `/app-manage/${string}`
   | `/chat/${string}?thread=${string}`
   | `/chat/${string}?m=${string}`
   | `/chat/${string}?thread=${string}&m=${string}`
@@ -52,7 +54,6 @@ export type AppHref =
   | "/issues"
   | "/connectors"
   | `/connectors/tools?id=${string}`
-  | `/connectors/made/${string}`
   | "/me/members"
   | "/me/approvals"
   | "/me/account"
@@ -220,6 +221,9 @@ export function appVersionHref(
   const at = version === undefined ? "" : `/${version}`;
   return `/app-versions/${encodeURIComponent(app)}${at}${query ? `?${query}` : ""}`;
 }
+/** Where an app is looked after (ADR 0401 §5), or one side of it: a tab on the web, a screen of its own here. */
+export const appManageHref = (app: string, tab?: AppTab): AppHref =>
+  tab === "versions" ? appVersionHref(app) : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}` : ""}`;
 /** Who may use a Workspace app, by its id. */
 export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
 
@@ -380,9 +384,8 @@ export function notificationHref(
   if (n.kind === "join_request") return "/join-requests";
   // What a Workspace app asks to reach (ADR 0401), and how it was answered.
   if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
-  // An app that was paused or passed on (ADR 0401 §7, §9): its page among the workspace's. All of them at once: their list.
-  if (isAppStateNotice(n.kind))
-    return isSafeId(s.workspaceAppId) ? `/connectors/made/${s.workspaceAppId}` : "/connectors";
+  // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
+  if (isAppStateNotice(n.kind)) return isSafeId(s.workspaceAppId) ? appManageHref(s.workspaceAppId) : "/connectors";
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";

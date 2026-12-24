@@ -15,6 +15,7 @@ import { enqueue, PermanentJobError } from "../outbox";
 import { readRefusal } from "../standing";
 import { zipStream } from "../zip";
 import { noSuchApp } from "./builds";
+import { readingApp } from "./database/read";
 import { namesOf, quoted, schemaNameOf } from "./database/shape";
 
 const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps } = schema;
@@ -246,33 +247,19 @@ export async function writeAppDownload(
   }
 }
 
-/**
- * All the tables as they stood at one moment, read as the app's own role: the server's can't name one of them, and the
- * app's can name nothing else. Answers the zip's size.
- */
+/** All the tables as they stood at one moment. Answers the zip's size. */
 function writeTables(db: Database, name: string, store: BlobStore, upload: PartedUpload): Promise<number> {
-  return db.transaction(
-    async (tx) => {
-      await tx.execute(sql`select set_config('statement_timeout', '0', true),
-        set_config('idle_in_transaction_session_timeout', ${IDLE}, true), set_config('timezone', 'UTC', true),
-        set_config('search_path', 'pg_catalog', true)`);
-      await tx.execute(sql`set local role ${sql.raw(quoted(name))}`);
-      const tables = rowsOf<{ name: string }>(
-        await tx.execute(sql`
-          select c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
-          where n.nspname = ${name} and c.relkind = 'r' order by c.relname`),
-      );
-      const parts = partsOf(store, upload);
-      const zip = zipStream(parts.write);
-      const taken = new Set<string>();
-      for (const table of tables)
-        await zip.file(fileNameOf(table.name, taken), linesOf(tx, `${quoted(name)}.${quoted(table.name)}`));
-      const size = await zip.end();
-      await parts.end();
-      return size;
-    },
-    { isolationLevel: "repeatable read", accessMode: "read only" },
-  );
+  const settings = { statement_timeout: "0", idle_in_transaction_session_timeout: IDLE, timezone: "UTC" };
+  return readingApp(db, name, settings, async (tx, tables) => {
+    const parts = partsOf(store, upload);
+    const zip = zipStream(parts.write);
+    const taken = new Set<string>();
+    for (const table of tables)
+      await zip.file(fileNameOf(table, taken), linesOf(tx, `${quoted(name)}.${quoted(table)}`));
+    const size = await zip.end();
+    await parts.end();
+    return size;
+  });
 }
 
 /** A table's rows, each a line of JSON, in pieces: `r.*` is the row whatever its columns are called. */

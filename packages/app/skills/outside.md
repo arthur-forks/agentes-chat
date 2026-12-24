@@ -30,6 +30,8 @@ export default defineApp({
   for. The Version before goes on working meanwhile. What happens to the request when you build another is in
   `versions.md`. A later Version that calls the same hosts asks for nothing, and
   what was declined is asked again by the next Version that declares it.
+- A person may take a host back at any time, on the app's "Manage" page. Calls out to it end at once, and the live Version
+  is refused it from then on. The person asks for it again there; building the same Version again isn't needed.
 
 An app can't keep a password, a key or a token yet. So it calls services that need none. Never ask the person to paste
 one into the app, and never put one in the source, in a table or in an address.

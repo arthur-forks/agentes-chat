@@ -1346,7 +1346,8 @@
       "workspaceApps.versions.one",
       "workspaceApps.versions.kind.description",
       "workspaceApps.versions.waitsFor.webhook",
-      "workspaceApps.versions.waitsFor.listener"
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tables"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1937,7 +1938,8 @@
       "workspaceApps.versions.kind.tool",
       "workspaceApps.versions.kind.name",
       "workspaceApps.versions.waitsFor.webhook",
-      "workspaceApps.versions.waitsFor.listener"
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tabs.tools"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -3182,7 +3184,8 @@
       "workspaceApps.versions.kind.tool",
       "workspaceApps.versions.waitsFor.account",
       "workspaceApps.versions.waitsFor.webhook",
-      "workspaceApps.versions.waitsFor.listener"
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tabs.tools"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",
@@ -4133,7 +4136,8 @@
       "usagePoster.receipt.total",
       "routines.panel.model",
       "workspaceApps.versions.waitsFor.webhook",
-      "workspaceApps.versions.waitsFor.listener"
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.manage.tabs.data"
     ],
     "tr": [
       "settings.workspaceApps.sandbox",

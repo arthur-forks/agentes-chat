@@ -12,8 +12,10 @@
   (`makeLive`), run by the service's `migrate`. The apps' own connections are
   `packages/adapters/src/app-database.ts`, `ctx.sql` is `packages/app/src/sql.ts`, and `answerApp` in
   `packages/engine/src/workspace-apps/ask.ts` answers it. Whether this server can keep apps is told by
-  `apps/server/src/app-database.ts`. The download (§12) is `packages/engine/src/workspace-apps/download.ts`, for now in
-  Settings, Import and export. Tried on a real PostgreSQL
+  `apps/server/src/app-database.ts`. What §12 shows is the Data tab of the app's manage page (ADR 0401 §5): the tables
+  with their rows, counted up to `APP_TABLE_ROWS_COUNTED`, and their bytes are `packages/engine/src/workspace-apps/tables.ts`,
+  and the download is `packages/engine/src/workspace-apps/download.ts`. Settings, Import and export, has the download only
+  where that page can't be opened: apps are turned off on the server, or the workspace is being deleted. Tried on a real PostgreSQL
   by `scripts/app-database-test.sh`. The revisions (§9) are
   `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
   `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. Not written

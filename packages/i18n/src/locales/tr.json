@@ -27716,7 +27716,28 @@
       "takeBack": "Geri al",
       "takeBackName": "{{host}} iznini geri al",
       "asking": "{{name}} artık {{host}} adresini çağırmasın mı?",
-      "askingLine": "Oraya yaptığı çağrılar hemen sona erer. Bir sonraki Sürümüyle yeniden ister."
+      "askingLine": "Oraya yaptığı çağrılar hemen sona erer. Yeniden çağırması için yeni bir onay gerekir."
+    },
+    "manage": {
+      "open": "Yönet",
+      "tabs": {
+        "reach": "Erişim",
+        "tools": "Araçlar",
+        "data": "Veriler"
+      },
+      "removing": "{{app}} erişimi geri alınsın mı?",
+      "removeName": "Erişimi geri al: {{who}}",
+      "seeAll": "{{count}} tanesini gör",
+      "removingLine": "{{who}}: Bunun sağladığı her şey, açık olan bir sayfada bile hemen sona erer.",
+      "missing": "Geri alındı. Yayındaki Sürüm bunu hâlâ çağırıyor ve reddediliyor.",
+      "noHosts": "Çalışma alanı dışında hiçbir adresi çağırmıyor.",
+      "tables": "Tablolar",
+      "noTables": "Henüz tablolarda veri tutmuyor.",
+      "unread": "Verileri güvenlik denetiminden geçmedi. Geçene kadar kimse okuyamaz.",
+      "rows_one": "{{rows}} satır",
+      "rows_other": "{{rows}} satır",
+      "moreRows": "{{rows}} satırdan fazla",
+      "takeOut": "Verilerini dışarı al"
     },
     "share": {
       "open": "Paylaş",

@@ -482,6 +482,7 @@ import type {
   WorkspaceAppReachRequest,
   WorkspaceAppStanding,
   WorkspaceAppStateAct,
+  WorkspaceAppTables,
   WorkspaceAppToolDecision,
   WorkspaceAppTools,
   WorkspaceAppVersion,
@@ -1794,6 +1795,8 @@ export interface ApiClient {
     ): Promise<WorkspaceAppTools>;
     /** Who may use an app and what it asks to reach: for its owner and whoever manages the workspace's apps. */
     access(orgId: string, app: string): Promise<WorkspaceAppAccess>;
+    /** What it keeps: each table's name, rows and bytes. For its owner and whoever manages the workspace's apps. */
+    tables(orgId: string, app: string): Promise<WorkspaceAppTables>;
     /** What narrows is done at once, what widens is asked in the app's request. */
     changeAccess(orgId: string, app: string, change: WorkspaceAppAccessChange): Promise<WorkspaceAppAccess>;
     request(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
