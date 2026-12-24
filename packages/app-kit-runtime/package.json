@@ -12,6 +12,7 @@
     "./table": "./src/pieces/table.tsx",
     "./chart": "./src/pieces/chart.tsx",
     "./date": "./src/pieces/date.tsx",
+    "./file-parts": "./src/pieces/files.tsx",
     "./bridge": "./src/bridge.ts",
     "./host": "./src/host.ts",
     "./text": "./src/text.ts",

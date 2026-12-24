@@ -1,0 +1,219 @@
+import type { IconName } from "@agenteschat/app-kit";
+import type * as Kit from "@agenteschat/app-kit/files";
+import type { AddedFile, ShownFile } from "@agenteschat/app-kit/files";
+import { Button, cx, Icon } from "@agenteschat/ui";
+import { type DragEvent, useEffect, useRef, useState } from "react";
+import { useLocale } from "../hooks";
+import { useLive, usePage } from "../page";
+import { usePicture } from "../pictures";
+import { press } from "../refusal";
+
+const PICTURE = /^image\/(png|jpeg|webp)$/;
+/** What the product's viewer shows (ADR 0415 §6). Anything else only downloads. */
+const SHOWN = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime)|audio\/.+|application\/pdf)$/;
+
+const iconOf = (type: string): IconName => {
+  if (type.startsWith("image/")) return "image";
+  if (type.startsWith("video/")) return "video";
+  if (type.startsWith("audio/")) return "volume";
+  if (/zip|compressed/.test(type)) return "archive";
+  if (/csv|spreadsheet|excel/.test(type)) return "table";
+  return type === "application/pdf" || type.startsWith("text/") ? "document" : "file";
+};
+
+/** The box a picture is drawn in and the small picture it asks for, by its size on the page. */
+const SIZES = {
+  sm: { width: 96, box: null },
+  md: { width: 480, box: [320, 240] },
+  lg: { width: 960, box: [760, 560] },
+} as const;
+
+/** As wide as fits its box, never past its real size: known before it comes, so nothing moves when it does. */
+function shapeOf(file: ShownFile, box: readonly [number, number] | null) {
+  if (!box) return undefined;
+  const { width = 4, height = 3 } = file;
+  const isKnown = file.width !== undefined && file.height !== undefined;
+  // A strip or a column of a picture keeps room enough to be seen and pressed.
+  const ratio = Math.min(6, Math.max(1 / 3, width / Math.max(1, height)));
+  const wide = Math.min(box[0], box[1] * ratio, isKnown ? Math.max(48, width) : box[0]);
+  return { width: Math.round(wide), aspectRatio: ratio };
+}
+
+const useOpen = (file: ShownFile | null) => {
+  const { host } = usePage();
+  const ref = file?.ref ?? null;
+  return {
+    canOpen: ref !== null && SHOWN.test(file?.type ?? ""),
+    open: () => ref !== null && host.file(ref, "open"),
+    download: () => ref !== null && host.file(ref, "download"),
+    ref,
+  };
+};
+
+export const Image: typeof Kit.Image = ({ file, label, size = "md", className }) => {
+  const { say } = usePage();
+  const { width, box: room } = SIZES[size] ?? SIZES.md;
+  const { ref, canOpen, open, download } = useOpen(file);
+  const { box, picture } = usePicture(file && PICTURE.test(file.type) ? ref : null, width);
+  const name = file ? (label ?? file.name) : say("gone");
+  return (
+    <button
+      ref={box}
+      type="button"
+      className={cx("app-image", `app-image--${size}`, className)}
+      style={file && picture !== null ? shapeOf(file, room) : undefined}
+      aria-label={name}
+      aria-busy={picture === undefined || undefined}
+      disabled={ref === null}
+      onClick={canOpen ? open : download}
+    >
+      {picture ? (
+        <img src={picture} alt="" draggable={false} />
+      ) : (
+        picture === null && (
+          <>
+            <Icon name={file ? iconOf(file.type) : "eyeOff"} size={size === "sm" ? 16 : 20} />
+            {size !== "sm" && <span>{name}</span>}
+          </>
+        )
+      )}
+    </button>
+  );
+};
+
+const UNITS = ["byte", "kilobyte", "megabyte"] as const;
+function sizeIn(language: string, bytes: number): string {
+  const step = Math.min(2, Math.floor(Math.log2(Math.max(1, bytes)) / 10));
+  const value = bytes / 1024 ** step;
+  return new Intl.NumberFormat(language, {
+    style: "unit",
+    unit: UNITS[step],
+    unitDisplay: step === 0 ? "long" : "short",
+    maximumFractionDigits: step === 0 || value >= 10 ? 0 : 1,
+  }).format(value);
+}
+
+export const File: typeof Kit.File = ({ file, meta, actions, className }) => {
+  const { say } = usePage();
+  const { language } = useLocale();
+  const { ref, canOpen, open, download } = useOpen(file);
+  const ending = /\.(\w{1,8})$/.exec(file?.name ?? "")?.[1]?.toUpperCase();
+  const about = file && [ending, file.size === null ? null : sizeIn(language, file.size)].filter(Boolean).join(" · ");
+  return (
+    <div className={cx("ac-list__row app-file", className)}>
+      <span className="app-file__main">
+        {file && PICTURE.test(file.type) ? (
+          <Image file={file} size="sm" />
+        ) : (
+          <span className="app-file__kind">
+            <Icon name={file ? iconOf(file.type) : "eyeOff"} size={16} />
+          </span>
+        )}
+        <span className="app-file__text">
+          <span>{file?.name ?? say("gone")}</span>
+          {(meta ?? about) && <span className="app-file__meta">{meta ?? about}</span>}
+        </span>
+      </span>
+      {(ref !== null || actions) && (
+        <span className="ac-acts app-file__acts">
+          {actions}
+          {canOpen && (
+            <Button size="sm" onClick={open} aria-label={`${say("open")}: ${file?.name}`}>
+              {say("open")}
+            </Button>
+          )}
+          {ref !== null && (
+            <Button size="sm" icon="download" onClick={download} aria-label={`${say("download")}: ${file?.name}`}>
+              {canOpen ? undefined : say("download")}
+            </Button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+};
+
+/** The pickers on the page, the last one drawn first: what is pasted goes to one of them. */
+const pickers: ((files: globalThis.File[]) => void)[] = [];
+const carried = (data: DataTransfer | null) => [...(data?.files ?? [])];
+const hasFiles = (data: DataTransfer | null) => data?.types.includes("Files") ?? false;
+
+function onPaste(event: ClipboardEvent) {
+  const files = carried(event.clipboardData);
+  const take = pickers.at(-1);
+  // Words copied from a document bring a picture of themselves along: those are for the field they are pasted in.
+  if (!take || files.length === 0 || event.clipboardData?.types.includes("text/plain")) return;
+  event.preventDefault();
+  take(files);
+}
+/** A file let go beside the picker would take the frame's place, and close the page. */
+function keepOut(event: Event) {
+  if (hasFiles((event as globalThis.DragEvent).dataTransfer)) event.preventDefault();
+}
+
+export const FilePicker: typeof Kit.FilePicker = ({ to, max = 10, title, disabled, onAdd, className }) => {
+  const { host, say } = usePage();
+  const isPaused = useLive("standing").state === "paused";
+  const [over, setOver] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const off = isPaused || disabled || to === null;
+  const ask = async (files: globalThis.File[] = []) => {
+    if (off || asking) return;
+    setAsking(true);
+    const answer = await host.files({ type: "pick", to, most: max }, files);
+    setAsking(false);
+    const added = answer.ok ? (answer.value as AddedFile[] | null) : null;
+    if (added?.length) press(() => onAdd(added));
+  };
+  const last = useRef(ask);
+  last.current = ask;
+  useEffect(() => {
+    if (off) return;
+    const take = (files: globalThis.File[]) => void last.current(files);
+    if (pickers.push(take) === 1) {
+      document.addEventListener("paste", onPaste);
+      window.addEventListener("dragover", keepOut);
+      window.addEventListener("drop", keepOut);
+    }
+    return () => {
+      pickers.splice(pickers.indexOf(take), 1);
+      if (pickers.length > 0) return;
+      document.removeEventListener("paste", onPaste);
+      window.removeEventListener("dragover", keepOut);
+      window.removeEventListener("drop", keepOut);
+    };
+  }, [off]);
+  const hover = (now: boolean) => (event: DragEvent) => {
+    if (!off && hasFiles(event.dataTransfer)) setOver(now);
+  };
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: what is dropped on it can be chosen with its button too
+    <div
+      className={cx("app-picker", className)}
+      data-over={over || undefined}
+      onDragEnter={hover(true)}
+      onDragOver={hover(true)}
+      onDragLeave={hover(false)}
+      onDrop={(event) => {
+        setOver(false);
+        void ask(carried(event.dataTransfer));
+      }}
+    >
+      <Button
+        icon={isPaused ? "lock" : "upload"}
+        wrap
+        disabled={off}
+        loading={asking}
+        aria-description={isPaused ? say("paused") : undefined}
+        onClick={() => void ask()}
+      >
+        {title ?? say("chooseFiles")}
+      </Button>
+      {isPaused ? (
+        <span className="app-picker__line">{say("paused")}</span>
+      ) : (
+        <span className="app-picker__line app-picker__drop">{say("orDrop")}</span>
+      )}
+    </div>
+  );
+};

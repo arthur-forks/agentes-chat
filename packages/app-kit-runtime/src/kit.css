@@ -590,3 +590,106 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
 [dir="rtl"] .app-chart .wk-stat__v {
   text-align: end;
 }
+
+/* ── Files (`/files`) ───────────────────────────────────────────────────── */
+.app-image {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--sunken);
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.app-image:disabled {
+  cursor: default;
+}
+.app-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.app-image--sm {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+}
+/* No picture in it: its kind and its name, as tall as they need. */
+.app-image:not(.app-image--sm):has(> .ac-icon) {
+  min-width: min(100%, 160px);
+  padding: var(--space-4);
+}
+html:not([data-pointer]) .app-image:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.app-file__main {
+  display: flex;
+  flex: 1 1 180px;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.app-file__kind {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--sunken);
+  color: var(--muted);
+}
+.app-file__text {
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-file__meta {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.app-file__acts {
+  margin-inline-start: auto;
+}
+.app-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.app-picker[data-over] {
+  border-color: var(--ink);
+  background: var(--plate);
+}
+.app-picker__line {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 18px;
+}
+/* A finger drops nothing. */
+@media (hover: none) {
+  .app-picker__drop {
+    display: none;
+  }
+}

@@ -19865,6 +19865,7 @@ export const ptBR = {
       placeGone: "Esse lugar não pode ser dado ao app. Escolha outro.",
       notInDrive: "O app não lê mais nada do Drive, então não pode receber um arquivo.",
       notShareable: "Este arquivo não pode ser dado a apps.",
+      fileRefOver: "A página mostrou isto há tempo demais. Abra o app de novo.",
       accountItemUnusable: "Este item do Cofre não pode mais ser usado aqui. Escolha outro.",
       accountsFull: "Este app guarda {{max}} contas, o máximo que pode. Alguém precisa retirar uma antes.",
       noSignInClient: "Este workspace ainda não tem um Cliente de login para {{host}}.",
@@ -29719,6 +29720,11 @@ export const ptBR = {
         line: "A página dele teve um problema ao começar. Quem constrói o app pode ler o que deu errado.",
       },
     },
+    files: {
+      title: "Adicionar arquivos a {{name}}",
+      atMost_one: "Escolha só um arquivo.",
+      atMost_other: "Escolha no máximo {{count}} arquivos.",
+    },
     refusals: {
       unknownTool: "Este app não tem essa ferramenta.",
       invalidInput: "O que foi enviado não é o que esta ferramenta aceita.",
@@ -30589,6 +30595,7 @@ export const ptBR = {
     review: "Revisar",
     paused: "Este app está pausado. Nada pode ser alterado até ser retomado.",
     crashed: "O código do app falhou.",
+    chooseFiles: "Escolher arquivos",
     execution: {
       running: "Em execução",
       sleeping: "Dormindo",

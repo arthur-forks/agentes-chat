@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, jest, setSystemTime, test } from "bun:test";
 import type { AppPageAnswer, AppPageNews } from "../src/api/types";
-import { AppBridge, type AppBridgeHost, type AppPageTold } from "../src/lib/workspace-app-bridge";
+import { AppBridge, type AppBridgeHost, type AppPageTold, type AppPick } from "../src/lib/workspace-app-bridge";
 import type { AppPageStale } from "../src/realtime/app-pages";
 
 type Ask = Parameters<AppBridgeHost["call"]>[0];
@@ -15,7 +15,10 @@ const LIMITS = { bytes: 64 * 1024, messages: 200, watches: 20, reports: 10 };
 
 /** A host that keeps what was asked of it, over an app whose answers `answer` gives. */
 type Answer = AppPageAnswer & AppPageNews;
-function opened(answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: true, value: 1 })) {
+function opened(
+  answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: true, value: 1 }),
+  files: Partial<Pick<AppBridgeHost, "picture" | "pick">> = {},
+) {
   const did: unknown[][] = [];
   const said: Record<string, unknown>[] = [];
   const asked: Ask[] = [];
@@ -44,6 +47,10 @@ function opened(answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: tr
       review: note("review"),
       open: note("open"),
       report: note("report"),
+      file: note("file"),
+      picture: async () => ({ ok: true, value: "UklG" }),
+      pick: async () => null,
+      ...files,
     },
     { ...TOLD },
     new Set(["list", "read"]),
@@ -507,5 +514,122 @@ describe("what the page is told", () => {
       ["back", "/orders"],
       ["back", "/"],
     ]);
+  });
+});
+
+describe("the app's files", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+  const REF = "eyJvIjoxfQ.abc-1_9";
+
+  test("a small picture is asked for by what stands for it, and a made-up one is none", async () => {
+    const asked: unknown[][] = [];
+    const { hear, said } = opened(undefined, {
+      picture: async (...ask) => {
+        asked.push(ask);
+        return { ok: true, value: "UklG" };
+      },
+    });
+    hear({ type: "picture", id: 1, ref: REF, width: 480 });
+    hear({ type: "picture", id: 2, ref: REF, width: 4000 });
+    hear({ type: "picture", id: 3, ref: "../../secrets", width: 96 });
+    await settle();
+    expect(asked).toEqual([[REF, 480]]);
+    expect(said.map(({ id, value }) => [id, value]).sort()).toEqual([
+      [1, "UklG"],
+      [2, null],
+      [3, null],
+    ]);
+  });
+
+  test("thousands of pictures go a few at a time, and those past the most are refused", async () => {
+    let going = 0;
+    let most = 0;
+    const { hear, said } = opened(undefined, {
+      picture: () => {
+        most = Math.max(most, ++going);
+        return new Promise(() => {});
+      },
+    });
+    for (let second = 0; second < 5; second++) {
+      for (let i = 0; i < 200; i++) hear({ type: "picture", id: second * 200 + i, ref: REF, width: 96 });
+      jest.advanceTimersByTime(1000);
+    }
+    await settle();
+    expect(most).toBe(4);
+    expect(said).toHaveLength(1000 - 504);
+    expect(new Set(said.map(errorOf))).toEqual(new Set(["rate_limited"]));
+  });
+
+  test("a wait the server asks for holds every picture, and then they come", async () => {
+    let busy = true;
+    let asked = 0;
+    const { hear, said } = opened(undefined, {
+      picture: async () => {
+        asked++;
+        return busy
+          ? { ok: false, error: { code: "rate_limited", seconds: 3, retryable: true } }
+          : { ok: true, value: "UklG" };
+      },
+    });
+    hear({ type: "picture", id: 1, ref: REF, width: 96 });
+    await settle();
+    hear({ type: "picture", id: 2, ref: REF, width: 96 });
+    await settle();
+    expect(asked).toBe(1);
+    busy = false;
+    jest.advanceTimersByTime(3001);
+    await settle();
+    expect(said.map(({ value }) => value)).toEqual(["UklG", "UklG"]);
+  });
+
+  test("a person is asked for files once at a time, for as many as the page takes and never over the most", async () => {
+    const asks: AppPick[] = [];
+    let done: (files: null) => void = () => {};
+    const { hear, bridge, said } = opened(undefined, {
+      pick: (ask) => {
+        asks.push(ask);
+        return new Promise((end) => {
+          done = end;
+        });
+      },
+    });
+    hear({ type: "pick", id: 1, to: REF, most: 5000 });
+    hear({ type: "pick", id: 2, to: REF, most: 1 });
+    await settle();
+    expect(asks).toEqual([{ to: REF, most: 10, files: [] }]);
+    expect(said).toEqual([{ type: "reply", id: 2, ok: true, value: null }]);
+    done(null);
+    await settle();
+    // What was dropped on the page comes as it is, and nothing else that isn't text is heard.
+    const shot = new File(["x"], "shot.png", { type: "image/png" });
+    bridge.hear({ agentes: 1, type: "pick", id: 3, to: REF, most: 2, files: [shot, "no file", ...Array(40).fill(shot)] });
+    bridge.hear({ agentes: 1, type: "call", id: 4, tool: "add", input: {} });
+    await settle();
+    expect(asks[1]).toMatchObject({ most: 2 });
+    expect(asks[1]?.files).toHaveLength(10);
+    expect(said).toHaveLength(2);
+  });
+
+  test("a Watch that shows files runs again before what stands for them ends", async () => {
+    let runs = 0;
+    const { hear, bridge } = opened(() => ({ ok: true, value: ++runs, again: 2400 }));
+    hear({ type: "watch", id: 1, tool: "list", input: {} });
+    await settle();
+    jest.advanceTimersByTime(2_399_000);
+    await settle();
+    expect(runs).toBe(1);
+    bridge.show(false);
+    jest.advanceTimersByTime(1_000_000);
+    await settle();
+    // Nobody looks at it: it waits until somebody does.
+    expect(runs).toBe(1);
+    bridge.show(true);
+    await settle();
+    expect(runs).toBe(2);
+    hear({ type: "unwatch", id: 1 });
+    jest.advanceTimersByTime(9_000_000);
+    await settle();
+    expect(runs).toBe(2);
   });
 });

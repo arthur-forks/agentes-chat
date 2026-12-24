@@ -20190,6 +20190,7 @@
       "placeGone": "Tego miejsca nie można udostępnić aplikacji. Wybierz inne.",
       "notInDrive": "Aplikacja nie czyta już niczego z Drive, więc nie można dać jej pliku.",
       "notShareable": "Tego pliku nie można dać aplikacjom.",
+      "fileRefOver": "Strona pokazała to zbyt dawno temu. Otwórz aplikację ponownie.",
       "scheduleNotLive": "Aktywna Wersja nie ma tego harmonogramu. Nic nie zmieniono.",
       "accountItemUnusable": "Tego elementu z Vault nie można już tu użyć. Wybierz inny.",
       "accountsFull": "Ta aplikacja przechowuje {{max}} kont, czyli maksimum. Najpierw ktoś musi cofnąć jedno z nich.",
@@ -29845,6 +29846,13 @@
         "line": "Strona napotkała problem przy uruchamianiu. Osoba, która buduje aplikację, może przeczytać, co poszło nie tak."
       }
     },
+    "files": {
+      "title": "Dodaj pliki do {{name}}",
+      "atMost_one": "Wybierz tylko jeden plik.",
+      "atMost_few": "Wybierz najwyżej {{count}} pliki.",
+      "atMost_many": "Wybierz najwyżej {{count}} plików.",
+      "atMost_other": "Wybierz najwyżej {{count}} pliku."
+    },
     "refusals": {
       "unknownTool": "Ta aplikacja nie ma takiego narzędzia.",
       "invalidInput": "Wysłane dane nie są tym, co przyjmuje to narzędzie.",
@@ -30780,6 +30788,7 @@
     "review": "Sprawdź",
     "paused": "Ta aplikacja jest wstrzymana. Do wznowienia nie można nic zmienić.",
     "crashed": "Kod aplikacji zawiódł.",
+    "chooseFiles": "Wybierz pliki",
     "execution": {
       "running": "W toku",
       "sleeping": "Uśpione",

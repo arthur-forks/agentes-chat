@@ -1,4 +1,5 @@
-/** The parts of a page. The table, the chart and the date input are apart: `/table`, `/chart`, `/date`. */
+/** The parts of a page. The table, the chart, the date input and what shows files are apart: `/table`, `/chart`,
+ * `/date`, `/files`. */
 import type { ReactNode } from "react";
 import type { CallState, WatchResult } from "./index";
 import type { IconName } from "./names";

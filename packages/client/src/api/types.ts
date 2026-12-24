@@ -235,6 +235,22 @@ export interface AppPageNews {
   seen?: string;
   /** With a call's that ran: which of `watches` to run again. Left out: all of them. */
   stale?: number[];
+  /** With a Watch's that shows files: in how many seconds to run it again, before what stands for them ends. */
+  again?: number;
+}
+
+/** How wide a small picture of a file on an app's page can be. */
+export type AppPictureWidth = 96 | 480 | 960;
+export interface WorkspaceAppFileAbout {
+  name: string;
+  type: string;
+  size: number;
+}
+/** A file a person added on an app's page, as the page hears of it. */
+export interface WorkspaceAppAddedFile extends WorkspaceAppFileAbout {
+  path: string;
+  width?: number;
+  height?: number;
 }
 
 /** What an app answered its page, or the code it was refused with (ADR 0410 §4). */

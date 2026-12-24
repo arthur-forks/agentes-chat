@@ -20354,6 +20354,8 @@ export const en = {
       placeGone: "The app can't be given that place. Pick another one.",
       notInDrive: "The app reads nothing of the Drive any more, so it can't be given a file.",
       notShareable: "Apps can't be given this file.",
+      /** A file on an app's page, which can be opened for an hour. */
+      fileRefOver: "The page showed this too long ago. Open the app again.",
       accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
       accountsFull: "This app keeps {{max}} accounts, the most it can. Someone has to take one back first.",
       /** Signing in at an outside service to connect one. `host`: the service's address. */
@@ -30817,6 +30819,13 @@ export const en = {
       },
     },
     /** Why an app refused what was asked of it. */
+    /** The dialog in which a person adds files to an app, once its page asked for some. */
+    files: {
+      title: "Add files to {{name}}",
+      /** More were chosen than the app takes at a time. */
+      atMost_one: "Choose only one file.",
+      atMost_other: "Choose at most {{count}} files.",
+    },
     refusals: {
       unknownTool: "This app has no such tool.",
       invalidInput: "What was sent is not what this tool takes.",
@@ -31901,6 +31910,8 @@ export const en = {
     paused: "This app is paused. Nothing can be changed until it is resumed.",
     /** In place of a page whose own code threw. */
     crashed: "The app's code failed.",
+    /** The button that lets a person add files to an app. */
+    chooseFiles: "Choose files",
     /** Where a Durable execution stands. Halted: a Step kept failing, and it waits for a person. */
     execution: {
       running: "Running",

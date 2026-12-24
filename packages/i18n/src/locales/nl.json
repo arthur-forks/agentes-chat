@@ -19003,6 +19003,7 @@
       "placeGone": "Die plek kan niet aan de app worden gegeven. Kies een andere.",
       "notInDrive": "De app leest niets meer in de Drive en kan dus geen bestand krijgen.",
       "notShareable": "Dit bestand kan niet aan apps worden gegeven.",
+      "fileRefOver": "De pagina liet dit te lang geleden zien. Open de app opnieuw.",
       "scheduleNotLive": "De Versie die live is, heeft deze planning niet. Er is niets veranderd.",
       "accountItemUnusable": "Dit Vault-item kan hier niet meer worden gebruikt. Kies een ander.",
       "accountsFull": "Deze app bewaart {{max}} accounts, het maximum. Iemand moet er eerst een intrekken.",
@@ -28373,6 +28374,11 @@
         "line": "De pagina had een probleem bij het starten. Wie de app bouwt, kan lezen wat er misging."
       }
     },
+    "files": {
+      "title": "Bestanden toevoegen aan {{name}}",
+      "atMost_one": "Kies maar één bestand.",
+      "atMost_other": "Kies hoogstens {{count}} bestanden."
+    },
     "refusals": {
       "unknownTool": "Deze app heeft die tool niet.",
       "invalidInput": "Wat is verstuurd, is niet wat deze tool aanneemt.",
@@ -29230,6 +29236,7 @@
     "review": "Bekijken",
     "paused": "Deze app is gepauzeerd. Er kan niets worden gewijzigd tot hij wordt hervat.",
     "crashed": "De code van de app is mislukt.",
+    "chooseFiles": "Bestanden kiezen",
     "execution": {
       "running": "Actief",
       "sleeping": "In rust",

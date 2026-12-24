@@ -3,6 +3,7 @@
  * it, and answers. What opens, moves or dims is the host's own to do (`AppBridgeHost`).
  */
 import {
+  APP_FILES_SHOWN,
   APP_PAGE_ERROR_CHARS,
   APP_PAGE_MESSAGE_BYTES,
   APP_PAGE_MESSAGES_A_SECOND,
@@ -10,10 +11,18 @@ import {
   APP_PAGE_STACK_CHARS,
   APP_PAGE_WATCH_EVERY_MS,
   APP_PAGE_WATCHES,
+  APP_PICKED_FILES,
 } from "@agenteschat/adapters/app-guards";
 import type { Look, Standing } from "@agenteschat/app-kit-runtime/host";
 import type { PageErrorKind, ToPage } from "@agenteschat/app-kit-runtime/wire";
-import type { AppPageAnswer, AppPageAsk, AppPageNews, WorkspaceAppLevel } from "../api/types";
+import type {
+  AppPageAnswer,
+  AppPageAsk,
+  AppPageNews,
+  AppPictureWidth,
+  WorkspaceAppAddedFile,
+  WorkspaceAppLevel,
+} from "../api/types";
 import type { AppPageLine, AppPageStale } from "../realtime/app-pages";
 import { appRoute } from "./workspace-app-address";
 import { APP_OPENS, type AppFailure, type AppOpenKind } from "./workspace-app-page";
@@ -26,6 +35,15 @@ export interface AppPageTold {
   /** What the person may do with the app. */
   level: WorkspaceAppLevel;
   inset: number;
+}
+
+/** What a page asks its person to add (ADR 0415 §5). `to` stands for the app's folder. */
+export interface AppPick {
+  to: string;
+  /** How many it takes, up to `APP_PICKED_FILES`. */
+  most: number;
+  /** What they dropped or pasted on the page, and so far only there. */
+  files: File[];
 }
 
 export interface AppBridgeHost {
@@ -47,6 +65,12 @@ export interface AppBridgeHost {
   review(what: string | undefined): void;
   open(kind: AppOpenKind, id: string): void;
   report(error: { kind: PageErrorKind; message: string; stack?: string }): void;
+  /** A small picture of a file, as base64. Throws where the server can't be reached. */
+  picture(ref: string, width: AppPictureWidth): Promise<AppPageAnswer>;
+  /** Opens a file in the product's own viewer, or downloads it: the page hears nothing of it. */
+  file(ref: string, to: "open" | "download"): void;
+  /** Has the person add files in the product's own dialog. Null: they added none. */
+  pick(ask: AppPick): Promise<WorkspaceAppAddedFile[] | null>;
 }
 
 /** `first`: somebody waits for it, and not only for what others changed. */
@@ -73,17 +97,24 @@ interface Watch {
   startedAt?: number;
   /** The run that starts once the one going has ended, and it may be read again. */
   next?: Run;
+  /** Runs it again before what stands for the files in its answer ends. */
+  renewal?: ReturnType<typeof setTimeout>;
 }
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.slice(0, max) : "");
 /** Refused before any code of the app's ran, so nothing it keeps can have changed. */
 const NEVER_RAN = new Set(["unknown_tool", "invalid_input", "message_too_large", "rate_limited", "paused"]);
 /** The kit writes a message's id right after its type, so it is known of one too large to read. */
-const HEAD = /^\{"agentes":1,"type":"(call|watch)","id":(\d{1,15}),/;
+const HEAD = /^\{"agentes":1,"type":"(call|watch|picture|pick)","id":(\d{1,15}),/;
 /** An id, or a wiki page's name in its folders. */
 const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
 /** What an app may call an account of its own: a name in code. */
 const ACCOUNT = /^[A-Za-z_$][\w$]{0,199}$/;
+/** What stands for a file or a folder: text the server signed, which only it can read. */
+const REF = /^[\w-]{1,3900}\.[\w-]{1,100}$/;
+const WIDTHS = [96, 480, 960] as const;
+/** Small pictures asked of the server at a time: a page of hundreds leaves room for its calls. */
+const PICTURES_AT_ONCE = 4;
 const SECOND = 1000;
 /** Codes that only say there is no room now: the page's last answer stands. */
 const NO_ROOM = new Set(["rate_limited", "limit_reached"]);
@@ -110,12 +141,16 @@ export class AppBridge {
   private reports = 0;
   private window = { from: 0, heard: 0 };
   /** Until then the server refuses this person's calls, or their Watches: asking it again would only add to them. */
-  private readonly wait = { call: 0, watch: 0 };
+  private readonly wait = { call: 0, watch: 0, picture: 0 };
+  private waiting: ReturnType<typeof setTimeout> | undefined;
   private line: AppPageLine | null = null;
   private lastHeld = 0;
   private visible = true;
   /** Calls of the page's that may change something and aren't answered yet. */
   private acting = 0;
+  private readonly pictures: { id: number; ref: string; width: AppPictureWidth; tries: number }[] = [];
+  private drawing = 0;
+  private picking = false;
 
   /** `now` is what the document was written with; `reads`, the tools that change nothing. */
   constructor(
@@ -126,17 +161,31 @@ export class AppBridge {
     this.told = { ...now };
   }
 
-  /** Hears one message as it came from the frame. Anything that isn't one of the page's is nothing. */
+  /**
+   * Hears one message as it came from the frame. Anything that isn't one of the page's is nothing. All are text but one:
+   * files that a person dropped or pasted there, which no text holds.
+   */
   hear(raw: unknown): void {
-    if (this.closed || typeof raw !== "string") return;
+    if (this.closed) return;
+    const dropped = typeof File !== "undefined" && typeof raw === "object" && raw !== null;
+    if (typeof raw !== "string" && !dropped) return;
     const at = Date.now();
     if (at - this.window.from >= SECOND) this.window = { from: at, heard: 0 };
     const flood = ++this.window.heard > APP_PAGE_MESSAGES_A_SECOND;
+    if (typeof raw !== "string") {
+      const m = raw as Record<string, unknown>;
+      if (m.agentes !== 1 || m.type !== "pick" || !Array.isArray(m.files)) return;
+      // One more than may be added, for the dialog to say so.
+      const files = m.files.slice(0, APP_PICKED_FILES + 1).filter((one): one is File => one instanceof File);
+      if (!flood && files.length > 0) this.pick(m, files);
+      else if (typeof m.id === "number") this.send({ type: "reply", id: m.id, ok: true, value: null });
+      return;
+    }
     if (flood || past(raw, APP_PAGE_MESSAGE_BYTES)) {
       const [, type, id] = HEAD.exec(raw) ?? [];
       if (id)
         this.answer(
-          type === "call" ? "reply" : "data",
+          type === "watch" ? "data" : "reply",
           Number(id),
           flood
             ? { code: "rate_limited", seconds: 1, retryable: true }
@@ -197,6 +246,23 @@ export class AppBridge {
       case "review":
         host.review(typeof m.what === "string" && ACCOUNT.test(m.what) ? m.what : undefined);
         break;
+      case "picture": {
+        if (typeof m.id !== "number") return;
+        const width = WIDTHS.find((one) => one === m.width);
+        if (typeof m.ref !== "string" || !REF.test(m.ref) || !width)
+          return this.send({ type: "reply", id: m.id, ok: true, value: null });
+        if (this.pictures.length >= APP_FILES_SHOWN)
+          return this.answer("reply", m.id, { code: "rate_limited", seconds: 1, retryable: true });
+        this.pictures.push({ id: m.id, ref: m.ref, width, tries: 0 });
+        this.draw();
+        break;
+      }
+      case "file":
+        if (typeof m.ref === "string" && REF.test(m.ref)) host.file(m.ref, m.to === "download" ? "download" : "open");
+        break;
+      case "pick":
+        this.pick(m, []);
+        break;
       case "open": {
         const kind = APP_OPENS.find((one) => one === m.kind);
         if (kind && typeof m.id === "string" && THING.test(m.id)) host.open(kind, m.id);
@@ -209,6 +275,58 @@ export class AppBridge {
         host.report({ kind, message: text(m.message, APP_PAGE_ERROR_CHARS), ...(stack ? { stack } : {}) });
       }
     }
+  }
+
+  /** Asks for the small pictures the page waits for, a few at a time, in the order it asked. */
+  private draw(): void {
+    while (!this.closed && this.drawing < PICTURES_AT_ONCE) {
+      const wait = this.wait.picture - Date.now();
+      const one = this.pictures[0];
+      if (!one) return;
+      if (wait > 0) {
+        this.waiting ??= setTimeout(() => {
+          this.waiting = undefined;
+          this.draw();
+        }, wait);
+        return;
+      }
+      this.pictures.shift();
+      this.drawing++;
+      void this.picture(one).finally(() => {
+        this.drawing--;
+        this.draw();
+      });
+    }
+  }
+  private async picture(one: (typeof this.pictures)[number]): Promise<void> {
+    const answer = await this.host
+      .picture(one.ref, one.width)
+      .catch((): AppPageAnswer => ({ ok: false, error: { code: "unreachable", retryable: true } }));
+    if (!answer.ok && answer.error.retryable && one.tries < AGAIN_S.length) {
+      const seconds = answer.error.seconds ?? AGAIN_S[one.tries++] ?? 1;
+      this.wait.picture = Math.max(this.wait.picture, Date.now() + seconds * SECOND);
+      this.pictures.unshift(one);
+      return;
+    }
+    // One that can't be drawn is its file's tile, and says nothing of why.
+    this.send({ type: "reply", id: one.id, ok: true, value: answer.ok ? (answer.value ?? null) : null });
+  }
+
+  /** One dialog at a time, whatever the page asks. */
+  private pick(m: Record<string, unknown>, files: File[]): void {
+    const { id, to } = m;
+    if (typeof id !== "number") return;
+    const done = (value: WorkspaceAppAddedFile[] | null) => this.send({ type: "reply", id, ok: true, value });
+    if (typeof to !== "string" || !REF.test(to) || this.picking) return done(null);
+    const most = Number.isInteger(m.most) ? Math.min(APP_PICKED_FILES, Math.max(1, m.most as number)) : APP_PICKED_FILES;
+    this.picking = true;
+    void this.host
+      .pick({ to, most, files })
+      .catch(() => null)
+      .then((added) => {
+        this.picking = false;
+        done(added);
+      });
   }
 
   private send(message: ToPage): void {
@@ -281,6 +399,7 @@ export class AppBridge {
     if (watch) this.letGo(watch);
   }
   private letGo(watch: Watch): void {
+    clearTimeout(watch.renewal);
     if (watch.held) this.line?.drop(watch.held.id);
     watch.held = undefined;
   }
@@ -355,7 +474,7 @@ export class AppBridge {
   private async read(watch: Watch, run: Run): Promise<void> {
     const gone = () => this.watches.get(watch.id) !== watch;
     if (gone()) return;
-    const { seen, ...answer } = await this.run({
+    const { seen, again, ...answer } = await this.run({
       tool: watch.tool,
       input: watch.input,
       watch: true,
@@ -376,6 +495,11 @@ export class AppBridge {
       watch.held = { id: ++this.lastHeld, seen };
       this.line?.hold(watch.held.id, seen);
     }
+    if (again)
+      watch.renewal = setTimeout(() => {
+        watch.due = true;
+        this.runDue();
+      }, again * SECOND);
     const said = this.saying(answer);
     const sent = JSON.stringify(said);
     if (watch.sent === sent) return;
@@ -409,6 +533,8 @@ export class AppBridge {
   /** The page is gone: nothing it asked for is answered any more. */
   close(): void {
     this.closed = true;
+    clearTimeout(this.waiting);
+    for (const { renewal } of this.watches.values()) clearTimeout(renewal);
     this.watches.clear();
     this.follow(null);
   }

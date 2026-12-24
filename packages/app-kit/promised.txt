@@ -139,11 +139,36 @@
 @agenteschat/app-kit/chart has ChartSpec
 @agenteschat/app-kit/date has DateInput
 @agenteschat/app-kit/date has DateInputProps
+@agenteschat/app-kit/files has AddedFile
+@agenteschat/app-kit/files has File
+@agenteschat/app-kit/files has FilePicker
+@agenteschat/app-kit/files has FilePickerProps
+@agenteschat/app-kit/files has FileProps
+@agenteschat/app-kit/files has Image
+@agenteschat/app-kit/files has ImageProps
+@agenteschat/app-kit/files has ShownFile
 @agenteschat/app-kit/table has Table
 @agenteschat/app-kit/table has TableColumn
 @agenteschat/app-kit/table has TableProps
 @agenteschat/app-kit/table has TableSelection
 @agenteschat/app-kit/table has TableSort
+AddedFile.height is never null
+AddedFile.height: number
+AddedFile.name is always there
+AddedFile.name is never null
+AddedFile.name: string
+AddedFile.path is always there
+AddedFile.path is never null
+AddedFile.path: string
+AddedFile.size is always there
+AddedFile.size is never null
+AddedFile.size: number
+AddedFile.type is always there
+AddedFile.type is never null
+AddedFile.type: string
+AddedFile.width is never null
+AddedFile.width: number
+AddedFile: an object
 Alert(): ReactNode
 Alert(0): AlertProps
 AlertProps.actions may be left out
@@ -602,6 +627,38 @@ FieldProps.hint may be left out
 FieldProps.hint: string
 FieldProps.label: string
 FieldProps: an object
+File(): ReactNode
+File(0): FileProps
+FilePicker(): ReactNode
+FilePicker(0): FilePickerProps
+FilePickerProps.className may be left out
+FilePickerProps.className: string
+FilePickerProps.disabled may be left out
+FilePickerProps.disabled: boolean
+FilePickerProps.max is 10 when left out
+FilePickerProps.max may be left out
+FilePickerProps.max: number
+FilePickerProps.onAdd(): void
+FilePickerProps.onAdd(0) is always there
+FilePickerProps.onAdd(0) is never null
+FilePickerProps.onAdd(0): a list
+FilePickerProps.onAdd(0): a list it may change
+FilePickerProps.onAdd(0)[]: AddedFile
+FilePickerProps.onAdd: a function
+FilePickerProps.title may be left out
+FilePickerProps.title: string
+FilePickerProps.to: null
+FilePickerProps.to: string
+FilePickerProps: an object
+FileProps.actions may be left out
+FileProps.actions: ReactNode
+FileProps.className may be left out
+FileProps.className: string
+FileProps.file: ShownFile
+FileProps.file: null
+FileProps.meta may be left out
+FileProps.meta: ReactNode
+FileProps: an object
 Form(): ReactNode
 Form(0): FormProps
 FormProps.actions may be left out
@@ -892,6 +949,20 @@ IconProps.tone: "muted"
 IconProps.tone: "ok"
 IconProps.tone: "warn"
 IconProps: an object
+Image(): ReactNode
+Image(0): ImageProps
+ImageProps.className may be left out
+ImageProps.className: string
+ImageProps.file: ShownFile
+ImageProps.file: null
+ImageProps.label may be left out
+ImageProps.label: string
+ImageProps.size is "md" when left out
+ImageProps.size may be left out
+ImageProps.size: "lg"
+ImageProps.size: "md"
+ImageProps.size: "sm"
+ImageProps: an object
 InputProps.className is never null
 InputProps.className: string
 InputProps.disabled is never null
@@ -1356,6 +1427,17 @@ SelectProps.value: Value
 SelectProps.value: any string
 SelectProps.value: null
 SelectProps: an object
+ShownFile.height may be left out
+ShownFile.height: number
+ShownFile.name: string
+ShownFile.ref: null
+ShownFile.ref: string
+ShownFile.size: null
+ShownFile.size: number
+ShownFile.type: string
+ShownFile.width may be left out
+ShownFile.width: number
+ShownFile: an object
 Skeleton(): ReactNode
 Skeleton(0): SkeletonProps
 SkeletonProps.className may be left out

@@ -18940,6 +18940,7 @@
       "placeGone": "Dieser Ort kann der App nicht gegeben werden. Wähl einen anderen.",
       "notInDrive": "Die App liest nichts mehr im Drive, also kann sie keine Datei bekommen.",
       "notShareable": "Diese Datei kann Apps nicht gegeben werden.",
+      "fileRefOver": "Die Seite hat das vor zu langer Zeit gezeigt. Öffne die App noch einmal.",
       "scheduleNotLive": "Die Version, die live ist, hat diesen Zeitplan nicht. Es wurde nichts geändert.",
       "accountItemUnusable": "Dieser Vault-Eintrag kann hier nicht mehr verwendet werden. Wähle einen anderen.",
       "accountsFull": "Diese App bewahrt {{max}} Konten auf, mehr geht nicht. Jemand muss zuerst eines zurücknehmen.",
@@ -28195,6 +28196,11 @@
         "line": "Die Seite hatte beim Start ein Problem. Wer die App baut, kann nachlesen, was schiefging."
       }
     },
+    "files": {
+      "title": "Dateien zu {{name}} hinzufügen",
+      "atMost_one": "Wähle nur eine Datei.",
+      "atMost_other": "Wähle höchstens {{count}} Dateien."
+    },
     "refusals": {
       "unknownTool": "Diese App hat kein solches Tool.",
       "invalidInput": "Was gesendet wurde, passt nicht zu dem, was dieses Tool annimmt.",
@@ -29052,6 +29058,7 @@
     "review": "Prüfen",
     "paused": "Diese App ist pausiert. Bis sie fortgesetzt wird, lässt sich nichts ändern.",
     "crashed": "Der Code der App ist fehlgeschlagen.",
+    "chooseFiles": "Dateien auswählen",
     "execution": {
       "running": "Läuft",
       "sleeping": "Ruht",

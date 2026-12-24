@@ -88,7 +88,7 @@ test("only a file over one part goes in parts", () => {
 test("the parts go straight to the bucket, four at a time, with no header of ours, and the progress reaches the end", async () => {
   const w = world({});
   const shares: number[] = [];
-  const sent = w.send(org, video(), { channelId: "c1" }, { onProgress: (s) => shares.push(s) });
+  const sent = w.send(`${org}/uploads`, video(), { channelId: "c1" }, { onProgress: (s) => shares.push(s) });
   expect(writesInFlight()).toBeGreaterThan(0);
   expect(await sent).toMatchObject({ id: "a1" });
   expect(writesInFlight()).toBe(0);
@@ -104,13 +104,13 @@ test("the parts go straight to the bucket, four at a time, with no header of our
 
 test("a storage that signs no link takes the parts through the server", async () => {
   const w = world({ direct: false });
-  expect(await w.send(org, video(), {})).toMatchObject({ id: "a1" });
+  expect(await w.send(`${org}/uploads`, video(), {})).toMatchObject({ id: "a1" });
   expect(puts(w.calls).every((c) => c.startsWith("PUT /u1/parts/"))).toBe(true);
 });
 
 test("a bucket this page can't reach: the rest goes through the server", async () => {
   const w = world({ fail: (_, url) => (url.startsWith("https:") ? new TypeError("Failed to fetch") : null) });
-  expect(await w.send(org, video(), {})).toMatchObject({ id: "a1" });
+  expect(await w.send(`${org}/uploads`, video(), {})).toMatchObject({ id: "a1" });
   expect(puts(w.calls).filter((c) => c.includes("bucket"))).toHaveLength(4);
   expect(puts(w.calls).filter((c) => c.includes("/parts/"))).toHaveLength(PARTS);
 });
@@ -123,7 +123,7 @@ test("a part that fails goes again alone; a link past its time gets a new one", 
       return null;
     },
   });
-  expect(await w.send(org, video(), {})).toMatchObject({ id: "a1" });
+  expect(await w.send(`${org}/uploads`, video(), {})).toMatchObject({ id: "a1" });
   expect(puts(w.calls)).toHaveLength(PARTS + 3);
   expect(puts(w.calls).every((c) => c.includes("bucket"))).toBe(true);
 });
@@ -137,7 +137,7 @@ test("a dead connection gives up in the end, and the same file sent again goes o
     },
   });
   const file = video();
-  expect(await w.send(org, file, {}).catch((e: Error) => e.name)).toBe("NetworkError");
+  expect(await w.send(`${org}/uploads`, file, {}).catch((e: Error) => e.name)).toBe("NetworkError");
   expect(w.pauses.length).toBeGreaterThan(6);
   expect(w.calls).not.toContain("DELETE /u1");
   const arrived = w.parts.size;
@@ -145,13 +145,13 @@ test("a dead connection gives up in the end, and the same file sent again goes o
   down = false;
   w.calls.length = 0;
   const shares: number[] = [];
-  expect(await w.send(org, file, {}, { onProgress: (s) => shares.push(s) })).toMatchObject({ id: "a1" });
+  expect(await w.send(`${org}/uploads`, file, {}, { onProgress: (s) => shares.push(s) })).toMatchObject({ id: "a1" });
   expect(w.calls[0]).toBe("GET /u1");
   expect(puts(w.calls)).toHaveLength(PARTS - arrived);
   expect(shares[0]).toBeGreaterThan(0.3);
   // To another place it is another upload.
   w.calls.length = 0;
-  await w.send(org, file, { folderId: "f1" });
+  await w.send(`${org}/uploads`, file, { folderId: "f1" });
   expect(w.calls[0]).toBe("POST ");
 });
 
@@ -159,7 +159,7 @@ test("what the server refuses is thrown as it came, with no other try", async ()
   const w = world({
     fail: (m, url) => (m === "POST" && url.endsWith("/uploads") ? refusal(413, "storage.full") : null),
   });
-  const error = await w.send(org, video(), {}).catch((e: unknown) => e);
+  const error = await w.send(`${org}/uploads`, video(), {}).catch((e: unknown) => e);
   expect(error).toBeInstanceOf(ApiError);
   expect((error as ApiError).code).toBe("storage.full");
   expect(w.calls).toHaveLength(1);
@@ -168,7 +168,7 @@ test("what the server refuses is thrown as it came, with no other try", async ()
 test("Cancel stops the parts and gives the upload up on the server", async () => {
   const w = world({});
   const stop = new AbortController();
-  const sent = w.send(org, video(), {}, { signal: stop.signal, onProgress: (s) => s > 0.3 && stop.abort() });
+  const sent = w.send(`${org}/uploads`, video(), {}, { signal: stop.signal, onProgress: (s) => s > 0.3 && stop.abort() });
   expect(await sent.catch((e: Error) => e.name)).toBe("AbortError");
   await new Promise((r) => setTimeout(r, 5));
   expect(w.calls.at(-1)).toBe("DELETE /u1");
@@ -187,13 +187,13 @@ test("the finish waits for the one under way, and sends again the parts the serv
       return null;
     },
   });
-  expect(await w.send(org, video(), {})).toMatchObject({ id: "a1" });
+  expect(await w.send(`${org}/uploads`, video(), {})).toMatchObject({ id: "a1" });
   expect(puts(w.calls)).toHaveLength(PARTS + 1);
 });
 
 test("a server from before uploads in parts answers null, for the single request to go", async () => {
   const w = world({ fail: () => refusal(404, "not_found", "Route not found") });
-  expect(await w.send(org, video(), {})).toBeNull();
+  expect(await w.send(`${org}/uploads`, video(), {})).toBeNull();
   const gone = world({ fail: () => refusal(404, "not_found", "Folder not found") });
   expect(await gone.send(org, video(), {}).catch((e: Error) => e.message)).toBe("Folder not found");
 });
@@ -218,17 +218,17 @@ test("a file on a phone's disk is read a part at a time, two at once, and known 
       },
     }) as unknown as File;
   down = true;
-  expect(await w.send(org, film(), {}).catch((e: Error) => e.name)).toBe("NetworkError");
+  expect(await w.send(`${org}/uploads`, film(), {}).catch((e: Error) => e.name)).toBe("NetworkError");
   expect(w.most()).toBeLessThanOrEqual(3);
   expect(reads[0]).toEqual([0, UPLOAD_PART_BYTES]);
   expect(reads.every(([start, end]) => end - start <= UPLOAD_PART_BYTES)).toBe(true);
   down = false;
   w.calls.length = 0;
-  expect(await w.send(org, film(), {})).toMatchObject({ id: "a1" });
+  expect(await w.send(`${org}/uploads`, film(), {})).toMatchObject({ id: "a1" });
   expect(w.calls[0]).toBe("GET /u1");
   expect(w.parts.get(PARTS)).toBe(7);
   // Done, nothing is left to go on from.
   w.calls.length = 0;
-  await w.send(org, film(), {});
+  await w.send(`${org}/uploads`, film(), {});
   expect(w.calls[0]).toBe("POST ");
 });

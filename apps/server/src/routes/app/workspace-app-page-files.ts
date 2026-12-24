@@ -77,6 +77,26 @@ export function workspaceAppPageFileRoutes(deps: AppDeps) {
   app.openapi(
     createRoute({
       method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/page/files/{ref}/about",
+      tags,
+      summary: "What a file that an app showed you is, to open it",
+      security,
+      request: { params: RefParams },
+      responses: {
+        200: json(z.object({ name: z.string(), type: z.string(), size: z.number().int() })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { ref, ...its } = c.req.valid("param");
+      const { name, type, size } = await openPageFile(page(), { ...its, userId: c.get("user").id }, ref);
+      return c.json({ name, type, size }, 200, { "cache-control": "private, no-store" });
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
       path: "/organizations/{orgId}/workspace-apps/{app}/page/files/{ref}/picture",
       tags,
       summary: "A picture that an app showed you, made small enough for its page to draw",

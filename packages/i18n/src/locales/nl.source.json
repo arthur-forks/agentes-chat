@@ -46122,6 +46122,9 @@
   "errors.workspaceApps.notShareable": {
     "value": "Apps can't be given this file."
   },
+  "errors.workspaceApps.fileRefOver": {
+    "value": "The page showed this too long ago. Open the app again."
+  },
   "errors.workspaceApps.scheduleNotLive": {
     "value": "The live Version doesn't have this schedule. Nothing was changed."
   },
@@ -68457,6 +68460,15 @@
   "workspaceApps.states.failed.line": {
     "value": "Its page met a problem as it started. Whoever builds the app can read what went wrong."
   },
+  "workspaceApps.files.title": {
+    "value": "Add files to {{name}}"
+  },
+  "workspaceApps.files.atMost": {
+    "value": {
+      "one": "Choose only one file.",
+      "other": "Choose at most {{count}} files."
+    }
+  },
   "workspaceApps.refusals.unknownTool": {
     "value": "This app has no such tool."
   },
@@ -70700,6 +70712,9 @@
   },
   "appKit.crashed": {
     "value": "The app's code failed."
+  },
+  "appKit.chooseFiles": {
+    "value": "Choose files"
   },
   "appKit.execution.running": {
     "value": "Running"

@@ -18327,6 +18327,7 @@
       "placeGone": "Tempat itu tidak bisa diberikan ke aplikasi. Pilih yang lain.",
       "notInDrive": "Aplikasi ini tidak lagi membaca apa pun di Drive, jadi tidak bisa diberi file.",
       "notShareable": "File ini tidak bisa diberikan ke aplikasi.",
+      "fileRefOver": "Halaman menampilkan ini terlalu lama yang lalu. Buka lagi aplikasinya.",
       "scheduleNotLive": "Versi yang aktif tidak punya jadwal ini. Tidak ada yang diubah.",
       "accountItemUnusable": "Item Vault ini tidak bisa lagi dipakai di sini. Pilih yang lain.",
       "accountsFull": "Aplikasi ini menyimpan {{max}} akun, jumlah terbanyaknya. Seseorang harus mencabut satu akun dulu.",
@@ -27470,6 +27471,10 @@
         "line": "Halamannya bermasalah saat dimulai. Pembuat aplikasi bisa membaca apa yang salah."
       }
     },
+    "files": {
+      "title": "Tambahkan file ke {{name}}",
+      "atMost_other": "Pilih paling banyak {{count}} file."
+    },
     "refusals": {
       "unknownTool": "Aplikasi ini tidak punya alat itu.",
       "invalidInput": "Yang dikirim bukan yang diterima alat ini.",
@@ -28288,6 +28293,7 @@
     "review": "Tinjau",
     "paused": "Aplikasi ini dijeda. Tidak ada yang bisa diubah sampai dilanjutkan.",
     "crashed": "Kode aplikasi gagal.",
+    "chooseFiles": "Pilih file",
     "execution": {
       "running": "Berjalan",
       "sleeping": "Tidur",

@@ -17,6 +17,9 @@
     "./date": {
       "types": "./date.d.ts"
     },
+    "./files": {
+      "types": "./files.d.ts"
+    },
     "./package.json": "./package.json"
   },
   "types": "./index.d.ts",

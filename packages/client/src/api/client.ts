@@ -57,6 +57,7 @@ import type {
   VaultScope,
 } from "../vault/types";
 import type { UploadOptions } from "./http";
+import type { PartUploadOptions } from "./upload";
 import type {
   AccessInput,
   AccountDeletionPlan,
@@ -486,6 +487,9 @@ import type {
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
   WorkspaceAppAccountLends,
+  AppPictureWidth,
+  WorkspaceAppAddedFile,
+  WorkspaceAppFileAbout,
   WorkspaceAppActivity,
   WorkspaceAppCallsDecision,
   WorkspaceAppConnector,
@@ -1836,6 +1840,21 @@ export interface ApiClient {
       app: string,
       error: { version: number; kind: PageErrorKind; message: string; stack?: string; route: string },
     ): Promise<void>;
+    /** What a file that its page showed me is, by what stands for it there, to open it (ADR 0415 §5). */
+    aboutFile(orgId: string, app: string, ref: string): Promise<WorkspaceAppFileAbout>;
+    /** Where it is downloaded from. */
+    fileUrl(orgId: string, app: string, ref: string): string;
+    fileBlob(orgId: string, app: string, ref: string): Promise<Blob>;
+    /** A small WebP of it in base64, or null where it is no picture that can be made small. */
+    picture(orgId: string, app: string, ref: string, width: AppPictureWidth): Promise<string | null>;
+    /** Adds a file of mine to a folder of the app's, by what stands for that folder on its page. */
+    addFile(
+      orgId: string,
+      app: string,
+      to: string,
+      file: File,
+      options?: PartUploadOptions,
+    ): Promise<WorkspaceAppAddedFile>;
     /** The apps I look after, whatever their state: my own, and every one for whoever manages the workspace's apps. */
     managed(orgId: string): Promise<ManagedWorkspaceApp[]>;
     /** The Connectors made here (apps with tools and no page) that are open to me and somebody else looks after. */

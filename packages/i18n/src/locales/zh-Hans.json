@@ -18339,6 +18339,7 @@
       "placeGone": "无法把该位置开放给此应用。请选择其他位置。",
       "notInDrive": "此应用不再读取 Drive 中的任何内容，因此无法向它提供文件。",
       "notShareable": "无法把此文件提供给应用。",
+      "fileRefOver": "页面显示此内容的时间过久。请重新打开应用。",
       "scheduleNotLive": "当前上线的版本没有这个定时计划。未做任何更改。",
       "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。",
       "accountsFull": "此应用已保存 {{max}} 个账号，达到上限。需要先有人收回一个。",
@@ -27551,6 +27552,10 @@
         "line": "它的页面在启动时遇到了问题。构建此应用的人可以查看出了什么问题。"
       }
     },
+    "files": {
+      "title": "向 {{name}} 添加文件",
+      "atMost_other": "最多选择 {{count}} 个文件。"
+    },
     "refusals": {
       "unknownTool": "此应用没有这个工具。",
       "invalidInput": "发送的内容不是此工具接受的内容。",
@@ -28369,6 +28374,7 @@
     "review": "查看",
     "paused": "此应用已暂停。恢复之前，无法更改任何内容。",
     "crashed": "应用的代码出错了。",
+    "chooseFiles": "选择文件",
     "execution": {
       "running": "运行中",
       "sleeping": "休眠中",
