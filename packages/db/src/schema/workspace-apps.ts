@@ -476,6 +476,8 @@ export const workspaceAppAccountReach = pgTable(
       .references(() => workspaceApps.id, { onDelete: "cascade" }),
     /** As the app's code calls it. */
     account: text().notNull(),
+    /** Each person's own, not one the workspace shares: approving one of the two approves nothing of the other. */
+    own: boolean().notNull().default(false),
     /** Each as `workspace_app_hosts.host`. */
     hosts: text().array().notNull(),
     /** Its plain fields among them. */
@@ -485,7 +487,7 @@ export const workspaceAppAccountReach = pgTable(
     approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.appId, t.account] }), index().on(t.orgId)],
+  (t) => [primaryKey({ columns: [t.appId, t.account, t.own] }), index().on(t.orgId)],
 );
 
 /** An App account somebody connected (ADR 0408 §1). No row: it isn't connected. */

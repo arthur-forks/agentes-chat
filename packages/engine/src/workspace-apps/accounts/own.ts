@@ -1,7 +1,8 @@
 /**
- * A person's own App account (ADR 0408 §7, ADR 0409 §8): whose a call may use, asked anew at each use, and how it is lent,
- * lent otherwise and taken back. "While I use it": in a call that person is behind. "Also when I'm away": also in what
- * nobody is behind, where the app's code names them. One person's is never used in another's call, whatever its level.
+ * A person's own App account (ADR 0408 §7, ADR 0409 §8): whose a call may use, asked anew at each use, what an app asks of
+ * a person and they answered, and what ends it. How one is lent and taken back is `connect.ts`. "While I use it": in a call
+ * that person is behind. "Also when I'm away": also in what nobody is behind, where the app's code names them. One
+ * person's is never used in another's call, whatever its level.
  */
 import { type AppCaller, type AppFailure, hostTakesIn } from "@agenteschat/adapters";
 import {
@@ -23,13 +24,20 @@ import type { AppRef } from "../database/records";
 import { appLevelSql } from "../seen";
 import type { AppPauseReason } from "../standing";
 import type { AppVersion } from "../versions";
-import { accountsToApprove, approvedAccounts, type DeclaredAccount, declaredAccounts, isServed } from "./approved";
+import {
+  accountsToApprove,
+  approvedAccounts,
+  approvedOf,
+  type DeclaredAccount,
+  declaredAccounts,
+  isOwn,
+  isServed,
+} from "./approved";
 
 const { workspaceAppAccounts: accounts, workspaceAppLending: lending, workspaceApps } = schema;
 type AccountRow = typeof accounts.$inferSelect;
 type Declared = AppVersion["declaration"]["accounts"];
 
-export const isOwn = ({ scope }: Pick<DeclaredAccount, "scope">) => scope === "person";
 /** The names of the accounts each person connects for themselves. */
 export const ownNames = (declared: Declared) =>
   Object.entries(declared).flatMap(([name, one]) => (isOwn(one) ? [name] : []));
@@ -79,21 +87,27 @@ export const notLent = (account: string): AppFailure => ({
 /** As a piece of the app's request names it. */
 const whatOf = (account: string) => `account:${account}`;
 
-/** They were asked for these accounts and answered, whatever they said. `takenBack`: they had lent it. */
-export async function noteAnswered(
+/** They were asked for these accounts and answered, whatever they said. */
+export async function noteAnswered(tx: Executor, { id, orgId }: AppRef, userId: string, names: readonly string[]) {
+  if (names.length === 0) return;
+  const rows = names.map((name) => ({ orgId, appId: id, userId, what: whatOf(name) }));
+  await tx
+    .insert(lending)
+    .values(rows)
+    .onConflictDoNothing({ target: [lending.appId, lending.userId, lending.what] });
+}
+/** They lent one, or took it back: an answer as well. `takenBackAt` null: they lend it. */
+export async function noteLent(
   tx: Executor,
   { id, orgId }: AppRef,
   userId: string,
-  names: readonly string[],
-  takenBack: Date | null | undefined = undefined,
+  account: string,
+  takenBackAt: Date | null,
 ): Promise<void> {
-  if (names.length === 0) return;
-  const rows = names.map((name) => ({ orgId, appId: id, userId, what: whatOf(name), takenBackAt: takenBack ?? null }));
-  const insert = tx.insert(lending).values(rows);
-  const target = [lending.appId, lending.userId, lending.what];
-  await (takenBack === undefined
-    ? insert.onConflictDoNothing({ target })
-    : insert.onConflictDoUpdate({ target, set: { takenBackAt: takenBack } }));
+  await tx
+    .insert(lending)
+    .values({ orgId, appId: id, userId, what: whatOf(account), takenBackAt })
+    .onConflictDoUpdate({ target: [lending.appId, lending.userId, lending.what], set: { takenBackAt } });
 }
 
 /** What they answered of an app, by account. */
@@ -119,6 +133,14 @@ export interface AppLendingAsk {
 /** While one of these holds nobody can connect an account (ADR 0414 §2). */
 const CLOSED: ReadonlySet<string> = new Set(["deleting", "workspace_hold"] satisfies AppPauseReason[]);
 
+/** The own accounts a Version asks people for now: this server connects them, and a person approved them as they are. */
+async function askedOf(db: Executor, appId: string, declared: Declared): Promise<string[]> {
+  const names = ownNames(declared).filter((name) => isServed(declared[name] as DeclaredAccount));
+  if (names.length === 0) return [];
+  const waits = accountsToApprove(declaredAccounts({ accounts: declared }), await approvedAccounts(db, appId));
+  return names.filter((name) => !waits.some(({ account }) => account === name));
+}
+
 /** Null: it asks nothing of theirs, or they gave it all. */
 export async function lendingAsked(
   db: Executor,
@@ -127,10 +149,10 @@ export async function lendingAsked(
   userId: string,
   { state, reason }: { state: string; reason?: string },
 ): Promise<AppLendingAsk | null> {
-  const names = ownNames(declared).filter((name) => isServed(declared[name] as DeclaredAccount));
-  if (names.length === 0 || state === "archived" || (reason && CLOSED.has(reason))) return null;
-  const [approved, rows, answered] = await Promise.all([
-    approvedAccounts(db, id),
+  if (state === "archived" || (reason && CLOSED.has(reason))) return null;
+  const names = await askedOf(db, id, declared);
+  if (names.length === 0) return null;
+  const [rows, answered] = await Promise.all([
     db
       .select()
       .from(accounts)
@@ -139,7 +161,6 @@ export async function lendingAsked(
   ]);
   const asked = names.flatMap((account): (Omit<AppLendingAsk, "shows"> & { isNew: boolean })[] => {
     const one = declared[account] as DeclaredAccount;
-    if (accountsToApprove(declaredAccounts({ accounts: { [account]: one } }), approved).length > 0) return [];
     const row = rows.find((row) => row.account === account);
     if (!row) return [{ account, why: "not_lent", isNew: !answered.has(account) }];
     if (row.broken) return [{ account, why: "needs_reconnect", isNew: false }];
@@ -253,8 +274,36 @@ export async function awaitingHosts(db: Executor, appId: string, declared: Decla
     );
   return rows.flatMap((row) => {
     const one = declared[row.account] as DeclaredAccount;
-    const goes = approved.find(({ account }) => account === row.account)?.hosts ?? [];
+    const goes = approvedOf(approved, { account: row.account, own: true })?.hosts ?? [];
     const hosts = newHosts(one, row).filter((host) => agreesTo(goes, host));
     return hosts.length > 0 ? [{ row, hosts }] : [];
+  });
+}
+
+/** Whoever lends the app one of their own while they are away, and was never asked for another it wants: by that account. */
+export async function awaitingAnswers(db: Executor, appId: string, declared: Declared) {
+  const names = await askedOf(db, appId, declared);
+  if (names.length === 0) return [];
+  const [rows, answers] = await Promise.all([
+    db
+      .select({
+        account: accounts.account,
+        person: accounts.personUserId,
+        isAway: sql<boolean>`${accounts.away} and ${isLentNowSql}`,
+      })
+      .from(accounts)
+      .where(and(eq(accounts.appId, appId), isNotNull(accounts.personUserId))),
+    db
+      .select({ what: lending.what, person: lending.userId })
+      .from(lending)
+      .where(and(eq(lending.appId, appId), inArray(lending.what, names.map(whatOf)))),
+  ]);
+  const away = [...new Set(rows.flatMap(({ person, isAway }) => (person && isAway ? [person] : [])))];
+  return names.flatMap((account) => {
+    const knows = (person: string) =>
+      rows.some((one) => one.person === person && one.account === account) ||
+      answers.some((one) => one.person === person && one.what === whatOf(account));
+    const people = away.filter((person) => !knows(person));
+    return people.length > 0 ? [{ account, people }] : [];
   });
 }

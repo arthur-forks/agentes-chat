@@ -369,7 +369,11 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       responses: { 204: { description: "Noted" }, ...errors },
     }),
     async (c) => {
-      await answerLending(deps.db, { ...c.req.valid("param"), userId: c.get("user").id }, c.req.valid("json").accounts);
+      await answerLending(
+        { db: deps.db, pubsub },
+        { ...c.req.valid("param"), userId: c.get("user").id },
+        c.req.valid("json").accounts,
+      );
       return c.body(null, 204);
     },
   );

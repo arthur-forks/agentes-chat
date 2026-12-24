@@ -58,6 +58,12 @@
   (ADR 0414 §12). An account whose own
   Vault item is lost asks its person alone to reconnect. An account that stopped being open to its person is removed, not
   kept for when it opens again: the app then asks anew. An Archived app keeps what it was lent, and uses none of it.
+  One the workspace shares and one of each person's own, by one name, are two: approving the first approves nothing of the
+  second (`workspace_app_account_reach.own`), a Version that turns one into the other shows one gone and one new, and
+  both stay approved, so that going back asks for nothing. An account that is taken back or lent for less while a call
+  holds its Stand-in goes nowhere in that call: the next request with it is refused, not sent with the Stand-in in it.
+  Under a hold (ADR 0414 §2) a person may lend it for less or take it back, and nothing more. A field's label is the app's
+  own words, so a sentence of ours quotes it, on one line and cut (`fieldsSaid`).
 - As built, of §6: the authorization address is compared without its query and the token address letter by letter, and a
   source that names a discovery address finds no client saved with none. A pasted client's id is worked out from the
   workspace, the app where it is one app's alone, and the service. So the form shows its return address before anything

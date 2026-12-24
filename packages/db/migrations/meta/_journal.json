@@ -3466,6 +3466,13 @@
       "when": 1798108290458,
       "tag": "0535_workspace_app_own_account",
       "breakpoints": true
+    },
+    {
+      "idx": 536,
+      "version": "7",
+      "when": 1798112381782,
+      "tag": "0536_workspace_app_account_reach_own",
+      "breakpoints": true
     }
   ]
 }

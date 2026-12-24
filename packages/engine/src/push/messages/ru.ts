@@ -89,6 +89,7 @@ export const strings: Partial<PushStrings> = {
   appHaltedTitle: (app, n) => `Вас ждут остановленные выполнения приложения ${app}: ${n}`,
   appAccountTitle: (account, app) => `Аккаунт ${account} приложения ${app} нужно переподключить`,
   appAccountHostTitle: (account, app) => `${app} просит использовать ваш аккаунт ${account} по новому адресу`,
+  appAccountNewTitle: (account, app) => `${app} просит использовать и ваш аккаунт ${account}`,
   appNoticesWait: (n) => `Вас ждёт: ${n}`,
   joinRequestTitle: (name, org) => `${name} просит доступ в ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} предлагает добавить ${name} в ${org}`,

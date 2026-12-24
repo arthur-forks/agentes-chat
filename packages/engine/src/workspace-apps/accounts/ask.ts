@@ -4,7 +4,8 @@ import { readCapped } from "@agenteschat/adapters/read-capped";
 import { z } from "zod";
 import { refusal } from "../database/answers";
 import type { AppRef } from "../database/records";
-import { isOwn, whoseOwn } from "./own";
+import { isOwn } from "./approved";
+import { whoseOwn } from "./own";
 import type { AccountsAsking, AppAccounts } from "./service";
 
 const ASKS = {

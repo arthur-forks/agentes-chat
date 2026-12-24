@@ -85,6 +85,7 @@ const Change = z
       change: z.enum(["added", "removed"]),
       name: z.string(),
       hosts: z.array(z.string()).openapi({ description: "The addresses its secret goes to" }),
+      own: z.literal(true).optional().openapi({ description: "Each person connects theirs" }),
     }),
     z.object({
       what: z.literal("account"),

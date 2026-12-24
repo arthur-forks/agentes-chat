@@ -5,8 +5,7 @@
  */
 import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { type AccountToApprove, approvedAccounts, fieldsOf, readsField } from "./accounts/approved";
-import { isOwn } from "./accounts/own";
+import { type AccountToApprove, approvedAccounts, approvedOf, fieldsOf, readsField } from "./accounts/approved";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
@@ -90,8 +89,6 @@ export interface ToolPieceView extends ToolPiece {
 }
 /** What of an account its row shows: every field a person will fill in, the ones the app's code reads marked. */
 export interface AccountPieceView extends AccountPiece {
-  /** Each person connects their own, and lends it or doesn't. Absent: the workspace shares one. */
-  own?: true;
   fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
   /** Where a person signs in at its service: with which of the workspace's Sign-in clients, or that none is saved yet. */
   signsIn?: SignInView;
@@ -179,12 +176,11 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
         readable: readsField(field),
       }));
       const { signIn } = piece;
-      const own = isOwn(declared) ? { own: true as const } : {};
-      return { ...piece, ...own, fields, ...(signIn ? { signsIn: signInView(clients, appId, signIn) } : {}) };
+      return { ...piece, fields, ...(signIn ? { signsIn: signInView(clients, appId, signIn) } : {}) };
     },
-    async approve(tx, { account, hosts, readable, signIn }, { app, by }) {
+    async approve(tx, { account, own = false, hosts, readable, signIn }, { app, by }) {
       // What was approved before goes on: a Version from then may still be gone back to.
-      const has = (await approvedAccounts(tx, app.id)).find((one) => one.account === account);
+      const has = approvedOf(await approvedAccounts(tx, app.id), { account, own });
       const set = {
         hosts: [...new Set([...(has?.hosts ?? []), ...hosts])],
         readable: [...new Set([...(has?.readable ?? []), ...readable])],
@@ -192,10 +188,11 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
         approvedByUserId: by,
         approvedAt: new Date(),
       };
+      const { appId: itsApp, account: itsName, own: itsOwn } = workspaceAppAccountReach;
       await tx
         .insert(workspaceAppAccountReach)
-        .values({ orgId: app.orgId, appId: app.id, account, ...set })
-        .onConflictDoUpdate({ target: [workspaceAppAccountReach.appId, workspaceAppAccountReach.account], set });
+        .values({ orgId: app.orgId, appId: app.id, account, own, ...set })
+        .onConflictDoUpdate({ target: [itsApp, itsName, itsOwn], set });
       return true;
     },
   },

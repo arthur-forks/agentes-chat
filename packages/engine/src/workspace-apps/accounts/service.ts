@@ -22,8 +22,8 @@ import { createRenewal, type RenewalDeps } from "../sign-in/renew";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import { createSignInWire, type SignInWire } from "../sign-in/wire";
 import type { AppVersion } from "../versions";
-import { type AccountReach, approvedAccounts, type DeclaredAccount, heldAs } from "./approved";
-import { isLentNowSql, isOwn, notLent, presentIn, whoseOwn } from "./own";
+import { type ApprovedAccount, approvedAccounts, approvedOf, type DeclaredAccount, heldAs, isOwn } from "./approved";
+import { isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
 
@@ -66,7 +66,10 @@ export interface AccountsAsking {
   trying?: Trying;
   /** Every secret opened for the call, by value: kept out of what the call says, whatever became of its account meanwhile. */
   given: Map<string, HeldValue>;
+  /** Every account its code got in the call, by id: its Stand-ins go nowhere once the call may not use it any more. */
+  handed: Map<string, Handed>;
 }
+export type Handed = Pick<OpenAccount, "name" | "standIns"> & { isOwn: boolean };
 /** One for each call, and the same for all it asks and for what it says in the end. */
 export const accountsAsked = (
   { accounts }: Pick<AppVersion["declaration"], "accounts">,
@@ -74,7 +77,7 @@ export const accountsAsked = (
   trying?: Trying,
 ): AccountsAsking => {
   const present = presentIn(caller);
-  return { accounts, caller, people: new Set(present ? [present] : []), trying, given: new Map() };
+  return { accounts, caller, people: new Set(present ? [present] : []), trying, given: new Map(), handed: new Map() };
 };
 
 const fieldAad = (orgId: string, accountId: string, field: string) =>
@@ -151,7 +154,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
   async function open(
     app: AppRef,
     asking: AccountsAsking,
-    approved: readonly AccountReach[],
+    approved: readonly ApprovedAccount[],
     names: readonly string[],
     { known = false }: { known?: boolean } = {},
   ): Promise<OpenAccount[]> {
@@ -211,7 +214,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
           expiresAt: signIn?.expiresAt ?? null,
         };
         const fields = declared[account.account]?.fields ?? {};
-        const reach = approved.find((reach) => reach.account === account.account);
+        const reach = approvedOf(approved, { account: account.account, own: account.personUserId !== null });
         const asked = declared[account.account];
         let why: AccountBreak | null = asked ? misfit(asked, signIn) : null;
         const isMisfit = why !== null;
@@ -268,6 +271,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
    */
   async function get(app: AppRef, asking: AccountsAsking, name: string, person?: string) {
     const account = await usable(app, asking, name, person);
+    if (account.id) asking.handed.set(account.id, { name, standIns: account.standIns, isOwn: account.own !== null });
     const plain = account.values.filter(({ kind }) => kind !== "hidden");
     await noteUse(
       app,
@@ -328,7 +332,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
       // The code may have read a value of anybody's in another call, and say it in this one: only the ones it reads.
       const read = names.filter((name) => {
         const one = asking.accounts[name] as DeclaredAccount;
-        const reach = approved.find(({ account }) => account === name);
+        const reach = approvedOf(approved, { account: name, own: true });
         return isOwn(one) && Object.entries(one.fields).some(([field, of]) => heldAs(of, field, reach) === "secret");
       });
       if (read.length > 0) await open(app, asking, approved, read, { known: true });

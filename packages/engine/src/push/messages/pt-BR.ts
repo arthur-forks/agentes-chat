@@ -89,6 +89,7 @@ export const ptBR: PushStrings = {
     n === 1 ? `${n} execução parada de ${app} espera você` : `${n} execuções paradas de ${app} esperam você`,
   appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
   appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
+  appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,
   appNoticesWait: (n) => `${n} coisas esperam você`,
   joinRequestTitle: (name, org) => `${name} pede para entrar na ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} sugeriu ${name} para a ${org}`,

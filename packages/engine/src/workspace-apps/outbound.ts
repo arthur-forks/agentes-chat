@@ -39,7 +39,14 @@ import {
   sql,
 } from "@agenteschat/db";
 import { publicHttpsFetch, type ResolveAddresses } from "../net-guard";
-import { type ApprovedReach, accountsToward, approvedReach, declaredAccounts, everyHost } from "./accounts/approved";
+import {
+  type ApprovedReach,
+  accountsToward,
+  approvedReach,
+  declaredAccounts,
+  declaredToward,
+  everyHost,
+} from "./accounts/approved";
 import { agreesTo, isLentNowSql, notLent, presentIn } from "./accounts/own";
 import type { AccountsAsking, AppAccounts, OpenAccount } from "./accounts/service";
 import {
@@ -276,7 +283,10 @@ async function readOut(url: URL, request: Request): Promise<Outgoing> {
 }
 
 /** The accounts whose Stand-in a request holds. */
-function heldIn({ url, headers, body }: Outgoing, accounts: readonly OpenAccount[]): OpenAccount[] {
+function heldIn<T extends Pick<OpenAccount, "standIns">>(
+  { url, headers, body }: Outgoing,
+  accounts: readonly T[],
+): T[] {
   const texts = [url.href, ...[...headers].flatMap(([, value]) => [value, basicPair(value)])];
   if (body instanceof Uint8Array) texts.push(Buffer.from(body).toString("latin1"));
   return accounts.filter((one) => one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))));
@@ -424,6 +434,10 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
 
     const toward = ({ accounts }: ApprovedReach) =>
       accountsToward(url, declared, accounts).map(({ account }) => account);
+    const handed = () => {
+      const names = declaredToward(url, declared).map(({ account }) => account);
+      return [...asking.handed.values()].filter(({ name }) => names.includes(name));
+    };
     /** The accounts whose secret goes out with it. */
     let carried: OpenAccount[] = [];
     const cut = new AbortController();
@@ -467,7 +481,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         headers: withoutConnection(request.headers),
         body: request.body as Outgoing["body"],
       };
-      if (deps.accounts && toward(reach).length > 0) {
+      if (deps.accounts && toward(reach).length + handed().length > 0) {
         going = await readOut(url, request);
         // As they are now: writing it may have taken a while, in which a person took one back.
         let now = await approvedReach(db, app.id);
@@ -480,6 +494,13 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         }
         may = mayGo(now);
         if (!may) throw hostRefused();
+        // Taken back, lent for less or disconnected since the code got it: a service is told nothing in its place.
+        const [gone] = heldIn(
+          going,
+          handed().filter(({ standIns }) => !its.some((one) => one.standIns.some((now) => standIns.includes(now)))),
+        );
+        if (gone)
+          throw gone.isOwn ? refused("not_lent", notLent(gone.name)) : refused("not_bound", { what: gone.name });
         const isAgreed = ({ own }: OpenAccount) => own === null || agreesTo(own.agreed, host);
         const kept = heldIn(going, its).find((one) => !isAgreed(one));
         if (kept) throw refused("not_lent", notLent(kept.name));

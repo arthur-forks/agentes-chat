@@ -30,7 +30,7 @@ import { UUID } from "../../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import { adminsOf } from "../../notification-producers";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
-import { assertCanWork } from "../../standing";
+import { assertCanWork, standingRefusal } from "../../standing";
 import { redactCredentials } from "../../tool-detail";
 import { areAppsOn } from "../../tools/scopes";
 import { type ItemRow, inAudience } from "../../vault/access";
@@ -44,21 +44,25 @@ import { type SignedIn, settleSignedIn, signedInAs, signInOver } from "../sign-i
 import { endsAt, sealRefresh } from "../sign-in/renew";
 import { takesInSignIn } from "../sign-in/service";
 import { type AppState, stateColumns, stateOf } from "../standing";
+import type { AppStateDeps } from "../states";
 import type { AppVersion } from "../versions";
 import {
   accountsToApprove,
   approvedAccounts,
+  approvedOf,
   type DeclaredAccount,
   declaredAccounts,
   fieldsOf,
   heldAs,
+  isOwn,
   isServed,
   readsField,
 } from "./approved";
-import { agreesTo, answeredOf, auditOwn, dropOwn, isOwn, levelWord, newHosts, noteAnswered } from "./own";
+import { agreesTo, answeredOf, auditOwn, dropOwn, levelWord, newHosts, noteAnswered, noteLent } from "./own";
 import { itemsValue, misfit, partFor, readValue, sealField } from "./service";
 import { type HeldValue, makeStandIn, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, mendAccount, pointerBreakSql, type VaultPart } from "./state";
+import { tellOfAccounts } from "./tell";
 
 const {
   users,
@@ -189,9 +193,9 @@ function rights(
   userId: string,
   row: AccountRow | undefined,
   /** Each person's own: theirs alone, for as long as the app is open to them. */
-  isIts: boolean,
+  isPersons: boolean,
 ) {
-  if (isIts) return { connect: level !== null, disconnect: row !== undefined };
+  if (isPersons) return { connect: level !== null, disconnect: row !== undefined };
   const manages = can(membership, "manage_apps");
   const connectedIt = row?.connectedByUserId === userId;
   const looksAfter = manages || app.ownerUserId === userId;
@@ -271,7 +275,7 @@ export async function listAppAccounts(
       state: !row ? "not_connected" : row.broken ? "needs_reconnect" : "connected",
       approved: isApproved,
       used: one !== undefined,
-      hosts: one?.hosts ?? approved.find(({ account }) => account === name)?.hosts ?? [],
+      hosts: one?.hosts ?? approvedOf(approved, { account: name, own: isIts })?.hosts ?? [],
       connectedAs: row?.connectedAs ?? null,
       connectedBy: isIts ? null : (found?.by ?? null),
       connectedAt: row?.connectedAt ?? null,
@@ -517,7 +521,7 @@ export async function connectAppAccount(
           })
       : (more: Record<string, unknown>) =>
           auditAccount(tx, reader.app, userId, now.row ? "replaced" : "connected", account, more);
-    if (own) await noteAnswered(tx, app, userId, [account], null);
+    if (own) await noteLent(tx, app, userId, account, null);
     await audited({
       fields: filled.length,
       ...(filled.some(({ item }) => item) ? { vault: filled.filter(({ item }) => item).length } : {}),
@@ -555,8 +559,14 @@ async function keepSignIn(
   });
 }
 
-/** All that has to hold for this person to connect this account now. */
-export async function toConnect(db: Executor, asking: AccountAsking, account: string, over: string | null) {
+/** All that has to hold for this person to connect this account now. `isHeld`: a hold is the caller's to look at. */
+export async function toConnect(
+  db: Executor,
+  asking: AccountAsking,
+  account: string,
+  over: string | null,
+  { isHeld = false } = {},
+) {
   const reader = await reading(db, asking);
   const { app } = reader;
   const version = await versionToAsk(db, app);
@@ -570,7 +580,7 @@ export async function toConnect(db: Executor, asking: AccountAsking, account: st
     });
   if (app.archivedAt) throw appArchived();
   // Under a hold people take away and do not add (ADR 0414 §2).
-  await assertCanWork(db, asking.orgId);
+  if (!isHeld) await assertCanWork(db, asking.orgId);
   if (!isServed(declared))
     throw new ConflictError("This server can't connect such an account yet", "workspace_app.account_not_served");
   if (!isApprovedNow(account, declared, await approvedAccounts(db, app.id)))
@@ -620,9 +630,12 @@ export async function lendOwnAccount(
   const appId = await deps.db.transaction(async (tx) => {
     const { app } = await reading(tx, asking);
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
-    const { declared, row } = await toConnect(tx, asking, account, over);
+    const { declared, row } = await toConnect(tx, asking, account, over, { isHeld: true });
     if (!isOwn(declared) || !row) throw changedMeanwhile();
-    const agreedHosts = agreed(declared, lends, row);
+    // Under a hold it may be lent for less, and nothing else of it changes.
+    const hold = await standingRefusal(tx, orgId);
+    if (hold && !(row.away && !lends.away)) throw hold;
+    const agreedHosts = hold ? row.agreedHosts : agreed(declared, lends, row);
     await tx.update(accounts).set({ away: lends.away, agreedHosts }).where(eq(accounts.id, row.id));
     const level = levelWord(lends.away);
     const hosts = agreedHosts.filter((host) => !row.agreedHosts.includes(host));
@@ -642,14 +655,19 @@ export async function takeBackOwnAccount(deps: ReachDeps, asking: AccountAsking,
     const { app } = await reading(tx, asking);
     const its = and(eq(accounts.appId, app.id), eq(accounts.account, account), eq(accounts.personUserId, userId));
     if ((await dropOwn(tx, its, userId)).length === 0) throw noAccount();
-    await noteAnswered(tx, app, userId, [account], new Date());
+    await noteLent(tx, app, userId, account, new Date());
     return app.id;
   });
   await reachChanged(deps, orgId, appId);
 }
 
 /** A person answered what the card before an app's page asks, whatever they ticked: it doesn't come back by itself. */
-export async function answerLending(db: Database, asking: AccountAsking, names: readonly string[]): Promise<void> {
+export async function answerLending(
+  deps: AppStateDeps,
+  asking: AccountAsking,
+  names: readonly string[],
+): Promise<void> {
+  const { db } = deps;
   const { app } = await reading(db, asking);
   const version = await versionToAsk(db, app);
   const own = Object.entries(version?.declaration.accounts ?? {}).filter(
@@ -657,10 +675,11 @@ export async function answerLending(db: Database, asking: AccountAsking, names: 
   );
   await noteAnswered(
     db,
-    { id: app.id, orgId: asking.orgId },
+    app,
     asking.userId,
     own.map(([name]) => name),
   );
+  await tellOfAccounts(deps, app);
 }
 
 const changedMeanwhile = () =>
@@ -699,7 +718,7 @@ async function fillIn(
   },
 ): Promise<Filled[]> {
   const { db, keyWrappers } = deps;
-  const approved = (await approvedAccounts(db, app.id)).find((one) => one.account === account);
+  const approved = approvedOf(await approvedAccounts(db, app.id), { account, own: isOwn(declared) });
   const before = row ? await heldBy(db, row.id) : [];
   const usable = await usableItems(db, orgId, userId, membership);
   const missing = (field: string) =>

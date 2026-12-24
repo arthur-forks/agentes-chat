@@ -3,7 +3,7 @@
  * page and for the audit log. Codes and names alone: the apps say it in the reader's language.
  */
 import { canonicalJson } from "../tools/json-schema";
-import { type DeclaredAccount, readsField } from "./accounts/approved";
+import { type DeclaredAccount, isOwn, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
@@ -56,7 +56,8 @@ export type AppVersionChange =
       /** Whether a tool that only reads may `POST` to it. */
       postReads: boolean;
     }
-  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[] }
+  /** `own`: each person connects theirs. */
+  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[]; own?: true }
   | {
       what: "account";
       change: "changed";
@@ -140,14 +141,20 @@ function hostChanges(from: Declaration, to: Declaration): AppVersionChange[] {
 }
 
 function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  /** One the workspace shares that comes to be each person's own is another account: the first goes, the second comes. */
+  const same = ({ accounts }: Declaration, name: string, as: DeclaredAccount | undefined) => {
+    const one = accounts[name];
+    return one && as && isOwn(one) === isOwn(as) ? one : undefined;
+  };
+  const whole = (one: DeclaredAccount) => ({ hosts: one.hosts, ...(isOwn(one) ? { own: true as const } : {}) });
   const readable = (one: DeclaredAccount) =>
     Object.entries(one.fields).flatMap(([name, field]) =>
       field.field === "secret" && readsField(field) ? [name] : [],
     );
   return [
     ...Object.entries(to.accounts).flatMap(([name, now]): AppVersionChange[] => {
-      const was = from.accounts[name];
-      if (!was) return [{ what: "account", change: "added", name, hosts: now.hosts }];
+      const was = same(from, name, now);
+      if (!was) return [{ what: "account", change: "added", name, ...whole(now) }];
       if (canonicalJson(was) === canonicalJson(now)) return [];
       const hosts = {
         added: now.hosts.filter((host) => !was.hosts.includes(host)),
@@ -160,8 +167,8 @@ function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] 
           : {};
       return [{ what: "account", change: "changed", name, hosts, readable: reads, ...signIn }];
     }),
-    ...Object.entries(from.accounts).flatMap(([name, { hosts }]): AppVersionChange[] =>
-      to.accounts[name] ? [] : [{ what: "account", change: "removed", name, hosts }],
+    ...Object.entries(from.accounts).flatMap(([name, was]): AppVersionChange[] =>
+      same(to, name, was) ? [] : [{ what: "account", change: "removed", name, ...whole(was) }],
     ),
   ];
 }

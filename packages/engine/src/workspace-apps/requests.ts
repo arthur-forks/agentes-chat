@@ -322,8 +322,9 @@ export async function changeAppAccess(
           .returning()
       : [];
     for (const one of accountsOut) {
-      const { account, hosts, readable } = one;
-      await auditReach(tx, app, "taken_back", accountPiece({ account, hosts, readable }), by);
+      const { account, own, hosts, readable } = one;
+      const piece = { account, ...(own ? { own } : {}), hosts, readable };
+      await auditReach(tx, app, "taken_back", accountPiece(piece), by);
       const its = and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account));
       const [shared] = await tx
         .select()
@@ -765,12 +766,16 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
             },
           ],
     ),
-    accounts: accounts.map(({ account, hosts, approvedAt }) => ({
-      account,
-      hosts,
-      approvedAt,
-      used: version !== null && Object.hasOwn(version.declaration.accounts, account),
-    })),
+    // Approved both as one the workspace shares and as each person's own, it is one that is taken back whole.
+    accounts: [...new Set(accounts.map(({ account }) => account))].map((account) => {
+      const its = accounts.filter((one) => one.account === account);
+      return {
+        account,
+        hosts: [...new Set(its.flatMap(({ hosts }) => hosts))],
+        approvedAt: new Date(Math.max(...its.map(({ approvedAt }) => approvedAt.getTime()))),
+        used: version !== null && Object.hasOwn(version.declaration.accounts, account),
+      };
+    }),
     accountsMissing: missing.flatMap((one) =>
       one.kind === "account" ? [{ account: one.account, hosts: one.hosts, asked: isAsked(one.id) }] : [],
     ),

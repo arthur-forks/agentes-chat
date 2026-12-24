@@ -12,6 +12,7 @@ import { openSecret, randomToken, sealSecret, sha256 } from "../../crypto";
 import { ConflictError, ForbiddenError, NotFoundError } from "../../errors";
 import { oneLine } from "../../mail/text";
 import { redactCredentials } from "../../tool-detail";
+import { isOwn } from "../accounts/approved";
 import {
   type AccountAsking,
   type AccountLends,
@@ -19,7 +20,6 @@ import {
   connectAppAccount,
   toConnect,
 } from "../accounts/connect";
-import { isOwn } from "../accounts/own";
 import { breakAccount } from "../accounts/state";
 import type { AppRef } from "../database/records";
 import { clientFor, clientsOf, type SignInClient, shownClient } from "./clients";

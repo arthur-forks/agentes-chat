@@ -162,7 +162,7 @@ account of whoever is behind the call, and in a Step about the one you name: `ne
 ## What a person does
 
 - A Version that declares an account, a host more for one or a field the code may read is kept and waits, as with a new
-  host (`outside.md`). So does another address or one more scope of a sign-in. Changing a label or the check asks for nothing. A new field makes the account need
+  host (`outside.md`). So does another address or one more scope of a sign-in, and `scope` going from one to the other, which makes it another account: nobody has connected it yet. Changing a label or the check asks for nothing. A new field makes the account need
   reconnecting once that Version is live, so add one only when you need it and tell the person.
 - The app's owner connects the one the workspace shares, or someone who manages the workspace's apps. Your answer names the
   accounts that wait. Tell the person which it is and what they need at hand.

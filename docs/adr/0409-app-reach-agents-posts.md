@@ -36,7 +36,8 @@
   `packages/app/skills/notifications.md`. What a person lends (§8) is written for their own App account (ADR 0408 §7), with
   the places a Lent view joins. What an app asks of whoever opens it, and whether by a card or a strip, is `lendingAsked` in
   `packages/engine/src/workspace-apps/accounts/own.ts`, told with the page (`lending`, `holds` in `page.ts`), and what they
-  answered table `workspace_app_lending`, by the piece's name. What each app holds of a person is `listLentApps`
+  answered table `workspace_app_lending`, by the piece's name. The inbox item of what comes up later is `accounts/tell.ts`, of the
+  kind `workspace_app_account`: `new_host` opens the person's settings, and `new_account` the app, whose card asks. What each app holds of a person is `listLentApps`
   (`accounts/lent.ts`, `GET …/me/workspace-apps`), read by that person alone. Its rules for both apps are
   `packages/client/src/lib/workspace-app-lending.ts`, its queries `src/api/lending.ts`. The card and the strip are drawn by the
   web's `components/workspace-app/Lending.tsx` and `WorkspaceAppPage.tsx`, the tab and an app's own page there, with the

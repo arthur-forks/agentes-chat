@@ -801,6 +801,21 @@ describe("push delivery", () => {
     });
     await drain();
     expect(push.sent[0]?.data).toMatchObject({ workspaceAppId, own: "true" });
+
+    // Another one the app asks for opens the app, whose card asks.
+    push.sent.length = 0;
+    await notify(deps(), {
+      orgId: f.org.id,
+      userIds: [bia.id],
+      kind: "workspace_app_account",
+      waiting: true,
+      groupKey: "app-account:a1:new_account:mail",
+      source: { workspaceAppId, label: "Orders", appHandle: "orders" },
+      latest: { title: "mail", reason: "new_account" },
+    });
+    await drain();
+    expect(push.sent[0]?.data).toMatchObject({ workspaceAppId, appHandle: "orders" });
+    expect(push.sent[0]?.title).toContain("mail");
   });
 
   test("no phone, no job", async () => {

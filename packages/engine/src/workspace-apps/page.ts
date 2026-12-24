@@ -133,11 +133,11 @@ async function around(deps: AppPageDeps, asking: Asking) {
   const seen = sealPage(deps, app, viewer.id, revision);
   const ready = manages || viewer.level === "edit" ? await readyVersion(deps.db, app, version) : null;
   const declared = version?.declaration.accounts ?? {};
-  const [lending, own] = await Promise.all([
+  const [lending, holds] = await Promise.all([
     lendingAsked(deps.db, app, declared, viewer.id, standing),
     ownNames(declared).length > 0 ? true : holdsOf(deps.db, app, viewer.id),
   ]);
-  const around = { viewer, manages, asks: manages && asks, lending, holds: own, ready, standing, owner, seen };
+  const around = { viewer, manages, asks: manages && asks, lending, holds, ready, standing, owner, seen };
   const opened = { app: { id, handle, name, draft }, ...around };
   return { opened, version };
 }
