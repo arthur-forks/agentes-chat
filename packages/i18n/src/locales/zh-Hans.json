@@ -19636,7 +19636,12 @@
         "takenBack": "不再将工作区应用 {{app}} 开放给{{who}}",
         "lowered": "不再允许{{who}}修改工作区应用 {{app}}",
         "toolRequested": "请求将工作区应用 {{app}} 的 {{tool}} 提供给智能体",
-        "toolDeclined": "未将工作区应用 {{app}} 的 {{tool}} 提供给智能体"
+        "toolDeclined": "未将工作区应用 {{app}} 的 {{tool}} 提供给智能体",
+        "anySite": "任何公开网站",
+        "hostRequested": "请求允许工作区应用 {{app}} 调用 {{host}}",
+        "hostApproved": "允许工作区应用 {{app}} 调用 {{host}}",
+        "hostDeclined": "未允许工作区应用 {{app}} 调用 {{host}}",
+        "hostTakenBack": "不再允许工作区应用 {{app}} 调用 {{host}}"
       },
       "role": {
         "permission_set": "更改了谁可以{{short}}",
@@ -21507,6 +21512,7 @@
         "time": "耗时太长",
         "skills": "应用技能太多",
         "skillChars": "其中一个应用技能太长",
+        "hosts": "它调用的外部地址太多",
         "other": "达到了限制"
       }
     },
@@ -27101,6 +27107,7 @@
     "limits": {
       "calls": "同时调用太多",
       "bytes": "同时传输的数据太多",
+      "requests": "同时调用外部地址的次数过多",
       "other": "单个应用可使用的量"
     },
     "oneOf": "工作区应用",
@@ -27133,6 +27140,15 @@
         "never": "从不询问"
       }
     },
+    "outside": {
+      "hint": "有人允许此应用调用的互联网服务。它无法访问其他服务。",
+      "web": "任何公开网站",
+      "unused": "当前上线的版本没有调用它",
+      "takeBack": "收回",
+      "takeBackName": "收回 {{host}}",
+      "asking": "不再让 {{name}} 调用 {{host}}？",
+      "askingLine": "它对那里的调用会立即结束。下一个版本会再次请求。"
+    },
     "share": {
       "open": "共享",
       "title": "共享 {{name}}",
@@ -27163,10 +27179,15 @@
       "editToo": "{{who}}也可以修改",
       "role": "拥有角色 {{role}} 的所有人",
       "tool": "智能体可以使用“{{tool}}”",
+      "host": "它可以调用 {{host}}",
+      "web": "它可以调用任何公开网站",
+      "postReads": "它发送到那里的内容只用来查询数据，因此只读的工具也可以发送。",
+      "webLine": "它可以把自己的数据发送到互联网上的任何地址。只有在你放心把其中的一切都交给它时才勾选。",
       "skills": "智能体会读到的说明：",
       "anywhere": "可访问任何地址",
       "anywhereLine": "它可以访问任何地址，请仅在确实需要时勾选。",
       "groups": {
+        "outside": "外部地址",
         "audience": "在工作区中",
         "tool": "供智能体使用"
       },

@@ -32,7 +32,6 @@ import {
   setAppsOn,
   setMemberRoles,
   submitAppVersion,
-  takeBackHost,
   withdrawReachRequest,
 } from "../src/index";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -515,6 +514,8 @@ describe("the outside hosts", () => {
   const ids = (request: { pieces: { id: string }[] }) => request.pieces.map(({ id }) => id);
   const liveNumber = async () => (await openAppPage(deps, by(ana))).page?.version;
   const API = "api.example.com";
+  const takeBack = (userId: string, host: string) =>
+    changeAppAccess(deps, by(userId), { changes: [], hostsOut: [host] });
   const SEARCH = { host: "search.example.com", postReads: true };
 
   test("a Version that calls one waits for it, beside whom the app asks to open to, and goes live as it is approved", async () => {
@@ -596,10 +597,10 @@ describe("the outside hosts", () => {
     await reaching(1, [API, { publicWeb: true }]);
     const host = { kind: "host", host: API };
     await decide(bia, await asked(), ["host:api.example.com"]);
-    await expect(takeBackHost(deps, by(caio), API)).rejects.toMatchObject({ code: "workspace_app.not_found" });
-    expect((await takeBackHost(deps, by(ana), API)).hosts).toEqual([]);
+    await expect(takeBack(caio, API)).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    expect((await takeBack(ana, API)).hosts).toEqual([]);
     // Twice is once.
-    await takeBackHost(deps, by(ana), API);
+    await takeBack(ana, API);
     expect(await audited()).toMatchObject([
       { action: "reach_requested", actorId: ana, ...host },
       { action: "reach_requested", kind: "web", anywhere: true },
@@ -613,7 +614,7 @@ describe("the outside hosts", () => {
     await reaching(1, [API]);
     await decide(bia, await asked(), ["host:api.example.com"]);
     await reaching(2, [API, SEARCH]);
-    await takeBackHost(deps, by(ana), API);
+    await takeBack(ana, API);
     const request = await asked();
     expect(ids(request)).toEqual(["host:search.example.com", "host:api.example.com"]);
     await decide(bia, request, ids(request));

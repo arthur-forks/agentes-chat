@@ -30,6 +30,7 @@ import { useOrg } from "@/components/org-context";
 import { AppChips } from "./AppChips";
 import { AppActs } from "./AppState";
 import { AppTools } from "./AppTools";
+import { OutsideHosts } from "./OutsideHosts";
 import { ReachRequest, useReachNames } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
 import "./app-tools.css";
@@ -105,7 +106,7 @@ export function AppsMadeHere({ apps, onOpen }: { apps: ManagedWorkspaceApp[]; on
   );
 }
 
-/** One of them, open: whether it runs, who can use it and the tools agents may be given. */
+/** One of them, open: whether it runs, who can use it, what it calls outside and the tools agents may be given. */
 export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: ManagedWorkspaceApp; onBack: () => void }) {
   const { t } = useTranslation();
   const archived = app.standing.state === "archived";
@@ -124,6 +125,7 @@ export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: Manage
       <div className="app-tools">
         <Running app={app} />
         {!archived && <WhoCanUse orgId={orgId} app={app} />}
+        {!archived && <OutsideHosts orgId={orgId} app={app} />}
         {!archived && <AppTools orgId={orgId} app={app.id} />}
       </div>
     </div>

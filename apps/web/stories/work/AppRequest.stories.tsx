@@ -116,12 +116,31 @@ export const ReachesAnywhere: StoryObj = inbox(
   shows(".wa-reach__piece[data-off]"),
 );
 
+const API: WorkspaceAppReachPiece = { id: "host:api.example.com", kind: "host", host: "api.example.com" };
+const SEARCH: WorkspaceAppReachPiece = {
+  id: "host:search.example.com:8443",
+  kind: "host",
+  host: "search.example.com:8443",
+  postReads: true,
+};
+const FAR = "*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com";
+const WEB: WorkspaceAppReachPiece = { id: "web", kind: "web", anywhere: true };
+
+/** One host its new Version calls. */
+export const OneOutsideAddress: StoryObj = inbox({ pieces: [API] }, shows(".wa-reach__piece"));
+
+/** The hosts it calls, one whose POST only reads, and any public site, which warns and starts unticked. */
+export const OutsideAddresses: StoryObj = inbox(
+  { pieces: [API, SEARCH, { id: `host:${FAR}`, kind: "host", host: FAR }, WEB] },
+  shows(".wa-reach__piece[data-off]"),
+);
+
 const many = Array.from({ length: 9 }, (_, i) =>
   fakeToolPiece(`orders.report_${i}`, { title: `Report ${i + 1}`, description: "Adds up a month." }),
 );
 
 /** Past six things they stand in groups, and "Tick all" left out what reaches anywhere. */
-export const ManyInGroups: StoryObj = inbox({ pieces: [EVERYONE, JOAO, ...many, ANYWHERE] }, async () => {
+export const ManyInGroups: StoryObj = inbox({ pieces: [API, WEB, EVERYONE, JOAO, ...many, ANYWHERE] }, async () => {
   await press(".wa-reach .ac-grouphead button", -1);
   await press(".wa-reach .ac-grouphead button", -1);
 });

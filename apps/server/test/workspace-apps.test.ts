@@ -596,6 +596,13 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const closed = await owner(access, { json: everyone(null) });
     expect(await closed.json()).toMatchObject({ audience: [], request: null, app: { draft: true } });
     expect(await (await member(page)).json()).toMatchObject({ error: { code: "workspace_app.not_open" } });
+
+    const approved = { orgId: org.id, appId: app?.id as string };
+    await t.db.insert(schema.workspaceAppHosts).values({ ...approved, host: "api.example.com" });
+    const hosts = [{ host: "api.example.com", postReads: false, approvedAt: expect.any(String), used: false }];
+    expect(await (await owner(access)).json()).toMatchObject({ hosts });
+    const narrowed = await owner(access, { json: { hostsOut: ["api.example.com"] } });
+    expect(await narrowed.json()).toMatchObject({ hosts: [], request: null });
     await sandbox.close();
   });
 

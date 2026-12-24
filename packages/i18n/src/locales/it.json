@@ -20903,7 +20903,12 @@
         "takenBack": "Ha chiuso l'app dello spazio di lavoro {{app}} a {{who}}",
         "lowered": "Non permette più di modificare l'app dello spazio di lavoro {{app}} a {{who}}",
         "toolRequested": "Ha chiesto di offrire agli agenti {{tool}} dell'app dello spazio di lavoro {{app}}",
-        "toolDeclined": "Non ha offerto agli agenti {{tool}} dell'app dello spazio di lavoro {{app}}"
+        "toolDeclined": "Non ha offerto agli agenti {{tool}} dell'app dello spazio di lavoro {{app}}",
+        "anySite": "qualsiasi sito pubblico",
+        "hostRequested": "Ha chiesto di lasciare che l'app dello spazio di lavoro {{app}} chiami {{host}}",
+        "hostApproved": "Ha permesso all'app dello spazio di lavoro {{app}} di chiamare {{host}}",
+        "hostDeclined": "Non ha permesso all'app dello spazio di lavoro {{app}} di chiamare {{host}}",
+        "hostTakenBack": "Non permette più all'app dello spazio di lavoro {{app}} di chiamare {{host}}"
       },
       "role": {
         "permission_set": "Ha cambiato chi può {{short}}",
@@ -22840,6 +22845,7 @@
         "time": "ha richiesto troppo tempo",
         "skills": "ha troppe skill dell'app",
         "skillChars": "una delle sue skill dell'app è troppo lunga",
+        "hosts": "chiama troppi indirizzi esterni",
         "other": "ha raggiunto un limite"
       }
     },
@@ -28595,6 +28601,7 @@
     "limits": {
       "calls": "troppe chiamate nello stesso momento",
       "bytes": "troppi dati in transito nello stesso momento",
+      "requests": "troppe chiamate a indirizzi esterni nello stesso momento",
       "other": "quello che un'app può usare"
     },
     "oneOf": "App dello spazio di lavoro",
@@ -28631,6 +28638,15 @@
         "never": "Non chiedere mai"
       }
     },
+    "outside": {
+      "hint": "Servizi su internet che qualcuno ha permesso a questa app di chiamare. Non ne raggiunge altri.",
+      "web": "Qualsiasi sito pubblico",
+      "unused": "La Versione attiva non lo chiama",
+      "takeBack": "Revoca",
+      "takeBackName": "Revoca {{host}}",
+      "asking": "Impedire a {{name}} di chiamare {{host}}?",
+      "askingLine": "Le sue chiamate lì finiscono subito. Lo chiede di nuovo con la prossima Versione."
+    },
     "share": {
       "open": "Condividi",
       "title": "Condividi {{name}}",
@@ -28665,10 +28681,15 @@
       "editToo": "{{who}}: anche modifica",
       "role": "Chi ha il ruolo {{role}}",
       "tool": "Gli agenti possono usare “{{tool}}”",
+      "host": "Può chiamare {{host}}",
+      "web": "Può chiamare qualsiasi sito pubblico",
+      "postReads": "Ciò che invia lì chiede solo dati, quindi anche i suoi strumenti che leggono soltanto possono inviare.",
+      "webLine": "Può inviare i suoi dati a qualsiasi indirizzo su internet. Selezionalo solo se le affidi tutto ciò che contiene.",
       "skills": "Che cosa leggono gli agenti:",
       "anywhere": "Raggiunge qualsiasi indirizzo",
       "anywhereLine": "Può raggiungere qualsiasi indirizzo, quindi selezionalo solo se è ciò che vuoi.",
       "groups": {
+        "outside": "Indirizzi esterni",
         "audience": "Nello spazio di lavoro",
         "tool": "Per gli agenti"
       },

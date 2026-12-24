@@ -10,6 +10,7 @@ import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   askWhom,
+  pieceNote,
   pieceTitle,
   type ReachNames,
   reachAsker,
@@ -248,7 +249,12 @@ function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boo
   );
 }
 
-const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = { audience: "audiencePeople", tool: "agent" };
+const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = {
+  host: "globe",
+  web: "globe",
+  audience: "audiencePeople",
+  tool: "agent",
+};
 const iconOf = (piece: WorkspaceAppReachPiece): IconName =>
   piece.kind === "audience" && piece.who.type === "everyone" ? "audienceEveryone" : ICONS[piece.kind];
 
@@ -267,6 +273,7 @@ function Piece({
   const boxed = hand?.boxed ?? false;
   const on = hand?.ticks.has(piece.id) ?? true;
   const title = pieceTitle(t, piece, names);
+  const note = pieceNote(t, piece);
   const tool = piece.kind === "tool" ? piece : null;
   return (
     <li className="wa-reach__piece" data-off={!on || undefined} data-choice={tool ? "" : undefined}>
@@ -304,7 +311,7 @@ function Piece({
               <span className="wa-reach__note">{t(`workspaceApps.tools.choice.${tool.choice}`)}</span>
             ))}
         </div>
-        {piece.anywhere && <p className="wa-reach__note">{t("workspaceApps.reach.anywhereLine")}</p>}
+        {note && <p className="wa-reach__note">{note}</p>}
         {tool && (
           <p className="wa-reach__note">
             <b>{appToolKindWords(t, tool.does)}</b> {tool.description}

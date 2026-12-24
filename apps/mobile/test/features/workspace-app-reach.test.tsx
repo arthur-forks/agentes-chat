@@ -3,6 +3,7 @@ import type { AppNotification, WorkspaceAppReachRequest } from "@agenteschat/cli
 import {
   type FakeAppAccess,
   fakeAppAccess,
+  fakeAppHost,
   fakeAppTools,
   fakeReachRequest,
   fakeToolPiece,
@@ -128,6 +129,28 @@ describe("what a Workspace app asks to reach, on the phone (ADR 0401 §4)", () =
     await press("See the request");
     expect(phone.opened.at(-1)).toBe(`/app-request/${id}`);
   });
+});
+
+test("an outside host is asked for by its name and taken back from the app's screen, asked first", async () => {
+  const pieces: WorkspaceAppReachRequest["pieces"] = [
+    { id: "host:search.example.com", kind: "host", host: "search.example.com", postReads: true },
+    { id: "web", kind: "web", anywhere: true },
+  ];
+  const state = withAccess(
+    { request: fakeReachRequest({ pieces }), hosts: [fakeAppHost("api.example.com")] },
+    { appTools: [fakeAppTools()] },
+  );
+  await show(<AppToolsScreen app="app-orders" />, { state });
+  await pressAction(controls().find((name) => name.startsWith("api.example.com")) ?? "", "Take back api.example.com");
+  expect(sent(state, "changeAccess")).toEqual([]);
+  await press("Take back");
+  expect(sent(state, "changeAccess")).toEqual([["app-orders", { changes: [], hostsOut: ["api.example.com"] }]]);
+
+  await show(<AppRequestScreen id="ask-1" />, { state });
+  expect(words()).toContain("It can send its data to any address on the internet.");
+  // Any public site is ticked by a person alone.
+  await press("Approve 1");
+  expect(sent(state, "decideRequest")).toEqual([["ask-1", [{ id: "host:search.example.com" }]]]);
 });
 
 describe("who may use a Workspace app, on the phone (ADR 0401 §3)", () => {

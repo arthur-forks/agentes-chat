@@ -5,6 +5,7 @@ import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "../src/in
 import {
   accessChange,
   accessOf,
+  pieceNote,
   pieceTitle,
   reachGroups,
   reachStanding,
@@ -35,6 +36,13 @@ const tool = (name: string, over: object = {}): WorkspaceAppReachPiece => ({
   decides: false,
   ...over,
 });
+const host = (name: string, over: object = {}): WorkspaceAppReachPiece => ({
+  id: `host:${name}`,
+  kind: "host",
+  host: name,
+  ...over,
+});
+const anySite: WorkspaceAppReachPiece = { id: "web", kind: "web", anywhere: true };
 const request = (over: Partial<WorkspaceAppReachRequest> = {}): WorkspaceAppReachRequest => ({
   id: "r1",
   status: "pending",
@@ -82,7 +90,22 @@ describe("ticking a request", () => {
       ["audience", 2],
       ["tool", 5],
     ]);
+    // What leaves the workspace is read first, any public site with the hosts that are named.
+    const all = reachGroups([...tools, person("ana"), host("api.example.com"), anySite]);
+    expect(all.map((g) => [g.kind, g.pieces.length])).toEqual([
+      ["outside", 2],
+      ["audience", 1],
+      ["tool", 5],
+    ]);
   });
+});
+
+test("a host says what it lets the app do, and any public site warns", () => {
+  expect(pieceTitle(t, host("api.example.com"), names)).toBe("It can call api.example.com");
+  expect(pieceNote(t, host("api.example.com"))).toBeNull();
+  expect(pieceNote(t, host("search.example.com", { postReads: true }))).toContain("only read");
+  expect([...ticksOf([host("api.example.com"), anySite])]).toEqual(["host:api.example.com"]);
+  expect(pieceNote(t, anySite)).toContain("any address on the internet");
 });
 
 test("a piece says who may do what, and a request where it stands", () => {

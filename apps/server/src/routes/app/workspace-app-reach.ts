@@ -1,4 +1,4 @@
-import { APP_AUDIENCE, APP_REACH_WHY_CHARS } from "@agenteschat/adapters/app-guards";
+import { APP_AUDIENCE, APP_HOSTS, APP_REACH_WHY_CHARS } from "@agenteschat/adapters/app-guards";
 import {
   appAccess,
   changeAppAccess,
@@ -27,6 +27,12 @@ const Who = z
   .openapi("WorkspaceAppSubject", { description: "Everyone in the workspace, whoever holds a role, or a person" });
 const Named = z.object({ id: z.string(), name: z.string() });
 
+const Host = z.string().openapi({
+  description:
+    "An outside host the app calls: a name, with a port where it isn't 443, or `*.example.com` for one label",
+});
+const PostReads = z.boolean().openapi({ description: "A tool that only reads may `POST` to it too" });
+
 const Common = {
   id: z.string().openapi({ description: "Of this piece, for `decide`" }),
   anywhere: z.literal(true).optional().openapi({
@@ -52,6 +58,8 @@ const Piece = z
       choice: AppToolApproval,
       decides: z.boolean().openapi({ description: "Its code decides at each call, so that `app` can be chosen." }),
     }),
+    z.object({ ...Common, kind: z.literal("host"), host: Host, postReads: PostReads.optional() }),
+    z.object({ ...Common, kind: z.literal("web") }).openapi({ description: "Any public site" }),
   ])
   .openapi("WorkspaceAppReachPiece");
 
@@ -87,6 +95,9 @@ const Access = z
     decides: z.boolean(),
     decider: Named.nullable(),
     audience: z.array(z.object({ who: Who, level: Level, approvedAt: z.string() })),
+    hosts: z.array(z.object({ host: Host, postReads: PostReads, approvedAt: z.string(), used: z.boolean() })).openapi({
+      description: "What it may call outside. `*`: any public site. `used`: its live Version calls it.",
+    }),
     tools: z
       .object({ count: z.number().int(), offered: z.number().int() })
       .openapi({ description: "How many of its tools agents could be given, and how many are offered to them" }),
@@ -107,9 +118,10 @@ const requestJson = ({
   decidedAt: decidedAt?.toISOString() ?? null,
   approved,
 });
-const accessJson = ({ audience, request, ...access }: WorkspaceAppAccess): z.infer<typeof Access> => ({
+const accessJson = ({ audience, hosts, request, ...access }: WorkspaceAppAccess): z.infer<typeof Access> => ({
   ...access,
   audience: audience.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  hosts: hosts.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   request: request && requestJson(request),
 });
 
@@ -150,7 +162,7 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/workspace-apps/{app}/access",
       tags,
       security,
-      summary: "Change who may use an app",
+      summary: "Change who may use an app, or take an outside host back",
       description:
         "What narrows is done at once. What widens is asked, piece by piece, in the app's request (`request`), beside what it asks already: it goes to the inbox of whoever manages the workspace's apps, unless you do. Anyone not named stays as they are. Each change is an audit entry.",
       request: {
@@ -167,6 +179,13 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   tools: z.boolean().optional().openapi({
                     description: "Whether it also asks to offer agents the tools they can't be given yet",
                   }),
+                  hostsOut: z
+                    .array(z.string().max(300))
+                    .max(APP_HOSTS + 1)
+                    .optional()
+                    .openapi({
+                      description: "Outside hosts it may call no more, each as `hosts` has it: a call in flight is cut",
+                    }),
                   why: z.string().max(APP_REACH_WHY_CHARS).optional(),
                 })
                 .openapi("WorkspaceAppAccessChange"),

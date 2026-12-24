@@ -154,6 +154,16 @@ const EVERYONE: WorkspaceAppReachPiece = {
   who: { type: "everyone" },
   level: "use",
 };
+export const fakeAppHost = (
+  host: string,
+  over: Partial<WorkspaceAppAccess["hosts"][number]> = {},
+): WorkspaceAppAccess["hosts"][number] => ({
+  host,
+  postReads: false,
+  approvedAt: "2026-12-23T12:00:00.000Z",
+  used: true,
+  ...over,
+});
 /** A tool an app asks to offer agents. */
 type ToolPiece = Extract<WorkspaceAppReachPiece, { kind: "tool" }>;
 export const fakeToolPiece = (tool: string, over: Partial<ToolPiece> = {}): ToolPiece => ({
@@ -192,6 +202,7 @@ export const fakeAppAccess = (over: Partial<FakeAppAccess> = {}): FakeAppAccess 
   decides: true,
   decider: null,
   audience: [],
+  hosts: [],
   tools: { count: 0, offered: 0 },
   request: null,
   ...over,
@@ -248,6 +259,7 @@ function createFakeReach(
       access.audience = access.audience.filter(
         ({ who }) => !change.changes.some((one) => one.level === null && same(one.who, who)),
       );
+      access.hosts = access.hosts.filter(({ host }) => !change.hostsOut?.includes(host));
       const pieces = [...wider, ...(change.tools ? [fakeToolPiece("orders.list")] : [])];
       if (pieces.length > 0)
         access.request = fakeReachRequest({

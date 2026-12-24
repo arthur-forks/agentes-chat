@@ -318,6 +318,10 @@ export type WorkspaceAppReachPiece = {
       choice: WorkspaceAppTool["choice"];
       decides: boolean;
     }
+  /** `postReads`: a tool that only reads may `POST` to it too. */
+  | { kind: "host"; host: string; postReads?: boolean }
+  /** Any public site. */
+  | { kind: "web" }
 );
 
 /** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */
@@ -359,15 +363,18 @@ export interface WorkspaceAppAccess {
   decides: boolean;
   decider: { id: string; name: string } | null;
   audience: { who: WorkspaceAppSubject; level: WorkspaceAppLevel; approvedAt: string }[];
+  /** The outside hosts it may call; `*` is any public site. `used`: its live Version calls it. */
+  hosts: { host: string; postReads: boolean; approvedAt: string; used: boolean }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   /** What it asks now. */
   request: WorkspaceAppReachRequest | null;
 }
-/** `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. */
+/** `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more. */
 export interface WorkspaceAppAccessChange {
   changes: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
   tools?: boolean;
+  hostsOut?: string[];
   why?: string;
 }
 

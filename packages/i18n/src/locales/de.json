@@ -20256,7 +20256,12 @@
         "takenBack": "Hat die Workspace-App {{app}} geschlossen für: {{who}}",
         "lowered": "Darf die Workspace-App {{app}} nicht mehr ändern: {{who}}",
         "toolRequested": "Hat darum gebeten, {{tool}} der Workspace-App {{app}} den Agenten anzubieten",
-        "toolDeclined": "Hat {{tool}} der Workspace-App {{app}} den Agenten nicht angeboten"
+        "toolDeclined": "Hat {{tool}} der Workspace-App {{app}} den Agenten nicht angeboten",
+        "anySite": "jede öffentliche Website",
+        "hostRequested": "Hat angefragt, dass die Workspace-App {{app}} {{host}} aufrufen darf",
+        "hostApproved": "Hat der Workspace-App {{app}} erlaubt, {{host}} aufzurufen",
+        "hostDeclined": "Hat der Workspace-App {{app}} nicht erlaubt, {{host}} aufzurufen",
+        "hostTakenBack": "Erlaubt der Workspace-App {{app}} nicht mehr, {{host}} aufzurufen"
       },
       "role": {
         "permission_set": "Hat geändert, wer {{short}} darf",
@@ -22152,6 +22157,7 @@
         "time": "er dauerte zu lange",
         "skills": "sie hat zu viele App-Skills",
         "skillChars": "einer ihrer App-Skills ist zu lang",
+        "hosts": "sie ruft zu viele externe Adressen auf",
         "other": "er hat ein Limit erreicht"
       }
     },
@@ -27724,6 +27730,7 @@
     "limits": {
       "calls": "zu viele Aufrufe gleichzeitig",
       "bytes": "zu viele Daten gleichzeitig unterwegs",
+      "requests": "zu viele Aufrufe externer Adressen gleichzeitig",
       "other": "was eine App nutzen darf"
     },
     "oneOf": "Workspace-App",
@@ -27758,6 +27765,15 @@
         "never": "Nie fragen"
       }
     },
+    "outside": {
+      "hint": "Dienste im Internet, die diese App mit Erlaubnis einer Person aufrufen darf. Andere erreicht sie nicht.",
+      "web": "Jede öffentliche Website",
+      "unused": "Die Version, die live ist, ruft sie nicht auf",
+      "takeBack": "Entziehen",
+      "takeBackName": "{{host}} entziehen",
+      "asking": "{{name}} den Aufruf von {{host}} entziehen?",
+      "askingLine": "Ihre Aufrufe dorthin enden sofort. Mit ihrer nächsten Version fragt sie wieder danach."
+    },
     "share": {
       "open": "Teilen",
       "title": "{{name}} teilen",
@@ -27790,10 +27806,15 @@
       "editToo": "{{who}}: auch Änderung",
       "role": "Alle mit der Rolle {{role}}",
       "tool": "Agenten können „{{tool}}“ nutzen",
+      "host": "Sie kann {{host}} aufrufen",
+      "web": "Sie kann jede öffentliche Website aufrufen",
+      "postReads": "Was sie dorthin sendet, fragt nur Daten ab. Deshalb dürfen auch ihre Tools senden, die nur lesen.",
+      "webLine": "Sie kann ihre Daten an jede Adresse im Internet senden. Wähle das nur, wenn du ihr alles anvertraust, was sie enthält.",
       "skills": "Was Agenten darüber lesen:",
       "anywhere": "Erreicht jede Adresse",
       "anywhereLine": "Sie kann jede Adresse erreichen. Wähle das nur, wenn du es wirklich willst.",
       "groups": {
+        "outside": "Externe Adressen",
         "audience": "Im Workspace",
         "tool": "Für Agenten"
       },

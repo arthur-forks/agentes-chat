@@ -20879,7 +20879,12 @@
         "takenBack": "A fermé l'app de l'espace de travail {{app}} à {{who}}",
         "lowered": "Ne permet plus de modifier l'app de l'espace de travail {{app}} à {{who}}",
         "toolRequested": "A demandé de proposer aux agents {{tool}} de l'app de l'espace de travail {{app}}",
-        "toolDeclined": "N'a pas proposé aux agents {{tool}} de l'app de l'espace de travail {{app}}"
+        "toolDeclined": "N'a pas proposé aux agents {{tool}} de l'app de l'espace de travail {{app}}",
+        "anySite": "n'importe quel site public",
+        "hostRequested": "A demandé que l'app de l'espace de travail {{app}} puisse appeler {{host}}",
+        "hostApproved": "A permis à l'app de l'espace de travail {{app}} d'appeler {{host}}",
+        "hostDeclined": "N'a pas permis à l'app de l'espace de travail {{app}} d'appeler {{host}}",
+        "hostTakenBack": "Ne permet plus à l'app de l'espace de travail {{app}} d'appeler {{host}}"
       },
       "role": {
         "permission_set": "A modifié qui peut {{short}}",
@@ -22822,6 +22827,7 @@
         "time": "elle a pris trop de temps",
         "skills": "elle a trop de compétences d'app",
         "skillChars": "une de ses compétences d'app est trop longue",
+        "hosts": "elle appelle trop d'adresses externes",
         "other": "elle a atteint une limite"
       }
     },
@@ -28575,6 +28581,7 @@
     "limits": {
       "calls": "trop d'appels en même temps",
       "bytes": "trop de données en transit en même temps",
+      "requests": "trop d'appels à des adresses externes en même temps",
       "other": "ce qu'une app peut utiliser"
     },
     "oneOf": "App de l'espace de travail",
@@ -28611,6 +28618,15 @@
         "never": "Ne jamais demander"
       }
     },
+    "outside": {
+      "hint": "Services d'internet que quelqu'un a permis à cette app d'appeler. Elle n'en atteint aucun autre.",
+      "web": "N'importe quel site public",
+      "unused": "La Version en ligne ne l'appelle pas",
+      "takeBack": "Retirer",
+      "takeBackName": "Retirer {{host}}",
+      "asking": "Empêcher {{name}} d'appeler {{host}} ?",
+      "askingLine": "Ses appels vers cette adresse s'arrêtent aussitôt. Elle la redemande avec sa prochaine Version."
+    },
     "share": {
       "open": "Partager",
       "title": "Partager {{name}}",
@@ -28645,10 +28661,15 @@
       "editToo": "{{who}} peut aussi la modifier",
       "role": "Toute personne ayant le rôle {{role}}",
       "tool": "Les agents peuvent utiliser « {{tool}} »",
+      "host": "Elle peut appeler {{host}}",
+      "web": "Elle peut appeler n'importe quel site public",
+      "postReads": "Ce qu'elle y envoie ne fait que demander des données. Ses outils qui ne font que lire peuvent donc aussi envoyer.",
+      "webLine": "Elle peut envoyer ses données à n'importe quelle adresse d'internet. Cochez seulement si vous lui confiez tout ce qu'elle contient.",
       "skills": "Ce que les agents lisent à son sujet :",
       "anywhere": "Atteint n'importe quelle adresse",
       "anywhereLine": "Elle peut atteindre n'importe quelle adresse. Cochez seulement si c'est bien ce que vous voulez.",
       "groups": {
+        "outside": "Adresses externes",
         "audience": "Dans l'espace de travail",
         "tool": "Pour les agents"
       },

@@ -21542,7 +21542,12 @@
         "takenBack": "Zamknięto aplikację przestrzeni roboczej {{app}} dla: {{who}}",
         "lowered": "Cofnięto zgodę na zmienianie aplikacji przestrzeni roboczej {{app}}: {{who}}",
         "toolRequested": "Poproszono o udostępnienie agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
-        "toolDeclined": "Nie udostępniono agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}"
+        "toolDeclined": "Nie udostępniono agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
+        "anySite": "dowolna strona publiczna",
+        "hostRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} łączyła się z: {{host}}",
+        "hostApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
+        "hostDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
+        "hostTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na łączenie się z: {{host}}"
       },
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
@@ -23516,6 +23521,7 @@
         "time": "trwało to za długo",
         "skills": "ma za dużo umiejętności aplikacji",
         "skillChars": "jedna z jej umiejętności aplikacji jest za długa",
+        "hosts": "łączy się ze zbyt wieloma adresami zewnętrznymi",
         "other": "osiągnięto limit"
       }
     },
@@ -29329,6 +29335,7 @@
     "limits": {
       "calls": "za dużo wywołań jednocześnie",
       "bytes": "za dużo danych przesyłanych jednocześnie",
+      "requests": "zbyt wiele połączeń z adresami zewnętrznymi naraz",
       "other": "tyle, ile może użyć jedna aplikacja"
     },
     "oneOf": "Aplikacja przestrzeni roboczej",
@@ -29367,6 +29374,15 @@
         "never": "Nigdy nie pytaj"
       }
     },
+    "outside": {
+      "hint": "Usługi w internecie, z którymi ktoś pozwolił tej aplikacji się łączyć. Do innych nie sięga.",
+      "web": "Dowolna strona publiczna",
+      "unused": "Aktywna Wersja się z tym nie łączy",
+      "takeBack": "Cofnij",
+      "takeBackName": "Cofnij zgodę na {{host}}",
+      "asking": "Czy {{name}} ma przestać łączyć się z {{host}}?",
+      "askingLine": "Połączenia z tym adresem kończą się od razu. Aplikacja poprosi o niego ponownie w następnej Wersji."
+    },
     "share": {
       "open": "Udostępnij",
       "title": "Udostępnij {{name}}",
@@ -29403,10 +29419,15 @@
       "editToo": "{{who}}: także zmienianie",
       "role": "Wszyscy z rolą {{role}}",
       "tool": "Agenci mogą używać „{{tool}}”",
+      "host": "Może łączyć się z {{host}}",
+      "web": "Może łączyć się z dowolną stroną publiczną",
+      "postReads": "To, co tam wysyła, tylko prosi o dane, więc jej narzędzia, które tylko czytają, też mogą wysyłać.",
+      "webLine": "Może wysłać swoje dane pod dowolny adres w internecie. Zaznacz to tylko wtedy, gdy powierzasz jej wszystko, co przechowuje.",
       "skills": "Co czytają o niej agenci:",
       "anywhere": "Sięga wszędzie",
       "anywhereLine": "Może sięgać do dowolnego adresu, więc zaznacz to tylko wtedy, gdy tego chcesz.",
       "groups": {
+        "outside": "Adresy zewnętrzne",
         "audience": "W przestrzeni roboczej",
         "tool": "Dla agentów"
       },

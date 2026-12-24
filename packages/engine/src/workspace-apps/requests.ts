@@ -215,6 +215,8 @@ export async function changeAppAccess(
   change: {
     changes: readonly AudienceChange[];
     tools?: boolean;
+    /** Outside hosts it may call no more, each as it was approved: `*` is any public site. One in flight is cut. */
+    hostsOut?: readonly string[];
     why?: string;
     agentId?: string | null;
     /** Left out: unless whoever asks decides it themselves. */
@@ -258,7 +260,14 @@ export async function changeAppAccess(
         await auditReach(tx, app, "taken_back", audiencePiece(who, has), by, level ? { keeps: level } : {});
       }
     }
-    if (narrowed) await enqueueAppChanged(tx, app);
+    const hostsOut = change.hostsOut?.length
+      ? await tx
+          .delete(workspaceAppHosts)
+          .where(and(eq(workspaceAppHosts.appId, app.id), inArray(workspaceAppHosts.host, [...change.hostsOut])))
+          .returning()
+      : [];
+    for (const one of hostsOut) await auditReach(tx, app, "taken_back", hostPiece(one), by);
+    if (narrowed || hostsOut.length > 0) await enqueueAppChanged(tx, app);
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
     if (audience.size > APP_AUDIENCE)
@@ -279,9 +288,10 @@ export async function changeAppAccess(
       if (pieces.size === 0) return;
       throw new ConflictError("The app has no Version yet: there is nothing to open", "workspace_app.no_version");
     }
-    // Nobody could use one that isn't live for want of its hosts.
+    // Whoever it opens to needs the hosts it calls, and a Version that waits needs the one taken back just now too.
     const asks = asked.some(({ id }) => !wasAsked.has(id));
-    if (asks && version.id !== app.liveVersionId && waitsFor(version.declaration, []).notYet.length === 0)
+    const waits = open !== undefined && hostsOut.length > 0 && version.id !== app.liveVersionId;
+    if ((asks || waits) && waitsFor(version.declaration, []).notYet.length === 0)
       for (const piece of hostPieces(declaredHosts(version.declaration), await approvedHosts(tx, app.id)))
         pieces.set(piece.id, piece);
     const send = change.send ?? !can(membership, "manage_apps");
@@ -390,35 +400,6 @@ export async function dropAsked(tx: Executor, appId: string, piece: string): Pro
     .update(workspaceAppRequests)
     .set(rest.length > 0 ? { pieces: rest } : { status: "withdrawn", decidedAt: new Date() })
     .where(eq(workspaceAppRequests.id, open.id));
-}
-
-/**
- * Takes an outside host back from an app, for its owner and whoever manages the workspace's apps: its next call there is
- * refused, and one in flight is cut (`outbound.ts`). `host`: as it was approved, or `*` for any public site.
- */
-export async function takeBackHost(deps: ReachDeps, asking: Asking, host: string): Promise<WorkspaceAppAccess> {
-  const { orgId, userId } = asking;
-  await deps.db.transaction(async (tx) => {
-    const app = await managedApp(tx, asking, await requireActiveMembership(tx, userId, orgId), true);
-    const [gone] = await tx
-      .delete(workspaceAppHosts)
-      .where(and(eq(workspaceAppHosts.appId, app.id), eq(workspaceAppHosts.host, host)))
-      .returning();
-    if (!gone) return;
-    const piece = hostPiece(gone);
-    await auditReach(tx, app, "taken_back", piece, { userId });
-    // A Version that waits for others needs this one too.
-    const open = await openRequest(tx, app.id);
-    const waiting = open && (await waitingVersion(tx, app, open));
-    const missing = waiting ? hostPieces(declaredHosts(waiting.declaration), await approvedHosts(tx, app.id)) : [];
-    const asked = piecesOf(open);
-    const more = missing.filter(({ id }) => !asked.some((one) => one.id === id));
-    if (waiting && more.length > 0)
-      await askFor(tx, app, waiting.id, open, [...asked, ...more], { by: { userId }, send: false });
-    await enqueueAppChanged(tx, app);
-  });
-  await reachChanged(deps, orgId, asking.app);
-  return appAccess(deps.db, asking);
 }
 
 /* What a person reads of it. */

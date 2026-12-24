@@ -11,6 +11,7 @@ import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   askWhom,
+  pieceNote,
   pieceTitle,
   type ReachNames,
   reachAsker,
@@ -286,6 +287,7 @@ function Piece({
 }) {
   const { t } = useTranslation();
   const on = hand?.ticks.has(piece.id) ?? true;
+  const note = pieceNote(t, piece);
   const tool = piece.kind === "tool" ? piece : null;
   const words = (choice: ToolPiece["choice"]) => t(`workspaceApps.tools.choice.${choice}`);
   const pick = async (one: ToolPiece) => {
@@ -306,9 +308,11 @@ function Piece({
       {...(piece.anywhere
         ? {
             below: <Chip icon="info" tone="wait" label={t("workspaceApps.reach.anywhere")} />,
-            belowText: t("workspaceApps.reach.anywhereLine"),
+            belowText: note ?? undefined,
           }
-        : {})}
+        : note
+          ? { sub: note, subLines: 0 }
+          : {})}
       {...(hand?.boxed ? { checked: on, many: true, onPress: () => hand.tick(piece.id, !on) } : {})}
       {...(tool && hand
         ? {
