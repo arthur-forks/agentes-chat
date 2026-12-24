@@ -1,6 +1,6 @@
 /** Keeping the inboxes of whoever looks after an app at what stands of it now, whatever that is (ADR 0401 §7, ADR 0408 §7). */
 import { and, type Executor, eq, inArray, isNotNull, isNull, like, schema } from "@agenteschat/db";
-import { resolveNotifications } from "../notifications";
+import { type NotificationKind, resolveNotifications } from "../notifications";
 
 const { notifications } = schema;
 
@@ -30,10 +30,14 @@ export async function untold(
   return userIds.filter((id) => !told.some(({ userId }) => userId === id));
 }
 
-/** Takes from the inboxes every notice of a group that begins with `prefix` and is none of these, for these people. */
+/**
+ * Takes from the inboxes every notice of this kind whose group begins with `prefix` and is none of these, for these
+ * people. Open rows are found by kind and group (`notifications_open_kind_idx`): without the kind, all of them are read.
+ */
 export async function resolveOthers(
   deps: Parameters<typeof resolveNotifications>[0] & { db: Executor },
   orgId: string,
+  kind: NotificationKind,
   prefix: string,
   stay: readonly { groupKey: string; people: readonly string[] }[],
 ) {
@@ -41,7 +45,12 @@ export async function resolveOthers(
     .select({ id: notifications.id, userId: notifications.userId, groupKey: notifications.groupKey })
     .from(notifications)
     .where(
-      and(eq(notifications.orgId, orgId), like(notifications.groupKey, `${prefix}%`), isNull(notifications.doneAt)),
+      and(
+        eq(notifications.orgId, orgId),
+        eq(notifications.kind, kind),
+        like(notifications.groupKey, `${prefix}%`),
+        isNull(notifications.doneAt),
+      ),
     );
   const over = open.filter(
     (one) => !stay.some(({ groupKey, people }) => groupKey === one.groupKey && people.includes(one.userId)),

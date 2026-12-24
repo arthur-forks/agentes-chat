@@ -321,7 +321,7 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
     const one = since[reason];
     return one ? [{ reason, waiting: one.waiting, groupKey: pauseGroup(id, `${reason}:${one.since}`), people }] : [];
   });
-  await resolveOthers(deps, orgId, pauseGroup(id), now);
+  await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), now);
   if (!app) return;
   const source = { workspaceAppId: id, label: app.name };
   for (const { reason, waiting, groupKey } of now)

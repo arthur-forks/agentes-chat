@@ -35,7 +35,7 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
       people: await peopleFor(one.connectedByUserId),
     })),
   );
-  await resolveOthers(deps, orgId, accountGroup(id), now);
+  await resolveOthers(deps, orgId, "workspace_app_account", accountGroup(id), now);
   if (!app) return;
   for (const { account, reason, groupKey, people } of now)
     await notify(deps, {
