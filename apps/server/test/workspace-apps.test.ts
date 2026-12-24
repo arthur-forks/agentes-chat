@@ -785,6 +785,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
         },
         check: false,
         onChange: false,
+        order: ["user", "token"],
       };
       const [version] = await t.db.select().from(schema.workspaceAppVersions);
       const declaration = { ...(version?.declaration as object), accounts: { shop: account } };
