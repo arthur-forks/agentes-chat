@@ -187,3 +187,22 @@ executions are a second kind of background work, and they can come by the thousa
 What a burst of 10,000 starts by one app costs others is in ADR 0413. Measuring it found one thing: every ending job
 took the line's lock on a connection of its own, and ten of them waited there for each other. A process now fills an
 app's line once at a time, for all who asked meanwhile.
+
+## Addendum (2026-12-24): past its share, a workspace takes the free slots
+
+The cap counts a workspace's runs on every worker and compares them with a quarter of one process's slots: with two
+workers, an eighth of them all. A workspace whose agents ask each other reached it, and its next runs waited for its own
+to end while most slots were empty.
+
+- **Free slots past the cap** (`ClaimOptions.keepForShare`, `claimWhere`'s `spare`): in the long lane, a claim first takes
+  every job under a cap, then jobs of workspaces past theirs, as long as the process keeps a quarter of its long slots
+  (one workspace's share) free. A burst still can't take the slots before the others' runs come in: those start at once
+  in the quarter kept, and rank before the burst's. Quick jobs and background work keep the cap as it was: quick jobs
+  end in moments, and background work has nobody waiting on it.
+- **The quarter is what a burst leaves, not a promise**: quick jobs past their own slots are taken off the room first, and
+  background work may still use the quarter down to `personSlotsOf`. The burst's slots go to the others' runs as they free.
+- **The ceiling stays** (`OUTBOX_MAX_IN_FLIGHT_CEILING`): no process runs more at once than before.
+- **An operator's own cap is a hard one**: with `OUTBOX_MAX_PER_WORKSPACE` set, a workspace never goes past it.
+
+Tests: engine `outbox.test.ts` (a burst of 500 next to another workspace's runs, by default, with the
+operator's cap, and with quick jobs in the long slots).

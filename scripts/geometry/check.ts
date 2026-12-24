@@ -395,6 +395,7 @@ export const SELF_TESTED = [
   "pad",
   "clipped",
   "overlap",
+  "pressover",
   "wordwrap",
   "midword",
   "stub",
