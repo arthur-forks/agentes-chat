@@ -1,3 +1,6 @@
+/** What says it is longer lies: speech at its slowest is 10 hours in the 25 MiB that are read. */
+const LONGEST_S = 24 * 60 * 60;
+
 /**
  * How long a recording is, read from its own bytes: the server has no decoder (ADR 0100), and what a browser records has
  * no length in its header, or that of its first piece. So what is there is counted: pages, blocks, fragments and frames.
@@ -6,7 +9,7 @@
 export function soundLengthMs(bytes: Uint8Array): number | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const seconds = secondsOf(bytes, view);
-  return seconds !== null && Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds * 1000) : null;
+  return seconds !== null && seconds > 0 && seconds <= LONGEST_S ? Math.round(seconds * 1000) : null;
 }
 
 const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));

@@ -228,6 +228,21 @@ test("a recording whose length its bytes hide is counted for as long as so many 
   expect(await words()).toEqual(SAID);
 });
 
+test("one that says it lasts for a century is heard, and counts for what its bytes may last", async () => {
+  await open();
+  const box = (type: string, body: number[]) => {
+    const size = 8 + body.length;
+    return [0, 0, size >> 8, size & 255, ...new TextEncoder().encode(type), ...body];
+  };
+  // A tick a second, and nearly all the ticks that fit.
+  const says = [...new Uint8Array(12), 0, 0, 0, 1, 0xff, 0xff, 0xff, 0xf0];
+  const brand = [...new TextEncoder().encode("M4A "), 0, 0, 0, 0];
+  const file = [...box("ftyp", brand), ...box("moov", box("mvhd", says)), ...box("mdat", Array(5940).fill(0))];
+  await put("calls/century.m4a", new Uint8Array(file));
+  expect(await words("calls/century.m4a")).toEqual(SAID);
+  expect(await minutes()).toBeCloseTo(file.length / 2000 / 60, 3);
+});
+
 test("the Building guide's page of voice notes keeps what a person records, and writes down what it says", async () => {
   const guide = await Bun.file(join(import.meta.dir, "../../app/skills/files.md")).text();
   const block = (kind: string, at: number) =>

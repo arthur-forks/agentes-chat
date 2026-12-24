@@ -418,8 +418,8 @@ file of 256, so it doesn't grow with the file.
 
 ## Decided as pages got sounds
 
-**A recording's length** is read by the server from the file's own bytes, without decoding it: Ogg, WebM, MP4, MP3, WAV and
-FLAC say it in their pages, blocks or headers. A browser that records in slices writes a WebM or an MP4 that says no length,
+**A recording's length** is read by the server from the file's own bytes, without decoding it: Ogg, WebM, MP4, MP3, AAC,
+AMR, WAV and FLAC say it in their pages, blocks, frames or headers. One that says more than a day is taken to say nothing. A browser that records in slices writes a WebM or an MP4 that says no length,
 so the server walks its blocks. It is read once and kept on the file's row. Only a sound of 25 MiB or less is read for it on a
 page. A longer one says its length as it plays.
 

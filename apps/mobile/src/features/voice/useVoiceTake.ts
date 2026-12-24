@@ -136,8 +136,8 @@ export function useSayVoiceRefusal() {
 }
 
 /**
- * One recording, from the press to the send, whoever takes it (`deliver`). A wave and a clock tick twenty times a second on a timer: the wave goes
- * straight to Skia through a shared value, and only a new second renders.
+ * One recording, from the press to the send, whoever takes it (`deliver`). A wave and a clock tick twenty times a second
+ * on a timer: the wave goes straight to Skia through a shared value, and only a new second renders.
  *
  * Pausing stops the recorder, because a file can only be played once it is finished: that is what lets a paused
  * recording be heard. Going on starts a new stretch, and `joinM4a` makes them one file. A stretch that can't be

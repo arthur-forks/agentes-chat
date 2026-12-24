@@ -101,8 +101,8 @@ export interface PageHost {
   /** Asks for one of the app's sounds. The host answers with `sound`. */
   sound(ask: SoundAsk): void;
   /**
-   * A small picture of a file, in base64, or null; a sound's length; or what the person added, or null for nothing. `dropped`: the files
-   * they put on the page, which goes on to the host. Never rejects.
+   * A small picture of a file, in base64, or null; a sound's length; or what the person added, or null for nothing.
+   * `dropped`: the files they put on the page, which goes on to the host. Never rejects.
    */
   files(ask: FileAsk, dropped?: File[]): Promise<Answer>;
   /** Opens the card on which the person lends the app something. */
