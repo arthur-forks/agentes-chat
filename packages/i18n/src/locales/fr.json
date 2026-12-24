@@ -29698,7 +29698,7 @@
       "badge": "App",
       "tip": "{{name}} est une app de cet espace de travail. Elle publie en son propre nom, jamais au nom d'une personne.",
       "tipArchived": "{{name}} est une app de cet espace de travail qui a été archivée.",
-      "tipGone": "{{name}} était une app de cet espace de travail. Elle a été supprimée.",
+      "gone": "{{name}}, une app supprimée",
       "open": "Ouvrir {{name}}",
       "openPage": "Ouvrir dans {{name}}"
     },

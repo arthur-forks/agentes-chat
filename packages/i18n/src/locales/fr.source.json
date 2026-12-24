@@ -70011,8 +70011,8 @@
   "workspaceApps.posts.tipArchived": {
     "value": "{{name}} is an app of this workspace that was archived."
   },
-  "workspaceApps.posts.tipGone": {
-    "value": "{{name}} was an app of this workspace. It was deleted."
+  "workspaceApps.posts.gone": {
+    "value": "{{name}}, a deleted app"
   },
   "workspaceApps.posts.open": {
     "value": "Open {{name}}"

@@ -28800,7 +28800,7 @@
       "badge": "App",
       "tip": "{{name}} ist eine App dieses Workspace. Sie postet als sie selbst, nie als eine Person.",
       "tipArchived": "{{name}} ist eine App dieses Workspace, die archiviert wurde.",
-      "tipGone": "{{name}} war eine App dieses Workspace. Sie wurde gelöscht.",
+      "gone": "{{name}}, eine gelöschte App",
       "open": "{{name}} öffnen",
       "openPage": "In {{name}} öffnen"
     },

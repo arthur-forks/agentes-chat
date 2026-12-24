@@ -31578,11 +31578,12 @@ export const en = {
     },
     /** A message that an app of the workspace posted in a channel by itself. `name`: the app's. */
     posts: {
-      /** The tag beside its name, and what stands on it: of an app, of one that is archived and of one that was deleted. */
+      /** The tag beside its name, and what stands on it: of an app, and of one that is archived. */
       badge: "App",
       tip: "{{name}} is an app of this workspace. It posts as itself, never as a person.",
       tipArchived: "{{name}} is an app of this workspace that was archived.",
-      tipGone: "{{name}} was an app of this workspace. It was deleted.",
+      /** In place of its name and the tag, once the app was deleted. */
+      gone: "{{name}}, a deleted app",
       open: "Open {{name}}",
       /** A button under it, to a page of the app. */
       openPage: "Open in {{name}}",

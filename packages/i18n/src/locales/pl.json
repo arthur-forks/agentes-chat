@@ -30506,7 +30506,7 @@
       "badge": "Aplikacja",
       "tip": "{{name}} to aplikacja tej przestrzeni roboczej. Publikuje jako ona sama, nigdy jako osoba.",
       "tipArchived": "{{name}} to zarchiwizowana aplikacja tej przestrzeni roboczej.",
-      "tipGone": "{{name}} to usunięta aplikacja tej przestrzeni roboczej.",
+      "gone": "{{name}}, usunięta aplikacja",
       "open": "Otwórz {{name}}",
       "openPage": "Otwórz w {{name}}"
     },

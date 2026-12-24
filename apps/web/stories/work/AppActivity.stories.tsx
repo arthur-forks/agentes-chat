@@ -180,6 +180,13 @@ const TAB = `${APP}?tab=activity`;
 /** What needs a person first, under how many are in each state, then the newest executions, the schedules and the webhooks. */
 export const Tab = at(TAB, { executions: MIXED }, { access: STARTS });
 /** Nothing waits for anybody. */
+/** Its code failed on what people answered to its posts: it is told of no more until somebody resumes it. */
+const answers = { since: ago(3), skipped: 1284, failure: fakeFailure(REFUSED) };
+export const AnswersStopped = at(TAB, { messages: answers });
+export const AnswersStoppedWorstCase = at(TAB, {
+  messages: { ...answers, failure: fakeFailure(LONG_ERROR, { cut: true }) },
+  outside: ["orders"],
+});
 export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
 /** One that only runs at its times, and never did yet. */
 export const OnlySchedules = at(TAB, {}, { access: { timed: [fakeSchedule("morning", { last: null })] } });

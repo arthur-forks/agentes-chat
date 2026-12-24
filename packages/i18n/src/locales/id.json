@@ -28047,7 +28047,7 @@
       "badge": "Aplikasi",
       "tip": "{{name}} adalah aplikasi ruang kerja ini. Aplikasi ini memposting sebagai dirinya sendiri, tidak pernah sebagai orang.",
       "tipArchived": "{{name}} adalah aplikasi ruang kerja ini yang sudah diarsipkan.",
-      "tipGone": "{{name}} dulu aplikasi ruang kerja ini. Aplikasi ini sudah dihapus.",
+      "gone": "{{name}}, aplikasi yang sudah dihapus",
       "open": "Buka {{name}}",
       "openPage": "Buka di {{name}}"
     },

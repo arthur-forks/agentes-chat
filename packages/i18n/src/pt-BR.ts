@@ -30329,7 +30329,7 @@ export const ptBR = {
       badge: "App",
       tip: "{{name}} é um app deste workspace. Ele posta como ele mesmo, nunca como uma pessoa.",
       tipArchived: "{{name}} é um app deste workspace que foi arquivado.",
-      tipGone: "{{name}} era um app deste workspace. Ele foi excluído.",
+      gone: "{{name}}, um app apagado",
       open: "Abrir {{name}}",
       openPage: "Abrir em {{name}}",
     },

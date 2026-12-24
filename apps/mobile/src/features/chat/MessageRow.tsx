@@ -371,7 +371,10 @@ function RowBody({
   const meta = m.meta;
   // An app's message (ADR 0251, ADR 0409 §10): its mark, its name and a tag, never a person's face or profile.
   const app = m.author.type === "app" ? appAuthor(meta) : null;
-  const name = app?.name ?? (dir.nameOf(m.author) || t("mobile.chat.someone"));
+  const isGone = app?.workspace?.handle === null;
+  const name = isGone
+    ? t("workspaceApps.posts.gone", { name: app.name })
+    : (app?.name ?? (dir.nameOf(m.author) || t("mobile.chat.someone")));
   const standIn = modelStandInText(t, meta);
   // What a routine found, told by its agent (as on the web): a small tag, and the report it answers on demand
   // (that report's own line folds into this message). Unfolded, it comes back unfolded with its row (`keptOpen`).
@@ -1069,7 +1072,7 @@ function RowBody({
         </View>
       ) : null}
       {app?.workspace ? (
-        <PostedAppTag app={app} />
+        !isGone && <PostedAppTag app={app} />
       ) : app ? (
         <Tag icon="bolt" label={t("integrations.badge")} hint={t("integrations.appTip", { name })} />
       ) : null}
@@ -1912,7 +1915,7 @@ function PostedAppTag({ app }: { app: AppAuthor }) {
   const { t } = useRowEnv();
   const at = usePostedAt(app);
   const { name, workspace } = app;
-  const tip = !workspace?.handle ? "tipGone" : workspace.archived ? "tipArchived" : "tip";
+  const tip = workspace?.archived ? "tipArchived" : "tip";
   const label = t("workspaceApps.posts.badge");
   return at ? (
     <Tag

@@ -28978,7 +28978,7 @@
       "badge": "App",
       "tip": "{{name}} is een app van deze werkruimte. Die post als zichzelf, nooit als een persoon.",
       "tipArchived": "{{name}} is een app van deze werkruimte die is gearchiveerd.",
-      "tipGone": "{{name}} was een app van deze werkruimte. Die is verwijderd.",
+      "gone": "{{name}}, een verwijderde app",
       "open": "{{name}} openen",
       "openPage": "Openen in {{name}}"
     },

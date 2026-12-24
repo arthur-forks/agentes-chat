@@ -56,12 +56,12 @@ describe("a Workspace app's post", () => {
       const { row } = await open(post({ link: "/orders", ...app }), mine);
       expect(row().textContent).toContain("Orders");
       expect(links(row())).toEqual([]);
-      const tip = within(row()).getByText("App").title;
+      const tip = within(row()).queryByText("App")?.title;
       cleanup();
       return tip;
     };
     expect(await of({ archived: true })).toContain("foi arquivado");
-    expect(await of({ handle: null }, [])).toContain("Ele foi excluído");
+    expect(await of({ handle: null }, [])).toBeUndefined();
     expect(await of({}, [])).toContain("nunca como uma pessoa");
   });
 

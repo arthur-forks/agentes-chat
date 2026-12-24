@@ -28717,7 +28717,7 @@
       "badge": "Uygulama",
       "tip": "{{name}}, bu çalışma alanının bir uygulamasıdır. Bir kişi olarak değil, kendisi olarak paylaşır.",
       "tipArchived": "{{name}}, bu çalışma alanının arşivlenmiş bir uygulamasıdır.",
-      "tipGone": "{{name}}, bu çalışma alanının bir uygulamasıydı. Silindi.",
+      "gone": "{{name}}, silinmiş bir uygulama",
       "open": "Aç: {{name}}",
       "openPage": "{{name}} içinde aç"
     },

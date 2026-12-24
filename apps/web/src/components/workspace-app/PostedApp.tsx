@@ -21,12 +21,12 @@ function usePostedAt({ id, workspace: { handle, archived } }: Posted): ((route?:
   return mine && handle && !archived ? (route) => appPath(org.id, handle, route) : null;
 }
 
-/** Whose a post of a Workspace app is: its name, which opens the app for whoever can use it, and the "App" tag. */
+/** Whose a post of a Workspace app is: its name, which opens the app for whoever can use it, and the "App" tag. A deleted one says so. */
 export function PostedAppTags({ app }: { app: Posted }) {
   const { t } = useTranslation();
   const { name, workspace } = app;
   const at = usePostedAt(app);
-  const tip = !workspace.handle ? "tipGone" : workspace.archived ? "tipArchived" : "tip";
+  if (!workspace.handle) return <span className="ac-msg__name">{t("workspaceApps.posts.gone", { name })}</span>;
   return (
     <>
       {at ? (
@@ -40,7 +40,10 @@ export function PostedAppTags({ app }: { app: Posted }) {
       ) : (
         <span className="ac-msg__name">{name}</span>
       )}
-      <span className="msg-reminder" title={t(`workspaceApps.posts.${tip}`, { name })}>
+      <span
+        className="msg-reminder"
+        title={t(`workspaceApps.posts.${workspace.archived ? "tipArchived" : "tip"}`, { name })}
+      >
         {t("workspaceApps.posts.badge")}
       </span>
     </>
