@@ -59,6 +59,7 @@ import { offerVersion, publishVersion } from "./publish";
 import { subjectId } from "./reach";
 import { appAccess, askForWaiting, changeAppAccess, requestOf, type WorkspaceAppAccess } from "./requests";
 import type { AppLevel } from "./seen";
+import { clientsOf, signInView } from "./sign-in/clients";
 import {
   type AppSubmissionAnswer,
   type AppVersion,
@@ -243,7 +244,7 @@ export function createAppToolSource({
           const errors = await appPageErrors(ctx.db, app, ERRORS_READ);
           const applied = await appliedMigrations(ctx.db, app.orgId, (await settleShape(ctx.db, app)).versionId);
           const last = applied?.files.at(-1)?.file;
-          const toConnect = await unconnected(ctx.db, app.id, version.declaration.accounts);
+          const toConnect = await toConnectOf(ctx, app, version);
           return say(`${summary(app, version, files, last)}${pageErrors(errors)}${whoConnects(toConnect)}`);
         }
         const file = files.find((one) => one.path === path);
@@ -390,7 +391,7 @@ export function createAppToolSource({
           const shared = !(await isDraft(ctx.db, app));
           const request = await requestOf(ctx.db, version);
           const pieces = live ? [] : await waitsNow(ctx.db, version);
-          const toConnect = await unconnected(ctx.db, app.id, version.declaration.accounts);
+          const toConnect = await toConnectOf(ctx, app, version);
           const held = { approval: "waiting", owner: "ready", held: "held" } as const;
           return {
             content:
@@ -407,7 +408,7 @@ export function createAppToolSource({
                 ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
                 ...(shared ? { shared } : {}),
                 ...(request ? { requestId: request.id } : {}),
-                ...(toConnect.length > 0 ? { accounts: toConnect } : {}),
+                ...(toConnect.names.length > 0 ? { accounts: toConnect.names } : {}),
               }),
             },
           };
@@ -460,7 +461,7 @@ export function createAppToolSource({
         const named = `Version ${version.number} of "${version.declaration.name}" (${app.handle})`;
         if (version.id === app.liveVersionId) return say(`${named} is live already.`);
         const made = { id: app.id, handle: app.handle, version: version.number };
-        const toConnect = await unconnected(ctx.db, app.id, version.declaration.accounts);
+        const toConnect = await toConnectOf(ctx, app, version);
         const card = (state: Pick<AppCardState, "state"> & Partial<AppCardState>) => ({
           app: made,
           workspaceApp: {
@@ -470,7 +471,7 @@ export function createAppToolSource({
             ...ownerOf(app, userId),
             version: version.number,
             ...(state.state === "live" && version.madeWith.kit !== null ? { page: true } : {}),
-            ...(toConnect.length > 0 ? { accounts: toConnect } : {}),
+            ...(toConnect.names.length > 0 ? { accounts: toConnect.names } : {}),
             ...state,
           } satisfies AppCardState,
         });
@@ -864,12 +865,35 @@ function whatAsks({ number }: AppVersion, waits: readonly WaitsForPiece[], asks:
   return `. That is asked ${where}. ${then}`;
 }
 
+interface ToConnect {
+  names: string[];
+  /** Of them, the ones a person signs in to at a service this workspace has no Sign-in client for, with its host. */
+  clientless: { account: string; host: string; registers: boolean }[];
+}
+async function toConnectOf(ctx: ToolContext, app: WorkspaceApp, { declaration }: AppVersion): Promise<ToConnect> {
+  const names = await unconnected(ctx.db, app.id, declaration.accounts);
+  const signIns = names.flatMap((account) => {
+    const signIn = declaration.accounts[account]?.signIn;
+    return signIn ? [{ account, signIn }] : [];
+  });
+  const clients = signIns.length > 0 ? await clientsOf(ctx.db, app.orgId) : [];
+  const views = signIns.map(({ account, signIn }) => ({ account, ...signInView(clients, app.id, signIn) }));
+  return {
+    names,
+    clientless: views.flatMap(({ account, host, registers, client }) => (client ? [] : [{ account, host, registers }])),
+  };
+}
 /** Who connects the accounts nobody has connected yet: never the agent, and never with a secret said in the chat. */
-function whoConnects(accounts: readonly string[]): string {
-  if (accounts.length === 0) return "";
-  const them = accounts.map((name) => `"${name}"`).join(", ");
-  const [what, is] = accounts.length === 1 ? ["account", "is"] : ["accounts", "are"];
-  return `\nThe ${what} ${them} ${is} not connected yet, and until then a call that uses ${accounts.length === 1 ? "it" : "one"} fails with not_bound or needs_reconnect. Once approved, the app's owner or whoever manages apps connects ${accounts.length === 1 ? "it" : "them"} from the card or the app's page. Never ask for a password or a key in the chat.`;
+function whoConnects({ names, clientless }: ToConnect): string {
+  if (names.length === 0) return "";
+  const them = names.map((name) => `"${name}"`).join(", ");
+  const [what, is] = names.length === 1 ? ["account", "is"] : ["accounts", "are"];
+  const clients = clientless.map(({ account, host, registers }) =>
+    registers
+      ? ` This workspace has no Sign-in client for ${host}, where a person signs in for "${account}": the app asks the service for one as they do, and if it is refused someone who manages apps saves one.`
+      : ` This workspace has no Sign-in client for ${host}, where a person signs in for "${account}": someone who manages apps saves one first, from the same place, and until then nobody can test what uses it.`,
+  );
+  return `\nThe ${what} ${them} ${is} not connected yet, and until then a call that uses ${names.length === 1 ? "it" : "one"} fails with not_bound or needs_reconnect. Once approved, the app's owner or whoever manages apps connects ${names.length === 1 ? "it" : "them"} from the card or the app's page.${clients.join("")} Never ask for a password, a key or a client's secret in the chat.`;
 }
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */

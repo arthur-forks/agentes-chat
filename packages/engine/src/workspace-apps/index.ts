@@ -55,6 +55,7 @@ export {
   type SignInArrived,
   type SignInEnd,
   type SignInOutcome,
+  signInOver,
   startAppSignIn,
 } from "./sign-in/flow";
 export { SIGN_IN_RETURN_PATH } from "./sign-in/service";

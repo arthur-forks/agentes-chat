@@ -23,6 +23,7 @@ import type {
   ResolveHost,
   RouterDeps,
   SandboxDeps,
+  SignInWire,
   SiteIcons,
   SpeechSettings,
   StorageDeps,
@@ -66,6 +67,8 @@ export interface AppExtras {
   appOutbound?: Pick<AppOutbound, "answer"> | null;
   /** The accounts they use there (ADR 0408 §1); null/absent with no App sandbox. */
   appAccounts?: AppAccounts | null;
+  /** What signs in at a service for one (ADR 0408 §6); null/absent with no App sandbox. */
+  appSignInWire?: SignInWire | null;
   /** The git proxy for agents' computers (ADR 0024); absent = off. */
   gitProxy?: GitProxyDeps;
   /** Outbound HTTP to GitHub for the desktop app's releases (ADR 0036; tests inject a fake GitHub). */

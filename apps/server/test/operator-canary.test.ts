@@ -983,6 +983,54 @@ beforeAll(async () => {
     field: "tripwire app field",
     standIn: "tripwire-stand-in",
   });
+  // It signs in at its service (ADR 0408 §6): the workspace's client there, what the account holds, a sign-in on its way.
+  const signInClientId = crypto.randomUUID();
+  await db.insert(schema.workspaceAppSignInClients).values({
+    ...sealed,
+    id: signInClientId,
+    orgId,
+    authorizationUrl: "https://tripwire-login.example.com/authorize",
+    tokenUrl: "https://tripwire-login.example.com/token",
+    clientId: "tripwire-client-id",
+    name: "tripwire client name",
+    savedByUserId: ownerId,
+    savedAt: new Date(),
+  });
+  const signIn = {
+    authorizationUrl: "https://tripwire-login.example.com/authorize",
+    tokenUrl: "https://tripwire-login.example.com/token",
+    scopes: ["tripwire.scope"],
+  };
+  await db.insert(schema.workspaceAppAccountSignIns).values({
+    orgId,
+    accountId: appAccountId,
+    clientId: signInClientId,
+    signIn,
+    refreshCiphertext: "tripwire-refresh-ciphertext",
+    wrappedDataKey: "tripwire-refresh-wrapped",
+    kekId: "local:v1",
+  });
+  await db.insert(schema.workspaceAppSignInStates).values({
+    orgId,
+    appId,
+    account: "tripwire app account",
+    userId: ownerId,
+    clientId: signInClientId,
+    stateHash: "tripwire-state-hash",
+    signIn,
+    verifierCiphertext: "tripwire-verifier",
+    verifierDataKey: "tripwire-verifier-wrapped",
+    verifierKekId: "local:v1",
+    issuer: "https://tripwire-issuer.example.com",
+    returnUrl: "https://tripwire-return.example.com",
+    returnTo: "/tripwire-return",
+    ended: "refused",
+    said: "tripwire sign-in words",
+    tokensCiphertext: "tripwire-tokens",
+    tokensDataKey: "tripwire-tokens-wrapped",
+    tokensKekId: "local:v1",
+    expiresAt: new Date(Date.now() + 600_000),
+  });
   await db
     .insert(schema.workspaceAppDatabases)
     .values({ orgId, appId, bytes: 34, broken: "tripwire-app-fault", brokenAt: new Date() });

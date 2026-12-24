@@ -105,6 +105,8 @@ export async function createTestServer(
     appSandbox?: AppExtras["appSandbox"];
     /** Where they keep their data; absent: nothing is said of it. */
     appDatabases?: AppExtras["appDatabases"];
+    /** What signs in at a service for one of their accounts; absent: the engine's own. */
+    appSignInWire?: AppExtras["appSignInWire"];
     /** Fake mail adapters (Composio, IMAP); absent = no email connectors. */
     mail?: MailAdapters;
     /** Fake database driver (ADR 0039); absent = no database connector. */
@@ -270,6 +272,7 @@ export async function createTestServer(
       appWatchers,
       appOutbound: engine.appOutbound,
       appAccounts: engine.appAccounts,
+      appSignInWire: options.appSignInWire ?? engine.appSignInWire,
       browserLive: engine.browserLive,
       router: engine.router,
       streams: engine.streams,

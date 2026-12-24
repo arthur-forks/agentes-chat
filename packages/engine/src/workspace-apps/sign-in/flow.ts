@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { APP_ACCOUNT_SAID_CHARS, type RateLimiter } from "@agenteschat/adapters";
 import { and, type Database, eq, gt, isNotNull, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { issuerRefusal, OAUTH_STATE_TTL_MS } from "../../connectors/connections";
-import { oauthReturnTo } from "../../connectors/oauth-return";
+import { desktopReturnPath, isAppReturn, isDesktopReturn, oauthReturnTo } from "../../connectors/oauth-return";
 import { openSecret, randomToken, sealSecret, sha256 } from "../../crypto";
 import { ConflictError, ForbiddenError, NotFoundError } from "../../errors";
 import { oneLine } from "../../mail/text";
@@ -67,6 +67,8 @@ export interface SignInOutcome {
   said: string | null;
   /** It waits for `connectAppAccount` with this id, once more or without the check. */
   waits: boolean;
+  /** The page on our site it was started on. */
+  returnTo: string;
 }
 
 const stateAad = (orgId: string, id: string, what: "verifier" | "tokens") =>
@@ -331,8 +333,9 @@ export async function appSignInOutcome(
     .innerJoin(workspaceApps, eq(workspaceApps.id, states.appId))
     .where(and(eq(states.id, id), eq(states.userId, userId), eq(states.orgId, orgId)));
   if (!row?.state.ended) return null;
-  const { account, ended, said, tokensCiphertext } = row.state;
-  return { id, app: row.app, account, ended: ended as SignInEnd, said, waits: tokensCiphertext !== null };
+  const { account, ended, said, tokensCiphertext, returnTo: to } = row.state;
+  const returnTo = isDesktopReturn(to) ? desktopReturnPath(to) : isAppReturn(to) ? "/" : to;
+  return { id, app: row.app, account, ended: ended as SignInEnd, said, waits: tokensCiphertext !== null, returnTo };
 }
 
 /* What the service gave, until the account is connected with it. */

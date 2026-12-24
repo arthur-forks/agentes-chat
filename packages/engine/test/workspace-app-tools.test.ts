@@ -823,3 +823,27 @@ test("a removed app takes its Versions and its files, and no other's", async () 
   expect((await call(ctx, "read_app", { app: "other", path: "index.ts" })).isError).toBeFalsy();
   expect(codeOf(await call(ctx, "read_app", { app: "orders" }))).toBe("workspace_app.not_found");
 });
+
+test("an account a person signs in to at a service: the agent hears that the workspace has no Sign-in client there", async () => {
+  const ctx = await askedBy(f.owner.id);
+  await call(ctx, "create_app", { name: "Files" });
+  const index = (discovery: string) => `
+    import { account, defineApp, oauth2 } from "@agenteschat/app";
+    export default defineApp({
+      name: "Files", description: "Files of a service", language: "en",
+      accounts: { drive: account({ scope: "app", hosts: ["api.example.com"], auth: oauth2({
+        authorizationUrl: "https://login.example.com/authorize",
+        tokenUrl: "https://login.example.com/token",
+        scopes: ["files.read"],${discovery}
+      }) }) },
+    });`;
+  const made = await call(ctx, "change_app", first("files", { "index.ts": index("") }));
+  expect(made.data?.workspaceApp).toMatchObject({ accounts: ["drive"] });
+  expect(made.content).toContain("no Sign-in client for login.example.com");
+  expect(made.content).toContain("someone who manages apps saves one first");
+  const itself = await call(ctx, "change_app", {
+    ...first("files", { "index.ts": index('\n        discoveryUrl: "https://login.example.com",') }),
+    base_version: 1,
+  });
+  expect(itself.content).toContain("the app asks the service for one");
+});

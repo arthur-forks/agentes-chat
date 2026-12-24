@@ -126,6 +126,7 @@ import {
   createSessionScreening,
   createSetStatusToolSource,
   createSetupToolSource,
+  createSignInWire,
   createSkillToolSource,
   createSpeechSettings,
   createStreamBroker,
@@ -571,7 +572,8 @@ export function buildEngine(o: EngineOptions) {
   setAppsOn(() => Boolean(o.appSandbox) && o.appDatabases?.status().state !== "off");
   // Their way out to the services a person approved (ADR 0408 §4).
   // The accounts a person connects for them, whose secrets go out there and nowhere else.
-  const appAccounts = o.appSandbox ? createAppAccounts({ db, keyWrappers }) : null;
+  const appSignInWire = o.appSandbox ? createSignInWire() : null;
+  const appAccounts = appSignInWire ? createAppAccounts({ db, keyWrappers, wire: appSignInWire, log: o.log }) : null;
   const appOutbound = o.appSandbox
     ? createAppOutbound({ db, rateLimiter: adapters.rateLimiter, accounts: appAccounts, log: o.log })
     : null;
@@ -1389,6 +1391,8 @@ export function buildEngine(o: EngineOptions) {
     appExecutions,
     appOutbound,
     appAccounts,
+    /** What asks a service for the sign-ins of those accounts (ADR 0408 §6). */
+    appSignInWire,
     /** The same router as `message.posted`'s, for "Responder agora" (null: routing is off). */
     router: messageRouter(jobDeps),
     connectorDeps,

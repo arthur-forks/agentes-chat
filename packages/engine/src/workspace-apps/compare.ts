@@ -7,6 +7,7 @@ import { type DeclaredAccount, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
+import { hostsOf } from "./sign-in/service";
 import type { AppVersion } from "./versions";
 
 type Declaration = AppVersion["declaration"];
@@ -64,6 +65,8 @@ export type AppVersionChange =
       hosts: { added: string[]; removed: string[] };
       /** The secret fields the app's code came to read itself. */
       readable: string[];
+      /** Where a person signs in now and what is asked there, where either is another. */
+      signIn?: { host: string; scopes: string[] };
     };
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
@@ -151,7 +154,11 @@ function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] 
         removed: was.hosts.filter((host) => !now.hosts.includes(host)),
       };
       const reads = readable(now).filter((field) => !readable(was).includes(field));
-      return [{ what: "account", change: "changed", name, hosts, readable: reads }];
+      const signIn =
+        now.signIn && canonicalJson(was.signIn ?? null) !== canonicalJson(now.signIn)
+          ? { signIn: { host: hostsOf(now.signIn).host, scopes: now.signIn.scopes } }
+          : {};
+      return [{ what: "account", change: "changed", name, hosts, readable: reads, ...signIn }];
     }),
     ...Object.entries(from.accounts).flatMap(([name, { hosts }]): AppVersionChange[] =>
       to.accounts[name] ? [] : [{ what: "account", change: "removed", name, hosts }],

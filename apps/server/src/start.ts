@@ -873,6 +873,7 @@ async function boot(
       appExecutions: engine.appExecutions,
       appOutbound: engine.appOutbound,
       appAccounts: engine.appAccounts,
+      appSignInWire: engine.appSignInWire,
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
@@ -1085,6 +1086,8 @@ async function boot(
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
     await appSandbox?.close();
+    // A sign-in a service just renewed is stored: what it held before is worth nothing by now (ADR 0408 §6).
+    await Promise.race([engine.appAccounts?.settled(), Bun.sleep(JOB_DRAIN_MS)]);
     appWatchers?.close();
     await appDatabases?.close();
     for (const module of modules) await module.onStop?.();

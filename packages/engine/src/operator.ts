@@ -11,8 +11,17 @@ import { OPERATOR_STANDING_COLUMNS, type StandingState } from "./standing";
  * and never a credential, token or password hash. Every field is picked by name for that reason.
  */
 
-const { organizations, organizationMembers, organizationInvitations, users, sessions, agents, channels, machines } =
-  schema;
+const {
+  organizations,
+  organizationMembers,
+  organizationInvitations,
+  users,
+  sessions,
+  agents,
+  channels,
+  machines,
+  workspaceAppSignInClients,
+} = schema;
 
 const RECENT_SESSIONS = 10;
 
@@ -115,6 +124,9 @@ export async function operatorOrg(db: Database, orgId: string) {
           and ${channels.kind} <> 'dm' and ${channels.archivedAt} is null)`.mapWith(Number),
         machines: sql<number>`(select count(*) from ${machines} where ${machines.orgId} = ${ORG_ID}
           and ${machines.deletedAt} is null)`.mapWith(Number),
+        signInClients: sql<number>`(select count(*) from ${workspaceAppSignInClients}
+          where ${workspaceAppSignInClients.orgId} = ${ORG_ID} and ${workspaceAppSignInClients.clientId} is not null
+            and ${workspaceAppSignInClients.retiredAt} is null)`.mapWith(Number),
         invitations: sql<number>`(select count(*) from ${organizationInvitations}
           where ${organizationInvitations.orgId} = ${ORG_ID}
             and ${organizationInvitations.acceptedAt} is null and ${organizationInvitations.expiresAt} > now())`.mapWith(
