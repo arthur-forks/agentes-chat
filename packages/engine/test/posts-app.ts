@@ -99,24 +99,7 @@ export async function hearingApp(
 ) {
   const p = await postsApp(sandbox, { needs, more });
   const { a, f } = p;
-  const messages = createAppMessages({ ...a.deps, db: f.db, appSandbox: sandbox, now: a.now } as AppMessageDeps);
-  const inbox = { db: f.db, pubsub: f.pubsub, now: a.now, appMessages: messages };
-  type Job = { payload: Record<string, unknown>; orgId: string | null };
-  const of = ({ payload, orgId }: Job) => ({ id: String(payload.appId), orgId: String(orgId) });
-  const jobs = {
-    [MESSAGE_JOB]: messages.run,
-    [APP_HALTED_JOB]: (job: Job) => tellOfHaltedNow(inbox, of(job), job.payload),
-    [APP_CHANGED_JOB]: (job: Job) => appChanged(inbox, of(job), { state: job.payload.state === true }),
-  };
-  /** What there is to do now, also of what the server's own clock left. */
-  const settle = async () => {
-    for (let i = 0; i < 60; i++) {
-      await messages.tick();
-      const now = new Date(Math.max(Date.now(), a.now().getTime()));
-      if ((await drainOutbox(f.db, jobs, { now })) === 0) return;
-    }
-    throw new Error("it never came to rest");
-  };
+  const { messages, settle } = hearing(sandbox, a);
   return {
     ...{ ...p, messages, settle },
     async later(ms: number) {
@@ -135,6 +118,30 @@ export async function hearingApp(
     ): Promise<string> => (await p.said({ body, threadId, ...more })).id,
     waiting: () => f.db.select().from(schema.workspaceAppHeard).orderBy(asc(schema.workspaceAppHeard.at)),
   };
+}
+
+/** What is said under this app's posts, taken to its code as the server would. */
+export function hearing(sandbox: ReturnType<typeof executionsSandbox>, a: Awaited<ReturnType<typeof executionsApp>>) {
+  const { f } = a;
+  const messages = createAppMessages({ ...a.deps, db: f.db, appSandbox: sandbox, now: a.now } as AppMessageDeps);
+  const inbox = { db: f.db, pubsub: f.pubsub, now: a.now, appMessages: messages };
+  type Job = { payload: Record<string, unknown>; orgId: string | null };
+  const of = ({ payload, orgId }: Job) => ({ id: String(payload.appId), orgId: String(orgId) });
+  const jobs = {
+    [MESSAGE_JOB]: messages.run,
+    [APP_HALTED_JOB]: (job: Job) => tellOfHaltedNow(inbox, of(job), job.payload),
+    [APP_CHANGED_JOB]: (job: Job) => appChanged(inbox, of(job), { state: job.payload.state === true }),
+  };
+  /** What there is to do now, also of what the server's own clock left. */
+  const settle = async () => {
+    for (let i = 0; i < 60; i++) {
+      await messages.tick();
+      const now = new Date(Math.max(Date.now(), a.now().getTime()));
+      if ((await drainOutbox(f.db, jobs, { now })) === 0) return;
+    }
+    throw new Error("it never came to rest");
+  };
+  return { messages, settle };
 }
 export type Told = { id: string; text: string; change?: string; gap?: boolean } & Record<string, unknown>;
 

@@ -563,7 +563,7 @@ export interface Message {
   files: PlaceFile[];
   /** It was told before, and is no more as it was. */
   change?: "edited" | "deleted";
-  /** Messages before it were never told, for the app was stopped for more than 7 days. */
+  /** Some before it may never have been told: the app was stopped for more than 7 days, or was archived. */
   gap?: boolean;
 }
 export interface Handlers {

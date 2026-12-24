@@ -5,8 +5,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import { appActivity, changeAppAccess, changeAppState, markThreadConfidential, postPersonMessage } from "../src/index";
-import { executionsSandbox, MINUTE } from "./executions-app";
-import { type HearingApp, hearingApp } from "./posts-app";
+import { executionsApp, executionsSandbox, MINUTE } from "./executions-app";
+import { channel, message } from "./places-app";
+import { type HearingApp, hearing, hearingApp } from "./posts-app";
 
 const { messages, notifications, workspaceAppHearing } = schema;
 const DAY = 24 * 60 * MINUTE;
@@ -233,4 +234,38 @@ describe("one that its code keeps failing on", () => {
     expect(await inbox("workspace_app_paused")).toEqual([]);
     expect(await needs()).toMatchObject({ rows: [] });
   });
+});
+
+test("the Building guide's own example posts each return with its label, keeps the answers, and edits what it posted", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/posts.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, tables = ""] = /```sql\n([\s\S]*?)```/.exec(guide) ?? [];
+  let team = "";
+  const a = await executionsApp(
+    sandbox,
+    { "index.ts": index, "migrations/0001_returns.sql": tables },
+    undefined,
+    (f) => f.artifactDeps.blobs,
+    async (f, pieces) => {
+      team = (await channel(f, { name: "team" })).id;
+      return pieces.map(({ id }) => ({ id, ...(id === "place:team" ? { place: { channel: team } } : {}) }));
+    },
+  );
+  const { settle } = hearing(sandbox, a);
+  const { id } = await a.call("add", { shop: "North shop", what: "two lamps" });
+  await a.settle();
+  const posted = () =>
+    a.f.db
+      .select()
+      .from(messages)
+      .where(and(eq(messages.channelId, team), isNull(messages.threadId)));
+  const [post] = await posted();
+  expect(post).toMatchObject({ body: "**North shop** sends back two lamps", authorType: "app" });
+  expect(post?.meta).toMatchObject({ artifacts: [{ title: `${id}.txt` }] });
+  await message(a.f, { channelId: team, threadId: post?.id ?? "", body: "I'll fetch them" });
+  await settle();
+  expect(await a.call("answers", { id })).toEqual([{ who: a.f.owner.name, text: "I'll fetch them" }]);
+  await a.call("arrived", { id });
+  expect((await posted()).map(({ body }) => body)).toEqual(["**North shop** sent back two lamps. It arrived."]);
+  await a.close();
 });
