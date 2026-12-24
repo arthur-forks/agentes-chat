@@ -34,7 +34,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { KeyField } from "../connectors/ConnectForm";
+import { KeyField } from "../connectors/KeyField";
 import { appAccountHref } from "../links/logic";
 import { useOpenDm } from "../new/useOpenDm";
 import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";

@@ -97,7 +97,7 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
         {!missing && (
           <MoreMenu plain label={t("connectors.actionsName", { name: account })}>
             {mayDisconnect && (
-              <MenuItem icon="unlink" onSelect={() => setEnding({ account, how: "disconnect" })}>
+              <MenuItem icon="link" onSelect={() => setEnding({ account, how: "disconnect" })}>
                 {t("workspaceApps.accounts.act.disconnect")}
               </MenuItem>
             )}

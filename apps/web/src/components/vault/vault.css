@@ -357,8 +357,10 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   flex-direction: column;
   gap: 1px;
   font-size: var(--text-md);
+  overflow-wrap: anywhere;
 }
 .vlt-app__remove {
+  flex: none;
   margin-inline-start: auto;
 }
 .vlt-use__text b {

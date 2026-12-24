@@ -50,7 +50,7 @@ export function accountIs(t: TFunction, account: Pick<WorkspaceAppAccount, "stat
 }
 
 /** The button that opens the dialog, by what it does there. */
-export const accountAct = ({ state }: Pick<WorkspaceAppAccount, "state">) =>
+export const accountAct = ({ state }: Pick<WorkspaceAppAccount, "state">): "connect" | "reconnect" | "replace" =>
   state === "connected" ? "replace" : state === "needs_reconnect" ? "reconnect" : "connect";
 
 export const fieldLabel = ({ label, name }: Pick<WorkspaceAppAccountField, "label" | "name">) => label ?? name;

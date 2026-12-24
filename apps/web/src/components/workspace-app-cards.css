@@ -36,6 +36,9 @@
   padding: 0;
   list-style: none;
 }
+.wa-card__line {
+  align-items: center;
+}
 .wa-card__account {
   min-width: 0;
   font-size: var(--text-sm);

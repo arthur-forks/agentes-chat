@@ -39,7 +39,8 @@ const found = async <E extends HTMLElement = HTMLElement>(selector: string, nth 
 const press = async (selector: string, nth?: number) => userEvent.click(await found(selector, nth));
 /** Opens the dialog of the first account there is a button for. */
 const opens = async () => {
-  await press('[role="tabpanel"] .ac-setrow button.ac-btn');
+  // The row's menu is there before how its account stands is.
+  await press('[role="tabpanel"] .ac-setrow button.ac-btn:not([aria-haspopup])');
   await found('[role="dialog"] .ac-notice, [role="dialog"] input, [role="dialog"] .ac-setrow');
 };
 const type = async (nth: number, value: string) =>

@@ -43,7 +43,7 @@ export function AskFor({ ask, size }: { ask: NonNullable<WorkspaceAppAccount["as
   const { t } = useTranslation();
   const { org } = useOrg();
   return (
-    <Button size={size} asChild>
+    <Button size={size} wrap asChild>
       <Link to="/org/$orgId/dm/person/$userId" params={{ orgId: org.id, userId: ask.id }}>
         {t("workspaceApps.reach.ask", { name: ask.name })}
       </Link>
@@ -102,8 +102,11 @@ function Look({ app, account, onClose }: Shown) {
     <Dialog
       open
       onOpenChange={(on) => !on && onClose()}
-      title={account.account}
-      description={t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) })}
+      title={softBreaks(account.account, "._")}
+      description={softBreaks(
+        t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) }),
+        "._",
+      )}
       closeLabel={t("common.close")}
       size="sm"
     >
@@ -132,8 +135,11 @@ function Fill({ app, account, onClose, onDone }: Shown & { onDone: () => void })
     <Dialog
       open
       onOpenChange={(on) => !on && (done ? onDone() : onClose())}
-      title={t(`workspaceApps.accounts.title.${act}`, { account: account.account })}
-      description={t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) })}
+      title={softBreaks(t(`workspaceApps.accounts.title.${act}`, { account: account.account }), "._")}
+      description={softBreaks(
+        t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) }),
+        "._",
+      )}
       closeLabel={t("common.close")}
       unsaved={hand.isChanged && !done}
     >

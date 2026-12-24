@@ -118,7 +118,7 @@ function CardAccounts({ app, names }: { app: { id: string; name: string }; names
       {accounts.map((one) => {
         const act = accountAct(one);
         return (
-          <li key={one.account} className="ac-actline">
+          <li key={one.account} className="ac-actline wa-card__line">
             <span className="wa-card__account">
               <b>{softBreaks(one.account, "._")}</b> {accountIs(t, one)}
             </span>

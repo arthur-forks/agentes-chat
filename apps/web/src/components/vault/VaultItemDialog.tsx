@@ -43,6 +43,7 @@ import { SiteIcon } from "@/components/browser/SiteIcon";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { useVaultItemActions } from "./data";
 import { CONTACT_FIELDS, type ContactField, hostOf, KEY_NAME, KIND_ICON, LIMITS, vaultOrigin } from "./lib";
@@ -474,7 +475,7 @@ function ItemApps({ item, apps }: { item: VaultItem; apps: VaultItemApp[] }) {
             <span className="vlt-use__text">
               <b>{app.name}</b>
               {app.fields.map(({ account, field }) => (
-                <small key={`${account} ${field}`}>{t("vault.apps.field", { account, field })}</small>
+                <small key={`${account} ${field}`}>{softBreaks(t("vault.apps.field", { account, field }), "._")}</small>
               ))}
             </span>
             <Button
