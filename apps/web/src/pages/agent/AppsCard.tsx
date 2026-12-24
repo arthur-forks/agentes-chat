@@ -3,7 +3,10 @@ import type { AccessResource, Level, LevelState } from "@agenteschat/client/lib/
 import { asksAt } from "@agenteschat/client/lib/access-levels";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { addsConnectors } from "@agenteschat/client/lib/permissions";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { WORKSPACE_APP } from "@agenteschat/client/lib/workspace-app-tools";
 import {
+  AppMark,
   Button,
   Card,
   Dialog,
@@ -209,7 +212,9 @@ function AddApp({
         const item = r.connectionId ? items.get(r.connectionId) : undefined;
         // Its own mark at an icon's size; a service without one goes by its name alone, as in a line of words.
         const mark =
-          item && hasOwnMark(item.def, item.image) ? (
+          r.connector === WORKSPACE_APP ? (
+            <AppMark color={workspaceAppColor(r.connectionId)} name={name} size={16} />
+          ) : item && hasOwnMark(item.def, item.image) ? (
             <ConnectorIcon def={item.def} image={item.image} label={name} size="line" />
           ) : null;
         return (

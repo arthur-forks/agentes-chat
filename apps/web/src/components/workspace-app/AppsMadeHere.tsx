@@ -1,6 +1,11 @@
-import type { ManagedWorkspaceApp } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { managedAppLine, managedAppList } from "@agenteschat/client/lib/workspace-app-states";
+import {
+  isManaged,
+  isPausedHere,
+  type MadeHere,
+  madeHereLine,
+  madeHereList,
+} from "@agenteschat/client/lib/workspace-app-states";
 import { AppMark, Chip, EmptyState, GroupHeading, Icon, SearchField } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -12,46 +17,39 @@ import { SeeAll } from "./manage/SeeAll";
 import "./app-tools.css";
 
 /**
- * The workspace's own apps, in Settings › Apps (ADR 0401 §5): every one for whoever manages them, else my own, each
- * opening the page it is managed on. The Archived ones are apart, under the rest.
+ * The workspace's own apps, in Settings › Apps (ADR 0401 §5, ADR 0408 §11): every one for whoever manages them, else my
+ * own, each opening the page it is managed on, and the Connectors that others made and I may use, which open nothing.
+ * The Archived ones are apart, under the rest.
  */
-export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
+export function AppsMadeHere({ apps }: { apps: MadeHere[] }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const { asked, long, folds, acting, archived } = managedAppList(apps, { query, all });
-  const rows = (list: ManagedWorkspaceApp[]) => (
+  const { asked, long, folds, acting, archived } = madeHereList(apps, { query, all });
+  const rows = (list: MadeHere[]) => (
     <ul className="store-list">
-      {list.map((app) => (
-        <li key={app.id} className="store-item store-item--link">
-          <StoreItemOpen
-            onClick={() =>
-              void navigate({ to: "/org/$orgId/app-manage/$app", params: { orgId: org.id, app: app.handle } })
-            }
-          >
-            <AppMark color={workspaceAppColor(app.id)} name={app.name} />
-            <span className="store-item__text">
-              <span className="ac-captop store-namerow app-made__name">
-                <b>{app.name}</b>
-                {(app.draft || app.asks || app.standing.state === "paused") && (
-                  <span className="app-made__chips">
-                    <AppChips app={{ draft: app.draft, state: app.standing.state === "paused" ? "paused" : "live" }} />
-                    {app.asks && (
-                      <Chip tone="neutral" icon="waiting">
-                        {t("workspaceApps.share.waiting")}
-                      </Chip>
-                    )}
-                  </span>
-                )}
-              </span>
-              <small>{managedAppLine(t, app)}</small>
-            </span>
-          </StoreItemOpen>
-          <Icon name="chevronRight" size={16} className="store-item__chev" />
-        </li>
-      ))}
+      {list.map((app) =>
+        isManaged(app) ? (
+          <li key={app.id} className="store-item store-item--link">
+            <StoreItemOpen
+              onClick={() =>
+                void navigate({ to: "/org/$orgId/app-manage/$app", params: { orgId: org.id, app: app.handle } })
+              }
+            >
+              <Made app={app} />
+            </StoreItemOpen>
+            <Icon name="chevronRight" size={16} className="store-item__chev" />
+          </li>
+        ) : (
+          <li key={app.id} className="store-item">
+            <div className="store-item__open app-made__still">
+              <Made app={app} />
+            </div>
+          </li>
+        ),
+      )}
     </ul>
   );
   return (
@@ -79,5 +77,35 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
       )}
       {folds && <SeeAll count={apps.length} all={all} onChange={setAll} />}
     </section>
+  );
+}
+
+function Made({ app }: { app: MadeHere }) {
+  const { t } = useTranslation();
+  const managed = isManaged(app);
+  const paused = isPausedHere(app);
+  const draft = managed && app.draft;
+  const asks = managed && app.asks;
+  return (
+    <>
+      <AppMark color={workspaceAppColor(app.id)} name={app.name} />
+      <span className="store-item__text">
+        <span className="ac-captop store-namerow app-made__name">
+          <b>{app.name}</b>
+          {(draft || asks || paused) && (
+            <span className="app-made__chips">
+              <AppChips app={{ draft, state: paused ? "paused" : "live" }} />
+              {asks && (
+                <Chip tone="neutral" icon="waiting">
+                  {t("workspaceApps.share.waiting")}
+                </Chip>
+              )}
+            </span>
+          )}
+        </span>
+        {app.description && <small className="app-made__about">{app.description}</small>}
+        <small>{madeHereLine(t, app)}</small>
+      </span>
+    </>
   );
 }

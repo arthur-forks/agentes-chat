@@ -354,6 +354,7 @@ import type {
   WorkspaceAppAccount,
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
+  WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
@@ -1920,6 +1921,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
       managed: async (orgId) =>
         (await request<{ apps: ManagedWorkspaceApp[] }>(`${org(orgId)}/managed-workspace-apps`)).apps,
+      connectors: async (orgId) =>
+        (await request<{ apps: WorkspaceAppConnector[] }>(`${org(orgId)}/workspace-app-connectors`)).apps,
+      offers: async (orgId) =>
+        (await request<Pick<AgentAccess, "connectors">>(`${org(orgId)}/workspace-app-offers`)).connectors,
       changeState: (orgId, app, act) =>
         request<WorkspaceAppStanding>(`${org(orgId)}/workspace-apps/${enc(app)}/state`, { json: { act } }),
       tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),

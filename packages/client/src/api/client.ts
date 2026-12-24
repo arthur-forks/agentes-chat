@@ -484,6 +484,7 @@ import type {
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
   WorkspaceAppCallsDecision,
+  WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
@@ -1821,6 +1822,10 @@ export interface ApiClient {
     ): Promise<void>;
     /** The apps I look after, whatever their state: my own, and every one for whoever manages the workspace's apps. */
     managed(orgId: string): Promise<ManagedWorkspaceApp[]>;
+    /** The Connectors made here (apps with tools and no page) that are open to me and somebody else looks after. */
+    connectors(orgId: string): Promise<WorkspaceAppConnector[]>;
+    /** What a new agent could be given of the apps made here, as its access will list them. Empty for who gives none. */
+    offers(orgId: string): Promise<AgentAccess["connectors"]>;
     /** Pauses, resumes, archives or restores one. The answer is how it stands now: another reason may still pause it. */
     changeState(orgId: string, app: string, act: WorkspaceAppStateAct): Promise<WorkspaceAppStanding>;
     tools(orgId: string, app: string): Promise<WorkspaceAppTools>;

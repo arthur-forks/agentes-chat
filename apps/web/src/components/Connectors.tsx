@@ -7,10 +7,10 @@ import {
   useCustomServers,
   useDatabases,
   useGitHubApp,
+  useMadeHere,
   useMailAccounts,
   useMailAction,
   useMailProviders,
-  useManagedApps,
   useServerDatabases,
   useTakeConnectionOffAgent,
 } from "@agenteschat/client";
@@ -650,7 +650,7 @@ export function ConnectorsSection({
     }
   }
   // Nothing connected yet shows the empty state; this server's GitHub app still lists under it.
-  const made = useManagedApps(org.id).data ?? [];
+  const made = useMadeHere(org.id);
   const noneYet =
     loaded &&
     !devices.isLoading &&

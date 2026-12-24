@@ -4,7 +4,13 @@
  */
 import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
-import type { ManagedWorkspaceApp, WorkspaceAppStanding, WorkspaceAppStateAct } from "../api/types";
+import type {
+  MadeWorkspaceApp,
+  ManagedWorkspaceApp,
+  WorkspaceAppConnector,
+  WorkspaceAppStanding,
+  WorkspaceAppStateAct,
+} from "../api/types";
 import { errorText } from "./errors";
 import { formatShortDate, namesText } from "./format";
 import { appsNamed } from "./workspace-apps";
@@ -87,13 +93,24 @@ const PLAIN = {
 /** More than these are found by their name, or listed on a press. */
 const INLINE = 10;
 
-/** What the list of every app shows for `query`, or for a press on "See all" (`all`): the Archived ones apart. */
-export function managedAppList(apps: readonly ManagedWorkspaceApp[], { query, all }: { query: string; all: boolean }) {
+/** An app of the list "Made in this workspace": one I look after, or a Connector somebody else does. */
+export type MadeHere = ManagedWorkspaceApp | WorkspaceAppConnector;
+export const isManaged = (app: MadeHere): app is ManagedWorkspaceApp => "standing" in app;
+export const isPausedHere = (app: MadeHere) => (isManaged(app) ? app.standing.state === "paused" : app.paused);
+
+/**
+ * What the list of the apps made here shows for `query`, or for a press on "See all" (`all`): by name, the Archived ones
+ * apart.
+ */
+export function madeHereList(apps: readonly MadeHere[], { query, all }: { query: string; all: boolean }) {
   const long = apps.length > INLINE;
   const asked = long ? query.trim() : "";
-  const found = asked ? appsNamed(apps, asked) : [...apps];
+  const isArchived = (app: MadeHere) => isManaged(app) && app.standing.state === "archived";
+  const sorted = [...apps].sort(
+    (a, b) => Number(isArchived(a)) - Number(isArchived(b)) || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1),
+  );
+  const found = asked ? appsNamed(sorted, asked) : sorted;
   const shown = long && !asked && !all ? found.slice(0, INLINE) : found;
-  const isArchived = ({ standing }: ManagedWorkspaceApp) => standing.state === "archived";
   return {
     asked,
     /** Whether the list has a search. */
@@ -105,9 +122,19 @@ export function managedAppList(apps: readonly ManagedWorkspaceApp[], { query, al
   };
 }
 
-/** The app in the list of all of them: whose it is, what is live, who can use it, and what of it agents may be given. */
+/** The app in that list, under what it is for: whose it is, what of it agents may be given and how many have some. */
+export function madeHereLine(t: TFunction, app: MadeHere): string {
+  if (isManaged(app)) return managedAppLine(t, app);
+  return [app.owner?.name || t("workspaceApps.noOwner"), ...forAgents(t, app)].join(" · ");
+}
+const forAgents = (t: TFunction, { tools, offered, agents }: MadeWorkspaceApp) => [
+  ...(tools > 0 ? [t("workspaceApps.tools.offeredOf", { offered, total: tools })] : []),
+  ...(agents > 0 ? [t("connectors.store.agents", { count: agents })] : []),
+];
+
+/** One I look after, also on its own page: what is live and who can use it too. */
 export function managedAppLine(t: TFunction, app: ManagedWorkspaceApp): string {
-  const { owner, audience, version, tools, offered } = app;
+  const { owner, audience, version } = app;
   const { everyone, roles, people } = audience;
   const who = everyone
     ? t("vault.access.everyone")
@@ -121,7 +148,7 @@ export function managedAppLine(t: TFunction, app: ManagedWorkspaceApp): string {
     owner?.name || t("workspaceApps.noOwner"),
     version === null ? t("workspaceApps.nothingLive") : t("workspaceApps.reach.version", { version }),
     version !== null && who,
-    tools > 0 && t("workspaceApps.tools.offeredOf", { offered, total: tools }),
+    ...forAgents(t, app),
   ]
     .filter(Boolean)
     .join(" · ");

@@ -96,13 +96,24 @@ export const workspaceAppToOpen = (
 const ownerOf = ({ ownerUserId, forUserId }: WorkspaceAppCard) => (ownerUserId === undefined ? forUserId : ownerUserId);
 
 /**
+ * The app a card leads to the manage page of, by its id: one with nothing to open (a Connector, ADR 0408 §11), for
+ * whoever looks after it. Null for anyone else.
+ */
+export const workspaceAppToManage = (card: WorkspaceAppCard, { meId, manages }: Looking) =>
+  card.state === "live" && !card.page && (manages || ownerOf(card) === meId) ? card.appId : null;
+interface Looking {
+  meId: string | null;
+  manages: boolean;
+}
+
+/**
  * The Version a card can make live, with what its button says; null where it has none for this person. What stands in its
  * way by then is said where it opens.
  */
 export function workspaceAppToMakeLive(
   t: TFunction,
   card: WorkspaceAppCard,
-  { meId, manages }: { meId: string | null; manages: boolean },
+  { meId, manages }: Looking,
 ): { app: string; version: number; label: string } | null {
   const { appId, state, version, kept } = card;
   if (appId === null || !(manages || ownerOf(card) === meId)) return null;

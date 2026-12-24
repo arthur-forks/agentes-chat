@@ -136,6 +136,10 @@ function connectorResource(c: AgentAccess["connectors"][number]): AccessResource
   };
 }
 
+/** The workspace's own apps a new agent could be given tools of (`useAppOffers`), as its access will list them. */
+export const offeredResources = (offers: AgentAccess["connectors"]) =>
+  offers.map(connectorResource).flatMap((r) => (r.connectionId ? [{ ...r, connectionId: r.connectionId }] : []));
+
 function builtinResources(builtins: AccessScope[], all: boolean): AccessResource[] {
   const by = new Map<string, AccessScope[]>();
   for (const s of builtins) {

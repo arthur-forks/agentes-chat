@@ -112,6 +112,7 @@ import {
   toolDetail,
 } from "../tool-detail";
 import { quotedUntrusted, untrustedBlock, withoutNewMessage } from "../untrusted";
+import { connectorByHand, connectorsMade } from "../workspace-apps/connector";
 import { isPersonalWorkspace } from "../workspace-mode";
 import { checkToolCall } from "./checks";
 import {
@@ -1900,7 +1901,8 @@ export function createToolGateway(deps: {
       if (!all.has(call.name)) {
         const usable = await grantedFor(ctx, authority, all, undefined, [level, rules]);
         const blocked = async () => {
-          const [tools, connectors] = await Promise.all([
+          const asking = { ...ctx, userId: authority?.personId ?? null };
+          const [tools, connectors, made, makers] = await Promise.all([
             notAllowed(ctx, authority, all).catch(() => []),
             deps.catalog
               ? missingConnectors(
@@ -1911,9 +1913,12 @@ export function createToolGateway(deps: {
                   await ownerOnlyPerson(ctx),
                 ).catch(() => [])
               : [],
+            connectorsMade(ctx.db, asking).catch(() => []),
+            usable.some((t) => t.name === "create_app") ? "" : connectorByHand(ctx.db, asking).catch(() => ""),
           ]);
           const ask = usable.some((t) => t.name === REQUEST_PERMISSION_TOOL) ? REQUEST_PERMISSION_TOOL : null;
-          return { tools, ask, connectors };
+          const lacked = made.flatMap(({ state, ...one }) => (state === "usable" ? [] : [{ ...one, state }]));
+          return { tools, ask, connectors: [...connectors, ...lacked], makers };
         };
         const blockedToo = strangerMail(authority) ? null : blocked;
         const resolved = resolveCall(presentTools(usable, isSensitive, ctx.loadedGroups, blockedToo), all, call);

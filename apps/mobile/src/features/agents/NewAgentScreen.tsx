@@ -5,6 +5,7 @@ import {
   useAiAccounts,
   useAiHub,
   useApi,
+  useAppOffers,
   useBrainMachines,
   useCatalog,
   useChannels,
@@ -19,7 +20,7 @@ import {
   usePlatformKey,
   useSkills,
 } from "@agenteschat/client";
-import { type Level, saveLevels } from "@agenteschat/client/lib/access-levels";
+import { type Level, offeredResources, saveLevels } from "@agenteschat/client/lib/access-levels";
 import { draftLevels, draftMailLevels, proposedAudience, suggestedAiText } from "@agenteschat/client/lib/action-cards";
 import { newAgentStart, newAgentStartText } from "@agenteschat/client/lib/agent-setup";
 import { aiChoiceRows } from "@agenteschat/client/lib/ai-choice";
@@ -95,7 +96,7 @@ import { choiceText } from "../ai/hub";
 import { chosenAi, newAgentAi, newAgentChoice, pickedAi } from "../ai/logic";
 import { openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
-import { ConnectorIcon } from "../connectors/ConnectorIcon";
+import { ConnectorIcon, UsedAppIcon } from "../connectors/ConnectorIcon";
 import { pickLevel } from "../connectors/pick-level";
 import { suggestAgentName } from "../new/logic";
 import { useOpenDm } from "../new/useOpenDm";
@@ -651,6 +652,9 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
     () => connectedItems(connections.data ?? [], servers.data ?? [], catalog.data?.connectors ?? []),
     [connections.data, servers.data, catalog.data],
   );
+  // The workspace's own apps: none is on the card until the person puts it there (ADR 0409 §2).
+  const offers = useAppOffers(orgId, managesAgents).data;
+  const made = useMemo(() => offeredResources(offers ?? []), [offers]);
   const startApps = useMemo(() => {
     const out: Record<string, Level> = {};
     if (!managesAgents) return out;
@@ -665,14 +669,16 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   const onCard = items.filter((i) => i.id in apps && (proposed || apps[i.id] !== "none"));
   const others = items.filter((i) => !onCard.includes(i));
   const granted = onCard.filter((i) => (apps[i.id] ?? "none") !== "none");
+  const madeOn = made.filter((r) => (apps[r.connectionId] ?? "none") !== "none");
+  const madeOff = made.filter((r) => !madeOn.includes(r));
   const myMail = (proposed?.mail ?? []).filter((m) => m.accountId in mailLevels);
   const setApp = (id: string, level: Level | null) =>
     changeCard((now) => {
       const rest: [string, Level][] = Object.entries(now.apps ?? startApps).filter(([key]) => key !== id);
       return { apps: Object.fromEntries(level === null ? rest : [...rest, [id, level] as [string, Level]]) };
     });
-  const chooseLevel = (title: string, current: string, choose: (level: Level) => void) =>
-    void pickLevel(t, title, current).then((level) => {
+  const chooseLevel = (title: string, current: string, choose: (level: Level) => void, levels?: readonly Level[]) =>
+    void pickLevel(t, title, current, levels).then((level) => {
       if (level) choose(level);
     });
   const appName = (i: ConnectedItem) => itemName(t, i);
@@ -681,17 +687,29 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   const addApp = async () => {
     const key = await pickOne({
       title: name.trim() ? t("newAgentCard.picker.title", g) : t("newAgentCard.picker.titleBlank"),
-      search: others.length > 8,
-      options: others.map((i) => ({
-        key: i.id,
-        label: appName(i),
-        sub: i.account ?? undefined,
-        leading: {
-          kind: "node" as const,
-          node: <ConnectorIcon def={i.def} image={i.image} label={appName(i)} size={28} />,
-        },
-      })),
+      search: others.length + madeOff.length > 8,
+      options: [
+        ...others.map((i) => ({
+          key: i.id,
+          label: appName(i),
+          sub: i.account ?? undefined,
+          leading: {
+            kind: "node" as const,
+            node: <ConnectorIcon def={i.def} image={i.image} label={appName(i)} size={28} />,
+          },
+        })),
+        ...madeOff.map(({ connectionId, label }) => ({
+          key: connectionId,
+          label,
+          leading: {
+            kind: "node" as const,
+            node: <UsedAppIcon made connectionId={connectionId} item={undefined} label={label} size={28} />,
+          },
+        })),
+      ],
     });
+    const app = madeOff.find(({ connectionId }) => connectionId === key);
+    if (app) setApp(app.connectionId, app.levels.find((level) => level !== "none") ?? "write");
     const item = others.find((i) => i.id === key);
     if (item) setApp(item.id, (item.def && cardLevelFor(personal, role, item.def.id)) || "read");
   };
@@ -789,6 +807,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           ? items.filter((i) => (i.def && !i.custom) || i.id in apps).map((i) => [`connector:${i.id}`, "none"])
           : []),
         ...granted.map((i) => [`connector:${i.id}`, apps[i.id] as Level]),
+        ...madeOn.map(({ connectionId }) => [`connector:${connectionId}`, apps[connectionId] as Level]),
       ]) as Record<string, Level>;
       if (Object.keys(grants).length > 0) await savePart(failures, () => saveLevels(api, orgId, agent.id, grants));
       const list = library.data ?? [];
@@ -981,6 +1000,19 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
             />
           );
         })}
+        {madeOn.map(({ connectionId, label, levels }) => {
+          const level = apps[connectionId] ?? "none";
+          return (
+            <GroupedRow
+              key={connectionId}
+              leading={<UsedAppIcon made connectionId={connectionId} item={undefined} label={label} size={32} />}
+              label={label}
+              value={levelText(level)}
+              menu
+              onPress={() => chooseLevel(label, level, (l) => setApp(connectionId, l === "none" ? null : l), levels)}
+            />
+          );
+        })}
         {myMail.map((box) => (
           <GroupedRow
             key={box.accountId}
@@ -995,7 +1027,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
             }
           />
         ))}
-        {onCard.length + myMail.length === 0 ? (
+        {onCard.length + madeOn.length + myMail.length === 0 ? (
           <GroupedRow
             label={t("newAgentCard.usesNone")}
             faint
@@ -1009,10 +1041,10 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
                 })}
           />
         ) : null}
-        {managesAgents && others.length > 0 ? (
+        {managesAgents && others.length + madeOff.length > 0 ? (
           <GroupedRow
             icon="plus"
-            label={onCard.length > 0 ? t("newAgentCard.otherApp") : t("newAgentCard.chooseApps")}
+            label={onCard.length + madeOn.length > 0 ? t("newAgentCard.otherApp") : t("newAgentCard.chooseApps")}
             accent
             onPress={() => void addApp()}
           />

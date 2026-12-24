@@ -5,7 +5,7 @@
  */
 import { createHash } from "node:crypto";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
-import { ACCESS_COLUMNS, listsAgentTo } from "../audience";
+import { ACCESS_COLUMNS, type AgentAccessFields, listsAgentTo } from "../audience";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -484,38 +484,72 @@ export async function appTools(db: Database, asking: Asking): Promise<AppTools> 
   };
 }
 
-/** The agents that have each of an app's offered tools, by the same reading of their grants as a call's. */
-async function agentsHolding(db: Executor, app: Pick<WorkspaceApp, "id" | "orgId">, tools: readonly OfferedAppTool[]) {
+/** What each agent holds of the apps, by app and then by agent, in the agents' names' order. */
+async function grantsOf(db: Executor, orgId: string, apps: readonly string[]) {
   const rows =
-    tools.length === 0
+    apps.length === 0
       ? []
       : await db
-          .select({ agent: { id: agents.id, name: agents.name, ...ACCESS_COLUMNS }, scope: agentScopes.scope })
+          .select({
+            app: agentScopes.connectionId,
+            agent: { id: agents.id, name: agents.name, ...ACCESS_COLUMNS },
+            scope: agentScopes.scope,
+          })
           .from(agentScopes)
           .innerJoin(agents, eq(agents.id, agentScopes.agentId))
           .where(
             and(
-              eq(agentScopes.orgId, app.orgId),
-              eq(agentScopes.connectionId, app.id),
+              eq(agentScopes.orgId, orgId),
+              inArray(agentScopes.connectionId, [...apps]),
               isNull(agents.deletedAt),
               isNull(agents.archivedAt),
             ),
           )
           .orderBy(asc(agents.name), asc(agents.id));
-  const byAgent = new Map<string, { agent: (typeof rows)[number]["agent"]; granted: Set<string> }>();
-  for (const { agent, scope } of rows) {
+  const byApp = new Map<string, Map<string, { agent: (typeof rows)[number]["agent"]; granted: Set<string> }>>();
+  for (const { app, agent, scope } of rows) {
+    if (app === null) continue;
+    const byAgent = byApp.get(app) ?? new Map();
     const one = byAgent.get(agent.id) ?? { agent, granted: new Set<string>() };
-    one.granted.add(grantKey(app.id, scope));
+    one.granted.add(grantKey(app, scope));
     byAgent.set(agent.id, one);
+    byApp.set(app, byAgent);
   }
+  return byApp;
+}
+/** Whether an agent that holds these has the tool, by the same reading as a call's. */
+const hasTool = (granted: Set<string>, app: string, { name, kind }: Pick<OfferedAppTool, "name" | "kind">) =>
+  isAllowed(toolAccess(granted, { name, scope: appToolScope(kind), connectionId: app }));
+
+/** The agents that have each of an app's offered tools. */
+async function agentsHolding(db: Executor, app: Pick<WorkspaceApp, "id" | "orgId">, tools: readonly OfferedAppTool[]) {
+  const holders = [...((await grantsOf(db, app.orgId, tools.length > 0 ? [app.id] : [])).get(app.id)?.values() ?? [])];
   return new Map(
-    tools.map(({ tool, name, kind }) => [
-      appToolName(tool),
-      [...byAgent.values()]
-        .filter(({ granted }) =>
-          isAllowed(toolAccess(granted, { name, scope: appToolScope(kind), connectionId: app.id })),
-        )
-        .map(({ agent }) => agent),
+    tools.map((one) => [
+      appToolName(one.tool),
+      holders.filter(({ granted }) => hasTool(granted, app.id, one)).map(({ agent }) => agent),
+    ]),
+  );
+}
+
+/** How many agents have any tool of each app, by its id. `counts`: only those it says yes to. */
+export async function agentsWithApps(
+  db: Executor,
+  orgId: string,
+  offerings: readonly Pick<AppOffering, "app" | "tools">[],
+  counts: (agent: AgentAccessFields & { id: string }) => boolean = () => true,
+): Promise<Map<string, number>> {
+  const byApp = await grantsOf(
+    db,
+    orgId,
+    offerings.map(({ app }) => app.id),
+  );
+  return new Map(
+    offerings.map(({ app, tools }) => [
+      app.id,
+      [...(byApp.get(app.id)?.values() ?? [])].filter(
+        ({ agent, granted }) => counts(agent) && tools.some((tool) => hasTool(granted, app.id, tool)),
+      ).length,
     ]),
   );
 }

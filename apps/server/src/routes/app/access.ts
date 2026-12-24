@@ -1,5 +1,6 @@
 import {
   accessMatrix,
+  appsForAgents,
   areAppsOn,
   getAgentAccess,
   getAgentMergeRepositories,
@@ -31,24 +32,23 @@ const Tool = z.object({
   state: State,
 });
 const Scope = z.object({ scope: z.string(), label: z.string(), state: State, tools: z.array(Tool) });
+const AccessConnector = z.object({
+  connectionId: z.uuid(),
+  connector: z.string(),
+  label: z.string(),
+  custom: z.boolean(),
+  state: State,
+  scopes: z.array(Scope),
+  ownerUserId: z.string().nullable().openapi({
+    description:
+      "A personal connection's person; null: the team's. Someone else's comes only with `others=1`, while the agent holds some of it, with no scopes or tools: who may change the agent turns it off with `connectors[id]: false`.",
+  }),
+});
 const AccessTree = z
   .object({
     all: z.boolean(),
     builtins: z.array(Scope),
-    connectors: z.array(
-      z.object({
-        connectionId: z.uuid(),
-        connector: z.string(),
-        label: z.string(),
-        custom: z.boolean(),
-        state: State,
-        scopes: z.array(Scope),
-        ownerUserId: z.string().nullable().openapi({
-          description:
-            "A personal connection's person; null: the team's. Someone else's comes only with `others=1`, while the agent holds some of it, with no scopes or tools: who may change the agent turns it off with `connectors[id]: false`.",
-        }),
-      }),
-    ),
+    connectors: z.array(AccessConnector),
   })
   .openapi("AgentAccess");
 const ToolRef = z.object({ connectionId: z.uuid().nullable(), name: z.string().max(64) });
@@ -79,6 +79,21 @@ export function accessRoutes(deps: AppDeps) {
       const others = c.req.valid("query").others === "1";
       return c.json(await getAgentAccess(db, c.get("user").id, orgId, agentId, { others }), 200);
     },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-app-offers",
+      tags,
+      security,
+      summary: "The Workspace apps an agent can be given tools of",
+      description:
+        "Each as an agent's access lists it, with nothing given yet: what a person chooses from while they make an agent. Empty for whoever manages neither agents nor apps.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ connectors: z.array(AccessConnector) })), ...errors },
+    }),
+    async (c) => c.json({ connectors: await appsForAgents(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
   );
 
   app.openapi(

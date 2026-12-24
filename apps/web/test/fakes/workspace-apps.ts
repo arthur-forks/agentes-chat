@@ -3,6 +3,7 @@
  * kit is a script that says the page is ready, and draws what `page.script` left in the document's body.
  */
 import {
+  type AgentAccess,
   type ApiClient,
   ApiError,
   type AppPageAnswer,
@@ -116,6 +117,8 @@ export interface FakeAppTools extends WorkspaceAppTools {
   tables?: WorkspaceAppTable[] | null;
   /** What the list of the apps says of it beside its tools. */
   listed?: Partial<ManagedWorkspaceApp>;
+  /** Somebody else looks after it: a Connector I may only use. */
+  others?: boolean;
 }
 export const fakeAppTool = (over: Partial<WorkspaceAppTool> = {}): WorkspaceAppTool => ({
   tool: "orders.list",
@@ -142,6 +145,7 @@ export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => 
 
 const managedApp = ({ app, tools, listed }: FakeAppTools): ManagedWorkspaceApp => ({
   ...app,
+  description: null,
   draft: false,
   owner: { id: "u-walter", name: "Walter Neto" },
   standing: LIVE,
@@ -151,9 +155,27 @@ const managedApp = ({ app, tools, listed }: FakeAppTools): ManagedWorkspaceApp =
   audience: { everyone: false, roles: 0, people: 0 },
   tools: tools.length,
   offered: tools.filter(({ offered }) => offered).length,
+  agents: new Set(tools.flatMap(({ agents }) => agents.ids)).size,
   asks: false,
   ...listed,
 });
+
+/** What agents can be given of the apps, as an agent's access lists them, with nothing given (ADR 0409 §2). */
+export const appOffers = (apps: readonly FakeAppTools[]): AgentAccess["connectors"] =>
+  apps.flatMap(({ app, tools }) => {
+    const scopes = [true, false].flatMap((reads) => {
+      const some = tools.filter((one) => one.offered && (one.kind === "read") === reads);
+      const scope = reads ? "app:read" : "app:write";
+      const rows = some.map(({ tool, title, description, choice }) => ({
+        ...{ name: `${app.handle}_${tool.replace(".", "_")}`, label: title, description, connectionId: app.id, scope },
+        ...{ sensitive: choice === "ask", readOnly: reads, state: "off" as const },
+      }));
+      return rows.length > 0 ? [{ scope, label: reads ? "Read" : "Write", state: "off" as const, tools: rows }] : [];
+    });
+    if (scopes.length === 0) return [];
+    const about = { connectionId: app.id, connector: "workspace_app", label: app.name, custom: false };
+    return [{ ...about, ownerUserId: null, state: "off" as const, scopes }];
+  });
 
 /** Who may use an app, with what it asks now; `was`: its requests that are over. */
 export interface FakeAppAccess extends WorkspaceAppAccess {
@@ -532,7 +554,25 @@ export function createFakeWorkspaceApps(
     reportError: async (orgId, app, error) => log("workspaceApps.reportError", orgId, app, error),
     managed: async (orgId) => {
       log("workspaceApps.managed", orgId);
-      return structuredClone(managed().map(managedApp));
+      return structuredClone(
+        managed()
+          .filter(({ others }) => !others)
+          .map(managedApp),
+      );
+    },
+    connectors: async (orgId) => {
+      log("workspaceApps.connectors", orgId);
+      const some = managed().filter(({ others }) => others);
+      return structuredClone(
+        some.map((one) => {
+          const { id, handle, name, description, owner, tools, offered, agents, standing } = managedApp(one);
+          return { id, handle, name, description, owner, tools, offered, agents, paused: standing.state === "paused" };
+        }),
+      );
+    },
+    offers: async (orgId) => {
+      log("workspaceApps.offers", orgId);
+      return appOffers(managed());
     },
     changeState: async (orgId, app, act) => {
       log("workspaceApps.changeState", orgId, app, act);
@@ -554,7 +594,7 @@ export function createFakeWorkspaceApps(
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);
-      const { tables: _, listed: __, ...tools } = toolsOf(app);
+      const { tables: _, listed: __, others: ___, ...tools } = toolsOf(app);
       return structuredClone(tools);
     },
     tables: async (orgId, app) => {

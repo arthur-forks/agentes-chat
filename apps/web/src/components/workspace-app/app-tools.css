@@ -27,6 +27,14 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* One somebody else looks after opens nothing. */
+.store-item > .app-made__still {
+  cursor: default;
+}
+/* What it is for, in whoever made it's own words: a long address in it wraps too. */
+.app-made__about {
+  overflow-wrap: anywhere;
+}
 .app-made__chips {
   display: flex;
   flex-wrap: wrap;

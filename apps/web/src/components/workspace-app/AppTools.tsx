@@ -1,12 +1,13 @@
 import {
   useAgents,
   useDecideAppTool,
+  useWorkspaceApprovalsLevel,
   useWorkspaceAppTools,
   type WorkspaceAppTool,
   type WorkspaceAppToolDecision,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
+import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   Card,
   Disclosure,
@@ -35,6 +36,7 @@ import "./app-tools.css";
 export function AppTools({ orgId, app, archived }: { orgId: string; app: string; archived: boolean }) {
   const { t } = useTranslation();
   const { data, error, refetch } = useWorkspaceAppTools(orgId, app);
+  const level = useWorkspaceApprovalsLevel(orgId);
   if (!data)
     return error ? (
       <ErrorState error={error} onRetry={() => void refetch()} />
@@ -42,6 +44,11 @@ export function AppTools({ orgId, app, archived }: { orgId: string; app: string;
       <LoadingList count={3} avatar={false} />
     );
   const title = t("workspaceApps.tools.title");
+  const alone = asksNobodyLine(
+    t,
+    data.tools.flatMap(({ offered, choice }) => (offered ? [choice] : [])),
+    level,
+  );
   return (
     <>
       <Section title={title} info={{ name: t("common.about", { label: title }), text: t("workspaceApps.tools.hint") }}>
@@ -55,6 +62,11 @@ export function AppTools({ orgId, app, archived }: { orgId: string; app: string;
           </Card>
         ) : (
           <EmptyState size="inline" title={t("workspaceApps.tools.none")} />
+        )}
+        {alone && (
+          <SettingNote icon="info" live>
+            {alone}
+          </SettingNote>
         )}
         {!data.manages && data.tools.length > 0 && (
           <SettingNote icon="lock">{t("workspaceApps.tools.ask")}</SettingNote>

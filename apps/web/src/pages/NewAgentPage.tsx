@@ -2,6 +2,7 @@ import type { Agent, AgentAudience } from "@agenteschat/client";
 import {
   useAiAccounts,
   useAllAgents,
+  useAppOffers,
   useBrainMachines,
   useCatalog,
   useChannels,
@@ -17,7 +18,14 @@ import {
   useSettings,
   useSkills,
 } from "@agenteschat/client";
-import { LEVELS, type Level, saveLevels, sharedLevel } from "@agenteschat/client/lib/access-levels";
+import {
+  asksAt,
+  LEVELS,
+  type Level,
+  offeredResources,
+  saveLevels,
+  sharedLevel,
+} from "@agenteschat/client/lib/access-levels";
 import { ownerPatchOf, roleOfOwnerValue } from "@agenteschat/client/lib/agent-owner";
 import {
   autonomyName,
@@ -52,11 +60,13 @@ import { addsAgentsTo, can } from "@agenteschat/client/lib/permissions";
 import { keeperKey } from "@agenteschat/client/lib/personal-view";
 import { AUTO, apiProviderOf, isAuto, modelChoices, usableModels } from "@agenteschat/client/lib/providers";
 import { scopeText } from "@agenteschat/client/lib/scopes";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AffixInput,
   type AgentAppearance,
   type AgentColor,
+  AppMark,
   Button,
   Card,
   CheckboxPill,
@@ -85,7 +95,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { LevelRow, useConnectedById } from "@/components/AccessLevels";
+import { LevelRow, ResourceIcon, toolLabel, useConnectedById } from "@/components/AccessLevels";
 import { AskAdminButton } from "@/components/AdminAsk";
 import { AudienceChoice } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";
@@ -303,6 +313,9 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   // Who edits any agent picks its owner and gives it apps and mailboxes. Anyone else makes their own agent, which
   // starts without access (the server's rule, ADR 0085 §5).
   const managesAgents = can(org, "manage_agents");
+  // The workspace's own apps: like email, none is given until the person says so (ADR 0409 §2).
+  const offers = useAppOffers(org.id, managesAgents).data;
+  const made = useMemo(() => offeredResources(offers ?? []), [offers]);
 
   // Back from signing in on another site for an app or a skill's repository: every step as it was.
   const [returned] = useState(() => wizardReturn.take(org.id));
@@ -629,6 +642,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
       ?.provider ?? apiProvider;
   const keyLabel = keys.find((k) => k.value === key)?.label ?? t("newAgent.defaultKey");
   const granted = connectedList.filter((i) => (levels[i.id] ?? "none") !== "none");
+  const grantedMade = made.filter((r) => (levels[r.connectionId] ?? "none") !== "none");
   const grantedMail = mailboxes.filter((a) => (mailLevels[a.id] ?? "none") !== "none");
   // A new agent follows the workspace's approvals level: at "never" nothing it may do asks first.
   const asking = sensitiveAsks(settings.data?.approvalsLevel);
@@ -637,6 +651,9 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
   const joined = myChannels.filter((c) => channelIds.has(c.id));
   const asksOf = (item: ConnectedItem) =>
     asking ? (item.def?.scopes ?? []).filter((s) => s.sensitive).map((s) => scopeText(t, s).label) : [];
+
+  const madeAsks = (r: (typeof made)[number]) =>
+    asksAt(r, levels[r.connectionId] ?? "none", settings.data?.approvalsLevel).map((x) => toolLabel(t, r, x));
 
   const scrollTop = () => {
     try {
@@ -740,9 +757,10 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
     // New agents start with the built-in defaults and every connected app (`createAgent`); the levels chosen here go
     // on top, "none" too, in one write that reads the agent's grants first (nothing written afterwards replaces them).
     const chosen = Object.fromEntries(
-      connectedList
-        .filter((item) => levels[item.id] !== undefined)
-        .map((item) => [`connector:${item.id}`, levels[item.id] as Level]),
+      [...connectedList.map(({ id }) => id), ...grantedMade.map(({ connectionId }) => connectionId)].flatMap((id) => {
+        const level = levels[id];
+        return level === undefined ? [] : [[`connector:${id}`, level]];
+      }),
     );
     if (Object.keys(chosen).length > 0) await savePart(failures, () => saveLevels(api, org.id, agent.id, chosen));
     // Mailboxes: the chosen level with the default rules (every send asks); rules are set on the agent page.
@@ -965,6 +983,14 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
       </span>
     );
   };
+  const madeChip = (r: (typeof made)[number]) => (
+    <span key={r.id} className="ac-chip">
+      <AppMark color={workspaceAppColor(r.connectionId)} name={r.label} size={16} />
+      {t(levels[r.connectionId] === "write" ? "newAgent.preview.readsWrites" : "newAgent.preview.reads", {
+        name: r.label,
+      })}
+    </span>
+  );
   const chip = (icon: IconName, text: string, k?: string) => (
     <span key={k ?? text} className="ac-chip">
       <Icon name={icon} />
@@ -1293,11 +1319,13 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
       <>
         {head(t("newAgent.steps.tools.title"), managesAgents ? undefined : t("newAgent.steps.tools.leadNoAccess", g))}
         <Card as="div" className="newag__card">
-          {connectedList.length + mailboxes.length > 0 ? (
+          {connectedList.length + made.length + mailboxes.length > 0 ? (
             <>
               <div className="newag__list-head">
                 <span className="small muted ac-hintline">
-                  <span>{t("newAgent.connectedCount", { count: connectedList.length + mailboxes.length })}</span>
+                  <span>
+                    {t("newAgent.connectedCount", { count: connectedList.length + made.length + mailboxes.length })}
+                  </span>
                   {accessHint}
                 </span>
                 {managesAgents && (
@@ -1309,6 +1337,10 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                       value={
                         sharedLevel([
                           ...connectedList.map((i) => levels[i.id] ?? "none"),
+                          // One that only writes stays as it is when the rest is set to read.
+                          ...made
+                            .filter((r) => r.levels.includes("read") || grantedMade.includes(r))
+                            .map((r) => levels[r.connectionId] ?? "none"),
                           ...mailboxes.map((a) => mailLevels[a.id] ?? "none"),
                         ]) ?? "custom"
                       }
@@ -1317,7 +1349,12 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                           setLevels(Object.fromEntries(connectedList.map((i) => [i.id, "none" as Level])));
                           setMailLevels({});
                         } else if (l === "read") {
-                          setLevels(Object.fromEntries(connectedList.map((i) => [i.id, "read" as Level])));
+                          setLevels(
+                            Object.fromEntries([
+                              ...connectedList.map((i) => [i.id, "read" as Level]),
+                              ...made.filter((r) => r.levels.includes("read")).map((r) => [r.connectionId, "read"]),
+                            ]),
+                          );
                           setMailLevels(Object.fromEntries(mailboxes.map((a) => [a.id, "read" as Level])));
                         }
                       }}
@@ -1346,6 +1383,18 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                     />
                   );
                 })}
+                {made.map((r) => (
+                  <LevelRow
+                    key={r.id}
+                    icon={<ResourceIcon resource={r} items={connected} name={r.label} />}
+                    name={r.label}
+                    meta={t("workspaceApps.made")}
+                    asks={madeAsks(r)}
+                    levels={r.levels}
+                    value={levels[r.connectionId] ?? "none"}
+                    onChange={(l) => setLevel(r.connectionId, l)}
+                  />
+                ))}
                 {mailboxes.map((account) => {
                   const level = mailLevels[account.id] ?? "none";
                   return (
@@ -1688,6 +1737,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
               chips(
                 [
                   ...granted.map(connectorChip),
+                  ...grantedMade.map(madeChip),
                   ...grantedMail.map(mailChip),
                   ...skills.map((s) => chip("book", s.name, s.id)),
                 ],
@@ -1841,16 +1891,18 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                 )}
                 {instructions.trim() && <p className="newag__pv-instr">{instructions.trim().split("\n")[0]}</p>}
                 <PreviewSection label={t("newAgent.preview.uses")}>
-                  {granted.length || grantedMail.length || skills.length ? (
+                  {granted.length || grantedMade.length || grantedMail.length || skills.length ? (
                     <>
                       <span className="newag__chips">
                         {granted.map(connectorChip)}
+                        {grantedMade.map(madeChip)}
                         {grantedMail.map(mailChip)}
                         {skills.map((s) => chip("book", s.name, s.id))}
                       </span>
                       {(() => {
                         const asks = [
                           ...granted.filter((i) => levels[i.id] === "write").flatMap(asksOf),
+                          ...grantedMade.flatMap(madeAsks),
                           ...(grantedMail.some((a) => mailLevels[a.id] === "write") ? mailAsks : []),
                         ];
                         return asks.length ? (

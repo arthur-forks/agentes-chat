@@ -7,6 +7,7 @@ import {
   workspaceAppCardWords,
   workspaceAppColor,
   workspaceAppToMakeLive,
+  workspaceAppToManage,
   workspaceAppToOpen,
 } from "@agenteschat/client/lib/workspace-app-cards";
 import { AppMark, Button, Chip, type ChipTone, type IconName } from "@agenteschat/ui";
@@ -51,7 +52,9 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
   const drawn = cards.map((card) => {
     const { chip, lines } = workspaceAppCardWords(t, card, { meId: me.user.id, locale: i18n.language, nameOf });
     const app = workspaceAppToOpen(card, me.user.id, mine);
-    const toMake = workspaceAppToMakeLive(t, card, { meId: me.user.id, manages });
+    const looking = { meId: me.user.id, manages };
+    const toMake = workspaceAppToMakeLive(t, card, looking);
+    const toManage = workspaceAppToManage(card, looking);
     const key = card.appId ?? card.name;
     const one = (
       <section key={key} className="wa-card ac-msgcard" aria-label={t("chat.workspaceApp.label", { name: card.name })}>
@@ -80,6 +83,17 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
               aria-label={t("chat.workspaceApp.openName", { name: card.name })}
             >
               {t("chat.workspaceApp.open")}
+            </Link>
+          </Button>
+        )}
+        {toManage && (
+          <Button size="sm" asChild className="wa-card__open">
+            <Link
+              to="/org/$orgId/app-manage/$app"
+              params={{ orgId: org.id, app: toManage }}
+              aria-label={`${t("workspaceApps.manage.open")}: ${card.name}`}
+            >
+              {t("workspaceApps.manage.open")}
             </Link>
           </Button>
         )}

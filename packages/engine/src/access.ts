@@ -773,6 +773,16 @@ export async function getAgentAccess(
   return treeAs(db, actorId, orgId, agent, membership, others);
 }
 
+/**
+ * What a new agent could be given of the workspace's apps, as its access will list them: none of it is, until a person
+ * says so. For whoever gives one (`treeAs`); anyone else learns of none.
+ */
+export async function appsForAgents(db: Database, actorId: string, orgId: string): Promise<AccessTree["connectors"]> {
+  const membership = await requirePermission(db, actorId, orgId, "read");
+  if (!can(membership, "manage_agents") && !can(membership, "manage_apps")) return [];
+  return (await offeredApps(db, orgId)).map((c) => connectorTree(c, new Set()));
+}
+
 /** The agent's grants on active connections and built-ins as a `setAgentAccess` body that keeps them all. */
 async function heldInput(db: Database, orgId: string, agentId: string): Promise<AccessInput> {
   const live = await db.select({ id: connectorConnections.id }).from(connectorConnections).where(activeService(orgId));

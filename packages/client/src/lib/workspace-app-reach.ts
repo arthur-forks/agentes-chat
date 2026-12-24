@@ -68,12 +68,16 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   // Another request in the same place starts over.
   const now = state.id === id ? state : start;
   // Only with its box can it be left out: one thing alone has none, unless it reaches anywhere.
+  const choiceOf = (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice;
   const boxed = pieces.length > 1 || pieces.some(({ anywhere }) => anywhere);
   return {
     boxed,
     ticks: now.ticks as Ticks,
     count: pieces.filter((piece) => now.ticks.has(piece.id)).length,
-    choiceOf: (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice,
+    choiceOf,
+    /** How the ticked tools ask. */
+    toolChoices: (): Choice[] =>
+      pieces.flatMap((piece) => (piece.kind === "tool" && now.ticks.has(piece.id) ? [choiceOf(piece)] : [])),
     tick: (piece: string, on: boolean) => {
       const ticks = new Set(now.ticks);
       if (on) ticks.add(piece);

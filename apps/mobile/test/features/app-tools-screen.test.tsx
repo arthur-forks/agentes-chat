@@ -26,6 +26,30 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     expect(phone.opened).toEqual(["/app-manage/orders"]);
   });
 
+  test("a Connector that somebody else made and I may use says what it is, and opens nothing", async () => {
+    const tools = [fakeAppTool({ offered: true, agents: { count: 1, ids: [ADA_ID] } }), fakeAppTool({ tool: "b" })];
+    const listed = { description: "Finds and answers the shop's tickets.", owner: { id: "u-bia", name: "Bia Lima" } };
+    const help = fakeAppTools({
+      app: { id: "app-help", handle: "help", name: "Helpdesk" },
+      others: true,
+      listed,
+      tools,
+    });
+    await show(<ConnectorsScreen />, { state: seedState({ appTools: [help] }) });
+    expect(words()).toContain("Finds and answers the shop's tickets.");
+    expect(words()).toContain("Bia Lima · Offered to agents: 1 of 2 · 1 agent");
+    expect(controls().filter((name) => name.startsWith("Helpdesk"))).toEqual([expect.stringMatching(/\(off\)$/)]);
+  });
+
+  test("where the workspace's agents never ask, a tool set to ask every time says that it asks nobody", async () => {
+    const pay = fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask" });
+    await open(fakeAppTools({ tools: [pay] }), { approvalsLevel: "never" });
+    expect(words()).not.toContain("Agents act without asking you first");
+    await press(/^Send a payment/);
+    await press("Ask every time");
+    expect(words()).toContain("Agents act without asking you first");
+  });
+
   test("the list says how each app stands, and a long one is searched by name", async () => {
     const made = (id: string, name: string, listed: FakeAppTools["listed"] = {}) =>
       fakeAppTools({ app: { id, handle: id, name }, listed });

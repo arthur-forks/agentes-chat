@@ -2,6 +2,7 @@ import {
   useAnswerAppRequest,
   useWorkspaceAppRequest,
   useWorkspaceAppRequestSkill,
+  useWorkspaceApprovalsLevel,
   type WorkspaceAppReachApproval,
   type WorkspaceAppReachPiece,
   type WorkspaceAppReachRequest,
@@ -22,7 +23,7 @@ import {
   sweepOf,
   useReachTicks,
 } from "@agenteschat/client/lib/workspace-app-reach";
-import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
+import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   AppMark,
   ApprovalCard,
@@ -202,6 +203,7 @@ function Open({
   const newer = newerText(t, request);
   const groups = reachGroups(pieces);
   const long = groups[0]?.kind !== null;
+  const alone = asksNobodyLine(t, hand.toolChoices(), useWorkspaceApprovalsLevel(org.id));
   const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) =>
     answer.mutate(what, { onError: (error) => toast.show(errorText(t, error), "error") });
   const approve = () => {
@@ -285,6 +287,7 @@ function Open({
                 </div>
               );
             })}
+            {alone && <p className="wa-reach__note">{alone}</p>}
             {request.skills.length > 0 && <Skills request={request} />}
             {/* A long list keeps its buttons in sight, at the foot of whatever scrolls it. */}
             {long && (

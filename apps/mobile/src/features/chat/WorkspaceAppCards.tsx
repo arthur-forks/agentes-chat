@@ -7,6 +7,7 @@ import {
   workspaceAppCardWords,
   workspaceAppColor,
   workspaceAppToMakeLive,
+  workspaceAppToManage,
   workspaceAppToOpen,
 } from "@agenteschat/client/lib/workspace-app-cards";
 import { useTranslation } from "react-i18next";
@@ -15,7 +16,7 @@ import { useOrg } from "@/providers/org";
 import { AppMark, Button, Chip, type IconName, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES, SPACE } from "@/ui/rhythm";
-import { appAccountHref, appRequestHref, appVersionHref } from "../links/logic";
+import { appAccountHref, appManageHref, appRequestHref, appVersionHref } from "../links/logic";
 import { useAskFor } from "../workspace-apps/account-parts";
 import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
@@ -53,6 +54,7 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
     const { chip, lines } = workspaceAppCardWords(t, card, { meId, locale: i18n.language, nameOf });
     const app = workspaceAppToOpen(card, meId, mine);
     const toMake = workspaceAppToMakeLive(t, card, { meId, manages });
+    const toManage = workspaceAppToManage(card, { meId, manages });
     // What it asks, for those the server shows it to: its owner and whoever manages the apps.
     const request = manages || card.forUserId === meId ? card.requestId : undefined;
     return (
@@ -85,6 +87,14 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
             size="card"
             label={t("chat.workspaceApp.open")}
             onPress={() => router.push(`/apps/${app}`)}
+          />
+        ) : null}
+        {toManage ? (
+          <Button
+            variant="secondary"
+            size="card"
+            label={t("workspaceApps.manage.open")}
+            onPress={() => router.push(appManageHref(toManage))}
           />
         ) : null}
         {toMake ? (

@@ -140,7 +140,7 @@ export function createAppToolSource({
     {
       name: "create_app",
       description:
-        "Start a Workspace app for the person who asked: a small tool of the workspace's own, with code you write. It makes an empty Draft that only that person can use, and answers its handle. Read the skill building-workspace-apps first, then write its source with change_app. Only when someone asks for an app.",
+        "Start a Workspace app for the person who asked: a small tool of the workspace's own, with code you write. It makes an empty Draft that only that person can use, and answers its handle. Read the skill building-workspace-apps first, then write its source with change_app. Only when someone asks for an app, or says yes to a connector you offered to make: an app with only tools and an account connects a service that has an API and no Connector, catalog entry or MCP server (the skill's connector.md).",
       scope: APPS_BUILD_SCOPE,
       inputSchema: {
         type: "object",

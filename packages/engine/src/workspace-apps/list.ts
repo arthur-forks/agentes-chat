@@ -3,12 +3,11 @@
  * §8, ADR 0260's addendum of 2026-12-21).
  */
 import { and, asc, type Database, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
-import { audienceSql } from "../audience";
 import { appNoticeCounts } from "../notifications";
 import { requirePermission } from "../organizations";
 import { areAppsOn } from "../tools/scopes";
 import { appAskerRefusal } from "./apps";
-import { agentsThatBuild } from "./guide";
+import { buildersFor } from "./guide";
 import { type AppLevel, appLevelSql, isDraftSql, seesAppSql } from "./seen";
 import { actsSql } from "./standing";
 
@@ -85,8 +84,7 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
     if (!place) inSight++;
   }
   if (refusal) return { on: true, ask: null, apps };
-  const reach = audienceSql("agents", sql`${userId}::text`, { plan: false });
-  const agents = await agentsThatBuild(db, orgId, "create_app", reach);
+  const agents = await buildersFor(db, orgId, userId);
   return { on: true, ask: { agentIds: agents.map(({ id }) => id) }, apps };
 }
 

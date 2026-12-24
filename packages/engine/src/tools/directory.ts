@@ -4,7 +4,7 @@ import { oneLine } from "../mail/text";
 import { place } from "../places";
 import { findPlugins } from "../plugins/context";
 import { PASS_TOOL } from "../reply-policy";
-import { appSkillLines, appsAmong } from "../workspace-apps/told";
+import { appSkillLines, appsAmong, MADE_CONNECTOR } from "../workspace-apps/told";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
 
@@ -73,7 +73,13 @@ export interface BlockedTool {
  * Read when `find_tools` runs. `ask`: the tool that asks a person for a permission, when this run may call it.
  * `connectors`: the connectors the agent could get, named when a search asks for one.
  */
-export type BlockedTools = () => Promise<{ tools: BlockedTool[]; ask: string | null; connectors?: MissingConnector[] }>;
+export type BlockedTools = () => Promise<{
+  tools: BlockedTool[];
+  ask: string | null;
+  connectors?: MissingConnector[];
+  /** Who can make a connector for a service that has none, to an agent that can't. */
+  makers?: string;
+}>;
 
 const sizeOf = (t: ToolDefinition) => t.name.length + t.description.length + JSON.stringify(t.inputSchema).length;
 
@@ -804,15 +810,19 @@ export const HOW_TO_GET: Record<MissingConnector["state"], (label: string) => st
     `Connected in this workspace but needs reconnecting: an admin reconnects it on its row in ${place("connectors")}.`,
 };
 
-/** The connectors the agent lacks that the query names (every word of a label or of an id), with how to get each. */
-function connectorsToGet(query: string, connectors: MissingConnector[] = []) {
+/** Whether the words name what goes by one of these names: every word of it is among them. */
+export function namesOne(query: string, names: readonly string[]): boolean {
   const terms = new Set(words(query).map(stem));
-  const isNamed = (name: string) => {
+  return names.some((name) => {
     const named = words(name).map(stem);
     return named.length > 0 && named.every((w) => terms.has(w));
-  };
+  });
+}
+
+/** The connectors the agent lacks that the query names (every word of a label or of an id), with how to get each. */
+function connectorsToGet(query: string, connectors: MissingConnector[] = []) {
   const lines = connectors
-    .filter((c) => c.names.some(isNamed))
+    .filter((c) => namesOne(query, c.names))
     .map((c) => `- ${c.label}: ${c.description} ${HOW_TO_GET[c.state](c.label)}`);
   if (lines.length === 0) return "";
   return `Connectors you don't have yet. If the person wants one, offer it with offer_connect_app (a card that opens the app's own connect dialog) or say how to get it, never that it doesn't exist.\n${lines.join("\n")}`;
@@ -849,12 +859,23 @@ function findTools(
   const toGet = connectorsToGet(query, blocked.connectors);
   // No dedicated tool, or only weak matches (the best one has under half the query's words): the general means.
   const weak = !matches[0] || coverage(matches[0], prefix, query) < 0.5;
+  // Where something connects the service already, none is made for it: a server connected by its address too.
+  const connected =
+    toGet ||
+    plugins ||
+    notAllowed.some(({ tool }) => Boolean(tool.connectionId) && coverage(tool, prefix, query) >= 0.5);
+  const ways = connected ? means.filter((m) => m !== makesConnector()) : means;
   const general =
-    weak && means.length > 0
-      ? `General means you have for "${query}", whatever the words:\n${means.map((m) => `- ${m}`).join("\n")}`
+    weak && ways.length > 0
+      ? `General means you have for "${query}", whatever the words:\n${ways.map((m) => `- ${m}`).join("\n")}`
       : "";
+  const makers = weak && !connected ? (blocked.makers ?? "") : "";
+  const elsewhere = [general, toGet, makers].filter(Boolean);
   if (matches.length === 0 && notAllowed.length === 0 && !plugins) {
-    return `No ${label} tool matches "${query}". Try other words (${areas.slice(0, 12).join(", ")}).${general ? `\n\n${general}` : ""}${toGet ? `\n\n${toGet}` : ""}`;
+    return [
+      `No ${label} tool matches "${query}". Try other words (${areas.slice(0, 12).join(", ")}).`,
+      ...elsewhere,
+    ].join("\n\n");
   }
   const listed = new Set(loaded);
   const lead = matches.findIndex((t) => !listed.has(t));
@@ -925,9 +946,7 @@ function findTools(
       `Beyond your access to their connector; only an admin can change it, on your page in ${place("agent_access")}:\n${beyond.join("\n")}`,
     );
   }
-  if (general) parts.push(general);
-  if (toGet) parts.push(toGet);
-  return parts.join("\n\n");
+  return [...parts, ...elsewhere].join("\n\n");
 }
 
 /** How many of the query's words a tool's text has, as a share (0 to 1). */
@@ -985,6 +1004,10 @@ export function handOverStep(names?: ReadonlySet<string>): string {
 /** `handOverStep` with every request: the prompt's rule, read beside the run's own tool list. */
 export const HAND_OVER_STEP = handOverStep();
 
+/** What an agent that builds apps can do for a service nothing connects yet (ADR 0401 §1). */
+const makesConnector = () =>
+  `a connector you make (\`create_app\`), once the person says yes: ${MADE_CONNECTOR}, for a service that has an API and that no app of the store and no MCP server connects`;
+
 /** The run's general means; `personal`: a personal workspace's words (ADR 0159), its other agents not "teammates". */
 export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], personal = false): string[] {
   const out: string[] = [];
@@ -1009,6 +1032,7 @@ export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], 
   if (names.has("find_tools")) out.push("the tool directory (`find_tools`): tools for apps and services");
   if (names.has("search_context"))
     out.push("the workspace (`search_context`): memory, past messages and steps, who holds which login");
+  if (names.has("create_app")) out.push(makesConnector());
   const handOver = HAND_OVER_TOOLS.filter((t) => names.has(t));
   if (handOver.length > 0)
     out.push(

@@ -1,4 +1,4 @@
-import { APP_PAUSE_REASONS, APP_STATE_ACTS, changeAppState, managedApps } from "@agenteschat/engine";
+import { APP_PAUSE_REASONS, APP_STATE_ACTS, changeAppState, managedApps, usableConnectors } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
@@ -21,15 +21,32 @@ export const AppStanding = z
   })
   .openapi("WorkspaceAppStanding");
 
+/** What the list says of an app to anyone who has it there. */
+const Made = {
+  id: z.uuid(),
+  handle: z.string(),
+  name: z.string(),
+  description: z.string().nullable().openapi({
+    description: "What it is for, in its live Version's own words. `null`: none is live yet",
+  }),
+  owner: z.object({ id: z.string(), name: z.string() }).nullable().openapi({ description: "`null`: nobody's" }),
+  tools: z.number().int().openapi({ description: "How many tools its live Version has" }),
+  offered: z.number().int().openapi({ description: "How many of them agents may be given" }),
+  agents: z.number().int().openapi({ description: "How many agents have any of those" }),
+};
+
+const Connectors = z
+  .object({
+    apps: z.array(z.object({ ...Made, paused: z.boolean().openapi({ description: "Its tools do nothing for now" }) })),
+  })
+  .openapi("WorkspaceAppConnectors");
+
 const Managed = z
   .object({
     apps: z.array(
       z.object({
-        id: z.uuid(),
-        handle: z.string(),
-        name: z.string(),
+        ...Made,
         draft: z.boolean().openapi({ description: "Nobody but its owner may use it" }),
-        owner: z.object({ id: z.string(), name: z.string() }).nullable().openapi({ description: "`null`: nobody's" }),
         standing: AppStanding,
         version: z.number().int().nullable().openapi({ description: "Its live Version. `null`: none is live yet" }),
         hasPage: z.boolean(),
@@ -39,8 +56,6 @@ const Managed = z
         audience: z
           .object({ everyone: z.boolean(), roles: z.number().int(), people: z.number().int() })
           .openapi({ description: "Whom it is open to beside its owner" }),
-        tools: z.number().int().openapi({ description: "How many tools its live Version has" }),
-        offered: z.number().int().openapi({ description: "How many of them agents may be given" }),
         asks: z.boolean().openapi({ description: "Whether it asks to reach something now" }),
       }),
     ),
@@ -71,6 +86,25 @@ export function workspaceAppStatesRoutes(deps: AppDeps) {
     async (c) =>
       c.json(
         { apps: await managedApps(deps.db, { orgId: c.req.valid("param").orgId, userId: c.get("user").id }) },
+        200,
+      ),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-app-connectors",
+      tags,
+      security,
+      summary: "The Connectors made here that are open to me",
+      description:
+        "Apps with tools and no page (ADR 0408 §11) that somebody else looks after: live or Paused, and open to me. One with a page is in `GET …/workspace-apps`, and the ones I look after are in `GET …/managed-workspace-apps`.",
+      request: { params: OrgParams },
+      responses: { 200: json(Connectors), ...errors },
+    }),
+    async (c) =>
+      c.json(
+        { apps: await usableConnectors(deps.db, { orgId: c.req.valid("param").orgId, userId: c.get("user").id }) },
         200,
       ),
   );

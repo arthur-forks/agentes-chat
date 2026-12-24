@@ -85,6 +85,7 @@ import {
   workspaceAction,
   workspaceActionTool,
 } from "./workspace-actions";
+import { connectorByHand, connectorMadeFor } from "./workspace-apps/connector";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const { agentActions, agentGroups, agentRuns, agents, channels, machineAccounts, messages, orgRoles, skills } = schema;
@@ -1144,13 +1145,24 @@ export function createSetupToolSource(deps: {
             const where = named(MAILBOX_NAMES) ? "Email" : named(DATABASE_NAMES) ? "Database" : null;
             const onSurface = where ? await surfaceMailOrDatabase(ctx, where, app) : null;
             if (onSurface) return onSurface;
-            const near = where ? [] : catalogNear(app, deps.catalog);
+            if (where) {
+              return {
+                content: `This isn't connected with a card: a person who manages connectors does it in ${place("app_store")}, under ${where}. Tell the person exactly this.`,
+                isError: true,
+              };
+            }
+            const near = catalogNear(app, deps.catalog);
+            const asking = { ...ctx, userId: await personBehindCall(ctx) };
+            const made = await connectorMadeFor(ctx.db, asking, app);
+            // A service of the store by a close name still comes first.
+            if (made && near.length === 0) return { content: made, isError: true };
+            const byHand = made || (await connectorByHand(ctx.db, asking));
             return {
-              content: where
-                ? `This isn't connected with a card: a person who manages connectors does it in ${place("app_store")}, under ${where}. Tell the person exactly this.`
-                : near.length
+              content: `${
+                near.length
                   ? `"${app}" isn't in the catalog by that name. Closest: ${near.join(", ")}. If the person meant one of them, call again with it as \`app\` (when more than one could be it, ask which in one short line). Otherwise ask for its MCP server's https address and pass it as \`url\`.`
-                  : `"${app}" isn't in the catalog. Ask the person for its MCP server's https address and pass it as \`url\`.`,
+                  : `"${app}" isn't in the catalog. Ask the person for its MCP server's https address and pass it as \`url\`.`
+              }${byHand && ` ${byHand}`}`,
               isError: true,
             };
           }

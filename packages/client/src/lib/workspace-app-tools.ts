@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
-import type { WorkspaceAppTool } from "../api/types";
+import type { ApprovalsLevel, WorkspaceAppTool } from "../api/types";
+import { actsAloneLine, sensitiveAsks } from "./approvals-level";
 
 /** What a Workspace app goes by where an agent's connectors are listed and on its approvals (the engine's word). */
 export const WORKSPACE_APP = "workspace_app";
@@ -13,3 +14,13 @@ export const appToolKindWords = (t: TFunction, kind: WorkspaceAppTool["kind"]) =
 /** The choices of a tool's row, in order: letting the app decide only where its own code does. */
 export const appToolChoices = (tool: Pick<WorkspaceAppTool, "decides">): WorkspaceAppTool["choice"][] =>
   tool.decides ? ["ask", "app", "never"] : ["ask", "never"];
+
+/**
+ * Said beside the choices of an app's tools where the workspace's agents never ask (ADR 0173, ADR 0409 §2): "Ask every
+ * time" asks nobody there, and nor does the app's own code. Null: they do ask, or no choice says so.
+ */
+export const asksNobodyLine = (
+  t: TFunction,
+  choices: readonly WorkspaceAppTool["choice"][],
+  level: ApprovalsLevel | null | undefined,
+) => (sensitiveAsks(level) || choices.every((choice) => choice === "never") ? null : actsAloneLine(t));
