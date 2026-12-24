@@ -29,10 +29,10 @@ import {
   words,
 } from "../render";
 
-const AppAccountRoute = (await import("../../app/(app)/(main,sheet)/app-account/[app]")).default;
-const AppLendRoute = (await import("../../app/(app)/(main,sheet)/app-lend/[app]")).default;
-const LentAppRoute = (await import("../../app/(app)/(main,sheet)/lent-app/[app]")).default;
-const LentAppsRoute = (await import("../../app/(app)/(main,sheet)/me/lent-apps")).default;
+const AppAccountRoute = (await import("../../app/(app)/(main)/app-account/[app]")).default;
+const AppLendRoute = (await import("../../app/(app)/(main)/app-lend/[app]")).default;
+const LentAppRoute = (await import("../../app/(app)/(main)/lent-app/[app]")).default;
+const LentAppsRoute = (await import("../../app/(app)/(main)/me/lent-apps")).default;
 const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 const { MeScreen } = await import("../../src/features/me/MeScreen");

@@ -5,8 +5,8 @@ import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "../../../web/tes
 import { given } from "../native";
 import { asked, controls, phone, press, Stacked, seedState, settle, show, swipeBack, words } from "../render";
 
-const AppFileRoute = (await import("../../app/(app)/(main,sheet)/app-file/[id]")).default;
-const AddFilesRoute = (await import("../../app/(app)/(main,sheet)/app-files/[id]")).default;
+const AppFileRoute = (await import("../../app/(app)/(main)/app-file/[id]")).default;
+const AddFilesRoute = (await import("../../app/(app)/(main)/app-files/[id]")).default;
 const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 
 /* An app's files on the phone (ADR 0415 §5, §6): what a person opens, saves and adds on its page. */

@@ -44,7 +44,6 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
-import { InSectionSheet } from "@/ui/inSectionSheet";
 import { barTitleStyle, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { ISOLATED_WEB_VIEW } from "../blocks/logic";
@@ -86,7 +85,6 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const { orgId, org } = useOrg();
-  const inSheet = useContext(InSectionSheet);
   const pages = useConnection()?.appPages;
   const { data: opened, error, refetch, hasNew, refused, changed, isFetching } = useWorkspaceAppPage(orgId, app, pages);
   const card = useLendingCard(opened);
@@ -106,9 +104,8 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const run = (what: "resume" | "restore") => opened && act({ ...opened.app, owner: opened.owner }, what);
   const [held, setHeld] = useState<Held | null>(null);
   const undim = held?.undim;
-  // The scrim over the iPhone's bar is measured from the window's top, where a section's sheet has none of its own.
-  const overBar = IOS && !inSheet;
-  const tinted = Boolean(undim) && !overBar;
+  // The iPhone has a scrim over its bar; elsewhere the bar itself takes the scrim's tone.
+  const tinted = Boolean(undim) && !IOS;
   // Set on every screen this can be, the ones without the page too: the navigator keeps what a screen last gave it.
   const bar = useMemo(() => {
     const dim = (color: string) => (tinted ? under(c.scrim, color) : color);
@@ -255,7 +252,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         ) : null}
         {undim ? <Scrim onPress={undim} style={StyleSheet.absoluteFill} /> : null}
       </View>
-      {undim && overBar ? <BarScrim onPress={undim} label={t("common.close")} /> : null}
+      {undim && IOS ? <BarScrim onPress={undim} label={t("common.close")} /> : null}
       {opened?.page ? (
         <AppFrame
           key={opened.app.id}

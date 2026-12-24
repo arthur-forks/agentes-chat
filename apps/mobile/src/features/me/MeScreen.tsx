@@ -56,7 +56,6 @@ import { useMyPerson, usePresenceOf } from "../status/hooks";
 import { personLine } from "../status/logic";
 import { StatusScreen } from "../status/StatusScreen";
 import { LentAppsScreen } from "../workspace-apps/LentApps";
-import { YouSkyCover } from "../you-sky/YouSkyCover";
 import { AboutPage } from "./AboutPage";
 import { AccountPage } from "./AccountPage";
 import { AppearancePage } from "./AppearanceScreen";
@@ -91,7 +90,7 @@ const pushScreen = (href: string) => router.push(href as never);
 const EDIT_ICON = Platform.OS === "android";
 
 /**
- * Você's own pages as their routes draw them (`app/(app)/(main,sheet)/me/*`), so each can stand beside the list on a
+ * Você's own pages as their routes draw them (`app/(app)/(main)/me/*`), so each can stand beside the list on a
  * large screen (ADR 0212; `ME_PAGES` names them).
  */
 const ME_PAGE_VIEWS = {
@@ -336,6 +335,7 @@ function MePage() {
           icon="archive"
           label={t("channel.archivedTitle")}
           value={String(archived)}
+          figure
           chevron
           onPress={() => open("/archived-channels")}
         />
@@ -501,7 +501,7 @@ function MePage() {
                 label={org.org.name}
                 sub={workspaceSub}
                 // What's unread in the other workspaces (ADR 0154).
-                {...(elsewhere > 0 ? { value: String(elsewhere) } : {})}
+                {...(elsewhere > 0 ? { value: String(elsewhere), figure: true } : {})}
                 chevron
                 onPress={() => open("/me/workspaces")}
               />
@@ -645,8 +645,6 @@ function MePage() {
       </Animated.ScrollView>
       {/* The bar takes the page's gray only once the sky has gone from under it: over the sky it stays clear. */}
       <CoverBarBackdrop y={y} from={band - headerHeight - 24} to={band - headerHeight} height={headerHeight} />
-      {/* Opened by the swipe on Chats: the sky that covered it lifts into the band above (ADR 0035). */}
-      <YouSkyCover band={band} room={PULL_ROOM} />
     </View>
   );
 }
