@@ -314,7 +314,7 @@ import type {
   WorkView,
 } from "./types";
 import { BRAKES_DEFAULTS, WORKSPACE_ACTION_IDS } from "./types";
-import { reachChanged } from "./workspace-app-manage";
+import { reachChanged } from "./workspace-app-requests";
 
 /**
  * React Query hooks over the `ApiClient`. Reads are cached per organization;
