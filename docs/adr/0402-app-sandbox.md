@@ -27,9 +27,11 @@
   kills go on after that (`pauseKilledApps` in `packages/engine/src/workspace-apps/states.ts`). Not
   built yet: ending an app's processes at a deletion or an App hold (§7; a suspension's, `AppSandbox.suspend` and
   `POST /suspend`, an old Version's end once another is live, `AppSandbox.retire` and `POST /retire`, and a cancelled
-  Step's, `AppCall.stop` and `POST /stop`, are there), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
-  0408), the reports upstream of the gaps nobody had reported (§12), and the WebSocket on the server's side (§6), whose
-  bytes the supervisor already copies.
+  Step's, `AppCall.stop` and `POST /stop`, are there), and the reports upstream of the gaps nobody had reported (§12).
+- As built, of a WebSocket (§6, §12, ADR 0408): the opener is `packages/app/src/sockets.js`, and every `new WebSocket`
+  goes through it, also one without headers, so that all of an app's sockets are refused, closed and counted alike. The
+  supervisor joins the two connections by a ticket of the call in flight (`apps/server/app-sandbox/`,
+  `packages/adapters/src/app-sandbox/pass.ts`), and the server's end of it is `socket-listener.ts` and `socket.ts` there.
 
 ## Context
 
