@@ -23,10 +23,11 @@
   piece, `anywhere`, starts it unticked: no kind sets it yet. The section of §8 is written on the web: each person's places (table
   `workspace_app_places`, `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with
   every app in `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an
-  app's name. Its counts have their place in the row, and nothing counts yet. The key `manage_apps` is written beside
+  app's name. On the phone it is one row of the home, `apps/mobile/src/features/chats/HomeApps.tsx`, over the list in
+  `features/workspace-apps/AppsScreen.tsx` (`/apps`), with search by an app's name too. Its counts have their place in the row, and nothing counts yet. The key `manage_apps` is written beside
   `build_apps`. None of the rest is written: every other kind of Reach, the second and third tiers (§6), the list of
   every app and an app's own manage page (§5), the builder's calls with no grant (§2), what happens when an owner leaves
-  (§9), pausing, archiving and deleting. Where the decision already names a place: a row on the phone's home. ADRs 0402 to 0416 name the rest.
+  (§9), pausing, archiving and deleting. ADRs 0402 to 0416 name the rest.
 
 ## Context
 

@@ -278,7 +278,7 @@ The App kit's file parts and the manage page's files (ADR 0415).
 Every other label, audit line and notification line is written when its screen is built, from the words the accepted
 prototypes drew and under §4 to §7. What is still to be worded, by the ADR that owns the screen:
 
-- **The sidebar and an app's page** (ADR 0401): the strip over a Draft's page, the phone's row, and what the screens say
+- **The sidebar and an app's page** (ADR 0401): the strip over a Draft's page, and what the screens say
   where apps are off, with the reason where the server's database is why (ADR 0404).
 - **A request for Reach** (ADR 0401, with ADR 0406, 0408, 0409 and 0411): the piece for an App webhook with no
   signature, for a host whose `POST` only reads, for who may see a private place, for a certificate's key on the

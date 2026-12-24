@@ -47,7 +47,7 @@ const IOS = Platform.OS === "ios";
 /** Away from the edge the strip is on, whichever side the phone's language starts from. */
 const TO_END = I18nManager.isRTL ? -1 : 1;
 
-/** How wide that strip is (ADR 0410 §11). */
+/** How wide the strip along the iPhone's edge is (ADR 0410 §11). */
 const STRIP = 24;
 
 /** What the page holds of the screen while a step back is its own: `undim` where it is a dialog's. */
