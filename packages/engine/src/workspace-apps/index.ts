@@ -24,6 +24,7 @@ export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
 export * from "./activity";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export { type AppFileDeps, type AppFileValue, filesKept, sweepStoredFiles } from "./app-files";
+export type { AppFolders } from "./app-files/archive";
 export {
   type DeletedAppFile,
   type DeletedAppFiles,
@@ -92,7 +93,7 @@ export {
 } from "./standing";
 export { type StandingSandbox, standingSandbox } from "./standing-sandbox";
 export * from "./states";
-export { type AppTable, type AppTables, appTables } from "./tables";
+export { type AppTable, type AppTables, appFolders, appTables } from "./tables";
 export { createAppToolSource } from "./tools";
 export * from "./usage";
 export * from "./versions";

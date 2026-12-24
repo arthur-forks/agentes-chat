@@ -5,6 +5,7 @@
 import { APP_TABLE_ROWS_COUNTED, APP_TABLES_LOOK_MS } from "@agenteschat/adapters/app-guards";
 import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { requireActiveMembership } from "../organizations";
+import { type AppFolders, foldersIn } from "./app-files/archive";
 import { filesKept } from "./app-files/records";
 import { readingApp } from "./database/read";
 import { namesOf, quoted } from "./database/shape";
@@ -25,8 +26,8 @@ export interface AppTables {
   app: { id: string; handle: string; name: string };
   /** By name. Null: its database failed the server's check, and nobody reads it (ADR 0404 §5). */
   tables: AppTable[] | null;
-  /** The files it keeps for itself (ADR 0415), and what they take. */
-  files: { count: number; bytes: number };
+  /** The files it keeps for itself (ADR 0415), and what they take. `folders`: some are in one. */
+  files: { count: number; bytes: number; folders: boolean };
 }
 
 export async function appTables(db: Database, asking: Asking): Promise<AppTables> {
@@ -39,8 +40,21 @@ export async function appTables(db: Database, asking: Asking): Promise<AppTables
   return {
     app: { id: app.id, handle: app.handle, name: app.name },
     tables: !found ? [] : found.broken === null ? await look(db, namesOf(found.id).schema) : null,
-    files: await filesKept(db, app),
+    files: {
+      ...(await filesKept(db, app)),
+      folders: (await foldersIn(db, app, { inside: null, limit: 1 })).folders.length > 0,
+    },
   };
+}
+
+/** The folders of its files, a level at a time, for whoever takes one of them out. */
+export async function appFolders(
+  db: Database,
+  asking: Asking,
+  { inside, after }: { inside?: string; after?: string } = {},
+): Promise<AppFolders> {
+  const app = await managedApp(db, asking, await requireActiveMembership(db, asking.userId, asking.orgId));
+  return foldersIn(db, app, { inside: inside || null, after });
 }
 
 /** What one table may keep another waiting for: an App migration can hold its lock for minutes. */

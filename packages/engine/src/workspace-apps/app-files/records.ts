@@ -20,7 +20,6 @@ import {
   eq,
   gt,
   gte,
-  inArray,
   lt,
   rowsOf,
   schema,
@@ -94,7 +93,7 @@ export const changed = ({ appDatabases }: AppFileDeps, app: AppRef) => appDataba
 /** Written into the query: PostgreSQL uses an index that holds only these where it sees the word. */
 export const isLive = sql`${files.state} = 'live'`;
 const isWriting = sql`${files.state} = 'writing'`;
-export const nowOf = ({ now }: AppFileDeps) => now?.() ?? new Date();
+export const nowOf = ({ now }: Pick<AppFileDeps, "now">) => now?.() ?? new Date();
 
 /** Small where the store is PostgreSQL, which takes a part as a text of its own. */
 export const DATABASE_PART_BYTES = 1024 * 1024;
@@ -428,7 +427,7 @@ export async function fileOrNone(db: Executor, app: AppRef, path: string): Promi
 }
 
 /** Every file whose path begins with `prefix`. */
-const under = (app: AppRef, prefix: string) => {
+export const under = (app: AppRef, prefix: string) => {
   const after = afterPrefix(prefix);
   return and(
     eq(files.appId, app.id),
