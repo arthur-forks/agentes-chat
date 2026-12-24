@@ -22,6 +22,8 @@ export interface AppCardState {
   page?: boolean;
   /** Whom it was made or changed for. */
   forUserId: string;
+  /** Whose app it is, where that isn't who it was made for. Null: nobody's now. */
+  ownerUserId?: string | null;
   /** Others may use it: it is no Draft. */
   shared?: boolean;
   /** What it asks to reach (`requests.ts`): its card stands under this one, for its owner and whoever decides. */

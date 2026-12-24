@@ -66,6 +66,10 @@ const Request = z
     newer: z.number().int().nullable().openapi({
       description: "The app's newest Version, where that is a later one. The request stays for the one it names.",
     }),
+    opens: z.number().int().nullable().openapi({
+      description:
+        "The live Version, where that is a later one: approving opens it, and `pieces` and `skills` tell of it.",
+    }),
     why: z.string().nullable(),
     askedBy: z.object({ userId: z.string().nullable(), agentId: z.string().nullable() }),
     createdAt: z.string(),
@@ -131,7 +135,7 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
     const { appSandbox, appDatabases, artifacts } = deps.extras ?? {};
     const blobs = artifacts?.blobs;
     if (!blobs || !appSandbox) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
-    return { ...reach, blobs, appSandbox, appDatabases, log: deps.log };
+    return { ...reach, blobs, appSandbox, appDatabases, rateLimiter: deps.adapters.rateLimiter, log: deps.log };
   };
 
   app.openapi(

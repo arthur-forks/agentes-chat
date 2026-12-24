@@ -238,9 +238,13 @@ export async function ensureBuilt(
       .set({ neededUntil: new Date(Date.now() + APP_BUILD_NEEDED_MS) })
       .where(eq(workspaceAppVersions.id, version.id));
   };
-  // Said first, so that a clean-up that comes between leaves it.
-  await need(db);
-  if (await isBuilt(db, version)) return;
+  const there = await db.transaction(async (tx) => {
+    // In turn with a clean-up, which holds it too: it leaves what is marked, or it is over and this builds again.
+    await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
+    await need(tx);
+    return isBuilt(tx, version);
+  });
+  if (there) return;
   await consumeBuild(deps.rateLimiter, app);
   const files: AppSourceFile[] = await appVersionFiles(deps, version, "source");
   const answer = await deps.appSandbox.build({ orgId: version.orgId, files, signal });

@@ -23,6 +23,7 @@ import {
   createAppDatabases,
   createAppWatchers,
   createRole,
+  decideReachRequest,
   makeVersionLive,
   offerVersion,
   openAppPage,
@@ -33,6 +34,7 @@ import {
   submitAppVersion,
 } from "../src/index";
 import { pruneAppBuilds } from "../src/workspace-apps/builds";
+import { publishVersion } from "../src/workspace-apps/publish";
 import { builtOnce, sourceWith } from "./app-database/versions";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -88,6 +90,16 @@ const share = () =>
     { orgId: app.orgId, appId: app.id, level: "use" },
     { orgId: app.orgId, appId: app.id, level: "edit", userId: caio },
   ]);
+/** As the clean-up leaves a Version: its source and no build. */
+const dropBuild = (versionId: string) =>
+  f.db
+    .delete(schema.workspaceAppVersionFiles)
+    .where(
+      and(
+        eq(schema.workspaceAppVersionFiles.versionId, versionId),
+        eq(schema.workspaceAppVersionFiles.role, "program"),
+      ),
+    );
 let newest = 0;
 beforeEach(() => {
   newest = 0;
@@ -217,7 +229,7 @@ describe("making one live", () => {
   test("clicked twice is live once", async () => {
     await next();
     expect(await Promise.all([click(ana, 2, 1), click(ana, 2, 1)])).toEqual([null, null]);
-    expect((await audited("version_live")).filter(({ version }) => version === 2)).toHaveLength(1);
+    expect((await audited("version_live")).filter((one) => "version" in one && one.version === 2)).toHaveLength(1);
   });
 
   test("is refused for what asks to reach more, or has a workspace that is on hold", async () => {
@@ -230,28 +242,42 @@ describe("making one live", () => {
     await expect(click(ana, 3, 1)).rejects.toMatchObject({ name: "OrgPausedError" });
   });
 
-  test("changes nothing where the workspace is put on hold between the click and it", async () => {
-    const { version } = await next();
-    // Its build is gone, so it is built again first: the hold comes in that time.
-    await f.db
-      .delete(schema.workspaceAppVersionFiles)
-      .where(
-        and(
-          eq(schema.workspaceAppVersionFiles.versionId, version.id),
-          eq(schema.workspaceAppVersionFiles.role, "program"),
-        ),
-      );
+  /** A Version whose build is gone, so that it is built again first, and what happens in that time. */
+  async function meanwhile(happens: () => Promise<unknown>, more: Partial<AppSubmission> = {}) {
+    const { version } = await next(more);
+    await dropBuild(version.id);
     deps.appSandbox = {
       retire,
       build: async (asked) => {
         const answer = await build(asked);
-        await hold();
+        await happens();
         return answer;
       },
     };
+    return version;
+  }
+  const liveId = async () => (await f.db.select().from(schema.workspaceApps))[0]?.liveVersionId;
+
+  test("changes nothing where the workspace is put on hold between the click and it", async () => {
+    const version = await meanwhile(hold);
     await expect(click(ana, 2, 1)).rejects.toMatchObject({ name: "OrgPausedError" });
-    const [row] = await f.db.select().from(schema.workspaceApps);
-    expect(row?.liveVersionId).not.toBe(version.id);
+    expect(await liveId()).not.toBe(version.id);
+  });
+
+  test("changes nothing where whoever clicked may no longer by the time it is built", async () => {
+    await meanwhile(() => setMemberRoles(f.db, f.owner.id, f.org.id, bia, []));
+    await expect(click(bia, 2, 1)).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    expect(await live()).toBe(1);
+  });
+
+  test("is no agent's once the app is shared, though it was a Draft as the agent began", async () => {
+    await f.db.delete(schema.workspaceAppAudience);
+    const over = (await liveId()) ?? null;
+    const version = await meanwhile(share, { held: true });
+    await expect(publishVersion(deps, version, { over, by: { userId: ana }, asDraft: true })).rejects.toMatchObject({
+      code: "workspace_app.not_owner",
+    });
+    expect(await live()).toBe(1);
   });
 
   test("tells the App sandbox which Versions may go on, one with work that hasn't ended among them", async () => {
@@ -485,6 +511,28 @@ describe("reading them", () => {
     expect((await appVersions(f.db, by(ana))).versions).toMatchObject([{ state: "past" }, { state: "live" }]);
   });
 
+  test("goes on telling them of it though a newer one waits for an approval", async () => {
+    seen.hosts = ["example.com"];
+    await next();
+    expect((await openAppPage(pageDeps(), by(ana))).ready).toBe(2);
+    seen.hosts = [];
+    await next();
+    expect((await openAppPage(pageDeps(), by(ana))).ready).toBe(4);
+  });
+
+  test("names the tools agents have and lose with it, for they came to do more", async () => {
+    await f.db
+      .insert(schema.workspaceAppTools)
+      .values({ orgId: app.orgId, appId: app.id, tool: "run", kind: "read", approval: "app" });
+    const ends = async (version: number) => (await appVersionPage(deps, by(ana), version)).endsForAgents;
+    seen.tools = (tools) => tools;
+    await next();
+    const same = await ends(3);
+    seen.tools = (tools) => tools.map((tool) => ({ ...tool, kind: "change" }));
+    await next();
+    expect([same, await ends(4)]).toEqual([[], ["run"]]);
+  });
+
   test("a long history comes some at a time", async () => {
     for (let n = 3; n <= 32; n++) await next();
     const first = await appVersions(f.db, by(ana));
@@ -502,4 +550,14 @@ test("the request to open it stays on its Version, whose approval makes no newer
   await next();
   const again = await changeAppAccess(deps, by(ana), { changes: [] });
   expect(again.request).toMatchObject({ id: request?.id as string, version: 1, newer: 3 });
+});
+
+test("one with no build left is built again as the approval makes it live", async () => {
+  const { version } = await next();
+  await f.db.update(schema.workspaceApps).set({ liveVersionId: null });
+  await dropBuild(version.id);
+  const { request } = await changeAppAccess(deps, by(ana), { changes: [{ who: { type: "everyone" }, level: "use" }] });
+  seen.builds = 0;
+  await decideReachRequest(deps, { ...by(bia), request: request?.id as string }, [{ id: "audience:everyone" }]);
+  expect([seen.builds, await live(), (await appVersionPage(deps, by(ana), 1)).built]).toEqual([1, 1, true]);
 });

@@ -236,12 +236,18 @@ const marked = (where: SQL | undefined, db: Executor) =>
     .where(where);
 type Marked = Awaited<ReturnType<typeof marked>>[number];
 
+/** Who is making which Version live. */
+interface Begun {
+  versionId: string;
+  by: ReachActor;
+}
+
 /**
  * Where an app's tables stand, once a Version whose migrations were applied is live. Whoever is about to change them
- * asks this first, and whoever has. `begun`: who was making one live, for the audit log; nobody can say of what a server
- * that ended left.
+ * asks this first, and whoever has. `begun`: for the audit log, which names nobody for another Version, whose server
+ * ended in between.
  */
-export async function settleShape(db: Database, app: AppRef, begun: ReachActor | null = null): Promise<AppShape> {
+export async function settleShape(db: Database, app: AppRef, begun: Begun | null = null): Promise<AppShape> {
   const [found] = await marked(
     and(eq(workspaceAppDatabases.appId, app.id), eq(workspaceAppDatabases.orgId, app.orgId)),
     db,
@@ -274,7 +280,7 @@ export async function settleShapes(db: Database, failed: (appId: string, error: 
 async function settle(
   db: Database,
   { id, orgId, appId, versionId, mark }: Marked,
-  begun: ReachActor | null,
+  begun: Begun | null,
 ): Promise<AppShape> {
   const [, named, lists] = MARK.exec(mark ?? "") ?? [];
   // One that says nothing says nothing against the record: a restore may have left it out.
@@ -310,7 +316,7 @@ async function settle(
       )
       .returning({ id: workspaceAppDatabases.id });
     // None: someone else settled it meanwhile, and made it live.
-    if (now) await putLive(tx, versionOf(version), { begun });
+    if (now) await putLive(tx, versionOf(version), { begun: begun?.versionId === named ? begun.by : null });
   });
   forgetAppGrants(orgId);
   return { mark, versionId: named };

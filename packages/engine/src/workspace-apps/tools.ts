@@ -326,6 +326,7 @@ export function createAppToolSource({
             appId: app.id,
             name: app.name,
             forUserId: userId,
+            ...ownerOf(app, userId),
             ...state,
             ...(version === undefined ? {} : { version }),
           };
@@ -449,6 +450,7 @@ export function createAppToolSource({
             appId: app.id,
             name: version.declaration.name,
             forUserId: userId,
+            ...ownerOf(app, userId),
             version: version.number,
             ...(state.state === "live" && version.madeWith.kit !== null ? { page: true } : {}),
             ...state,
@@ -456,10 +458,11 @@ export function createAppToolSource({
         });
         const waits = waitsFor(version.declaration);
         if (waits.length > 0)
-          throw new ConflictError(
-            `${named} can't go live yet: a person has to approve ${waits.join(", ")} first, and this server can't ask for that yet.`,
-            "workspace_app.needs_approval",
-          );
+          return {
+            content: `${named} can't go live yet: a person has to approve ${waits.join(", ")} first, and this server can't ask for that yet.`,
+            isError: true,
+            data: { code: "workspace_app.needs_approval", ...card({ state: "waiting" }) },
+          };
         if (!(await isDraft(ctx.db, app))) {
           await offerVersion(at(ctx), version);
           const who = app.ownerUserId === userId ? "They make it live themselves" : "Its owner makes it live";
@@ -470,7 +473,12 @@ export function createAppToolSource({
         }
         const { late, ...limits } = limitsOf(ctx);
         const by = { userId, agentId: ctx.agentId };
-        const heldBack = await publishVersion(at(ctx), version, app.liveVersionId, by, limits).catch((error) => {
+        const heldBack = await publishVersion(
+          at(ctx),
+          version,
+          { over: app.liveVersionId, by, asDraft: true },
+          { ...limits, stillMay: () => editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: app.handle }) },
+        ).catch((error) => {
           throw late?.aborted && !ctx.signal?.aborted && error === late.reason ? tooLate() : error;
         });
         if (!heldBack)
@@ -661,6 +669,9 @@ const DATA_UNCHANGED = "workspace_app.data_unchanged";
 /** The same, for a reason that passes: its card can have it tried again. */
 const DATA_LATER = "workspace_app.data_later";
 
+/** Whose app it is, for the card, where that isn't who asked. */
+const ownerOf = ({ ownerUserId }: Pick<WorkspaceApp, "ownerUserId">, askedBy: string) =>
+  ownerUserId === askedBy ? {} : { ownerUserId };
 const keptBy = (code: string, { number }: AppVersion) => (code === DATA_LATER ? { kept: number } : {});
 
 const tooLate = () =>

@@ -13,7 +13,7 @@ import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession,
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 import { AppStandingSchema } from "./workspace-apps";
 
-const Number_ = z.number().int().min(1).max(2_147_483_647);
+const VersionNumber = z.number().int().min(1).max(2_147_483_647);
 const Named = z.object({ id: z.string(), name: z.string() });
 
 const head = {
@@ -96,6 +96,10 @@ const Version = z
         description:
           "App migrations, by their files: which run as it goes live, which made after it stay, and the one that keeps it from going live. Going back undoes none.",
       }),
+    endsForAgents: z.array(z.string()).openapi({
+      description:
+        "Its tools, by name, that agents have now and lose as it goes live: they came to do more than was approved.",
+    }),
     waitsFor: z.array(
       z.object({
         kind: z.enum(["account", "host", "need", "webhook", "listener"]),
@@ -183,11 +187,11 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
   app.use("/organizations/*", requireSession(deps.auth));
   const tags = ["Workspace apps"];
   const AppParams = OrgParams.extend({ app: z.string().max(64).openapi({ description: "Its handle or its id" }) });
-  const VersionParams = AppParams.extend({ version: z.coerce.number().pipe(Number_) });
+  const VersionParams = AppParams.extend({ version: z.coerce.number().pipe(VersionNumber) });
   const Against = z.object({
     against: z.coerce
       .number()
-      .pipe(Number_)
+      .pipe(VersionNumber)
       .optional()
       .openapi({ description: "The number of the Version it is compared with: the live one where it is left out" }),
   });
@@ -206,7 +210,7 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
       tags,
       security,
       summary: "An app's Versions, the newest first",
-      request: { params: AppParams, query: z.object({ before: z.coerce.number().pipe(Number_).optional() }) },
+      request: { params: AppParams, query: z.object({ before: z.coerce.number().pipe(VersionNumber).optional() }) },
       responses: { 200: json(Versions), ...errors },
     }),
     async (c) => {
@@ -266,7 +270,9 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
           content: {
             "application/json": {
               schema: z.object({
-                live: Number_.nullable().openapi({ description: "The number of the live Version as you read it" }),
+                live: VersionNumber.nullable().openapi({
+                  description: "The number of the live Version as you read it",
+                }),
               }),
             },
           },

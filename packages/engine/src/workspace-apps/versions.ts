@@ -179,8 +179,6 @@ export const waitsFor = (declaration: AppVersion["declaration"]): string[] =>
     return kind === "webhook" ? `the App webhook "${name}"` : `the Listener "${name}"`;
   });
 
-export { noSuchApp };
-
 export const staleBase = (newest: number | null) =>
   new ConflictError(
     newest === null
@@ -286,6 +284,8 @@ async function newestNumber(db: Executor, orgId: string, appId: string) {
 export interface GoLive {
   over: string | null;
   by: ReachActor;
+  /** An agent's hand: only while the app is a Draft (ADR 0412 §4). */
+  asDraft?: boolean;
 }
 /**
  * How a Version comes to go live. `built`: by itself, right after its build, where its tier says so. `begun`: its App
@@ -320,7 +320,9 @@ export async function standsAgainst(
       if (version.held) return "held";
       return now.draft || now.alone ? null : "owner";
     }
-    return "over" in how && how.over !== liveVersionId ? "overtaken" : null;
+    if ("begun" in how) return null;
+    if (how.over !== liveVersionId) return "overtaken";
+    return how.asDraft && !now.draft ? "owner" : null;
   };
   return { against: against(), liveVersionId };
 }

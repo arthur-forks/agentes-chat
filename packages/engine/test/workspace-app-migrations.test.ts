@@ -304,6 +304,14 @@ describe("a server that ends as a Version goes live", () => {
     databases = createAppDatabases({ db: f.db, connections: real(), login: null });
     await expect(submit(2, { ...SECOND, "0002_size.sql": "select 1" })).resolves.toMatchObject({ ok: false });
     expect(await live()).toBe(2);
+    // Whoever made the next change isn't who made this one live.
+    const entries = await f.db
+      .select({ actorId: schema.auditLog.actorId, details: schema.auditLog.details })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, "workspace_app.version_live"));
+    expect(entries.find(({ details }) => (details as { version: number }).version === 2)).toMatchObject({
+      actorId: null,
+    });
   });
 
   test("a connection lost as they were kept is asked again whether they were", async () => {

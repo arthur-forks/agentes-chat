@@ -440,6 +440,15 @@ describe("a later Version", () => {
     });
   });
 
+  test("that asks for the same in other words is what the request tells of, and what its approval opens", async () => {
+    const first = await ask(ana, [to(EVERYONE)], { tools: true });
+    const words = LIST.list.replace("Does it", "Lists what the shop owes");
+    await version({ list: words }, 1);
+    const read = await reachRequest(f.db, { ...by(bia), request: first.id });
+    expect(read).toMatchObject({ status: "pending", version: 1, opens: 2 });
+    expect(JSON.stringify(read.pieces)).toContain("Lists what the shop owes");
+  });
+
   test("without the only thing that was asked leaves nothing to decide", async () => {
     const first = await ask(ana, [], { tools: true });
     await version({}, 1);

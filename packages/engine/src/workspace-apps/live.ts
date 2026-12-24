@@ -67,7 +67,7 @@ export async function makeLive(
   let failed: AppHeldBack | null = null;
   for (let looks = 0; looks < LOOKS; ) {
     signal?.throwIfAborted();
-    const shape = await settleShape(db, app, by);
+    const shape = await settleShape(db, app, { versionId: version.id, by });
     const { against, liveVersionId } = await standsAgainst(db, version, how);
     if (against === "live") return null;
     if (against === "overtaken") return OVERTAKEN;

@@ -17,6 +17,7 @@ import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } fro
 import { publishListChanged } from "../events";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { noSuchApp } from "./builds";
 import { enqueueAppChanged } from "./database/changes";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
@@ -28,7 +29,6 @@ import {
   type AppVersion,
   type AppVersionDeps,
   appVersionFiles,
-  noSuchApp,
   staleBase,
   submitAppVersion,
   versionOf,

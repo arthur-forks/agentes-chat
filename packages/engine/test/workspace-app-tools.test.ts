@@ -341,7 +341,7 @@ describe("sharing", () => {
 
     // Only what is ticked is approved, and the agent asks for nothing that is open already.
     await decideReachRequest(
-      { db: f.db, blobs: singleStoreResolver(store), appSandbox: sandbox },
+      { db: f.db, blobs: singleStoreResolver(store), appSandbox: sandbox, rateLimiter: createMemoryRateLimiter() },
       { orgId: f.org.id, userId: f.owner.id, request: card.requestId },
       request.pieces.map(({ id }) => ({ id })),
     );
@@ -414,16 +414,24 @@ describe("making a Version live", () => {
     const asked = await publish(his);
     expect(asked.content).toContain("Its owner makes it live");
     expect(asked.content).toContain("Your reply shows them a card");
-    expect(asked.data?.workspaceApp).toMatchObject({ state: "ready", version: 2, shared: true, forUserId: bruno.id });
+    expect(asked.data?.workspaceApp).toMatchObject({
+      state: "ready",
+      version: 2,
+      shared: true,
+      forUserId: bruno.id,
+      ownerUserId: f.owner.id,
+    });
     expect(await live()).toBe(1);
   });
 
   test("never makes live what asks to reach more", async () => {
     const { ctx } = await started();
-    const index = APP["index.ts"].replace('language: "en"', 'language: "en", hosts: ["example.com"]');
+    const index = String(APP["index.ts"]).replace('language: "en"', 'language: "en", hosts: ["example.com"]');
     const waits = await change(ctx, 1, { changes: writes({ "index.ts": index }) });
     expect(waits.data?.workspaceApp).toMatchObject({ state: "waiting" });
-    expect(codeOf(await publish(ctx, 2))).toBe("workspace_app.needs_approval");
+    const refused = await publish(ctx, 2);
+    expect(codeOf(refused)).toBe("workspace_app.needs_approval");
+    expect(refused.data?.workspaceApp).toMatchObject({ state: "waiting", version: 2 });
     expect(await live()).toBe(1);
   });
 });
