@@ -1185,6 +1185,11 @@
       "feedback": "bug, problema, idea, suggerimento, segnalare"
     }
   },
+  "workspaceApps": {
+    "show": "Mostra in alto",
+    "hide": "Nascondi",
+    "hidden": "Nascoste"
+  },
   "homeLayout": {
     "title": "Personalizza Chat",
     "top": "In alto",

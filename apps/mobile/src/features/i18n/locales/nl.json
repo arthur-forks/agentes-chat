@@ -1102,6 +1102,11 @@
       "feedback": "bug, probleem, idee, suggestie, melden"
     }
   },
+  "workspaceApps": {
+    "show": "Bovenaan tonen",
+    "hide": "Verbergen",
+    "hidden": "Verborgen"
+  },
   "homeLayout": {
     "title": "Gesprekken aanpassen",
     "top": "Bovenaan",

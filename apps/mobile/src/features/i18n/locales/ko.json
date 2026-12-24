@@ -1019,6 +1019,11 @@
       "feedback": "버그, 문제, 아이디어, 제안, 신고"
     }
   },
+  "workspaceApps": {
+    "show": "맨 위에 표시",
+    "hide": "숨기기",
+    "hidden": "숨김"
+  },
   "homeLayout": {
     "title": "채팅 맞춤 설정",
     "top": "상단",

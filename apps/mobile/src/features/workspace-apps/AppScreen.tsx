@@ -15,17 +15,21 @@ import {
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { useCallback, useContext, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
+import { I18nManager, Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
+import { useKeyboardHandler } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FullWindowOverlay } from "react-native-screens";
 import { WebView } from "react-native-webview";
+import { scheduleOnRN } from "react-native-worklets";
 import { useScreenReaderOn } from "@/lib/screen-reader";
 import { serverUrl } from "@/lib/server";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
 import { Button, EmptyState, Icon, Notice, SCREEN_X, Text, useTheme, useToast } from "@/ui";
+import { InSectionSheet } from "@/ui/inSectionSheet";
 import { barTitleStyle, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { ISOLATED_WEB_VIEW } from "../blocks/logic";
@@ -37,9 +41,19 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useConnection } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
 import { keptKitFile } from "./kit-files";
-import { moveTo, shownRoute, startRoutes, stepBack } from "./routes";
+import { moveTo, shownRoute, startRoutes, stepBack, stripGoesBack } from "./routes";
 
 const IOS = Platform.OS === "ios";
+/** Away from the edge the strip is on, whichever side the phone's language starts from. */
+const TO_END = I18nManager.isRTL ? -1 : 1;
+
+/** How wide that strip is (ADR 0410 §11). */
+const STRIP = 24;
+
+/** What the page holds of the screen while a step back is its own: `undim` where it is a dialog's. */
+interface Held {
+  undim: (() => void) | null;
+}
 
 /**
  * A Workspace app opened on the phone (ADR 0410 §11): its name in the bar, its page under it, and what the product has to
@@ -49,9 +63,26 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const { t } = useTranslation();
   const c = useColors();
   const { orgId, org } = useOrg();
+  const inSheet = useContext(InSectionSheet);
   const pages = useConnection()?.appPages;
   const { data: opened, error, refetch, hasNew, refused, isFetching } = useWorkspaceAppPage(orgId, app, pages);
   const why = opened?.page ? null : appWithoutPage(t, opened ? { opened } : { error });
+  const [held, setHeld] = useState<Held | null>(null);
+  const undim = held?.undim;
+  // The scrim over the iPhone's bar is measured from the window's top, where a section's sheet has none of its own.
+  const overBar = IOS && !inSheet;
+  const tinted = Boolean(undim) && !overBar;
+  // Set on every screen this can be, the ones without the page too: the navigator keeps what a screen last gave it.
+  const bar = useMemo(() => {
+    const dim = (color: string) => (tinted ? under(c.scrim, color) : color);
+    return {
+      // The iPhone's own swipe takes the whole screen away, whatever the route.
+      gestureEnabled: !held,
+      headerStyle: { backgroundColor: dim(c.bg) },
+      headerTintColor: dim(c.ink),
+      headerTitleStyle: barTitleStyle(dim(c.ink)),
+    };
+  }, [held, tinted, c.bg, c.ink, c.scrim]);
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
       <PushedHeader
@@ -70,30 +101,38 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
             : undefined
         }
       />
-      {opened?.manages ? <Asks opened={opened} /> : null}
-      {opened?.standing.reason === "workspace_hold" ? (
-        <View style={[styles.strip, { backgroundColor: c.plate }]} accessibilityRole="alert">
-          <Icon name="pause" size={16} color={c.ink2} />
-          <Text variant="footnote" tone="ink2" style={styles.fill}>
-            {t("workspaceApps.onHold", { workspace: org?.name ?? "" })}
-          </Text>
-        </View>
-      ) : null}
-      {hasNew ? (
-        <Notice
-          icon="replay"
-          style={styles.news}
-          action={{
-            label: t("workspaceApps.newVersion.open"),
-            loading: isFetching,
-            onPress: () => void refetch(),
-          }}
-        >
-          <Text variant="footnote" tone="ink2">
-            {t("workspaceApps.newVersion.line")}
-          </Text>
-        </Notice>
-      ) : null}
+      <Stack.Screen options={bar} />
+      <View
+        accessibilityElementsHidden={Boolean(undim)}
+        importantForAccessibility={undim ? "no-hide-descendants" : "auto"}
+      >
+        {opened?.manages ? <Asks opened={opened} /> : null}
+        {opened?.standing.reason === "workspace_hold" ? (
+          <View style={[styles.hold, { backgroundColor: c.plate }]} accessibilityRole="alert">
+            <Icon name="pause" size={16} color={c.ink2} />
+            <Text variant="footnote" tone="ink2" style={styles.fill}>
+              {t("workspaceApps.onHold", { workspace: org?.name ?? "" })}
+            </Text>
+          </View>
+        ) : null}
+        {hasNew ? (
+          <Notice
+            icon="replay"
+            style={styles.news}
+            action={{
+              label: t("workspaceApps.newVersion.open"),
+              loading: isFetching,
+              onPress: () => void refetch(),
+            }}
+          >
+            <Text variant="footnote" tone="ink2">
+              {t("workspaceApps.newVersion.line")}
+            </Text>
+          </Notice>
+        ) : null}
+        {undim ? <Scrim onPress={undim} style={StyleSheet.absoluteFill} /> : null}
+      </View>
+      {undim && overBar ? <BarScrim onPress={undim} label={t("common.close")} /> : null}
       {opened?.page ? (
         <AppFrame
           key={opened.app.id}
@@ -101,6 +140,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
           at={at}
           pages={pages}
           onRefused={refused}
+          onHeld={setHeld}
         />
       ) : why ? (
         <EmptyState size="page" icon={why.lock ? "lock" : "info"} title={why.title} subtitle={why.line} />
@@ -147,11 +187,13 @@ function AppFrame({
   at,
   pages,
   onRefused,
+  onHeld,
 }: {
   opened: AppWithPage;
   at?: string;
   pages: AppPages | undefined;
   onRefused: () => void;
+  onHeld: (held: Held | null) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
@@ -167,6 +209,7 @@ function AppFrame({
   const onTop = useIsFocused();
   // What a glance away doesn't stop: the connection stays through it too.
   const inFront = useAppActive(INACTIVE_GRACE_MS);
+  const keyboard = useKeyboardOver(onTop);
   const reader = useScreenReaderOn();
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
   /** The person is in the page: by itself, or from under another screen, it neither opens nor copies anything. */
@@ -185,7 +228,8 @@ function AppFrame({
     strings: { own: i18n.getResourceBundle(i18n.language, "translation") ?? {}, english: {} },
     look: { theme: scheme === "dark" ? "dark" : "light", accent: org?.accent ?? null },
     route: shownRoute(routes),
-    inset: insets.bottom,
+    // The keyboard stands where the phone's own bar was.
+    inset: keyboard ? 0 : insets.bottom,
     pages,
     visible: onTop && inFront,
     refused: onRefused,
@@ -210,29 +254,27 @@ function AppFrame({
     },
   });
   const { document, stage, hear, left, undim, retry } = frame;
+  const showing = !files.failed && stage !== "failed";
   // Another screen over this one has a bar of its own.
-  const dimmed = frame.dimmed && onTop;
+  const dimmed = showing && frame.dimmed && onTop;
+  const held = dimmed || (showing && routes.stack.length > 1);
   const html = useMemo(() => document && appPageDocument(document.parts), [document]);
 
   // Back closes what the page has open over itself, then goes back inside the app, and only then leaves it (ADR 0410 §11).
-  usePreventRemove(dimmed || routes.stack.length > 1, ({ data, repeat }) => {
+  const stepOut = () => (dimmed ? undim() : back());
+  usePreventRemove(held, ({ data, repeat }) => {
     const { type, payload } = data.action as { type: string; payload?: { count?: number } };
     // Anything but one step back takes the person somewhere else: it goes through.
     if (type !== "GO_BACK" && !(type === "POP" && (payload?.count ?? 1) === 1)) return repeat();
-    if (dimmed) undim();
-    else back();
+    stepOut();
   });
-  const held = dimmed || routes.stack.length > 1;
-  const bar = useMemo(() => {
-    const dim = (color: string) => (dimmed && !IOS ? under(c.scrim, color) : color);
-    return {
-      // The iPhone's own swipe takes the whole screen away, whatever the route.
-      gestureEnabled: !held,
-      headerStyle: { backgroundColor: dim(c.bg) },
-      headerTintColor: dim(c.ink),
-      headerTitleStyle: barTitleStyle(dim(c.ink)),
-    };
-  }, [held, dimmed, c.bg, c.ink, c.scrim]);
+  const close = useRef(undim);
+  close.current = undim;
+  useLayoutEffect(() => {
+    if (!held) return;
+    onHeld({ undim: dimmed ? () => close.current() : null });
+    return () => onHeld(null);
+  }, [held, dimmed, onHeld]);
 
   if (files.failed) return <LoadFailed size="page" onRetry={files.retry} />;
   if (stage === "failed")
@@ -247,14 +289,13 @@ function AppFrame({
     );
   return (
     <View
-      style={styles.fill}
+      style={[styles.fill, { paddingBottom: keyboard }]}
       onTouchStart={() => {
         touchedAt.current = performance.now();
         frame.pressed();
         setRoutes((now) => (now.touched ? now : { ...now, touched: true }));
       }}
     >
-      <Stack.Screen options={bar} />
       {document === null ? null : (
         <WebView
           key={document.opening}
@@ -266,6 +307,8 @@ function AppFrame({
             ISOLATED_WEB_VIEW.onShouldStartLoadWithRequest(to) && (stage !== "open" || to.isTopFrame === false)
           }
           onLoadStart={() => stage === "open" && left()}
+          // With its own handling of the keyboard on top of ours the iPhone's web view goes blank.
+          removeIosKeyboardObserver
           bounces={false}
           overScrollMode="never"
           style={[styles.fill, { backgroundColor: c.bg }]}
@@ -281,8 +324,51 @@ function AppFrame({
           <PageBones cover />
         </View>
       ) : null}
-      {dimmed && IOS ? <BarScrim onPress={undim} label={t("common.close")} /> : null}
+      {held && IOS ? <EdgeStrip onBack={stepOut} /> : null}
     </View>
+  );
+}
+
+/**
+ * How much of the screen the keyboard takes, 0 while it is down or belongs to a screen over this one. Set once, as it
+ * starts to move: the page is laid out for where it is going, and not again on its way.
+ */
+function useKeyboardOver(onTop: boolean) {
+  const [height, setHeight] = useState(0);
+  useKeyboardHandler(
+    {
+      onStart: (e) => {
+        "worklet";
+        scheduleOnRN(setHeight, e.height);
+      },
+      onEnd: (e) => {
+        "worklet";
+        scheduleOnRN(setHeight, e.height);
+      },
+    },
+    [],
+  );
+  return onTop ? height : 0;
+}
+
+/**
+ * The strip along the iPhone's edge that takes the system's swipe's place while a step back is the page's own. Over the
+ * page, which would take the finger for itself.
+ */
+function EdgeStrip({ onBack }: { onBack: () => void }) {
+  const pan = usePanGesture({
+    // Read once, as the finger lifts.
+    runOnJS: true,
+    activeOffsetX: [-10, 10],
+    maxPointers: 1,
+    onDeactivate: (e) => {
+      if (!e.canceled && stripGoesBack(e.translationX * TO_END, e.velocityX * TO_END)) onBack();
+    },
+  });
+  return (
+    <GestureDetector gesture={pan}>
+      <View style={styles.strip} />
+    </GestureDetector>
   );
 }
 
@@ -292,26 +378,34 @@ function under(scrim: string, color: string): string {
   return mixHex(`#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`, color, share);
 }
 
-/** The iPhone's bar under the tone of the dialog open in the page: its button and the status icons with it. */
-function BarScrim({ onPress, label }: { onPress: () => void; label: string }) {
+/** The tone of the dialog open in the page over what stands above it: a press on it closes the dialog. */
+function Scrim({ onPress, label, style }: { onPress: () => void; label?: string; style: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[style, { backgroundColor: colors.scrim }]}
+    />
+  );
+}
+
+/** That tone over the iPhone's bar: its button and the status icons with it. */
+function BarScrim({ onPress, label }: { onPress: () => void; label: string }) {
   const height = useContext(HeaderHeightContext) ?? 0;
   return (
     <FullWindowOverlay>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={onPress}
-        style={[styles.scrim, { height, backgroundColor: colors.scrim }]}
-      />
+      <Scrim onPress={onPress} label={label} style={[styles.overBar, { height }]} />
     </FullWindowOverlay>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  strip: { flexDirection: "row", gap: SPACE[2], paddingHorizontal: SCREEN_X, paddingVertical: SPACE[2] },
+  hold: { flexDirection: "row", gap: SPACE[2], paddingHorizontal: SCREEN_X, paddingVertical: SPACE[2] },
   asks: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SCREEN_X, paddingRight: SPACE[2] },
   news: { marginHorizontal: SCREEN_X },
-  scrim: { position: "absolute", top: 0, left: 0, right: 0 },
+  overBar: { position: "absolute", top: 0, left: 0, right: 0 },
+  strip: { position: "absolute", top: 0, bottom: 0, start: 0, width: STRIP },
 });

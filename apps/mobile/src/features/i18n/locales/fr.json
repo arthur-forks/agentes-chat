@@ -1185,6 +1185,11 @@
       "feedback": "bug, problème, idée, suggestion, signaler"
     }
   },
+  "workspaceApps": {
+    "show": "Afficher en haut",
+    "hide": "Masquer",
+    "hidden": "Masquées"
+  },
   "homeLayout": {
     "title": "Personnaliser Discussions",
     "top": "En haut",

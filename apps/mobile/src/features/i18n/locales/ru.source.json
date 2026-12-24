@@ -2666,6 +2666,15 @@
   "settingsSearch.words.feedback": {
     "value": "bug, problem, idea, suggestion, report"
   },
+  "workspaceApps.show": {
+    "value": "Show at the top"
+  },
+  "workspaceApps.hide": {
+    "value": "Hide"
+  },
+  "workspaceApps.hidden": {
+    "value": "Hidden"
+  },
   "homeLayout.title": {
     "value": "Customize Chats"
   },

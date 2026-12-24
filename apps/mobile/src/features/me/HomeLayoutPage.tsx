@@ -22,6 +22,7 @@ import { homeViewChoiceOf, homeViewOf } from "../chats/logic";
 import { setHomeLayout, useHomeLayout } from "../chats/useHomeLayout";
 import { AgentFace } from "../shared/Face";
 import { useDirectory, useOrgId } from "../shared/hooks";
+import { useMyApps } from "../workspace-apps/apps";
 import { Page } from "./parts";
 
 type Item = HomePart | typeof LAST_PART;
@@ -54,10 +55,14 @@ export function HomeLayoutPage() {
         agentListOf(org?.chatPrefs) === "sections",
         hasSectors,
       );
-  const items: Item[] = others ? [...layout.order, LAST_PART] : [...layout.order];
+  // The row of apps only where Conversas has one.
+  const { any: hasApps } = useMyApps();
+  const parts = layout.order.filter((part) => part !== "apps" || hasApps);
+  const items: Item[] = others ? [...parts, LAST_PART] : parts;
   const labelOf = (item: Item): string => {
     if (item === "continue") return t("recents.title");
     if (item === "widgets") return t("dashboards.home");
+    if (item === "apps") return t("settings.workspaceApps.title");
     if (item === "pinned") return t("mobile.chats.favorites");
     if (item === "recent") {
       if (view === "bySector") return t("mobile.chats.view.sectors");
@@ -88,8 +93,8 @@ export function HomeLayoutPage() {
         <ReorderList
           items={items}
           keyOf={(item) => item}
-          movable={layout.order.length}
-          onMove={(from, to) => setHomeLayout(movePart(layout, from, to))}
+          movable={parts.length}
+          onMove={(from, to) => setHomeLayout(movePart(layout, from, to, parts))}
           handleLabel={(item) => t("mobile.homeLayout.move", { name: labelOf(item) })}
           renderItem={(item) =>
             item === "recent" ? (

@@ -2,8 +2,9 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "../../../web/test/fakes/workspace-apps";
+import { drag } from "../chat";
 import { disk } from "../disk";
-import { given, goTo } from "../native";
+import { given, goTo, keys, styleOf } from "../native";
 import { asked, controls, type FakeState, phone, press, seedState, settle, show, swipeBack, words } from "../render";
 
 const { RealtimeContext } = await import("../../src/providers/realtime");
@@ -22,6 +23,14 @@ const post = async (data: string) => {
 };
 const say = (message: object) => post(JSON.stringify({ agentes: 1, ...message }));
 const touch = () => act(async () => void fireEvent.touchStart(page() as HTMLElement));
+
+/** The strip along the iPhone's edge, and a finger dragged from it and lifted. */
+const strip = () => document.querySelector("[data-gesture]");
+const swipeStrip = async (x: number) => {
+  const finger = await drag(strip() as Element, x);
+  await finger?.lift();
+  await settle();
+};
 
 async function open(app: FakeWorkspaceApp | null, at?: string, more: Partial<FakeState> = {}) {
   const state = seedState({ openedApps: app ? [app] : [], ...more });
@@ -131,6 +140,87 @@ describe("a Workspace app on the phone", () => {
     expect(heard()).toMatchObject({ type: "route", path: "/" });
     await swipeBack();
     expect(phone.back).toBe(1);
+  });
+
+  test("while a route is under, the iPhone's edge goes back one route and not out of the app", async () => {
+    await open(fakeWorkspaceApp());
+    expect([strip(), phone.swipes]).toEqual([null, true]);
+    await touch();
+    await say({ type: "go", path: "/orders/1" });
+    await say({ type: "go", path: "/orders/1/edit" });
+    expect(phone.swipes).toBe(false);
+    await swipeStrip(12);
+    await swipeStrip(-120);
+    expect(heard()).toMatchObject({ type: "route", path: "/orders/1/edit" });
+    await swipeStrip(120);
+    expect(heard()).toMatchObject({ type: "route", path: "/orders/1" });
+    await swipeStrip(120);
+    expect(heard()).toMatchObject({ type: "route", path: "/" });
+    expect([strip(), phone.swipes, phone.back]).toEqual([null, true, 0]);
+  });
+
+  test("the edge closes what is open over the page before it goes back a route", async () => {
+    await open(fakeWorkspaceApp());
+    await touch();
+    await say({ type: "go", path: "/orders/1" });
+    await say({ type: "dim", on: true });
+    await swipeStrip(120);
+    expect(heard()).toMatchObject({ type: "undim" });
+    await swipeStrip(120);
+    expect(heard()).toMatchObject({ type: "route", path: "/" });
+  });
+
+  test("a page that is gone holds nobody: the next step back leaves", async () => {
+    await open(fakeWorkspaceApp());
+    await touch();
+    await say({ type: "go", path: "/orders/1" });
+    await say({ type: "dim", on: true });
+    await act(async () => (given.get(page() as HTMLElement) as { onLoadStart: () => void }).onLoadStart());
+    await settle();
+    expect(phone.swipes).toBe(true);
+    await swipeBack();
+    expect(phone.back).toBe(1);
+  });
+
+  test("an app that is taken away with something open over its page lets go of the screen", async () => {
+    const refused = new ApiError(403, "workspace_app.not_open", "Not open", { app: "Orders", owner: "Ana" });
+    const answer = () => {
+      throw refused;
+    };
+    const state = await open(fakeWorkspaceApp({ manages: true, answer }));
+    expect(controls()).toContain("Share");
+    await touch();
+    await say({ type: "dim", on: true });
+    // What stands over the page is under the tone with the bar.
+    expect(controls()).not.toContain("Share");
+    state.workspaceAppRefusal = refused;
+    await say({ type: "call", id: 1, tool: "list_orders", input: {} });
+    await settle();
+    expect(page() === null).toBe(true);
+    expect(words()).toContain("Ana");
+    expect([phone.swipes, controls().includes("Close")]).toEqual([true, false]);
+    await swipeBack();
+    expect(phone.back).toBe(1);
+  });
+
+  test("the keyboard takes its room from the page, whose bottom bar then stands on it", async () => {
+    await show(<AppScreen app="orders" />, { state: seedState({ openedApps: [fakeWorkspaceApp()] }), bottom: 34 });
+    expect(source().includes('"inset":34')).toBe(true);
+    await post(READY);
+    const room = () => styleOf(page()?.parentElement as HTMLElement).paddingBottom ?? 0;
+    await act(async () => keys("onStart", 336, 1));
+    expect([room(), heard()]).toMatchObject([336, { type: "inset", bottom: 0 }]);
+    await act(async () => keys("onStart", 0, 0));
+    expect([room(), heard()]).toMatchObject([0, { type: "inset", bottom: 34 }]);
+  });
+
+  test("the keyboard of a screen over it moves nothing in the page", async () => {
+    await open(fakeWorkspaceApp());
+    await act(async () => goTo({ focused: false }));
+    const before = phone.ran.length;
+    await act(async () => keys("onStart", 336, 1));
+    expect(styleOf(page()?.parentElement as HTMLElement).paddingBottom ?? 0).toBe(0);
+    expect(phone.ran).toHaveLength(before);
   });
 
   test("a page that moves on by itself each time the person goes back can't keep them in it", async () => {

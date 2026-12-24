@@ -1185,6 +1185,11 @@
       "feedback": "error, problema, idea, sugerencia, informar"
     }
   },
+  "workspaceApps": {
+    "show": "Mostrar arriba",
+    "hide": "Ocultar",
+    "hidden": "Ocultas"
+  },
   "homeLayout": {
     "title": "Personalizar Chats",
     "top": "Arriba",

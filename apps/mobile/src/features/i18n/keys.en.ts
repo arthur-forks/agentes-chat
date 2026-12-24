@@ -1214,6 +1214,12 @@ export const featureKeysEn = {
     },
   },
   /** Você › Personalizar Conversas: which of Conversas' parts show and in what order (`HomeLayoutPage`). */
+  /** The list of Workspace apps (ADR 0401 §8): where one shows here and in the web's sidebar. */
+  workspaceApps: {
+    show: "Show at the top",
+    hide: "Hide",
+    hidden: "Hidden",
+  },
   homeLayout: {
     title: "Customize Chats",
     top: "At the top",

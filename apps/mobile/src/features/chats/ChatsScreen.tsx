@@ -61,11 +61,13 @@ import { SheetHostProvider } from "../shared/SheetHost";
 import { useTabHeader } from "../shared/tabHeader";
 import { alongInAccessory } from "../work-along/logic";
 import { useHasWorkAlong } from "../work-along/WorkAlong";
+import { useMyApps } from "../workspace-apps/apps";
 import { useSwipeToYouFrame } from "../you-sky/SwipeToYou";
 import { ChatsSplit, OpenFirstChat, SplitHandoff } from "./ChatsSplit";
 import { ConfirmEmailNotice } from "./ConfirmEmailNotice";
 import { DeletingNotice } from "./DeletingNotice";
 import { FirstAgentEmpty, Greeting, GreetingSky } from "./Greeting";
+import { HomeApps } from "./HomeApps";
 import { useHomeEntrance, useWake } from "./HomeEntrance";
 import { HomeRow } from "./HomeRow";
 import {
@@ -504,6 +506,7 @@ function Home() {
     if (section.kind === "agents") return t("shell.agents");
     return t("mobile.chats.view.channels");
   };
+  const myApps = useMyApps();
   // The faces that move: the pinned ones at work first (the strip leads the list), then the first rows; none of a
   // closed section.
   let live = 0;
@@ -535,6 +538,11 @@ function Home() {
         <HomeWidgets collapsed={collapsed.includes("widgets")} onToggle={toggleWidgets} hold={widgetsHold} />
       </LandRow>
     ),
+    apps: myApps.any ? (
+      <LandRow key="apps" land={load.landing} moves>
+        <HomeApps mine={myApps} hold={holdFor("apps", t("settings.workspaceApps.title"))} />
+      </LandRow>
+    ) : null,
     pinned: (
       <LandRow key="pinned" land={load.landing} index={1} moves>
         <PinnedStrip

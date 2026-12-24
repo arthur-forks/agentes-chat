@@ -1102,6 +1102,11 @@
       "feedback": "hata, sorun, fikir, öneri, bildir"
     }
   },
+  "workspaceApps": {
+    "show": "En üstte göster",
+    "hide": "Gizle",
+    "hidden": "Gizlenenler"
+  },
   "homeLayout": {
     "title": "Sohbetleri özelleştir",
     "top": "En üstte",

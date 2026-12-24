@@ -118,6 +118,10 @@ export const phone = {
   width: 390,
   /** The system's text size, 1 at its default. */
   fontScale: 1,
+  /** The room the system's bar takes at the bottom of the window. */
+  bottom: 0,
+  /** The screen goes when it is swiped from the edge (`gestureEnabled`, which stays as a screen last set it). */
+  swipes: true,
   /** The screen's address parameters (`useLocalSearchParams`). */
   params: {} as Record<string, string>,
 };
@@ -211,6 +215,8 @@ export function resetPhone() {
     picks: [],
     width: 390,
     fontScale: 1,
+    bottom: 0,
+    swipes: true,
     params: {},
   });
   Object.assign(session, { asked: [], answer: null });
@@ -755,6 +761,9 @@ function BarItems({ items, role }: { items: BarItem[]; role?: string }) {
 /** A screen's native bar: its title a heading, its items buttons and menus. */
 function Bar({ options: o = {} }: { options?: Props }) {
   const slot = (render: Any) => (typeof render === "function" ? render({}) : null);
+  useEffect(() => {
+    if (o.gestureEnabled !== undefined) phone.swipes = o.gestureEnabled;
+  }, [o.gestureEnabled]);
   return (
     <div data-bar="">
       {slot(o.headerLeft)}
@@ -1214,7 +1223,7 @@ standIn("expo-glass-effect", () => ({ GlassView: View, isLiquidGlassAvailable: (
 
 standIn("react-native-safe-area-context", () => ({
   SafeAreaProvider: View,
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 0, bottom: phone.bottom, left: 0, right: 0 }),
   useSafeAreaFrame: () => ({ x: 0, y: 0, width: WINDOW.width, height: WINDOW.height }),
 }));
 /** The keyboard as its library follows it: how high it stands (negative while up) and how far along its way. */
