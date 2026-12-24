@@ -136,7 +136,7 @@ describe("where it opens from", () => {
     const pieces = ["bank", "shop", "mail"].map((account) => fakeAccountPiece(account));
     const state = withAccess({ request: fakeReachRequest({ pieces }) });
     await show(<AppRequestScreen id="ask-1" />, { state });
-    expect(words()).toContain("The app's code can read User itself.");
+    expect(words()).toContain("The app's code can read “User” itself.");
     const row = controls().find((name) => name.includes("the account shop")) ?? "";
     await pressAction(row, "When to connect shop");
     await press("Later");
