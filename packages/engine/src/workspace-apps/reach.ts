@@ -7,7 +7,7 @@ import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
-import { ANY_SITE, type AppHost, notApproved } from "./hosts";
+import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
 import type { AppLevel } from "./seen";
 import type { AppVersion } from "./versions";
@@ -201,7 +201,7 @@ export const hostPiece = ({ host, postReads }: AppHost): HostPiece | WebPiece =>
     : { id: `host:${host}`, kind: "host", host, ...(postReads ? { postReads } : {}) };
 /** The pieces that would let a Version call what it declares and nobody approved. */
 export const hostPieces = (declared: readonly AppHost[], approved: readonly AppHost[]) =>
-  notApproved(declared, approved).map(hostPiece);
+  hostsToApprove(declared, approved).map(hostPiece);
 
 /** One that is approved already is asked for again only as its `POST` comes to read. */
 const approveHost = (tx: Executor, app: ReachApp, { host, postReads }: AppHost, by: string) =>

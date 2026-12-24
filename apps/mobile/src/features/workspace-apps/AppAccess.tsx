@@ -87,10 +87,7 @@ export function OutsideHosts({ app, name }: { app: string; name: string }) {
       action: t("workspaceApps.outside.takeBack"),
       cancel: t("common.cancel"),
       onConfirm: () =>
-        mutate(
-          { changes: [], hostsOut: [host] },
-          { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) },
-        ),
+        mutate({ hostsOut: [host] }, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
     });
   return (
     <>

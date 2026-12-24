@@ -18,13 +18,17 @@ import {
   type RateLimiter,
   retryInSeconds,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, lt, lte, schema, sql } from "@agenteschat/db";
+import { and, count, type Database, desc, eq, gt, gte, isNull, lt, lte, or, schema, sql } from "@agenteschat/db";
 import { publicHttpsFetch, type ResolveAddresses } from "../net-guard";
 import type { AppRef } from "./database";
 import { refusal } from "./database/answers";
 import { type AppHost, approvedHosts, letOut } from "./hosts";
 
-const { workspaceAppOutsideCalls: outsideCalls } = schema;
+const {
+  workspaceAppExecutions: executions,
+  workspaceAppExecutionSteps: steps,
+  workspaceAppOutsideCalls: outsideCalls,
+} = schema;
 
 /** What says which requests a call of an app may make. */
 export interface OutsideAsking {
@@ -38,7 +42,7 @@ export interface OutsideAsking {
 export interface AppOutbound {
   /** Answers one request of an app's code, or throws an `AppRefusal`, or `AppUnanswered` where the service gave nothing. */
   answer(app: AppRef, asking: OutsideAsking, request: Request): Promise<Response>;
-  /** Forgets what is too old of what was written down. */
+  /** Forgets what is too old, or too much, of what was written down. */
   sweep(): Promise<void>;
   /** Once everything so far is written down. */
   settled(): Promise<void>;
@@ -136,9 +140,6 @@ interface Open {
   cut: () => void;
 }
 
-/** So many of one app are written down before its oldest go. */
-const PRUNE_EVERY = 500;
-
 export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   const { db, rateLimiter, log } = deps;
   const guards = {
@@ -149,7 +150,6 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   /** What is out now, by app. */
   const open = new Map<string, Set<Open>>();
   const writing = new Set<Promise<unknown>>();
-  const written = new Map<string, number>();
 
   /** Cuts what is out to a host that a person took back, in whichever process that was. */
   let looking: ReturnType<typeof setInterval> | undefined;
@@ -174,38 +174,14 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   }
 
   function writeDown(row: typeof outsideCalls.$inferInsert) {
-    const { appId } = row;
-    const count = (written.get(appId) ?? 0) + 1;
-    written.set(appId, count % PRUNE_EVERY);
-    const done = (async () => {
-      await db.insert(outsideCalls).values(row);
-      if (count >= PRUNE_EVERY) await prune(appId);
-    })()
+    const done = (async () => void (await db.insert(outsideCalls).values(row)))()
       // The app may have been deleted meanwhile, and its answer is no worse for a line that is missing.
       .catch((error: unknown) =>
-        log?.warn("an app's outside call wasn't written down", { appId, error: String(error) }),
+        log?.warn("an app's outside call wasn't written down", { appId: row.appId, error: String(error) }),
       )
       .finally(() => writing.delete(done));
     writing.add(done);
   }
-  const prune = (appId: string) =>
-    db
-      .delete(outsideCalls)
-      .where(
-        and(
-          eq(outsideCalls.appId, appId),
-          lte(
-            outsideCalls.id,
-            db
-              .select({ id: outsideCalls.id })
-              .from(outsideCalls)
-              .where(eq(outsideCalls.appId, appId))
-              .orderBy(desc(outsideCalls.id))
-              .offset(APP_OUTSIDE_CALLS)
-              .limit(1),
-          ),
-        ),
-      );
 
   async function answer(app: AppRef, asking: OutsideAsking, request: Request): Promise<Response> {
     const rule = { limit: APP_REQUESTS_A_MINUTE, windowMs: 60_000 };
@@ -233,9 +209,9 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       note({ error: code });
       return refusal(code, more);
     };
-    const notApproved = (reason?: string) => refused("host_not_approved", { what: host, reason });
+    const hostRefused = (reason?: string) => refused("host_not_approved", { what: host, reason });
 
-    if (url.protocol !== "https:") throw notApproved("not_https");
+    if (url.protocol !== "https:") throw hostRefused("not_https");
     // No `fetch` takes them, and an address is written down where a header isn't.
     if (url.username || url.password) {
       note({ error: "ERR_INVALID_URL" });
@@ -243,7 +219,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     }
     const mayGo = (approved: readonly AppHost[]) => letOut(url, asking.hosts, approved);
     const may = mayGo(asking.hosts) && mayGo(await approvedHosts(db, app.id));
-    if (!may) throw notApproved();
+    if (!may) throw hostRefused();
     if (asking.readOnly && !READS.has(request.method) && !(request.method === "POST" && may.postReads))
       throw refused("read_only", { what: host });
     if ((open.get(app.id)?.size ?? 0) >= APP_REQUESTS_OPEN)
@@ -267,6 +243,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       return true;
     };
     const signal = AbortSignal.any([request.signal, cut.signal]);
+    let isSent = !request.body;
     const body =
       request.body &&
       passing(
@@ -278,7 +255,9 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
           }
           sent += bytes;
         },
-        () => {},
+        () => {
+          isSent = true;
+        },
       );
     let answered: Response;
     try {
@@ -291,9 +270,9 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       });
     } catch (error) {
       over();
-      if (error instanceof OutboundAddressError) throw notApproved("private");
+      if (error instanceof OutboundAddressError) throw hostRefused("private");
       if (isTooLarge) throw tooLarge();
-      if (wasCut) throw notApproved();
+      if (wasCut) throw hostRefused();
       const code = request.signal.aborted ? "ABORT_ERR" : systemCode(error);
       note({ error: code });
       throw new AppUnanswered(code);
@@ -302,6 +281,8 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     // Code that leaves an answer unread, and a call that ends before it was all there, are no fault of the service.
     const ended = (error?: unknown) => {
       if (!over()) return;
+      // The rest of a body that the service answered without: nothing would count it, cut it or write it down any more.
+      if (!isSent) cut.abort();
       if (wasCut) note({ status, error: "host_not_approved" });
       else note({ status, ...(error === undefined ? {} : { error: systemCode(error) }) });
     };
@@ -317,8 +298,31 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   return {
     answer,
     async sweep() {
-      const days = sql`now() - ${APP_OUTSIDE_CALL_DAYS} * interval '1 day'`;
-      await db.delete(outsideCalls).where(lt(outsideCalls.at, days));
+      const since = sql`now() - ${APP_OUTSIDE_CALL_DAYS} * interval '1 day'`;
+      // A Step's stay with its execution: while it is in flight, and for as many days after (ADR 0405 §10).
+      const kept = db
+        .select({ one: sql`1` })
+        .from(steps)
+        .innerJoin(executions, eq(executions.id, steps.executionId))
+        .where(and(eq(steps.id, outsideCalls.stepId), or(isNull(executions.endedAt), gte(executions.endedAt, since))));
+      await db.delete(outsideCalls).where(and(lt(outsideCalls.at, since), sql`not exists (${kept})`));
+      const { appId, stepId } = outsideCalls;
+      const tooMany = await db
+        .select({ appId, stepId })
+        .from(outsideCalls)
+        .groupBy(appId, stepId)
+        .having(gt(count(), APP_OUTSIDE_CALLS));
+      for (const one of tooMany) {
+        const its = and(eq(appId, one.appId), one.stepId ? eq(stepId, one.stepId) : isNull(stepId));
+        const newest = db
+          .select({ id: outsideCalls.id })
+          .from(outsideCalls)
+          .where(its)
+          .orderBy(desc(outsideCalls.id))
+          .offset(APP_OUTSIDE_CALLS)
+          .limit(1);
+        await db.delete(outsideCalls).where(and(its, lte(outsideCalls.id, newest)));
+      }
     },
     async settled() {
       while (writing.size > 0) await Promise.all(writing);

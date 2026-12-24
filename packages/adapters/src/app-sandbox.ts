@@ -363,10 +363,18 @@ function whileRunning(body: ReadableStream<Uint8Array>, over: AbortSignal): Read
       over.addEventListener("abort", end, { once: true });
     },
     async pull(stream) {
-      const { done, value } = await reader.read();
+      let read: Awaited<ReturnType<typeof reader.read>>;
+      try {
+        read = await reader.read();
+      } catch (error) {
+        // It broke off: as such to whoever reads it, and nothing is left for the end of the call to close.
+        if (!left) stream.error(error);
+        left = true;
+        return;
+      }
       if (left) return;
-      if (value) stream.enqueue(value);
-      if (!done) return;
+      if (read.value) stream.enqueue(read.value);
+      if (!read.done) return;
       left = true;
       stream.close();
     },

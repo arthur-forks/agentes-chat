@@ -27,16 +27,18 @@ export default defineApp({
   warns of it and leaves it unticked, because the app could then send its data anywhere. Never use it to save yourself
   the names. It doesn't stand in for the hosts you know: declare those by name.
 - A Version with a new host is kept and waits. The report says so and the card asks: tell the person what each host is
-  for. The Version before goes on working meanwhile. A later Version that calls the same hosts asks for nothing.
+  for. The Version before goes on working meanwhile. A later Version that calls the same hosts asks for nothing, and
+  what was declined is asked again by the next Version that declares it.
 
-An app can't keep a password, a key or a token yet. So it calls services that need none. Never ask the person to paste one
-into the app, and never put one in the source, in a table or in an address.
+An app can't keep a password, a key or a token yet. So it calls services that need none. Never ask the person to paste
+one into the app, and never put one in the source, in a table or in an address.
 
 ## What a call may do
 
 - Only `https`, and only services on the internet. An address inside someone's network is refused, however it is named.
-- A `query` only reads, so it may `GET` and `HEAD` and nothing else. `postReads: true` lets it `POST` to that host too: say
-  it only of an endpoint that changes nothing, such as a search or GraphQL's queries. The person reads that on the request.
+- A `query` only reads, so it may `GET` and `HEAD` and nothing else. `postReads: true` lets it `POST` to that host too:
+  say it only of an endpoint that changes nothing, such as a search or GraphQL's queries. The person reads that on the
+  request.
 - A tool that changes something is offered to agents as one that acts outside, once the app declares a host.
 - Send your own headers, `Authorization` and `User-Agent` among them. No cookie is kept between two calls.
 - Nothing of the page calls outside: a tool does, and the page calls the tool.
@@ -64,25 +66,26 @@ Two things fail, and they are not the same:
 A library that tries again by itself tries a refused call again too. Turn its retries off, or have it stop on an error
 whose `code` is one of these.
 
-A redirect is followed for you, and each hop is a call like any other: one that leads to a host that isn't approved throws
-`host_not_approved` with that host. Declare it, or pass `redirect: "manual"` and read the `location` yourself.
+A redirect is followed for you, and each hop is a call like any other: one that leads to a host that isn't approved
+throws `host_not_approved` with that host. Declare it, or pass `redirect: "manual"` and read the `location` yourself.
 
 Tell people in the app's own words what didn't work. Let a refusal you can't mend through as it is: they read a sentence
 for it in their language.
 
 ## Large answers
 
-A body comes in pieces and nobody holds it for you. `await response.arrayBuffer()` holds all of it in the app's memory: for
-anything that may be large, read `response.body` piece by piece and keep only what you need. A compressed answer grows as it
-is read. Always read a body you asked for, or `await response.body?.cancel()`.
+A body comes in pieces and nobody holds it for you. `await response.arrayBuffer()` holds all of it in the app's memory:
+for anything that may be large, read `response.body` piece by piece and keep only what you need. A compressed answer
+grows as it is read. Always read a body you asked for, or `await response.body?.cancel()`.
 
 ## Doing a thing once
 
-What takes long, or has to happen even if the page is closed, goes in a Step (`durable.md`). A Step may run more than once, and
-the service hears each of them. Your tables are safe, the service isn't. So where a call pays, sends or creates:
+What takes long, or has to happen even if the page is closed, goes in a Step (`durable.md`). A Step may run more than
+once, and the service hears each of them. Your tables are safe, the service isn't. So where a call pays, sends or
+creates:
 
 - Send the Step's key, where the service ignores a repeat by one: `"Idempotency-Key": ctx.step.key`. It is the same on
   every try.
-- Where it has no such thing, look first whether it was done (ask for the order by your own number), or write down that you are
-  about to, so that a second try stops and asks a person.
+- Where it has no such thing, look first whether it was done (ask for the order by your own number), or write down that
+  you are about to, so that a second try stops and asks a person.
 - One call to a Step. With two, the second one failing repeats the first.

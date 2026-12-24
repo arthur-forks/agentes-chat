@@ -411,7 +411,7 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | An outbound request's body | 101 MiB, passed on as it comes. The answer has no limit of its own and is never held |
 | Outside hosts one Version declares | 100 |
 | A request that is open to a host taken back is cut within | about 1 s |
-| Outside calls written down per app | the newest 10,000, for 30 days |
+| Outside calls written down | the newest 10,000 of an app and of each Step, for 30 days, and a Step's until 30 days after its execution ended |
 | A request's body in which Stand-ins are swapped, a response's in which an echoed secret is masked | 1 MiB each |
 | Sockets open | 50 per app, 4 per Listener copy, 200 per workspace |
 | One message on a socket, either way | 8 MiB |

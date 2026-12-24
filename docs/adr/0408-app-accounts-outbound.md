@@ -147,7 +147,8 @@ account also has `list()` and `remove(key)`.
 - **From a read.** While a tool declared a read runs, the server lets out only `GET` and `HEAD`. A host can be
   declared as one whose `POST` only reads (a search or GraphQL endpoint), which shows at approval. This holds honest
   code to its word. It does not stop a service that changes things on a `GET`.
-- **A host taken back** ends the calls that are open to it within about a second. A pause ends none that is open.
+- **A host taken back** ends the calls that are open to it within about a second. A pause ends none that is open. A call
+  is open until its answer was passed on, and what is left of its body by then is not sent.
 - **A refused call** throws `host_not_approved`, `needs_reconnect`, `read_only` or `paused`. An address that isn't
   `https:` and one that leads to a private address are `host_not_approved` too, with why in `reason` (`not_https`,
   `private`). The server marks its own

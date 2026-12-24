@@ -144,7 +144,7 @@ test("an outside host is asked for by its name and taken back from the app's scr
   await pressAction(controls().find((name) => name.startsWith("api.example.com")) ?? "", "Take back api.example.com");
   expect(sent(state, "changeAccess")).toEqual([]);
   await press("Take back");
-  expect(sent(state, "changeAccess")).toEqual([["app-orders", { changes: [], hostsOut: ["api.example.com"] }]]);
+  expect(sent(state, "changeAccess")).toEqual([["app-orders", { hostsOut: ["api.example.com"] }]]);
 
   await show(<AppRequestScreen id="ask-1" />, { state });
   expect(words()).toContain("It can send its data to any address on the internet.");

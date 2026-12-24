@@ -24,7 +24,7 @@ const field = <K extends string, T extends z.ZodRawShape>(kind: K, more: T) =>
   z.strictObject({ field: z.literal(kind), label: label.optional(), ...more });
 
 /** Kept in the one form that is approved and compared (`readAppHost`). */
-function hostOf(given: string, ctx: z.RefinementCtx): string {
+function hostAsRead(given: string, ctx: z.RefinementCtx): string {
   const read = readAppHost(given);
   if ("host" in read) return read.host;
   ctx.addIssue({ code: "custom", message: read.problem });
@@ -37,7 +37,7 @@ const outsideHost = z
     z.strictObject({ publicWeb: z.literal(true) }),
   ])
   .transform((one, ctx) =>
-    typeof one === "string" ? hostOf(one, ctx) : "host" in one ? { ...one, host: hostOf(one.host, ctx) } : one,
+    typeof one === "string" ? hostAsRead(one, ctx) : "host" in one ? { ...one, host: hostAsRead(one.host, ctx) } : one,
   );
 const nameOf = (one: z.infer<typeof outsideHost>) =>
   typeof one === "string" ? one : "host" in one ? one.host : "publicWeb()";
@@ -73,7 +73,7 @@ export const appDeclaration = z.strictObject({
     z.strictObject({
       scope: z.enum(["app", "person"]),
       many: z.boolean(),
-      hosts: z.array(z.string().transform(hostOf)).min(1),
+      hosts: z.array(z.string().transform(hostAsRead)).min(1),
       auth: z.enum(["secrets", "oauth2", "held"]),
       signIn: z
         .strictObject({

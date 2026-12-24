@@ -372,7 +372,7 @@ export interface WorkspaceAppAccess {
 }
 /** `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more. */
 export interface WorkspaceAppAccessChange {
-  changes: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
+  changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
   tools?: boolean;
   hostsOut?: string[];
   why?: string;

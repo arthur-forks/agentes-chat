@@ -42,7 +42,7 @@ import { editsApp } from "./apps";
 import { away } from "./database/answers";
 import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
-import { ANY_SITE, type AppHost, approvedHosts, declaredHosts, notApproved } from "./hosts";
+import { ANY_SITE, type AppHost, approvedHosts, declaredHosts, hostsToApprove } from "./hosts";
 import { type AppHeldBack, makeLive, migrationProblem } from "./live";
 import {
   type AppShape,
@@ -123,26 +123,31 @@ export type AppSubmissionAnswer =
   | { ok: true; version: AppVersion; live: boolean; heldBack?: AppHeldBack; sizes: AppSizes }
   | { ok: false; problems: AppBuildProblem[] };
 
+/** What of a Declaration needs a person's approval that this server can't ask for yet, a line each. */
+export function notAskableYet({ needs, accounts, webhooks, listeners }: AppVersion["declaration"]): string[] {
+  const named = (what: string, of: Record<string, unknown>) => Object.keys(of).map((name) => `${what} "${name}"`);
+  return [
+    ...named("the account", accounts),
+    ...Object.entries(needs).map(([name, { need, label }]) => `the Need "${name}" (${need}: ${label})`),
+    ...named("the App webhook", webhooks),
+    ...named("the Listener", listeners),
+  ];
+}
+
 /**
  * What of a Declaration holds a Version back until a person approved it (ADR 0401 §3), a line each: its outside hosts
- * beside the `approved` ones, which the app's request asks for, and what this server can't ask for yet (`notYet`). Its
- * tools are none, since the agent that builds for the owner needs no approval to call them.
+ * beside the `approved` ones, which the app's request asks for, and what can't be asked for yet. Its tools are none,
+ * since the agent that builds for the owner needs no approval to call them.
  */
 export function waitsFor(
-  { needs, accounts, hosts, webhooks, listeners }: AppVersion["declaration"],
+  declaration: AppVersion["declaration"],
   approved: readonly AppHost[],
 ): { hosts: string[]; notYet: string[] } {
-  const named = (what: string, of: Record<string, unknown>) => Object.keys(of).map((name) => `${what} "${name}"`);
   return {
-    hosts: notApproved(declaredHosts({ hosts }), approved).map(({ host, postReads }) =>
+    hosts: hostsToApprove(declaredHosts(declaration), approved).map(({ host, postReads }) =>
       host === ANY_SITE ? "any public site" : `the outside host ${host}${postReads ? ", whose POST only reads" : ""}`,
     ),
-    notYet: [
-      ...named("the account", accounts),
-      ...Object.entries(needs).map(([name, { need, label }]) => `the Need "${name}" (${need}: ${label})`),
-      ...named("the App webhook", webhooks),
-      ...named("the Listener", listeners),
-    ],
+    notYet: notAskableYet(declaration),
   };
 }
 export async function waitsToGoLive(
@@ -436,7 +441,7 @@ async function keep(
       if (app?.archivedAt) throw appArchived();
       const waits = await waitsToGoLive(tx, { appId, declaration });
       // Where it waits for more than can be asked, an approval of the rest would change nothing.
-      if (app && waits && waitsFor(declaration, []).notYet.length === 0)
+      if (app && waits && notAskableYet(declaration).length === 0)
         await askToGoLive(tx, app, { ...versionOf(version), by }, await asItIs(tx, appId));
       const ready = !waits && shape !== null && (await holdShape(tx, { id: appId, orgId }, shape));
       return { row: version, live: ready && (await putLive(tx, version)), waits };

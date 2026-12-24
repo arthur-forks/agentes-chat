@@ -34,7 +34,7 @@ const takesIn = (one: AppHost, host: string) =>
   one.host === ANY_SITE ? host === ANY_SITE : host !== ANY_SITE && hostTakesIn(one.host, host);
 
 /** What of these isn't approved. A host is asked for by its name also where any public site may be called. */
-export const notApproved = (declared: readonly AppHost[], approved: readonly AppHost[]): AppHost[] =>
+export const hostsToApprove = (declared: readonly AppHost[], approved: readonly AppHost[]): AppHost[] =>
   declared.filter(
     ({ host, postReads }) => !approved.some((one) => takesIn(one, host) && (one.postReads || !postReads)),
   );

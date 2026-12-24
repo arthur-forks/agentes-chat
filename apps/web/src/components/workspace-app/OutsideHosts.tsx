@@ -21,7 +21,7 @@ export function OutsideHosts({ orgId, app }: { orgId: string; app: { id: string;
   const title = t("workspaceApps.reach.groups.outside");
   const takeBack = (host: string) =>
     mutate(
-      { changes: [], hostsOut: [host] },
+      { hostsOut: [host] },
       { onSuccess: () => setAsking(null), onError: (error) => toast.show(errorText(t, error), "error") },
     );
   return (

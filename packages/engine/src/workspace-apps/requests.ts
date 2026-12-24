@@ -26,6 +26,7 @@ import { adminsOf } from "../notification-producers";
 import { notificationSnippet, notify, resolveNotifications } from "../notifications";
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { parseSkillMarkdown } from "../skills";
+import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, approvedHosts, declaredHosts } from "./hosts";
@@ -49,7 +50,14 @@ import {
   viewPiece,
 } from "./reach";
 import { type AppLevel, appNamed, managesApp } from "./seen";
-import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsFor, waitsToGoLive } from "./versions";
+import {
+  type AppVersion,
+  type AppVersionDeps,
+  appVersionFiles,
+  notAskableYet,
+  versionOf,
+  waitsToGoLive,
+} from "./versions";
 
 const {
   notifications,
@@ -291,7 +299,7 @@ export async function changeAppAccess(
     // Whoever it opens to needs the hosts it calls, and a Version that waits needs the one taken back just now too.
     const asks = asked.some(({ id }) => !wasAsked.has(id));
     const waits = open !== undefined && hostsOut.length > 0 && version.id !== app.liveVersionId;
-    if ((asks || waits) && waitsFor(version.declaration, []).notYet.length === 0)
+    if ((asks || waits) && notAskableYet(version.declaration).length === 0)
       for (const piece of hostPieces(declaredHosts(version.declaration), await approvedHosts(tx, app.id)))
         pieces.set(piece.id, piece);
     const send = change.send ?? !can(membership, "manage_apps");
@@ -302,7 +310,8 @@ export async function changeAppAccess(
   return appAccess(deps.db, asking);
 }
 
-interface Asker {
+/** A Version that is kept or goes live, for what it asks. */
+interface VersionAsking {
   id: string;
   number: number;
   declaration: AppVersion["declaration"];
@@ -318,7 +327,13 @@ interface AppBefore {
  * The tools a Version asks to offer agents: the ones the app asks for already, and, where it offers any, each that is
  * new or came to do more (ADR 0409 §2). None that was declined for this very Version.
  */
-async function newTools(tx: Executor, app: App, version: Asker, open: RequestRow | undefined, before: AppBefore) {
+async function newTools(
+  tx: Executor,
+  app: App,
+  version: VersionAsking,
+  open: RequestRow | undefined,
+  before: AppBefore,
+) {
   const had = new Set(before.declaration ? toolPieces(before.declaration, () => true).map(({ tool }) => tool) : []);
   const offered = await offeredIn(tx, app, version.declaration);
   const wasAsked = new Set(piecesOf(open).map(({ id }) => id));
@@ -353,7 +368,7 @@ async function declinedOf(tx: Executor, versionId: string): Promise<Set<string>>
 async function askForVersion(
   tx: Executor,
   app: App,
-  version: Asker,
+  version: VersionAsking,
   open: RequestRow | undefined,
   pieces: readonly ReachPiece[],
 ): Promise<void> {
@@ -373,7 +388,7 @@ async function askForVersion(
  * offers agents tools and this Version brings one more, or one that came to do more. In the transaction that made it live,
  * after `settleAppOffers`.
  */
-export async function askForNewTools(tx: Executor, app: App, version: Asker, before: AppBefore): Promise<void> {
+export async function askForNewTools(tx: Executor, app: App, version: VersionAsking, before: AppBefore): Promise<void> {
   const open = await openRequest(tx, app.id);
   if (!open && (before.offered.size === 0 || !before.declaration)) return;
   // A Version made after this one asks already.
@@ -385,7 +400,7 @@ export async function askForNewTools(tx: Executor, app: App, version: Asker, bef
  * A Version waits for a person: the app's request is for it, with every outside host nobody approved yet and what else it
  * would ask as it goes live, so that one decision is enough. In the transaction that keeps the Version.
  */
-export async function askToGoLive(tx: Executor, app: App, version: Asker, before: AppBefore): Promise<void> {
+export async function askToGoLive(tx: Executor, app: App, version: VersionAsking, before: AppBefore): Promise<void> {
   const open = await openRequest(tx, app.id);
   const hosts = hostPieces(declaredHosts(version.declaration), await approvedHosts(tx, app.id));
   await askForVersion(tx, app, version, open, [...hosts, ...(await newTools(tx, app, version, open, before))]);
@@ -648,6 +663,8 @@ export async function decideReachRequest(
   const answer = await onOpen(deps, asking, async (tx, row, app, membership) => {
     if (!can(membership, "manage_apps"))
       throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
+    // During a hold people take away and don't add (ADR 0414 §2): it can be declined, and its approval waits.
+    if (approve.length > 0) await assertCanWork(tx, asking.orgId);
     const pieces = piecesOf(row);
     if (approve.some(({ id }) => !pieces.some((piece) => piece.id === id)))
       throw new ValidationError("The request asks for no such thing", "workspace_app.no_such_piece");

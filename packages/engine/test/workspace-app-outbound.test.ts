@@ -7,6 +7,7 @@ import { request as httpRequest } from "node:http";
 import type { request as httpsRequest } from "node:https";
 import { type AddressInfo, createServer, isIP } from "node:net";
 import {
+  APP_OUTSIDE_CALLS,
   APP_REQUEST_BYTES,
   APP_REQUESTS_A_MINUTE,
   APP_REQUESTS_OPEN,
@@ -15,7 +16,7 @@ import {
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { eq, schema, sql } from "@agenteschat/db";
+import { count, eq, type SQL, schema, sql } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
   type AppExecutions,
@@ -107,6 +108,8 @@ function largeAnswer() {
 
 /** Another service in the place of ours. */
 let port: number | undefined;
+/** Left out as `node:https` has it by itself, which keeps connections. */
+let agent: false | undefined = false;
 /** Where each connection went, as the guard pinned it. */
 let connected: string[] = [];
 /** `node:https`' `request` as far as the address goes, and then to the service that plays them all. */
@@ -120,7 +123,7 @@ const request = ((options: Record<string, unknown>, onAnswer: (res: unknown) => 
   };
   lookup(hostname, {}, (_, address) => connected.push(`${hostname} ${address}`));
   const at = hostname === "dead.example.com" ? 1 : (port ?? service.port);
-  const to = { hostname: "127.0.0.1", port: at, method, path, headers: { host: hostname, ...headers }, agent: false };
+  const to = { hostname: "127.0.0.1", port: at, method, path, headers: { host: hostname, ...headers }, agent };
   return httpRequest(to, onAnswer as never);
 }) as unknown as typeof httpsRequest;
 
@@ -443,6 +446,73 @@ describe("what goes and what comes back", () => {
     for (const { line } of rows) expect(line).not.toMatch(/token|secret|v1/);
   });
 
+  test("a Step's is kept while its execution is in flight, and for its days once that ended", async () => {
+    const [version] = await f.db
+      .insert(schema.workspaceAppVersions)
+      .values({
+        orgId: app.orgId,
+        appId: app.id,
+        number: 1,
+        declaration: {},
+        pieces: [],
+        protocol: 1,
+        appPackage: "1",
+        compatibilityDate: "2026-01-01",
+        compatibilityFlags: [],
+        message: "One",
+      })
+      .returning();
+    const own = { orgId: app.orgId, appId: app.id };
+    const execution = async (endedAt: SQL | null) => {
+      const values = {
+        ...own,
+        versionId: version?.id as string,
+        name: "one",
+        input: "{}",
+        startedBy: { via: "agent" },
+      };
+      const state = endedAt ? "done" : "running";
+      const [made] = await f.db
+        .insert(schema.workspaceAppExecutions)
+        .values({ ...values, state, endedAt })
+        .returning();
+      const step = { orgId: app.orgId, executionId: made?.id as string, kind: "do", name: "sends", nth: 1 } as const;
+      const [kept] = await f.db.insert(schema.workspaceAppExecutionSteps).values(step).returning();
+      return kept?.id as string;
+    };
+    const steps = [
+      await execution(null),
+      await execution(sql`now() - interval '29 days'`),
+      await execution(sql`now() - interval '31 days'`),
+      Bun.randomUUIDv7(),
+    ];
+    await approve(...API);
+    for (const step of steps) await outcome(ask("https://api.example.com/", {}, { ...asking(API), step: { step } }));
+    await outbound.settled();
+    await f.db.update(schema.workspaceAppOutsideCalls).set({ at: sql`now() - interval '40 days'` });
+    await outbound.sweep();
+    const left = await f.db.select().from(schema.workspaceAppOutsideCalls).orderBy(schema.workspaceAppOutsideCalls.id);
+    expect(left.map(({ stepId }) => stepId)).toEqual(steps.slice(0, 2));
+  });
+
+  test("of an app's lines the newest stay, and a Step's are counted apart", async () => {
+    const step = Bun.randomUUIDv7();
+    const line = { orgId: app.orgId, appId: app.id, host: "api.example.com", method: "GET", ms: 1 };
+    const lines = (count: number, stepId: string | null) =>
+      Array.from({ length: count }, (_, sentBytes) => ({ ...line, stepId, sentBytes, receivedBytes: 0 }));
+    const all = [...lines(APP_OUTSIDE_CALLS + 2, null), ...lines(3, step)];
+    for (let i = 0; i < all.length; i += 2000)
+      await f.db.insert(schema.workspaceAppOutsideCalls).values(all.slice(i, i + 2000));
+    await outbound.sweep();
+    const { stepId, sentBytes } = schema.workspaceAppOutsideCalls;
+    const left = await f.db
+      .select({ stepId, count: count(), oldest: sql<number>`min(${sentBytes})::int` })
+      .from(schema.workspaceAppOutsideCalls)
+      .groupBy(stepId);
+    expect(left).toContainEqual({ stepId: null, count: APP_OUTSIDE_CALLS, oldest: 2 });
+    expect(left).toContainEqual({ stepId: step, count: 3, oldest: 0 });
+  });
+
   test("what is older than its days is forgotten", async () => {
     await approve(...API);
     await outcome(ask("https://api.example.com/old"));
@@ -476,6 +546,37 @@ describe("while a request is out", () => {
       { host: "api.example.com", error: "host_not_approved" },
       { host: "api.example.com", error: "host_not_approved" },
     ]);
+  });
+
+  test("an upload ends with its answer: none goes on past the limit, what is written down and a host taken back", async () => {
+    await approve(...API);
+    let got = 0;
+    const hasty = createServer((socket) => {
+      socket.once("data", () => socket.write("HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\nok"));
+      socket.on("data", (piece) => (got += piece.length));
+      socket.on("error", () => {});
+    });
+    await new Promise<void>((done) => hasty.listen(0, "127.0.0.1", done));
+    [port, agent] = [(hasty.address() as AddressInfo).port, undefined];
+    const slow = new ReadableStream({
+      async pull(stream) {
+        await Bun.sleep(20);
+        stream.enqueue(new Uint8Array(1000));
+      },
+    });
+    try {
+      expect(await outcome(ask("https://api.example.com/upload", { method: "POST", body: slow }))).toEqual({
+        status: 200,
+        text: "ok",
+      });
+      await Bun.sleep(100);
+      const then = got;
+      await Bun.sleep(300);
+      expect(got).toBe(then);
+    } finally {
+      [port, agent] = [undefined, false];
+      hasty.close();
+    }
   });
 
   test("the end of its call cuts it at the service too", async () => {

@@ -31,6 +31,7 @@ import {
   sendReachRequest,
   setAppsOn,
   setMemberRoles,
+  setOrgStanding,
   submitAppVersion,
   withdrawReachRequest,
 } from "../src/index";
@@ -262,6 +263,19 @@ describe("deciding", () => {
     expect(both.find(({ status }) => status === "rejected")).toMatchObject({
       reason: { code: "workspace_app.request_closed" },
     });
+  });
+
+  test("on hold a workspace adds nothing: its approval waits, and it may still be declined", async () => {
+    const stand = (state: "hold" | "active") =>
+      setOrgStanding({ db: f.db, pubsub: f.pubsub }, f.org.id, { state, reason: null, notice: "shown" });
+    const request = await ask(ana, [{ who: { type: "everyone" }, level: "use" }]);
+    await stand("hold");
+    await expect(decide(bia, request, ["audience:everyone"])).rejects.toMatchObject({ code: "org.paused" });
+    await stand("active");
+    expect(await decide(bia, request, ["audience:everyone"])).toMatchObject({ status: "approved" });
+    const more = await ask(ana, [{ who: { type: "everyone" }, level: "edit" }]);
+    await stand("hold");
+    expect(await decide(bia, more, [])).toMatchObject({ status: "declined" });
   });
 
   test("the owner, someone who lost the key and one who asks for what isn't there decide nothing", async () => {

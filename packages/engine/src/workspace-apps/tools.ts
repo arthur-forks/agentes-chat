@@ -710,7 +710,7 @@ function buildReport(
       : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: a person has to approve ${[...waits.notYet, ...waits.hosts].join(", ")} first${
           waits.notYet.length > 0
             ? `, and this server can't ask for ${waits.notYet.join(", ")} yet. An app that declares none of that goes live.`
-            : `. It goes live by itself once all of that is approved.`
+            : `. It goes live by itself once all of that is approved. What is declined is asked again only by the next Version that declares it.`
         }`,
     ...(asks
       ? [

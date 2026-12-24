@@ -239,7 +239,7 @@ test("the outside hosts an app may call are on its page in Settings, each taken 
   await press("Retirar api.example.com");
   expect(calls("changeAccess")).toEqual([]);
   await press("Retirar", within(screen().getByRole("dialog")));
-  expect(calls("changeAccess")).toEqual([["app-orders", { changes: [], hostsOut: ["api.example.com"] }]]);
+  expect(calls("changeAccess")).toEqual([["app-orders", { hostsOut: ["api.example.com"] }]]);
   expect(screen().queryByRole("dialog")).toBeNull();
   expect(screen().queryByText("api.example.com")).toBeNull();
 });

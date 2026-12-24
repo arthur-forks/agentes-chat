@@ -164,6 +164,15 @@ function internalNameRefused(host: string, localMcp = false): boolean {
 }
 const internalName = (host: string) => loopbackName(host) || host.endsWith(".local") || host.endsWith(".internal");
 
+/** What of a host is refused: its name, and an address. `internet`: also what the operator's allow-lists open. */
+const refusalsOf = (host: string, { internet, localMcp }: { internet?: boolean } & OutboundReach) =>
+  internet
+    ? { name: internalName(host), address: isBlockedAddress }
+    : {
+        name: internalNameRefused(host, localMcp),
+        address: (address: string) => refusedAddress(address, host, localMcp),
+      };
+
 /**
  * The refusal of an address on a private network, with its host (logged by the server, named by the apps along with
  * the settings that would allow it).
@@ -278,9 +287,8 @@ export async function publicHostAddress(
     .trim()
     .toLowerCase()
     .replace(/^\[|\]$/g, "");
-  const refused = (address: string) => (options.internet ? isBlockedAddress(address) : refusedAddress(address, h));
-  const nameRefused = options.internet ? internalName(h) : internalNameRefused(h);
-  if (nameRefused) return { ok: false, reason: "blocked" };
+  const { name: isNameRefused, address: refused } = refusalsOf(h, options);
+  if (isNameRefused) return { ok: false, reason: "blocked" };
   if (isIP(h)) return refused(h) ? { ok: false, reason: "blocked" } : { ok: true, address: h };
   if (!HOST_NAME.test(h)) return { ok: false, reason: "blocked" };
   let addresses: string[];
@@ -451,11 +459,9 @@ export function publicHttpsFetch(
       throw new OutboundAddressError("Only https:// addresses without a user or password");
     }
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (options.internet ? internalName(host) : internalNameRefused(host, local)) throw new OutboundAddressError();
-    const refused = (address: string) =>
-      options.internet
-        ? isBlockedAddress(address)
-        : refusedAddress(address, host, local) || (http && !isBlockedAddress(address));
+    const refusals = refusalsOf(host, options);
+    if (refusals.name) throw new OutboundAddressError();
+    const refused = (address: string) => refusals.address(address) || (http && !isBlockedAddress(address));
     let pinned: { address: string; family: number };
     const family = isIP(host);
     if (family) {

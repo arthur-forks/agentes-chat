@@ -251,13 +251,14 @@ function createFakeReach(
       if (refused) throw refused;
       const access = accessOf(app);
       const same = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
-      const wider = change.changes.flatMap(({ who, level }): WorkspaceAppReachPiece[] =>
+      const changes = change.changes ?? [];
+      const wider = changes.flatMap(({ who, level }): WorkspaceAppReachPiece[] =>
         level
           ? [{ id: `audience:${"id" in who ? `${who.type}:${who.id}` : who.type}`, kind: "audience", who, level }]
           : [],
       );
       access.audience = access.audience.filter(
-        ({ who }) => !change.changes.some((one) => one.level === null && same(one.who, who)),
+        ({ who }) => !changes.some((one) => one.level === null && same(one.who, who)),
       );
       access.hosts = access.hosts.filter(({ host }) => !change.hostsOut?.includes(host));
       const pieces = [...wider, ...(change.tools ? [fakeToolPiece("orders.list")] : [])];
