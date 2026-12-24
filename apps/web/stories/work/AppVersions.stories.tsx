@@ -67,6 +67,12 @@ export const Listed: StoryObj = {
 };
 /** For someone who may have the app changed and makes nothing live. */
 export const ListedToRead: StoryObj = at("", { ...listed, manages: false, alone: true });
+export const ListedLoading: StoryObj = screen(`/org/${ORG_ID}/app-versions/orders`, {
+  prepare: (api) => {
+    api.workspaceApps.versions = () => new Promise(() => {});
+  },
+  reads: 1,
+});
 export const NoneYet: StoryObj = at("", { live: null, versions: [] }, shows(".ac-empty"));
 
 /** What it changes, what agents are told, its packages and its source. */
@@ -125,6 +131,15 @@ export const WaitsForApproval: StoryObj = at("/8", {
     ...others,
   ],
 });
+
+/** Its page while it loads, and once there is no such Version. */
+export const Loading: StoryObj = screen(`/org/${ORG_ID}/app-versions/orders/8`, {
+  prepare: (api) => {
+    api.workspaceApps.version = () => new Promise(() => {});
+  },
+  reads: 1,
+});
+export const Gone: StoryObj = at("/99", {}, shows(".ac-empty"));
 
 /** Hundreds of files, names with no space in them, long words of its maker, and every kind of change. */
 const long = "Quarterly warehouse reconciliation with the returns of every supplier, by month and by warehouse";
