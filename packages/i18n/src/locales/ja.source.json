@@ -45342,7 +45342,7 @@
     "value": "Something in Version {{version}} has to be approved before it can go live."
   },
   "errors.workspaceApps.notRebuilt": {
-    "value": "Version {{version}} couldn't be built again, so nothing changed. Try again later."
+    "value": "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it."
   },
   "errors.workspaceApps.notOwner": {
     "value": "Only the app's owner or someone who manages apps can do this."
@@ -67476,6 +67476,9 @@
   "workspaceApps.reach.newer": {
     "value": "There is a newer Version, {{version}}. This is about Version {{of}}."
   },
+  "workspaceApps.reach.opens": {
+    "value": "Version {{version}} is live by now, and it is the one this opens."
+  },
   "workspaceApps.reach.next": {
     "value": "See the new request"
   },
@@ -67602,6 +67605,9 @@
   "workspaceApps.versions.toldOf": {
     "value": "What agents are told of it"
   },
+  "workspaceApps.versions.endsForAgents": {
+    "value": "Agents lose it until this is approved"
+  },
   "workspaceApps.versions.same": {
     "value": "Only its code. What it is called, offers and tells agents stays the same."
   },
@@ -67707,6 +67713,9 @@
   "workspaceApps.versions.source": {
     "value": "Source"
   },
+  "workspaceApps.versions.readSource": {
+    "value": "Read its source"
+  },
   "workspaceApps.versions.find": {
     "value": "Find a file"
   },
@@ -67742,6 +67751,9 @@
   },
   "workspaceApps.versions.sameFile": {
     "value": "The file is the same in both."
+  },
+  "workspaceApps.versions.sameShown": {
+    "value": "What shows here is the same in both."
   },
   "appKit.choose": {
     "value": "Choose"

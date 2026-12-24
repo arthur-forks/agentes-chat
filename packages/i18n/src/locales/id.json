@@ -18005,7 +18005,7 @@
       "subjectGone": "Orang atau peran yang kamu pilih sudah tidak ada di ruang kerja.",
       "liveChanged": "Sementara itu, Versi lain sudah aktif. Lihat apa yang berubah sekarang.",
       "needsApproval": "Ada sesuatu di Versi {{version}} yang harus disetujui sebelum bisa aktif.",
-      "notRebuilt": "Versi {{version}} tidak bisa dibangun ulang, jadi tidak ada yang berubah. Coba lagi nanti.",
+      "notRebuilt": "Versi {{version}} tidak bisa dibangun ulang, jadi tidak ada yang berubah. Minta Versi baru yang dibuat dari Versi ini.",
       "notOwner": "Hanya pemilik aplikasi atau orang yang mengelola aplikasi yang bisa melakukan ini.",
       "audienceFull": "Satu aplikasi bisa menyebut paling banyak {{max}} orang dan peran. Satu peran bisa berisi orang sebanyak yang kamu mau.",
       "off": "Aplikasi ruang kerja mati"
@@ -27066,6 +27066,7 @@
       "stale": "Permintaan ini untuk Versi {{version}}. Versi {{next}} meminta hal lain.",
       "staleSame": "Sekarang aplikasi ini meminta hal lain.",
       "newer": "Ada Versi yang lebih baru, {{version}}. Ini tentang Versi {{of}}.",
+      "opens": "Versi {{version}} sekarang sudah aktif, dan itulah yang dibuka oleh ini.",
       "next": "Lihat permintaan baru",
       "asked": "Yang diminta"
     },
@@ -27113,6 +27114,7 @@
       "offered": "Bisa ditawarkan ke agen",
       "notOffered": "Hanya untuk halamannya",
       "toldOf": "Yang dibaca agen tentangnya",
+      "endsForAgents": "Agen kehilangan alat ini sampai ini disetujui",
       "same": "Hanya kodenya. Nama, yang ditawarkan, dan yang dibaca agen tetap sama.",
       "nothing": "Tidak ada. Filenya sama.",
       "waitsFirst": "Perlu disetujui dulu",
@@ -27149,6 +27151,7 @@
       "packages": "Paket npm",
       "packagesMore_other": "{{count}} lagi yang dibawa oleh paket ini",
       "source": "Kode sumber",
+      "readSource": "Baca kode sumbernya",
       "find": "Cari file",
       "all": "Semua file",
       "changedOnly": "Hanya yang berubah",
@@ -27160,7 +27163,8 @@
       "notText": "File ini bukan teks.",
       "cut": "File ini masih berlanjut. Di sini hanya tampil awalnya.",
       "wasNot": "Versi ini tidak punya file itu.",
-      "sameFile": "Filenya sama di keduanya."
+      "sameFile": "Filenya sama di keduanya.",
+      "sameShown": "Yang tampil di sini sama di keduanya."
     }
   },
   "appKit": {

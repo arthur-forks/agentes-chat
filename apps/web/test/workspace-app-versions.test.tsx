@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import type { WorkspaceAppWentLive } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
@@ -76,6 +77,41 @@ describe("making a Version live (ADR 0403 §6)", () => {
     await press("Colocar no ar", dialog());
     expect(dialog().getByRole("alert").textContent).toContain("migrations/0002_a.sql");
     expect(dialog().getByRole("button", { name: "Colocar no ar" })).toBeTruthy();
+  });
+
+  test("it may be closed while it goes live, and how that ended is told all the same", async () => {
+    let answer = (_: WorkspaceAppWentLive) => {};
+    const { app } = await open("/app-versions/orders/8");
+    app.wait = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await press("Colocar no ar");
+    await press("Colocar no ar", dialog());
+    await press("Cancelar", dialog());
+    expect(screen().queryByRole("dialog")).toBeNull();
+    answer({ state: "not_live", problem: { why: "server", text: "busy" } });
+    await settle(8);
+    expect(screen().getByText(/^A mudança nos dados não passou/)).toBeTruthy();
+  });
+
+  test("it names the files that change the tables, and what agents lose until it is approved", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const does = { from: "read" as const, to: "external" as const };
+    const changed = {
+      what: "tool",
+      change: "changed",
+      name: "orders.list",
+      title: "List",
+      agents: true,
+      does,
+    } as const;
+    const version = fakeVersion(8, { ...ready, changes: [changed], endsForAgents: ["orders.list"] });
+    await open("/app-versions/orders/8", { versions: [version, ...others] });
+    await press("Colocar no ar");
+    expect(dialog().getByText("0002_cancelled.sql")).toBeTruthy();
+    expect(dialog().getByText("Os agentes perdem ela até isto ser aprovado")).toBeTruthy();
+    // It opened from the page that has the source.
+    expect(dialog().queryByRole("link", { name: "Ler o código dela" })).toBeNull();
   });
 
   test("what has to be approved first is said first, with no button to make it live", async () => {
@@ -167,6 +203,18 @@ describe("a Version's source (ADR 0403 §13)", () => {
     expect(linkTo("Versão 8")).toBe(`/org/${ORG_ID}/app-versions/orders/8`);
   });
 
+  test("two that read the same but aren't are never called the same file", async () => {
+    await file(side(8, "const a = 1;\r\n"), side(7, "const a = 1;\n"));
+    expect(screen().getByText("O que aparece aqui é igual nas duas.")).toBeTruthy();
+    cleanup();
+    await file(side(8, "row", true), side(7, "row", true));
+    expect(screen().getByText("O que aparece aqui é igual nas duas.")).toBeTruthy();
+    expect(screen().getByText(/^Este arquivo continua/)).toBeTruthy();
+    cleanup();
+    await file(side(8, "const a = 1;"), side(7, "const a = 1;"));
+    expect(screen().getByText("O arquivo é igual nas duas.")).toBeTruthy();
+  });
+
   test("one that isn't text says so, and a long one goes on where it is asked to", async () => {
     await file(side(8, null), side(7, null));
     expect(screen().getByText("Este arquivo não é texto.")).toBeTruthy();
@@ -192,6 +240,9 @@ describe("over an app's page, a Version that waits to go live", () => {
     const { calls } = await strip({ manages: true });
     expect(screen().getByText("A Versão 8 está pronta")).toBeTruthy();
     await press("Colocar no ar");
+    expect(dialog().getByRole("link", { name: "Ler o código dela" }).getAttribute("href")).toBe(
+      `/org/${ORG_ID}/app-versions/orders/8`,
+    );
     await press("Colocar no ar", dialog());
     expect(calls("makeLive")).toEqual([["orders", 8, 7]]);
     cleanup();

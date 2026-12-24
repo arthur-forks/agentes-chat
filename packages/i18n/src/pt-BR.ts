@@ -19470,7 +19470,8 @@ export const ptBR = {
       subjectGone: "Uma pessoa ou um cargo que você escolheu não está mais no workspace.",
       liveChanged: "Outra Versão entrou no ar nesse meio-tempo. Veja o que muda agora.",
       needsApproval: "Algo na Versão {{version}} precisa ser aprovado antes de ela entrar no ar.",
-      notRebuilt: "Não deu para construir a Versão {{version}} de novo, então nada mudou. Tente mais tarde.",
+      notRebuilt:
+        "Não deu para construir a Versão {{version}} de novo, então nada mudou. Peça uma Versão nova feita a partir dela.",
       notOwner: "Só quem é dono do app ou gerencia apps pode fazer isso.",
       audienceFull:
         "Um app pode citar no máximo {{max}} pessoas e cargos. Um cargo pode ter quantas pessoas você quiser.",
@@ -29224,6 +29225,7 @@ export const ptBR = {
       stale: "Este pedido era da Versão {{version}}. A Versão {{next}} pede outra coisa.",
       staleSame: "O app agora pede outra coisa.",
       newer: "Há uma Versão mais nova, a {{version}}. Este pedido é da Versão {{of}}.",
+      opens: "A Versão {{version}} já está no ar, e é ela que este pedido abre.",
       next: "Ver o novo pedido",
       asked: "O que ele pediu",
     },
@@ -29275,6 +29277,7 @@ export const ptBR = {
       offered: "Pode ser oferecida aos agentes",
       notOffered: "Só para a página dele",
       toldOf: "O que os agentes leem sobre ela",
+      endsForAgents: "Os agentes perdem ela até isto ser aprovado",
       same: "Só o código. O nome, o que ele oferece e o que os agentes leem continuam iguais.",
       nothing: "Nada. Os arquivos são os mesmos.",
       /** Heads what has to be approved before it can go live. */
@@ -29317,6 +29320,7 @@ export const ptBR = {
       packagesMore_one: "Mais {{count}} que eles trazem junto",
       packagesMore_other: "Mais {{count}} que eles trazem junto",
       source: "Código",
+      readSource: "Ler o código dela",
       find: "Buscar um arquivo",
       all: "Todos os arquivos",
       changedOnly: "Só os que mudaram",
@@ -29330,6 +29334,7 @@ export const ptBR = {
       cut: "Este arquivo continua. Aqui aparece só o começo.",
       wasNot: "Esta Versão não tem o arquivo.",
       sameFile: "O arquivo é igual nas duas.",
+      sameShown: "O que aparece aqui é igual nas duas.",
     },
   },
   appKit: {

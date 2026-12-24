@@ -18536,7 +18536,7 @@
       "subjectGone": "Seçtiğiniz bir kişi veya rol artık çalışma alanında değil.",
       "liveChanged": "Bu sırada başka bir Sürüm yayına girdi. Şimdi nelerin değiştiğine bakın.",
       "needsApproval": "Sürüm {{version}} yayına girmeden önce içindeki bir şeyin onaylanması gerekiyor.",
-      "notRebuilt": "Sürüm {{version}} yeniden derlenemedi, bu yüzden hiçbir şey değişmedi. Daha sonra tekrar deneyin.",
+      "notRebuilt": "Sürüm {{version}} yeniden derlenemedi, bu yüzden hiçbir şey değişmedi. Ondan yola çıkan yeni bir Sürüm isteyin.",
       "notOwner": "Bunu yalnızca uygulamanın sahibi veya uygulamaları yöneten biri yapabilir.",
       "audienceFull": "Bir uygulama en çok {{max}} kişi ve rol belirtebilir. Bir rolde istediğiniz kadar kişi olabilir.",
       "off": "Çalışma alanı uygulamaları kapalı"
@@ -27689,6 +27689,7 @@
       "stale": "Bu istek Sürüm {{version}} içindi. Sürüm {{next}} başka bir şey istiyor.",
       "staleSame": "Uygulama artık başka bir şey istiyor.",
       "newer": "Daha yeni bir Sürüm var: {{version}}. Bu, Sürüm {{of}} ile ilgili.",
+      "opens": "Artık Sürüm {{version}} yayında ve bununla açılan da o.",
       "next": "Yeni isteği gör",
       "asked": "Ne istemişti"
     },
@@ -27737,6 +27738,7 @@
       "offered": "Ajanlara sunulabilir",
       "notOffered": "Yalnızca kendi sayfası için",
       "toldOf": "Ajanların bununla ilgili okudukları",
+      "endsForAgents": "Bu onaylanana kadar ajanlar onu kullanamaz",
       "same": "Yalnızca kodu. Adı, sundukları ve ajanların okudukları aynı kalıyor.",
       "nothing": "Hiçbir şey. Dosyaları aynı.",
       "waitsFirst": "Önce onaylanacaklar",
@@ -27776,6 +27778,7 @@
       "packagesMore_one": "Bunların getirdiği {{count}} paket daha",
       "packagesMore_other": "Bunların getirdiği {{count}} paket daha",
       "source": "Kaynak kodu",
+      "readSource": "Kaynak kodunu oku",
       "find": "Dosya bul",
       "all": "Tüm dosyalar",
       "changedOnly": "Yalnızca değişenler",
@@ -27787,7 +27790,8 @@
       "notText": "Bu dosya metin değil.",
       "cut": "Bu dosya devam ediyor. Burada yalnızca başı görünüyor.",
       "wasNot": "Bu Sürümde dosya yok.",
-      "sameFile": "Dosya ikisinde de aynı."
+      "sameFile": "Dosya ikisinde de aynı.",
+      "sameShown": "Burada görünen kısım ikisinde de aynı."
     }
   },
   "appKit": {

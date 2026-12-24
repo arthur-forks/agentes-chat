@@ -18676,7 +18676,7 @@
       "subjectGone": "Een persoon of rol die je koos, zit niet meer in de werkruimte.",
       "liveChanged": "Intussen is een andere Versie live gegaan. Bekijk wat er nu verandert.",
       "needsApproval": "Iets in Versie {{version}} moet worden goedgekeurd voordat die live kan gaan.",
-      "notRebuilt": "Versie {{version}} kon niet opnieuw worden gebouwd, dus er is niets veranderd. Probeer het later opnieuw.",
+      "notRebuilt": "Versie {{version}} kon niet opnieuw worden gebouwd, dus er is niets veranderd. Vraag om een nieuwe Versie die hierop voortbouwt.",
       "notOwner": "Alleen de eigenaar van de app of iemand die apps beheert, kan dit doen.",
       "audienceFull": "Een app kan hoogstens {{max}} personen en rollen noemen. Een rol kan zoveel mensen hebben als je wilt.",
       "off": "Werkruimte-apps staan uit"
@@ -27952,6 +27952,7 @@
       "stale": "Dit verzoek was voor Versie {{version}}. Versie {{next}} vraagt om iets anders.",
       "staleSame": "De app vraagt nu om iets anders.",
       "newer": "Er is een nieuwere Versie, {{version}}. Dit gaat over Versie {{of}}.",
+      "opens": "Versie {{version}} is nu live, en die wordt hiermee geopend.",
       "next": "Nieuw verzoek bekijken",
       "asked": "Waar hij om vroeg"
     },
@@ -28000,6 +28001,7 @@
       "offered": "Kan aan agents worden aangeboden",
       "notOffered": "Alleen voor de eigen pagina",
       "toldOf": "Wat agents erover lezen",
+      "endsForAgents": "Agents hebben hem niet meer tot dit is goedgekeurd",
       "same": "Alleen de code. De naam, wat hij aanbiedt en wat agents lezen, blijven hetzelfde.",
       "nothing": "Niets. De bestanden zijn hetzelfde.",
       "waitsFirst": "Eerst goed te keuren",
@@ -28039,6 +28041,7 @@
       "packagesMore_one": "Nog {{count}} die deze meebrengen",
       "packagesMore_other": "Nog {{count}} die deze meebrengen",
       "source": "Broncode",
+      "readSource": "Broncode lezen",
       "find": "Een bestand zoeken",
       "all": "Alle bestanden",
       "changedOnly": "Alleen gewijzigde",
@@ -28050,7 +28053,8 @@
       "notText": "Dit bestand is geen tekst.",
       "cut": "Dit bestand gaat verder. Hier staat alleen het begin.",
       "wasNot": "Deze Versie heeft het bestand niet.",
-      "sameFile": "Het bestand is in beide hetzelfde."
+      "sameFile": "Het bestand is in beide hetzelfde.",
+      "sameShown": "Wat hier te zien is, is in beide hetzelfde."
     }
   },
   "appKit": {

@@ -5,7 +5,7 @@
  */
 import { type DiffFold, type DiffLine, diffLines, foldDiff } from "@agenteschat/ui/diff";
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/http";
 import { useMakeVersionLive, useWorkspaceAppVersion } from "../api/queries";
 import type {
@@ -13,6 +13,7 @@ import type {
   WorkspaceAppFileSide,
   WorkspaceAppVersion,
   WorkspaceAppVersionChange,
+  WorkspaceAppVersionFile,
   WorkspaceAppVersionLine,
   WorkspaceAppWentLive,
 } from "../api/types";
@@ -40,7 +41,12 @@ const named = (t: TFunction, kind: Kind, name: string) =>
 const languageName = (locale: string, code: string) =>
   new Intl.DisplayNames([locale], { type: "language", fallback: "code" }).of(code) ?? code;
 
-function pointOf(t: TFunction, locale: string, change: WorkspaceAppVersionChange): VersionPoint {
+function pointOf(
+  t: TFunction,
+  locale: string,
+  change: WorkspaceAppVersionChange,
+  ends: readonly string[],
+): VersionPoint {
   if (!("change" in change)) {
     const { what, to } = change;
     const said = what === "language" ? languageName(locale, to) : to;
@@ -55,6 +61,7 @@ function pointOf(t: TFunction, locale: string, change: WorkspaceAppVersionChange
     does && appToolKindWords(t, does.to),
     asks && t(`workspaceApps.tools.choice.${asks.to}`),
     offers && t(`workspaceApps.versions.${offers.to ? "offered" : "notOffered"}`),
+    ends.includes(change.name) ? t("workspaceApps.versions.endsForAgents") : undefined,
   ].filter((one) => one !== undefined);
   return { ...point, notes: now.length > 0 || !agents ? now : [t("workspaceApps.versions.toldOf")] };
 }
@@ -65,20 +72,20 @@ export const changeWord = (t: TFunction, change: WorkspaceAppFileChange) =>
   t(`workspaceApps.versions.${CHANGES[change]}`);
 
 /** What a Version changes, under "New", "Changed" and "Taken away". */
-export function changeParts(
+function changeParts(
   t: TFunction,
   locale: string,
-  changes: readonly WorkspaceAppVersionChange[],
+  { changes, endsForAgents = [] }: Pick<WorkspaceAppVersion, "changes" | "endsForAgents">,
 ): VersionPart[] {
   const kindOf = (change: WorkspaceAppVersionChange) => ("change" in change ? change.change : "changed");
   return (["added", "changed", "removed"] as const).flatMap((kind) => {
-    const points = changes.filter((one) => kindOf(one) === kind).map((one) => pointOf(t, locale, one));
+    const points = changes.filter((one) => kindOf(one) === kind).map((one) => pointOf(t, locale, one, endsForAgents));
     return points.length > 0 ? [{ key: kind, title: changeWord(t, kind), points }] : [];
   });
 }
 
 /** What a person has to approve before it can go live. */
-export function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsFor">): VersionPart[] {
+function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsFor">): VersionPart[] {
   if (waitsFor.length === 0) return [];
   const points = waitsFor.map(({ kind, name, need }) => ({
     key: `${kind} ${name}`,
@@ -98,7 +105,7 @@ export const goesBack = ({ version, live }: Pick<WorkspaceAppVersion, "version" 
   live !== null && version.number < live;
 
 /** What the Versions between it and the live one said of themselves. */
-export function betweenPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] {
+function betweenPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] {
   const { between, betweenMore, against } = version;
   if (between.length === 0) return [];
   const back = against !== null && version.version.number < against;
@@ -120,26 +127,60 @@ export function betweenPart(t: TFunction, version: WorkspaceAppVersion): Version
 }
 
 /** What going live does to the app's data, and what going back leaves of it. */
-export function dataPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] {
+function dataPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] {
   const { runs, stays, problem } = version.tables;
   const back = goesBack(version);
-  const said = problem
-    ? [t("workspaceApps.versions.dataBlocked", { file: problem })]
+  const points: VersionPoint[] = problem
+    ? [{ key: "problem", text: t("workspaceApps.versions.dataBlocked", { file: problem }) }]
     : [
-        ...(runs.length > 0 ? [t("workspaceApps.versions.dataRuns", { count: runs.length })] : []),
-        ...(stays.length > 0 ? [t("workspaceApps.versions.dataStays", { count: stays.length })] : []),
-        ...(back ? [t("workspaceApps.versions.dataKept")] : []),
+        ...(runs.length > 0
+          ? [{ key: "runs", text: t("workspaceApps.versions.dataRuns", { count: runs.length }), notes: runs }]
+          : []),
+        ...(stays.length > 0
+          ? [{ key: "stays", text: t("workspaceApps.versions.dataStays", { count: stays.length }), notes: stays }]
+          : []),
+        ...(back ? [{ key: "kept", text: t("workspaceApps.versions.dataKept") }] : []),
       ];
-  if (said.length === 0) return [];
-  const points = said.map((text) => ({ key: text, text }));
+  if (points.length === 0) return [];
   return [{ key: "data", title: t("workspaceApps.versions.data"), points, ...(problem ? { alert: true } : {}) }];
 }
 
+/** Where a Version declares nothing else than the other: whether its code is another one at least. */
+const sameText = (t: TFunction, { files }: Pick<WorkspaceAppVersion, "files">) =>
+  t(`workspaceApps.versions.${files.every(({ change }) => change === null) ? "nothing" : "same"}`);
+
+/** What a Version's page says of it, against the one it is compared with. `same`: it declares nothing else. */
+export function versionParts(
+  t: TFunction,
+  locale: string,
+  version: WorkspaceAppVersion,
+): { parts: VersionPart[]; same: string | null } {
+  const declared = changeParts(t, locale, version);
+  return {
+    parts: [
+      ...waitsPart(t, version),
+      ...betweenPart(t, version),
+      ...declared,
+      // What becomes of the data is about going live, whatever it is compared with here.
+      ...(version.version.state === "live" ? [] : dataPart(t, version)),
+    ],
+    same: version.against !== null && declared.length === 0 ? sameText(t, version) : null,
+  };
+}
+
+/** The Versions one may be compared with, the newest first: those listed so far, the live one and the one picked. */
+export const versionsBeside = (
+  { version, live, against }: Pick<WorkspaceAppVersion, "version" | "live" | "against">,
+  pages: readonly { versions: readonly { number: number }[] }[] = [],
+): number[] =>
+  [...new Set([...pages.flatMap(({ versions }) => versions.map(({ number }) => number)), live, against])]
+    .filter((one) => one !== null && one !== version.number)
+    .sort((a, b) => Number(b) - Number(a)) as number[];
+
 /** What the dialog says before a Version goes live: a sentence over it, and its parts. */
 function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion) {
-  const { live, app, changes, files, built } = version;
-  const declared = changeParts(t, locale, changes);
-  const same = files.every(({ change }) => change === null) ? "nothing" : "same";
+  const { live, app, built } = version;
+  const declared = changeParts(t, locale, version);
   return {
     lead:
       live === null
@@ -154,7 +195,7 @@ function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion)
             {
               key: "same",
               title: t("workspaceApps.versions.changed"),
-              points: [{ key: same, text: t(`workspaceApps.versions.${same}`) }],
+              points: [{ key: "same", text: sameText(t, version) }],
             },
           ]
         : []),
@@ -210,7 +251,16 @@ export function useGoLive(
   const version = asked ?? data;
   const instead = version ? insteadOf(t, version) : null;
   const says = version && instead === null ? goLiveParts(t, locale, version) : { lead: instead, parts: [], note: null };
-  const problem = make.data?.problem;
+  // Whoever closed it as it went live is told elsewhere how that ended.
+  const open = useRef(false);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
+  const notLive = (went: WorkspaceAppWentLive | null, error: unknown) =>
+    went?.problem ? notLiveText(t, went.problem) : error ? refusedText(t, error) : null;
   return {
     version,
     error,
@@ -222,15 +272,25 @@ export function useGoLive(
     /** What it says is being read again, so nothing can be said yes to. */
     reading: isFetching && asked === null,
     /** Why the last click came to nothing. */
-    refused: asked ? null : problem ? notLiveText(t, problem) : make.error ? refusedText(t, make.error) : null,
-    /** What to tell the person once it is done. Null: it isn't, for `refused`. */
-    press: async (): Promise<string | null> => {
+    refused: asked ? null : notLive(make.data ?? null, make.error),
+    /**
+     * How the click ended, in words. `done`: it is live, or on its way. `open`: the person still has this before them,
+     * where `refused` says why it isn't.
+     */
+    press: async (): Promise<{ done: boolean; text: string; open: boolean } | null> => {
       if (!version) return null;
       setAsked(version);
-      const went = await make.mutateAsync({ version: number, live: version.live }).catch(() => null);
+      let [went, failed]: [WorkspaceAppWentLive | null, unknown] = [null, null];
+      try {
+        went = await make.mutateAsync({ version: number, live: version.live });
+      } catch (thrown) {
+        failed = thrown;
+      }
       setAsked(null);
-      if (!went || went.state === "not_live") return null;
-      return t(`workspaceApps.versions.${went.state === "live" ? "done" : "going"}`, { version: number });
+      const refused = notLive(went, failed);
+      const text =
+        refused ?? t(`workspaceApps.versions.${went?.state === "going" ? "going" : "done"}`, { version: number });
+      return { done: refused === null, text, open: open.current };
     },
   };
 }
@@ -253,7 +313,6 @@ export type VersionFile = WorkspaceAppVersion["files"][number];
 export interface VersionFolder {
   path: string;
   files: (VersionFile & { name: string })[];
-  changed: number;
 }
 
 /** The files whose path has `find` in it, and with `changed` only those that changed, by the folder they lie in. */
@@ -267,9 +326,8 @@ export function versionFolders(
     if ((changed && !file.change) || !file.path.toLowerCase().includes(word)) continue;
     const at = file.path.lastIndexOf("/");
     const path = file.path.slice(0, Math.max(at, 0));
-    const folder = folders.get(path) ?? { path, files: [], changed: 0 };
+    const folder = folders.get(path) ?? { path, files: [] };
     folder.files.push({ ...file, name: file.path.slice(at + 1) });
-    if (file.change) folder.changed++;
     folders.set(path, folder);
   }
   return [...folders.values()].sort((a, b) => (a.path < b.path ? -1 : 1));
@@ -283,13 +341,34 @@ const linesOf = (text: string) => (text ? text.replace(/\r?\n$/, "").split(/\r?\
 export type FileRow = DiffLine | DiffFold;
 
 /** A file beside what it was, its unchanged stretches folded. Null: one of the two isn't text. */
-export function fileDiff(before: WorkspaceAppFileSide | null, now: WorkspaceAppFileSide | null): FileRow[] | null {
+function fileDiff(before: WorkspaceAppFileSide | null, now: WorkspaceAppFileSide | null): FileRow[] | null {
   if (before?.text === null || now?.text === null) return null;
   return foldDiff(diffLines(linesOf(before?.text ?? ""), linesOf(now?.text ?? "")));
 }
 /** A file as it is. Null: it isn't text. */
-export const sideRows = ({ text }: WorkspaceAppFileSide): FileRow[] | null =>
+const sideRows = ({ text }: WorkspaceAppFileSide): FileRow[] | null =>
   text === null ? null : linesOf(text).map((line) => ({ kind: "same", text: line }));
+
+/**
+ * What a file's page shows: its rows, or `instead` of them why there are none. `cut`: the file goes on past them. Two
+ * that read the same may still differ, past the cut or in how their lines end.
+ */
+export function fileShown(
+  t: TFunction,
+  { now, before }: Pick<WorkspaceAppVersionFile, "now" | "before">,
+  compared: boolean,
+): { rows: FileRow[]; instead: string | null; cut: boolean } {
+  const cut = Boolean(now?.cut || (compared && before?.cut));
+  const none = (word: "wasNot" | "notText" | "sameFile" | "sameShown") => ({
+    ...{ rows: [], instead: t(`workspaceApps.versions.${word}`), cut },
+  });
+  if (!compared && !now) return none("wasNot");
+  const rows = compared ? fileDiff(before, now) : now && sideRows(now);
+  if (!rows) return { ...none("notText"), cut: false };
+  if (compared && rows.every(({ kind }) => kind === "same" || kind === "fold"))
+    return none(!cut && now?.text === before?.text ? "sameFile" : "sameShown");
+  return { rows, instead: null, cut };
+}
 
 /** How many rows of a file show at once: a long one goes on where it is asked to. */
 export const ROWS_SHOWN = 1000;

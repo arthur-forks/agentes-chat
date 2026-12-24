@@ -19850,7 +19850,7 @@
       "subjectGone": "Wybranej osoby lub roli nie ma już w przestrzeni roboczej.",
       "liveChanged": "W międzyczasie aktywowano inną Wersję. Zobacz, co zmieni się teraz.",
       "needsApproval": "Coś w Wersji {{version}} trzeba zatwierdzić, zanim będzie można ją aktywować.",
-      "notRebuilt": "Nie udało się ponownie zbudować Wersji {{version}}, więc nic się nie zmieniło. Spróbuj później.",
+      "notRebuilt": "Nie udało się ponownie zbudować Wersji {{version}}, więc nic się nie zmieniło. Poproś o nową Wersję opartą na niej.",
       "notOwner": "Może to zrobić tylko właściciel aplikacji lub osoba, która zarządza aplikacjami.",
       "audienceFull": "Aplikacja może wskazać najwyżej {{max}} osób i ról. Rola może obejmować dowolną liczbę osób.",
       "off": "Aplikacje przestrzeni roboczej są wyłączone"
@@ -29387,6 +29387,7 @@
       "stale": "Ta prośba dotyczyła Wersji {{version}}. Wersja {{next}} prosi o coś innego.",
       "staleSame": "Aplikacja prosi teraz o coś innego.",
       "newer": "Jest nowsza Wersja, {{version}}. To dotyczy Wersji {{of}}.",
+      "opens": "Teraz aktywna jest Wersja {{version}} i to ją otwiera ta prośba.",
       "next": "Zobacz nową prośbę",
       "asked": "O co prosiła"
     },
@@ -29437,6 +29438,7 @@
       "offered": "Można udostępnić agentom",
       "notOffered": "Tylko dla jej strony",
       "toldOf": "Co czytają o tym agenci",
+      "endsForAgents": "Agenci tracą je, dopóki to nie zostanie zatwierdzone",
       "same": "Tylko jej kod. Nazwa, to, co oferuje, i to, co czytają agenci, pozostają bez zmian.",
       "nothing": "Nic. Jej pliki są takie same.",
       "waitsFirst": "Najpierw do zatwierdzenia",
@@ -29482,6 +29484,7 @@
       "packagesMore_many": "Jeszcze {{count}}, które te pakiety dołączają",
       "packagesMore_other": "Jeszcze {{count}}, które te pakiety dołączają",
       "source": "Kod źródłowy",
+      "readSource": "Czytaj kod źródłowy",
       "find": "Znajdź plik",
       "all": "Wszystkie pliki",
       "changedOnly": "Tylko zmienione",
@@ -29493,7 +29496,8 @@
       "notText": "Ten plik nie jest tekstem.",
       "cut": "Ten plik jest dłuższy. Tu widać tylko jego początek.",
       "wasNot": "Ta Wersja nie ma tego pliku.",
-      "sameFile": "Plik jest taki sam w obu."
+      "sameFile": "Plik jest taki sam w obu.",
+      "sameShown": "To, co tu widać, jest takie samo w obu."
     }
   },
   "appKit": {

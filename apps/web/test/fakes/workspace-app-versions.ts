@@ -20,6 +20,8 @@ export interface FakeAppVersions extends Head {
   overtakenBy?: number;
   /** What a click comes to; unset: it goes live. */
   went?: WorkspaceAppWentLive;
+  /** A click takes as long as this, and comes to what it says. */
+  wait?: Promise<WorkspaceAppWentLive>;
 }
 
 export const fakeVersion = (number: number, over: Partial<FakeVersion> = {}): FakeVersion => ({
@@ -151,7 +153,7 @@ export function createFakeAppVersions(
       }
       if (found.live !== live)
         throw new ApiError(409, "workspace_app.live_changed", "Another Version is live", { live: found.live });
-      const went = found.went ?? { state: "live" };
+      const went = (await found.wait) ?? found.went ?? { state: "live" };
       if (went.state === "live") turn(found, number);
       return went;
     },

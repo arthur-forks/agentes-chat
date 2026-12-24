@@ -19236,7 +19236,7 @@
       "subjectGone": "Una persona o un ruolo che hai scelto non è più nello spazio di lavoro.",
       "liveChanged": "Nel frattempo è stata attivata un'altra Versione. Guarda che cosa cambia ora.",
       "needsApproval": "Qualcosa nella Versione {{version}} va approvato prima di attivarla.",
-      "notRebuilt": "Non è stato possibile ricompilare la Versione {{version}}, quindi non è cambiato nulla. Riprova più tardi.",
+      "notRebuilt": "Non è stato possibile ricompilare la Versione {{version}}, quindi non è cambiato nulla. Chiedi una nuova Versione fatta a partire da questa.",
       "notOwner": "Può farlo solo la persona a cui appartiene l'app o chi gestisce le app.",
       "audienceFull": "Un'app può indicare al massimo {{max}} persone e ruoli. Un ruolo può avere quante persone vuoi.",
       "off": "Le app dello spazio di lavoro sono disattivate"
@@ -28649,6 +28649,7 @@
       "stale": "Questa richiesta era per la Versione {{version}}. La Versione {{next}} chiede altro.",
       "staleSame": "Ora l'app chiede altro.",
       "newer": "C'è una Versione più recente, la {{version}}. Qui si parla della Versione {{of}}.",
+      "opens": "La Versione {{version}} ora è attiva, ed è quella che viene aperta da qui.",
       "next": "Vedi la nuova richiesta",
       "asked": "Che cosa ha chiesto"
     },
@@ -28698,6 +28699,7 @@
       "offered": "Si può offrire agli agenti",
       "notOffered": "Solo per la sua pagina",
       "toldOf": "Che cosa ne leggono gli agenti",
+      "endsForAgents": "Gli agenti lo perdono finché non viene approvato",
       "same": "Solo il codice. Il nome, ciò che offre e ciò che leggono gli agenti restano uguali.",
       "nothing": "Niente. I file sono gli stessi.",
       "waitsFirst": "Da approvare prima",
@@ -28740,6 +28742,7 @@
       "packagesMore_many": "{{count}} di altri portati da questi",
       "packagesMore_other": "Altri {{count}} portati da questi",
       "source": "Codice sorgente",
+      "readSource": "Leggi il suo codice sorgente",
       "find": "Cerca un file",
       "all": "Tutti i file",
       "changedOnly": "Solo quelli cambiati",
@@ -28751,7 +28754,8 @@
       "notText": "Questo file non è di testo.",
       "cut": "Questo file continua. Qui si vede solo l'inizio.",
       "wasNot": "Questa Versione non ha il file.",
-      "sameFile": "Il file è uguale in entrambe."
+      "sameFile": "Il file è uguale in entrambe.",
+      "sameShown": "Ciò che si vede qui è uguale in entrambe."
     }
   },
   "appKit": {

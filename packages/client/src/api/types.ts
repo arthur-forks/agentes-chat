@@ -293,6 +293,8 @@ export interface WorkspaceAppReachRequest {
   version: number;
   /** The app's newest Version, where that is a later one: this is still about the one it names. */
   newer?: number | null;
+  /** The live Version, where that is a later one: approving opens it, and `pieces` and `skills` tell of it. */
+  opens?: number | null;
   why: string | null;
   askedBy: { userId: string | null; agentId: string | null };
   createdAt: string;
@@ -399,6 +401,8 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   /** What the Versions between the two said of themselves, the newest first. */
   between: { number: number; message: string }[];
   betweenMore: number;
+  /** Its tools, by name, that agents have now and lose as it goes live: they came to do more than was approved. */
+  endsForAgents?: string[];
   /** App migrations, by their files: which run as it goes live, which later ones stay, and one in the way of it. */
   tables: { runs: string[]; stays: string[]; problem: string | null };
   waitsFor: {

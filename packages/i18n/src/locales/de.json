@@ -18613,7 +18613,7 @@
       "subjectGone": "Eine Person oder Rolle, die du gewählt hast, ist nicht mehr im Workspace.",
       "liveChanged": "Inzwischen ist eine andere Version live gegangen. Sieh dir an, was sich jetzt ändert.",
       "needsApproval": "Etwas in Version {{version}} muss genehmigt werden, bevor sie live gehen kann.",
-      "notRebuilt": "Version {{version}} ließ sich nicht neu bauen, daher wurde nichts geändert. Versuche es später noch einmal.",
+      "notRebuilt": "Version {{version}} ließ sich nicht neu bauen, daher wurde nichts geändert. Bitte um eine neue Version auf ihrer Grundlage.",
       "notOwner": "Das können nur die Person, der die App gehört, oder jemand, der Apps verwaltet.",
       "audienceFull": "Eine App kann höchstens {{max}} Personen und Rollen nennen. Eine Rolle kann beliebig viele Personen haben.",
       "off": "Workspace-Apps sind aus"
@@ -27774,6 +27774,7 @@
       "stale": "Diese Anfrage war für Version {{version}}. Version {{next}} bittet um etwas anderes.",
       "staleSame": "Die App bittet jetzt um etwas anderes.",
       "newer": "Es gibt eine neuere Version, {{version}}. Hier geht es um Version {{of}}.",
+      "opens": "Version {{version}} ist inzwischen live, und das hier öffnet sie.",
       "next": "Neue Anfrage ansehen",
       "asked": "Worum sie gebeten hat"
     },
@@ -27822,6 +27823,7 @@
       "offered": "Kann Agenten angeboten werden",
       "notOffered": "Nur für die eigene Seite",
       "toldOf": "Was Agenten darüber lesen",
+      "endsForAgents": "Agenten haben es nicht mehr, bis das genehmigt ist",
       "same": "Nur ihr Code. Name, Angebot und was Agenten lesen, bleiben gleich.",
       "nothing": "Nichts. Ihre Dateien sind dieselben.",
       "waitsFirst": "Vorher zu genehmigen",
@@ -27861,6 +27863,7 @@
       "packagesMore_one": "{{count}} weiteres, das diese mitbringen",
       "packagesMore_other": "{{count}} weitere, die diese mitbringen",
       "source": "Quellcode",
+      "readSource": "Quellcode lesen",
       "find": "Datei suchen",
       "all": "Alle Dateien",
       "changedOnly": "Nur geänderte",
@@ -27872,7 +27875,8 @@
       "notText": "Diese Datei ist kein Text.",
       "cut": "Diese Datei geht weiter. Hier steht nur ihr Anfang.",
       "wasNot": "Diese Version enthält die Datei nicht.",
-      "sameFile": "Die Datei ist in beiden gleich."
+      "sameFile": "Die Datei ist in beiden gleich.",
+      "sameShown": "Was hier zu sehen ist, ist in beiden gleich."
     }
   },
   "appKit": {

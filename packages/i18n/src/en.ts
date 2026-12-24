@@ -19952,7 +19952,8 @@ export const en = {
       liveChanged: "Another Version went live meanwhile. Look at what changes now.",
       needsApproval: "Something in Version {{version}} has to be approved before it can go live.",
       /** An older Version was to be built again before it goes live. */
-      notRebuilt: "Version {{version}} couldn't be built again, so nothing changed. Try again later.",
+      notRebuilt:
+        "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it.",
       notOwner: "Only the app's owner or someone who manages apps can do this.",
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
@@ -30300,6 +30301,7 @@ export const en = {
       staleSame: "The app asks for something else now.",
       /** On an open request, about the Version it names. */
       newer: "There is a newer Version, {{version}}. This is about Version {{of}}.",
+      opens: "Version {{version}} is live by now, and it is the one this opens.",
       next: "See the new request",
       /** Opens the list of it on a request that is over. */
       asked: "What it asked for",
@@ -30353,6 +30355,7 @@ export const en = {
       offered: "Can be offered to agents",
       notOffered: "Only for its page",
       toldOf: "What agents are told of it",
+      endsForAgents: "Agents lose it until this is approved",
       same: "Only its code. What it is called, offers and tells agents stays the same.",
       nothing: "Nothing. Its files are the same.",
       /** Heads what has to be approved before it can go live. */
@@ -30395,6 +30398,7 @@ export const en = {
       packagesMore_one: "{{count}} more that these bring along",
       packagesMore_other: "{{count}} more that these bring along",
       source: "Source",
+      readSource: "Read its source",
       find: "Find a file",
       all: "All files",
       changedOnly: "Changed only",
@@ -30408,6 +30412,7 @@ export const en = {
       cut: "This file goes on. Only its beginning shows here.",
       wasNot: "This Version doesn't have the file.",
       sameFile: "The file is the same in both.",
+      sameShown: "What shows here is the same in both.",
     },
   },
   /** What the parts of a Workspace app's page say by themselves (ADR 0410), in the viewer's language. */

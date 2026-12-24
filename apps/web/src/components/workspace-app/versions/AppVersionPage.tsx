@@ -4,16 +4,14 @@ import { formatBytes } from "@agenteschat/client/lib/files";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
 import {
-  betweenPart,
-  changeParts,
   changeWord,
-  dataPart,
   FILES_SHOWN,
   goLiveLabel,
   type VersionFile,
   versionBy,
   versionFolders,
-  waitsPart,
+  versionParts,
+  versionsBeside,
 } from "@agenteschat/client/lib/workspace-app-versions";
 import {
   Button,
@@ -99,36 +97,25 @@ export function AppVersionPage({ app, number, against }: Shown) {
         <Packages version={version} />
         <Source version={version} against={against} />
       </div>
-      {going && <GoLive app={app} version={number} onClose={() => setGoing(false)} />}
+      {going && <GoLive app={app} version={number} here onClose={() => setGoing(false)} />}
     </div>
   );
 }
 
 function Changed({ version, picked }: { version: WorkspaceAppVersion; picked?: number }) {
   const { t, i18n } = useTranslation();
-  const { against, live } = version;
-  const { number, state } = version.version;
-  const declared = changeParts(t, i18n.language, version.changes);
   const files = version.files.filter(({ change }) => change);
-  const parts = [
-    ...waitsPart(t, version),
-    ...betweenPart(t, version),
-    ...declared,
-    // What becomes of the data is about going live, whatever it is compared with here.
-    ...(state === "live" ? [] : dataPart(t, version)),
-  ];
+  const { parts, same } = versionParts(t, i18n.language, version);
   return (
     <section aria-labelledby="app-ver-changed">
       <GroupHeading
         id="app-ver-changed"
         title={t("workspaceApps.versions.whatChanged")}
-        aside={<Compare app={version.app.handle} number={number} against={picked ?? against} live={live} />}
+        aside={<Compare version={version} />}
       />
       <div className="app-ver__parts">
         <VersionParts parts={parts} />
-        {against !== null && declared.length === 0 && (
-          <p className="app-ver__quiet">{t(`workspaceApps.versions.${files.length === 0 ? "nothing" : "same"}`)}</p>
-        )}
+        {same && <p className="app-ver__quiet">{same}</p>}
         {files.length > 0 && <Files version={version} files={files} against={picked} />}
       </div>
     </section>
@@ -136,25 +123,13 @@ function Changed({ version, picked }: { version: WorkspaceAppVersion; picked?: n
 }
 
 /** Which Version it is compared with, of the newest ones. */
-function Compare({
-  app,
-  number,
-  against,
-  live,
-}: {
-  app: string;
-  number: number;
-  against: number | null;
-  live: number | null;
-}) {
+function Compare({ version }: { version: WorkspaceAppVersion }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
-  const list = useWorkspaceAppVersions(org.id, app);
-  const listed = list.data?.pages.flatMap((page) => page.versions.map((one) => one.number)) ?? [];
-  const numbers = [...new Set([...listed, ...(live === null ? [] : [live]), ...(against === null ? [] : [against])])]
-    .filter((one) => one !== number)
-    .sort((a, b) => b - a);
+  const { against, live } = version;
+  const app = version.app.handle;
+  const numbers = versionsBeside(version, useWorkspaceAppVersions(org.id, app).data?.pages);
   if (numbers.length === 0) return null;
   return (
     <Select
@@ -170,7 +145,7 @@ function Compare({
       onValueChange={(one) =>
         void navigate({
           to: "/org/$orgId/app-versions/$app/$version",
-          params: { orgId: org.id, app, version: number },
+          params: { orgId: org.id, app, version: version.version.number },
           search: Number(one) === live ? {} : { against: Number(one) },
           replace: true,
         })
@@ -291,12 +266,7 @@ function Source({ version, against }: { version: WorkspaceAppVersion; against?: 
               title={path ? softBreaks(path, "/") : t("workspaceApps.versions.root")}
               count={files.length}
             />
-            <Files
-              version={version}
-              files={files}
-              against={against}
-              named={(file) => file.path.slice(path ? path.length + 1 : 0)}
-            />
+            <Files version={version} files={files} against={against} />
           </section>
         ))}
       </div>
@@ -309,12 +279,11 @@ function Files({
   version: { app, version },
   files,
   against,
-  named = ({ path }) => path,
 }: {
   version: WorkspaceAppVersion;
-  files: readonly VersionFile[];
+  /** Each by its `name`, where its folder is said already. */
+  files: readonly (VersionFile & { name?: string })[];
   against?: number;
-  named?: (file: VersionFile) => string;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -332,7 +301,7 @@ function Files({
               search={{ file: file.path, ...(against === undefined ? {} : { against }) }}
               className="app-listed__name"
             >
-              {softBreaks(named(file), "/._-")}
+              {softBreaks(file.name ?? file.path, "/._-")}
             </Link>
             <span className="app-ver__quiet">
               {file.change ? changeWord(t, file.change) : formatBytes(i18n.language, file.size)}

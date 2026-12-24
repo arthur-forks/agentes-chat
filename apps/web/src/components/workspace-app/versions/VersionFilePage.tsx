@@ -1,7 +1,7 @@
 import { useWorkspaceAppVersionFile, type WorkspaceAppVersionFile } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
-import { fileDiff, ROWS_SHOWN, sideRows } from "@agenteschat/client/lib/workspace-app-versions";
+import { fileShown, ROWS_SHOWN } from "@agenteschat/client/lib/workspace-app-versions";
 import { Button, Diff, EmptyState, Icon, PageHeader, Segmented } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -83,22 +83,21 @@ function File({ file }: { file: WorkspaceAppVersionFile }) {
 function Lines({ file: { path, now, before }, compared }: { file: WorkspaceAppVersionFile; compared: boolean }) {
   const { t } = useTranslation();
   const [most, setMost] = useState(ROWS_SHOWN);
-  const rows = useMemo(() => (compared ? fileDiff(before, now) : now && sideRows(now)), [compared, before, now]);
-  if (!compared && !now) return <p className="app-ver__quiet">{t("workspaceApps.versions.wasNot")}</p>;
-  if (!rows) return <p className="app-ver__quiet">{t("workspaceApps.versions.notText")}</p>;
-  if (compared && rows.every(({ kind }) => kind === "same" || kind === "fold"))
-    return <p className="app-ver__quiet">{t("workspaceApps.versions.sameFile")}</p>;
-  const cut = now?.cut || (compared && before?.cut);
+  const { rows, instead, cut } = useMemo(() => fileShown(t, { now, before }, compared), [t, compared, before, now]);
   return (
     <>
-      <Diff
-        code
-        aria-label={path}
-        lines={rows.slice(0, most)}
-        addedLabel={t("proposals.added")}
-        removedLabel={t("proposals.removed")}
-        folded={(count) => t("proposals.sameLines", { count })}
-      />
+      {instead ? (
+        <p className="app-ver__quiet">{instead}</p>
+      ) : (
+        <Diff
+          code
+          aria-label={path}
+          lines={rows.slice(0, most)}
+          addedLabel={t("proposals.added")}
+          removedLabel={t("proposals.removed")}
+          folded={(count) => t("proposals.sameLines", { count })}
+        />
+      )}
       {most < rows.length ? (
         <Button className="app-ver__more" onClick={() => setMost(most + ROWS_SHOWN)}>
           {t("workspaceApps.versions.showMore")}

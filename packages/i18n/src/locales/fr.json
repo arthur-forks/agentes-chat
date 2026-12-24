@@ -19212,7 +19212,7 @@
       "subjectGone": "Une personne ou un rôle que vous avez choisi n'est plus dans l'espace de travail.",
       "liveChanged": "Entre-temps, une autre Version a été mise en ligne. Regardez ce qui change maintenant.",
       "needsApproval": "Quelque chose dans la Version {{version}} doit être approuvé avant sa mise en ligne.",
-      "notRebuilt": "La Version {{version}} n'a pas pu être reconstruite, donc rien n'a changé. Réessayez plus tard.",
+      "notRebuilt": "La Version {{version}} n'a pas pu être reconstruite, donc rien n'a changé. Demandez une nouvelle Version faite à partir d'elle.",
       "notOwner": "Seule la personne à qui appartient l'app ou une personne qui gère les apps peut le faire.",
       "audienceFull": "Une app peut nommer au plus {{max}} personnes et rôles. Un rôle peut compter autant de personnes que vous voulez.",
       "off": "Les apps de l'espace de travail sont désactivées"
@@ -28629,6 +28629,7 @@
       "stale": "Cette demande concernait la Version {{version}}. La Version {{next}} demande autre chose.",
       "staleSame": "L'app demande maintenant autre chose.",
       "newer": "Il y a une Version plus récente, la {{version}}. Ceci concerne la Version {{of}}.",
+      "opens": "La Version {{version}} est en ligne maintenant, et c'est elle que ceci ouvre.",
       "next": "Voir la nouvelle demande",
       "asked": "Ce qu'elle a demandé"
     },
@@ -28678,6 +28679,7 @@
       "offered": "Peut être proposé aux agents",
       "notOffered": "Seulement pour sa page",
       "toldOf": "Ce que les agents lisent à son sujet",
+      "endsForAgents": "Les agents le perdent tant que ce n'est pas approuvé",
       "same": "Seulement son code. Son nom, ce qu'elle propose et ce que lisent les agents restent identiques.",
       "nothing": "Rien. Ses fichiers sont les mêmes.",
       "waitsFirst": "À approuver d'abord",
@@ -28720,6 +28722,7 @@
       "packagesMore_many": "{{count}} d'autres que ceux-ci apportent",
       "packagesMore_other": "{{count}} autres que ceux-ci apportent",
       "source": "Code source",
+      "readSource": "Lire son code source",
       "find": "Chercher un fichier",
       "all": "Tous les fichiers",
       "changedOnly": "Modifiés seulement",
@@ -28731,7 +28734,8 @@
       "notText": "Ce fichier n'est pas du texte.",
       "cut": "Ce fichier continue. Seul son début s'affiche ici.",
       "wasNot": "Cette Version n'a pas ce fichier.",
-      "sameFile": "Le fichier est identique dans les deux."
+      "sameFile": "Le fichier est identique dans les deux.",
+      "sameShown": "Ce qui s'affiche ici est identique dans les deux."
     }
   },
   "appKit": {

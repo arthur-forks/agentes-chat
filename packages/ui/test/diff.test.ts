@@ -8,7 +8,7 @@ const read = (diff: readonly (DiffLine | DiffFold)[]) =>
 describe("a diff of code", () => {
   test("keeps what stands beside each change and folds the rest", () => {
     const before = lines(12);
-    const after = before.with(6, "new");
+    const after = before.map((line, i) => (i === 6 ? "new" : line));
     expect(read(foldDiff(diffLines(before, after), 2))).toEqual([
       "… 4",
       " line 4",

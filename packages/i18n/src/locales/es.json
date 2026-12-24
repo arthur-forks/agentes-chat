@@ -19137,7 +19137,7 @@
       "subjectGone": "Una persona o un rol que elegiste ya no está en el espacio de trabajo.",
       "liveChanged": "Mientras tanto se activó otra Versión. Mira qué cambia ahora.",
       "needsApproval": "Hay algo en la Versión {{version}} que se debe aprobar antes de activarla.",
-      "notRebuilt": "No se pudo volver a compilar la Versión {{version}}, así que no cambió nada. Inténtalo de nuevo más tarde.",
+      "notRebuilt": "No se pudo volver a compilar la Versión {{version}}, así que no cambió nada. Pide una Versión nueva hecha a partir de ella.",
       "notOwner": "Solo puede hacerlo quien tiene la app a su nombre o alguien que gestione apps.",
       "audienceFull": "Una app puede nombrar como máximo {{max}} personas y roles. Un rol puede tener tantas personas como quieras.",
       "off": "Las apps del espacio de trabajo están desactivadas"
@@ -28478,6 +28478,7 @@
       "stale": "Esta solicitud era de la Versión {{version}}. La Versión {{next}} pide otra cosa.",
       "staleSame": "La app ahora pide otra cosa.",
       "newer": "Hay una Versión más nueva, la {{version}}. Esto es sobre la Versión {{of}}.",
+      "opens": "La Versión {{version}} ya está activa, y es la que se abre con esto.",
       "next": "Ver la nueva solicitud",
       "asked": "Lo que pidió"
     },
@@ -28527,6 +28528,7 @@
       "offered": "Se puede ofrecer a los agentes",
       "notOffered": "Solo para su página",
       "toldOf": "Lo que los agentes leen sobre ella",
+      "endsForAgents": "Los agentes la pierden hasta que se apruebe esto",
       "same": "Solo su código. Su nombre, lo que ofrece y lo que leen los agentes siguen igual.",
       "nothing": "Nada. Sus archivos son los mismos.",
       "waitsFirst": "Para aprobar antes",
@@ -28569,6 +28571,7 @@
       "packagesMore_many": "{{count}} de paquetes más que traen estos",
       "packagesMore_other": "{{count}} más que traen estos",
       "source": "Código fuente",
+      "readSource": "Leer su código fuente",
       "find": "Buscar un archivo",
       "all": "Todos los archivos",
       "changedOnly": "Solo los que cambiaron",
@@ -28580,7 +28583,8 @@
       "notText": "Este archivo no es de texto.",
       "cut": "Este archivo continúa. Aquí solo se muestra el principio.",
       "wasNot": "Esta Versión no tiene el archivo.",
-      "sameFile": "El archivo es igual en ambas."
+      "sameFile": "El archivo es igual en ambas.",
+      "sameShown": "Lo que se ve aquí es igual en ambas."
     }
   },
   "appKit": {

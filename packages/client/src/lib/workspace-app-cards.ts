@@ -28,6 +28,8 @@ export interface WorkspaceAppCard {
   page?: boolean;
   /** Whom it was made or changed for: a Draft's owner, the only person who can use it. */
   forUserId: string;
+  /** Whose app it is, where that isn't who it was for. Null: nobody's. */
+  ownerUserId?: string | null;
   /** Others may use it: it is no Draft. */
   shared?: boolean;
   /** What it asks to reach, whose card stands under this one (`workspace-app-reach.ts`). */
@@ -56,6 +58,9 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
           name,
           state,
           forUserId,
+          ...(card.ownerUserId === null || text(card.ownerUserId)
+            ? { ownerUserId: text(card.ownerUserId) ?? null }
+            : {}),
           ...(version === undefined ? {} : { version }),
           ...(kept === undefined ? {} : { kept }),
           ...(code ? { code } : {}),
@@ -84,16 +89,19 @@ export const workspaceAppToOpen = (
   mine: readonly { id: string }[] = [],
 ) => (state === "live" && page && (shared ? mine.some(({ id }) => id === appId) : forUserId === meId) ? appId : null);
 
+const ownerOf = ({ ownerUserId, forUserId }: WorkspaceAppCard) => (ownerUserId === undefined ? forUserId : ownerUserId);
+
 /**
  * The Version a card can make live, with what its button says; null where it has none for this person. What stands in its
  * way by then is said where it opens.
  */
 export function workspaceAppToMakeLive(
   t: TFunction,
-  { appId, state, version, kept, forUserId }: WorkspaceAppCard,
+  card: WorkspaceAppCard,
   { meId, manages }: { meId: string | null; manages: boolean },
 ): { app: string; version: number; label: string } | null {
-  if (appId === null || !(manages || forUserId === meId)) return null;
+  const { appId, state, version, kept } = card;
+  if (appId === null || !(manages || ownerOf(card) === meId)) return null;
   if (state === "ready" && version) return { app: appId, version, label: t("workspaceApps.versions.makeLive") };
   if (state === "failed" && kept) return { app: appId, version: kept, label: t("common.retry") };
   return null;
@@ -164,7 +172,7 @@ export function workspaceAppCardWords(
     case "ready":
       return {
         chip: t("chat.workspaceApp.ready", { version }),
-        lines: [t(`chat.workspaceApp.${mine ? "readyMine" : "readyTheirs"}`)],
+        lines: [t(`chat.workspaceApp.${ownerOf(card) === meId ? "readyMine" : "readyTheirs"}`)],
       };
     case "held":
       return { chip: t("chat.workspaceApp.waiting", { version }), lines: [t("chat.workspaceApp.held")] };

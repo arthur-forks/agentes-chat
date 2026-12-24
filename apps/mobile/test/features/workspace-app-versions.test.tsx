@@ -20,6 +20,9 @@ describe("making a Version live, on the phone (ADR 0403 §6)", () => {
     expect(words()).toContain("It takes the place of Version 7 for everyone who uses Orders.");
     expect(words()).toContain("Tool: Cancel an order");
     expect(words()).toContain("1 change to its tables runs first. Going back later doesn't undo it.");
+    expect(words()).toContain("0002_cancelled.sql");
+    await press("Read its source");
+    expect(phone.opened.at(-1)).toBe("/app-versions/orders/8?part=source");
     await press("Make it live");
     expect(sent(state, "makeLive")).toEqual([["orders", 8, 7]]);
   });

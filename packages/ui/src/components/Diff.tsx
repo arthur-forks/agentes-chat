@@ -3,10 +3,6 @@ import { type DiffFold, type DiffLine, diffBlocks } from "../diff";
 
 export { type DiffBlock, type DiffFold, type DiffKind, type DiffLine, diffBlocks, diffLines, foldDiff } from "../diff";
 
-type DiffLines =
-  | { lines: readonly DiffLine[]; folded?: undefined }
-  | { lines: readonly (DiffLine | DiffFold)[]; folded: (count: number) => string };
-
 /**
  * Before and after, as GitHub shows a change: added lines on green, removed ones on red, struck through (the tint
  * alone says which: no bar on the edge). `prose`: words in Markdown (an agent's instructions, a context), each run of
@@ -22,7 +18,10 @@ export function Diff({
   code,
   prose,
   "aria-label": ariaLabel,
-}: DiffLines & {
+}: {
+  lines: readonly (DiffLine | DiffFold)[];
+  /** How many lines a fold among them stands for. */
+  folded?: (count: number) => string;
   addedLabel: string;
   removedLabel: string;
   /** Real code: monospace, whitespace kept. */
@@ -36,9 +35,7 @@ export function Diff({
     return (
       // biome-ignore lint/a11y/useSemanticElements: a figure-like group of blocks
       <div className="ac-diff ac-diff--prose" role="group" aria-label={ariaLabel}>
-        {diffBlocks(
-          (lines as readonly (DiffLine | DiffFold)[]).filter((line): line is DiffLine => line.kind !== "fold"),
-        ).map((b, i) =>
+        {diffBlocks(lines.filter((line) => line.kind !== "fold")).map((b, i) =>
           b.kind === "fold" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks can repeat; order is the identity
             <div key={i} className="ac-diff__fold">

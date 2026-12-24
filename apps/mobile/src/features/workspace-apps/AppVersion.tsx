@@ -10,21 +10,18 @@ import { formatBytes } from "@agenteschat/client/lib/files";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
 import {
-  betweenPart,
-  changeParts,
   changeWord,
-  dataPart,
   FILES_SHOWN,
-  fileDiff,
+  fileShown,
   goLiveLabel,
-  sideRows,
   useGoLive,
   type VersionFile,
   type VersionPart,
   versionBy,
   versionFolders,
+  versionParts,
   versionState,
-  waitsPart,
+  versionsBeside,
 } from "@agenteschat/client/lib/workspace-app-versions";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -112,11 +109,10 @@ function AppVersionScreen({ at }: { at: At }) {
         return label ? <Button variant="primary" wide label={label} onPress={() => go("live")} /> : null;
       }}
       draw={(version) => {
-        const { version: line, changes, against, packages } = version;
+        const { version: line, packages } = version;
         const stands = versionState(t, line.state);
         const files = version.files.filter(({ change }) => change !== "removed").length;
-        const declared = changeParts(t, i18n.language, changes);
-        const changed = version.files.some(({ change }) => change);
+        const { parts, same } = versionParts(t, i18n.language, version);
         return (
           <>
             <Gap />
@@ -130,17 +126,8 @@ function AppVersionScreen({ at }: { at: At }) {
               />
               <CompareRow at={at} version={version} />
             </GroupedList>
-            <Parts
-              parts={[
-                ...waitsPart(t, version),
-                ...betweenPart(t, version),
-                ...declared,
-                ...(line.state === "live" ? [] : dataPart(t, version)),
-              ]}
-            />
-            {against !== null && declared.length === 0 ? (
-              <GroupedFooter>{t(`workspaceApps.versions.${changed ? "same" : "nothing"}`)}</GroupedFooter>
-            ) : null}
+            <Parts parts={parts} />
+            {same ? <GroupedFooter>{same}</GroupedFooter> : null}
             <Gap />
             <GroupedList>
               <GroupedRow label={t("workspaceApps.versions.told")} labelLines={0} chevron onPress={() => go("told")} />
@@ -169,13 +156,10 @@ function AppVersionScreen({ at }: { at: At }) {
 }
 
 /** Which Version it is compared with, of the newest ones. */
-function CompareRow({ at, version: { against, live } }: { at: At; version: WorkspaceAppVersion }) {
+function CompareRow({ at, version }: { at: At; version: WorkspaceAppVersion }) {
   const { t } = useTranslation();
-  const list = useWorkspaceAppVersions(useOrgId(), at.app);
-  const listed = list.data?.pages.flatMap((page) => page.versions.map(({ number }) => number)) ?? [];
-  const others = [...new Set([...listed, ...(live === null ? [] : [live])])]
-    .filter((one) => one !== at.number)
-    .sort((a, b) => b - a);
+  const { against, live } = version;
+  const others = versionsBeside(version, useWorkspaceAppVersions(useOrgId(), at.app).data?.pages);
   if (others.length === 0) return null;
   const pick = async () => {
     const picked = await pickOne({
@@ -226,11 +210,14 @@ function GoLiveScreen({ app, number }: At) {
   const hand = useGoLive(t, i18n.language, { orgId: useOrgId(), app, number });
   const { label, busy, refused, lead, note } = hand;
   const press = async () => {
-    const done = await hand.press();
-    if (done === null) return;
-    successHaptic();
-    toast({ title: done, icon: "check" });
-    goBack();
+    const ended = await hand.press();
+    if (!ended) return;
+    if (ended.done) {
+      successHaptic();
+      toast({ title: ended.text, icon: "check" });
+    } else if (!ended.open) toast({ title: ended.text, icon: "x" });
+    // Whoever left it meanwhile is on another screen by now.
+    if (ended.done && ended.open) goBack();
   };
   return (
     <SettingsPage
@@ -261,6 +248,15 @@ function GoLiveScreen({ app, number }: At) {
           ) : null}
           <Parts parts={hand.parts} />
           {note ? <GroupedFooter>{note}</GroupedFooter> : null}
+          <Gap />
+          <GroupedList>
+            <GroupedRow
+              label={t("workspaceApps.versions.readSource")}
+              labelLines={0}
+              chevron
+              onPress={() => router.push(appVersionHref(app, number, { part: "source" }))}
+            />
+          </GroupedList>
         </>
       ) : (
         <Unread error={hand.error} retry={() => void hand.refetch()} />
@@ -471,14 +467,14 @@ function FileScreen({ at: { app, number, against }, path }: { at: At; path: stri
 function Lines({ file: { now, before }, compared }: { file: WorkspaceAppVersionFile; compared: boolean }) {
   const { t } = useTranslation();
   const [most, setMost] = useState(LINES_SHOWN);
-  const rows = useMemo(() => (compared ? fileDiff(before, now) : now && sideRows(now)), [compared, before, now]);
-  if (!compared && !now) return <GroupedFooter>{t("workspaceApps.versions.wasNot")}</GroupedFooter>;
-  if (!rows) return <GroupedFooter>{t("workspaceApps.versions.notText")}</GroupedFooter>;
-  if (compared && rows.every(({ kind }) => kind === "same" || kind === "fold"))
-    return <GroupedFooter>{t("workspaceApps.versions.sameFile")}</GroupedFooter>;
+  const { rows, instead, cut } = useMemo(() => fileShown(t, { now, before }, compared), [t, compared, before, now]);
   return (
     <>
-      <DiffView lines={rows.slice(0, most)} folded={(count) => t("proposals.sameLines", { count })} />
+      {instead ? (
+        <GroupedFooter>{instead}</GroupedFooter>
+      ) : (
+        <DiffView lines={rows.slice(0, most)} folded={(count) => t("proposals.sameLines", { count })} />
+      )}
       {most < rows.length ? (
         <View style={styles.bar}>
           <Button
@@ -488,7 +484,7 @@ function Lines({ file: { now, before }, compared }: { file: WorkspaceAppVersionF
             onPress={() => setMost(most + LINES_SHOWN)}
           />
         </View>
-      ) : now?.cut || (compared && before?.cut) ? (
+      ) : cut ? (
         <GroupedFooter>{t("workspaceApps.versions.cut")}</GroupedFooter>
       ) : null}
     </>

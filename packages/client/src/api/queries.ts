@@ -896,13 +896,12 @@ export const useWorkspaceAppVersion = (
   orgId: string,
   app: string,
   version: number,
-  { against, enabled = true }: { against?: number; enabled?: boolean } = {},
+  { against }: { against?: number } = {},
 ) => {
   const api = useApi();
   return useQuery({
     queryKey: [...keys.workspaceAppVersions(orgId, app), version, against ?? "live"],
     queryFn: () => api.workspaceApps.version(orgId, app, version, against),
-    enabled,
     retry: false,
   });
 };

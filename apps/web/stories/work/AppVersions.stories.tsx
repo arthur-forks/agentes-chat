@@ -76,8 +76,21 @@ export const ListedLoading: StoryObj = screen(`/org/${ORG_ID}/app-versions/order
 export const NoneYet: StoryObj = at("", { live: null, versions: [] }, shows(".ac-empty"));
 
 /** What it changes, what agents are told, its packages and its source. */
+const [ready] = fakeAppVersions().versions;
 const whole = fakeVersion(8, {
-  ...fakeAppVersions().versions[0],
+  ...ready,
+  changes: [
+    ...(ready?.changes ?? []),
+    {
+      what: "tool",
+      change: "changed",
+      name: "orders.list",
+      title: "List the orders",
+      agents: true,
+      does: { from: "read", to: "internal" },
+    },
+  ],
+  endsForAgents: ["orders.list"],
   description: "The orders of the shop, with who asked for each and what it adds up to.",
   tools: [
     {
