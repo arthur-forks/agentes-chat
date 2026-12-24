@@ -98,7 +98,7 @@ export function OutsideHosts({ app, name }: { app: string; name: string }) {
             key={host}
             label={title}
             labelLines={0}
-            {...(lines.length > 0 ? { sub: lines.join(" "), subLines: 0 } : {})}
+            {...(lines.length > 0 ? { sub: lines.join("\n"), subLines: 0 } : {})}
             action={{
               label: t("workspaceApps.outside.takeBack"),
               said: t("workspaceApps.outside.takeBackName", { host: title }),

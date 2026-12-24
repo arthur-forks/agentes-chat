@@ -29,7 +29,11 @@ export function OutsideHosts({ orgId, app }: { orgId: string; app: { id: string;
       <Card>
         <SettingRows>
           {outsideRows(t, data.hosts).map((row) => (
-            <SettingRow key={row.host} title={softBreaks(row.title, ".")} status={row.lines.join(" ") || undefined}>
+            <SettingRow
+              key={row.host}
+              title={softBreaks(row.title, ".")}
+              status={row.lines.length > 0 ? row.lines.map((line) => <div key={line}>{line}</div>) : undefined}
+            >
               <Button
                 size="sm"
                 aria-label={t("workspaceApps.outside.takeBackName", { host: row.title })}
