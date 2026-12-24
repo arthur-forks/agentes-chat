@@ -57,6 +57,7 @@ import {
   createAppOutbound,
   createApprovalRequestToolSource,
   createAppToolSource,
+  createAppWebhooks,
   createArtifactToolSource,
   createAskAgentToolSource,
   createAskLocationToolSource,
@@ -577,6 +578,7 @@ export function buildEngine(o: EngineOptions) {
   const appOutbound = o.appSandbox
     ? createAppOutbound({ db, rateLimiter: adapters.rateLimiter, accounts: appAccounts, log: o.log })
     : null;
+  const appHooks = { db, publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET };
   // Work of theirs that lasts days (ADR 0405).
   const appExecutions = o.appSandbox
     ? createAppExecutions({
@@ -586,10 +588,23 @@ export function buildEngine(o: EngineOptions) {
         appDatabases: o.appDatabases,
         outbound: appOutbound,
         accounts: appAccounts,
+        webhooks: appHooks,
         wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
         log: o.log,
       })
     : null;
+  // What outside services call them at (ADR 0406).
+  const appWebhooks =
+    o.appSandbox && appExecutions && appAccounts
+      ? createAppWebhooks({
+          ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
+          ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, keyWrappers },
+          webhooks: appHooks,
+          rateLimiter: adapters.rateLimiter,
+          wake: appExecutions.deps.wake,
+          log: o.log,
+        })
+      : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
   // hand's catalog actions, and their Undo by words on an outside chat.
   const actionServices: ActionServices = {
@@ -775,6 +790,7 @@ export function buildEngine(o: EngineOptions) {
               executions: appExecutions?.deps,
               outbound: appOutbound,
               accounts: appAccounts,
+              webhooks: appHooks,
             }),
           ]
         : []),
@@ -1319,7 +1335,7 @@ export function buildEngine(o: EngineOptions) {
         },
         app,
       ));
-  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appFiles });
+  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appWebhooks, appFiles });
   Object.assign(
     handlers,
     captchaJobHandlers({
@@ -1389,6 +1405,8 @@ export function buildEngine(o: EngineOptions) {
     handlers,
     /** Workspace apps' Durable executions; null where apps are off. */
     appExecutions,
+    /** What outside services call them at; null where apps are off. */
+    appWebhooks,
     appOutbound,
     appAccounts,
     /** What asks a service for the sign-ins of those accounts (ADR 0408 §6). */

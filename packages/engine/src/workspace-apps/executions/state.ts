@@ -22,6 +22,7 @@ import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
 import type { AppOutbound } from "../outbound";
 import { pauseReason, stateColumns, stateOf } from "../standing";
+import type { WebhookAddresses } from "../webhooks/address";
 
 export const {
   organizations,
@@ -44,6 +45,8 @@ export interface AppExecutionDeps {
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
   accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
+  /** Null, or left out: no App webhook has an address here. */
+  webhooks?: WebhookAddresses | null;
   /** Tells the workers that something new is in the outbox. */
   wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
@@ -86,12 +89,14 @@ export async function liveVersion(tx: Transaction, { id }: AppRef) {
   return row?.version ?? null;
 }
 
-const lock = (tx: Transaction, what: "starts" | "line", appId: string) =>
+const lock = (tx: Transaction, what: "starts" | "line" | "calls", appId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`workspace_app.${what}:${appId}`}, 0))`);
 /** One at a time per app: its starts, which are counted, and the turns its executions take (`atOnce`). */
 export const lockStarts = (tx: Transaction, appId: string) => lock(tx, "starts", appId);
 /** One at a time per app: what goes from its line into the outbox. */
 export const lockLine = (tx: Transaction, appId: string) => lock(tx, "line", appId);
+/** The same for the calls to its App webhooks. */
+export const lockCalls = (tx: Transaction, appId: string) => lock(tx, "calls", appId);
 
 /** Not against rows that point at it: a start made in one of its Steps may be under way as that Step is ended. */
 export async function lockExecution(tx: Transaction, id: string): Promise<Execution | null> {

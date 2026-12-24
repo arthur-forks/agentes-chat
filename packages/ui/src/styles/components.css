@@ -5178,10 +5178,10 @@ html:not([data-pointer]) .ac-row:focus-visible {
   color: var(--ink-muted);
 }
 
-/* Back link */
+/* Back link. A long name wraps beside the arrow, which is as tall as a line and so stays on the first one. */
 .ac-back {
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 6px;
   align-self: flex-start;
   font-size: var(--text-md);
@@ -5189,8 +5189,14 @@ html:not([data-pointer]) .ac-row:focus-visible {
   text-decoration: none;
 }
 .ac-back .ac-icon {
+  flex: none;
   width: 16px;
   height: 16px;
+}
+@supports (top: 1lh) {
+  .ac-back .ac-icon {
+    height: 1lh;
+  }
 }
 .ac-back:hover {
   color: var(--ink);

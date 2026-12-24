@@ -132,14 +132,23 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       app: auditStr(row.details.app) ?? "",
       count: Number(row.details.count) || 1,
     });
+  // Calls to an app's webhook and the webhook itself (ADR 0406 §10), never with an address or what a call brought.
+  const hook = WEBHOOK_CHANGES[row.action];
+  if (hook)
+    return t(`audit.change.workspaceAppWebhook.${hook}`, {
+      app: auditStr(row.details.app) ?? "",
+      webhook: auditStr(row.details.webhook) ?? "",
+      count: Number(row.details.count) || 1,
+    });
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name, host, account } = row.details;
+    const { app, tool, name, host, account, webhook } = row.details;
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
       tool: auditStr(tool) ?? "",
       host: auditStr(host) ?? t("audit.change.workspaceAppReach.anySite"),
       account: auditStr(account) ?? "",
+      webhook: auditStr(webhook) ?? "",
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
   }
@@ -284,6 +293,8 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(HOST_CHANGES, action) ? HOST_CHANGES[action as keyof typeof HOST_CHANGES] : null;
   if (details.kind === "account")
     return Object.hasOwn(ACCOUNT_CHANGES, action) ? ACCOUNT_CHANGES[action as keyof typeof ACCOUNT_CHANGES] : null;
+  if (details.kind === "webhook")
+    return Object.hasOwn(WEBHOOK_REACH, action) ? WEBHOOK_REACH[action as keyof typeof WEBHOOK_REACH] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   const tool = details.kind === "tool";
@@ -300,6 +311,24 @@ const HOST_CHANGES = {
   "workspace_app.reach_declined": "hostDeclined",
   "workspace_app.reach_taken_back": "hostTakenBack",
 } as const;
+/** An address outside services call it at (ADR 0406 §9). */
+const WEBHOOK_REACH = {
+  "workspace_app.reach_requested": "webhookRequested",
+  "workspace_app.reach_approved": "webhookApproved",
+  "workspace_app.reach_declined": "webhookDeclined",
+  "workspace_app.reach_taken_back": "webhookTakenBack",
+} as const;
+const WEBHOOK_CHANGES: Partial<
+  Record<string, "retried" | "discarded" | "paused" | "resumed" | "address" | "secretMade" | "secretReplaced">
+> = {
+  "workspace_app.webhook_calls_retried": "retried",
+  "workspace_app.webhook_calls_discarded": "discarded",
+  "workspace_app.webhook_paused": "paused",
+  "workspace_app.webhook_resumed": "resumed",
+  "workspace_app.webhook_address_made": "address",
+  "workspace_app.webhook_secret_made": "secretMade",
+  "workspace_app.webhook_secret_replaced": "secretReplaced",
+};
 /** Someone it isn't open to, whom it may notify (ADR 0409 §11). */
 const NOTIFY_CHANGES = {
   "workspace_app.reach_requested": "notifyRequested",

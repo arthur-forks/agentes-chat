@@ -45291,6 +45291,9 @@
   "errors.workspaceApps.accountFieldTooLarge": {
     "value": "What you put in {{field}} is too large. A field holds 16 KB."
   },
+  "errors.workspaceApps.webhookNotLive": {
+    "value": "The live Version doesn't have this webhook. Nothing was changed."
+  },
   "errors.workspaceApps.accountItemUnusable": {
     "value": "This Vault item can't be used here any more. Pick another one."
   },
@@ -49403,6 +49406,33 @@
       "other": "Cancelled {{count}} executions of the Workspace app {{app}}"
     }
   },
+  "audit.change.workspaceAppWebhook.retried": {
+    "value": {
+      "one": "Tried {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}} again",
+      "other": "Tried {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}} again"
+    }
+  },
+  "audit.change.workspaceAppWebhook.discarded": {
+    "value": {
+      "one": "Discarded {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}}",
+      "other": "Discarded {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}}"
+    }
+  },
+  "audit.change.workspaceAppWebhook.paused": {
+    "value": "Paused the webhook {{webhook}} of the Workspace app {{app}}: its calls kept failing"
+  },
+  "audit.change.workspaceAppWebhook.resumed": {
+    "value": "Resumed the webhook {{webhook}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppWebhook.address": {
+    "value": "Made a new address for the webhook {{webhook}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppWebhook.secretMade": {
+    "value": "Made the secret of the webhook {{webhook}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppWebhook.secretReplaced": {
+    "value": "Replaced the secret of the webhook {{webhook}} of the Workspace app {{app}}"
+  },
   "audit.change.workspaceAppState.paused": {
     "value": "Paused the Workspace app {{app}}"
   },
@@ -49504,6 +49534,18 @@
   },
   "audit.change.workspaceAppReach.accountTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.webhookRequested": {
+    "value": "Asked to let outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.webhookApproved": {
+    "value": "Let outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.webhookDeclined": {
+    "value": "Did not let outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.webhookTakenBack": {
+    "value": "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}"
   },
   "audit.change.workspaceAppReach.notifyRequested": {
     "value": "Asked to let the Workspace app {{app}} notify {{who}}"
@@ -67312,6 +67354,9 @@
   "workspaceApps.pausedNotice.ownerLeft": {
     "value": "{{name}} was paused because its owner left"
   },
+  "workspaceApps.pausedNotice.webhook": {
+    "value": "The webhook {{webhook}} of {{name}} was paused because its calls kept failing"
+  },
   "workspaceApps.pausedNotice.computing": {
     "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
   },
@@ -67351,8 +67396,32 @@
   "workspaceApps.halted.why.restored": {
     "value": "the app was archived meanwhile"
   },
+  "workspaceApps.halted.why.not_declared": {
+    "value": "the live Version has no such webhook"
+  },
+  "workspaceApps.halted.why.taken_back": {
+    "value": "the webhook was taken back"
+  },
   "workspaceApps.halted.why.files_lost": {
     "value": "the code is missing from the storage"
+  },
+  "workspaceApps.halted.calls": {
+    "value": {
+      "one": "{{count}} halted call to {{webhook}} of {{app}} waits for your decision",
+      "other": "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision"
+    }
+  },
+  "workspaceApps.halted.callsBecause": {
+    "value": {
+      "one": "{{count}} halted call to {{webhook}} of {{app}} waits for your decision: {{why}}",
+      "other": "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision: {{why}}"
+    }
+  },
+  "workspaceApps.halted.callsOver": {
+    "value": {
+      "one": "{{count}} halted call to {{app}} was discarded, for nobody decided on it in 30 days",
+      "other": "{{count}} halted calls to {{app}} were discarded, for nobody decided on them in 30 days"
+    }
   },
   "workspaceApps.halted.over": {
     "value": {
@@ -67837,6 +67906,294 @@
   "workspaceApps.accounts.askingLine": {
     "value": "Its calls end at once and what was filled in is deleted. Using it again takes a new approval."
   },
+  "workspaceApps.webhooks.hint": {
+    "value": "Addresses of this app that outside services call. Each answers once a person approved it."
+  },
+  "workspaceApps.webhooks.none": {
+    "value": "No outside service can call it."
+  },
+  "workspaceApps.webhooks.of": {
+    "value": "Webhook of {{app}}"
+  },
+  "workspaceApps.webhooks.paused": {
+    "value": "Paused"
+  },
+  "workspaceApps.webhooks.methods": {
+    "value": "Called with {{methods}}."
+  },
+  "workspaceApps.webhooks.unused": {
+    "value": "The live Version doesn't have it, so it answers nobody."
+  },
+  "workspaceApps.webhooks.missing": {
+    "value": "Taken back. The live Version still has it, and it answers nobody."
+  },
+  "workspaceApps.webhooks.gone": {
+    "value": "Taken back. It answers nobody."
+  },
+  "workspaceApps.webhooks.halted": {
+    "value": {
+      "one": "{{count}} halted call waits for a decision.",
+      "other": "{{count}} halted calls wait for a decision."
+    }
+  },
+  "workspaceApps.webhooks.asking": {
+    "value": "Stop outside services calling {{name}} at {{webhook}}?"
+  },
+  "workspaceApps.webhooks.askingLine": {
+    "value": "Its address answers nobody from then on, and calls still to be handled halt. Opening it again takes a new approval."
+  },
+  "workspaceApps.webhooks.stands.appPaused": {
+    "value": "{{app}} is paused. Calls are kept and handled once it runs again, the oldest first."
+  },
+  "workspaceApps.webhooks.stands.appArchived": {
+    "value": "{{app}} is archived. This webhook answers nobody."
+  },
+  "workspaceApps.webhooks.stands.paused": {
+    "value": "Paused by agentes.chat, for its calls kept failing. New ones are kept until someone resumes it."
+  },
+  "workspaceApps.webhooks.waiting": {
+    "value": {
+      "one": "{{count}} call is kept and not handled yet",
+      "other": "{{count}} calls are kept and not handled yet"
+    }
+  },
+  "workspaceApps.webhooks.resumed": {
+    "value": "{{webhook}} takes calls again"
+  },
+  "workspaceApps.webhooks.address.title": {
+    "value": "Its address"
+  },
+  "workspaceApps.webhooks.address.hint": {
+    "value": "Give it to the service that calls. It stays the same for every Version of the app. Whoever has it can call it, so show it only to those who need it."
+  },
+  "workspaceApps.webhooks.address.hidden": {
+    "value": "Hidden"
+  },
+  "workspaceApps.webhooks.address.show": {
+    "value": "Show the address"
+  },
+  "workspaceApps.webhooks.address.copied": {
+    "value": "Address copied"
+  },
+  "workspaceApps.webhooks.address.renew": {
+    "value": "Make a new address"
+  },
+  "workspaceApps.webhooks.address.asking": {
+    "value": "Make a new address for {{webhook}}?"
+  },
+  "workspaceApps.webhooks.address.askingLine": {
+    "value": "The one it has now stops at once. No call gets in until the service has the new one."
+  },
+  "workspaceApps.webhooks.address.renewed": {
+    "value": "The new address is ready. The one before answers nobody."
+  },
+  "workspaceApps.webhooks.check.title": {
+    "value": "Address and checks"
+  },
+  "workspaceApps.webhooks.check.takes": {
+    "value": "Called with"
+  },
+  "workspaceApps.webhooks.check.size": {
+    "value": "Up to"
+  },
+  "workspaceApps.webhooks.check.signed": {
+    "value": "Who calls"
+  },
+  "workspaceApps.webhooks.check.hmac": {
+    "value": "By a signature in {{header}}"
+  },
+  "workspaceApps.webhooks.check.standard": {
+    "value": "By a signature, as Standard Webhooks has it"
+  },
+  "workspaceApps.webhooks.check.none": {
+    "value": "Nobody checks who calls. Whoever has the address can send anything."
+  },
+  "workspaceApps.webhooks.check.get": {
+    "value": "A GET carries no signature, so it runs the app's code for whoever has the address."
+  },
+  "workspaceApps.webhooks.check.secret": {
+    "value": "Its secret"
+  },
+  "workspaceApps.webhooks.check.account": {
+    "value": "{{field}} of the account {{account}}"
+  },
+  "workspaceApps.webhooks.check.made": {
+    "value": "Made {{when}}"
+  },
+  "workspaceApps.webhooks.check.notMade": {
+    "value": "None yet. Until there is one, signed calls are turned away."
+  },
+  "workspaceApps.webhooks.check.make": {
+    "value": "Make the secret"
+  },
+  "workspaceApps.webhooks.check.replace": {
+    "value": "Replace the secret"
+  },
+  "workspaceApps.webhooks.check.asking": {
+    "value": "Replace the secret of {{webhook}}?"
+  },
+  "workspaceApps.webhooks.check.askingLine": {
+    "value": "Calls signed with the one it has now are turned away at once, until the service has the new one."
+  },
+  "workspaceApps.webhooks.check.once": {
+    "value": "Copy it now and give it to the service. It isn't shown again."
+  },
+  "workspaceApps.webhooks.check.copied": {
+    "value": "Secret copied"
+  },
+  "workspaceApps.webhooks.check.repeats": {
+    "value": "Repeats"
+  },
+  "workspaceApps.webhooks.check.repeatsBy": {
+    "value": "Known by {{header}}, for a day"
+  },
+  "workspaceApps.webhooks.check.repeatsNone": {
+    "value": "The app tells them apart itself"
+  },
+  "workspaceApps.webhooks.waits.title": {
+    "value": "Waiting for a decision"
+  },
+  "workspaceApps.webhooks.waits.hint": {
+    "value": "Calls that couldn't be handled. The service was told they arrived, so it won't send them again."
+  },
+  "workspaceApps.webhooks.waits.count": {
+    "value": {
+      "one": "{{count}} call",
+      "other": "{{count}} calls"
+    }
+  },
+  "workspaceApps.webhooks.waits.between": {
+    "value": "{{first}} to {{last}}"
+  },
+  "workspaceApps.webhooks.waits.why.failed": {
+    "value": "The app's code failed"
+  },
+  "workspaceApps.webhooks.waits.why.not_declared": {
+    "value": "The live Version has no such webhook"
+  },
+  "workspaceApps.webhooks.waits.why.restored": {
+    "value": "The app was archived meanwhile"
+  },
+  "workspaceApps.webhooks.waits.why.taken_back": {
+    "value": "The webhook was taken back"
+  },
+  "workspaceApps.webhooks.waits.retry": {
+    "value": "Try again"
+  },
+  "workspaceApps.webhooks.waits.retryAll": {
+    "value": "Try all again"
+  },
+  "workspaceApps.webhooks.waits.discard": {
+    "value": "Discard"
+  },
+  "workspaceApps.webhooks.waits.discardAll": {
+    "value": "Discard all"
+  },
+  "workspaceApps.webhooks.waits.retried": {
+    "value": {
+      "one": "{{count}} call is handled again",
+      "other": "{{count}} calls are handled again"
+    }
+  },
+  "workspaceApps.webhooks.waits.discarded": {
+    "value": {
+      "one": "{{count}} call was discarded",
+      "other": "{{count}} calls were discarded"
+    }
+  },
+  "workspaceApps.webhooks.waits.asking": {
+    "value": {
+      "one": "Discard {{count}} call?",
+      "other": "Discard {{count}} calls?"
+    }
+  },
+  "workspaceApps.webhooks.waits.askingLine": {
+    "value": "What the service sent is deleted, and the app never handles it."
+  },
+  "workspaceApps.webhooks.waits.more": {
+    "value": "The rest fall under trying or discarding all."
+  },
+  "workspaceApps.webhooks.calls.title": {
+    "value": "Calls"
+  },
+  "workspaceApps.webhooks.calls.none": {
+    "value": "No call yet"
+  },
+  "workspaceApps.webhooks.calls.older": {
+    "value": "Show older calls"
+  },
+  "workspaceApps.webhooks.calls.state.kept": {
+    "value": "Kept"
+  },
+  "workspaceApps.webhooks.calls.state.answering": {
+    "value": "Being answered"
+  },
+  "workspaceApps.webhooks.calls.state.handled": {
+    "value": "Handled"
+  },
+  "workspaceApps.webhooks.calls.state.answered": {
+    "value": "Answered"
+  },
+  "workspaceApps.webhooks.calls.state.unanswered": {
+    "value": "Not answered"
+  },
+  "workspaceApps.webhooks.calls.state.halted": {
+    "value": "Halted"
+  },
+  "workspaceApps.webhooks.calls.state.discarded": {
+    "value": "Discarded"
+  },
+  "workspaceApps.webhooks.calls.state.refused": {
+    "value": "Turned away"
+  },
+  "workspaceApps.webhooks.calls.state.repeat": {
+    "value": "Repeat"
+  },
+  "workspaceApps.webhooks.calls.said": {
+    "value": "Answered {{status}}"
+  },
+  "workspaceApps.webhooks.calls.times": {
+    "value": {
+      "one": "{{count}} within a minute",
+      "other": "{{count}} within a minute"
+    }
+  },
+  "workspaceApps.webhooks.calls.attempts": {
+    "value": {
+      "one": "{{count}} try failed",
+      "other": "{{count}} tries failed"
+    }
+  },
+  "workspaceApps.webhooks.calls.next": {
+    "value": "Next try {{when}}"
+  },
+  "workspaceApps.webhooks.calls.why.method": {
+    "value": "It isn't called with this"
+  },
+  "workspaceApps.webhooks.calls.why.too_large": {
+    "value": "Larger than it takes"
+  },
+  "workspaceApps.webhooks.calls.why.rate": {
+    "value": "More in a minute than it takes"
+  },
+  "workspaceApps.webhooks.calls.why.signature": {
+    "value": "The signature is missing or wrong"
+  },
+  "workspaceApps.webhooks.calls.why.no_secret": {
+    "value": "There is no secret to check it with"
+  },
+  "workspaceApps.webhooks.calls.why.full": {
+    "value": "No room is left for more kept calls"
+  },
+  "workspaceApps.webhooks.calls.why.busy": {
+    "value": "Too many at once"
+  },
+  "workspaceApps.webhooks.calls.why.paused": {
+    "value": "It was paused"
+  },
+  "workspaceApps.webhooks.calls.why.away": {
+    "value": "Apps couldn't run"
+  },
   "workspaceApps.accounts.disconnectingSignIn": {
     "value": "The service keeps the permission it gave until someone removes it at {{host}}."
   },
@@ -68209,6 +68566,21 @@
   "workspaceApps.reach.postReads": {
     "value": "What it sends there only asks for data, so its tools that only read may send too."
   },
+  "workspaceApps.reach.webhook": {
+    "value": "Outside services can call it at the webhook {{webhook}}"
+  },
+  "workspaceApps.reach.webhookMore": {
+    "value": "Outside services can do more at its webhook {{webhook}}"
+  },
+  "workspaceApps.reach.webhookMethods": {
+    "value": "They call it with {{methods}}."
+  },
+  "workspaceApps.reach.webhookMoreMethods": {
+    "value": "They call it with {{methods}} too."
+  },
+  "workspaceApps.reach.webhookSigned": {
+    "value": "Calls are checked by a signature, and the rest are turned away."
+  },
   "workspaceApps.reach.notify": {
     "value": "It can notify {{who}}"
   },
@@ -68232,6 +68604,9 @@
   },
   "workspaceApps.reach.groups.outside": {
     "value": "Outside addresses"
+  },
+  "workspaceApps.reach.groups.webhook": {
+    "value": "Webhooks"
   },
   "workspaceApps.reach.groups.audience": {
     "value": "In the workspace"
@@ -68469,6 +68844,21 @@
   },
   "workspaceApps.versions.waitsFor.listener": {
     "value": "Listener"
+  },
+  "workspaceApps.versions.opens": {
+    "value": "Webhooks that go live"
+  },
+  "workspaceApps.versions.methodsMore": {
+    "value": "It can be called with {{methods}} too."
+  },
+  "workspaceApps.versions.methodsLess": {
+    "value": "It can no longer be called with {{methods}}."
+  },
+  "workspaceApps.versions.nowSigned": {
+    "value": "Calls are checked by a signature from now on."
+  },
+  "workspaceApps.versions.webhookEnds": {
+    "value": "Its address answers nobody then, and calls still to be handled halt."
   },
   "workspaceApps.versions.data": {
     "value": "The app's data"

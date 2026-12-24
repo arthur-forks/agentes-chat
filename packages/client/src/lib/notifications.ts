@@ -452,18 +452,22 @@ export const isAppRequestNotice = (kind: NotificationKind | string): boolean =>
   kind === "workspace_app_request" || kind === "workspace_app_decided";
 
 /** Why agentes.chat paused an app, as its notice says it. */
-const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing">> = {
+const APP_PAUSED: Partial<
+  Record<string, "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing" | "webhook">
+> = {
   killed: "killed",
   outdated: "outdated",
   database: "database",
   files: "files",
   owner_left: "ownerLeft",
   computing: "computing",
+  // One webhook of it, not the app.
+  webhook: "webhook",
 };
 /**
  * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), an account of
- * its needs reconnecting (ADR 0408 §7), it told somebody more than a day takes (ADR 0409 §11), or executions of it are
- * Halted (ADR 0405 §6).
+ * its needs reconnecting (ADR 0408 §7), it told somebody more than a day takes (ADR 0409 §11), or executions of it or
+ * calls to it are Halted (ADR 0405 §6, ADR 0406 §5).
  */
 export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
   [
@@ -522,7 +526,8 @@ export type OpenTarget =
       search: { tab: "accounts" | "usage" | "people" } | { person: string };
     }
   | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } }
-  | { to: "/org/$orgId/app-manage/$app"; params: { app: string } };
+  | { to: "/org/$orgId/app-manage/$app"; params: { app: string } }
+  | { to: "/org/$orgId/app-manage/$app/webhooks/$webhook"; params: { app: string; webhook: string } };
 
 type AiAndUsage = Extract<OpenTarget, { params: { section: "usage" } }>;
 const aiAndUsage = (search: AiAndUsage["search"]): AiAndUsage => ({
@@ -563,7 +568,7 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
   // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
-  if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId);
+  if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId, n.latest.webhook);
   // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
   // and so does one of an app that isn't open to me: its words are all there is.
   if (isAppNotice(n))
@@ -874,11 +879,13 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   return { kind: "question", title: l.text ?? l.title ?? "", expiresAt: null, action: "answer" };
 }
 
-/** That app's manage page. All of them at once: their list, in Settings › Apps. */
-export const appStateTarget = (app: string | undefined): OpenTarget =>
-  app
-    ? { to: "/org/$orgId/app-manage/$app", params: { app } }
-    : { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
+/** That app's manage page, or the page of the webhook it is about. All of them at once: their list, in Settings › Apps. */
+export const appStateTarget = (app: string | undefined, webhook?: string): OpenTarget =>
+  app && webhook
+    ? { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } }
+    : app
+      ? { to: "/org/$orgId/app-manage/$app", params: { app } }
+      : { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;

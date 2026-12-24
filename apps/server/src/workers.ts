@@ -3,6 +3,7 @@ import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type AppExecutions,
   type AppOutbound,
+  type AppWebhooks,
   type ArtifactDeps,
   analyzeDatabase,
   type BrowserLive,
@@ -176,6 +177,8 @@ export interface WorkerDeps {
   calls?: CallsEngine;
   /** Workspace apps' Durable executions; null or absent where apps are off. */
   appExecutions?: Pick<AppExecutions, "tick" | "sweep"> | null;
+  /** The calls outside services make to them; null or absent where apps are off. */
+  appWebhooks?: Pick<AppWebhooks, "tick" | "sweep" | "prune"> | null;
   /** What was written down of their outside calls goes after its days. */
   appOutbound?: Pick<AppOutbound, "sweep"> | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
@@ -364,6 +367,9 @@ export const WORKER_INTERVALS_MS = {
   /** Apps' Durable executions (ADR 0405): what came due, and what a server that ended left halfway. */
   appExecutions: 1_000,
   appExecutionsSweep: 60_000,
+  appWebhooks: 1_000,
+  appWebhooksSweep: 60_000,
+  appWebhookCalls: 60 * 60_000,
   appOutsideCalls: 60 * 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
@@ -625,8 +631,13 @@ export function startWorkers(deps: WorkerDeps) {
     );
   }
   const channelSenders = deps.liveActivityChannels;
-  const { appExecutions, appOutbound } = deps;
+  const { appExecutions, appOutbound, appWebhooks } = deps;
   if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
+  if (appWebhooks) {
+    every("appWebhooks", WORKER_INTERVALS_MS.appWebhooks, () => appWebhooks.tick());
+    every("appWebhooksSweep", WORKER_INTERVALS_MS.appWebhooksSweep, () => appWebhooks.sweep());
+    every("appWebhookCalls", WORKER_INTERVALS_MS.appWebhookCalls, () => appWebhooks.prune());
+  }
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
     every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());

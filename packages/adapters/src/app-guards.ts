@@ -462,3 +462,56 @@ export const APP_NOTICES_INFORM_A_DAY = 20;
 export const APP_NOTICES_WAIT_A_DAY = 200;
 /** Between one app's pushes to one person: the next one says how many wait. */
 export const APP_NOTICE_PUSH_EVERY_MS = MINUTE;
+
+/*
+ * App webhooks (ADR 0406). An outside service is answered by these too: 429 past a rate, 503 past what is kept.
+ */
+
+/** App webhooks an app declares. Chosen, not yet measured. */
+export const APP_WEBHOOKS = 20;
+/** A call's body: the most one may declare, and what it has if it declares none. WhatsApp sends 3 MB. */
+export const APP_WEBHOOK_BODY_MAX_BYTES = 8 * MiB;
+export const APP_WEBHOOK_BODY_BYTES = MiB;
+/** What `respond` answers: its headers, their names and values together, and its body. Chosen, not yet measured. */
+export const APP_WEBHOOK_ANSWER_HEADERS = 10;
+export const APP_WEBHOOK_ANSWER_HEAD_BYTES = 8 * KiB;
+export const APP_WEBHOOK_ANSWER_BYTES = 64 * KiB;
+/**
+ * Bodies of calls one process of the server holds at once while it takes them, one app at most half, and how long one may
+ * take to come. Past them the service gets 503. Chosen, not yet measured.
+ */
+export const APP_WEBHOOK_READING_BYTES = 128 * MiB;
+export const APP_WEBHOOK_READING_MS = 15 * SECOND;
+/** Calls accepted in a minute: at one address, of one app and of one workspace. Chosen, not yet measured. */
+export const APP_WEBHOOK_CALLS_A_MINUTE = 1200;
+export const APP_WEBHOOK_APP_CALLS_A_MINUTE = 3000;
+export const APP_WEBHOOK_ORG_CALLS_A_MINUTE = 6000;
+/** Calls with a bad signature in a minute, of one caller's address. The rest of them get 429. */
+export const APP_WEBHOOK_BAD_SIGNATURES_A_MINUTE = 30;
+/** How far the time in a Standard Webhooks signature may be from now: its reference library's. */
+export const APP_WEBHOOK_SIGNED_WITHIN_MS = 5 * MINUTE;
+/**
+ * Calls kept of one app and their bytes, a Halted one among them, for as long as the body is. 256 MiB of them took 91 to
+ * 266 MB of table.
+ */
+export const APP_WEBHOOK_KEPT_CALLS = 10_000;
+export const APP_WEBHOOK_KEPT_BYTES = 256 * MiB;
+/**
+ * Calls of one app handled at once: those kept while it was stopped, and beside them, so that none waits behind those, the
+ * ones that arrive as it runs. With one line for both a live call waited up to 3 minutes.
+ */
+export const APP_WEBHOOK_KEPT_AT_ONCE = 10;
+export const APP_WEBHOOK_LIVE_AT_ONCE = 10;
+/** The waits between a handler's attempts, one more than which there are. Then the call is Halted. Chosen. */
+export const APP_HANDLER_WAITS_MS = [10 * SECOND, MINUTE, 5 * MINUTE, 15 * MINUTE] as const;
+/** Calls failing in a row before their webhook is paused. Chosen, not yet measured. */
+export const APP_FAILED_IN_A_ROW = 5;
+/** For how long a declared delivery id is known again: a routine's webhook's own. */
+export const APP_WEBHOOK_REPEAT_MS = 24 * 60 * MINUTE;
+/** What is written down of the calls that are over: the newest of each app, and for how long. Chosen, not yet measured. */
+export const APP_WEBHOOK_CALLS = 100_000;
+export const APP_WEBHOOK_CALL_DAYS = 30;
+/** Calls one page of the record lists. */
+export const APP_WEBHOOK_CALLS_SHOWN = 50;
+/** What a service is told to wait before it calls again, where the app takes no more. Chosen, not yet measured. */
+export const APP_WEBHOOK_RETRY_AFTER_S = 60;

@@ -1,4 +1,10 @@
-import { APP_ACCOUNTS, APP_AUDIENCE, APP_HOSTS, APP_REACH_WHY_CHARS } from "@agenteschat/adapters/app-guards";
+import {
+  APP_ACCOUNTS,
+  APP_AUDIENCE,
+  APP_HOSTS,
+  APP_REACH_WHY_CHARS,
+  APP_WEBHOOKS,
+} from "@agenteschat/adapters/app-guards";
 import {
   appAccess,
   changeAppAccess,
@@ -14,6 +20,7 @@ import {
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
+import { AppWebhookCheck } from "./workspace-app-webhooks";
 
 const Level = z.enum(["use", "edit"]).openapi({
   description: "`use`: opens the app and uses it. `edit`: may have it changed too.",
@@ -82,6 +89,19 @@ const Piece = z
     }),
     z.object({ ...Common, kind: z.literal("host"), host: Host, postReads: PostReads.optional() }),
     z.object({ ...Common, kind: z.literal("web") }).openapi({ description: "Any public site" }),
+    z.object({
+      ...Common,
+      kind: z.literal("webhook"),
+      webhook: z.string().openapi({ description: "Its name in the app" }),
+      methods: z.array(z.string()).openapi({ description: "What outside services may call it with" }),
+      unsigned: z.literal(true).optional().openapi({ description: "The platform checks nobody who calls it" }),
+      adds: z
+        .object({ methods: z.array(z.string()), unsigned: z.boolean() })
+        .optional()
+        .openapi({ description: "What of that is new, where less was approved before" }),
+      check: AppWebhookCheck,
+      respond: z.array(z.string()).openapi({ description: "The methods its own code answers" }),
+    }),
   ])
   .openapi("WorkspaceAppReachPiece");
 
@@ -137,6 +157,25 @@ const Access = z
     accountsMissing: z
       .array(z.object({ account: z.string(), hosts: z.array(z.string()), asked: z.boolean() }))
       .openapi({ description: "What its live Version uses and nobody approves any more, as with `hostsMissing`" }),
+    webhooks: z
+      .array(
+        z.object({
+          webhook: z.string(),
+          methods: z.array(z.string()),
+          unsigned: z.boolean(),
+          approvedAt: z.string().nullable(),
+          used: z.boolean(),
+          pausedAt: z.string().nullable().openapi({ description: "Since when it is paused: its calls kept failing" }),
+          halted: z.number().int().openapi({ description: "Its calls that wait for a person's decision" }),
+        }),
+      )
+      .openapi({
+        description:
+          "What outside services may call. `approvedAt` null: taken back, and listed while calls of it wait for a person.",
+      }),
+    webhooksMissing: z
+      .array(z.object({ webhook: z.string(), methods: z.array(z.string()), unsigned: z.boolean(), asked: z.boolean() }))
+      .openapi({ description: "What its live Version has and nobody approves any more, as with `hostsMissing`" }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
       .openapi({ description: "The people it isn't open to that it may notify" }),
@@ -152,6 +191,7 @@ const requestJson = ({
   createdAt,
   decidedAt,
   approved,
+  pieces,
   ...request
 }: ReachRequest): z.infer<typeof Request> => ({
   ...request,
@@ -159,11 +199,20 @@ const requestJson = ({
   createdAt: createdAt.toISOString(),
   decidedAt: decidedAt?.toISOString() ?? null,
   approved,
+  pieces: pieces.map((piece) =>
+    piece.kind === "webhook"
+      ? {
+          ...piece,
+          check: { ...piece.check, made: piece.check.made && { at: piece.check.made.at?.toISOString() ?? null } },
+        }
+      : piece,
+  ),
 });
 const accessJson = ({
   audience,
   hosts,
   accounts,
+  webhooks,
   notifies,
   request,
   ...access
@@ -172,6 +221,11 @@ const accessJson = ({
   audience: audience.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   hosts: hosts.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   accounts: accounts.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  webhooks: webhooks.map((one) => ({
+    ...one,
+    approvedAt: one.approvedAt?.toISOString() ?? null,
+    pausedAt: one.pausedAt?.toISOString() ?? null,
+  })),
   notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   request: request && requestJson(request),
 });
@@ -214,7 +268,7 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/workspace-apps/{app}/access",
       tags,
       security,
-      summary: "Change who may use an app and whom it may notify, or take an outside host or an account back",
+      summary: "Change who may use an app and whom it may notify, or take back what it may reach",
       description:
         "What narrows is done at once. What widens is asked, piece by piece, in the app's request (`request`), beside what it asks already: it goes to the inbox of whoever manages the workspace's apps, unless you do. Anyone not named stays as they are. Each change is an audit entry.",
       request: {
@@ -247,6 +301,13 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   }),
                   accountsAgain: z.array(z.string().max(200)).max(APP_ACCOUNTS).optional().openapi({
                     description: "Accounts to ask for again, each as `accountsMissing` has it",
+                  }),
+                  webhooksOut: z.array(z.string().max(64)).max(APP_WEBHOOKS).optional().openapi({
+                    description:
+                      "Webhooks nobody may call any more, by name: their calls that aren't handled wait for a person",
+                  }),
+                  webhooksAgain: z.array(z.string().max(64)).max(APP_WEBHOOKS).optional().openapi({
+                    description: "Webhooks to ask for again, each as `webhooksMissing` has it",
                   }),
                   notify: z
                     .array(z.object({ person: z.string().max(200), on: z.boolean() }))

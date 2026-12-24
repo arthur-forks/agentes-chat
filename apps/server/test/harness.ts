@@ -271,6 +271,7 @@ export async function createTestServer(
       appDatabases: options.appDatabases,
       appWatchers,
       appExecutions: engine.appExecutions,
+      appWebhooks: engine.appWebhooks,
       appOutbound: engine.appOutbound,
       appAccounts: engine.appAccounts,
       appSignInWire: options.appSignInWire ?? engine.appSignInWire,

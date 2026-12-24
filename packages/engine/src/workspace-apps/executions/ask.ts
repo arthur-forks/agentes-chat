@@ -93,6 +93,7 @@ export interface DurableAsking {
   readOnly: boolean;
   caller: AppCaller;
   step?: AskingStep;
+  webhookCall?: string;
   reads?: (names: string[]) => void;
 }
 
@@ -102,7 +103,7 @@ const json = (value: unknown) => JSON.stringify(value ?? null);
 export async function answerDurable(
   deps: AppExecutionDeps,
   app: AppRef,
-  { readOnly, caller, step, reads }: DurableAsking,
+  { readOnly, caller, step, webhookCall, reads }: DurableAsking,
   what: DurableAsk,
   body: unknown,
 ): Promise<string | null> {
@@ -165,6 +166,7 @@ export async function answerDurable(
         at: at === undefined ? undefined : new Date(at),
       })),
       by: caller,
+      webhookCall,
       from: step && once ? { execution: step.execution, once } : undefined,
     }),
   );

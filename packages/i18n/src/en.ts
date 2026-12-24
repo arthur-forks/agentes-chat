@@ -19974,6 +19974,7 @@ export const en = {
       accountChanged: "Someone connected or disconnected this account meanwhile. Nothing was changed.",
       accountFieldMissing: "Every field needs something in it.",
       accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
+      webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
       accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
       /** Signing in at an outside service to connect one. `host`: the service's address. */
       noSignInClient: "This workspace has no Sign-in client for {{host}} yet.",
@@ -21862,6 +21863,18 @@ export const en = {
         cancelled_one: "Cancelled {{count}} execution of the Workspace app {{app}}",
         cancelled_other: "Cancelled {{count}} executions of the Workspace app {{app}}",
       },
+      /** Calls of outside services to a webhook of an app, and what a person did to the webhook. */
+      workspaceAppWebhook: {
+        retried_one: "Tried {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}} again",
+        retried_other: "Tried {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}} again",
+        discarded_one: "Discarded {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}}",
+        discarded_other: "Discarded {{count}} halted calls to the webhook {{webhook}} of the Workspace app {{app}}",
+        paused: "Paused the webhook {{webhook}} of the Workspace app {{app}}: its calls kept failing",
+        resumed: "Resumed the webhook {{webhook}} of the Workspace app {{app}}",
+        address: "Made a new address for the webhook {{webhook}} of the Workspace app {{app}}",
+        secretMade: "Made the secret of the webhook {{webhook}} of the Workspace app {{app}}",
+        secretReplaced: "Replaced the secret of the webhook {{webhook}} of the Workspace app {{app}}",
+      },
       /** A person's hand on an app's state, and an app that passed on. */
       workspaceAppState: {
         paused: "Paused the Workspace app {{app}}",
@@ -21908,6 +21921,10 @@ export const en = {
         accountApproved: "Let the Workspace app {{app}} use the account {{account}}",
         accountDeclined: "Did not let the Workspace app {{app}} use the account {{account}}",
         accountTakenBack: "Stopped letting the Workspace app {{app}} use the account {{account}}",
+        webhookRequested: "Asked to let outside services call the Workspace app {{app}} at {{webhook}}",
+        webhookApproved: "Let outside services call the Workspace app {{app}} at {{webhook}}",
+        webhookDeclined: "Did not let outside services call the Workspace app {{app}} at {{webhook}}",
+        webhookTakenBack: "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}",
         notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
         notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
@@ -30262,6 +30279,8 @@ export const en = {
       database: "{{name}} was paused because its data did not pass a safety check",
       files: "{{name}} was paused because some of its files are missing from the storage",
       ownerLeft: "{{name}} was paused because its owner left",
+      /** One of its webhooks (addresses that outside services call), not the whole app. */
+      webhook: "The webhook {{webhook}} of {{name}} was paused because its calls kept failing",
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
       other: "{{name}} was paused",
     },
@@ -30282,8 +30301,17 @@ export const en = {
         too_many_steps: "the limit of steps was reached",
         too_old: "the time limit was reached",
         restored: "the app was archived meanwhile",
+        not_declared: "the live Version has no such webhook",
+        taken_back: "the webhook was taken back",
         files_lost: "the code is missing from the storage",
       },
+      /** Calls of outside services to the app's webhooks. The first two are of one webhook. */
+      calls_one: "{{count}} halted call to {{webhook}} of {{app}} waits for your decision",
+      calls_other: "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision",
+      callsBecause_one: "{{count}} halted call to {{webhook}} of {{app}} waits for your decision: {{why}}",
+      callsBecause_other: "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision: {{why}}",
+      callsOver_one: "{{count}} halted call to {{app}} was discarded, for nobody decided on it in 30 days",
+      callsOver_other: "{{count}} halted calls to {{app}} were discarded, for nobody decided on them in 30 days",
       over_one: "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
       over_other: "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days",
     },
@@ -30637,6 +30665,139 @@ export const en = {
         "With another client ID, {{count}} accounts of {{apps}} stop working until someone signs in again.",
       replace: "Replace it",
     },
+    /**
+     * An app's webhooks: addresses of its own that outside services call. The page of one, under `reach.groups.webhook`.
+     * A webhook's name comes from the app and is never translated. A "call" is what a service sends to the address.
+     */
+    webhooks: {
+      hint: "Addresses of this app that outside services call. Each answers once a person approved it.",
+      none: "No outside service can call it.",
+      of: "Webhook of {{app}}",
+      paused: "Paused",
+      /** `methods`: how a service may call, such as "GET and POST", never translated. */
+      methods: "Called with {{methods}}.",
+      unused: "The live Version doesn't have it, so it answers nobody.",
+      missing: "Taken back. The live Version still has it, and it answers nobody.",
+      gone: "Taken back. It answers nobody.",
+      /** Calls that stopped until a person tries them again or discards them. */
+      halted_one: "{{count}} halted call waits for a decision.",
+      halted_other: "{{count}} halted calls wait for a decision.",
+      /** The dialog before it is taken back. `name`: the app's. */
+      asking: "Stop outside services calling {{name}} at {{webhook}}?",
+      askingLine:
+        "Its address answers nobody from then on, and calls still to be handled halt. Opening it again takes a new approval.",
+      /** Over its page, why its calls are kept or turned away. */
+      stands: {
+        appPaused: "{{app}} is paused. Calls are kept and handled once it runs again, the oldest first.",
+        appArchived: "{{app}} is archived. This webhook answers nobody.",
+        paused: "Paused by agentes.chat, for its calls kept failing. New ones are kept until someone resumes it.",
+      },
+      waiting_one: "{{count}} call is kept and not handled yet",
+      waiting_other: "{{count}} calls are kept and not handled yet",
+      resumed: "{{webhook}} takes calls again",
+      address: {
+        title: "Its address",
+        hint: "Give it to the service that calls. It stays the same for every Version of the app. Whoever has it can call it, so show it only to those who need it.",
+        /** In its place until the person asks to see it. */
+        hidden: "Hidden",
+        show: "Show the address",
+        copied: "Address copied",
+        renew: "Make a new address",
+        asking: "Make a new address for {{webhook}}?",
+        askingLine: "The one it has now stops at once. No call gets in until the service has the new one.",
+        renewed: "The new address is ready. The one before answers nobody.",
+      },
+      check: {
+        /** Heads the address and how a call is checked. */
+        title: "Address and checks",
+        /** Beside it, what it is called with. */
+        takes: "Called with",
+        size: "Up to",
+        signed: "Who calls",
+        /** `header`: a part of a call that carries its signature, such as X-Hub-Signature-256. */
+        hmac: "By a signature in {{header}}",
+        standard: "By a signature, as Standard Webhooks has it",
+        none: "Nobody checks who calls. Whoever has the address can send anything.",
+        get: "A GET carries no signature, so it runs the app's code for whoever has the address.",
+        secret: "Its secret",
+        /** `field` and `account`: names of the app's. */
+        account: "{{field}} of the account {{account}}",
+        made: "Made {{when}}",
+        notMade: "None yet. Until there is one, signed calls are turned away.",
+        make: "Make the secret",
+        replace: "Replace the secret",
+        asking: "Replace the secret of {{webhook}}?",
+        askingLine: "Calls signed with the one it has now are turned away at once, until the service has the new one.",
+        once: "Copy it now and give it to the service. It isn't shown again.",
+        copied: "Secret copied",
+        repeats: "Repeats",
+        repeatsBy: "Known by {{header}}, for a day",
+        repeatsNone: "The app tells them apart itself",
+      },
+      waits: {
+        title: "Waiting for a decision",
+        hint: "Calls that couldn't be handled. The service was told they arrived, so it won't send them again.",
+        count_one: "{{count}} call",
+        count_other: "{{count}} calls",
+        /** When the first and the last of a group arrived. */
+        between: "{{first}} to {{last}}",
+        why: {
+          failed: "The app's code failed",
+          not_declared: "The live Version has no such webhook",
+          restored: "The app was archived meanwhile",
+          taken_back: "The webhook was taken back",
+        },
+        retry: "Try again",
+        retryAll: "Try all again",
+        discard: "Discard",
+        discardAll: "Discard all",
+        /** `count`: how many. After the button was pressed. */
+        retried_one: "{{count}} call is handled again",
+        retried_other: "{{count}} calls are handled again",
+        discarded_one: "{{count}} call was discarded",
+        discarded_other: "{{count}} calls were discarded",
+        asking_one: "Discard {{count}} call?",
+        asking_other: "Discard {{count}} calls?",
+        askingLine: "What the service sent is deleted, and the app never handles it.",
+        /** Under the groups, where there are more of them. */
+        more: "The rest fall under trying or discarding all.",
+      },
+      calls: {
+        title: "Calls",
+        none: "No call yet",
+        older: "Show older calls",
+        state: {
+          kept: "Kept",
+          answering: "Being answered",
+          handled: "Handled",
+          answered: "Answered",
+          unanswered: "Not answered",
+          halted: "Halted",
+          discarded: "Discarded",
+          refused: "Turned away",
+          repeat: "Repeat",
+        },
+        /** `status`: the number the service was answered with, such as 200. */
+        said: "Answered {{status}}",
+        times_one: "{{count}} within a minute",
+        times_other: "{{count}} within a minute",
+        attempts_one: "{{count}} try failed",
+        attempts_other: "{{count}} tries failed",
+        next: "Next try {{when}}",
+        /** Why a call was turned away before the app's code ran. */
+        why: {
+          method: "It isn't called with this",
+          too_large: "Larger than it takes",
+          rate: "More in a minute than it takes",
+          signature: "The signature is missing or wrong",
+          no_secret: "There is no secret to check it with",
+          full: "No room is left for more kept calls",
+          busy: "Too many at once",
+          paused: "It was paused",
+          away: "Apps couldn't run",
+        },
+      },
+    },
     /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     manage: {
       /** A button on the app's own page. */
@@ -30731,6 +30892,15 @@ export const en = {
       accountLater: "Later",
       /** Under an address: a tool of the app that only reads may still send a request with content (a search) there. */
       postReads: "What it sends there only asks for data, so its tools that only read may send too.",
+      /** `webhook`: an address of the app's that outside services call, by its name in the app. */
+      webhook: "Outside services can call it at the webhook {{webhook}}",
+      /** They can call it there already. */
+      webhookMore: "Outside services can do more at its webhook {{webhook}}",
+      /** `methods`: how a service may call, such as "GET and POST". */
+      webhookMethods: "They call it with {{methods}}.",
+      webhookMoreMethods: "They call it with {{methods}} too.",
+      /** agentes.chat checks who calls by a signature. */
+      webhookSigned: "Calls are checked by a signature, and the rest are turned away.",
       /** `who`: a person the app isn't open to. */
       notify: "It can notify {{who}}",
       notifyLine: "They read its words and can't open the app.",
@@ -30745,6 +30915,7 @@ export const en = {
       groups: {
         account: "Accounts",
         outside: "Outside addresses",
+        webhook: "Webhooks",
         audience: "In the workspace",
         tool: "For agents",
       },
@@ -30842,6 +31013,12 @@ export const en = {
         webhook: "Webhook",
         listener: "Listener",
       },
+      /** Heads the webhooks that outside services may call once it is live. */
+      opens: "Webhooks that go live",
+      methodsMore: "It can be called with {{methods}} too.",
+      methodsLess: "It can no longer be called with {{methods}}.",
+      nowSigned: "Calls are checked by a signature from now on.",
+      webhookEnds: "Its address answers nobody then, and calls still to be handled halt.",
       data: "The app's data",
       dataRuns_one: "{{count}} change to its tables runs first. Going back later doesn't undo it.",
       dataRuns_other: "{{count}} changes to its tables run first. Going back later doesn't undo them.",

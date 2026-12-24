@@ -105,6 +105,18 @@ describe("in the inbox", () => {
     expect(within(read).queryByRole("button", { name: "Abrir" })).toBeNull();
   });
 
+  test("a webhook of an app paused by itself is named, apart from the app it is of", async () => {
+    const paused = told("p", "", {
+      kind: "workspace_app_paused",
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { reason: "webhook", webhook: "payments" },
+    });
+    await inbox([paused]);
+    expect(row("p")?.textContent).toContain(
+      "O webhook payments de Pedidos foi pausado porque as chamadas falhavam toda vez",
+    );
+  });
+
   test("an app's words are text, whatever they look like", async () => {
     await inbox([told("a", '<img src=x onerror="alert(1)"> **oi** https://example.com')]);
     const read = await open("a");

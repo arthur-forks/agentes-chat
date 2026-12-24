@@ -5,11 +5,20 @@
 - Builds on: ADR 0401 (Workspace apps, Reach, Paused), ADR 0005 (the outbox), ADR 0053 (how routines fire), ADR 0106
   (the routines' webhook), ADR 0251 (how an Integration app is given a message), ADR 0190 (confidential threads), ADR
   0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: the keys `schedules`, `webhooks` and `on` of
-  an app's definition in the Authoring package (ADR 0403); the outbox (`packages/engine/src/outbox.ts`) and the
-  workers' ticks (`apps/server/src/workers.ts`); a public route beside the routines' `POST /api/hooks/{token}`
-  (`apps/server/src/routes/webhooks.ts`), which counts its own bytes and so gets a line in
-  `apps/server/src/http/body-limit.ts`. The numbers are named constants of ADR 0413.
+- Code: App webhooks are written (§3 to §5, their part of §1 and §7 to §10): `packages/engine/src/workspace-apps/webhooks/`.
+  `receive.ts` is the door, with its checks in the order they are made, `signature.ts` and `secret.ts` how a call is
+  checked, `answer.ts` what may go out of a `respond`, `address.ts` the address, `run.ts` one try of a kept call,
+  `line.ts` the app's two lines in the outbox (job `workspace_app.webhook_call`), `judge.ts` the five in a row,
+  `halted.ts` and `decide.ts` what waits for a person, `read.ts` its page, `approved.ts` what a person approved of one
+  (the kind `webhook` of `reach.ts`) and `state.ts` the order the locks are taken in. The public route is
+  `apps/server/src/routes/app-hooks.ts`, the private one `apps/server/src/routes/app/workspace-app-webhooks.ts`, the
+  tables `packages/db/src/schema/workspace-app-webhooks.ts`. The screens are
+  `apps/web/src/components/workspace-app/webhooks/` and, on the phone, `AppWebhook.tsx` in
+  `apps/mobile/src/features/workspace-apps/`. Schedules (§2) and messages (§6) are not written yet, nor are the Activity
+  tab, the Test runs' made-up calls and the operator's counts by outcome that §10 speaks of. Where the decision
+  already names a place: the keys `schedules` and `on` of an app's definition in the Authoring package (ADR 0403), the
+  outbox (`packages/engine/src/outbox.ts`) and the workers' ticks (`apps/server/src/workers.ts`). The numbers are named
+  constants of ADR 0413.
 
 ## Context
 
@@ -299,14 +308,45 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
 
 ## Not decided here
 
-- The path of an App webhook's address, the host it is on, and how its token is kept. A routine's token is derived
-  from the server's secret with only its hash stored, so a new secret changes every address (ADR 0106).
-- Where a kept call's body is stored. An outbox job that failed keeps its payload 30 days (ADR 0005), and a kept
-  call's body is dropped as soon as it is handled or discarded.
-- Which of the outbox's two lanes (ADR 0053, addendum of 2026-11-09) a firing, a kept call and a message delivery
-  take.
-- Whether an App webhook's calls also count in the server's own limit for a workspace's incoming webhooks
-  (`WEBHOOK_LIMIT_PER_WORKSPACE`, 1,200 a minute by default).
+- Which of the outbox's two lanes (ADR 0053, addendum of 2026-11-09) a firing and a message delivery take.
 - What happens to a place's last delivered message when the app is Archived, or the workspace is suspended.
 - How often `on.takenBack` is tried, and what happens when it keeps failing.
-- The words of the pages and notices above. They are written with the screens, under the rules of ADR 0416.
+- The words of the schedule's page and notices, and of the Activity tab. They are written with the screens, under the
+  rules of ADR 0416.
+
+## Decided as App webhooks were built
+
+- **The address** is `/api/app-hooks/{token}/<rest>` under the server's public address (`PUBLIC_URL`). The token is an
+  id and an HMAC of it under the server's secret. Nothing of it is kept, one that was made up is refused before the
+  database is asked, and a new server secret changes every address, as it does a routine's.
+- **The order of the checks**: the token, what the workspace, the app and the webhook stand at, the method, the size it
+  says it has, the rates, the body as it comes in and is cut off at the webhook's limit, and then the signature. Up to
+  there nothing is written but a line in the record. Every refusal of the first two is the same bare 404.
+- **Its rates are its own.** They do not count in `WEBHOOK_LIMIT_PER_WORKSPACE`. A call with a bad signature gives its
+  place in the rates back, so a stranger who has the address cannot use them up.
+- **A kept body** is in a table of its own that no list and no sweep reads, with what the app keeps counted in one row
+  by the same statement that lets a call in. The room is taken before 2xx is said and in the same transaction as the call.
+- **A kept call is work of the background lane**, each a job, in two lines of ten for each app: what was kept while it was
+  stopped, and what arrives as it runs. An app has at most twenty of its calls in the outbox at once, so a flood waits in
+  its own table and holds up nobody else's jobs.
+- **A call answered by `respond` is not kept**, and one that failed is not tried again: the service heard 500 or 503. It
+  does not count toward the five in a row, or whoever has an unsigned address could pause the webhook. What the code wrote
+  before it failed stays written.
+- **What `respond` answers can never act as a page of ours**, though it comes from the server's own address. The status is
+  200 to 299 or 400 to 599, so never a redirect. Of its headers only a list of plain ones goes out, never a cookie or a
+  policy. The type is one of a list that no browser runs (anything else is `text/plain`), and the server adds
+  `nosniff`, a policy with `sandbox` and nothing allowed, no framing, and no storing or indexing.
+- **A repeat that arrives while the first is still being taken** hears 503 and comes again, so that nobody is told 2xx
+  for a call that isn't kept yet.
+- **A delivery id counts only among calls checked alike.** A `GET` has no signature, so an id that one carries never makes
+  a signed call a repeat.
+- **What was approved of a webhook stays approved**, as a host does: its methods, and calls nobody checks once a person
+  allowed those. So going back to an earlier Version asks for nothing. Taking the webhook back clears all of it.
+- **On a request a webhook has a heading of its own**, "Webhooks", between "Outside addresses" and "Keeps running" (ADR
+  0401 §4), for it is neither an address the app calls nor code that runs all the time.
+- **The record keeps the newest 100,000 calls of an app** within its 30 days, or one busy address could fill the
+  server's database. Refused calls are one row for each minute, method and reason.
+- **Two more Guards (ADR 0413) bound what one process of the server holds of bodies on their way in, and how long one
+  may take to come. A slow or a large sender hears 503.
+- **A webhook's rows open a page of their own** from the app's Reach tab, and the notice of a Halted call or of a paused
+  webhook leads there. Taking one back and asking for it again are done on that page.

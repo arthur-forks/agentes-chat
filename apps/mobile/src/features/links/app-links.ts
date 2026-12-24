@@ -6,7 +6,15 @@ import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import { appTabOf } from "@agenteschat/client/lib/workspace-app-manage";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
-import { appManageHref, appPageHref, appVersionHref, chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
+import {
+  appManageHref,
+  appPageHref,
+  appVersionHref,
+  appWebhookHref,
+  chatHref,
+  IMPROVEMENTS_HREF,
+  notificationHref,
+} from "./logic";
 import { workspaceOnScreen } from "./on-screen";
 
 /**
@@ -91,7 +99,7 @@ function workspaceScreen(
   q: Record<string, string>,
   raw: string,
 ): Record<string, string | null> | string | null {
-  const [page = "", id, sub] = rest;
+  const [page = "", id, sub, last] = rest;
   const m = isSafeId(q.m) ? q.m : null;
   const open = isSafeId(q.open) ? q.open : null;
   // A widget open on Home or on its dashboard (`?widget=`, ADR 0135): its own screen.
@@ -150,6 +158,7 @@ function workspaceScreen(
     // Where an app is looked after, or the tab the address names (ADR 0401 §5): what it reaches is the first on the web.
     case "app-manage":
       if (!id || id.length > 200) return null;
+      if (sub === "webhooks" && last) return last.length > 200 ? null : appWebhookHref(id, last);
       return appManageHref(id, q.tab === undefined ? undefined : appTabOf(q.tab));
     // An app's Versions, one of them, or a file of one, compared as the address says (ADR 0403 §13).
     case "app-versions": {

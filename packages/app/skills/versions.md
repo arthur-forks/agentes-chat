@@ -13,8 +13,8 @@ what people open and what agents call.
 | A Draft | Is live as soon as it is built. |
 | Shared | Is ready, and its owner or someone who manages apps makes it live. |
 | Shared, and the owner lets new ones go live by themselves | Is live as soon as it is built. |
-| Any app, when it declares a host or an account nobody approved | Is kept, and the approval is asked for. It goes live once each is approved. An account is connected after that. |
-| Any app, when it declares a Need, an App webhook, a Listener or an account of a kind this server doesn't serve (`accounts.md`) | Is kept. A person has to approve those first, and can't be asked yet. |
+| Any app, when it declares a host, an account or an App webhook nobody approved | Is kept, and the approval is asked for. It goes live once each is approved. An account is connected after that. |
+| Any app, when it declares a Need, a Listener or an account of a kind this server doesn't serve (`accounts.md`) | Is kept. A person has to approve those first, and can't be asked yet. |
 
 An archived app takes no change and no Version until a person restores it. A paused one takes both, and stays paused
 until what paused it is over.
@@ -23,9 +23,9 @@ Whether new ones go live by themselves is the owner's switch, on the app's list 
 
 `change_app` with `build_only` keeps a Version and tells nobody it is ready, a Draft's too. Use it when the person wants
 to look at the code first, or when you still have to go over it yourself. `publish_app` with its number makes it live or,
-where others use the app, puts it in front of the owner. It asks for no host or account either: `publish_app` does.
+where others use the app, puts it in front of the owner. It asks for no host, account or webhook either: `publish_app` does.
 
-A request for hosts and accounts names one Version, and approving makes that one live. Build another meanwhile and it depends on what
+A request for hosts, accounts and webhooks names one Version, and approving makes that one live. Build another meanwhile and it depends on what
 that one calls. The same ones leave the request where it is, and once it is approved your newer Version is ready. Others,
 more or fewer, make a new request that takes its place and names the newer Version.
 
@@ -33,8 +33,8 @@ more or fewer, make a new request that takes its place and names the newer Versi
 
 - `publish_app` changes nothing for anyone there. Your reply shows a card, and a person decides on it. So never say that
   the Version is live. Say that it is ready.
-- What they see before they decide is worked out from the two Versions: the tools, App skills and Durable functions that
-  come, change or go, what agents are told, and the changes to the tables. Of what you write they read `message`, one
+- What they see before they decide is worked out from the two Versions: the tools, App skills, Durable functions and
+  webhooks that come, change or go, what agents are told, and the changes to the tables. Of what you write they read `message`, one
   for each Version between, so make each one true by itself.
 - They can open the source of every Version, and what changed between two.
 - Where Durable executions are in flight they read how many, and choose for each function whether they stay on the Version
@@ -47,7 +47,7 @@ more or fewer, make a new request that takes its place and names the newer Versi
 - **It undoes no change to the data.** Tables stay as the later Versions left them, and so does what people wrote. Tell
   the person before you call it. An older Version works on a newer shape only where changes were added first and removed
   later (`data.md`).
-- An older Version that uses a host or an account a person took back since waits, and `publish_app` asks for it. Say that it was
+- An older Version that uses a host, an account or a webhook a person took back since waits, and `publish_app` asks for it. Say that it was
   asked, not that the app went back.
 - An older Version whose build was let go is built again from the same source, which takes a minute or so.
 - What people have open says that there is a new Version. A call already under way ends on the one it began on.

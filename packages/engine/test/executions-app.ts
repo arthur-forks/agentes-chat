@@ -64,9 +64,11 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
   await databases.start();
   const keyWrapper = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
   const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper] });
+  const webhooks = { db: f.db, publicUrl: "https://chat.example.com", secret: "a stand-in for the server's secret" };
   const executions = createAppExecutions({
     db: f.db,
     blobs,
+    webhooks,
     appSandbox: sandbox,
     appDatabases: databases,
     accounts,
@@ -80,6 +82,7 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
     appDatabases: databases,
     executions: executions.deps,
     accounts,
+    webhooks,
     keyWrapper,
     keyWrappers: [keyWrapper],
     rateLimiter: createMemoryRateLimiter(),

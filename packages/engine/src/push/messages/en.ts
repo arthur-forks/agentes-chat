@@ -79,6 +79,10 @@ export interface PushStrings {
   appPassedTitle: (app: string) => string;
   /** Executions of an app that are Halted until the reader decides on them, and how many. */
   appHaltedTitle: (app: string, count: number) => string;
+  /** Calls of outside services to one of its webhooks, Halted likewise. */
+  appHaltedCallsTitle: (app: string, webhook: string, count: number) => string;
+  /** agentes.chat paused one webhook of an app, for its calls kept failing: not the app. */
+  appWebhookPausedTitle: (webhook: string, app: string) => string;
   appAccountTitle: (account: string, app: string) => string;
   /** More than one of a Workspace app's own notifications waits on the person. */
   appNoticesWait: (count: number) => string;
@@ -262,6 +266,9 @@ export const en: PushStrings = {
   appPassedTitle: (app) => `${app} is now yours to look after`,
   appHaltedTitle: (app, n) =>
     `${n} halted ${n === 1 ? "execution" : "executions"} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    `${n} halted ${n === 1 ? "call" : "calls"} to ${webhook} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
+  appWebhookPausedTitle: (webhook, app) => `The webhook ${webhook} of ${app} was paused`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
   appNoticesWait: (n) => `${n} things wait for you`,
   joinRequestTitle: (name, org) => `${name} asks to join ${org}`,

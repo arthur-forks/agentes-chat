@@ -181,6 +181,8 @@ const PLACES: [what: string, table: string, value: string, where?: string][] = [
   ["a connection's credential", "connector_connections", "secret_ciphertext"],
   ["a session", "sessions", "token"],
   ["a verification code", "verifications", "value"],
+  ["what an app's webhook was called with", "workspace_app_webhook_bodies", "told"],
+  ["what an app's webhook failed with", "workspace_app_webhook_calls", "error::text"],
   ["a push token", "push_devices", "token"],
   ["a notification's words", "notifications", "latest::text"],
   ["what a member wrote to ask for help", "support_requests", "text"],
@@ -1070,6 +1072,37 @@ beforeAll(async () => {
   await db
     .insert(schema.workspaceAppExecutionEvents)
     .values({ orgId, executionId, name: "tripwire event", payload: '"tripwire payload"' });
+  // An App webhook of it (ADR 0406), and what a call it kept brought.
+  const [appWebhook] = await db
+    .insert(schema.workspaceAppWebhooks)
+    .values({
+      ...sealed,
+      ...{ orgId, appId, name: "tripwireHook", methods: ["POST"], unsigned: false, approvedAt: new Date() },
+      keyId: crypto.randomUUID(),
+    })
+    .returning();
+  const [appCall] = await db
+    .insert(schema.workspaceAppWebhookCalls)
+    .values({
+      ...{ orgId, appId, webhookId: appWebhook?.id as string, method: "POST", status: 200, receivedAt: new Date() },
+      ...{
+        state: "halted",
+        why: "failed",
+        what: "tripwire-alike",
+        delivery: "tripwire-delivery",
+        bytes: 30,
+        bodyBytes: 13,
+      },
+      error: { code: "failed", message: "tripwire webhook failure" },
+      haltedAt: new Date(),
+    })
+    .returning();
+  await db.insert(schema.workspaceAppWebhookBodies).values({
+    ...{ orgId, callId: appCall?.id as string },
+    told: '{"path":"tripwire-path"}',
+    body: Buffer.from("tripwire body"),
+  });
+  await db.insert(schema.workspaceAppWebhookRoom).values({ orgId, appId, calls: 1, bytes: 30 });
   await db.insert(schema.storageConfigs).values({
     ...sealed,
     orgId,

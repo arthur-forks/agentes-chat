@@ -17,6 +17,7 @@ import {
   ne,
   schema,
   sql,
+  type Transaction,
 } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -54,7 +55,9 @@ import {
   subjectOf,
   toolPieces,
   viewPiece,
+  type WebhookPiece,
   type WebPiece,
+  webhookPiece,
 } from "./reach";
 import { type AppLevel, appNamed, managesApp } from "./seen";
 import { clientsOf } from "./sign-in/clients";
@@ -67,6 +70,8 @@ import {
   waitsFor,
   waitsNow,
 } from "./versions";
+import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
+import { calls, haltCalls, lockWebhook, webhooks, webhooksOfApp } from "./webhooks/state";
 
 const {
   notifications,
@@ -253,6 +258,10 @@ export async function changeAppAccess(
     accountsOut?: readonly string[];
     /** Accounts its live Version still uses and that were taken back, to ask for again. */
     accountsAgain?: readonly string[];
+    /** App webhooks nobody may call any more, each by its name. What is kept of their calls waits for a person. */
+    webhooksOut?: readonly string[];
+    /** App webhooks its live Version still has and that were taken back, to ask for again. */
+    webhooksAgain?: readonly string[];
     /** People beyond the audience whom it may notify, or no more (ADR 0409 §11). One it is open to needs none of it. */
     notify?: readonly { person: string; on: boolean }[];
     why?: string;
@@ -276,6 +285,7 @@ export async function changeAppAccess(
       (change.tools ||
         change.hostsAgain?.length ||
         change.accountsAgain?.length ||
+        change.webhooksAgain?.length ||
         change.notify?.some(({ on }) => on) ||
         change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
     )
@@ -329,6 +339,7 @@ export async function changeAppAccess(
         .where(and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account)));
       if (connected) await dropAccount(tx, app, connected, userId);
     }
+    const webhooksOut = await takeWebhooksBack(tx, app, change.webhooksOut ?? [], by);
     for (const { person, on } of change.notify ?? []) {
       const piece = notifyPiece(person);
       pieces.delete(piece.id);
@@ -347,7 +358,7 @@ export async function changeAppAccess(
       await auditReach(tx, app, "taken_back", piece, by);
     }
     if (narrowed || hostsOut.length > 0) await enqueueAppChanged(tx, app);
-    if (accountsOut.length > 0) await enqueueAppChanged(tx, app, { state: true });
+    if (accountsOut.length + webhooksOut > 0) await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
     if (audience.size > APP_AUDIENCE)
@@ -370,16 +381,11 @@ export async function changeAppAccess(
     }
     // Whoever it opens to needs what it calls, and a Version that waits needs the one taken back just now too.
     const asks = asked.some(({ id }) => !wasAsked.has(id));
-    const waits = open !== undefined && hostsOut.length + accountsOut.length > 0 && version.id !== app.liveVersionId;
+    const waits =
+      open !== undefined && hostsOut.length + accountsOut.length + webhooksOut > 0 && version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
-    if (change.hostsAgain?.length || change.accountsAgain?.length)
-      for (const piece of await lostPieces(tx, app)) {
-        const isWanted =
-          piece.kind === "account"
-            ? change.accountsAgain?.includes(piece.account)
-            : change.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
-        if (isWanted) pieces.set(piece.id, piece);
-      }
+    if (change.hostsAgain?.length || change.accountsAgain?.length || change.webhooksAgain?.length)
+      for (const piece of await lostPieces(tx, app)) if (isAskedAgain(piece, change)) pieces.set(piece.id, piece);
     const send = change.send ?? !can(membership, "manage_apps");
     const why = change.why?.replace(/\s+/g, " ").trim().slice(0, APP_REACH_WHY_CHARS);
     await askFor(tx, app, version.id, open, [...pieces.values()], { by, why, send });
@@ -388,10 +394,34 @@ export async function changeAppAccess(
   return appAccess(deps.db, asking);
 }
 
+/** Takes the approval of these webhooks back, and answers of how many: their addresses answer nobody from then on. */
+async function takeWebhooksBack(tx: Transaction, app: App, names: readonly string[], by: ReachActor): Promise<number> {
+  let count = 0;
+  for (const name of new Set(names)) {
+    const webhook = await lockWebhook(tx, and(eq(webhooks.appId, app.id), eq(webhooks.name, name)));
+    if (!webhook?.approvedAt) continue;
+    count++;
+    await tx.update(webhooks).set({ approvedAt: null }).where(eq(webhooks.id, webhook.id));
+    await haltCalls(tx, eq(calls.webhookId, webhook.id), "taken_back", new Date());
+    const { methods, unsigned } = webhook;
+    await auditReach(tx, app, "taken_back", webhookPiece({ webhook: name, methods, unsigned }), by);
+  }
+  return count;
+}
+
+const isAskedAgain = (
+  piece: OutsidePiece,
+  again: Pick<Parameters<typeof changeAppAccess>[2], "hostsAgain" | "accountsAgain" | "webhooksAgain">,
+): boolean | undefined => {
+  if (piece.kind === "account") return again.accountsAgain?.includes(piece.account);
+  if (piece.kind === "webhook") return again.webhooksAgain?.includes(piece.webhook);
+  return again.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
+};
+
 /** A Version that is kept or goes live, for what it asks. */
 type VersionAsking = Pick<AppVersion, "id" | "appId" | "declaration"> & { by: ReachActor };
-/** What of a Declaration a person approves before it is used: its accounts, then its outside hosts, each a piece. */
-type OutsidePiece = AccountPiece | HostPiece | WebPiece;
+/** What of a Declaration a person approves before it is used: its accounts, its outside hosts, its webhooks, each a piece. */
+type OutsidePiece = AccountPiece | HostPiece | WebPiece | WebhookPiece;
 async function unapproved(
   db: Executor,
   { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
@@ -400,9 +430,10 @@ async function unapproved(
   return [
     ...accountsToApprove(declaredAccounts(declaration), approved.accounts).map(accountPiece),
     ...hostPieces(declaredHosts(declaration), approved.hosts),
+    ...webhooksToApprove(declaredWebhooks(declaration), approved.webhooks).map(webhookPiece),
   ];
 }
-/** The accounts and outside hosts a Version waits for. None where it waits for more, for they alone wouldn't do. */
+/** The accounts, outside hosts and webhooks a Version waits for. None where it waits for more, for they alone wouldn't do. */
 async function missingPieces(
   db: Executor,
   version: Pick<AppVersion, "appId" | "declaration">,
@@ -498,8 +529,8 @@ export async function askForNewTools(tx: Executor, app: App, version: VersionAsk
 }
 
 /**
- * A Version waits for a person: the app's request asks for every account and outside host of it nobody approved yet, with
- * what else it would ask as it goes live, so that one decision is enough. One that asks for them already stays, with the Version
+ * A Version waits for a person: the app's request asks for every account, outside host and webhook of it nobody approved yet,
+ * with what else it would ask as it goes live, so that one decision is enough. One that asks for them already stays, with the Version
  * it names (ADR 0403 §6): approving it is what both wait for. In a transaction that holds the app's row.
  */
 export async function askToGoLive(tx: Executor, app: App, version: VersionAsking): Promise<void> {
@@ -697,6 +728,13 @@ export interface WorkspaceAppAccess {
   accounts: { account: string; hosts: string[]; approvedAt: Date; used: boolean }[];
   /** What its live Version declares of accounts and nobody approves any more, or not all of. */
   accountsMissing: { account: string; hosts: string[]; asked: boolean }[];
+  /**
+   * The App webhooks somebody approved, each with an address of its own. `used`: its live Version has it. `paused`: since
+   * its calls kept failing. `halted`: how many of them wait for a person.
+   */
+  webhooks: AppWebhookReach[];
+  /** What its live Version has of webhooks and nobody approves any more, or not all of. */
+  webhooksMissing: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
   /** The people beyond its audience it may notify, each approved by a person. */
   notifies: { id: string; name: string; approvedAt: Date }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -704,38 +742,52 @@ export interface WorkspaceAppAccess {
   request: ReachRequest | null;
 }
 
+export interface AppWebhookReach {
+  webhook: string;
+  methods: string[];
+  /** Calls to it with no signature the platform checks are taken. */
+  unsigned: boolean;
+  /** Null: taken back. It is listed for as long as calls of it wait for a person. */
+  approvedAt: Date | null;
+  used: boolean;
+  pausedAt: Date | null;
+  halted: number;
+}
+
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, hosts, accounts, missing, notifies, offered, open, holders] = await Promise.all([
-    app.ownerUserId ? personOf(db, app.ownerUserId) : null,
-    audienceOf(db, app.id),
-    versionToAsk(db, app),
-    db
-      .select()
-      .from(workspaceAppHosts)
-      .where(eq(workspaceAppHosts.appId, app.id))
-      .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
-    db
-      .select()
-      .from(workspaceAppAccountReach)
-      .where(eq(workspaceAppAccountReach.appId, app.id))
-      .orderBy(workspaceAppAccountReach.account),
-    lostPieces(db, app),
-    db
-      .select({
-        id: users.id,
-        name: users.name,
-        approvedAt: workspaceAppNoticeOutsiders.approvedAt,
-      })
-      .from(workspaceAppNoticeOutsiders)
-      .innerJoin(users, eq(users.id, workspaceAppNoticeOutsiders.userId))
-      .where(eq(workspaceAppNoticeOutsiders.appId, app.id))
-      .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
-    offeredTools(db, app.id),
-    openRequest(db, app.id),
-    adminsOf({ db }, app.orgId, "manage_apps"),
-  ]);
+  const [owner, audience, version, hosts, accounts, missing, itsWebhooks, notifies, offered, open, holders] =
+    await Promise.all([
+      app.ownerUserId ? personOf(db, app.ownerUserId) : null,
+      audienceOf(db, app.id),
+      versionToAsk(db, app),
+      db
+        .select()
+        .from(workspaceAppHosts)
+        .where(eq(workspaceAppHosts.appId, app.id))
+        .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
+      db
+        .select()
+        .from(workspaceAppAccountReach)
+        .where(eq(workspaceAppAccountReach.appId, app.id))
+        .orderBy(workspaceAppAccountReach.account),
+      lostPieces(db, app),
+      webhooksOfApp(db, app.id),
+      db
+        .select({
+          id: users.id,
+          name: users.name,
+          approvedAt: workspaceAppNoticeOutsiders.approvedAt,
+        })
+        .from(workspaceAppNoticeOutsiders)
+        .innerJoin(users, eq(users.id, workspaceAppNoticeOutsiders.userId))
+        .where(eq(workspaceAppNoticeOutsiders.appId, app.id))
+        .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
+      offeredTools(db, app.id),
+      openRequest(db, app.id),
+      adminsOf({ db }, app.orgId, "manage_apps"),
+    ]);
   const tools = version ? toolPieces(version.declaration, () => true) : [];
   const declared = version ? declaredHosts(version.declaration) : [];
   const isAsked = (piece: string) => piecesOf(open).some(({ id }) => id === piece);
@@ -752,7 +804,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       used: declared.some(({ host }) => hostTakesIn(one.host, host)),
     })),
     hostsMissing: missing.flatMap((one) =>
-      one.kind === "account"
+      one.kind === "account" || one.kind === "webhook"
         ? []
         : [
             {
@@ -770,6 +822,17 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     })),
     accountsMissing: missing.flatMap((one) =>
       one.kind === "account" ? [{ account: one.account, hosts: one.hosts, asked: isAsked(one.id) }] : [],
+    ),
+    webhooks: itsWebhooks
+      .filter(({ webhook: { approvedAt }, halted }) => approvedAt !== null || halted > 0)
+      .map(({ webhook: { name, methods, unsigned, approvedAt, pausedAt }, halted }) => ({
+        ...{ webhook: name, methods, unsigned, approvedAt, pausedAt, halted },
+        used: version !== null && Object.hasOwn(version.declaration.webhooks, name),
+      })),
+    webhooksMissing: missing.flatMap((one) =>
+      one.kind === "webhook"
+        ? [{ webhook: one.webhook, methods: one.methods, unsigned: one.unsigned === true, asked: isAsked(one.id) }]
+        : [],
     ),
     notifies,
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },

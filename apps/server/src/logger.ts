@@ -99,5 +99,11 @@ export function createLogger(minLevel: Level, errors: ErrorReporter = noErrorRep
 
 export type Logger = ReturnType<typeof createLogger>;
 
-/** A request's path as a log line keeps it: a routine's webhook address carries its credential (`/api/hooks/<token>`). */
-export const loggedPath = (path: string) => path.replace(/^\/(api\/hooks|s|api\/public-drive)\/[^/]+/, "/$1/…");
+/**
+ * A request's path as a log line keeps it: a routine's webhook address carries its credential (`/api/hooks/<token>`), and an
+ * App webhook's what its app gave to one of its clients after it too.
+ */
+export const loggedPath = (path: string) =>
+  path
+    .replace(/^\/(api\/hooks|s|api\/public-drive)\/[^/]+/, "/$1/…")
+    .replace(/^\/api\/app-hooks\/.*/s, "/api/app-hooks/…");

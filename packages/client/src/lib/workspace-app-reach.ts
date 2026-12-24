@@ -17,6 +17,7 @@ import type {
   WorkspaceAppTool,
 } from "../api/types";
 import { joinNames, namesText } from "./format";
+import { webhookNotes } from "./workspace-app-webhooks";
 
 type Pieces = readonly WorkspaceAppReachPiece[];
 type Ticks = ReadonlySet<string>;
@@ -43,6 +44,7 @@ const GROUPS = {
   account: "account",
   host: "outside",
   web: "outside",
+  webhook: "webhook",
   audience: "audience",
   notify: "audience",
   tool: "tool",
@@ -129,6 +131,8 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "web") return t("workspaceApps.reach.web");
   if (piece.kind === "account")
     return t(`workspaceApps.reach.${piece.adds ? "accountMore" : "account"}`, { account: piece.account });
+  if (piece.kind === "webhook")
+    return t(`workspaceApps.reach.${piece.adds ? "webhookMore" : "webhook"}`, { webhook: piece.webhook });
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
   const who = subjectName(t, piece.who, names);
   return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
@@ -140,6 +144,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "account")
     return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
   if (piece.kind === "notify") return [t("workspaceApps.reach.notifyLine")];
+  if (piece.kind === "webhook") return webhookNotes(t, piece);
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];
 }

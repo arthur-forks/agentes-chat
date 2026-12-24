@@ -1,5 +1,12 @@
 /** What an app's code asks for while a call of it runs (`AppCall.ask`): of the platform here, and outside by `outbound.ts`. */
-import { type AnswerWhole, APP_SQL_BATCH_BYTES, type AppCall, type AppCaller, AppRefusal } from "@agenteschat/adapters";
+import {
+  type AnswerWhole,
+  APP_NAME_CHARS,
+  APP_SQL_BATCH_BYTES,
+  type AppCall,
+  type AppCaller,
+  AppRefusal,
+} from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { z } from "zod";
@@ -11,6 +18,7 @@ import type { AppExecutionDeps } from "./executions/state";
 import type { AppHost } from "./hosts";
 import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
+import { addressForCode, type WebhookAddresses } from "./webhooks/address";
 
 export interface AppAskDeps {
   /** Null, or left out: this server's database keeps no apps' data. */
@@ -21,6 +29,8 @@ export interface AppAskDeps {
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
   accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean"> | null;
+  /** Null, or left out: no App webhook has an address here. */
+  webhooks?: WebhookAddresses | null;
 }
 
 const sqlRequest = z.object({
@@ -38,6 +48,8 @@ export interface AppAsking extends AccountsAsking {
   hosts: readonly AppHost[];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
+  /** The call to an App webhook whose handler asks: how what it starts ends says how the call did. */
+  webhookCall?: string;
   /** Why the app is Paused as somebody reads it: it reads its own data then, and nothing outside. */
   pause?: string | null;
   /** Hears the tables and views its statements read, and the executions. */
@@ -67,6 +79,7 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
       );
     const [, account = ""] = /^\/accounts\/([\w-]+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && account) return accounts(account, request);
+    if (request.method === "POST" && pathname === "/webhooks/url") return answerWebhookUrl(deps, app, request);
     return new Response(null, { status: 404 });
   };
 }
@@ -97,6 +110,24 @@ async function answerSql(
   return appDatabases.run(app, statements, { readOnly, reads, once, signal: request.signal, whole });
 }
 
+const urlRequest = z.object({ webhook: z.string().max(APP_NAME_CHARS) });
+async function answerWebhookUrl({ webhooks }: AppAskDeps, app: AppRef, request: Request): Promise<Response> {
+  if (!webhooks) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+  const asked = urlRequest.safeParse(await jsonOf(request, 4096));
+  if (!asked.success) return new Response(null, { status: 400 });
+  return Response.json(await addressForCode(webhooks, app, asked.data.webhook));
+}
+/** Undefined: it isn't JSON. */
+async function jsonOf(request: Request, most: number): Promise<unknown> {
+  const body = await readCapped(new Response(request.body), most);
+  if (!body) throw new AppRefusal({ code: "message_too_large", retryable: false });
+  try {
+    return JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return undefined;
+  }
+}
+
 /** What is asked as JSON, `most` bytes of it. `answer` gives null for what no `ctx` of ours asks. */
 async function answerJson(
   { executions }: AppAskDeps,
@@ -106,14 +137,8 @@ async function answerJson(
   answer: (deps: AppExecutionDeps, asked: unknown) => Promise<string | null>,
 ): Promise<Response> {
   if (!executions) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
-  const body = await readCapped(new Response(request.body), most);
-  if (!body) throw new AppRefusal({ code: "message_too_large", retryable: false });
-  let asked: unknown;
-  try {
-    asked = JSON.parse(new TextDecoder().decode(body));
-  } catch {
-    return new Response(null, { status: 400 });
-  }
+  const asked = await jsonOf(request, most);
+  if (asked === undefined) return new Response(null, { status: 400 });
   let isAsk = true;
   const answered = await whole(async () => {
     const text = await answer(executions, asked);

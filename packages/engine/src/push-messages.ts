@@ -70,8 +70,10 @@ export interface PushTextInput {
   routines?: number | null;
   /** `workspace_app_notice`: how many of the app's own wait on the person, this one included. */
   waits?: number | null;
-  /** `workspace_app_halted`: how many executions wait for a decision. */
+  /** `workspace_app_halted`: how many executions wait for a decision, or how many calls to `webhook`. */
   halted?: number | null;
+  /** Of an app: which of its webhooks is paused, or whose calls are Halted. */
+  webhook?: string | null;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
   computerIn?: ((locale: PushLocale) => string) | null;
 }
@@ -222,11 +224,17 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(s.appDecidedTitle(what), s.appDecidedBody);
     case "workspace_app_paused":
       if (input.reason === "computing") return out(s.appsComputingTitle, s.appsComputingBody);
+      if (input.webhook) return out(s.appWebhookPausedTitle(input.webhook, what), s.appPausedBody);
       return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_halted":
-      return out(s.appHaltedTitle(what, input.halted ?? 1), s.appRequestBody);
+      return out(
+        input.webhook
+          ? s.appHaltedCallsTitle(what, input.webhook, input.halted ?? 1)
+          : s.appHaltedTitle(what, input.halted ?? 1),
+        s.appRequestBody,
+      );
     case "workspace_app_account":
       return out(s.appAccountTitle(what, input.label?.trim() ?? ""), s.appPausedBody);
     case "workspace_app_notice": {

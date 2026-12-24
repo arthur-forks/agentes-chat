@@ -39,6 +39,7 @@ import {
   waitsNow,
   wentLive,
 } from "./versions";
+import { declaredWebhooks, type WebhookReach, webhookOf } from "./webhooks/approved";
 
 const { agents, users, workspaceApps, workspaceAppVersions } = schema;
 
@@ -397,6 +398,8 @@ export interface AppVersionPage extends AppVersionsHead {
    * again once that is.
    */
   endsForAgents: string[];
+  /** The webhooks outside services may call once it goes live, and can't on the live one. Empty for the live one. */
+  opens: WebhookReach[];
   /** What in it a person has to approve before it can go live. Its live Version waits for nothing. */
   waitsFor: WaitsForPiece[];
   /** The app's open request that asks for all of that, for whoever makes Versions live. It may name another Version. */
@@ -459,6 +462,9 @@ export async function appVersionPage(
     tables: await tablesOf(db, app, files),
     executions: inFlight,
     endsForAgents: ends.filter((name) => declaration.tools.some((tool) => tool.agents && appToolName(tool) === name)),
+    opens: declaredWebhooks(declaration).filter(
+      ({ webhook }) => version.id !== live?.id && !(live && webhookOf(live.declaration, webhook)),
+    ),
     waitsFor: waits,
     request: asked?.id ?? null,
     mayAsk: found.manages && !asked && version.liveAt !== null && waits.length > 0 && notAskable(waits).length === 0,

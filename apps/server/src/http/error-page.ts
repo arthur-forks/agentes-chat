@@ -1,4 +1,4 @@
-import { requestLocale } from "@agenteschat/engine";
+import { APP_HOOKS_PATH, requestLocale } from "@agenteschat/engine";
 import { serverText } from "@agenteschat/i18n";
 import { type AppLocale, appLocale } from "@agenteschat/i18n/locale";
 import { dark, light, type ThemeColors } from "@agenteschat/tokens";
@@ -161,6 +161,8 @@ export function errorPages(): MiddlewareHandler {
     await next();
     const res = c.res;
     if (res.status < 400 || !isPageRequest(c.req.raw.headers, c.req.method)) return;
+    // A Workspace app answers there for itself, and its address goes in no page.
+    if (c.req.path.startsWith(APP_HOOKS_PATH)) return;
     if (!res.headers.get("content-type")?.startsWith("application/json")) return;
     const code = await res
       .clone()

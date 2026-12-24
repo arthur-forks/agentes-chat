@@ -343,6 +343,18 @@ export type WorkspaceAppReachPiece = {
       signsIn?: WorkspaceAppSignIn;
       fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
     }
+  /** An address outside services may call it at (ADR 0406). `unsigned`: nobody checks who calls. */
+  | {
+      kind: "webhook";
+      webhook: string;
+      methods: string[];
+      unsigned?: true;
+      /** Of one approved before: what is new of it. */
+      adds?: { methods: string[]; unsigned: boolean };
+      check: WorkspaceAppWebhookCheck;
+      /** The methods its own code answers. */
+      respond: string[];
+    }
 );
 
 /** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */
@@ -396,6 +408,21 @@ export interface WorkspaceAppAccess {
   accounts: { account: string; hosts: string[]; approvedAt: string; used: boolean }[];
   /** What its live Version uses and nobody approves any more. */
   accountsMissing: { account: string; hosts: string[]; asked: boolean }[];
+  /**
+   * What outside services may call it at. `approvedAt` null: taken back, and listed while calls of it are Halted.
+   * Absent from a server of before it could.
+   */
+  webhooks?: {
+    webhook: string;
+    methods: string[];
+    unsigned: boolean;
+    approvedAt: string | null;
+    used: boolean;
+    pausedAt: string | null;
+    halted: number;
+  }[];
+  /** What its live Version has and nobody approves any more. */
+  webhooksMissing?: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
   /** The people it isn't open to that it may notify. Absent from a server of before it could. */
   notifies?: { id: string; name: string; approvedAt: string }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -405,8 +432,8 @@ export interface WorkspaceAppAccess {
 }
 /**
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
- * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts. `notify`: people it isn't
- * open to that it may notify, or no more.
+ * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
+ * `webhooksAgain` of its webhooks. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -415,8 +442,105 @@ export interface WorkspaceAppAccessChange {
   hostsAgain?: string[];
   accountsOut?: string[];
   accountsAgain?: string[];
+  webhooksOut?: string[];
+  webhooksAgain?: string[];
   notify?: { person: string; on: boolean }[];
   why?: string;
+}
+
+/**
+ * How the platform checks who calls a webhook. `none`: it doesn't, and anyone with the address may. `account` and `field`:
+ * whose secret signs. `made`: the platform makes the secret, and did at `at`.
+ */
+export interface WorkspaceAppWebhookCheck {
+  kind: "hmac" | "standard-webhooks" | "none";
+  header: string | null;
+  account: string | null;
+  field: string | null;
+  made: { at: string | null } | null;
+}
+/** One of an app's webhooks (`GET …/workspace-apps/{app}/webhooks/{webhook}`, ADR 0406 §10). */
+export interface WorkspaceAppWebhook {
+  app: { id: string; handle: string; name: string };
+  /** Its name in the app, never translated. */
+  webhook: string;
+  /** Whether I may give it another address. */
+  manages: boolean;
+  /** Null: taken back. Its address answers nobody. */
+  approvedAt: string | null;
+  /** As the live Version has it. Null: it has none of the name. */
+  declared: {
+    methods: string[];
+    /** The methods its own code answers. */
+    respond: string[];
+    check: WorkspaceAppWebhookCheck;
+    /** The header a repeat is known by. */
+    deliveryId: string | null;
+    maxBytes: number;
+  } | null;
+  standing: WorkspaceAppStanding;
+  /** Since when it is paused: its calls kept failing. */
+  pausedAt: string | null;
+  /** Calls that are kept and not handled yet. */
+  waiting: number;
+  halted: { count: number; groups: WorkspaceAppHaltedCalls[] };
+  lastCallAt: string | null;
+}
+/** Halted calls that failed alike. `what`: of this group, for a decision on it. */
+export interface WorkspaceAppHaltedCalls {
+  what: string;
+  why: "failed" | "not_declared" | "restored" | "taken_back" | (string & {});
+  error: WorkspaceAppCallError | null;
+  count: number;
+  first: string;
+  last: string;
+}
+/** What an app's code failed with: a refusal's code, and the app's own words where it refused in them. */
+export interface WorkspaceAppCallError {
+  code: string;
+  what?: string;
+  reason?: string;
+  appCode?: string;
+  message?: string;
+}
+/** A line of a webhook's record, never with what a call brought. `times`: how many of one minute it stands for. */
+export interface WorkspaceAppWebhookCall {
+  id: string;
+  state:
+    | "kept"
+    | "answering"
+    | "handled"
+    | "answered"
+    | "unanswered"
+    | "halted"
+    | "discarded"
+    | "refused"
+    | "repeat"
+    | (string & {});
+  method: string;
+  /** What the service was answered. */
+  status: number;
+  times: number;
+  bytes: number;
+  ms: number | null;
+  /** Tries of its handler that failed. */
+  attempts: number;
+  why: string | null;
+  error: WorkspaceAppCallError | null;
+  receivedAt: string;
+  endedAt: string | null;
+  /** When it is tried next. */
+  dueAt: string | null;
+}
+export interface WorkspaceAppWebhookCalls {
+  /** The newest first. */
+  calls: WorkspaceAppWebhookCall[];
+  next: string | null;
+}
+/** What is decided on Halted calls: those of one group, or all of them. */
+export interface WorkspaceAppCallsDecision {
+  act: "retry" | "discard";
+  what?: string;
 }
 
 /** An account of an outside service an app uses, never with a value of it (`GET …/workspace-apps/{app}/accounts`, ADR 0408). */
@@ -657,6 +781,15 @@ export type WorkspaceAppVersionChange =
       readable: string[];
       /** Where a person signs in now, and what is asked there. */
       signIn?: { host: string; scopes: string[] };
+    }
+  /** An address outside services call it at. `signed`: whether the platform checks who calls. */
+  | { what: "webhook"; change: "added" | "removed"; name: string; methods: string[]; signed: boolean }
+  | {
+      what: "webhook";
+      change: "changed";
+      name: string;
+      methods: { added: string[]; removed: string[] };
+      signed?: Turned<boolean>;
     };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
@@ -676,12 +809,16 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
    * person, whatever goes live. `moves`: whether the others move to it unless I choose. Null: it has no such function.
    */
   executions?: { name: string; count: number; halted: number; moves: boolean | null }[];
+  /** The webhooks outside services may call once it goes live, and can't on the live one. */
+  opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
   waitsFor: {
     kind: "account" | "host" | "need" | "webhook" | "listener";
     /** Null: any public site. */
     name: string | null;
     need?: { is: string; label: string };
     postReads?: true;
+    /** A webhook of which nobody checks who calls. */
+    unsigned?: true;
     /** An account of a kind this server can't connect yet: no approval brings it live. */
     unserved?: true;
   }[];
@@ -9973,6 +10110,8 @@ export interface NotificationLatest {
   halted?: number;
   function?: string;
   step?: string;
+  /** Of an app: which of its webhooks is paused, or whose calls are Halted. Empty: several of them. */
+  webhook?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

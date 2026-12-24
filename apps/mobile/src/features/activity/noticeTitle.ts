@@ -105,7 +105,10 @@ export function useNoticeTitle(n: AppNotification) {
           : isDashboardNotice(n.kind)
             ? t(`mobile.dashboards.notice.${n.kind}`, { names: NAMES, count: who.total, defaultValue: NAMES })
             : WORKSPACE_WORDS.has(n.kind)
-              ? t(workspaceHeadline(n) ?? "skills.notice.updated", { name: n.source.label ?? "" })
+              ? t(workspaceHeadline(n) ?? "skills.notice.updated", {
+                  name: n.source.label ?? "",
+                  webhook: n.latest.webhook ?? "",
+                })
               : t(`mobile.activity.kind.${kind}`, {
                   names: NAMES,
                   // `catch_up_closed`: the conversations it skipped; `proposal_applied`: the changes applied.

@@ -1,5 +1,5 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
-import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
+import type { AppAnswer, AppCall, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
 import { accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
@@ -80,6 +80,34 @@ export const checkAppAccount = (
     trying,
   });
 
+/**
+ * Runs what an App webhook's code does with a call: its handler, or what it answers by itself. `ask` stands before what the
+ * platform answers it. `id`: of the kept call, for what its handler starts.
+ */
+export const callAppWebhook = (
+  deps: AppCallDeps,
+  version: AppVersion,
+  standing: AppStanding,
+  call: {
+    kind: "handler" | "respond";
+    webhook: string;
+    input: unknown;
+    id?: string;
+    signal?: AbortSignal;
+    ask: (own: AppCall["ask"]) => AppCall["ask"];
+  },
+): Promise<AppAnswer> => {
+  const { webhook, id: webhookCall, ...rest } = call;
+  const caller: AppCaller = { via: "webhook" };
+  return run(deps, version, standing, {
+    ...rest,
+    name: `webhooks.${webhook}`,
+    caller,
+    readOnly: false,
+    webhookCall,
+  });
+};
+
 async function run(
   deps: AppCallDeps,
   version: AppVersion,
@@ -93,16 +121,19 @@ async function run(
     readOnly: boolean;
     trying?: Trying;
     reads?: (tables: string[]) => void;
+    webhookCall?: string;
+    ask?: (own: AppCall["ask"]) => AppCall["ask"];
   },
 ): Promise<AppAnswer> {
-  const { kind, name, input, caller, signal, readOnly, trying, reads } = call;
+  const { kind, name, input, caller, signal, readOnly, trying, reads, webhookCall } = call;
   const pause = pauseReason(standing);
   if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
   const app = { id: appId, orgId };
   const accounts = accountsAsked(version.declaration, trying);
-  const asking = { ...accounts, readOnly, caller, hosts: declaredHosts(version.declaration), reads, pause };
+  const hosts = declaredHosts(version.declaration);
+  const own = answerApp(deps, app, { ...accounts, readOnly, caller, hosts, reads, webhookCall, pause });
   const answer = deps.appSandbox
     .call({
       version: { id, appId, orgId },
@@ -112,7 +143,7 @@ async function run(
       input,
       caller,
       signal,
-      ask: answerApp(deps, app, asking),
+      ask: call.ask?.(own) ?? own,
     })
     .then(async (answer) => (await deps.accounts?.clean(app, accounts, answer)) ?? answer);
   // Paused for it from now on, if it wasn't yet: also a read has nothing to run.

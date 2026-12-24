@@ -29,8 +29,8 @@ The types show the whole product. This server serves a part of it so far:
   `share_app` prepares that request, and only when the owner asks you to.
 - An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
   an app doesn't give you its tools (`tools.md`).
-- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts` and
-  `ctx.notifications`. What the app has to remember goes in tables of its own, which its migrations make (`data.md`).
+- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts`,
+  `ctx.notifications` and `ctx.webhooks`. What the app has to remember goes in tables of its own, which its migrations make (`data.md`).
   Work that waits, repeats or takes longer than a call goes in a Durable function (`durable.md`).
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
@@ -39,10 +39,12 @@ The types show the whole product. This server serves a part of it so far:
   (`accounts.md`).
 - `ctx.notifications` tells people in their inbox that something waits on them, or that something happened
   (`notifications.md`).
-- Anything else on `ctx` (`files`, `needs`, `webhooks`, `listeners`, `workspace`, `openSocket`) passes the type check
-  and throws when it is reached. Nothing starts by the clock: a person or an agent has to call a tool first.
-- A Version that declares a Need, an App webhook, a Listener or an account of another kind is kept and does not go live,
-  because a person has to approve those and can't be asked yet.
+- An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,
+  keeps the call and has the app handle it (`webhooks.md`).
+- Anything else on `ctx` (`files`, `needs`, `listeners`, `workspace`, `openSocket`) passes the type check and throws when
+  it is reached. Nothing starts by the clock: a person, an agent or an outside service has to call first.
+- A Version that declares a Need, a Listener or an account of another kind is kept and does not go live, because a person
+  has to approve those and can't be asked yet.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
 

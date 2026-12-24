@@ -17990,6 +17990,7 @@
       "accountChanged": "Seseorang sudah menghubungkan atau memutuskan akun ini sementara itu. Tidak ada yang diubah.",
       "accountFieldMissing": "Setiap kolom harus diisi.",
       "accountFieldTooLarge": "Isi {{field}} terlalu besar. Satu kolom menampung 16 KB.",
+      "webhookNotLive": "Versi yang aktif tidak punya webhook ini. Tidak ada yang diubah.",
       "accountItemUnusable": "Item Vault ini tidak bisa lagi dipakai di sini. Pilih yang lain.",
       "noSignInClient": "Workspace ini belum punya Klien login untuk {{host}}.",
       "signInUnreachable": "{{host}} tidak menjawab. Coba lagi sebentar lagi.",
@@ -19609,6 +19610,15 @@
         "retried_other": "Mencoba lagi {{count}} eksekusi yang terhenti dari aplikasi ruang kerja {{app}}",
         "cancelled_other": "Membatalkan {{count}} eksekusi aplikasi ruang kerja {{app}}"
       },
+      "workspaceAppWebhook": {
+        "retried_other": "Mencoba lagi {{count}} panggilan yang terhenti ke webhook {{webhook}} dari aplikasi ruang kerja {{app}}",
+        "discarded_other": "Membuang {{count}} panggilan yang terhenti ke webhook {{webhook}} dari aplikasi ruang kerja {{app}}",
+        "paused": "Menjeda webhook {{webhook}} dari aplikasi ruang kerja {{app}}: panggilannya terus gagal",
+        "resumed": "Melanjutkan webhook {{webhook}} dari aplikasi ruang kerja {{app}}",
+        "address": "Membuat alamat baru untuk webhook {{webhook}} dari aplikasi ruang kerja {{app}}",
+        "secretMade": "Membuat rahasia webhook {{webhook}} dari aplikasi ruang kerja {{app}}",
+        "secretReplaced": "Mengganti rahasia webhook {{webhook}} dari aplikasi ruang kerja {{app}}"
+      },
       "workspaceAppState": {
         "paused": "Menjeda aplikasi ruang kerja {{app}}",
         "resumed": "Melanjutkan aplikasi ruang kerja {{app}}",
@@ -19647,6 +19657,10 @@
         "accountApproved": "Mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
         "accountDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
         "accountTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
+        "webhookRequested": "Meminta agar layanan luar boleh memanggil aplikasi ruang kerja {{app}} di {{webhook}}",
+        "webhookApproved": "Mengizinkan layanan luar memanggil aplikasi ruang kerja {{app}} di {{webhook}}",
+        "webhookDeclined": "Tidak mengizinkan layanan luar memanggil aplikasi ruang kerja {{app}} di {{webhook}}",
+        "webhookTakenBack": "Tidak lagi mengizinkan layanan luar memanggil aplikasi ruang kerja {{app}} di {{webhook}}",
         "notifyRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memberi tahu {{who}}",
         "notifyApproved": "Mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
         "notifyDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
@@ -26991,6 +27005,7 @@
       "database": "{{name}} dijeda karena datanya tidak lolos pemeriksaan keamanan",
       "files": "{{name}} dijeda karena sebagian berkasnya hilang dari penyimpanan",
       "ownerLeft": "{{name}} dijeda karena pemiliknya keluar",
+      "webhook": "Webhook {{webhook}} dari {{name}} dijeda karena panggilannya terus gagal",
       "computing": "Aplikasi di ruang kerja mencapai batas komputasi hari ini dan dijeda sampai besok",
       "other": "{{name}} dijeda"
     },
@@ -27005,8 +27020,13 @@
         "too_many_steps": "batas jumlah langkah tercapai",
         "too_old": "batas waktu tercapai",
         "restored": "aplikasinya sempat diarsipkan",
+        "not_declared": "Versi yang aktif tidak punya webhook itu",
+        "taken_back": "webhooknya ditarik kembali",
         "files_lost": "kodenya tidak ada di penyimpanan"
       },
+      "calls_other": "{{count}} panggilan yang terhenti ke {{webhook}} dari {{app}} menunggu keputusanmu",
+      "callsBecause_other": "{{count}} panggilan yang terhenti ke {{webhook}} dari {{app}} menunggu keputusanmu: {{why}}",
+      "callsOver_other": "{{count}} panggilan ke {{app}} yang terhenti dibuang karena tidak ada yang memutuskan dalam 30 hari",
       "over_other": "{{count}} eksekusi {{app}} yang terhenti dibatalkan karena tidak ada yang memutuskan dalam 30 hari"
     },
     "notices": {
@@ -27218,6 +27238,112 @@
       "askingLine": "Panggilannya langsung berhenti dan yang sudah diisi akan dihapus. Untuk memakainya lagi, perlu persetujuan baru.",
       "disconnectingSignIn": "Layanan tetap menyimpan izin yang diberikan sampai seseorang menghapusnya di {{host}}."
     },
+    "webhooks": {
+      "hint": "Alamat aplikasi ini yang dipanggil layanan luar. Masing-masing menjawab setelah disetujui seseorang.",
+      "none": "Tidak ada layanan luar yang bisa memanggilnya.",
+      "of": "Webhook dari {{app}}",
+      "paused": "Dijeda",
+      "methods": "Dipanggil dengan {{methods}}.",
+      "unused": "Versi yang aktif tidak memilikinya, jadi tidak ada yang dijawab.",
+      "missing": "Ditarik kembali. Versi yang aktif masih memilikinya, tetapi tidak ada yang dijawab.",
+      "gone": "Ditarik kembali. Tidak ada yang dijawab.",
+      "halted_other": "{{count}} panggilan yang terhenti menunggu keputusan.",
+      "asking": "Hentikan layanan luar memanggil {{name}} di {{webhook}}?",
+      "askingLine": "Sejak itu alamatnya tidak menjawab siapa pun, dan panggilan yang belum ditangani terhenti. Membukanya lagi butuh persetujuan baru.",
+      "stands": {
+        "appPaused": "{{app}} dijeda. Panggilan disimpan dan ditangani begitu aplikasi berjalan lagi, mulai dari yang terlama.",
+        "appArchived": "{{app}} diarsipkan. Webhook ini tidak menjawab siapa pun.",
+        "paused": "Dijeda oleh agentes.chat karena panggilannya terus gagal. Yang baru disimpan sampai ada yang melanjutkannya."
+      },
+      "waiting_other": "{{count}} panggilan disimpan dan belum ditangani",
+      "resumed": "{{webhook}} menerima panggilan lagi",
+      "address": {
+        "title": "Alamatnya",
+        "hint": "Berikan ke layanan yang memanggil. Alamat ini tetap sama untuk setiap Versi aplikasi. Siapa pun yang memilikinya bisa memanggilnya, jadi tunjukkan hanya ke yang membutuhkan.",
+        "hidden": "Tersembunyi",
+        "show": "Tampilkan alamat",
+        "copied": "Alamat disalin",
+        "renew": "Buat alamat baru",
+        "asking": "Buat alamat baru untuk {{webhook}}?",
+        "askingLine": "Alamat yang sekarang langsung berhenti. Tidak ada panggilan yang masuk sampai layanan punya yang baru.",
+        "renewed": "Alamat baru sudah siap. Yang sebelumnya tidak menjawab siapa pun."
+      },
+      "check": {
+        "title": "Alamat dan pemeriksaan",
+        "takes": "Dipanggil dengan",
+        "size": "Hingga",
+        "signed": "Siapa yang memanggil",
+        "hmac": "Dengan tanda tangan di {{header}}",
+        "standard": "Dengan tanda tangan, menurut Standard Webhooks",
+        "none": "Tidak ada yang memeriksa siapa yang memanggil. Siapa pun yang punya alamatnya bisa mengirim apa saja.",
+        "get": "GET tidak membawa tanda tangan, jadi kode aplikasi berjalan untuk siapa pun yang punya alamatnya.",
+        "secret": "Rahasianya",
+        "account": "{{field}} dari akun {{account}}",
+        "made": "Dibuat {{when}}",
+        "notMade": "Belum ada. Sampai ada, panggilan bertanda tangan ditolak.",
+        "make": "Buat rahasia",
+        "replace": "Ganti rahasia",
+        "asking": "Ganti rahasia {{webhook}}?",
+        "askingLine": "Panggilan yang ditandatangani dengan yang sekarang langsung ditolak, sampai layanan punya yang baru.",
+        "once": "Salin sekarang dan berikan ke layanan. Rahasia ini tidak ditampilkan lagi.",
+        "copied": "Rahasia disalin",
+        "repeats": "Pengulangan",
+        "repeatsBy": "Dikenali dari {{header}}, selama sehari",
+        "repeatsNone": "Aplikasi membedakannya sendiri"
+      },
+      "waits": {
+        "title": "Menunggu keputusan",
+        "hint": "Panggilan yang tidak bisa ditangani. Layanan sudah tahu panggilan itu tiba, jadi tidak akan mengirimnya lagi.",
+        "count_other": "{{count}} panggilan",
+        "between": "{{first}} hingga {{last}}",
+        "why": {
+          "failed": "Kode aplikasi gagal",
+          "not_declared": "Versi yang aktif tidak punya webhook itu",
+          "restored": "Aplikasinya sempat diarsipkan",
+          "taken_back": "Webhooknya ditarik kembali"
+        },
+        "retry": "Coba lagi",
+        "retryAll": "Coba lagi semua",
+        "discard": "Buang",
+        "discardAll": "Buang semua",
+        "retried_other": "{{count}} panggilan ditangani lagi",
+        "discarded_other": "{{count}} panggilan dibuang",
+        "asking_other": "Buang {{count}} panggilan?",
+        "askingLine": "Yang dikirim layanan dihapus, dan aplikasi tidak akan pernah menanganinya.",
+        "more": "Sisanya ikut saat semua dicoba lagi atau dibuang."
+      },
+      "calls": {
+        "title": "Panggilan",
+        "none": "Belum ada panggilan",
+        "older": "Tampilkan panggilan lama",
+        "state": {
+          "kept": "Disimpan",
+          "answering": "Sedang dijawab",
+          "handled": "Ditangani",
+          "answered": "Dijawab",
+          "unanswered": "Tidak dijawab",
+          "halted": "Terhenti",
+          "discarded": "Dibuang",
+          "refused": "Ditolak",
+          "repeat": "Pengulangan"
+        },
+        "said": "Dijawab {{status}}",
+        "times_other": "{{count}} dalam satu menit",
+        "attempts_other": "{{count}} percobaan gagal",
+        "next": "Percobaan berikutnya {{when}}",
+        "why": {
+          "method": "Tidak dipanggil dengan cara ini",
+          "too_large": "Lebih besar dari yang diterima",
+          "rate": "Lebih banyak per menit dari yang diterima",
+          "signature": "Tanda tangannya tidak ada atau salah",
+          "no_secret": "Tidak ada rahasia untuk memeriksanya",
+          "full": "Tidak ada ruang lagi untuk menyimpan panggilan",
+          "busy": "Terlalu banyak sekaligus",
+          "paused": "Sedang dijeda",
+          "away": "Aplikasi tidak bisa berjalan"
+        }
+      }
+    },
     "signIn": {
       "go": "Login di {{host}}",
       "scopes": "Yang diminta di sana",
@@ -27350,6 +27476,11 @@
       "accountNow": "Hubungkan sekarang",
       "accountLater": "Nanti",
       "postReads": "Yang dikirimnya ke sana hanya meminta data, jadi alatnya yang hanya membaca juga boleh mengirim.",
+      "webhook": "Layanan luar bisa memanggilnya di webhook {{webhook}}",
+      "webhookMore": "Layanan luar bisa berbuat lebih banyak di webhook {{webhook}}",
+      "webhookMethods": "Mereka memanggilnya dengan {{methods}}.",
+      "webhookMoreMethods": "Mereka juga memanggilnya dengan {{methods}}.",
+      "webhookSigned": "Panggilan diperiksa dengan tanda tangan, dan sisanya ditolak.",
       "notify": "Bisa memberi tahu {{who}}",
       "notifyLine": "Orang itu membaca tulisannya dan tidak bisa membuka aplikasinya.",
       "webLine": "Aplikasi ini bisa mengirim datanya ke alamat mana pun di internet. Centang hanya jika kamu memercayakan semua isinya.",
@@ -27359,6 +27490,7 @@
       "groups": {
         "account": "Akun",
         "outside": "Alamat luar",
+        "webhook": "Webhook",
         "audience": "Di ruang kerja",
         "tool": "Untuk agen"
       },
@@ -27446,6 +27578,11 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
+      "opens": "Webhook yang diaktifkan",
+      "methodsMore": "Bisa juga dipanggil dengan {{methods}}.",
+      "methodsLess": "Tidak bisa lagi dipanggil dengan {{methods}}.",
+      "nowSigned": "Mulai sekarang panggilan diperiksa dengan tanda tangan.",
+      "webhookEnds": "Alamatnya tidak akan menjawab siapa pun, dan panggilan yang belum ditangani terhenti.",
       "data": "Data aplikasi",
       "dataRuns_other": "{{count}} perubahan pada tabelnya dijalankan dulu. Kembali nanti tidak membatalkannya.",
       "dataStays_other": "{{count}} perubahan setelahnya pada tabelnya tetap seperti sekarang.",

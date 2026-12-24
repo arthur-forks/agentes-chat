@@ -18002,6 +18002,7 @@
       "accountChanged": "在此期间，有人连接或断开了此账号。没有任何更改。",
       "accountFieldMissing": "每个字段都需要填写。",
       "accountFieldTooLarge": "您在 {{field}} 中填写的内容太大。一个字段最多 16 KB。",
+      "webhookNotLive": "当前上线的版本没有这个 Webhook。未做任何更改。",
       "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。",
       "noSignInClient": "此工作区还没有 {{host}} 的登录客户端。",
       "signInUnreachable": "{{host}} 没有响应。请稍后再试。",
@@ -19621,6 +19622,15 @@
         "retried_other": "重试了工作区应用 {{app}} 的 {{count}} 个已停止的执行",
         "cancelled_other": "取消了工作区应用 {{app}} 的 {{count}} 个执行"
       },
+      "workspaceAppWebhook": {
+        "retried_other": "重试了工作区应用 {{app}} 的 Webhook {{webhook}} 的 {{count}} 个已停止的调用",
+        "discarded_other": "丢弃了工作区应用 {{app}} 的 Webhook {{webhook}} 的 {{count}} 个已停止的调用",
+        "paused": "暂停了工作区应用 {{app}} 的 Webhook {{webhook}}：它的调用一直失败",
+        "resumed": "恢复了工作区应用 {{app}} 的 Webhook {{webhook}}",
+        "address": "为工作区应用 {{app}} 的 Webhook {{webhook}} 创建了新地址",
+        "secretMade": "创建了工作区应用 {{app}} 的 Webhook {{webhook}} 的密钥",
+        "secretReplaced": "更换了工作区应用 {{app}} 的 Webhook {{webhook}} 的密钥"
+      },
       "workspaceAppState": {
         "paused": "暂停了工作区应用 {{app}}",
         "resumed": "恢复运行了工作区应用 {{app}}",
@@ -19659,6 +19669,10 @@
         "accountApproved": "允许工作区应用 {{app}} 使用账号 {{account}}",
         "accountDeclined": "未允许工作区应用 {{app}} 使用账号 {{account}}",
         "accountTakenBack": "不再允许工作区应用 {{app}} 使用账号 {{account}}",
+        "webhookRequested": "请求允许外部服务通过 {{webhook}} 调用工作区应用 {{app}}",
+        "webhookApproved": "允许外部服务通过 {{webhook}} 调用工作区应用 {{app}}",
+        "webhookDeclined": "未允许外部服务通过 {{webhook}} 调用工作区应用 {{app}}",
+        "webhookTakenBack": "不再允许外部服务通过 {{webhook}} 调用工作区应用 {{app}}",
         "notifyRequested": "请求允许工作区应用 {{app}} 通知{{who}}",
         "notifyApproved": "允许工作区应用 {{app}} 通知{{who}}",
         "notifyDeclined": "未允许工作区应用 {{app}} 通知{{who}}",
@@ -27072,6 +27086,7 @@
       "database": "{{name}} 的数据未通过安全检查，因此已暂停",
       "files": "{{name}} 在存储中缺少部分文件，因此已暂停",
       "ownerLeft": "{{name}} 的所有者已离开，因此已暂停",
+      "webhook": "{{name}} 的 Webhook {{webhook}} 因调用一直失败，已暂停",
       "computing": "工作区的应用已达到今天的计算上限，暂停到明天",
       "other": "{{name}} 已暂停"
     },
@@ -27086,8 +27101,13 @@
         "too_many_steps": "已达到步骤数上限",
         "too_old": "已达到时间上限",
         "restored": "应用在此期间被归档",
+        "not_declared": "当前上线的版本没有这个 Webhook",
+        "taken_back": "这个 Webhook 的许可已收回",
         "files_lost": "存储中缺少代码"
       },
+      "calls_other": "{{app}} 的 {{webhook}} 有 {{count}} 个已停止的调用在等你决定",
+      "callsBecause_other": "{{app}} 的 {{webhook}} 有 {{count}} 个已停止的调用在等你决定：{{why}}",
+      "callsOver_other": "{{app}} 的 {{count}} 个已停止的调用因 30 天内无人决定，已被丢弃",
       "over_other": "{{app}} 的 {{count}} 个已停止的执行已取消，因为 30 天内没有人做决定"
     },
     "notices": {
@@ -27299,6 +27319,112 @@
       "askingLine": "它的调用会立即结束，填写的内容会被删除。要再次使用，需要重新批准。",
       "disconnectingSignIn": "已授予的权限会一直保留在该服务中，直到有人在 {{host}} 将其移除。"
     },
+    "webhooks": {
+      "hint": "外部服务调用这个应用的地址。每个地址都要有人批准后才会响应。",
+      "none": "没有外部服务可以调用它。",
+      "of": "{{app}} 的 Webhook",
+      "paused": "已暂停",
+      "methods": "通过 {{methods}} 调用。",
+      "unused": "当前上线的版本没有它，所以它不响应任何人。",
+      "missing": "许可已收回。当前上线的版本仍有它，但它不响应任何人。",
+      "gone": "许可已收回。它不响应任何人。",
+      "halted_other": "有 {{count}} 个已停止的调用在等待决定。",
+      "asking": "不再让外部服务通过 {{webhook}} 调用 {{name}} 吗？",
+      "askingLine": "从那时起，它的地址不再响应任何人，尚未处理的调用也会停止。重新开放需要新的批准。",
+      "stands": {
+        "appPaused": "{{app}} 已暂停。调用会保留下来，等它恢复运行后从最早的开始处理。",
+        "appArchived": "{{app}} 已归档。这个 Webhook 不响应任何人。",
+        "paused": "因调用一直失败，已被 agentes.chat 暂停。新的调用会保留，直到有人恢复它。"
+      },
+      "waiting_other": "有 {{count}} 个调用已保留，尚未处理",
+      "resumed": "{{webhook}} 重新开始接收调用",
+      "address": {
+        "title": "它的地址",
+        "hint": "把它交给要调用的服务。应用的每个版本都用同一个地址。拿到它的任何人都能调用，所以只给需要的人看。",
+        "hidden": "已隐藏",
+        "show": "显示地址",
+        "copied": "地址已复制",
+        "renew": "创建新地址",
+        "asking": "为 {{webhook}} 创建新地址吗？",
+        "askingLine": "现在的地址会立即失效。在服务换上新地址之前，任何调用都进不来。",
+        "renewed": "新地址已就绪。之前的地址不再响应任何人。"
+      },
+      "check": {
+        "title": "地址与检查",
+        "takes": "调用方式",
+        "size": "最大",
+        "signed": "谁在调用",
+        "hmac": "通过 {{header}} 中的签名检查",
+        "standard": "通过签名检查，遵循 Standard Webhooks",
+        "none": "没有人检查是谁在调用。拿到地址的任何人都能发送任何内容。",
+        "get": "GET 不带签名，所以拿到地址的任何人都能运行应用的代码。",
+        "secret": "它的密钥",
+        "account": "账号 {{account}} 的 {{field}}",
+        "made": "{{when}}创建",
+        "notMade": "还没有。在有密钥之前，带签名的调用会被拒绝。",
+        "make": "创建密钥",
+        "replace": "更换密钥",
+        "asking": "更换 {{webhook}} 的密钥吗？",
+        "askingLine": "用现在的密钥签名的调用会立即被拒绝，直到服务换上新密钥。",
+        "once": "现在就复制并交给服务。它不会再次显示。",
+        "copied": "密钥已复制",
+        "repeats": "重复调用",
+        "repeatsBy": "通过 {{header}} 识别，为期一天",
+        "repeatsNone": "由应用自己区分"
+      },
+      "waits": {
+        "title": "等待决定",
+        "hint": "无法处理的调用。服务已得知它们送达，所以不会再次发送。",
+        "count_other": "{{count}} 个调用",
+        "between": "{{first}} 至 {{last}}",
+        "why": {
+          "failed": "应用的代码出错了",
+          "not_declared": "当前上线的版本没有这个 Webhook",
+          "restored": "应用在此期间被归档",
+          "taken_back": "这个 Webhook 的许可已收回"
+        },
+        "retry": "重试",
+        "retryAll": "全部重试",
+        "discard": "丢弃",
+        "discardAll": "全部丢弃",
+        "retried_other": "正在重新处理 {{count}} 个调用",
+        "discarded_other": "已丢弃 {{count}} 个调用",
+        "asking_other": "丢弃 {{count}} 个调用吗？",
+        "askingLine": "服务发送的内容会被删除，应用永远不会处理它。",
+        "more": "其余的会在全部重试或全部丢弃时一并处理。"
+      },
+      "calls": {
+        "title": "调用",
+        "none": "还没有调用",
+        "older": "显示更早的调用",
+        "state": {
+          "kept": "已保留",
+          "answering": "正在响应",
+          "handled": "已处理",
+          "answered": "已响应",
+          "unanswered": "未响应",
+          "halted": "已停止",
+          "discarded": "已丢弃",
+          "refused": "已拒绝",
+          "repeat": "重复"
+        },
+        "said": "响应 {{status}}",
+        "times_other": "一分钟内 {{count}} 个",
+        "attempts_other": "{{count}} 次尝试失败",
+        "next": "下次尝试 {{when}}",
+        "why": {
+          "method": "它不接受这种调用方式",
+          "too_large": "超出它接受的大小",
+          "rate": "超出它每分钟接受的数量",
+          "signature": "签名缺失或有误",
+          "no_secret": "没有可用来检查的密钥",
+          "full": "没有空间保留更多调用",
+          "busy": "同时太多",
+          "paused": "当时已暂停",
+          "away": "当时应用无法运行"
+        }
+      }
+    },
     "signIn": {
       "go": "在 {{host}} 登录",
       "scopes": "它在那里请求的内容",
@@ -27431,6 +27557,11 @@
       "accountNow": "立即连接",
       "accountLater": "稍后",
       "postReads": "它发送到那里的内容只用来查询数据，因此只读的工具也可以发送。",
+      "webhook": "外部服务可以通过 Webhook {{webhook}} 调用它",
+      "webhookMore": "外部服务可以在它的 Webhook {{webhook}} 上做更多事",
+      "webhookMethods": "它们通过 {{methods}} 调用。",
+      "webhookMoreMethods": "它们也通过 {{methods}} 调用。",
+      "webhookSigned": "调用会通过签名检查，其余的会被拒绝。",
       "notify": "它可以通知{{who}}",
       "notifyLine": "对方能看到它写的内容，但无法打开此应用。",
       "webLine": "它可以把自己的数据发送到互联网上的任何地址。只有在你放心把其中的一切都交给它时才勾选。",
@@ -27440,6 +27571,7 @@
       "groups": {
         "account": "账号",
         "outside": "外部地址",
+        "webhook": "Webhook",
         "audience": "在工作区中",
         "tool": "供智能体使用"
       },
@@ -27527,6 +27659,11 @@
         "webhook": "Webhook",
         "listener": "监听器"
       },
+      "opens": "将上线的 Webhook",
+      "methodsMore": "它也可以通过 {{methods}} 调用。",
+      "methodsLess": "它不能再通过 {{methods}} 调用。",
+      "nowSigned": "从现在起，调用会通过签名检查。",
+      "webhookEnds": "届时它的地址不再响应任何人，尚未处理的调用也会停止。",
       "data": "应用的数据",
       "dataRuns_other": "会先对它的表执行 {{count}} 项更改。以后退回也不会撤销这些更改。",
       "dataStays_other": "之后对它的表所做的 {{count}} 项更改保持不变。",

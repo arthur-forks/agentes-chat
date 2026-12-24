@@ -167,6 +167,8 @@ export interface PushPayload {
   appHandle?: unknown;
   appRoute?: unknown;
   workspaceAppId?: unknown;
+  /** One of its webhooks (ADR 0406 §8), by its name in the app. */
+  webhook?: unknown;
   topicId?: unknown;
   issueNumber?: unknown;
   dashboardId?: unknown;
@@ -212,7 +214,12 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
   if (route) source.appRoute = route;
   const issue = Number(p.issueNumber);
   if (Number.isSafeInteger(issue) && issue > 0) source.issueNumber = issue;
-  return { kind: (typeof p.kind === "string" ? p.kind : "") as NotificationKind, source, actors: [], latest: {} };
+  return {
+    kind: (typeof p.kind === "string" ? p.kind : "") as NotificationKind,
+    source,
+    actors: [],
+    latest: isSafeId(p.webhook) ? { webhook: p.webhook } : {},
+  };
 }
 
 /** What a Workspace app asks to reach (ADR 0401); `skill`, one of the App skills that come with it. */
@@ -240,6 +247,9 @@ export const appNoticesHref = (app: string): AppHref => `/app-notices/${encodeUR
 /** Where an app is looked after (ADR 0401 §5), or one side of it: a tab on the web, a screen of its own here. */
 export const appManageHref = (app: string, tab?: AppTab): AppHref =>
   tab === "versions" ? appVersionHref(app) : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}` : ""}`;
+/** One of an app's webhooks (ADR 0406 §10). `app`: its handle or its id. */
+export const appWebhookHref = (app: string, webhook: string): AppHref =>
+  `${appManageHref(app)}/webhooks/${encodeURIComponent(webhook)}` as AppHref;
 /** Who may use a Workspace app, by its id. */
 export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
 /** One of an app's accounts, by the app's id and the account's name; `then`, the ones to connect after it. */
@@ -413,7 +423,12 @@ export function notificationHref(
     return isSafeId(s.workspaceAppId) ? appNoticesHref(s.workspaceAppId) : null;
   }
   // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
-  if (isAppStateNotice(n.kind)) return isSafeId(s.workspaceAppId) ? appManageHref(s.workspaceAppId) : "/connectors";
+  // About one of its webhooks: that one.
+  if (isAppStateNotice(n.kind)) {
+    if (!isSafeId(s.workspaceAppId)) return "/connectors";
+    const webhook = n.latest?.webhook;
+    return webhook ? appWebhookHref(s.workspaceAppId, webhook) : appManageHref(s.workspaceAppId);
+  }
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";

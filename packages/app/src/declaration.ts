@@ -105,13 +105,13 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
     schedules: named(of.schedules, (one: Schedule) =>
       "every" in one ? { every: one.every } : { cron: one.cron, timezone: one.timezone ?? "UTC" },
     ),
-    webhooks: named(of.webhooks, ({ methods, signature, deliveryId, maxBody, respond }: Webhook) => ({
-      methods,
-      signature,
-      deliveryId,
-      maxBody,
-      respond: Object.keys(respond ?? {}),
-    })),
+    webhooks: named(of.webhooks, ({ methods, signature, deliveryId, maxBody, respond, handle }: Webhook, name) => {
+      if (typeof handle !== "function") problems.push(`webhook ${name} has no handle`);
+      const answers = Object.entries(respond ?? {}).filter(([, code]) => code !== undefined);
+      for (const [method, code] of answers)
+        if (typeof code !== "function") problems.push(`webhook ${name}, respond.${method} is no function`);
+      return { methods, signature, deliveryId, maxBody, respond: answers.map(([method]) => method) };
+    }),
     listeners: named(of.listeners, ({ keyed }) => ({ keyed })),
     // The Needs its message handler listens on: every channel the app reads.
     messages: of.on?.message

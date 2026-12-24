@@ -11,6 +11,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
 import { type AudienceRow, audienceRows, folded, missingHosts } from "@agenteschat/client/lib/workspace-app-manage";
 import { accessText, outsideRows, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
+import { webhookRows } from "@agenteschat/client/lib/workspace-app-webhooks";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -29,7 +30,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appAccessHref, appAccountHref, appManageHref, appRequestHref } from "../links/logic";
+import { appAccessHref, appAccountHref, appManageHref, appRequestHref, appWebhookHref } from "../links/logic";
 import { confirmAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -50,6 +51,7 @@ export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived
     <>
       <Accounts access={data} archived={archived} />
       <OutsideHosts access={data} archived={archived} />
+      <Webhooks access={data} />
       <WhoCanUse access={data} archived={archived} />
       <NotifiedBeyond access={data} />
       <GroupedHeader>{t("workspaceApps.reach.groups.tool")}</GroupedHeader>
@@ -79,7 +81,8 @@ export function SeeAll({ count, onPress }: { count: number; onPress: () => void 
   );
 }
 
-function useChange(app: string) {
+/** Takes back a piece of what an app reaches, or asks for one again. */
+export function useChange(app: string) {
   const { t } = useTranslation();
   const toast = useToast();
   const { mutate, isPending } = useChangeAppAccess(useOrgId(), app);
@@ -93,7 +96,7 @@ function useChange(app: string) {
       cancel: t("common.cancel"),
       onConfirm: () => mutate(change, { onError: failed }),
     });
-  const askAgain = (change: Pick<Parameters<typeof mutate>[0], "hostsAgain" | "accountsAgain">) =>
+  const askAgain = (change: Pick<Parameters<typeof mutate>[0], "hostsAgain" | "accountsAgain" | "webhooksAgain">) =>
     mutate(change, {
       onError: failed,
       onSuccess: ({ request, decides }) => {
@@ -258,6 +261,41 @@ function OutsideHosts({ access, archived }: Section) {
       )}
       {folds && !all ? <SeeAll count={access.hosts.length} onPress={() => setAll(true)} /> : null}
       <GroupedFooter>{t("workspaceApps.outside.hint")}</GroupedFooter>
+    </>
+  );
+}
+
+/** The addresses outside services call it at (ADR 0406 §9), each a row that opens its own screen. */
+function Webhooks({ access }: Pick<Section, "access">) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  const rows = webhookRows(t, access);
+  const { shown, folds } = folded(rows, all);
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.reach.groups.webhook")}</GroupedHeader>
+      {rows.length === 0 ? (
+        <EmptyState size="inline" title={t("workspaceApps.webhooks.none")} />
+      ) : (
+        <GroupedList>
+          {shown.map(({ webhook, lines, state }) => (
+            <GroupedRow
+              key={webhook}
+              label={webhook}
+              labelLines={0}
+              sub={lines.join("\n")}
+              subLines={0}
+              {...(state
+                ? { value: t(state === "asked" ? "workspaceApps.share.waiting" : "workspaceApps.webhooks.paused") }
+                : {})}
+              chevron
+              onPress={() => router.push(appWebhookHref(access.app.handle, webhook))}
+            />
+          ))}
+        </GroupedList>
+      )}
+      {folds && !all ? <SeeAll count={rows.length} onPress={() => setAll(true)} /> : null}
+      <GroupedFooter>{t("workspaceApps.webhooks.hint")}</GroupedFooter>
     </>
   );
 }

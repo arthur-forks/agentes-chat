@@ -93,6 +93,20 @@ const Change = z
       hosts: z.object({ added: z.array(z.string()), removed: z.array(z.string()) }),
       readable: z.array(z.string()).openapi({ description: "The secret fields its code came to read itself" }),
     }),
+    z.object({
+      what: z.literal("webhook"),
+      change: z.enum(["added", "removed"]),
+      name: z.string(),
+      methods: z.array(z.string()),
+      signed: z.boolean().openapi({ description: "Whether the platform checks who calls it" }),
+    }),
+    z.object({
+      what: z.literal("webhook"),
+      change: z.literal("changed"),
+      name: z.string(),
+      methods: z.object({ added: z.array(z.string()), removed: z.array(z.string()) }),
+      signed: turned(z.boolean()).optional(),
+    }),
   ])
   .openapi("WorkspaceAppVersionChange");
 
@@ -136,6 +150,9 @@ const Version = z
       description:
         "Its tools, by name, that agents have now and lose as it goes live: they came to do more than was approved.",
     }),
+    opens: z
+      .array(z.object({ webhook: z.string(), methods: z.array(z.string()), unsigned: z.boolean() }))
+      .openapi({ description: "The webhooks outside services may call once it goes live, and can't on the live one" }),
     waitsFor: z
       .array(
         z.object({
@@ -143,6 +160,9 @@ const Version = z
           name: z.string().nullable(),
           need: z.object({ is: z.string(), label: z.string() }).optional(),
           postReads: z.literal(true).optional(),
+          unsigned: z.literal(true).optional().openapi({
+            description: "Of a webhook: the platform checks nobody who calls it.",
+          }),
           unserved: z.literal(true).optional().openapi({
             description: "Of an account: this server connects none of its kind yet, so nobody can be asked for it.",
           }),

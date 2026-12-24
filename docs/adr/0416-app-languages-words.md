@@ -19,7 +19,8 @@
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
   and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
-  live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
+  live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),
+  its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
   checked as it is built (`packages/adapters/src/app-sandbox/build/declaration.ts`). None of the rest is written yet.
@@ -133,7 +134,7 @@ has "Apps" for what is connected, the catalog is the "app store", and the sideba
 | Paused by a person | "Paused by {name}." and "People can read it. Nothing can be changed and it does nothing by itself." |
 | Asking someone else | "Ask {owner}" when one person can act, otherwise "Ask someone who manages apps". "Admin" goes. |
 | Going live | "Make it live", "Review and make live" when a review comes first, and "Make Version {n} live?" as the dialog's title |
-| Groups on a request | "Accounts", "Outside addresses", "Keeps running", "In the workspace", "For agents" |
+| Groups on a request | "Accounts", "Outside addresses", "Webhooks", "Keeps running", "In the workspace", "For agents" |
 | The list of a person's reads | "What it read in your name" |
 | No Sign-in client | "This workspace has no Sign-in client for {host} yet." |
 | A paired number in a test | "{number} is paired for this test only.", or "A number paired here is for this test only." before one is paired |
@@ -289,11 +290,10 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 
 - **The sidebar and an app's page** (ADR 0401): the strip over a Draft's page, and what the screens say
   where apps are off, with the reason where the server's database is why (ADR 0404).
-- **A request for Reach** (ADR 0401, with ADR 0406, 0408, 0409 and 0411): the piece for an App webhook with no
-  signature, for a host whose `POST` only reads, for who may see a private place, for a certificate's key on the
-  computer of a Visit, and for the Sign-in client an account will use, with the line for when none is saved yet. Also
-  how the card shows a Need's label, the count of App skills on the piece that offers tools, and the list of npm
-  packages.
+- **A request for Reach** (ADR 0401, with ADR 0408, 0409 and 0411): the piece for a host whose `POST` only reads, for
+  who may see a private place, for a certificate's key on the computer of a Visit, and for the Sign-in client an account
+  will use, with the line for when none is saved yet. Also how the card shows a Need's label, the count of App skills on
+  the piece that offers tools, and the list of npm packages.
 - **What a person lends** (ADR 0408, ADR 0409, ADR 0411): the row for a person's own account, what shows after a
   view is taken back, and the three statements of a computer's "Apps" switch.
 - **Building and testing** (ADR 0412): the build report's words for the three tiers, the test's line that says

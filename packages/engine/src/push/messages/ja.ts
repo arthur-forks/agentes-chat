@@ -87,6 +87,9 @@ export const strings: Partial<PushStrings> = {
   appsComputingBody: "明日まで一時停止します。",
   appPassedTitle: (app) => `${app} はあなたが管理することになりました`,
   appHaltedTitle: (app, n) => `${app} で停止中の実行 ${n} 件があなたの判断を待っています`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    `${app} の ${webhook} で停止中の呼び出し ${n} 件があなたの判断を待っています`,
+  appWebhookPausedTitle: (webhook, app) => `${app} の Webhook ${webhook} が一時停止されました`,
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
   appNoticesWait: (n) => `${n}件があなたを待っています`,
   joinRequestTitle: (name, org) => `${name} が ${org} への参加をリクエストしています`,

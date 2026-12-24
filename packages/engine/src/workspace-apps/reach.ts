@@ -14,6 +14,8 @@ import type { AppLevel } from "./seen";
 import { type SignInClient, type SignInView, signInView } from "./sign-in/clients";
 import { withSignIn } from "./sign-in/service";
 import type { AppVersion } from "./versions";
+import { approvedWebhooks, type WebhookToApprove, webhookOf } from "./webhooks/approved";
+import { type AppWebhookCheck, checkOf } from "./webhooks/check";
 
 const {
   organizationMembers,
@@ -23,6 +25,7 @@ const {
   workspaceAppAudience,
   workspaceAppHosts,
   workspaceAppNoticeOutsiders,
+  workspaceAppWebhooks,
 } = schema;
 
 /** Whom an app may be open to beside its owner. */
@@ -58,6 +61,15 @@ export interface HostPiece {
   host: string;
   postReads?: true;
 }
+/**
+ * Outside services may call the app at an address of its own (ADR 0406 §9), with these methods. `unsigned`: by calls whose
+ * signature the platform doesn't check. `adds`: what is new, where less was approved.
+ */
+export interface WebhookPiece extends Omit<WebhookToApprove, "unsigned"> {
+  id: string;
+  kind: "webhook";
+  unsigned?: true;
+}
 /** The app may notify someone it isn't open to: they get its words and no way in (ADR 0409 §11). */
 export interface NotifyPiece {
   id: string;
@@ -74,7 +86,15 @@ export interface WebPiece {
  * One widening, as a request keeps it. `anywhere`: it lets the app reach any address, not one that is named, so a person
  * ticks it by itself.
  */
-export type ReachPiece = (AudiencePiece | NotifyPiece | ToolPiece | AccountPiece | HostPiece | WebPiece) & {
+export type ReachPiece = (
+  | AudiencePiece
+  | NotifyPiece
+  | ToolPiece
+  | AccountPiece
+  | HostPiece
+  | WebPiece
+  | WebhookPiece
+) & {
   anywhere?: true;
 };
 type PieceOf<K extends ReachPiece["kind"]> = Extract<ReachPiece, { kind: K }>;
@@ -93,7 +113,20 @@ export interface AccountPieceView extends AccountPiece {
   /** Where a person signs in at its service: with which of the workspace's Sign-in clients, or that none is saved yet. */
   signsIn?: SignInView;
 }
-export type ReachPieceView = (AudiencePiece | NotifyPiece | ToolPieceView | AccountPieceView | HostPiece | WebPiece) & {
+/** What of a webhook its row shows: how its calls are checked, and the methods the app's code answers by itself. */
+export interface WebhookPieceView extends WebhookPiece {
+  check: AppWebhookCheck;
+  respond: string[];
+}
+export type ReachPieceView = (
+  | AudiencePiece
+  | NotifyPiece
+  | ToolPieceView
+  | AccountPieceView
+  | HostPiece
+  | WebPiece
+  | WebhookPieceView
+) & {
   anywhere?: true;
 };
 
@@ -209,6 +242,27 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return true;
     },
   },
+  webhook: {
+    view(piece, declaration) {
+      const declared = webhookOf(declaration, piece.webhook);
+      return declared ? { ...piece, check: checkOf(declared.signature), respond: declared.respond } : null;
+    },
+    async approve(tx, { webhook: name, methods, unsigned }, { app, by }) {
+      // What was approved before goes on. The address is its name's for good, whatever became of it meanwhile (ADR 0406 §3).
+      const has = (await approvedWebhooks(tx, app.id)).find(({ webhook }) => webhook === name);
+      const set = {
+        methods: [...new Set([...(has?.methods ?? []), ...methods])].sort(),
+        unsigned: unsigned === true || has?.unsigned === true,
+        approvedByUserId: by,
+        approvedAt: new Date(),
+      };
+      await tx
+        .insert(workspaceAppWebhooks)
+        .values({ orgId: app.orgId, appId: app.id, name, keyId: crypto.randomUUID(), ...set })
+        .onConflictDoUpdate({ target: [workspaceAppWebhooks.appId, workspaceAppWebhooks.name], set });
+      return true;
+    },
+  },
 };
 const kindOf = <P extends ReachPiece>(piece: P) => KINDS[piece.kind] as unknown as ReachKind<P>;
 
@@ -285,6 +339,16 @@ export const accountPiece = (one: AccountToApprove): AccountPiece => ({
   id: `account:${one.account}`,
   kind: "account",
   ...one,
+});
+
+/* The webhooks. */
+
+export const webhookPiece = ({ unsigned, adds, ...one }: WebhookToApprove): WebhookPiece => ({
+  id: `webhook:${one.webhook}`,
+  kind: "webhook",
+  ...one,
+  ...(unsigned ? { unsigned } : {}),
+  ...(adds ? { adds } : {}),
 });
 
 /* The outside hosts. */

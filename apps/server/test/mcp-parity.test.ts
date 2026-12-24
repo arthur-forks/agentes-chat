@@ -450,6 +450,14 @@ const APP_ONLY: Record<string, string> = {
     "where others use an app its owner's own click makes a Version live, and an agent prepares it with publish_app (ADR 0401 §6)",
   "POST /workspace-apps/:app/executions/decide":
     "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
+  "POST /workspace-apps/:app/webhooks/:webhook/address":
+    "a new address is whoever manages the apps' to make, who then gives it to the service (ADR 0406 §3)",
+  "POST /workspace-apps/:app/webhooks/:webhook/secret":
+    "a secret is shown once in our dialog: the model never sees one (ADR 0406 §4)",
+  "POST /workspace-apps/:app/webhooks/:webhook/decide":
+    "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
+  "POST /workspace-apps/:app/webhooks/:webhook/resume":
+    "a webhook its failing calls paused goes on once a person says so (ADR 0406 §5)",
   "PUT /workspace-apps/:app/versions/alone":
     "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
   "POST /workspace-apps/:app/access":

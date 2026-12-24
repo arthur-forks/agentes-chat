@@ -121,7 +121,9 @@ export function appConnecting(deps: AppDeps): AppAccountDeps {
   const blobs = artifacts?.blobs;
   if (!blobs || !appSandbox || !accounts)
     throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
-  const running = { blobs, appSandbox, appDatabases, executions: appExecutions?.deps, outbound, accounts };
+  const executions = appExecutions?.deps;
+  const webhooks = executions?.webhooks;
+  const running = { blobs, appSandbox, appDatabases, executions, outbound, accounts, webhooks };
   return { db: deps.db, pubsub, keyWrapper, keyWrappers: [keyWrapper], ...running };
 }
 

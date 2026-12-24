@@ -397,6 +397,7 @@
       "usageShare.formats.story",
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.reach.groups.webhook",
       "agentPage.voice.paces.normal"
     ],
     "es": [
@@ -738,7 +739,8 @@
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
       "agentPage.voice.paces.normal",
-      "workspaceApps.clients.scopes"
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook"
     ],
     "fr": [
       "settings.workspaceApps.sandbox",
@@ -1351,7 +1353,8 @@
       "workspaceApps.versions.waitsFor.listener",
       "workspaceApps.manage.tables",
       "agentPage.voice.paces.normal",
-      "workspaceApps.clients.scopes"
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1943,7 +1946,8 @@
       "workspaceApps.versions.waitsFor.listener",
       "workspaceApps.manage.tabs.tools",
       "agentPage.voice.paces.normal",
-      "workspaceApps.clients.scopes"
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -3189,7 +3193,8 @@
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
       "workspaceApps.manage.tabs.tools",
-      "workspaceApps.clients.scopes"
+      "workspaceApps.clients.scopes",
+      "workspaceApps.reach.groups.webhook"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",

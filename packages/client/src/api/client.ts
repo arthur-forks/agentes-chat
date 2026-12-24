@@ -482,6 +482,7 @@ import type {
   WorkspaceAppAccountConnect,
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
+  WorkspaceAppCallsDecision,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
@@ -502,6 +503,8 @@ import type {
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
   WorkspaceAppVersions,
+  WorkspaceAppWebhook,
+  WorkspaceAppWebhookCalls,
   WorkspaceAppWentLive,
   WorkspaceBoot,
   WorkspaceBootPart,
@@ -1851,6 +1854,25 @@ export interface ApiClient {
     removeSignInClient(orgId: string, id: string, accounts: number): Promise<WorkspaceAppSignInClients>;
     /** The Vault items I may have an account use. */
     accountItems(orgId: string): Promise<WorkspaceAppAccountItem[]>;
+    /** One of its webhooks, for its owner and whoever manages the workspace's apps: never with its address. */
+    webhook(orgId: string, app: string, webhook: string): Promise<WorkspaceAppWebhook>;
+    /** The record of its calls, the newest first. `before`: the last answer's `next`. */
+    webhookCalls(orgId: string, app: string, webhook: string, before?: string): Promise<WorkspaceAppWebhookCalls>;
+    /** Its address, once a person asks to see it. */
+    webhookAddress(orgId: string, app: string, webhook: string): Promise<{ address: string }>;
+    /** Another one. The one before answers nobody from then on. */
+    newWebhookAddress(orgId: string, app: string, webhook: string): Promise<{ address: string }>;
+    /** Makes the secret its calls are signed with, in place of the one before. It is answered this once. */
+    makeWebhookSecret(orgId: string, app: string, webhook: string): Promise<{ secret: string }>;
+    /** Has its Halted calls handled again, or drops them. How many. */
+    decideCalls(
+      orgId: string,
+      app: string,
+      webhook: string,
+      decision: WorkspaceAppCallsDecision,
+    ): Promise<{ count: number }>;
+    /** Handles what was kept while it was paused, the oldest first. */
+    resumeWebhook(orgId: string, app: string, webhook: string): Promise<void>;
     request(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
     /** An App skill that comes with a request's tools, as Markdown. */
     requestSkill(orgId: string, requestId: string, name: string): Promise<{ text: string }>;

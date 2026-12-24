@@ -307,6 +307,7 @@ import type {
   WorkspaceActionCardView,
   WorkspaceAppAccessChange,
   WorkspaceAppAccountConnect,
+  WorkspaceAppCallsDecision,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppEntry,
@@ -1025,6 +1026,64 @@ export const useDisconnectAppAccount = (orgId: string, app: string) => {
     mutationFn: (account: string) => api.workspaceApps.disconnectAccount(orgId, app, account),
     onSuccess: (accounts) => qc.setQueryData(keys.workspaceAppAccounts(orgId, app), accounts),
     onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+/** One of an app's webhooks, for its owner and whoever manages the workspace's apps. */
+export const useWorkspaceAppWebhook = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppWebhook(orgId, app, webhook),
+    queryFn: () => api.workspaceApps.webhook(orgId, app, webhook),
+    refetchInterval: 15_000,
+    retry: false,
+  });
+};
+
+/** The record of a webhook's calls, the newest first. What comes meanwhile shows, unless I read further back. */
+export const useWorkspaceAppWebhookCalls = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppWebhook(orgId, app, webhook), "calls"],
+    queryFn: ({ pageParam }) => api.workspaceApps.webhookCalls(orgId, app, webhook, pageParam),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : 15_000),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/**
+ * A webhook's address, or a secret made for it: read or made on a press, in no cache, and forgotten once nobody looks.
+ * `renew`: another address in place of this one.
+ */
+export const useWebhookSecrets = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (what: "address" | "renew" | "secret") => {
+      if (what === "address") return (await api.workspaceApps.webhookAddress(orgId, app, webhook)).address;
+      if (what === "renew") return (await api.workspaceApps.newWebhookAddress(orgId, app, webhook)).address;
+      return (await api.workspaceApps.makeWebhookSecret(orgId, app, webhook)).secret;
+    },
+    gcTime: 0,
+    onSuccess: (_, what) => {
+      if (what === "secret") void qc.invalidateQueries({ queryKey: keys.workspaceAppWebhook(orgId, app, webhook) });
+    },
+  });
+};
+
+/** Has a webhook go on, or decides on its Halted calls. How many that was, of a decision. */
+export const useDecideWebhook = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (what: "resume" | WorkspaceAppCallsDecision) => {
+      if (what !== "resume") return (await api.workspaceApps.decideCalls(orgId, app, webhook, what)).count;
+      await api.workspaceApps.resumeWebhook(orgId, app, webhook);
+      return 0;
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
   });
 };
 

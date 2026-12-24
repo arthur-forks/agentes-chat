@@ -204,6 +204,9 @@ export const keys = {
   workspaceAppAccounts: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "accounts", app] as const,
   workspaceAppSignInClients: (orgId: string) => ["org", orgId, "workspace-app-reach", "sign-in-clients"] as const,
   workspaceAppSignIn: (orgId: string, id: string) => ["org", orgId, "workspace-app-sign-in", id] as const,
+  /** One of its webhooks, and under it the record of its calls. */
+  workspaceAppWebhook: (orgId: string, app: string, webhook: string) =>
+    ["org", orgId, "workspace-app-reach", "webhook", app, webhook] as const,
   workspaceAppAccountItems: (orgId: string) => ["org", orgId, "vault", "account-items"] as const,
   /** Every app's Versions, each read against the one that was live. */
   workspaceAppVersions: (orgId: string, app?: string) =>
