@@ -30,6 +30,7 @@ export * from "./api/snapshot";
 export * from "./api/types";
 export type { DiskFile } from "./api/upload";
 export * from "./api/who-uses";
+export * from "./api/workspace-app-accounts";
 export * from "./api/workspace-app-connectors";
 export * from "./api/workspace-app-manage";
 export * from "./api/workspace-app-requests";
