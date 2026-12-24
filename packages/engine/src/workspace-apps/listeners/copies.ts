@@ -19,6 +19,7 @@ import {
   AppRefusal,
 } from "@agenteschat/adapters";
 import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, sql } from "@agenteschat/db";
+import { suspendedOrg } from "../../standing";
 import { callAppListener } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
@@ -260,7 +261,7 @@ export function createCopies(deps: AppListenerDeps): Copies {
         ...{ haltedAt: listeners.haltedAt, haltedFor: listeners.haltedFor },
         approved: approvedSql,
         live: workspaceApps.liveVersionId,
-        standing: organizations.standing,
+        suspended: suspendedOrg,
         ...stateColumns(),
       })
       .from(listeners)
@@ -272,7 +273,7 @@ export function createCopies(deps: AppListenerDeps): Copies {
       const row = byId.get(copy.id);
       if (!row || row.generation !== copy.generation || row.holder !== holder) cut(copy, "lease");
       // Killed with no word to its code, as whatever else of the workspace runs (ADR 0407 §7).
-      else if (row.standing === "suspended") cut(copy, "workspace_hold");
+      else if (row.suspended) cut(copy, "workspace_hold");
       else if (row.haltedAt) cut(copy, row.haltedFor === "computing" ? "computing" : "memory");
       else {
         const pause = pauseReason(stateOf(row));
