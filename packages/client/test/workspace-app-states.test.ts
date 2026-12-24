@@ -89,6 +89,11 @@ describe("what whoever looks after it may do", () => {
     expect(appActs(held)).toEqual(["archive"]);
   });
 
+  test("nothing at all while the workspace is being deleted, which takes no change", () => {
+    expect(appActs(paused("deleting"))).toEqual([]);
+    expect(appActs(paused("deleting", { reasons: ["deleting", "person"], resumable: true }))).toEqual([]);
+  });
+
   test("a restore the owner's Drafts leave no room for says whose they are", () => {
     const full = new ApiError(409, "workspace_app.drafts_limit", "Too many", { max: 5 });
     expect(appActError(t, full, app(), "u-bruno")).toStartWith("Ana Souza has 5 Drafts");

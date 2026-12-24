@@ -58,10 +58,12 @@ export const takesVersions = (standing: WorkspaceAppStanding) =>
 
 /**
  * What whoever looks after the app may do to it now, the first the one its page offers. A pause of their own can stand
- * beside one of agentes.chat's, and nothing resumes while the whole workspace waits.
+ * beside one of agentes.chat's, and nothing resumes while the whole workspace waits. None while it is being deleted: it
+ * takes no change then.
  */
 export function appActs(standing: WorkspaceAppStanding): WorkspaceAppStateAct[] {
-  const { state, resumable } = standing;
+  const { state, reasons, resumable } = standing;
+  if (reasons.includes("deleting")) return [];
   if (state === "archived") return ["restore"];
   if (!resumable) return ["pause", "archive"];
   return workspaceWaits(standing) ? ["archive"] : ["resume", "archive"];
