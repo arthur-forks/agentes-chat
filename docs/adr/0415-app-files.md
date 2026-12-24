@@ -4,7 +4,7 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (the file store and a workspace's own bucket), ADR 0079 (stored
   bytes and uploads a day), ADR 0111 (a trash outside the storage count), ADR 0060 (native mode)
-- Code: §1 to §4 without `words`, §5 but Sound and Recorder, §6, §7, and §12 to §14 as far as they reach them, are written:
+- Code: §1 to §7, and §12 to §14 as far as they reach them, are written:
   `packages/engine/src/workspace-apps/app-files/`. `path.ts` weighs every path, `records.ts` says in the database which
   file is at a path and what the app keeps and wrote, `bytes.ts` moves the bytes, `ask.ts` answers what the code asks,
   `send.ts` puts one in a request, `type.ts` says what one is, `sweep.ts` drops the bytes nobody keeps and `relocate.ts`
@@ -17,8 +17,12 @@
   `apps/web/src/components/workspace-app/{page-files,AddFiles,AppFileView}.tsx`, and the phone's
   `apps/mobile/src/features/workspace-apps/{page-files.ts,AddFiles.tsx,AppFile.tsx}`. A post's files are copied by
   `packages/engine/src/workspace-apps/posts/copies.ts`, each as a file on its way (`file_uploads`, ADR 0328) until the post
-  is written, so what a server that ended leaves is swept with those. Not written yet: Sound and
-  Recorder (§5), an Assignment's and a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
+  is written, so what a server that ended leaves is swept with those. `words.ts`
+  beside `bytes.ts` has a recording heard, over the chat's engines and minutes (`packages/engine/src/voice.ts`), and
+  `packages/engine/src/sound-length.ts` reads how long one is. The web plays a page's sound in
+  `components/workspace-app/page-sound.ts` and records in `RecordSound.tsx` there, the phone in
+  `features/workspace-apps/{page-sound.ts,RecordSound.tsx}`, each with the chat's own player and recorder, and what the two
+  hosts share of it is `packages/client/src/lib/app-recorder.ts`. Not written yet: an Assignment's and a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
   download (§11) and a Test run's own store (§12).
 
 ## Context
@@ -130,7 +134,7 @@ Five parts join the App kit's first version, on the web and on the phone (ADR 04
   app's files as the browser or the phone made it, and the page gets the path. The page never hears the microphone. The
   Recorder asks for a kind of recording by name, because one browser names none by itself, and takes the length while
   recording, because two browsers cannot read it from the file afterwards. On the iPhone it makes AAC in an `.m4a` file
-  and never Opus.
+  and never Opus. (What each browser records and plays was measured again as it was built: "Decided as pages got sounds".)
 
 One of the app's files never enters the frame whole. What a person pastes or drops passes through it once, on its way
 to the host. The Bridge gains the messages these parts need (ADR 0410).
@@ -245,8 +249,8 @@ In the first version there are no Workspace apps in native mode (the server as B
   files in a folder, so a server on it is not held to that.
 - Recordings hold people's voices, and `words` sends them to the speech engine the server uses, as a voice message is
   sent. A server of one's own keeps them in (ADR 0100).
-- With no transcoding, a recording is sent as the browser made it. A browser that records only WebM makes one that a
-  WhatsApp number does not take, and whether one takes an iPhone's AAC as a voice message is not known, and a browser
+- With no transcoding, a recording is sent as the browser made it. A browser that records only WebM or MP4 with Opus makes one
+  that WhatsApp's documents don't list, and whether one takes an iPhone's AAC as a voice message is not known, and a browser
   that cannot play a format leaves the person with "Download".
 - With no transcoding, an app shows media as it arrived. A picture sent to a WhatsApp number with no thumbnail and
   no dimensions was accepted and opened whole on the phone.
@@ -278,9 +282,10 @@ folder and on a bucket: 256 MiB were written in 1.6 and 2.2 s and read in 1.2 an
 - **8 MiB in PostgreSQL** took 166 ms to write and 106 MB of the server's memory. In rows of 1 MiB it would take 3 MB,
   which is left for later.
 
-Not yet measured: which recordings a WhatsApp number takes; Opus on an Android phone and on a real iPhone; the picker, a
-paste and a download in Safari; a power cut; a real bucket over a real network; `words`, the copies of a post and an
-Assignment's files; and a drop from the desktop, which was made by a script. The numbers of §13 that no line here names
+Not yet measured: which recordings a WhatsApp number takes (what its maker's documents say is under "Decided as pages got
+sounds"); Opus on an Android phone and on a real iPhone; the picker, a
+paste and a download in Safari; a power cut; a real bucket over a real network; `words` with a real engine, the copies of a
+post and an Assignment's files; and a drop from the desktop, which was made by a script. The numbers of §13 that no line here names
 are chosen values that nothing has tried.
 
 ## Alternatives turned down
@@ -313,10 +318,6 @@ are chosen values that nothing has tried.
 
 ## Not decided here
 
-- **How a recording's length is known** before its minutes are counted. The server has no decoder (ADR 0100), and a
-  file that came from outside brings no length with it.
-- **How Sound and Recorder are asked for**: their messages and their part of `ctx.files`. The ones of the other three are
-  below.
 - **The default paths** other than a Visit's `visits/`: an answer's file.
 - **What a restore does** when the path was written again, whether it checks for room as the Drive's does (ADR 0111), and
   whether kept deletes count among the 1,000,000 files.
@@ -414,3 +415,79 @@ file of 256, so it doesn't grow with the file.
   and its own viewer. A copied picture, a screenshot among them, is pasted on that screen and not on the page: a web
   view hands a page none. What a page asked for is held in memory while its screen is open, so no address holds a
   reference. One file at a time is copied to the phone's cache, and the next one takes its place.
+
+## Decided as pages got sounds
+
+**A recording's length** is read by the server from the file's own bytes, without decoding it: Ogg, WebM, MP4, MP3, WAV and
+FLAC say it in their pages, blocks or headers. A browser that records in slices writes a WebM or an MP4 that says no length,
+so the server walks its blocks. It is read once and kept on the file's row. Only a sound of 25 MiB or less is read for it on a
+page. A longer one says its length as it plays.
+
+**What `words` does.**
+
+- **It counts for the length the bytes say, and never for less than so many bytes can last:** 512 kbit/s, the most that
+  Opus has. An app may write a file that says it is empty. One whose length can't be read counts as speech of 16 kbit/s.
+- **The minutes must cover all of it.** They are taken in the transaction that takes the recording, so two calls don't share
+  the last one. A voice message may still go over by one (ADR 0100): it was recorded already.
+- **It is paid once.** Whoever asks meanwhile, a call or a Step, on this server or another, waits for the same answer. The
+  minutes stay taken when the file is deleted, and are given back when every engine was away.
+- **A fifth reason, `not_asked`.** What only reads (a `query`, a Paused app's page) gets the words that were heard before and
+  pays for none, so a page left open spends nothing.
+- **Every engine away** is `not_made_out` too, and is asked again no sooner than a minute later. What an engine refused as no
+  speech it can read is never asked again.
+- **No names go with it.** A voice message is sent with the names of the workspace's agents, people and channels (ADR 0100).
+  An app's recording is not: its words go to the app's people, who may not see them all.
+- The words go when the file is replaced or deleted, and with it when it moves. A copy is another file, and is heard anew.
+  No log has a recording or its words.
+- The workspace's switch for voice messages is about the chat, and doesn't turn `words` or the Recorder off.
+
+**What a page asks for** are three messages of the Bridge (ADR 0410 §3): `length`, `sound` and `record`. A reference that
+is made up has no length, plays nothing and opens nothing.
+
+**A sound is played by the host,** in the chat's own player, with the address every file of an app has: as a download, for
+the person who looks. One plays at a time in the whole product, the chat's voice messages included. It starts only on a
+press in the page, and ends when the page closes. The page hears where it stands, and gets no byte of it.
+
+**The recorder is the chat's own,** in a dialog of the product's that says which app gets the recording.
+
+- **The page's button opens it, and the microphone opens on "Record audio" inside it.** The page may call its button
+  anything, so the word a person agrees to is ours.
+- **Nothing is sent before "Add recording".** It can be paused and listened to first.
+- **At 5 minutes it stops and keeps what was said,** counting down over the last 15 seconds. A microphone that goes away
+  ends it the same way, and it says so. A refused one says how to allow it.
+- **One thing has the microphone at a time.** A call that comes in pauses the recording. On the web, answering one opens the
+  call's own page, so the recording ends there and a notice says it was deleted. On the phone it stays and goes on after.
+- **On the phone** it is a screen of the app's, and what the app records is AAC in an `.m4a` file. A recording paused by the
+  system may come in two pieces. They are joined, and where that fails the page gets both.
+- **A Paused app's recorder is locked** with the reason.
+
+**What each records and plays.** Measured on 2026-12-24 with 3 seconds of a tone, in a container on Linux with no network
+and no sound card, on the builds Playwright 1.66.1 brings. They are not the browsers people install: these have no AAC
+encoder, for one.
+
+| | Records | Names by itself | Plays to its end |
+| --- | --- | --- | --- |
+| Chromium 161.0.8219.4 | WebM with Opus, MP4 with Opus | nothing until it starts | its own two, Firefox's Ogg. **Not Firefox's WebM** |
+| Firefox 162.0.1 | Ogg with Opus, WebM with Opus | Ogg | not measured: it plays nothing without a sound card |
+| WebKit 27.2, on Linux | nothing: it has no recorder | | Ogg, both WebMs, MP4 with Opus |
+
+- **So Ogg comes before WebM** in what the recorder asks for, in the chat too: Firefox recorded a WebM that Chromium then
+  couldn't play.
+- **A file's own word for its length is not to be trusted.** Chromium's WebM says none before it was played. Firefox read
+  Chromium's MP4 of 3 seconds as 0.02 to 0.06. The server's reading was within 0.07 s of each.
+- Left to choose, Chromium wrote 48 KB for the 3 seconds. The recorder asks for 32 kbit/s, which is 12.5 KB.
+
+**What WhatsApp takes,** by [Meta's own page](https://developers.facebook.com/documentation/business-messaging/whatsapp/messages/audio-messages),
+read on 2026-12-24. Nothing was sent to it.
+
+| | Kinds | Largest |
+| --- | --- | --- |
+| A voice message | `.ogg` with Opus alone | its play icon shows up to 512 KB |
+| Audio | AAC `.aac`, AMR `.amr`, MP3 `.mp3`, MP4 audio `.m4a`, and Ogg `.ogg` with Opus in one channel | 16 MB |
+
+So a recording made in Firefox is a kind it lists for a voice message, and one made on an iPhone or on Android is a kind it
+lists for audio. WebM is on neither list. MP4 with Opus, which is what Chromium makes, isn't spoken of.
+
+**Not measured:** Safari on a Mac, a real iPhone and a real Android phone, recording or playing; Chrome and Edge as people
+install them, which may record AAC; Firefox's playing; an iPhone playing Ogg; a call that comes in on a phone while it
+records; `words` from a real engine; and whether WhatsApp takes any of these.

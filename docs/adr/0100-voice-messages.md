@@ -2,6 +2,7 @@
 
 - Status: Accepted. Amended 2026-12-14: its words whole under the wave, and in a bubble the bubble is its card
   (addendum). Amended 2026-12-15: the words fold to three lines (addendum).
+  Amended 2026-12-24: the recorder asks for Ogg before WebM, and Workspace apps use the same minutes (addendum).
 - Date: 2026-10-31
 - Code: `packages/adapters/src/speech.ts`, `packages/engine/src/speech-settings.ts`, `packages/engine/src/voice.ts`, `packages/db/src/schema/voice.ts`, `apps/server/src/routes/app/voice.ts`, `deploy/speech/server.py`
 
@@ -251,3 +252,13 @@ the recording on demand, through one function, `voiceRecording` in `voice.ts`:
   file from another conversation. From then on that file follows the Drive's rules.
 
 **What it costs.** Nothing at post time. A tool that uses a clip reads it from storage when called.
+
+## Addendum (2026-12-24): Workspace apps record, play and read words with the same parts
+
+- **The minutes of a workspace** (§7) count what its apps had heard too (ADR 0415 §4), from `workspace_app_voice_uses`
+  beside `voice_clips`. A person's minutes don't.
+- **Ogg before WebM.** The recorder took WebM where a browser makes both, which is Firefox. Chromium could not play
+  Firefox's WebM (`demuxer seek failed`) and plays its Ogg to the end, so Firefox now records Ogg, here as in an app.
+  Chromium makes no Ogg and goes on as before. The versions are in ADR 0415.
+- **One recorder, one player.** `useVoiceRecorder` (`packages/ui`) and the phone's `useVoiceTake` hand the recording to
+  whoever records. For an app one that reaches its longest is kept and can be heard, where a message is sent.
