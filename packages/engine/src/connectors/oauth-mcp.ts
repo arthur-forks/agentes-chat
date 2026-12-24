@@ -306,22 +306,24 @@ export interface NotApproved {
 }
 
 /**
- * A refused registration's own words for the admin (RFC 7591 §3.2.2): its `error` and `error_description`, on one
- * line and short. Only those two fields: anything else it sends back stays out.
+ * What a service says of its refusal, as long as it is: its `error` and `error_description` (RFC 7591 §3.2.2, RFC 6749
+ * §5.2). Only those two fields: anything else it sends back stays out.
  */
-export function refusalDetail(text: string): Pick<NotApproved, "detail"> {
+export function refusalWords(text: string): string {
   let body: { error?: unknown; error_description?: unknown } | null;
   try {
     body = JSON.parse(text);
   } catch {
-    return {};
+    return "";
   }
-  const detail = oneLine(
-    [body?.error, body?.error_description]
-      .map((x) => (typeof x === "string" ? x.replace(/\p{Cc}/gu, " ").trim() : ""))
-      .filter(Boolean)
-      .join(": "),
-  );
+  return [body?.error, body?.error_description]
+    .map((x) => (typeof x === "string" ? x.replace(/\p{Cc}/gu, " ").trim() : ""))
+    .filter(Boolean)
+    .join(": ");
+}
+/** A refused registration's own words for the admin, on one line and short. */
+export function refusalDetail(text: string): Pick<NotApproved, "detail"> {
+  const detail = oneLine(refusalWords(text));
   return detail ? { detail } : {};
 }
 

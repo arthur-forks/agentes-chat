@@ -4,6 +4,7 @@
  */
 import { createHash } from "node:crypto";
 import type { schema } from "@agenteschat/db";
+import type { ApprovedHosts } from "./wire";
 
 export type AppSignIn = schema.AppSignIn;
 
@@ -60,6 +61,12 @@ export const hostsOf = ({ authorizationUrl, tokenUrl }: Pick<SignInService, "aut
   tokenHost: new URL(tokenUrl).host,
 });
 
+/** The same two, as the way out asks for them. */
+export function approvedHosts(service: Pick<SignInService, "authorizationUrl" | "tokenUrl">): ApprovedHosts {
+  const { host, tokenHost } = hostsOf(service);
+  return { hosts: [host, tokenHost] };
+}
+
 /**
  * The id of the client a person pastes for a service, for every app of the workspace or for one alone. It is worked out, so
  * that the return address, which has it, is there to copy before anything is saved and is the same one ever after.
@@ -78,7 +85,7 @@ export function pastedClientId(orgId: string, appId: string | null, service: Sig
   ].join("-");
 }
 
-export const SIGN_IN_RETURN_PATH = "/api/app/workspace-app-sign-in";
+const SIGN_IN_RETURN_PATH = "/api/app/workspace-app-sign-in";
 /** A client's own return address, on the server's own address (RFC 9700 §4.4.2.2). */
 export const returnUrlOf = (publicUrl: string, clientId: string) =>
   `${new URL(publicUrl).origin}${SIGN_IN_RETURN_PATH}/${clientId}`;

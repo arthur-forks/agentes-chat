@@ -29371,7 +29371,7 @@ export const ptBR = {
       title: "Clientes de login",
       hint: "Como um serviço externo reconhece este workspace quando alguém entra lá para conectar a conta de um app.",
       for: "Cliente de login para {{host}}",
-      line: "Crie em {{host}} e cole aqui o que você recebeu. Um administrador de lá pode ter que aprovar.",
+      line: "Crie em {{host}}, onde um administrador pode ter que aprovar.",
       returnUrl: "Endereço de retorno",
       returnHint: "Cole em {{host}} exatamente como está. As pessoas voltam por ele depois de entrar.",
       id: "ID do cliente",

@@ -18,7 +18,7 @@ import {
   expectedIssuer,
   metadataAddresses,
   presentClient,
-  refusalDetail,
+  refusalWords,
   refusesName,
   registeredMethod,
   registrationOf,
@@ -59,7 +59,7 @@ export class ServiceRefused extends Error {
 export interface SignInTokens {
   token: string;
   refresh: string | null;
-  /** In milliseconds. Null: it didn't say, and there is nothing to renew it with. */
+  /** In milliseconds. Null: it didn't say, and came with nothing to renew it with. */
   lastsMs: number | null;
 }
 /** A client as the token address is shown it. */
@@ -68,6 +68,10 @@ export interface ClientShown {
   secret: string | null;
   /** Null: not known, so the form is tried first and then the header. */
   method: string | null;
+}
+/** Where a person who approved a sign-in read that it goes. */
+export interface ApprovedHosts {
+  hosts: readonly string[];
 }
 export interface ServiceMetadata {
   /** Who a code that comes back has to name (RFC 9207). */
@@ -94,8 +98,9 @@ export const CLIENT_SECRET = /^[\x20-\x7e]{1,2000}$/;
 const isToken = (value: unknown): value is string =>
   typeof value === "string" && /^[\x21-\x7e]+$/.test(value) && value.length <= APP_ACCOUNT_FIELD_BYTES;
 
-const HOUR_MS = 3_600_000;
-const MOST_MS = 10 * 365 * 24 * HOUR_MS;
+/** How long a token that doesn't say when it ends is taken to last, as most do. */
+export const TOKEN_LASTS_MS = 3_600_000;
+const MOST_MS = 10 * 365 * 24 * 3_600_000;
 /** A word of a service's that says it is its own trouble (RFC 6749 §4.1.2.1), whatever status it comes with. */
 const PASSING = new Set(["server_error", "temporarily_unavailable", "slow_down", "rate_limited", "ratelimited"]);
 const REFUSED_CLIENT = new Set(["invalid_client", "unauthorized_client", "incorrect_client_credentials"]);
@@ -118,12 +123,19 @@ interface Answered {
 export type SignInWire = ReturnType<typeof createSignInWire>;
 
 export function createSignInWire({ resolve, request }: SignInWireDeps = {}) {
-  const http = publicHttpsFetch({ resolve, request });
+  const guards = {
+    approved: publicHttpsFetch({ resolve, request }),
+    // Nobody approved it: it reaches nothing of the operator's own network, whatever `OUTBOUND_ALLOW_*` opens.
+    anySite: publicHttpsFetch({ resolve, request, internet: true }),
+  };
+  /** The way out to an address, of a service whose hosts a person approved. */
+  const guardOf = (url: string, { hosts }: ApprovedHosts) =>
+    guards[hosts.includes(new URL(url).host) ? "approved" : "anySite"];
 
   async function ask(
     url: string,
     init: RequestInit = {},
-    signal = AbortSignal.timeout(APP_SIGN_IN_WAIT_MS),
+    { http = guards.approved, signal = AbortSignal.timeout(APP_SIGN_IN_WAIT_MS) } = {},
   ): Promise<Answered> {
     let response: Response;
     let bytes: Uint8Array | null;
@@ -152,9 +164,11 @@ export function createSignInWire({ resolve, request }: SignInWireDeps = {}) {
 
   /** What a refusal says, for a person to read: its `error` and `error_description`, with nothing of what was sent. */
   function saidOf(text: string, sent: readonly (string | null | undefined)[]): string | null {
-    let { detail = "" } = refusalDetail(text);
-    for (const one of sent) if (one) detail = detail.replaceAll(one, "•••");
-    return oneLine(redactCredentials(detail), APP_ACCOUNT_SAID_CHARS) || null;
+    let words = refusalWords(text);
+    // Before it is cut: a part of one would be found by nothing.
+    for (const one of sent)
+      if (one) for (const said of [one, encodeURIComponent(one)]) words = words.replaceAll(said, "•••");
+    return oneLine(redactCredentials(words), APP_ACCOUNT_SAID_CHARS) || null;
   }
 
   async function trade(tokenUrl: string, client: ClientShown, form: Record<string, string>): Promise<SignInTokens> {
@@ -180,8 +194,7 @@ export function createSignInWire({ resolve, request }: SignInWireDeps = {}) {
     return {
       token,
       refresh: renews,
-      // One that can be renewed and doesn't say when it ends is taken to last an hour, as most do.
-      lastsMs: lasts > 0 ? Math.min(lasts, MOST_MS) : renews ? HOUR_MS : null,
+      lastsMs: lasts > 0 ? Math.min(lasts, MOST_MS) : renews ? TOKEN_LASTS_MS : null,
     };
   }
 
@@ -208,11 +221,19 @@ export function createSignInWire({ resolve, request }: SignInWireDeps = {}) {
       throw new ServiceRefused(null, true);
     },
 
-    /** What a service says of itself. Null: it says nothing at any of its places. */
-    async metadata(issuer: string): Promise<ServiceMetadata | null> {
-      const signal = AbortSignal.timeout(APP_SIGN_IN_WAIT_MS);
+    /**
+     * What a service says of itself. Null: it says nothing at any of its places. `ServiceAway`: nor at one that didn't
+     * answer.
+     */
+    async metadata(issuer: string, approved: ApprovedHosts): Promise<ServiceMetadata | null> {
+      const by = { http: guardOf(issuer, approved), signal: AbortSignal.timeout(APP_SIGN_IN_WAIT_MS) };
+      let away: ServiceAway | null = null;
       for (const url of metadataAddresses(issuer)) {
-        const { status, body } = await ask(url, { headers: { accept: "application/json" } }, signal);
+        const { status, body } = await ask(url, { headers: { accept: "application/json" } }, by).catch((error) => {
+          if (!(error instanceof ServiceAway)) throw error;
+          away ??= error;
+          return { status: null, body: null };
+        });
         if (status !== 200 || !body) continue;
         const { authorization_endpoint: authorizationUrl, token_endpoint: tokenUrl } = body;
         if (typeof authorizationUrl !== "string" || typeof tokenUrl !== "string") continue;
@@ -230,6 +251,7 @@ export function createSignInWire({ resolve, request }: SignInWireDeps = {}) {
           hasPkce: strings(body.code_challenge_methods_supported)?.includes("S256") ?? true,
         };
       }
+      if (away) throw away;
       return null;
     },
 
@@ -239,17 +261,22 @@ export function createSignInWire({ resolve, request }: SignInWireDeps = {}) {
      */
     async register(
       { registrationUrl, authMethods }: { registrationUrl: string; authMethods: string[] | null },
+      approved: ApprovedHosts,
       { names, returnUrl, scope }: { names: readonly string[]; returnUrl: string; scope: string | null },
       asks: () => Promise<void>,
     ): Promise<Registered> {
       const method = registeredMethod(authMethods);
       for (const name of names) {
         await asks();
-        const { status, text, body } = await ask(registrationUrl, {
-          method: "POST",
-          headers: { "content-type": "application/json", accept: "application/json" },
-          body: JSON.stringify(registrationOf({ name, redirectUris: [returnUrl], method, scope })),
-        });
+        const { status, text, body } = await ask(
+          registrationUrl,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json", accept: "application/json" },
+            body: JSON.stringify(registrationOf({ name, redirectUris: [returnUrl], method, scope })),
+          },
+          { http: guardOf(registrationUrl, approved) },
+        );
         if (status >= 400) {
           if (refusesName(status, text) && name !== names.at(-1)) continue;
           throw new ServiceRefused(saidOf(text, []));

@@ -132,7 +132,6 @@ export function useSignInHand(
     },
   };
 }
-export type SignInHand = ReturnType<typeof useSignInHand>;
 
 /* The workspace's Sign-in clients. */
 

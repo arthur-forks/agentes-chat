@@ -28765,7 +28765,7 @@
       "title": "Clients de connexion",
       "hint": "Ce qui permet à un service externe de reconnaître ce workspace quand quelqu'un s'y connecte pour connecter le compte d'une app.",
       "for": "Client de connexion pour {{host}}",
-      "line": "Créez-le sur {{host}}, puis collez ici ce que vous avez obtenu. Un administrateur devra peut-être l'approuver là-bas.",
+      "line": "Créez-le sur {{host}}, où un administrateur devra peut-être l'approuver.",
       "returnUrl": "Adresse de retour",
       "returnHint": "Collez-la telle quelle sur {{host}}. Les personnes reviennent par elle après s'être connectées.",
       "id": "ID client",

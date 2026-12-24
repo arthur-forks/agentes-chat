@@ -28785,7 +28785,7 @@
       "title": "Client di accesso",
       "hint": "Ciò con cui un servizio esterno riconosce questo workspace quando qualcuno accede lì per collegare l'account di un'app.",
       "for": "Client di accesso per {{host}}",
-      "line": "Crealo su {{host}}, poi incolla qui quello che hai ricevuto. Potrebbe doverlo approvare un amministratore del servizio.",
+      "line": "Crealo su {{host}}, dove potrebbe doverlo approvare un amministratore.",
       "returnUrl": "Indirizzo di ritorno",
       "returnHint": "Incollalo su {{host}} esattamente com'è. Le persone tornano da lì dopo l'accesso.",
       "id": "ID client",

@@ -24,7 +24,7 @@ export const ACCOUNT_BREAKS = [
   "unreadable",
   /** The live Version asks for a field nobody filled in, or for one of another kind. */
   "fields",
-  /** The live Version signs in elsewhere, asks for more there, or no longer signs in at all. */
+  /** The live Version signs in elsewhere, or asks for more there. */
   "sign_in",
   /** The service refused to renew its sign-in, with what it said in `broken_said`. */
   "refused",

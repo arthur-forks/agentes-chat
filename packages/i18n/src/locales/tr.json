@@ -27824,7 +27824,7 @@
       "title": "Oturum açma istemcileri",
       "hint": "Biri bir uygulamanın hesabını bağlamak için oturum açtığında, dış hizmet bu çalışma alanını bununla tanır.",
       "for": "{{host}} için Oturum açma istemcisi",
-      "line": "{{host}} üzerinde oluştur, sonra aldıklarını buraya yapıştır. Oradaki bir yöneticinin onaylaması gerekebilir.",
+      "line": "{{host}} üzerinde oluştur (oradaki bir yöneticinin onaylaması gerekebilir).",
       "returnUrl": "Dönüş adresi",
       "returnHint": "{{host}} üzerine tam olarak bu haliyle yapıştır. İnsanlar oturum açtıktan sonra bu adresten geri döner.",
       "id": "İstemci kimliği",

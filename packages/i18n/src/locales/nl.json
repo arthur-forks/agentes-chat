@@ -28087,7 +28087,7 @@
       "title": "Inlogclients",
       "hint": "Waaraan een externe dienst deze workspace herkent als iemand daar inlogt om het account van een app te koppelen.",
       "for": "Inlogclient voor {{host}}",
-      "line": "Maak hem bij {{host}} en plak hier wat je kreeg. Misschien moet een beheerder daar hem goedkeuren.",
+      "line": "Maak hem bij {{host}}, waar een beheerder hem misschien moet goedkeuren.",
       "returnUrl": "Terugkeeradres",
       "returnHint": "Plak het precies zo bij {{host}}. Mensen komen er na het inloggen op terug.",
       "id": "Client-ID",

@@ -18,7 +18,7 @@ import type { AppRef } from "../database/records";
 import { clientFor, clientsOf, type SignInClient, shownClient } from "./clients";
 import { registeredClient } from "./register";
 import { clientRefused, rememberMethod, TOKEN_FIELD } from "./renew";
-import { type AppSignIn, hostsOf, returnUrlOf, serviceOf } from "./service";
+import { type AppSignIn, approvedHosts, hostsOf, returnUrlOf, serviceOf } from "./service";
 import { ServiceAway, type ServiceMetadata, ServiceRefused, type SignInTokens, type SignInWire } from "./wire";
 
 const {
@@ -142,7 +142,7 @@ const notASignIn = () =>
 
 /** What the service says of itself, which has to be what the app's source says of it. */
 async function metadataOf({ wire }: AppSignInDeps, signIn: AppSignIn, issuer: string): Promise<ServiceMetadata> {
-  const metadata = await wire.metadata(issuer).catch((error: unknown) => {
+  const metadata = await wire.metadata(issuer, approvedHosts(signIn)).catch((error: unknown) => {
     if (error instanceof ServiceAway) throw unreachable(signIn);
     throw error;
   });

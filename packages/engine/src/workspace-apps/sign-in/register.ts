@@ -15,7 +15,7 @@ import { underLease } from "../../connectors/lease";
 import { TooManyError } from "../../errors";
 import type { AppRef } from "../database/records";
 import { type SignInClient, sealClientSecret } from "./clients";
-import { type AppSignIn, hostsOf, returnUrlOf, serviceOf } from "./service";
+import { type AppSignIn, approvedHosts, hostsOf, returnUrlOf, serviceOf } from "./service";
 import { ServiceAway, type ServiceMetadata, ServiceRefused, type SignInWire } from "./wire";
 
 const {
@@ -150,7 +150,7 @@ export async function registeredClient(
       const returnUrl = returnUrlOf(publicUrl, mine);
       const asked = { names: await namesOf(db, app), returnUrl, scope: signIn.scopes.join(" ") || null };
       try {
-        const got = await wire.register({ registrationUrl, authMethods }, asked, asks);
+        const got = await wire.register({ registrationUrl, authMethods }, approvedHosts(service), asked, asks);
         const [kept] = await db
           .update(clients)
           .set({

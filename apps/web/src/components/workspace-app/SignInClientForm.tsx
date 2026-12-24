@@ -22,7 +22,7 @@ import {
 } from "@agenteschat/ui";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LoadingList } from "@/components/Loading";
+import { ErrorState, LoadingList } from "@/components/Loading";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { softBreaks } from "@/lib/soft-breaks";
@@ -64,9 +64,14 @@ export function SignInClientForm(props: Props) {
       description={softBreaks(t("workspaceApps.clients.line", { host: service.host }), "._")}
       closeLabel={t("common.close")}
     >
-      {list.isLoading || !target ? (
+      {!target || (!saved && !list.data) ? (
         <DialogBody>
-          <LoadingList count={3} />
+          {/* Never an empty form in its place: what is saved already would be written over. */}
+          {list.error ? (
+            <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+          ) : (
+            <LoadingList count={3} />
+          )}
         </DialogBody>
       ) : (
         <Form

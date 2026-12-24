@@ -27909,7 +27909,7 @@
       "title": "Anmelde-Clients",
       "hint": "Woran ein externer Dienst diesen Workspace erkennt, wenn sich dort jemand anmeldet, um das Konto einer App zu verbinden.",
       "for": "Anmelde-Client für {{host}}",
-      "line": "Erstelle ihn bei {{host}} und füge dann hier ein, was du bekommen hast. Vielleicht muss ihn dort ein Admin genehmigen.",
+      "line": "Erstelle ihn bei {{host}}, wo ihn vielleicht ein Admin genehmigen muss.",
       "returnUrl": "Rücksprungadresse",
       "returnHint": "Trage sie bei {{host}} genau so ein. Über sie kommen die Leute nach der Anmeldung zurück.",
       "id": "Client-ID",

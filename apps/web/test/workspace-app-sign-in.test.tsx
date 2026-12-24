@@ -102,6 +102,27 @@ describe("signing in", () => {
     expect(left).toHaveLength(1);
   });
 
+  test("the form waits for what is saved already: over an empty one, a save would lose the secret", async () => {
+    const state = seedState({
+      appTools: [fakeAppTools()],
+      appAccesses: [fakeAppAccess(fakeAccounts(fakeSignInAccount("drive")))],
+      appSignIn: { clients: [fakeSignInClient()] },
+    });
+    const api = createFakeApi(state);
+    const { signInClients } = api.workspaceApps;
+    api.workspaceApps.signInClients = async () => {
+      throw new ApiError(500, "internal", "Down");
+    };
+    await renderApp(`/org/${ORG_ID}/app-manage/orders`, { api });
+    await settle(8);
+    await press("Conectar: drive");
+    await press("Mudar", dialog());
+    expect(dialog().queryByLabelText("ID do cliente")).toBeNull();
+    api.workspaceApps.signInClients = signInClients;
+    await press("Tentar de novo", dialog());
+    expect((dialog().getByLabelText("ID do cliente") as HTMLInputElement).value).toBe("client-1");
+  });
+
   test("one for this app alone has a return address of its own", async () => {
     const { calls } = await manage(fakeSignInAccount("drive", { client: null }));
     await press("Conectar: drive");

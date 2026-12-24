@@ -29532,7 +29532,7 @@
       "title": "Klienci logowania",
       "hint": "Po tym zewnętrzna usługa rozpoznaje ten workspace, gdy ktoś loguje się tam, by połączyć konto aplikacji.",
       "for": "Klient logowania dla {{host}}",
-      "line": "Utwórz go w {{host}}, a potem wklej tutaj to, co otrzymasz. Być może musi go zatwierdzić tamtejszy administrator.",
+      "line": "Utwórz go w {{host}}, gdzie być może musi go zatwierdzić administrator.",
       "returnUrl": "Adres powrotny",
       "returnHint": "Wklej go w {{host}} dokładnie w tej postaci. Przez niego wraca się po zalogowaniu.",
       "id": "Identyfikator klienta",

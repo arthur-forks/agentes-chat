@@ -11,7 +11,7 @@ import { sealField } from "../accounts/service";
 import { breakAccount } from "../accounts/state";
 import type { AppRef } from "../database/records";
 import { type SignInClient, shownClient, stopAccountsOf } from "./clients";
-import { ServiceAway, ServiceRefused, type SignInTokens, type SignInWire } from "./wire";
+import { ServiceAway, ServiceRefused, type SignInTokens, type SignInWire, TOKEN_LASTS_MS } from "./wire";
 
 const {
   workspaceAppAccountFields: fields,
@@ -89,6 +89,7 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
     if (!opened) return void (await breaks("unreadable"));
     const [refresh, shown] = opened;
 
+    let isOutdated = false;
     async function renew(): Promise<void> {
       try {
         const form = { grant_type: "refresh_token", refresh_token: refresh };
@@ -97,7 +98,7 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
         if (!shown.method) await rememberMethod(db, client as SignInClient, method);
       } catch (error) {
         if (!(error instanceof ServiceRefused)) throw error;
-        if (error.isClient) await clientRefused(db, app, client as SignInClient, account, error.said);
+        if (error.isClient) isOutdated = !(await clientRefused(db, app, client as SignInClient, account, error.said));
         else await breaks("refused", error.said);
       }
     }
@@ -144,6 +145,8 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
       // What it has is good for a little longer.
       if (isOver()) throw error;
     }
+    // Somebody saved another secret meanwhile.
+    if (isOutdated) return renewOnce(app, accountId);
   }
 
   /** What the service gave takes the place of what it was given for, unless the account was connected anew meanwhile. */
@@ -155,10 +158,15 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
     for (let tries = 0; ; tries++) {
       try {
         return await db.transaction(async (tx) => {
+          // The account first, as whoever connects it or stops it: two that wait for each other would both fail.
+          await tx.select({ id: accounts.id }).from(accounts).where(eq(accounts.id, accountId)).for("update");
           const kept = await tx
             .update(signIns)
-            // One that says nothing of its end is taken to last an hour, as most do.
-            .set({ ...refresh, expiresAt: endsAt(got) ?? new Date(Date.now() + 3_600_000), renewingUntil: null })
+            .set({
+              ...refresh,
+              expiresAt: endsAt({ lastsMs: got.lastsMs ?? TOKEN_LASTS_MS }),
+              renewingUntil: null,
+            })
             .where(and(eq(signIns.accountId, accountId), eq(signIns.refreshCiphertext, old)))
             .returning({ id: signIns.accountId });
           if (kept.length > 0)
@@ -202,7 +210,8 @@ export const rememberMethod = (db: Database, { id, clientId }: SignInClient, tok
 
 /**
  * A service doesn't take a client. One that a person pasted may have a new secret there, which they paste: the account that
- * met it says so. One the app registered is forgotten there: it takes no new sign-in, and all its accounts stop.
+ * met it says so. One the app registered is forgotten there: it takes no new sign-in, and all its accounts stop. False: the
+ * client is saved otherwise by now, so the no was to what it was.
  */
 export async function clientRefused(
   db: Database,
@@ -210,14 +219,23 @@ export async function clientRefused(
   client: SignInClient,
   account: { id: string; revision: string } | null,
   said: string | null,
-): Promise<void> {
-  await db.transaction(async (tx) => {
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
     if (client.registrationUrl) {
       await tx
         .update(clients)
         .set({ retiredAt: new Date() })
         .where(and(eq(clients.id, client.id), isNull(clients.retiredAt)));
       await stopAccountsOf(tx, client, "client_refused");
-    } else if (account) await breakAccount(tx, app, account, "client_refused", said);
+      return true;
+    }
+    const [now] = await tx
+      .select({ clientId: clients.clientId, secretCiphertext: clients.secretCiphertext })
+      .from(clients)
+      .where(eq(clients.id, client.id))
+      .for("share");
+    if (now?.clientId !== client.clientId || now?.secretCiphertext !== client.secretCiphertext) return false;
+    if (account) await breakAccount(tx, app, account, "client_refused", said);
+    return true;
   });
 }

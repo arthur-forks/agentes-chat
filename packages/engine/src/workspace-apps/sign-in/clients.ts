@@ -187,7 +187,7 @@ async function managing(db: Executor, orgId: string, userId: string) {
 /** The accounts that work with a client, and the apps they are of. */
 const workingWith = (db: Executor, clientId: string) =>
   db
-    .select({ id: accounts.id, app: { id: workspaceApps.id, handle: workspaceApps.handle, name: workspaceApps.name } })
+    .select({ app: { id: workspaceApps.id, handle: workspaceApps.handle, name: workspaceApps.name } })
     .from(accountSignIns)
     .innerJoin(accounts, eq(accounts.id, accountSignIns.accountId))
     .innerJoin(workspaceApps, eq(workspaceApps.id, accounts.appId))

@@ -58,7 +58,6 @@ export {
   signInOver,
   startAppSignIn,
 } from "./sign-in/flow";
-export { SIGN_IN_RETURN_PATH } from "./sign-in/service";
 export { createSignInWire, type SignInWire, type SignInWireDeps } from "./sign-in/wire";
 export type { AppSkill } from "./skills";
 export {

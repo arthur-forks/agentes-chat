@@ -27196,7 +27196,7 @@
       "title": "Klien login",
       "hint": "Cara layanan luar mengenali workspace ini saat seseorang login di sana untuk menghubungkan akun sebuah aplikasi.",
       "for": "Klien login untuk {{host}}",
-      "line": "Buat di {{host}}, lalu tempel di sini yang kamu dapat. Administrator di sana mungkin harus menyetujuinya.",
+      "line": "Buat di {{host}}, dan administrator di sana mungkin harus menyetujuinya.",
       "returnUrl": "Alamat kembali",
       "returnHint": "Tempel di {{host}} persis seperti ini. Orang kembali lewat alamat ini setelah login.",
       "id": "Client ID",

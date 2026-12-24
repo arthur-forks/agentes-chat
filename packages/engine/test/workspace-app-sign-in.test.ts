@@ -48,6 +48,7 @@ import {
   submitAppVersion,
   sweepAppAccounts,
 } from "../src/index";
+import { allowOutbound } from "../src/net-guard";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -205,6 +206,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await outbound.settled();
   setAppsOn(false);
+  allowOutbound();
   await f.close();
 });
 
@@ -611,6 +613,17 @@ describe("with a client that was pasted once", () => {
       expect(await call("files")).toMatchObject({ status: 200 });
     });
 
+    test("a refusal that says a long token back, as it was sent or as a form writes it, shows none of it", async () => {
+      const long = `refresh/${"r".repeat(400)}`;
+      answers["/token"] = () => Response.json({ access_token: "a", refresh_token: long, expires_in: 3600 });
+      await signIn();
+      await endsIn(-5);
+      const error_description = `no ${long} and no ${encodeURIComponent(long)}`;
+      answers["/token"] = () => Response.json({ error: "invalid_grant", error_description }, { status: 400 });
+      await call("files");
+      expect(await drive()).toMatchObject({ said: "invalid_grant: no ••• and no •••" });
+    });
+
     test("its silence doesn't: what is still good goes out, and what is over fails as a service away does", async () => {
       answers["/token"] = () => new Response("busy", { status: 503 });
       await endsIn(20);
@@ -763,6 +776,24 @@ describe("with a client that was pasted once", () => {
       expect(formOf(at("/token").at(-1) as Seen).client_secret).toBe("the newest");
     });
 
+    test("a no to the secret from before breaks nothing, once another is saved", async () => {
+      await signIn();
+      const [one] = await list();
+      await endsIn(-5);
+      answers["/token"] = async () => {
+        await saveSignInClient(
+          deps,
+          { ...managing(), id: one?.id as string },
+          { clientId: "client-1", secret: "newer" },
+        );
+        answers["/token"] = tokenAnswer;
+        return Response.json({ error: "invalid_client" }, { status: 401 });
+      };
+      expect(await call("files")).toMatchObject({ status: 200 });
+      expect(await drive()).toMatchObject({ state: "connected" });
+      expect(at("/token").map((seen) => formOf(seen).client_secret)).toEqual([CLIENT.secret, CLIENT.secret, "newer"]);
+    });
+
     test("removed, or another client id: which accounts stop is said first, and they stop at once", async () => {
       await signIn();
       const [one] = await list();
@@ -896,6 +927,30 @@ describe("with none pasted", () => {
       code: "workspace_app.no_sign_in_client",
       params: { said: null, registers: false },
     });
+  });
+
+  test("one of its places that doesn't answer hides none of the others", async () => {
+    answers["/.well-known/oauth-authorization-server"] = () => new Response("busy", { status: 503 });
+    await expect(leave()).rejects.toMatchObject({ code: "workspace_app.sign_in_unreachable" });
+    answers["/.well-known/openid-configuration"] = () => Response.json(metadata());
+    expect((await leave()).asked.searchParams.get("client_id")).toBe("made-1");
+  });
+
+  test("what the operator opened of their own network is there for the service a person approved, and no other", async () => {
+    allowOutbound({ cidrs: ["10.0.0.0/8"] });
+    deps.wire = createSignInWire({ request, resolve: async () => [{ address: "10.0.0.7", family: 4 }] });
+    const says = (registration_endpoint: string) => {
+      answers["/.well-known/oauth-authorization-server"] = () => Response.json(metadata({ registration_endpoint }));
+    };
+    says("https://router.example.com/register");
+    await expect(leave()).rejects.toMatchObject({ code: "workspace_app.sign_in_unreachable" });
+    expect(registered).toBe(0);
+    says(`${LOGIN}/register`);
+    expect((await leave()).asked.searchParams.get("client_id")).toBe("made-1");
+    await goLive(index({ discoveryUrl: "https://router.example.com" }));
+    const before = seen.length;
+    await expect(leave()).rejects.toMatchObject({ code: "workspace_app.sign_in_unreachable" });
+    expect(seen).toHaveLength(before);
   });
 
   test("a name it won't take is tried once more, in plain letters", async () => {

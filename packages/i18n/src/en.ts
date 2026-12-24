@@ -30513,7 +30513,7 @@ export const en = {
       hint: "What an outside service knows this workspace by when someone signs in there to connect an app's account.",
       /** The form's title. `host`: the service's address. */
       for: "Sign-in client for {{host}}",
-      line: "Create it at {{host}}, then paste here what you got. An administrator there may have to approve it.",
+      line: "Create it at {{host}}, where an administrator may have to approve it.",
       returnUrl: "Return address",
       returnHint: "Paste it at {{host}} exactly as it is. People come back to it after they sign in.",
       id: "Client ID",

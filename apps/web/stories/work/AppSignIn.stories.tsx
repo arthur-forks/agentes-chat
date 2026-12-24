@@ -1,4 +1,9 @@
-import type { WorkspaceAppAccount, WorkspaceAppSignInClient, WorkspaceAppSignInOutcome } from "@agenteschat/client";
+import {
+  ApiError,
+  type WorkspaceAppAccount,
+  type WorkspaceAppSignInClient,
+  type WorkspaceAppSignInOutcome,
+} from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fireEvent, userEvent, waitFor } from "storybook/test";
 import { setSignInReturn } from "../../src/lib/app-sign-in-return";
@@ -132,6 +137,26 @@ export const NoClientToAsk = at(
     manager: { id: "u-ana", name: "Maria Aparecida dos Santos Albuquerque" },
   }),
 );
+/** No client yet, and the app gets one from the service by itself. */
+export const Registering = at(fakeSignInAccount("drive", { client: null, registers: true }));
+/** The service wouldn't give it one: what it said, and the way to the form. */
+export const RegistrationRefused = at(
+  fakeSignInAccount("drive", { client: null, registers: true, host: LONG_HOST, tokenHost: LONG_TOKENS }),
+  {
+    signIn: {
+      refusal: new ApiError(409, "workspace_app.no_sign_in_client", "None", {
+        host: LONG_HOST,
+        registers: true,
+        said: "invalid_client_metadata: new clients are registered by the administrators of the south region only",
+      }),
+    },
+    play: async () => {
+      await opens();
+      await press('[role="dialog"] .ac-btn--primary');
+      await found('[role="dialog"] .wa-account__said');
+    },
+  },
+);
 /** The form one is pasted in. */
 export const Pasting = at(fakeSignInAccount("drive", { client: null }), { play: pastes });
 /** The secret goes elsewhere, and what is saved already is about to be replaced under other accounts. */
@@ -205,7 +230,7 @@ const CLIENTS: WorkspaceAppSignInClient[] = [
     accounts: 0,
   }),
 ];
-/** The workspace's Sign-in clients: one that is wanted, a shared one, one app's own and one the app got by itself. */
+/** The workspace's Sign-in clients: two that are wanted, a shared one, one app's own and one the app got by itself. */
 export const Clients = settings({
   clients: CLIENTS,
   wanted: [
@@ -216,6 +241,15 @@ export const Clients = settings({
       account: "mail",
       scopes: ["mail.read"],
       registers: false,
+      paste: PASTE,
+    },
+    {
+      host: LONG_HOST,
+      tokenHost: LONG_HOST,
+      app: LONG_APP,
+      account: "calendar",
+      scopes: SCOPES,
+      registers: true,
       paste: PASTE,
     },
   ],

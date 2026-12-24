@@ -415,6 +415,9 @@ export async function connectAppAccount(
   }
   await db.transaction(async (tx) => {
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
+    // Before the account, as whoever removes the client takes them: two that wait for each other would both fail.
+    if (signedIn)
+      await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, signedIn.clientId)).for("share");
     // The check took its time: whoever connected it meanwhile, or took it back, was first.
     const now = await toConnect(tx, asking, account, given.over);
     const id = now.row?.id ?? Bun.randomUUIDv7();
@@ -474,7 +477,7 @@ async function keepSignIn(
 ) {
   // Its Version may have changed while the person was at the service, and its client while the app checked it.
   const isAsked = declared.signIn && takesInSignIn(signIn, declared.signIn);
-  const [client] = await tx.select().from(clients).where(eq(clients.id, clientId)).for("share");
+  const [client] = await tx.select().from(clients).where(eq(clients.id, clientId));
   if (!isAsked || !client) throw changedMeanwhile();
   const [settled] = await settleSignedIn(tx, waits, { ended: "connected" });
   // Two tries to keep it at once: the first one did.

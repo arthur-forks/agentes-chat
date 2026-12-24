@@ -28614,7 +28614,7 @@
       "title": "Clientes de inicio de sesión",
       "hint": "Cómo un servicio externo reconoce este workspace cuando alguien inicia sesión allí para conectar la cuenta de una app.",
       "for": "Cliente de inicio de sesión para {{host}}",
-      "line": "Créalo en {{host}} y pega aquí lo que recibiste. Puede que un administrador de allí tenga que aprobarlo.",
+      "line": "Créalo en {{host}}, donde puede que un administrador tenga que aprobarlo.",
       "returnUrl": "Dirección de retorno",
       "returnHint": "Pégala en {{host}} tal como está. Por ella vuelve la gente después de iniciar sesión.",
       "id": "ID de cliente",

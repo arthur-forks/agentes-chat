@@ -67777,7 +67777,7 @@
     "value": "Sign-in client for {{host}}"
   },
   "workspaceApps.clients.line": {
-    "value": "Create it at {{host}}, then paste here what you got. An administrator there may have to approve it."
+    "value": "Create it at {{host}}, where an administrator may have to approve it."
   },
   "workspaceApps.clients.returnUrl": {
     "value": "Return address"

@@ -22,7 +22,7 @@ export const PASTE = {
   workspace: returns("0b6f0c0e-3f0a-8d53-9d0e-6f1f4e1a2b3c"),
   app: returns("7a1d5c42-91be-8c1f-a2f7-2d3c4b5a6978"),
 };
-export const fakeSignIn = (over: Partial<SignIn> = {}): SignIn => ({
+const fakeSignIn = (over: Partial<SignIn> = {}): SignIn => ({
   host: "login.example.com",
   tokenHost: "login.example.com",
   scopes: ["files.read", "profile"],
