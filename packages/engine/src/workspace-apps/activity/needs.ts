@@ -1,10 +1,10 @@
 /** What of an app needs a person, across kinds (ADR 0405 §11): each kind says its own, and a row opens a page of its own. */
 import { APP_NEEDS_SHOWN } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, isNull, sql } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, isNull, type schema, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import type { AppHaltedWhy } from "../executions/halted";
 import { executions } from "../executions/state";
-import { listeners } from "../listeners/state";
+import { haltedSql, listeners } from "../listeners/state";
 import { schedules } from "../schedules/state";
 import { calls, webhooks } from "../webhooks/state";
 
@@ -39,7 +39,7 @@ export interface AppScheduleNeed {
 export interface AppListenerNeed {
   kind: "listener";
   listener: string | null;
-  why: "endings" | "memory" | "computing";
+  why: schema.WorkspaceAppListenerHalt;
   count: number;
   since: Date;
   /** The one that has waited longest. */
@@ -119,9 +119,7 @@ async function haltedListeners(db: Database, app: AppRef): Promise<Found> {
   const rows = await db
     .select({ listener, why, since, first, count: sql<number>`count(*)::int` })
     .from(listeners)
-    .where(
-      and(eq(listeners.appId, app.id), isNotNull(listeners.haltedAt), isNull(listeners.stoppedAt), listeners.declared),
-    )
+    .where(and(eq(listeners.appId, app.id), haltedSql))
     .groupBy(listener, why)
     .orderBy(since);
   return { rows: rows.map((row) => ({ kind: "listener", ...row })), count: rows.length };

@@ -20,7 +20,8 @@
   `apps/mobile/src/features/workspace-apps/`, and the Building guide's topic is `packages/app/skills/listeners.md`.
   Tests: engine `workspace-app-listeners.test.ts`, on a real PostgreSQL `app-database/listeners.test.ts`
   (`scripts/app-database-test.sh`), adapters `app-listener-contract.ts` on the fake and on the App sandbox, and there
-  `apps/server/test/app-sandbox/listeners.test.ts` (`scripts/app-sandbox-test.sh listeners 2g`). Not written yet:
+  `apps/server/test/app-sandbox/listeners.test.ts` (`scripts/app-sandbox-test.sh listeners 2g`, which runs the engine's
+  with two App sandboxes too). Not written yet:
   sockets, so all of §8 and a key's open connections in §10 (ADR 0408 §8; a copy meanwhile holds a request whose answer
   goes on); `held` accounts and `onChange` (§9, ADR 0408); a Test run's Listener (§4) and what the building agent reads of
   the record (§10), both ADR 0412's; the App hold and the deletion of one app (§7, ADR 0414 §6 and §10); and the
@@ -117,7 +118,8 @@ stopped, who is told, and how people see it.
 - **Many keys come back spread out**: a server starts at most 10 copies a second, and 5 of one app.
 - An app runs at most 50 keys at once and a workspace 200. Both are Guards and starting values (ADR 0413). A `start` past
   one is refused with `limit_reached`. A key counts while it is started, also where it waits or is Halted, and an
-  Archived app's keys count for no other app.
+  Archived app's keys count for no other app. Where a Version or an app that is restored brings back more than may run,
+  the ones past it wait, shown as Starting, until another ends.
 
 ### 4. Versions and tests
 
@@ -137,7 +139,8 @@ stopped, who is told, and how people see it.
   to the handler the copy registered with `run.onMessage`, inside the Listener's own call, and returns its answer.
 - A `send` carries at most 1 MiB and its handler has 30 s. Both are starting values (ADR 0413).
 - It fails at once with `not_running` when the copy is not up, and with `stopping` while it is being stopped. Both can be
-  tried again. A copy that ends with a message in its hands fails it with `not_running` there and then.
+  tried again. A copy that ends with a message in its hands fails it with `not_running` there and then. A message that
+  reaches a copy already on its way out, also one that stopped itself, isn't handed to its code.
 - **The platform queues nothing.** A `send` that must survive is a Step, which retries (ADR 0405).
 - Any of the app's own code may send: tools, Steps, handlers. A Step on an older Version reaches the live Version's
   Listener, and keeping the message's shape compatible is the app's.
@@ -283,10 +286,10 @@ its copies with it, wrote nothing for a key that was another's by then. Renewing
 two thirds of the rows and more with no index written, and a server's look at its 200 copies 30 to 40 ms each second. On the
 real App sandbox a copy that handled 15 messages of a second's computing each, one after another, was left alone, one in a
 loop was ended after 5.1 s, and 50 copies took none of the 100 calls an app may have in flight. The runtime itself ended a
-copy that waited for nothing it knows of, so a copy now holds a timer for as long as it runs. Not yet measured: two real
-instances of the App sandbox competing for one key, and so many keys against a service that limits how often one connects.
-The restart
-wait, the five endings, the 5 minutes, the starts a second, the 50 and 200 keys, the 4 sockets, the 1 MiB and 30 s of a
+copy that waited for nothing it knows of, so a copy now holds a timer for as long as it runs. With two servers and a real App
+sandbox for each, a key ran in one of them alone as both wanted it, as its server vanished or was told to end, as its lease
+was lost while its copy still ran, and as the clock jumped an hour either way. Not yet measured: many keys against a service
+that limits how often one connects. The restart wait, the five endings, the 5 minutes, the starts a second, the 50 and 200 keys, the 4 sockets, the 1 MiB and 30 s of a
 `send` and the 15 minutes of a test are chosen values nobody has tried. The cap on unbroken computing was tried on
 Listeners that wait, that handle a burst and that compute without a break: with the small call every one of the first
 two was left alone, in 40 of 40 runs, and a loop was ended. A long idle while connected has one reading of 26 s. Whether

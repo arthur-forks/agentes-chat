@@ -30602,8 +30602,8 @@ export const ptBR = {
         tool: "Ferramenta",
         skill: "Skill do app",
         schedule: "Agendamento",
-        /** A Durable function: work of the app that lasts days. */
         listener: "Listener",
+        /** A Durable function: work of the app that lasts days. */
         durable: "Trabalho longo",
         page: "A página dele",
         channel: "Canal",

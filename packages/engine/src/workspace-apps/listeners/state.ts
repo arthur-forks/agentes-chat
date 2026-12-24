@@ -4,7 +4,13 @@
  *
  * Whatever takes several rows takes them in one order: the app (`holdApp`), its keys by their ids.
  */
-import type { AppCopyStop, AppKillReason, AppSandbox } from "@agenteschat/adapters";
+import {
+  APP_LISTENER_KEYS,
+  APP_LISTENER_ORG_KEYS,
+  type AppCopyStop,
+  type AppKillReason,
+  type AppSandbox,
+} from "@agenteschat/adapters";
 import {
   and,
   type Database,
@@ -50,7 +56,6 @@ export interface AppListenerDeps extends Omit<AppCallDeps, "db" | "appSandbox" |
 }
 
 export type ListenerRow = typeof listeners.$inferSelect;
-export type ListenerReason = schema.WorkspaceAppListenerReason;
 
 /**
  * Why a copy ended. `returned`, `threw`: by itself. A limit its process was killed at. `crashed`: its process ended with
@@ -81,6 +86,10 @@ export async function clock({ now }: { now?: () => Date }, db: Executor): Promis
   );
   return new Date(Number(row?.ms));
 }
+
+/** One of a workspace's keys at a time is started, by its app's code or as a copy: they are counted. */
+export const lockCount = (tx: Transaction, orgId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`workspace_app.listener_keys:${orgId}`}, 0))`);
 
 /** A line of the app's words, as it is kept: one line, and no longer than what shows it has room for. */
 export const oneLine = (text: string | undefined, chars: number): string | null =>
@@ -194,6 +203,14 @@ export const isWanted = (row: Pick<ListenerRow, "declared" | "stoppedAt" | "halt
  */
 export const wantedSql = sql<boolean>`(workspace_app_listeners.declared
   and workspace_app_listeners.stopped_at is null and workspace_app_listeners.halted_at is null)`;
+/** Halted, with something still for a person to decide. */
+export const haltedSql = sql<boolean>`(workspace_app_listeners.declared
+  and workspace_app_listeners.stopped_at is null and workspace_app_listeners.halted_at is not null)`;
+/** Fewer copies run than its app and its workspace may have: a Version, or an app that is restored, may bring more keys back. */
+export const roomSql = sql<boolean>`((select count(*) from workspace_app_listeners h
+    where h.app_id = workspace_app_listeners.app_id and h.holder is not null) < ${APP_LISTENER_KEYS}
+  and (select count(*) from workspace_app_listeners h
+    where h.org_id = workspace_app_listeners.org_id and h.holder is not null) < ${APP_LISTENER_ORG_KEYS})`;
 /** A person lets it be kept running (ADR 0407 §2). */
 export const approvedSql = sql<boolean>`exists (select 1 from workspace_app_listener_reach r
   where r.app_id = workspace_app_listeners.app_id and r.name = workspace_app_listeners.name)`;

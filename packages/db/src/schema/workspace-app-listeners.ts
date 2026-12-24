@@ -57,6 +57,9 @@ export const workspaceAppListenerReach = pgTable(
 /** Why the next copy starts, as its code reads it (`ListenerReason` of the Authoring package). */
 export type WorkspaceAppListenerReason = "started" | "ended" | "killed" | "new_version" | "new_process" | "resumed";
 
+/** Why a key is Halted: its copies kept ending, or its app's process kept being killed at that limit. */
+export type WorkspaceAppListenerHalt = "endings" | "memory" | "computing";
+
 /**
  * One key of a Listener, from its first start on. It is to run unless it is stopped or halted, and it runs where its app
  * acts, its live Version declares the Listener and a person approved that.
@@ -80,7 +83,7 @@ export const workspaceAppListeners = pgTable(
     stopReason: text(),
     /** The platform gave it up then: its copies kept ending, or its app's process kept being killed at this limit. */
     haltedAt: timestamp({ withTimezone: true }),
-    haltedFor: text().$type<"endings" | "memory" | "computing">(),
+    haltedFor: text().$type<WorkspaceAppListenerHalt>(),
     /** Its owner was reminded of it. */
     remindedAt: timestamp({ withTimezone: true }),
     /** When its next copy starts, and why. Null while one runs, and while none is to. */

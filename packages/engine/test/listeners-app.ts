@@ -2,6 +2,7 @@
  * A Workspace app with Listeners on the fakes, for their tests: its clock is the test's, and what the servers would do each
  * second is done when a test says so.
  */
+import { createAppSandbox } from "@agenteschat/adapters";
 import { and, asc, eq, schema } from "@agenteschat/db";
 import {
   APP_HALTED_JOB,
@@ -53,6 +54,9 @@ export async function listenersApp(
   // Its Version went live by the database's own clock, which goes on by itself.
   a.later(60 * SECOND);
   const servers: Server[] = [];
+  // On the real service a second one is every other server's.
+  const url = process.env.APP_SANDBOX_OTHER_URL;
+  const other = url ? createAppSandbox({ url }) : undefined;
   /** Another server that shares the database, with an App sandbox of its own where one is given. */
   const server = (theirs: Partial<AppListenerDeps> = {}): Server => {
     const door = createAppListenerDoor({ db, pubsub, now: a.now });
@@ -62,6 +66,7 @@ export async function listenersApp(
       appDatabases: a.databases,
       listeners: door,
       now: a.now,
+      ...(other && servers.length > 0 ? { appSandbox: other } : {}),
       ...more.deps,
       ...theirs,
     } as AppListenerDeps;
@@ -143,6 +148,7 @@ export async function listenersApp(
     },
     async close() {
       for (const { its } of servers) its.vanish();
+      await other?.close();
       await a.close();
     },
   };
@@ -179,6 +185,7 @@ async function line(ctx: Any, run: Any) {
   const over = Promise.withResolvers<void>();
   run.onMessage(async (message: Any) => {
     if (message === "stop") return void run.stop("It was told to");
+    if (message?.stop) return void run.stop(message.stop);
     if (message === "end") return over.resolve();
     if (message === "fail") throw new AppError("no", "Not now");
     if (message === "note") return note(ctx, "a message of " + run.key);
@@ -189,6 +196,7 @@ async function line(ctx: Any, run: Any) {
   if (await isNoted(ctx, "throw " + run.key)) throw new AppError("closed", "The line is closed");
   if (await isNoted(ctx, "return " + run.key)) return;
   await Promise.race([told(run), over.promise]);
+  if (await isNoted(ctx, "linger " + run.key)) await new Promise((done) => setTimeout(done, 1000));
   if (run.signal.aborted) await note(ctx, "told " + run.key + " " + run.signal.reason);
 }
 const functions: Any = {};

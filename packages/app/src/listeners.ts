@@ -23,6 +23,8 @@ async function ask(what: "start" | "stop", body: unknown): Promise<void> {
 
 /** What a copy's handler answered, or how it failed. */
 type Answered = { ok: true; value: unknown } | { ok: false; appCode: string; message: string } | { ok: false };
+/** In place of one. `stopping`: the copy is on its way out, and its handler wasn't given the message. */
+type Refused = { ok: false; stopping: true } | { ok: false; tooLarge: true };
 
 /** The runtime part's own class: this file is read on the server too, where that module may not load. */
 export type AppErrors = () => (new (code: string, message: string) => Error) | undefined;
@@ -101,6 +103,8 @@ export async function runListener(
 
   let handler: ((message: unknown) => unknown) | null = null;
   const answer = async ({ id, message }: { id: string; message: unknown }) => {
+    const refuse = (answered: Refused) => post("answer", { id, answered });
+    if (signal.aborted) return void (await refuse({ ok: false, stopping: true }).catch(() => {}));
     let answered: Answered;
     try {
       answered = { ok: true, value: (await handler?.(message)) ?? null };
@@ -111,9 +115,8 @@ export async function runListener(
       answered = { ok: false, ...own };
     }
     // More than the platform takes in, and its sender is told so.
-    const tooLarge = () => post("answer", { id, answered: { ok: false, tooLarge: true } });
     await post("answer", { id, answered })
-      .catch(tooLarge)
+      .catch(() => refuse({ ok: false, tooLarge: true }))
       .catch(() => {});
   };
   // Its messages are asked for in the copy's own call: only that call may use the sockets it holds.

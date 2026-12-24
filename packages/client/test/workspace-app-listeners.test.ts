@@ -3,7 +3,6 @@ import { en as strings } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { WorkspaceAppListener, WorkspaceAppListenerEndings } from "../src/index";
 import {
-  endingErrorsLeftOut,
   endingRow,
   listenerActs,
   listenerLog,
@@ -111,13 +110,6 @@ describe("how it ended", () => {
 
   test("a reason of a newer server's says only that it ended", () => {
     expect(said({ reason: "moved_house" })).toMatchObject({ state: "It ended", tone: "neutral" });
-  });
-
-  test("errors are said to be left out only to whoever isn't told them, once there is one", () => {
-    const failure = { cause: "threw" as const, error: null };
-    expect(endingErrorsLeftOut({ readsAll: false }, [ending({ failure })])).toBe(true);
-    expect(endingErrorsLeftOut({ readsAll: false }, [ending({})])).toBe(false);
-    expect(endingErrorsLeftOut({ readsAll: true }, [ending({ failure })])).toBe(false);
   });
 });
 

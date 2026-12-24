@@ -30,6 +30,7 @@ const answered = z.union([
   z.object({ ok: z.literal(true), value: z.json() }),
   z.object({ ok: z.literal(false), appCode: z.string(), message: z.string() }),
   z.object({ ok: z.literal(false), tooLarge: z.literal(true) }),
+  z.object({ ok: z.literal(false), stopping: z.literal(true) }),
   z.object({ ok: z.literal(false) }),
 ]);
 
@@ -139,7 +140,8 @@ async function answerCopy(
         .safeParse(await asked(request, APP_LISTENER_MESSAGE_BYTES + AROUND_BYTES));
       if (!given.success) return null;
       const { id, answered: how } = given.data;
-      if ("tooLarge" in how) mailbox.tooLarge(id);
+      if ("tooLarge" in how) mailbox.refuse(id, "answer_too_large");
+      else if ("stopping" in how) mailbox.refuse(id, "stopping");
       else mailbox.answer(id, how);
       return Response.json(null);
     }

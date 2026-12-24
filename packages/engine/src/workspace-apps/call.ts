@@ -1,13 +1,15 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
 import type { AppAnswer, AppCall, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
-import { accountsAsked, type Trying } from "./accounts/service";
+import { type AccountsAsking, accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
+import type { AppRef } from "./database";
 import { AppFilesLostError } from "./files";
 import type { HandlerRef } from "./handlers";
 import { declaredHosts } from "./hosts";
 import type { CopyRef } from "./listeners/holds";
 import { declaredPlaces } from "./places/approved";
+import { fitWords } from "./said";
 import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
 
@@ -164,6 +166,14 @@ export const callAppListener = (
   });
 };
 
+/** Why a copy stopped itself is kept and shown as its other words are. */
+async function fitStop(deps: AppCallDeps, app: AppRef, asking: AccountsAsking, answer: AppAnswer): Promise<AppAnswer> {
+  const { stopped } = ((answer.ok && answer.value) || {}) as { stopped?: unknown };
+  if (!answer.ok || typeof stopped !== "string") return answer;
+  const [said = ""] = await fitWords(deps, app, asking, [stopped]);
+  return { ...answer, value: { stopped: said } };
+}
+
 async function run(
   deps: AppCallDeps,
   version: AppVersion,
@@ -218,7 +228,8 @@ async function run(
       ask: call.ask?.(own) ?? own,
     })
     .finally(() => over.abort())
-    .then(async (answer) => (await deps.accounts?.clean(app, accounts, answer)) ?? answer);
+    .then(async (answer) => (await deps.accounts?.clean(app, accounts, answer)) ?? answer)
+    .then((answer) => (kind === "listener" ? fitStop(deps, app, accounts, answer) : answer));
   // Paused for it from now on, if it wasn't yet: also a read has nothing to run.
   return answer.catch((error) => {
     if (!(error instanceof AppFilesLostError)) throw error;

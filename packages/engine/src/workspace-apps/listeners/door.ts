@@ -20,11 +20,10 @@ import { holdApp, liveVersion } from "../executions/state";
 import { versionOf } from "../versions";
 import type { CopyRef } from "./holds";
 import { createListenerLogs, type ListenerLogs } from "./log";
-import { type Answered, Mailbox } from "./mailbox";
-import { ANEW, clock, declares, isWanted, listeners, sends, workspaceApps } from "./state";
+import { type Answered, Mailbox, type Settled } from "./mailbox";
+import { ANEW, clock, declares, isWanted, listeners, lockCount, sends, workspaceApps } from "./state";
 
 /** What a message came to, as it goes from the copy's server to the sender's. */
-type Outcome = Answered | { refused: "not_running" | "stopping" | "timed_out" | "answer_too_large" };
 
 const holderTopic = (holder: string) => `app-listener:${holder}`;
 const sentTopic = (id: string) => `app-listener-send:${id}`;
@@ -66,10 +65,6 @@ export interface AppListenerDoor {
   deliver(): Promise<void>;
   close(): void;
 }
-
-/** One start of a workspace's at a time: they are counted. */
-const lockCount = (tx: Transaction, orgId: string) =>
-  tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`workspace_app.listener_keys:${orgId}`}, 0))`);
 
 /** Why another key of the app may not be started. Null: it may. */
 export async function noKeyLeft(tx: Transaction, app: AppRef): Promise<"app" | "workspace" | null> {
@@ -128,7 +123,7 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
     });
 
   /** Hands a message to a copy of this process. */
-  const sendHere = async (mailbox: Mailbox | undefined, message: string): Promise<Outcome> => {
+  const sendHere = async (mailbox: Mailbox | undefined, message: string): Promise<Settled> => {
     if (!mailbox?.takes) return { refused: mailbox?.stopping ? "stopping" : "not_running" };
     return mailbox.send(message, APP_LISTENER_MESSAGE_MS);
   };
@@ -138,7 +133,7 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
     app: AppRef,
     message: string,
     signal?: AbortSignal,
-  ): Promise<Outcome> {
+  ): Promise<Settled> {
     const id = Bun.randomUUIDv7();
     const sent = eq(sends.id, id);
     let woken = Promise.withResolvers<void>();
@@ -155,7 +150,7 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
         const [now] = await db.select({ takenAt: sends.takenAt, answer: sends.answer }).from(sends).where(sent);
         // Its key went with its app.
         if (!now) return { refused: "not_running" };
-        if (now.answer !== null) return JSON.parse(now.answer) as Outcome;
+        if (now.answer !== null) return JSON.parse(now.answer) as Settled;
         const gone = performance.now() - from;
         if (now.takenAt === null && gone > TAKEN_BY_MS) {
           const [mine] = await db

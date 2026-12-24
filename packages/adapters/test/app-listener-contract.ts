@@ -32,6 +32,11 @@ export default defineApp({
       await until(run.signal);
       console.log("told " + run.signal.reason);
     }),
+    lingers: listener({}, async (_, run) => {
+      run.onMessage((message: any) => { run.stop("told by " + message); });
+      await until(run.signal);
+      await new Promise((done) => setTimeout(done, 1000));
+    }),
     deaf: listener({}, () => new Promise(() => {})),
     leaves: listener({}, async (_, run) => {
       run.signal.addEventListener("abort", () => console.log("told " + run.signal.reason));
@@ -129,6 +134,12 @@ export function listenerContract(name: string, sandbox: () => AppSandbox) {
       expect(answer).toMatchObject({ ok: true, value: { stopped: "signed out on the phone" } });
       expect(answer.logs[0]).toMatchObject({ text: "told app" });
       expect(asked.status?.at(-1)).toEqual({ text: "three" });
+    }, 120_000);
+
+    test("one on its way out turns away the messages that still come", async () => {
+      const { asked, ended } = await copy("lingers", { messages: ["one", "another"] });
+      expect(await ended).toMatchObject({ ok: true, value: { stopped: "told by one" } });
+      expect(asked.answer).toContainEqual({ id: "1", answered: { ok: false, stopping: true } });
     }, 120_000);
 
     test("one that returns, or throws, says no more than that", async () => {

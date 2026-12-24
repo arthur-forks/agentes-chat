@@ -233,12 +233,6 @@ export function endingRow(
   };
 }
 
-/** Whether what its code failed with is left out of what is listed, for it is for whoever is in the app's audience. */
-export const endingErrorsLeftOut = (
-  { readsAll }: Pick<WorkspaceAppListener, "readsAll">,
-  endings: readonly Pick<WorkspaceAppListenerEndings["endings"][number], "failure">[] = [],
-) => !readsAll && endings.some(({ failure }) => failure !== null);
-
 /** What it logged, a text for each day, the newest day and the newest line first. `pages`: each older than the one before. */
 export function listenerLog(
   t: TFunction,

@@ -31,7 +31,7 @@ export interface AppListenerLine {
   /** Why the app's code stopped it, as it says. Null too for a reader outside its audience. */
   stopReason: string | null;
   haltedFor: ListenerRow["haltedFor"];
-  /** Copies of the last 24 hours that ended with nobody stopping them. */
+  /** How many copies of the last 24 hours ended with nobody stopping them. */
   restarts: number;
   last: { at: Date; reason: AppListenerEnd } | null;
   /** The copy's own line. Null too for a reader outside its audience. */
@@ -95,8 +95,8 @@ const keysWhere = async (db: Database, which: SQL | undefined): Promise<Found[]>
       })
       .from(listeners)
       .where(and(which, listeners.declared))
-      .orderBy(asc(listeners.name), asc(listeners.key))
-      // Those its app started, and as many again that were stopped.
+      // Those its app started, and as many of the ones that were stopped as there is room for.
+      .orderBy(sql`${listeners.stoppedAt} is not null`, asc(listeners.name), asc(listeners.key))
       .limit(4 * APP_LISTENER_KEYS)
   );
 };

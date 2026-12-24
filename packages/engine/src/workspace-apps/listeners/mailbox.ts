@@ -3,7 +3,9 @@
 /** What the copy's handler answered, as JSON knows it, or how it failed. */
 export type Answered = { ok: true; value: unknown } | { ok: false; appCode: string; message: string } | { ok: false };
 
-type Settled = Answered | { refused: "not_running" | "timed_out" | "answer_too_large" };
+/** Why nobody answers a message. */
+type Refusal = "not_running" | "stopping" | "timed_out" | "answer_too_large";
+export type Settled = Answered | { refused: Refusal };
 /** A message, as JSON. */
 interface Message {
   id: string;
@@ -81,9 +83,9 @@ export class Mailbox {
       settle?.({ refused: "answer_too_large" });
     else settle?.(answered);
   }
-  /** Its answer was more than the server takes in. */
-  tooLarge(id: string) {
-    this.open.get(id)?.({ refused: "answer_too_large" });
+  /** Its answer was more than the server takes in, or it is on its way out and gave the message back. */
+  refuse(id: string, refused: Refusal) {
+    this.open.get(id)?.({ refused });
   }
 
   tell() {

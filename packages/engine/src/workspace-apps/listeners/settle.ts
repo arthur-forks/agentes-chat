@@ -48,6 +48,9 @@ export function endOf(answer: AppAnswer, refused: readonly AppFailure[], isOn: b
 const waitAfter = (endings: number) =>
   Math.min(APP_LISTENER_WAIT_MS * 2 ** Math.max(0, endings - 1), APP_LISTENER_WAIT_MAX_MS);
 
+/** The longest that any copy waits to start: past it, a clock was set back. */
+export const LONGEST_WAIT_MS = Math.max(APP_SANDBOX_AWAY_MS, waitAfter(APP_LISTENER_ENDINGS_IN_A_ROW - 1));
+
 type Next = Partial<Pick<ListenerRow, "startsFor" | "endedInARow" | "stoppedBy" | "stopReason" | "haltedFor">> & {
   /** How long until its next copy starts. Null: none is to. */
   waitMs: number | null;

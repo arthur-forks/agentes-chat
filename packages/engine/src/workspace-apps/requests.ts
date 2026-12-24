@@ -417,8 +417,7 @@ export async function changeAppAccess(
       narrowed = true;
       await auditReach(tx, app, "taken_back", piece, by);
     }
-    if (narrowed || hostsOut.length > 0) await enqueueAppChanged(tx, app);
-    if (listenersOut.length > 0) await enqueueAppChanged(tx, app);
+    if (narrowed || hostsOut.length + listenersOut.length > 0) await enqueueAppChanged(tx, app);
     if (accountsOut.length + webhooksOut + placesOut.length > 0) await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);

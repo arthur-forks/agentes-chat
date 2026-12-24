@@ -753,6 +753,8 @@ export type WorkspaceAppScheduleAct = "switch_off" | "switch_on" | "resume";
 
 /* What an app keeps running all the time (ADR 0407 §10). */
 
+/** Its copies kept ending, or the app's code kept being ended at that limit. */
+export type WorkspaceAppListenerHalt = "endings" | "memory" | "computing";
 /** `waiting`: it ended, and starts again after a while. `paused`: with the app. */
 export type WorkspaceAppListenerState = "starting" | "running" | "waiting" | "stopped" | "halted" | "paused";
 /** Why one ended. A newer server may say another. */
@@ -776,7 +778,7 @@ export interface WorkspaceAppListenerLine {
   /** Why the app's code stopped it, in its own words. Null too where I may not read them. */
   stopReason: string | null;
   /** It kept ending, or the app's code kept being ended at a limit. */
-  haltedFor: "endings" | "memory" | "computing" | null;
+  haltedFor: WorkspaceAppListenerHalt | null;
   /** How many times it ended in the last 24 hours with nobody stopping it. */
   restarts: number;
   last: { at: string; reason: WorkspaceAppListenerEnd } | null;
@@ -859,7 +861,7 @@ export type WorkspaceAppNeed =
   | {
       kind: "listener";
       listener: string | null;
-      why: "endings" | "memory" | "computing";
+      why: WorkspaceAppListenerHalt;
       count: number;
       since: string;
       first: string;

@@ -12,7 +12,6 @@ import {
   APP_LISTENER_MARGIN_MS,
   APP_LISTENER_RENEW_MS,
   APP_LISTENER_STARTS_A_SECOND,
-  APP_LISTENER_WAIT_MAX_MS,
   type AppAnswer,
   type AppCopyStop,
   type AppFailure,
@@ -29,14 +28,16 @@ import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { pauseKilledApps } from "../states";
 import { type AppVersion, versionOf } from "../versions";
 import type { Mailbox } from "./mailbox";
-import { type CopyEnd, endOf, settleCopy } from "./settle";
+import { type CopyEnd, endOf, LONGEST_WAIT_MS, settleCopy } from "./settle";
 import {
   type AppListenerDeps,
   approvedSql,
   clock,
   type ListenerRow,
   listeners,
+  lockCount,
   organizations,
+  roomSql,
   wantedSql,
   workspaceApps,
   workspaceAppVersions,
@@ -60,8 +61,8 @@ interface Copy {
 /** Why a copy is cut off with no word to its code. */
 type Cut = "lease" | "workspace_hold" | AppKillReason;
 
-/** Leases of servers that are gone, that one look gives up. */
-const FREED_AT_ONCE = 200;
+/** Keys that one look reads: of servers that are gone, and due. */
+const LOOKED_AT = 200;
 
 export interface Copies {
   /** Renews every lease, and cuts off the copies whose lease isn't this process's any more. */
@@ -114,9 +115,9 @@ export function createCopies(deps: AppListenerDeps): Copies {
       .select({ id: listeners.id, appId: listeners.appId, orgId: listeners.orgId })
       .from(listeners)
       .innerJoin(workspaceApps, eq(workspaceApps.id, listeners.appId))
-      .where(and(lte(listeners.dueAt, now), isNull(listeners.holder), wantedSql, approvedSql, actsSql()))
+      .where(and(lte(listeners.dueAt, now), isNull(listeners.holder), wantedSql, approvedSql, roomSql, actsSql()))
       .orderBy(asc(listeners.dueAt), asc(listeners.id))
-      .limit(FREED_AT_ONCE);
+      .limit(LOOKED_AT);
     const ofApp = new Map<string, number>();
     return rows
       .filter(({ appId }) => {
@@ -138,6 +139,7 @@ export function createCopies(deps: AppListenerDeps): Copies {
         .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
         .where(eq(workspaceApps.id, appId));
       if (!app || app.updating) return null;
+      await lockCount(tx, orgId);
       const now = await clock(deps, tx);
       const [row] = await tx
         .update(listeners)
@@ -146,7 +148,12 @@ export function createCopies(deps: AppListenerDeps): Copies {
           ...{ dueAt: null, upAt: null, status: null, restarts: false },
           generation: sql`${listeners.generation} + 1`,
         })
-        .where(and(eq(listeners.id, id), lte(listeners.dueAt, now), isNull(listeners.holder), wantedSql, approvedSql))
+        .where(
+          and(
+            ...[eq(listeners.id, id), lte(listeners.dueAt, now), isNull(listeners.holder)],
+            ...[wantedSql, approvedSql, roomSql],
+          ),
+        )
         .returning();
       return row ? { row, version: versionOf(app.version), standing: stateOf(app) } : null;
     });
@@ -316,7 +323,7 @@ export function createCopies(deps: AppListenerDeps): Copies {
       .selectDistinct({ id: listeners.appId, orgId: listeners.orgId })
       .from(listeners)
       .where(past)
-      .limit(FREED_AT_ONCE);
+      .limit(LOOKED_AT);
     for (const app of apps)
       await db.transaction(async (tx) => {
         if (!(await holdApp(tx, app))) return;
@@ -336,8 +343,8 @@ export function createCopies(deps: AppListenerDeps): Copies {
       .where(and(isNotNull(listeners.holder), gt(listeners.leaseUntil, most(leaseMs + APP_LISTENER_RENEW_MS))));
     await db
       .update(listeners)
-      .set({ dueAt: most(APP_LISTENER_WAIT_MAX_MS) })
-      .where(gt(listeners.dueAt, most(APP_LISTENER_WAIT_MAX_MS + APP_LISTENER_RENEW_MS)));
+      .set({ dueAt: most(LONGEST_WAIT_MS) })
+      .where(gt(listeners.dueAt, most(LONGEST_WAIT_MS + APP_LISTENER_RENEW_MS)));
   }
 
   const settled = async () => {

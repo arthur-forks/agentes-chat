@@ -81,6 +81,7 @@ export const AppScheduleLine = z.object({
 });
 
 const ListenerEnd = z.enum(APP_LISTENER_ENDS);
+const ListenerHalt = z.enum(["endings", "memory", "computing"]);
 /** One key of a Listener of an app's. */
 export const AppListenerLine = z.object({
   id: z.uuid(),
@@ -97,10 +98,13 @@ export const AppListenerLine = z.object({
   stopReason: z.string().nullable().openapi({
     description: "Why the app's code stopped it, as it says. `null` too where `readsAll` is false.",
   }),
-  haltedFor: z.enum(["endings", "memory", "computing"]).nullable().openapi({
+  haltedFor: ListenerHalt.nullable().openapi({
     description: "Of one that is Halted: it kept ending, or the app's code kept being ended at a limit",
   }),
-  restarts: z.number().int().openapi({ description: "How many times it started again in the last 24 hours" }),
+  restarts: z
+    .number()
+    .int()
+    .openapi({ description: "How many times it ended in the last 24 hours with nobody stopping it" }),
   last: z.object({ at: z.date(), reason: ListenerEnd }).nullable().openapi({ description: "How it last ended" }),
   status: z.string().nullable().openapi({
     description: "What it says it is doing. `null` too where `readsAll` is false.",
@@ -138,7 +142,7 @@ const Activity = z
             z.object({
               kind: z.literal("listener"),
               listener: z.string().nullable().openapi({ description: "`null`: all of them, which Halted together" }),
-              why: z.enum(["endings", "memory", "computing"]),
+              why: ListenerHalt,
               count: z.number().int().openapi({ description: "How many of its keys" }),
               since: z.date(),
               first: z.uuid().openapi({ description: "The key that has waited longest" }),

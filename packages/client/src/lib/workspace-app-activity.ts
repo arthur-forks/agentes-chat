@@ -19,6 +19,7 @@ import type {
   WorkspaceAppHaltedOn,
   WorkspaceAppHaltedTogether,
   WorkspaceAppHaltedWhy,
+  WorkspaceAppListenerHalt,
   WorkspaceAppLog,
   WorkspaceAppNeed,
   WorkspaceAppStep,
@@ -107,7 +108,7 @@ const onlyCancels = (why: WorkspaceAppHaltedWhy) => why === "too_many_steps" || 
 /* What needs a person. */
 
 /** What had a Listener Halted: "Ended 5 times in a row", or what the app's code did as many times. */
-export const listenerHaltedWhy = (t: TFunction, why: "endings" | "memory" | "computing") =>
+export const listenerHaltedWhy = (t: TFunction, why: WorkspaceAppListenerHalt) =>
   t(`workspaceApps.listeners.halted.${why}`, {
     count: why === "endings" ? APP_LISTENER_ENDINGS_IN_A_ROW : APP_KILLS_IN_A_ROW,
   });
