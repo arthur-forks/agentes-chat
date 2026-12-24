@@ -14,9 +14,19 @@
   `apps/server/src/routes/app-hooks.ts`, the private one `apps/server/src/routes/app/workspace-app-webhooks.ts`, the
   tables `packages/db/src/schema/workspace-app-webhooks.ts`. The screens are
   `apps/web/src/components/workspace-app/webhooks/` and, on the phone, `AppWebhook.tsx` in
-  `apps/mobile/src/features/workspace-apps/`. Schedules (§2) and messages (§6) are not written yet, nor are
-  the Test runs' made-up calls and the operator's counts by outcome that §10 speaks of. A paused webhook and one with
-  Halted calls are among what needs a person on the app's Activity tab, which lists the webhooks too (ADR 0405 §11).
+  `apps/mobile/src/features/workspace-apps/`. Schedules are written too (§2, and their part of the same sections):
+  `packages/engine/src/workspace-apps/schedules/`. `timing.ts` says when its slots are, over the cron reader it shares
+  with the routines (`packages/adapters/src/cron.ts`), `due.ts` takes the slots whose time came, `line.ts` gives them
+  their places in the outbox (job `workspace_app.firing`), `run.ts` is one try of a firing, `judge.ts` the five in a
+  row, `decide.ts` what a person decides, `halted.ts` what the owner is told, `read.ts` its page and `state.ts` what a
+  Version that goes live changes, with the order the locks are taken in. What a try of a firing and of a kept call
+  have in common is `handlers.ts` beside them. The route is
+  `apps/server/src/routes/app/workspace-app-schedules.ts`, the tables
+  `packages/db/src/schema/workspace-app-schedules.ts`, the words `packages/client/src/lib/workspace-app-schedules.ts`,
+  the screens `apps/web/src/components/workspace-app/schedules/` and, on the phone, `AppSchedule.tsx`. Messages (§6)
+  are not written yet, nor are the Test runs (§10: a firing out of its slot, a made-up call) and the operator's counts
+  by outcome. A paused webhook, one with Halted calls and a paused schedule are among what needs a person on the app's
+  Activity tab, which lists the schedules and the webhooks too (ADR 0405 §11).
   What a call failed with is left out for whoever manages the app and is not in its audience, there and on the
   webhook's page (`readsAll`). Where the decision
   already names a place: the keys `schedules` and `on` of an app's definition in the Authoring package (ADR 0403), the
@@ -271,7 +281,8 @@ What was measured: nothing here was run against an outside service. Meta's requi
 read, and no call from Meta has reached an address. An app's process that is not running starts in 29 to 45 ms (ADR
 0402), which the 5 s of a `respond` method have to cover. The webhook's page was drawn with 1,000 Halted calls, and
 grouped by what went wrong they are three rows. 10,000 kept calls were caught up in under 2 minutes with a handler of 50
-ms and in 17 with one of a second, and 256 MiB of them took 91 to 266 MB of table (ADR 0413). Not yet measured, and
+ms and in 17 with one of a second, and 256 MiB of them took 91 to 266 MB of table (ADR 0413). Of 50,000 schedules in one
+database, a look that finds none due took 3 ms, and one that found 5,000 due at once 0.8 s. Not yet measured, and
 chosen: the 60 s of a handler, the 5 attempts and their waits, the 5 s of `respond`, the body limits, the rates, the 30
 days, the 600 messages a minute and the 7 days of catch-up. Meta's documentation also left open a deadline in seconds
 for an answer, the exact bytes it signs, and whether an address set for one number is signed with the same secret.
@@ -311,11 +322,9 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
 
 ## Not decided here
 
-- Which of the outbox's two lanes (ADR 0053, addendum of 2026-11-09) a firing and a message delivery take.
+- Which of the outbox's two lanes (ADR 0053, addendum of 2026-11-09) a message delivery takes.
 - What happens to a place's last delivered message when the app is Archived, or the workspace is suspended.
 - How often `on.takenBack` is tried, and what happens when it keeps failing.
-- The words of the schedule's page and notices, and of the Activity tab. They are written with the screens, under the
-  rules of ADR 0416.
 
 ## Decided as App webhooks were built
 
@@ -353,3 +362,39 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
   may take to come. A slow or a large sender hears 503.
 - **A webhook's rows open a page of their own** from the app's Reach tab, and the notice of a Halted call or of a paused
   webhook leads there. Taking one back and asking for it again are done on that page.
+
+## Decided as schedules were built
+
+- **A slot is a moment the timing names; a firing is one row that stands for it.** A slot is taken in one transaction, which
+  writes the firing down and moves the schedule to its next slot. So of two servers one takes it, and a server that ends
+  between taking and running leaves a firing that another one runs. The database holds one firing of a slot and one going
+  firing of a schedule, whatever the code does.
+- **The next slot is kept in the database**, with the moment it is to be looked at, under an index of its own. A look costs
+  what is due and not what there is. The schedules of an app that does nothing are put aside until it acts, so they
+  aren't looked at each second either.
+- **The offset is up to a minute**, chosen once for each schedule and never again. It delays the look and changes nothing
+  that the handler is told.
+- **An interval counts from midnight UTC of 1 January 1970**, not from when the app went live: every app's "15 minutes" is at
+  0, 15, 30 and 45 past. It is a whole number of minutes, up to 365 days, so that it can be said to people as it is.
+- **Where the clocks change**, a cron's hour that doesn't exist comes as soon as they went on, and one that comes twice
+  fires once, as a routine's does. A cron is therefore quiet in the second pass of that hour. An interval isn't.
+- **One firing for what was missed is the last of those slots**, and `missed` counts the ones before it. A slot that is
+  over a minute late while a firing is still open wasn't missed because that one was slow: nothing could run. It is owed
+  one firing, and isn't counted as skipped.
+- **A firing that waits for its next try** stays while its schedule is paused, and goes on once it is resumed. It is given
+  up, and says why, where nothing would run it any more: the schedule was switched off, the live Version has none of
+  the name, or the app was archived and restored.
+- **Switching off forgets the failures**, and a pause with them: a person who does so has looked at it. Resuming starts the
+  count of five over.
+- **A Version that gives a schedule another timing** has it go on from the next slot of the new one. A slot of the old one
+  that nothing fired for is owed to nobody. A schedule that a Version drops keeps its row, so the switch a person set and
+  what it did are there again if a later Version has the name.
+- **A firing that only started executions** is judged once they all came to rest: failed if every one of them Halted.
+- **The owner is told of failed firings in the notice of what is Halted**, grouped by schedule. It waits for nobody, for there
+  is nothing to decide, and it goes with the next firing that goes well. A paused schedule does wait for them.
+- **A firing is work of the background lane**, ten of one app at a time, beside the ten of its executions.
+- **The record keeps the newest 1,000 firings of a schedule** within 30 days.
+- **The Reach tab lists the schedules as facts** (ADR 0401 §5), with nothing to approve or take back. The switch is on the
+  schedule's own page, which the Activity tab, the Reach tab and the notices open.
+- **People read how often in words**: "Monday to Friday, at 9:00 (Brasília time)". A cron that a sentence would tell wrong,
+  such as one with a day of the month and a day of the week, is shown as it is written.
