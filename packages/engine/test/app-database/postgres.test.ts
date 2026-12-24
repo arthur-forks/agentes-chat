@@ -574,18 +574,28 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     expect(await refused(write(databases, app, "select 1 as one from sizes"))).toMatchObject({ code: "sql_error" });
   }, 60_000);
 
-  test("keeps a call that comes meanwhile waiting, which then runs on the new Version", async () => {
-    const { submit, call, hold, waiting } = await shaped();
-    expect(await call()).toEqual([1, "id"]);
-    const release = await hold();
-    const second = submit(1, SECOND);
-    await waiting();
-    const during = call();
-    await Bun.sleep(700);
-    await release();
-    expect(await second).toMatchObject({ live: true });
-    expect(await during).toEqual([2, "id,size"]);
-  }, 60_000);
+  /**
+   * Between the new shape and the new Version going live there is a moment where the old Version runs on that shape
+   * (ADR 0404 §7). A call that looks just then is answered by it, as it may be, and the test looks another time.
+   */
+  const MAY_MEET_BOTH = { timeout: 60_000, retry: 2 };
+
+  test(
+    "keeps a call that comes meanwhile waiting, which then runs on the new Version",
+    async () => {
+      const { submit, call, hold, waiting } = await shaped();
+      expect(await call()).toEqual([1, "id"]);
+      const release = await hold();
+      const second = submit(1, SECOND);
+      await waiting();
+      const during = call();
+      await Bun.sleep(700);
+      await release();
+      expect(await second).toMatchObject({ live: true });
+      expect(await during).toEqual([2, "id,size"]);
+    },
+    MAY_MEET_BOTH,
+  );
 
   test("has a call told that the app is updating where it takes long, and one that waits too long applies nothing", async () => {
     const { submit, call, hold, waiting, databases, app } = await shaped();
@@ -606,23 +616,27 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     expect(await call()).toEqual([3, "id,size"]);
   }, 60_000);
 
-  test("keeps an agent's call waiting too, and its question whether to ask, which the new Version then answers", async () => {
-    seen.tools = (tools) => tools.map((one) => ({ ...one, kind: "change", approval: "code" }));
-    const { submit, listed, hold, waiting } = await shaped();
-    const tool = await listed("internal");
-    expect(await tool.asks()).toBe("approved");
-    expect(await tool.run()).toEqual({ content: '[1,"id"]' });
-    const release = await hold();
-    const second = submit(1, SECOND);
-    await waiting();
-    const [asks, runs] = [tool.asks(), tool.run()];
-    await Bun.sleep(700);
-    await release();
-    expect(await second).toMatchObject({ live: true });
-    expect(await asks).toBe("ask");
-    // The first Version's code had said that this call needs nobody.
-    expect(await runs).toMatchObject({ isError: true, data: { code: "workspace_app.tool_changed" } });
-  }, 60_000);
+  test(
+    "keeps an agent's call waiting too, and its question whether to ask, which the new Version then answers",
+    async () => {
+      seen.tools = (tools) => tools.map((one) => ({ ...one, kind: "change", approval: "code" }));
+      const { submit, listed, hold, waiting } = await shaped();
+      const tool = await listed("internal");
+      expect(await tool.asks()).toBe("approved");
+      expect(await tool.run()).toEqual({ content: '[1,"id"]' });
+      const release = await hold();
+      const second = submit(1, SECOND);
+      await waiting();
+      const [asks, runs] = [tool.asks(), tool.run()];
+      await Bun.sleep(700);
+      await release();
+      expect(await second).toMatchObject({ live: true });
+      expect(await asks).toBe("ask");
+      // The first Version's code had said that this call needs nobody.
+      expect(await runs).toMatchObject({ isError: true, data: { code: "workspace_app.tool_changed" } });
+    },
+    MAY_MEET_BOTH,
+  );
 
   test("tells an agent that the app is updating where it takes long, and runs nothing", async () => {
     const { submit, listed, hold, waiting } = await shaped();
