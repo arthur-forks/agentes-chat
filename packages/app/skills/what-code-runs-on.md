@@ -32,7 +32,8 @@ A library that looks for Node finds it, and takes its path for Node. What each m
 For anything between processes, threads or sockets there is no way around: no TCP, so no driver of a database or a mail
 server (`pg`, `mysql2`, `nodemailer`). Talk to such a service over HTTP or a WebSocket.
 
-- Files live in memory and are gone with the process, which may end after any call. Keep what matters in the app's data.
+- Files written with `node:fs` live in memory and are gone with the process, which may end after any call. Keep what matters
+  in the app's tables (`data.md`) or in `ctx.files` (`files.md`).
 - Work a call leaves behind has nobody to ask in the name of: finish it, or `await` it, before you answer.
 - A call that waits for what can never come is ended as `failed`, with nothing in its log.
 - Compute no more than 4 seconds on end. Past that the process is ended, with every call in it.

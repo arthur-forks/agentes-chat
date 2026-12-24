@@ -492,11 +492,16 @@ export type FileBody =
   | ReadableStream<Uint8Array>
   | Response
   | { file: string };
-/** One of the app's own files on its way outside, by its path. `name` and `type`: what the service hears, if not its own. */
+/**
+ * One of the app's own files on its way outside, by its path. `name` and `type`: what the service hears, if not its own.
+ * `start` and `end`: only the bytes from the one up to the other, for a service that takes a large file in parts.
+ */
 export interface SentFile {
   file: string;
   name?: string;
   type?: string;
+  start?: number;
+  end?: number;
 }
 /**
  * The app's own files, by path. What needs a file that isn't there throws an `Error` whose `code` is `"ENOENT"`, but for

@@ -83,6 +83,9 @@ A body comes in pieces and nobody holds it for you. `await response.arrayBuffer(
 for anything that may be large, read `response.body` piece by piece and keep only what you need. A compressed answer
 grows as it is read. Always read a body you asked for, or `await response.body?.cancel()`.
 
+To keep an answer as a file, or to send a file out, let the server move the bytes: `ctx.files.write(path, response)` and
+`ctx.files.send(url, …)` (`files.md`).
+
 ## Doing a thing once
 
 What takes long, or has to happen even if the page is closed, goes in a Step (`durable.md`). A Step may run more than

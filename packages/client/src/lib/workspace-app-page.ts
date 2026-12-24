@@ -182,9 +182,12 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
 }
 
 const LIMIT_WORDS = {
-  ...{ calls_in_flight: "calls", bytes_in_flight: "bytes", requests_open: "requests" },
+  calls_in_flight: "calls",
+  bytes_in_flight: "bytes",
+  requests_open: "requests",
   // The workspace's day, and the app's own.
-  ...{ uploads_a_day: "uploads", files_a_day: "uploads" },
+  uploads_a_day: "uploads",
+  files_a_day: "uploads",
 } as const;
 const limitText = (t: TFunction, what = "") =>
   t(

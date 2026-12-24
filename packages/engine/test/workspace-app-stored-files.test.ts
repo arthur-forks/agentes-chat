@@ -71,8 +71,18 @@ beforeAll(async () => {
       got.push({ method: req.method, path: pathname, headers: req.headers.toJSON(), body: await req.bytes() });
       if (pathname === "/moved")
         return new Response(null, { status: 307, headers: { location: "https://files.example.com/there" } });
+      if (pathname === "/breaks") {
+        const pieces = [new Uint8Array(100_000), new Uint8Array(100_000)];
+        const pull = async (stream: ReadableStreamDefaultController) => {
+          const piece = pieces.pop();
+          await Bun.sleep(5);
+          if (piece) stream.enqueue(piece);
+          else stream.error(new Error("it broke off"));
+        };
+        return new Response(new ReadableStream({ pull }));
+      }
       if (pathname === "/missing") return new Response("not here", { status: 404 });
-      if (pathname === "/photo")
+      if (pathname.endsWith("/photo"))
         return new Response(PNG as Uint8Array<ArrayBuffer>, { headers: { "content-type": "image/png" } });
       return Response.json({ ok: true });
     },
@@ -102,8 +112,11 @@ afterAll(async () => {
 });
 let a: ExecutionsApp;
 let store: BlobStore;
-const open = async (make: (f: ExecutionsApp["f"]) => BlobStore = () => createMemoryBlobStore()) => {
-  a = await executionsApp(sandbox, FILES, outside, (f) => {
+const open = async (
+  make: (f: ExecutionsApp["f"]) => BlobStore = () => createMemoryBlobStore(),
+  source: Record<string, string> = FILES,
+) => {
+  a = await executionsApp(sandbox, source, outside, (f) => {
     store = make(f);
     return singleStoreResolver(store);
   });
@@ -318,6 +331,15 @@ describe("what is at a path", () => {
 });
 
 describe("a write that doesn't end", () => {
+  test("an outside answer that breaks off leaves the old file", async () => {
+    await open();
+    await act(`await ctx.files.write("a", "the old one")`);
+    const told = await heard(`await ctx.files.write("a", await fetch("https://files.example.com/breaks"))`);
+    expect(told).not.toHaveProperty("gave");
+    expect(await look(`return (await ctx.files.read("a")).text()`)).toBe("the old one");
+    expect(await rows()).toHaveLength(1);
+  });
+
   /** A write of the call that runs, which stands still until it is let go. */
   const HALF = `await ctx.files.write("a", new ReadableStream({
     start(stream) { stream.enqueue(new Uint8Array(9 * 1024 * 1024)); },
@@ -553,6 +575,20 @@ describe("on its way outside", () => {
     expect(form?.headers["content-length"]).toBe(String(form?.body.length));
   });
 
+  test("a part of it at a time, for a service that takes no more", async () => {
+    await open();
+    await act(`await ctx.files.write("a", "0123456789");
+      for (let start = 0; start < 10; start += 4)
+        await ctx.files.send("https://files.example.com/part", { method: "PUT", body: { file: "a", start, end: Math.min(start + 4, 10) } })`);
+    expect(got.map(({ headers, body }) => [headers["content-length"], new TextDecoder().decode(body)])).toEqual([
+      ["4", "0123"],
+      ["4", "4567"],
+      ["2", "89"],
+    ]);
+    const past = `ctx.files.send("https://files.example.com/part", { body: { file: "a", start: 4, end: 11 } })`;
+    expect(await heard(`await ${past}`)).toMatchObject({ name: "TypeError" });
+  });
+
   test("a redirect and a service's own 404 are its answers, and a host nobody approved gets nothing", async () => {
     await open();
     const told = await act(`await ctx.files.write("a", "x");
@@ -573,6 +609,26 @@ describe("on its way outside", () => {
     });
     expect(got).toEqual([]);
   });
+});
+
+test("the Building guide's own example fetches a case's documents, packs them and hands the zip over", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/files.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  await open(undefined, { "index.ts": index });
+  await a.call("fetch_documents", { id: "42", names: ["photo", "a letter.json"] });
+  await a.settle();
+  expect(await a.call("documents", { id: "42" })).toEqual([
+    { name: "a letter.json", type: "application/json", size: 11 },
+    { name: "photo", type: "image/png", size: PNG.byteLength },
+  ]);
+  got = [];
+  await a.call("hand_over", { id: "42" });
+  const form = await new Response(got[0]?.body as Uint8Array<ArrayBuffer>, { headers: got[0]?.headers }).formData();
+  expect([got[0]?.path, form.get("case")]).toEqual(["/archive", "42"]);
+  const zip = form.get("file") as unknown as File;
+  expect(zip.name).toBe("case-42.zip");
+  const packed = readZip(new Uint8Array(await zip.arrayBuffer()), { maxFiles: 9, maxBytes: MiB });
+  expect(packed.map(({ path }) => path)).toEqual(["cases/42/a letter.json", "cases/42/photo"]);
 });
 
 test("the files of an app that is gone are swept, and nobody else's", async () => {

@@ -283,21 +283,25 @@ export const readWhole = async (store: BlobStore, key: string, start: number, en
   new Uint8Array(await new Response(await rangeOf(store, key, start, end)).arrayBuffer());
 
 /**
- * A file's bytes, as they are taken. Asked of the store a range at a time: who takes them slowly keeps no connection of
- * its open for the whole file.
+ * A file's bytes, or those from `start` up to `end`, as they are taken. Asked of the store a range at a time: who takes
+ * them slowly keeps no connection of its open for the whole file.
  */
-export async function* bytesOf(deps: AppFileDeps, row: StoredFile): AsyncGenerator<Uint8Array> {
-  if (row.size === 0) return;
+export async function* bytesOf(
+  deps: AppFileDeps,
+  row: StoredFile,
+  { start = 0, end = row.size }: { start?: number; end?: number } = {},
+): AsyncGenerator<Uint8Array> {
+  if (start === end) return;
   const store = await deps.blobs.forConfig(row.orgId, row.storageConfigId);
   let came = 0;
-  for (let at = 0; at < row.size; at += UPLOAD_PART_BYTES) {
-    const range = await rangeOf(store, row.blobKey, at, Math.min(at + UPLOAD_PART_BYTES, row.size) - 1);
+  for (let at = start; at < end; at += UPLOAD_PART_BYTES) {
+    const range = await rangeOf(store, row.blobKey, at, Math.min(at + UPLOAD_PART_BYTES, end) - 1);
     for await (const piece of range) {
       came += piece.byteLength;
       yield piece;
     }
   }
-  if (came !== row.size) throw lost();
+  if (came !== end - start) throw lost();
 }
 
 /** The same as a stream, begun: what the store doesn't have is refused before anything of it is answered. */

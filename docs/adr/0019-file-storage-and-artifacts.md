@@ -63,7 +63,8 @@ The fold above showed the rest in place, which brought every folded tile back at
 
 ## Addendum (2026-12-21): App files, and a write that streams
 
-Proposed with ADR 0415, and not built. A Workspace app (ADR 0401) keeps files of its own, its App files. They are a
+Proposed with ADR 0415. Built so far: 1 to 4 (`packages/engine/src/workspace-apps/app-files/`), over the store's uploads in
+parts (ADR 0328). A Workspace app (ADR 0401) keeps files of its own, its App files. They are a
 second kind of file in the store beside artifacts, and they are larger than a `put` should hold in memory.
 
 1. **A store apart from the Drive.** App files are not artifacts: no row in `artifacts`, no versions and no

@@ -220,6 +220,7 @@ jobs:
               - "packages/adapters/test/app-build-contract.ts"
               - "packages/adapters/test/app-durable-contract.ts"
               - "packages/adapters/test/npm-registry.ts"
+              - "packages/engine/src/workspace-apps/app-files/**"
               # What a build puts into every app.
               - "packages/app/**"
               - "packages/app-kit/**"
@@ -1187,6 +1188,7 @@ jobs:
           - { leg: "all apps together, 2 GB", runner: ubuntu-latest, suite: together 2g }
           - { leg: "after five minutes", runner: ubuntu-latest, suite: lasting 2g }
           - { leg: "builds, 2 GB", runner: ubuntu-latest, suite: build 2g }
+          - { leg: "apps' files, 2 GB", runner: ubuntu-latest, suite: files 2g }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun

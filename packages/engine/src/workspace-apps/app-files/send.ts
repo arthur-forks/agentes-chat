@@ -9,7 +9,15 @@ import { bytesOf, streamOf } from "./bytes";
 import { NotTaken, nameOf, weighPath } from "./path";
 import { type AppFileDeps, fileOrNone, type StoredFile } from "./records";
 
-const named = z.object({ file: z.string(), name: z.string().optional(), type: z.string().optional() });
+const offset = z.number().int().min(0).optional();
+const named = z.object({
+  file: z.string(),
+  name: z.string().optional(),
+  type: z.string().optional(),
+  start: offset,
+  end: offset,
+});
+type Named = z.infer<typeof named>;
 export const sendAsk = z.object({
   url: z.string(),
   method: z.string(),
@@ -17,8 +25,16 @@ export const sendAsk = z.object({
   body: z.union([z.object({ form: z.array(z.tuple([z.string(), z.union([z.string(), named])])) }), named]),
 });
 
-/** One piece of a body: text of ours, or a file. */
-type Piece = Uint8Array | StoredFile;
+/** One piece of a body: text of ours, or a file, or a part of one. */
+type Piece = Uint8Array | { row: StoredFile; start: number; end: number };
+
+async function pieceOf(db: Database, app: AppRef, { file, start = 0, end }: Named) {
+  const row = await fileOrNone(db, app, weighPath(file));
+  const to = end ?? row.size;
+  if (start > to || to > row.size)
+    throw new NotTaken(`${JSON.stringify(row.path)} has ${row.size} bytes, and none from ${start} to ${to}`);
+  return { row, start, end: to };
+}
 
 /** A name in a part's header, as the `fetch` standard writes it: nothing in it ends the header or the quotes. */
 const quoted = (name: string) => `"${name.replace(/\r\n|\r|\n/g, "%0D%0A").replace(/"/g, "%22")}"`;
@@ -26,7 +42,7 @@ const quoted = (name: string) => `"${name.replace(/\r\n|\r|\n/g, "%0D%0A").repla
 async function formOf(
   db: Database,
   app: AppRef,
-  form: readonly [name: string, value: string | z.infer<typeof named>][],
+  form: readonly [name: string, value: string | Named][],
   boundary: string,
 ): Promise<Piece[]> {
   const text = (words: string) => new TextEncoder().encode(words);
@@ -37,11 +53,11 @@ async function formOf(
       pieces.push(text(`${head}\r\n\r\n${value.replace(/\r\n|\r|\n/g, "\r\n")}\r\n`));
       continue;
     }
-    const row = await fileOrNone(db, app, weighPath(value.file));
-    const type = (value.type ?? row.contentType).replace(/[^\x20-\x7e]/g, "");
+    const its = await pieceOf(db, app, value);
+    const type = (value.type ?? its.row.contentType).replace(/[^\x20-\x7e]/g, "");
     pieces.push(
-      text(`${head}; filename=${quoted(value.name ?? nameOf(row.path))}\r\ncontent-type: ${type}\r\n\r\n`),
-      row,
+      text(`${head}; filename=${quoted(value.name ?? nameOf(its.row.path))}\r\ncontent-type: ${type}\r\n\r\n`),
+      its,
       text("\r\n"),
     );
   }
@@ -69,16 +85,19 @@ export async function requestOf(
     pieces = await formOf(deps.db, app, body.form, boundary);
     headers.set("content-type", `multipart/form-data; boundary=${boundary}`);
   } else {
-    const row = await fileOrNone(deps.db, app, weighPath(body.file));
-    pieces = [row];
-    if (body.type || !headers.has("content-type")) headers.set("content-type", body.type ?? row.contentType);
+    const its = await pieceOf(deps.db, app, body);
+    pieces = [its];
+    if (body.type || !headers.has("content-type")) headers.set("content-type", body.type ?? its.row.contentType);
   }
-  const size = pieces.reduce((sum, piece) => sum + (piece instanceof Uint8Array ? piece.byteLength : piece.size), 0);
+  const size = pieces.reduce(
+    (sum, piece) => sum + (piece instanceof Uint8Array ? piece.byteLength : piece.end - piece.start),
+    0,
+  );
   headers.set("content-length", String(size));
   async function* all() {
     for (const piece of pieces)
       if (piece instanceof Uint8Array) yield piece;
-      else yield* bytesOf(deps, piece);
+      else yield* bytesOf(deps, piece.row, piece);
   }
   return new Request(url, { method, headers, body: await streamOf(all()), signal, redirect: "manual" });
 }
