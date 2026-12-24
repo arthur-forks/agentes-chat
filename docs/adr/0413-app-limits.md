@@ -28,6 +28,8 @@
   `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of accounts (`APP_ACCOUNT*`,
   `APP_SWAPPED_BYTES`, `APP_MASKED_CHARS`, `APP_VAULT_USE_MS`) are held by the build and by
   `packages/engine/src/workspace-apps/accounts/`. Those of
+  App webhooks (`APP_WEBHOOK*`, `APP_HANDLER_WAITS_MS`, `APP_FAILED_IN_A_ROW`) are held by
+  `packages/engine/src/workspace-apps/webhooks/`, the count of webhooks and what a body may be by the build. Those of
   notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
   and the minute in the database for each person and app. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
@@ -393,8 +395,10 @@ measured.
 | The answer of `respond` | a status, 10 headers, a 64 KB body |
 | Calls accepted | 1,200 a minute per address, 3,000 per app, 6,000 per workspace, then 429 |
 | Bad signatures | 30 a minute per caller's IP |
+| Bodies on their way in that one process of the server holds | 128 MiB, half of it for one app, then 503 |
+| The time a body may take to come | 15 s, then 503 |
 | Calls kept waiting per app | 10,000 or 256 MiB, then 503 |
-| Kept calls handled at once per app after a pause | 10, oldest first |
+| Kept calls handled at once per app after a pause | 10, oldest first, and 10 that arrive meanwhile beside them |
 | A handler's attempts | 5, waiting 10 s, 1 minute, 5 minutes and 15 minutes between, then Halted |
 | A Halted call | dropped after 30 days |
 | A repeat of a declared delivery id is answered 2xx and not handled again | within 24 hours |
@@ -660,7 +664,7 @@ Both chosen and not yet measured. The request was drawn with one to twenty piece
 | --- | --- |
 | A plain tool or page call's detail | 30 days |
 | An error of an app's page | 30 days after it last came |
-| An App webhook call's record, never its body | 30 days |
+| An App webhook call's record, never its body | 30 days, the newest 100,000 of an app |
 | A Listener's log lines, a socket's closing | 30 days |
 | A Test run's records | 7 days |
 | What an app read in a person's name | 90 days |

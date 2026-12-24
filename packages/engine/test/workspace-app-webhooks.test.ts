@@ -13,6 +13,7 @@ import {
   decideCalls,
   newWebhookAddress,
   resumeWebhook,
+  setOrgStanding,
 } from "../src/index";
 import { DAY, executionsSandbox, MINUTE } from "./executions-app";
 import { declares, sha256Of, type WebhooksApp, webhooksApp } from "./webhooks-app";
@@ -415,6 +416,25 @@ describe("a call whose handler fails", () => {
     expect(await a.room()).toMatchObject({ calls: 1, bodies: 1 });
   });
 
+  test("nobody decided on in 30 days, it is dropped with its body, and the owner is told", async () => {
+    await fail();
+    await waitItOut();
+    // One reminder first, after a day, as of a Durable execution.
+    for (const wait of [DAY, 29 * DAY]) {
+      expect(await states()).toEqual(["halted"]);
+      a.later(wait);
+      await a.executions.sweep();
+      await a.hooks.sweep();
+      a.later(3000);
+      await a.settle();
+    }
+    expect(await states()).toEqual(["discarded"]);
+    expect(await a.room()).toEqual({ calls: 0, bytes: 0, bodies: 0 });
+    expect(await inbox("workspace_app_halted")).toEqual([]);
+    const [over] = await a.f.db.select().from(notifications).where(eq(notifications.kind, "workspace_app_halted_over"));
+    expect(over).toMatchObject({ userId: a.f.owner.id, latest: { webhook: "plain", halted: 1 } });
+  });
+
   test("Halted ones are decided on by what they failed with, or all at once", async () => {
     const ask = { ...a.asking, webhook: "plain" };
     await fail();
@@ -551,6 +571,24 @@ describe("while the app is stopped", () => {
     expect(await a.room()).toMatchObject({ bodies: 2 });
   });
 
+  test("a workspace on hold keeps its calls for when the hold lifts, and a suspended one answers nobody", async () => {
+    await open();
+    const stands = (to: "active" | "hold" | "suspended") =>
+      setOrgStanding({ db: a.f.db, pubsub: a.f.pubsub }, a.f.org.id, { state: to, reason: null, notice: "silent" });
+    await stands("hold");
+    expect((await a.send("plain", { body: "held" })).status).toBe(200);
+    await a.settle();
+    expect(await a.notes().catch(() => "no tools now")).not.toEqual(["held"]);
+    const address = await a.addressed("plain");
+    await stands("suspended");
+    expect((await a.at(address, { body: "turned away" })).status).toBe(404);
+    await stands("active");
+    a.later(MINUTE);
+    await a.settle();
+    expect(await a.notes()).toEqual(["held"]);
+    expect(await states()).toEqual(["handled"]);
+  });
+
   test("Archived and then restored, what was kept waits for a person", async () => {
     await open();
     await state("pause");
@@ -637,6 +675,54 @@ describe("its address", () => {
   });
 });
 const tables = async () => (await import("./executions-app")).TABLES;
+
+describe("a handler", () => {
+  const SELF = declares(
+    `{ self: webhook({ methods: ["POST"], signature: none(), handle: async (ctx: Any, { path }: Any) => {
+      if (path === "address") return note(ctx, await ctx.webhooks.self.url("a client/of ours"));
+      const { token } = await ctx.accounts.shop.get();
+      throw new AppError("refused", "The shop refused " + token);
+    } }) }`,
+    `accounts: { shop: account({ scope: "app", hosts: ["shop.example.com"],
+      auth: secrets({ token: secret({ label: "Token", readable: true }) }) }) }`,
+  );
+
+  test("reads the address it is called at, to give it to a service itself", async () => {
+    a = await webhooksApp(sandbox, SELF);
+    await a.send("self", { path: "address" });
+    await a.settle();
+    const [url = ""] = await a.notes();
+    expect(new URL(url).pathname).toBe(`${await a.addressed("self")}/a%20client/of%20ours`);
+    // And what it says is where it is called.
+    expect((await a.at(await a.addressed("self"), { path: "a client/of ours" })).status).toBe(200);
+  });
+
+  test("that fails with a secret of an account in its words leaves none of it behind", async () => {
+    a = await webhooksApp(sandbox, SELF);
+    const fields = { token: { value: "made-up-shop-token-1234" } };
+    await connectAppAccount(a.deps as never, a.asking, "shop", { over: null, unchecked: true, fields });
+    await a.send("self", { path: "shop" });
+    await a.settle();
+    const [row] = await a.rows();
+    expect(row).toMatchObject({ state: "kept", attempts: 1, error: { appCode: "refused" } });
+    expect(JSON.stringify(row)).toContain("The shop refused");
+    expect(JSON.stringify(row)).not.toContain("made-up-shop-token");
+  });
+
+  test("whose server ended as it ran is started again, and its call is not lost", async () => {
+    await open();
+    await a.send("plain", { body: "one" });
+    await a.hooks.settled();
+    // As a server that ended leaves it: the call taken, and its job gone.
+    await a.f.db.update(schema.workspaceAppWebhookCalls).set({ claim: crypto.randomUUID() });
+    await a.f.db.delete(schema.outbox);
+    a.later(2 * MINUTE);
+    await a.hooks.sweep();
+    await a.settle();
+    expect(await a.notes()).toEqual(["one"]);
+    expect(await states()).toEqual(["handled"]);
+  });
+});
 
 test("nothing of a call's path, query, headers or body, nor an address, is in the record or in what is logged", async () => {
   const logged: unknown[] = [];

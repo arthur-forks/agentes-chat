@@ -900,6 +900,7 @@ internet instead, and need it public:
 
 - Routines started by a GitHub or Sentry webhook (the address the routine shows, `/api/webhooks/…`).
 - Routines started by a webhook of their own (the address on the routine's page, `/api/hooks/…`).
+- Services that call a Workspace app's webhooks (the address on the webhook's page, `/api/app-hooks/…`).
 - A GitHub App's events (`/api/github-app/webhook`): what people write on the pull requests, issues and discussions
   agents worked on, or that name the app, wakes the agent at once. Without them (a private network, or an app with no
   webhook secret) the server reads GitHub every minute instead, on the repositories agents worked on in the last 30

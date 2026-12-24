@@ -16,7 +16,11 @@
   `packages/engine/src/standing.ts` (`appsPauseSql`): the hold, the days before a purge, the platform's reasons and a
   person's pause stand side by side, and each ends with its own cause. Under a hold an app is paused and archived, and
   neither resumed nor restored. A person's retry or cancel of Durable executions is one entry for
-  each decision, with how many it was for (`decideExecutions`). An app's states are entries of the audit log (§12), a person's act by its name and a
+  each decision, with how many it was for (`decideExecutions`), and so is one on the Halted calls of a webhook
+  (`decideCalls`). A webhook paused, by the platform, and resumed, its address and its secret made anew are entries too, and
+  an Archived app's webhooks, a suspended workspace's and those of one being deleted answer 404 and keep nothing
+  (`listening` in `packages/engine/src/workspace-apps/webhooks/receive.ts`, where the App hold is asked for once it is
+  written). An app's states are entries of the audit log (§12), a person's act by its name and a
   pause of the platform's with its reason. An app is an actor of the
   log (`app` in `packages/engine/src/audit.ts`), so far for what it notified: how many people, never the words. Its open
   notifications are cleared as it is Archived and go with its row (§6). None of the rest is written yet, the App hold (§10) and the deletion of one
