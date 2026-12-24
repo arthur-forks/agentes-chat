@@ -72,12 +72,14 @@ answer for it:
 **The reasons an app is Paused.** This ADR holds the list. Who pauses and who resumes is ADR 0401 §7's.
 
 - A person paused it: its owner, or someone who holds `manage_apps`.
-- The platform paused it, for one of five reasons:
+- The platform paused it, for one of six reasons:
   - the workspace's apps reached the day's computing limit, until the day turns or the operator raises the limit
   - its code kept being ended
   - it needs an update, because it was built for a protocol number the server no longer keeps
   - it is a Draft whose owner left, is blocked or is deleting their account
   - its database failed the server's safety check (ADR 0404). It resumes by itself when the check passes
+  - its live Version's files are missing from the storage and can't be built again from its source. The server looks
+    every hour, and it resumes by itself once they are back (`packages/engine/src/workspace-apps/files.ts`)
 - Its workspace is on hold.
 
 Each reason is a word from a list in the code, never text. The notice on the app's page says it in the person's

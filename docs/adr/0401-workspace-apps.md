@@ -192,12 +192,13 @@ A new Version's tier comes from comparing its Declaration with the app's approve
   - The owner or anyone who holds `manage_apps` pauses and resumes it, whoever paused it. Resuming an app the
     platform paused because its code kept being killed starts that count over. The pause of the
     day's computing limit is lifted by the day turning, or at once when the operator raises the limit.
-  - The platform pauses it for five reasons, each a word from a list in the code. The workspace's apps reached the day's
+  - The platform pauses it for six reasons, each a word from a list in the code. The workspace's apps reached the day's
     computing limit. The app's code kept being killed at a limit: five kills in a row leave its Listeners Halted
     together, and an app with no running Listener, or one killed five more times after that, is Paused (ADR 0407). The
     app was built for a protocol number the server no longer keeps. It is a Draft whose owner left, is blocked or is
-    deleting their account. Or its database failed the server's safety check, and then it resumes by itself when the
-    check passes (ADR 0404). The numbers are starting values (ADR 0413).
+    deleting their account. Its database failed the server's safety check, and then it resumes by itself when the
+    check passes (ADR 0404). Or the storage lost files of its live Version that can't be built again, as after a restore
+    without them, and then it resumes by itself once they are back. The numbers are starting values (ADR 0413).
   - The platform does not pause a whole app for failing. A schedule or an App webhook whose firings keep failing is
     paused by itself (ADR 0406).
   - A workspace on hold has every app Paused. An app a person paused before the hold stays Paused after it.

@@ -185,8 +185,18 @@ docker run --rm -v <project>_files:/data -v "$PWD":/backup alpine \
 ```
 
 Without `AGENTES_SECRET`, a restored database has every organization's stored keys unreadable.
-Restore with the app stopped: `pg_restore -U agentes -d agentes --clean --if-exists --no-owner --no-acl`, unpack the
-files volume, set the same `AGENTES_SECRET`, deploy.
+Restore with the app stopped, into an emptied database: `--clean` would keep what the dump doesn't know, and the data of
+Workspace apps among it. Then unpack the files volume, set the same `AGENTES_SECRET` and deploy:
+
+```sh
+docker ps --format '{{.Names}}' | grep postgres    # find this install's: the next lines erase its database
+postgres=<that name>
+docker exec "$postgres" dropdb -U agentes --force agentes
+docker exec "$postgres" createdb -U agentes agentes
+docker exec -i "$postgres" pg_restore -U agentes -d agentes --no-owner --no-acl --exit-on-error < agentes-2026-10-20.dump
+```
+
+What Workspace apps do after a restore is in `SELF_HOSTING.md`, "Backups and restore".
 
 Coolify's own scheduled backup works on databases it manages itself; the Postgres here is part
 of this resource, so it is not in that list. Run the commands above from a cron job or Coolify's
