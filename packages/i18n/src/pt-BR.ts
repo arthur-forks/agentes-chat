@@ -11704,6 +11704,7 @@ export const ptBR = {
       },
     },
     list: {
+      noItems: "Sem itens ainda",
       waitingYouCount_one: "{{count}} esperando você",
       waitingYouCount_other: "{{count}} esperando você",
       active: "Ativas",

@@ -3166,6 +3166,8 @@
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
       "aiFlow.agents",
+      "workspaceApps.reach.accountLater",
+      "workspaceApps.reach.groups.account",
       "aiFlow.tabs.accounts",
       "aiFlow.tabs.agents",
       "devices.browser.agentCount",

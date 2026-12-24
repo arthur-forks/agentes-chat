@@ -5579,8 +5579,18 @@
       "read": "{{who}} lo leyó",
       "create": "{{who}} lo guardó",
       "edit": "{{who}} lo cambió",
+      "app": "{{app}}, en {{host}}",
+      "appSomewhere": "{{app}} lo usó",
       "for": "para {{name}}",
       "routine": "Rutina {{name}}"
+    },
+    "apps": {
+      "title": "Apps del espacio de trabajo",
+      "field": "{{field}} de {{account}}",
+      "remove": "Quitar",
+      "removeName": "Quitar {{app}}",
+      "removing": "¿Impedir que {{app}} use este elemento?",
+      "removingLine": "Su cuenta deja de funcionar al instante, hasta que alguien la vuelva a conectar."
     },
     "access": {
       "title": "Quién tiene acceso",
@@ -11255,7 +11265,6 @@
       }
     },
     "list": {
-      "noItems": "Aún no hay elementos",
       "waitingYouCount_one": "{{count}} te espera",
       "waitingYouCount_many": "{{count}} te esperan",
       "waitingYouCount_other": "{{count}} te esperan",
@@ -11270,7 +11279,8 @@
       "running_many": "{{count}} tareas en curso",
       "running_other": "{{count}} tareas en curso",
       "pausedSince": "En pausa {{when}}",
-      "openThread": "Abrir hilo"
+      "openThread": "Abrir hilo",
+      "noItems": "Aún no hay elementos"
     },
     "empty": {
       "title": "Define un objetivo y sigue al agente",
@@ -19151,7 +19161,14 @@
       "notOwner": "Solo puede hacerlo quien tiene la app a su nombre o alguien que gestione apps.",
       "audienceFull": "Una app puede nombrar como máximo {{max}} personas y roles. Un rol puede tener tantas personas como quieras.",
       "off": "Las apps del espacio de trabajo están desactivadas",
-      "archived": "Esta app está archivada. Restáurala primero."
+      "archived": "Esta app está archivada. Restáurala primero.",
+      "accountNotYours": "Solo puede hacerlo la persona dueña de la app o quien gestiona las apps. Pídeselo a una de ellas.",
+      "accountNotServed": "Este tipo de cuenta todavía no se puede conectar.",
+      "accountNotApproved": "El uso de esta cuenta por parte de la app espera aprobación.",
+      "accountChanged": "Alguien conectó o desconectó esta cuenta mientras tanto. No se cambió nada.",
+      "accountFieldMissing": "Todos los campos necesitan algo.",
+      "accountFieldTooLarge": "Lo que pusiste en {{field}} es demasiado grande. Un campo admite 16 KB.",
+      "accountItemUnusable": "Este elemento del Vault ya no se puede usar aquí. Elige otro."
     }
   },
   "agentProxy": {
@@ -20822,7 +20839,16 @@
         "hostRequested": "Pidió permitir que la app del espacio de trabajo {{app}} llame a {{host}}",
         "hostApproved": "Permitió que la app del espacio de trabajo {{app}} llame a {{host}}",
         "hostDeclined": "No permitió que la app del espacio de trabajo {{app}} llame a {{host}}",
-        "hostTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} llame a {{host}}"
+        "hostTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} llame a {{host}}",
+        "accountRequested": "Pidió permitir que la app del espacio de trabajo {{app}} use la cuenta {{account}}",
+        "accountApproved": "Permitió que la app del espacio de trabajo {{app}} use la cuenta {{account}}",
+        "accountDeclined": "No permitió que la app del espacio de trabajo {{app}} use la cuenta {{account}}",
+        "accountTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} use la cuenta {{account}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "Conectó la cuenta {{account}} de la app del espacio de trabajo {{app}}",
+        "replaced": "Volvió a conectar la cuenta {{account}} de la app del espacio de trabajo {{app}}",
+        "disconnected": "Desconectó la cuenta {{account}} de la app del espacio de trabajo {{app}}"
       },
       "role": {
         "permission_set": "Cambió quién puede {{short}}",
@@ -20848,6 +20874,7 @@
         "items_deleted_other": "Eliminó {{count}} elementos del Vault",
         "item_moved": "Movió un elemento del Vault entre Personal y Equipo",
         "item_used": "Usó un elemento del Vault",
+        "app_removed": "Impidió que una app del espacio de trabajo use un elemento del Vault",
         "imported": "Importó contraseñas al Vault",
         "keys_imported": "Importó claves al Vault",
         "connection_added": "Conectó un gestor de contraseñas al Vault",
@@ -22758,6 +22785,9 @@
         "skills": "tiene demasiadas habilidades de la app",
         "skillChars": "una de sus habilidades de la app es demasiado larga",
         "hosts": "llama a demasiadas direcciones externas",
+        "accounts": "usa demasiadas cuentas",
+        "accountFields": "una de sus cuentas tiene demasiados campos",
+        "accountHosts": "una de sus cuentas tiene demasiadas direcciones",
         "other": "llegó a un límite"
       }
     },
@@ -28445,6 +28475,8 @@
       "timedOut": "Esto tardó demasiado y se detuvo.",
       "failed": "El código de la app falló.",
       "hostNotApproved": "La app no tiene aprobación para llamar a {{host}}.",
+      "notBound": "{{what}} todavía no está vinculado a nada.",
+      "needsReconnect": "Hay que volver a conectar la cuenta {{what}}.",
       "stopping": "La app se está deteniendo y no acepta nada nuevo.",
       "notRunning": "Lo que debía recibir esto no está en marcha.",
       "readOnly": "Esta llamada solo puede leer.",
@@ -28505,6 +28537,66 @@
       "asking": "¿Impedir que {{name}} llame a {{host}}?",
       "askingLine": "Sus llamadas allí terminan al instante. Para volver a llamar hace falta una nueva aprobación."
     },
+    "accounts": {
+      "hint": "Cuentas en servicios externos que usa esta app. Sus secretos van solo a ese servicio.",
+      "connected": "Conectada",
+      "as": "Conectada como {{name}}",
+      "by": "Conectada por {{name}}",
+      "not": "Sin conectar",
+      "needs": "Hay que volver a conectarla",
+      "notice": "Hay que volver a conectar una cuenta de {{name}}",
+      "goesTo": "Sus secretos van solo a {{hosts}}.",
+      "waits": "Esperando aprobación",
+      "unused": "La Versión activa no la usa",
+      "missing": "Retirada. La Versión activa todavía la usa y se le rechaza.",
+      "why": {
+        "app": "La app dice que dejó de funcionar.",
+        "said": "La app dice: {{said}}",
+        "vaultGone": "Se eliminó el elemento del Vault que usaba.",
+        "vaultUnshared": "El elemento del Vault que usaba ya no está compartido con quien lo eligió.",
+        "vaultRemoved": "Se quitó la app del elemento del Vault que usaba.",
+        "vaultEmpty": "El elemento del Vault que usaba ya no contiene nada.",
+        "unreadable": "Lo que se guardó para ella ya no se puede abrir.",
+        "fields": "La app pide otra cosa ahora."
+      },
+      "act": {
+        "connect": "Conectar",
+        "reconnect": "Reconectar",
+        "replace": "Reemplazar",
+        "disconnect": "Desconectar"
+      },
+      "title": {
+        "connect": "Conectar {{account}}",
+        "reconnect": "Reconectar {{account}}",
+        "replace": "Reemplazar {{account}}"
+      },
+      "line": "{{app}} usa esta cuenta. Sus secretos van solo a {{hosts}} y a ninguna otra dirección.",
+      "fill": "Rellenar con un elemento del Vault",
+      "use": "Usar el Vault",
+      "typeIt": "Escribirlo",
+      "readable": "La app puede leer esto",
+      "readableHint": "El código de la app recibe este valor y puede mostrarlo o enviarlo. Los demás nunca los recibe.",
+      "kept": "Guardado",
+      "new": "Valor nuevo",
+      "empty": "Nada todavía",
+      "fromVault": "Del Vault: {{title}}",
+      "vaultOf": "Un elemento del Vault que eligió {{name}}",
+      "vaultSome": "Un elemento del Vault",
+      "change": "Cambiar",
+      "keep": "Conservar lo guardado",
+      "set": "{{count}} de {{total}} rellenados",
+      "check": {
+        "failed": "No se conectó. La comprobación respondió:",
+        "silent": "No se conectó. La comprobación no pasó.",
+        "timed_out": "No se conectó. La comprobación tardó demasiado.",
+        "unavailable": "No se conectó. La app no puede hacer su comprobación ahora mismo."
+      },
+      "without": "Conectar sin la comprobación",
+      "disconnecting": "¿Desconectar {{account}}?",
+      "disconnectingLine": "Lo que se rellenó se elimina, y {{app}} no podrá usarla hasta que alguien la vuelva a conectar.",
+      "asking": "¿Impedir que {{app}} use {{account}}?",
+      "askingLine": "Sus llamadas terminan al instante y lo que se rellenó se elimina. Para volver a usarla hace falta una nueva aprobación."
+    },
     "manage": {
       "open": "Gestionar",
       "tabs": {
@@ -28563,12 +28655,23 @@
       "tool": "Los agentes pueden usar “{{tool}}”",
       "host": "Puede llamar a {{host}}",
       "web": "Puede llamar a cualquier sitio público",
+      "account": "Puede usar la cuenta {{account}}",
+      "accountMore": "Puede hacer más con la cuenta {{account}}",
+      "accountHosts": "Sus secretos van solo a {{hosts}}.",
+      "accountMoreHosts": "Sus secretos van también a {{hosts}}.",
+      "accountReads_one": "El código de la app puede leer {{fields}}.",
+      "accountReads_many": "El código de la app puede leer {{fields}}.",
+      "accountReads_other": "El código de la app puede leer {{fields}}.",
+      "accountWhen": "Cuándo conectar {{account}}",
+      "accountNow": "Conectar ahora",
+      "accountLater": "Después",
       "postReads": "Lo que envía allí solo pide datos, así que sus herramientas que solo leen también pueden enviar.",
       "webLine": "Puede enviar sus datos a cualquier dirección de internet. Márcalo solo si le confías todo lo que guarda.",
       "skills": "Lo que los agentes leen sobre ella:",
       "anywhere": "Llega a cualquier lugar",
       "anywhereLine": "Puede llegar a cualquier dirección, así que márcalo solo si es lo que quieres.",
       "groups": {
+        "account": "Cuentas",
         "outside": "Direcciones externas",
         "audience": "En el espacio de trabajo",
         "tool": "Para los agentes"
@@ -28647,6 +28750,7 @@
       "notOffered": "Solo para su página",
       "toldOf": "Lo que los agentes leen sobre ella",
       "postStops": "Sus herramientas que solo leen ya no envían nada allí.",
+      "accountLessHosts": "Sus secretos ya no van a {{hosts}}.",
       "endsForAgents": "Los agentes la pierden hasta que se apruebe esto",
       "same": "Solo su código. Su nombre, lo que ofrece y lo que leen los agentes siguen igual.",
       "nothing": "Nada. Sus archivos son los mismos.",

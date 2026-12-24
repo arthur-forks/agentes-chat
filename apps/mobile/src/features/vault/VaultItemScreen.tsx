@@ -2,6 +2,7 @@ import {
   ApiError,
   useDeleteVaultItem,
   useMoveVaultItem,
+  useTakeAppOffItem,
   useUpdateVaultItem,
   useVault,
   useVaultItem,
@@ -11,10 +12,11 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { AppMark, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { confirmAction, Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -80,6 +82,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
   const update = useUpdateVaultItem(orgId);
   const remove = useDeleteVaultItem(orgId);
   const move = useMoveVaultItem(orgId);
+  const takeOff = useTakeAppOffItem(orgId, item.id);
   const movable = canMoveVaultItem(item, useVault(orgId).data?.canManageTeam ?? false);
   const moveTo: VaultScope = item.scope === "team" ? "personal" : "team";
   const moveLabel = t(moveTo === "team" ? "vault.move.toTeam" : "vault.move.toPersonal");
@@ -344,6 +347,38 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
         <GroupedFooter>{t("mobile.vault.access.followsConnection")}</GroupedFooter>
       ) : null}
 
+      {/* The Workspace apps whose accounts use it (ADR 0144), each taken off it at once. */}
+      {item.apps && item.apps.length > 0 ? (
+        <>
+          <GroupedHeader>{t("vault.apps.title")}</GroupedHeader>
+          <GroupedList>
+            {item.apps.map((app) => (
+              <GroupedRow
+                key={app.id}
+                leading={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={32} />}
+                label={app.name}
+                labelLines={0}
+                sub={app.fields.map(({ account, field }) => t("vault.apps.field", { account, field })).join("\n")}
+                subLines={0}
+                action={{
+                  label: t("vault.apps.remove"),
+                  said: t("vault.apps.removeName", { app: app.name }),
+                  disabled: takeOff.isPending,
+                  onPress: () =>
+                    confirmAction({
+                      title: t("vault.apps.removing", { app: app.name }),
+                      text: t("vault.apps.removingLine"),
+                      action: t("vault.apps.remove"),
+                      cancel: t("mobile.common.cancel"),
+                      onConfirm: () => takeOff.mutate(app.id, { onError: failed }),
+                    }),
+                }}
+              />
+            ))}
+          </GroupedList>
+        </>
+      ) : null}
+
       {item.uses.length > 0 ? (
         <>
           <GroupedHeader>{t("mobile.vault.uses.title")}</GroupedHeader>
@@ -352,11 +387,15 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
               <GroupedRow
                 key={use.id}
                 leading={
-                  <Face
-                    who={use.agentId ? { type: "agent", id: use.agentId } : { type: "person", id: use.userId }}
-                    size={32}
-                    live={false}
-                  />
+                  use.action === "app" ? (
+                    <AppMark color={workspaceAppColor(null)} name={use.appName ?? ""} size={32} />
+                  ) : (
+                    <Face
+                      who={use.agentId ? { type: "agent", id: use.agentId } : { type: "person", id: use.userId }}
+                      size={32}
+                      live={false}
+                    />
+                  )
                 }
                 label={usageWords(t, use, names)}
                 labelLines={2}

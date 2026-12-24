@@ -5198,8 +5198,18 @@
       "read": "{{who}} 读取了它",
       "create": "{{who}} 保存了它",
       "edit": "{{who}} 修改了它",
+      "app": "{{app}}，在 {{host}}",
+      "appSomewhere": "{{app}} 使用了它",
       "for": "为 {{name}}",
       "routine": "例行工作 {{name}}"
+    },
+    "apps": {
+      "title": "工作区应用",
+      "field": "{{account}} 的 {{field}}",
+      "remove": "移除",
+      "removeName": "移除 {{app}}",
+      "removing": "不再让 {{app}} 使用此项目？",
+      "removingLine": "它的账号会立即停止工作，直到有人重新连接。"
     },
     "access": {
       "title": "谁有权限",
@@ -10531,7 +10541,6 @@
       }
     },
     "list": {
-      "noItems": "还没有任何项目",
       "waitingYouCount_other": "{{count}} 项等你处理",
       "active": "进行中",
       "ended": "已结束",
@@ -10542,7 +10551,8 @@
       "waiting": "等你处理：{{what}}",
       "running_other": "{{count}} 个任务正在运行",
       "pausedSince": "{{when}}暂停",
-      "openThread": "打开话题"
+      "openThread": "打开话题",
+      "noItems": "还没有任何项目"
     },
     "empty": {
       "title": "设定目标，跟进智能体的工作",
@@ -18031,7 +18041,14 @@
       "notOwner": "只有应用的所有者或管理应用的人可以这样做。",
       "audienceFull": "一个应用最多可指定 {{max}} 个人和角色。一个角色可以包含任意多的人。",
       "off": "工作区应用已关闭",
-      "archived": "此应用已归档。请先还原它。"
+      "archived": "此应用已归档。请先还原它。",
+      "accountNotYours": "只有应用的所有者或管理应用的人才能这样做。请联系其中一位。",
+      "accountNotServed": "这种账号暂时还不能连接。",
+      "accountNotApproved": "此应用使用该账号的请求正在等待批准。",
+      "accountChanged": "在此期间，有人连接或断开了此账号。没有任何更改。",
+      "accountFieldMissing": "每个字段都需要填写。",
+      "accountFieldTooLarge": "您在 {{field}} 中填写的内容太大。一个字段最多 16 KB。",
+      "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。"
     }
   },
   "agentProxy": {
@@ -19654,7 +19671,16 @@
         "hostRequested": "请求允许工作区应用 {{app}} 调用 {{host}}",
         "hostApproved": "允许工作区应用 {{app}} 调用 {{host}}",
         "hostDeclined": "未允许工作区应用 {{app}} 调用 {{host}}",
-        "hostTakenBack": "不再允许工作区应用 {{app}} 调用 {{host}}"
+        "hostTakenBack": "不再允许工作区应用 {{app}} 调用 {{host}}",
+        "accountRequested": "请求允许工作区应用 {{app}} 使用账号 {{account}}",
+        "accountApproved": "允许工作区应用 {{app}} 使用账号 {{account}}",
+        "accountDeclined": "未允许工作区应用 {{app}} 使用账号 {{account}}",
+        "accountTakenBack": "不再允许工作区应用 {{app}} 使用账号 {{account}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "连接了工作区应用 {{app}} 的账号 {{account}}",
+        "replaced": "重新连接了工作区应用 {{app}} 的账号 {{account}}",
+        "disconnected": "断开了工作区应用 {{app}} 的账号 {{account}}"
       },
       "role": {
         "permission_set": "更改了谁可以{{short}}",
@@ -19676,6 +19702,7 @@
         "items_deleted_other": "删除了 {{count}} 个 Vault 项目",
         "item_moved": "在个人和团队之间移动了一个 Vault 项目",
         "item_used": "使用了一个 Vault 项目",
+        "app_removed": "不再允许某个工作区应用使用一个 Vault 项目",
         "imported": "将密码导入了 Vault",
         "keys_imported": "向 Vault 导入了密钥",
         "connection_added": "将密码管理器连接到了 Vault",
@@ -21533,6 +21560,9 @@
         "skills": "应用技能太多",
         "skillChars": "其中一个应用技能太长",
         "hosts": "它调用的外部地址太多",
+        "accounts": "它使用的账号太多",
+        "accountFields": "它的一个账号字段太多",
+        "accountHosts": "它的一个账号地址太多",
         "other": "达到了限制"
       }
     },
@@ -27122,6 +27152,8 @@
       "timedOut": "耗时过长，已停止。",
       "failed": "应用的代码出错了。",
       "hostNotApproved": "此应用未获批准调用 {{host}}。",
+      "notBound": "{{what}} 尚未绑定任何内容。",
+      "needsReconnect": "账号 {{what}} 需要重新连接。",
       "stopping": "应用正在停止，不再接受新的内容。",
       "notRunning": "应接收此内容的任务没有在运行。",
       "readOnly": "此调用只能读取。",
@@ -27178,6 +27210,66 @@
       "asking": "不再让 {{name}} 调用 {{host}}？",
       "askingLine": "它对那里的调用会立即结束。要再次调用，需要重新批准。"
     },
+    "accounts": {
+      "hint": "此应用使用的外部服务账号。其机密只会发送到对应的服务。",
+      "connected": "已连接",
+      "as": "已连接为 {{name}}",
+      "by": "由 {{name}} 连接",
+      "not": "未连接",
+      "needs": "需要重新连接",
+      "notice": "{{name}} 的一个账号需要重新连接",
+      "goesTo": "其机密只会发送到 {{hosts}}。",
+      "waits": "等待批准",
+      "unused": "当前上线的版本没有使用它",
+      "missing": "已收回。当前上线的版本仍在使用它，但会被拒绝。",
+      "why": {
+        "app": "应用表示它已停止工作。",
+        "said": "应用表示：{{said}}",
+        "vaultGone": "它使用的 Vault 项目已被删除。",
+        "vaultUnshared": "它使用的 Vault 项目不再与选择它的人共享。",
+        "vaultRemoved": "应用已从它使用的 Vault 项目中移除。",
+        "vaultEmpty": "它使用的 Vault 项目中已没有内容。",
+        "unreadable": "为它保存的内容已无法打开。",
+        "fields": "应用现在需要其他信息。"
+      },
+      "act": {
+        "connect": "连接",
+        "reconnect": "重新连接",
+        "replace": "替换",
+        "disconnect": "断开连接"
+      },
+      "title": {
+        "connect": "连接 {{account}}",
+        "reconnect": "重新连接 {{account}}",
+        "replace": "替换 {{account}}"
+      },
+      "line": "{{app}} 使用此账号。其机密只会发送到 {{hosts}}，不会发送到其他地址。",
+      "fill": "用 Vault 项目填写",
+      "use": "使用 Vault",
+      "typeIt": "手动输入",
+      "readable": "应用可以读取此内容",
+      "readableHint": "应用的代码会直接获得此值，并可以显示或发送它。其他值它永远不会获得。",
+      "kept": "已保存",
+      "new": "新值",
+      "empty": "还没有内容",
+      "fromVault": "来自 Vault：{{title}}",
+      "vaultOf": "由 {{name}} 选择的 Vault 项目",
+      "vaultSome": "一个 Vault 项目",
+      "change": "更改",
+      "keep": "保留已保存的",
+      "set": "已填写 {{count}} / {{total}}",
+      "check": {
+        "failed": "未连接。检查的回复：",
+        "silent": "未连接。检查未通过。",
+        "timed_out": "未连接。检查耗时太长。",
+        "unavailable": "未连接。应用现在无法运行检查。"
+      },
+      "without": "不检查直接连接",
+      "disconnecting": "断开 {{account}}？",
+      "disconnectingLine": "填写的内容会被删除，在有人重新连接之前，{{app}} 无法使用它。",
+      "asking": "不再让 {{app}} 使用 {{account}}？",
+      "askingLine": "它的调用会立即结束，填写的内容会被删除。要再次使用，需要重新批准。"
+    },
     "manage": {
       "open": "管理",
       "tabs": {
@@ -27230,12 +27322,21 @@
       "tool": "智能体可以使用“{{tool}}”",
       "host": "它可以调用 {{host}}",
       "web": "它可以调用任何公开网站",
+      "account": "它可以使用账号 {{account}}",
+      "accountMore": "它可以用账号 {{account}} 做更多事",
+      "accountHosts": "其机密只会发送到 {{hosts}}。",
+      "accountMoreHosts": "其机密还会发送到 {{hosts}}。",
+      "accountReads_other": "应用的代码可以直接读取 {{fields}}。",
+      "accountWhen": "何时连接 {{account}}",
+      "accountNow": "立即连接",
+      "accountLater": "稍后",
       "postReads": "它发送到那里的内容只用来查询数据，因此只读的工具也可以发送。",
       "webLine": "它可以把自己的数据发送到互联网上的任何地址。只有在你放心把其中的一切都交给它时才勾选。",
       "skills": "智能体会读到的说明：",
       "anywhere": "可访问任何地址",
       "anywhereLine": "它可以访问任何地址，请仅在确实需要时勾选。",
       "groups": {
+        "account": "账号",
         "outside": "外部地址",
         "audience": "在工作区中",
         "tool": "供智能体使用"
@@ -27312,6 +27413,7 @@
       "notOffered": "仅供其页面使用",
       "toldOf": "智能体会读到的说明",
       "postStops": "它只读的工具不再向那里发送任何内容。",
+      "accountLessHosts": "其机密不再发送到 {{hosts}}。",
       "endsForAgents": "在这项获得批准之前，智能体无法再使用它",
       "same": "只有代码。它的名称、提供的内容和智能体读到的内容都不变。",
       "nothing": "没有。它的文件完全相同。",

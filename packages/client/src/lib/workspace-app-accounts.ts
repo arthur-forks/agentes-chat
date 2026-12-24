@@ -196,8 +196,9 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
   const count = fields.filter(({ isSet }) => isSet).length;
   const isChanged = fields.some((field) => field.isChanged);
 
+  /** Whether it is connected by now. */
   const press = async (unchecked: boolean) => {
-    if (!form) return;
+    if (!form) return false;
     setFailed(null);
     try {
       const answer = await connect.mutateAsync({
@@ -210,14 +211,20 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
         ),
         ...(unchecked && { unchecked }),
       });
-      if (answer.check) return setFailed({ check: answer.check, error: null });
+      if (answer.check) {
+        setFailed({ check: answer.check, error: null });
+        return false;
+      }
       setGiven({});
       setDone(answer.accounts.find((one) => one.account === account.account) ?? account);
+      return true;
     } catch (error) {
       setFailed({ check: null, error: errorText(t, error) });
-      if (!(error instanceof ApiError) || error.code !== "workspace_app.account_changed") return;
-      const now = (await accounts.refetch()).data?.find((one) => one.account === account.account);
-      if (now) setForm(now.form);
+      if (error instanceof ApiError && error.code === "workspace_app.account_changed") {
+        const now = (await accounts.refetch()).data?.find((one) => one.account === account.account);
+        if (now) setForm(now.form);
+      }
+      return false;
     }
   };
 

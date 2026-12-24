@@ -383,6 +383,9 @@ describe("recent uses", () => {
       'mobile.vault.use.fillOn{"name":"Dev","host":"github.com"}',
     );
     expect(usageWords(t, use({ action: "edit", userId: "u1" }), names)).toBe('mobile.vault.use.edit{"name":"Ana"}');
+    expect(usageWords(t, use({ action: "app", appName: "Orders", origin: "https://api.example.com" }), names)).toBe(
+      'vault.use.app{"app":"Orders","host":"api.example.com"}',
+    );
     expect(usageWords(t, use({ action: "key", agentId: "a2" }), names)).toBe('mobile.vault.use.key{"name":"Infra"}');
     expect(usageFacts(t, "en", use({ agentId: "a1", onBehalfOfUserId: "u2" }), names, NOW)).toStartWith(
       'mobile.vault.use.for{"name":"Bruno"} · ',

@@ -12057,6 +12057,7 @@ export const en = {
       },
     },
     list: {
+      noItems: "No items yet",
       waitingYouCount_one: "{{count}} waiting for you",
       waitingYouCount_other: "{{count}} waiting for you",
       active: "Active",

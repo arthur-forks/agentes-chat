@@ -5197,8 +5197,18 @@
       "read": "{{who}} 읽음",
       "create": "{{who}} 저장함",
       "edit": "{{who}} 변경함",
+      "app": "{{app}}, {{host}}에서",
+      "appSomewhere": "{{app}} 앱이 사용했어요",
       "for": "{{name}} 님을 위해",
       "routine": "루틴 {{name}}"
+    },
+    "apps": {
+      "title": "워크스페이스 앱",
+      "field": "{{account}}의 {{field}}",
+      "remove": "제거",
+      "removeName": "{{app}} 제거",
+      "removing": "{{app}} 앱이 이 항목을 사용하지 못하게 할까요?",
+      "removingLine": "누군가 다시 연결할 때까지 앱의 계정이 바로 작동을 멈춰요."
     },
     "access": {
       "title": "접근 권한이 있는 사람",
@@ -10485,7 +10495,6 @@
       }
     },
     "list": {
-      "noItems": "아직 항목이 없어요",
       "waitingYouCount_other": "{{count}}개 내 확인 대기",
       "active": "진행 중",
       "ended": "종료됨",
@@ -10496,7 +10505,8 @@
       "waiting": "내 확인 대기: {{what}}",
       "running_other": "작업 {{count}}개 실행 중",
       "pausedSince": "{{when}} 일시 중지됨",
-      "openThread": "스레드 열기"
+      "openThread": "스레드 열기",
+      "noItems": "아직 항목이 없어요"
     },
     "empty": {
       "title": "목표를 정하고 에이전트의 작업을 지켜보세요",
@@ -17957,7 +17967,14 @@
       "notOwner": "앱 소유자나 앱을 관리하는 사람만 할 수 있습니다.",
       "audienceFull": "앱 하나에는 사람과 역할을 합쳐 최대 {{max}}개까지 지정할 수 있습니다. 역할에는 원하는 만큼 사람을 둘 수 있습니다.",
       "off": "워크스페이스 앱이 꺼져 있어요",
-      "archived": "이 앱은 보관되어 있어요. 먼저 복원하세요."
+      "archived": "이 앱은 보관되어 있어요. 먼저 복원하세요.",
+      "accountNotYours": "앱 소유자나 앱을 관리하는 사람만 할 수 있어요. 그중 한 명에게 요청하세요.",
+      "accountNotServed": "이 종류의 계정은 아직 연결할 수 없어요.",
+      "accountNotApproved": "앱이 이 계정을 사용하려면 승인을 기다려야 해요.",
+      "accountChanged": "그사이 누군가 이 계정을 연결하거나 연결 해제했어요. 바뀐 것은 없어요.",
+      "accountFieldMissing": "모든 칸을 채워야 해요.",
+      "accountFieldTooLarge": "{{field}} 내용이 너무 커요. 한 칸에는 16 KB까지 들어가요.",
+      "accountItemUnusable": "이 Vault 항목은 여기서 더 이상 사용할 수 없어요. 다른 항목을 고르세요."
     }
   },
   "agentProxy": {
@@ -19578,7 +19595,16 @@
         "hostRequested": "워크스페이스 앱 {{app}}의 호출 허용을 요청했어요. 대상: {{host}}",
         "hostApproved": "워크스페이스 앱 {{app}}의 호출을 허용했어요. 대상: {{host}}",
         "hostDeclined": "워크스페이스 앱 {{app}}의 호출을 허용하지 않았어요. 대상: {{host}}",
-        "hostTakenBack": "워크스페이스 앱 {{app}}의 호출 허용을 취소했어요. 대상: {{host}}"
+        "hostTakenBack": "워크스페이스 앱 {{app}}의 호출 허용을 취소했어요. 대상: {{host}}",
+        "accountRequested": "워크스페이스 앱 {{app}}의 계정 사용 허용을 요청했어요. 계정: {{account}}",
+        "accountApproved": "워크스페이스 앱 {{app}}의 계정 사용을 허용했어요. 계정: {{account}}",
+        "accountDeclined": "워크스페이스 앱 {{app}}의 계정 사용을 허용하지 않았어요. 계정: {{account}}",
+        "accountTakenBack": "워크스페이스 앱 {{app}}의 계정 사용 허용을 취소했어요. 계정: {{account}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "워크스페이스 앱 {{app}}의 계정을 연결했어요. 계정: {{account}}",
+        "replaced": "워크스페이스 앱 {{app}}의 계정을 다시 연결했어요. 계정: {{account}}",
+        "disconnected": "워크스페이스 앱 {{app}}의 계정 연결을 해제했어요. 계정: {{account}}"
       },
       "role": {
         "permission_set": "{{short}} 권한을 가진 사람을 변경했어요",
@@ -19600,6 +19626,7 @@
         "items_deleted_other": "Vault 항목 {{count}}개를 삭제했어요",
         "item_moved": "Vault 항목을 개인과 팀 사이에서 옮겼어요",
         "item_used": "Vault 항목을 사용했어요",
+        "app_removed": "워크스페이스 앱이 Vault 항목을 사용하지 못하게 했어요",
         "imported": "Vault로 비밀번호를 가져왔어요",
         "keys_imported": "Vault로 키를 가져왔어요",
         "connection_added": "Vault에 비밀번호 관리자를 연결했어요",
@@ -21448,6 +21475,9 @@
         "skills": "앱 스킬이 너무 많아요",
         "skillChars": "너무 긴 앱 스킬이 있어요",
         "hosts": "호출하는 외부 주소가 너무 많아요",
+        "accounts": "사용하는 계정이 너무 많아요",
+        "accountFields": "칸이 너무 많은 계정이 있어요",
+        "accountHosts": "주소가 너무 많은 계정이 있어요",
         "other": "한도에 도달했어요"
       }
     },
@@ -26930,6 +26960,8 @@
       "timedOut": "너무 오래 걸려서 중단했어요.",
       "failed": "앱의 코드가 실패했어요.",
       "hostNotApproved": "이 앱은 {{host}} 호출을 승인받지 않았어요.",
+      "notBound": "{{what}} 항목은 아직 아무것에도 연결되지 않았어요.",
+      "needsReconnect": "{{what}} 계정을 다시 연결해야 해요.",
       "stopping": "앱이 중지되는 중이라 새로운 것을 받지 않아요.",
       "notRunning": "이걸 받을 작업이 실행 중이 아니에요.",
       "readOnly": "이 호출은 읽기만 할 수 있어요.",
@@ -26986,6 +27018,66 @@
       "asking": "{{name}}의 {{host}} 호출을 막을까요?",
       "askingLine": "그곳으로의 호출이 바로 끝나요. 다시 호출하려면 새로 승인받아야 해요."
     },
+    "accounts": {
+      "hint": "이 앱이 사용하는 외부 서비스 계정이에요. 비밀 값은 그 서비스에만 전송돼요.",
+      "connected": "연결됨",
+      "as": "{{name}} 계정으로 연결됨",
+      "by": "{{name}}님이 연결함",
+      "not": "연결 안 됨",
+      "needs": "다시 연결 필요",
+      "notice": "{{name}} 앱의 계정을 다시 연결해야 해요",
+      "goesTo": "비밀 값은 {{hosts}}에만 전송돼요.",
+      "waits": "승인 대기 중",
+      "unused": "실행 중인 버전은 사용하지 않아요",
+      "missing": "회수했어요. 실행 중인 버전이 아직 사용하지만 거부돼요.",
+      "why": {
+        "app": "앱에서 이 계정이 작동을 멈췄다고 해요.",
+        "said": "앱의 설명: {{said}}",
+        "vaultGone": "사용하던 Vault 항목이 삭제됐어요.",
+        "vaultUnshared": "사용하던 Vault 항목이 더 이상 그것을 고른 사람과 공유되지 않아요.",
+        "vaultRemoved": "사용하던 Vault 항목에서 앱이 제거됐어요.",
+        "vaultEmpty": "사용하던 Vault 항목에 남은 내용이 없어요.",
+        "unreadable": "저장된 내용을 더 이상 열 수 없어요.",
+        "fields": "이제 앱에서 다른 내용을 요구해요."
+      },
+      "act": {
+        "connect": "연결",
+        "reconnect": "다시 연결",
+        "replace": "바꾸기",
+        "disconnect": "연결 해제"
+      },
+      "title": {
+        "connect": "{{account}} 연결",
+        "reconnect": "{{account}} 다시 연결",
+        "replace": "{{account}} 바꾸기"
+      },
+      "line": "{{app}} 앱이 이 계정을 사용해요. 비밀 값은 {{hosts}}에만 전송되고 다른 주소로는 가지 않아요.",
+      "fill": "Vault 항목으로 채우기",
+      "use": "Vault 사용",
+      "typeIt": "직접 입력",
+      "readable": "앱이 읽을 수 있어요",
+      "readableHint": "앱의 코드가 이 값을 직접 받아서 보여 주거나 보낼 수 있어요. 다른 값은 절대 받지 못해요.",
+      "kept": "저장됨",
+      "new": "새 값",
+      "empty": "아직 없음",
+      "fromVault": "Vault에서: {{title}}",
+      "vaultOf": "{{name}}님이 고른 Vault 항목",
+      "vaultSome": "Vault 항목",
+      "change": "변경",
+      "keep": "저장된 값 유지",
+      "set": "{{total}}개 중 {{count}}개 입력됨",
+      "check": {
+        "failed": "연결되지 않았어요. 확인 결과:",
+        "silent": "연결되지 않았어요. 확인에 실패했어요.",
+        "timed_out": "연결되지 않았어요. 확인이 너무 오래 걸렸어요.",
+        "unavailable": "연결되지 않았어요. 지금은 앱이 확인을 실행할 수 없어요."
+      },
+      "without": "확인 없이 연결",
+      "disconnecting": "{{account}} 연결을 해제할까요?",
+      "disconnectingLine": "입력한 내용이 삭제되고, 누군가 다시 연결할 때까지 {{app}} 앱은 사용할 수 없어요.",
+      "asking": "{{app}} 앱이 {{account}} 계정을 사용하지 못하게 할까요?",
+      "askingLine": "호출이 바로 끝나고 입력한 내용이 삭제돼요. 다시 사용하려면 새로 승인받아야 해요."
+    },
     "manage": {
       "open": "관리",
       "tabs": {
@@ -27038,12 +27130,21 @@
       "tool": "에이전트가 “{{tool}}” 사용 가능",
       "host": "{{host}} 호출 가능",
       "web": "모든 공개 사이트 호출 가능",
+      "account": "{{account}} 계정 사용 가능",
+      "accountMore": "{{account}} 계정으로 더 많은 일 가능",
+      "accountHosts": "비밀 값은 {{hosts}}에만 전송돼요.",
+      "accountMoreHosts": "비밀 값이 {{hosts}}에도 전송돼요.",
+      "accountReads_other": "앱의 코드가 직접 읽을 수 있는 값: {{fields}}",
+      "accountWhen": "{{account}} 연결 시점",
+      "accountNow": "지금 연결",
+      "accountLater": "나중에",
       "postReads": "그곳에 보내는 내용은 데이터를 요청하기만 해서, 읽기만 하는 도구도 보낼 수 있어요.",
       "webLine": "앱의 데이터를 인터넷의 어떤 주소로든 보낼 수 있어요. 앱에 담긴 모든 것을 맡길 수 있을 때만 선택하세요.",
       "skills": "에이전트가 읽는 설명:",
       "anywhere": "어디든 접근",
       "anywhereLine": "어떤 주소에도 접근할 수 있어요. 정말 필요할 때만 선택하세요.",
       "groups": {
+        "account": "계정",
         "outside": "외부 주소",
         "audience": "워크스페이스 안",
         "tool": "에이전트용"
@@ -27120,6 +27221,7 @@
       "notOffered": "앱 페이지 전용",
       "toldOf": "에이전트가 읽는 설명",
       "postStops": "읽기만 하는 도구는 이제 그곳에 아무것도 보내지 않아요.",
+      "accountLessHosts": "비밀 값이 더 이상 {{hosts}}에 전송되지 않아요.",
       "endsForAgents": "승인될 때까지 에이전트가 쓸 수 없어요",
       "same": "코드만 바뀌어요. 이름, 제공하는 것, 에이전트가 읽는 내용은 그대로예요.",
       "nothing": "없어요. 파일이 똑같아요.",

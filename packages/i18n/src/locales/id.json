@@ -5216,8 +5216,18 @@
       "read": "{{who}} membacanya",
       "create": "{{who}} menyimpannya",
       "edit": "{{who}} mengubahnya",
+      "app": "{{app}}, di {{host}}",
+      "appSomewhere": "{{app}} menggunakannya",
       "for": "untuk {{name}}",
       "routine": "Rutinitas {{name}}"
+    },
+    "apps": {
+      "title": "Aplikasi ruang kerja",
+      "field": "{{field}} dari {{account}}",
+      "remove": "Keluarkan",
+      "removeName": "Keluarkan {{app}}",
+      "removing": "Hentikan {{app}} menggunakan item ini?",
+      "removingLine": "Akunnya langsung berhenti berfungsi sampai seseorang menghubungkannya lagi."
     },
     "access": {
       "title": "Siapa yang punya akses",
@@ -10535,7 +10545,6 @@
       }
     },
     "list": {
-      "noItems": "Belum ada item",
       "waitingYouCount_other": "{{count}} menunggumu",
       "active": "Aktif",
       "ended": "Berakhir",
@@ -10546,7 +10555,8 @@
       "waiting": "Menunggumu: {{what}}",
       "running_other": "{{count}} tugas berjalan",
       "pausedSince": "Dijeda {{when}}",
-      "openThread": "Buka utas"
+      "openThread": "Buka utas",
+      "noItems": "Belum ada item"
     },
     "empty": {
       "title": "Tetapkan tujuan dan ikuti kerja agen",
@@ -18019,7 +18029,14 @@
       "notOwner": "Hanya pemilik aplikasi atau orang yang mengelola aplikasi yang bisa melakukan ini.",
       "audienceFull": "Satu aplikasi bisa menyebut paling banyak {{max}} orang dan peran. Satu peran bisa berisi orang sebanyak yang kamu mau.",
       "off": "Aplikasi ruang kerja mati",
-      "archived": "Aplikasi ini diarsipkan. Pulihkan dulu."
+      "archived": "Aplikasi ini diarsipkan. Pulihkan dulu.",
+      "accountNotYours": "Hanya pemilik aplikasi atau orang yang mengelola aplikasi yang bisa melakukannya. Minta salah satu dari mereka.",
+      "accountNotServed": "Jenis akun ini belum bisa dihubungkan.",
+      "accountNotApproved": "Penggunaan akun ini oleh aplikasi menunggu persetujuan.",
+      "accountChanged": "Seseorang sudah menghubungkan atau memutuskan akun ini sementara itu. Tidak ada yang diubah.",
+      "accountFieldMissing": "Setiap kolom harus diisi.",
+      "accountFieldTooLarge": "Isi {{field}} terlalu besar. Satu kolom menampung 16 KB.",
+      "accountItemUnusable": "Item Vault ini tidak bisa lagi dipakai di sini. Pilih yang lain."
     }
   },
   "agentProxy": {
@@ -19642,7 +19659,16 @@
         "hostRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memanggil {{host}}",
         "hostApproved": "Mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
         "hostDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
-        "hostTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}"
+        "hostTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
+        "accountRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh menggunakan akun {{account}}",
+        "accountApproved": "Mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
+        "accountDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
+        "accountTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "Menghubungkan akun {{account}} milik aplikasi ruang kerja {{app}}",
+        "replaced": "Menghubungkan ulang akun {{account}} milik aplikasi ruang kerja {{app}}",
+        "disconnected": "Memutuskan akun {{account}} milik aplikasi ruang kerja {{app}}"
       },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
@@ -19664,6 +19690,7 @@
         "items_deleted_other": "Menghapus {{count}} item Vault",
         "item_moved": "Memindahkan item Vault antara Pribadi dan Tim",
         "item_used": "Menggunakan item Vault",
+        "app_removed": "Menghentikan aplikasi ruang kerja menggunakan item Vault",
         "imported": "Mengimpor kata sandi ke Vault",
         "keys_imported": "Mengimpor kunci ke Vault",
         "connection_added": "Menghubungkan pengelola kata sandi ke Vault",
@@ -21512,6 +21539,9 @@
         "skills": "Skill aplikasinya terlalu banyak",
         "skillChars": "salah satu Skill aplikasinya terlalu panjang",
         "hosts": "aplikasinya memanggil terlalu banyak alamat luar",
+        "accounts": "aplikasinya memakai terlalu banyak akun",
+        "accountFields": "salah satu akunnya punya terlalu banyak kolom",
+        "accountHosts": "salah satu akunnya punya terlalu banyak alamat",
         "other": "mencapai suatu batas"
       }
     },
@@ -27041,6 +27071,8 @@
       "timedOut": "Ini terlalu lama dan dihentikan.",
       "failed": "Kode aplikasi gagal.",
       "hostNotApproved": "Aplikasi ini tidak disetujui untuk memanggil {{host}}.",
+      "notBound": "{{what}} belum ditautkan ke apa pun.",
+      "needsReconnect": "Akun {{what}} perlu dihubungkan ulang.",
       "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
       "notRunning": "Yang seharusnya menerima ini sedang tidak berjalan.",
       "readOnly": "Panggilan ini hanya boleh membaca.",
@@ -27097,6 +27129,66 @@
       "asking": "Hentikan {{name}} memanggil {{host}}?",
       "askingLine": "Panggilannya ke sana langsung berhenti. Untuk memanggilnya lagi, perlu persetujuan baru."
     },
+    "accounts": {
+      "hint": "Akun di layanan luar yang dipakai aplikasi ini. Rahasianya hanya dikirim ke layanan itu.",
+      "connected": "Terhubung",
+      "as": "Terhubung sebagai {{name}}",
+      "by": "Dihubungkan oleh {{name}}",
+      "not": "Tidak terhubung",
+      "needs": "Perlu dihubungkan ulang",
+      "notice": "Satu akun {{name}} perlu dihubungkan ulang",
+      "goesTo": "Rahasianya hanya dikirim ke {{hosts}}.",
+      "waits": "Menunggu persetujuan",
+      "unused": "Versi yang aktif tidak memakainya",
+      "missing": "Dicabut. Versi yang aktif masih memakainya dan ditolak.",
+      "why": {
+        "app": "Aplikasi bilang akun ini berhenti berfungsi.",
+        "said": "Kata aplikasi: {{said}}",
+        "vaultGone": "Item Vault yang dipakainya sudah dihapus.",
+        "vaultUnshared": "Item Vault yang dipakainya tidak lagi dibagikan kepada orang yang memilihnya.",
+        "vaultRemoved": "Aplikasi dikeluarkan dari item Vault yang dipakainya.",
+        "vaultEmpty": "Item Vault yang dipakainya sudah tidak ada isinya.",
+        "unreadable": "Yang disimpan untuk akun ini tidak bisa dibuka lagi.",
+        "fields": "Sekarang aplikasi meminta hal lain."
+      },
+      "act": {
+        "connect": "Hubungkan",
+        "reconnect": "Hubungkan ulang",
+        "replace": "Ganti",
+        "disconnect": "Putuskan"
+      },
+      "title": {
+        "connect": "Hubungkan {{account}}",
+        "reconnect": "Hubungkan ulang {{account}}",
+        "replace": "Ganti {{account}}"
+      },
+      "line": "{{app}} memakai akun ini. Rahasianya hanya dikirim ke {{hosts}}, tidak ke alamat lain.",
+      "fill": "Isi dari item Vault",
+      "use": "Pakai Vault",
+      "typeIt": "Ketik sendiri",
+      "readable": "Aplikasi bisa membaca ini",
+      "readableHint": "Kode aplikasi menerima nilai ini langsung dan bisa menampilkan atau mengirimnya. Yang lain tidak pernah diterimanya.",
+      "kept": "Tersimpan",
+      "new": "Nilai baru",
+      "empty": "Belum ada",
+      "fromVault": "Dari Vault: {{title}}",
+      "vaultOf": "Item Vault yang dipilih {{name}}",
+      "vaultSome": "Item Vault",
+      "change": "Ubah",
+      "keep": "Pakai yang tersimpan",
+      "set": "{{count}} dari {{total}} terisi",
+      "check": {
+        "failed": "Belum terhubung. Jawaban pemeriksaannya:",
+        "silent": "Belum terhubung. Pemeriksaannya tidak lolos.",
+        "timed_out": "Belum terhubung. Pemeriksaannya terlalu lama.",
+        "unavailable": "Belum terhubung. Aplikasi belum bisa menjalankan pemeriksaannya sekarang."
+      },
+      "without": "Hubungkan tanpa pemeriksaan",
+      "disconnecting": "Putuskan {{account}}?",
+      "disconnectingLine": "Yang sudah diisi akan dihapus, dan {{app}} tidak bisa memakainya sampai seseorang menghubungkannya lagi.",
+      "asking": "Hentikan {{app}} menggunakan {{account}}?",
+      "askingLine": "Panggilannya langsung berhenti dan yang sudah diisi akan dihapus. Untuk memakainya lagi, perlu persetujuan baru."
+    },
     "manage": {
       "open": "Kelola",
       "tabs": {
@@ -27149,12 +27241,21 @@
       "tool": "Agen bisa memakai “{{tool}}”",
       "host": "Bisa memanggil {{host}}",
       "web": "Bisa memanggil situs publik mana pun",
+      "account": "Bisa menggunakan akun {{account}}",
+      "accountMore": "Bisa melakukan lebih banyak dengan akun {{account}}",
+      "accountHosts": "Rahasianya hanya dikirim ke {{hosts}}.",
+      "accountMoreHosts": "Rahasianya juga dikirim ke {{hosts}}.",
+      "accountReads_other": "Kode aplikasi bisa membaca {{fields}} langsung.",
+      "accountWhen": "Kapan menghubungkan {{account}}",
+      "accountNow": "Hubungkan sekarang",
+      "accountLater": "Nanti",
       "postReads": "Yang dikirimnya ke sana hanya meminta data, jadi alatnya yang hanya membaca juga boleh mengirim.",
       "webLine": "Aplikasi ini bisa mengirim datanya ke alamat mana pun di internet. Centang hanya jika kamu memercayakan semua isinya.",
       "skills": "Yang dibaca agen tentangnya:",
       "anywhere": "Menjangkau alamat mana pun",
       "anywhereLine": "Aplikasi ini bisa menjangkau alamat mana pun, jadi centang hanya jika kamu memang mau.",
       "groups": {
+        "account": "Akun",
         "outside": "Alamat luar",
         "audience": "Di ruang kerja",
         "tool": "Untuk agen"
@@ -27231,6 +27332,7 @@
       "notOffered": "Hanya untuk halamannya",
       "toldOf": "Yang dibaca agen tentangnya",
       "postStops": "Alatnya yang hanya membaca tidak lagi mengirim apa pun ke sana.",
+      "accountLessHosts": "Rahasianya tidak lagi dikirim ke {{hosts}}.",
       "endsForAgents": "Agen kehilangan alat ini sampai ini disetujui",
       "same": "Hanya kodenya. Nama, yang ditawarkan, dan yang dibaca agen tetap sama.",
       "nothing": "Tidak ada. Filenya sama.",

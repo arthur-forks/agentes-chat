@@ -5382,8 +5382,18 @@
       "read": "{{who}} okudu",
       "create": "{{who}} kaydetti",
       "edit": "{{who}} değiştirdi",
+      "app": "{{app}}, {{host}} üzerinde",
+      "appSomewhere": "{{app}} kullandı",
       "for": "{{name}} için",
       "routine": "Rutin: {{name}}"
+    },
+    "apps": {
+      "title": "Çalışma alanı uygulamaları",
+      "field": "{{account}} hesabının {{field}} alanı",
+      "remove": "Çıkar",
+      "removeName": "{{app}} uygulamasını çıkar",
+      "removing": "{{app}} artık bu öğeyi kullanmasın mı?",
+      "removingLine": "Biri yeniden bağlayana kadar uygulamanın hesabı hemen çalışmayı durdurur."
     },
     "access": {
       "title": "Kimin erişimi var",
@@ -10858,7 +10868,6 @@
       }
     },
     "list": {
-      "noItems": "Henüz öğe yok",
       "waitingYouCount_one": "{{count}} sizi bekliyor",
       "waitingYouCount_other": "{{count}} sizi bekliyor",
       "active": "Etkin",
@@ -10871,7 +10880,8 @@
       "running_one": "{{count}} görev çalışıyor",
       "running_other": "{{count}} görev çalışıyor",
       "pausedSince": "Duraklatıldı: {{when}}",
-      "openThread": "İleti dizisini aç"
+      "openThread": "İleti dizisini aç",
+      "noItems": "Henüz öğe yok"
     },
     "empty": {
       "title": "Bir hedef belirleyin ve ajanı izleyin",
@@ -18550,7 +18560,14 @@
       "notOwner": "Bunu yalnızca uygulamanın sahibi veya uygulamaları yöneten biri yapabilir.",
       "audienceFull": "Bir uygulama en çok {{max}} kişi ve rol belirtebilir. Bir rolde istediğiniz kadar kişi olabilir.",
       "off": "Çalışma alanı uygulamaları kapalı",
-      "archived": "Bu uygulama arşivlenmiş. Önce geri yükleyin."
+      "archived": "Bu uygulama arşivlenmiş. Önce geri yükleyin.",
+      "accountNotYours": "Bunu yalnızca uygulamanın sahibi veya uygulamaları yöneten biri yapabilir. Onlardan birinden iste.",
+      "accountNotServed": "Bu tür bir hesap henüz bağlanamıyor.",
+      "accountNotApproved": "Uygulamanın bu hesabı kullanması onay bekliyor.",
+      "accountChanged": "Bu arada biri bu hesabı bağladı veya bağlantısını kesti. Hiçbir şey değişmedi.",
+      "accountFieldMissing": "Her alanın doldurulması gerekiyor.",
+      "accountFieldTooLarge": "{{field}} alanına girdiğin değer çok büyük. Bir alan 16 KB alır.",
+      "accountItemUnusable": "Bu Vault öğesi artık burada kullanılamaz. Başka birini seç."
     }
   },
   "agentProxy": {
@@ -20197,7 +20214,16 @@
         "hostRequested": "{{app}} çalışma alanı uygulamasının şu adresi çağırması için izin istedi: {{host}}",
         "hostApproved": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin verdi: {{host}}",
         "hostDeclined": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin vermedi: {{host}}",
-        "hostTakenBack": "{{app}} çalışma alanı uygulamasının şu adresi çağırma iznini geri aldı: {{host}}"
+        "hostTakenBack": "{{app}} çalışma alanı uygulamasının şu adresi çağırma iznini geri aldı: {{host}}",
+        "accountRequested": "{{app}} çalışma alanı uygulamasının şu hesabı kullanması için izin istedi: {{account}}",
+        "accountApproved": "{{app}} çalışma alanı uygulamasının şu hesabı kullanmasına izin verdi: {{account}}",
+        "accountDeclined": "{{app}} çalışma alanı uygulamasının şu hesabı kullanmasına izin vermedi: {{account}}",
+        "accountTakenBack": "{{app}} çalışma alanı uygulamasının şu hesabı kullanma iznini geri aldı: {{account}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "{{app}} çalışma alanı uygulamasının şu hesabını bağladı: {{account}}",
+        "replaced": "{{app}} çalışma alanı uygulamasının şu hesabını yeniden bağladı: {{account}}",
+        "disconnected": "{{app}} çalışma alanı uygulamasının şu hesabının bağlantısını kesti: {{account}}"
       },
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
@@ -20221,6 +20247,7 @@
         "items_deleted_other": "{{count}} Vault öğesini sildi",
         "item_moved": "Bir Vault öğesini Kişisel ile Ekip arasında taşıdı",
         "item_used": "Bir Vault öğesini kullandı",
+        "app_removed": "Bir çalışma alanı uygulamasının bir Vault öğesini kullanmasını durdurdu",
         "imported": "Vault'a şifre aktardı",
         "keys_imported": "Vault'a anahtar içe aktardı",
         "connection_added": "Vault'a bir şifre yöneticisi bağladı",
@@ -22095,6 +22122,9 @@
         "skills": "çok fazla uygulama becerisi var",
         "skillChars": "uygulama becerilerinden biri çok uzun",
         "hosts": "çok fazla dış adres çağırıyor",
+        "accounts": "çok fazla hesap kullanıyor",
+        "accountFields": "hesaplarından birinde çok fazla alan var",
+        "accountHosts": "hesaplarından birinde çok fazla adres var",
         "other": "bir sınıra ulaşıldı"
       }
     },
@@ -27660,6 +27690,8 @@
       "timedOut": "Bu çok uzun sürdü ve durduruldu.",
       "failed": "Uygulamanın kodu başarısız oldu.",
       "hostNotApproved": "Uygulamanın {{host}} adresini çağırma onayı yok.",
+      "notBound": "{{what}} henüz hiçbir şeye bağlı değil.",
+      "needsReconnect": "{{what}} hesabının yeniden bağlanması gerekiyor.",
       "stopping": "Uygulama duruyor ve yeni bir şey kabul etmiyor.",
       "notRunning": "Bunu alması gereken iş çalışmıyor.",
       "readOnly": "Bu çağrı yalnızca okuyabilir.",
@@ -27718,6 +27750,66 @@
       "asking": "{{name}} artık {{host}} adresini çağırmasın mı?",
       "askingLine": "Oraya yaptığı çağrılar hemen sona erer. Yeniden çağırması için yeni bir onay gerekir."
     },
+    "accounts": {
+      "hint": "Bu uygulamanın kullandığı dış hizmet hesapları. Gizli bilgileri yalnızca o hizmete gider.",
+      "connected": "Bağlı",
+      "as": "{{name}} olarak bağlı",
+      "by": "{{name}} bağladı",
+      "not": "Bağlı değil",
+      "needs": "Yeniden bağlanması gerekiyor",
+      "notice": "{{name}} uygulamasının bir hesabının yeniden bağlanması gerekiyor",
+      "goesTo": "Gizli bilgileri yalnızca şuraya gider: {{hosts}}.",
+      "waits": "Onay bekliyor",
+      "unused": "Yayındaki Sürüm bunu kullanmıyor",
+      "missing": "Geri alındı. Yayındaki Sürüm bunu hâlâ kullanıyor ve reddediliyor.",
+      "why": {
+        "app": "Uygulama, hesabın çalışmayı durdurduğunu söylüyor.",
+        "said": "Uygulama diyor ki: {{said}}",
+        "vaultGone": "Kullandığı Vault öğesi silindi.",
+        "vaultUnshared": "Kullandığı Vault öğesi artık onu seçen kişiyle paylaşılmıyor.",
+        "vaultRemoved": "Uygulama, kullandığı Vault öğesinden çıkarıldı.",
+        "vaultEmpty": "Kullandığı Vault öğesinin içinde artık bir şey yok.",
+        "unreadable": "Onun için kaydedilenler artık açılamıyor.",
+        "fields": "Uygulama artık başka bir şey istiyor."
+      },
+      "act": {
+        "connect": "Bağla",
+        "reconnect": "Yeniden bağla",
+        "replace": "Değiştir",
+        "disconnect": "Bağlantıyı kes"
+      },
+      "title": {
+        "connect": "{{account}} hesabını bağla",
+        "reconnect": "{{account}} hesabını yeniden bağla",
+        "replace": "{{account}} hesabını değiştir"
+      },
+      "line": "{{app}} bu hesabı kullanıyor. Gizli bilgileri yalnızca şuraya gider, başka hiçbir adrese gitmez: {{hosts}}.",
+      "fill": "Bir Vault öğesiyle doldur",
+      "use": "Vault'u kullan",
+      "typeIt": "Elle yaz",
+      "readable": "Uygulama bunu okuyabilir",
+      "readableHint": "Uygulamanın kodu bu değeri doğrudan alır, gösterebilir veya gönderebilir. Diğerlerini asla almaz.",
+      "kept": "Kaydedildi",
+      "new": "Yeni değer",
+      "empty": "Henüz bir şey yok",
+      "fromVault": "Vault'tan: {{title}}",
+      "vaultOf": "{{name}} tarafından seçilen bir Vault öğesi",
+      "vaultSome": "Bir Vault öğesi",
+      "change": "Değiştir",
+      "keep": "Kayıtlı olan kalsın",
+      "set": "{{count}} / {{total}} dolduruldu",
+      "check": {
+        "failed": "Bağlanmadı. Denetimin yanıtı:",
+        "silent": "Bağlanmadı. Denetim başarısız oldu.",
+        "timed_out": "Bağlanmadı. Denetim çok uzun sürdü.",
+        "unavailable": "Bağlanmadı. Uygulama şu anda denetimini yapamıyor."
+      },
+      "without": "Denetim olmadan bağla",
+      "disconnecting": "{{account}} bağlantısı kesilsin mi?",
+      "disconnectingLine": "Girilenler silinir ve biri yeniden bağlayana kadar {{app}} bu hesabı kullanamaz.",
+      "asking": "{{app}} artık {{account}} hesabını kullanmasın mı?",
+      "askingLine": "Çağrıları hemen sona erer ve girilenler silinir. Yeniden kullanması için yeni bir onay gerekir."
+    },
     "manage": {
       "open": "Yönet",
       "tabs": {
@@ -27773,12 +27865,22 @@
       "tool": "Ajanlar “{{tool}}” aracını kullanabilir",
       "host": "{{host}} adresini çağırabilir",
       "web": "Herkese açık her siteyi çağırabilir",
+      "account": "{{account}} hesabını kullanabilir",
+      "accountMore": "{{account}} hesabıyla daha fazlasını yapabilir",
+      "accountHosts": "Gizli bilgileri yalnızca şuraya gider: {{hosts}}.",
+      "accountMoreHosts": "Gizli bilgileri şuraya da gider: {{hosts}}.",
+      "accountReads_one": "Uygulamanın kodu şunları doğrudan okuyabilir: {{fields}}.",
+      "accountReads_other": "Uygulamanın kodu şunları doğrudan okuyabilir: {{fields}}.",
+      "accountWhen": "{{account}} ne zaman bağlansın",
+      "accountNow": "Şimdi bağla",
+      "accountLater": "Sonra",
       "postReads": "Oraya gönderdikleri yalnızca veri ister, bu yüzden yalnızca okuyan araçları da gönderebilir.",
       "webLine": "Verilerini internetteki herhangi bir adrese gönderebilir. Yalnızca içindeki her şeyi ona emanet ediyorsanız işaretleyin.",
       "skills": "Ajanların okuduğu açıklama:",
       "anywhere": "Her yere erişir",
       "anywhereLine": "Her adrese erişebilir, bu yüzden yalnızca gerçekten istiyorsanız işaretleyin.",
       "groups": {
+        "account": "Hesaplar",
         "outside": "Dış adresler",
         "audience": "Çalışma alanında",
         "tool": "Ajanlar için"
@@ -27856,6 +27958,7 @@
       "notOffered": "Yalnızca kendi sayfası için",
       "toldOf": "Ajanların bununla ilgili okudukları",
       "postStops": "Yalnızca okuyan araçları artık oraya hiçbir şey göndermiyor.",
+      "accountLessHosts": "Gizli bilgileri artık şuraya gitmiyor: {{hosts}}.",
       "endsForAgents": "Bu onaylanana kadar ajanlar onu kullanamaz",
       "same": "Yalnızca kodu. Adı, sundukları ve ajanların okudukları aynı kalıyor.",
       "nothing": "Hiçbir şey. Dosyaları aynı.",
