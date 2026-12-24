@@ -154,6 +154,7 @@ import { outOfOfficeIds } from "./out-of-office";
 import {
   EXECUTION_JOB,
   enqueue,
+  isHandback,
   type JobHandlers,
   type OutboxJob,
   PermanentJobError,
@@ -1154,7 +1155,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         await postCallRecap(recap, callId);
       } catch (error) {
         // The card says "writing" until the last try, then that the recap couldn't be written.
-        if (error instanceof PermanentJobError || job.attempts >= job.maxAttempts) await failCallRecap(recap, callId);
+        const last = error instanceof PermanentJobError || job.attempts >= job.maxAttempts;
+        if (last && !isHandback(error)) await failCallRecap(recap, callId);
         throw error;
       }
     },

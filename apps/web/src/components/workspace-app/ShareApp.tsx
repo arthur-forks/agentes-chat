@@ -97,7 +97,7 @@ function Access({
       subject({
         id: `r:${role.id}`,
         name: role.name,
-        detail: t("vault.access.roleDetail"),
+        detail: t("channel.memberCount", { count: role.people }),
         group: t("vault.access.roles"),
         lead: <RoleMark color={role.color} icon={role.icon} size={24} />,
       }),

@@ -6749,8 +6749,11 @@ export interface Routine {
   pausedReason: string | null;
   failuresInRow: number;
   state: RoutineState;
-  /** Its run waits for this computer since `since` (state `waiting_computer`). */
-  waitingFor: { machineId: string; machineName: string; since: string } | null;
+  /**
+   * Its run waits for this computer since `since` (state `waiting_computer`). `ai`: the computer is there and the
+   * agent's AI can't run on it; absent from older servers.
+   */
+  waitingFor: { machineId: string; machineName: string; since: string; ai?: boolean } | null;
   /**
    * Its run waits on its plan or budget (state `usage_paused`, ADR 0118): paused near the limit, or stopped at it
    * (`limit`: nothing to continue). It picks up at `resetsAt` (null: not known yet); `plan` is the plan's name. `extraOff`: the plan's window is used up and the agent's long work never uses paid
@@ -8754,8 +8757,8 @@ export interface ThreadInfo {
    */
   following?: boolean;
   /**
-   * Replies you haven't read in a thread you follow (0 otherwise), at most 100. Always sent by the API; absent in
-   * `thread.updated` events (it is per person).
+   * Replies you haven't read in a thread you follow, else those that mention you, at most 100. Always sent by the API;
+   * absent in `thread.updated` events (it is per person).
    */
   unread?: number;
   /** The thread's mission, in short (details: `GET …/threads/{id}/mission`). */
@@ -11244,6 +11247,8 @@ export interface DesktopStatus {
   held: boolean;
   /** The agent's browser runs on this desktop (ADR 0058 §7). Absent from older servers. */
   browserOnDesktop?: boolean;
+  /** Watched only while the agent shares it in a call this person is in: nothing offers to open its computer. */
+  viaCall?: true;
 }
 
 /**

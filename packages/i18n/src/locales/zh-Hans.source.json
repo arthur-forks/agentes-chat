@@ -13823,6 +13823,9 @@
   "vault.item.unreadable": {
     "value": "This contact's details can't be read here. Whoever manages it can type them again and save."
   },
+  "vault.item.ownFirst": {
+    "value": "There is more than one {{name}}. When agents work for you, they use your personal key."
+  },
   "vault.item.hidden": {
     "value": "Hidden"
   },
@@ -13969,9 +13972,6 @@
   },
   "vault.access.level.none": {
     "value": "No access"
-  },
-  "vault.access.roleDetail": {
-    "value": "Everyone with this role"
   },
   "vault.access.roles": {
     "value": "Roles"
@@ -19100,6 +19100,9 @@
   "agentPage.activity.errors.cli_empty": {
     "value": "The {{brain}} program ended its turn without an answer. Ask again. If it keeps happening, update {{brain}} on the computer or choose another AI in the agent's settings."
   },
+  "agentPage.activity.errors.cli_full": {
+    "value": "What the agent read was too large for {{brain}}: a file, a page or a result. Ask again in parts, or say which part matters."
+  },
   "agentPage.activity.errors.cli_sandbox": {
     "value": "The {{brain}} program can't start its sandbox on this computer. Choose another AI in the agent's settings."
   },
@@ -20823,7 +20826,7 @@
     "value": "Use 2 to 32 lowercase letters, numbers, hyphen or _, starting with a letter or number."
   },
   "newAgent.errors.handleTaken": {
-    "value": "@{{handle}} already belongs to another agent or person. How about @{{suggestion}}?"
+    "value": "@{{handle}} already belongs to another agent or person. Archived and renamed agents keep their old @. How about @{{suggestion}}?"
   },
   "newAgent.errors.modelUnavailable": {
     "value": "Pick a model the workspace can use."
@@ -24268,13 +24271,13 @@
     "value": "Group calls by"
   },
   "routines.webhook.groupByHelp": {
-    "value": "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Different values run side by side."
+    "value": "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Up to 3 different values run side by side, fewer when the computer takes fewer at once."
   },
   "routines.webhook.groupByOff": {
     "value": "Every call waits in one line, in order."
   },
   "routines.webhook.groupByOn": {
-    "value": "Calls with the same {{path}} run in order. Others run side by side."
+    "value": "Calls with the same {{path}} run in order. Up to 3 different values run side by side."
   },
   "routines.webhook.groupBySaved": {
     "value": "Grouping saved."
@@ -25588,6 +25591,9 @@
   "routines.outcome.waitingComputer": {
     "value": "Waiting for the computer"
   },
+  "routines.outcome.waitingAi": {
+    "value": "Waiting: the agent's AI can't run on the computer"
+  },
   "routines.outcome.waitingPlan": {
     "value": "Waiting on the plan"
   },
@@ -25623,6 +25629,9 @@
   },
   "routines.code.waiting_computer": {
     "value": "Skipped: waiting for the agent's computer"
+  },
+  "routines.code.waiting_ai": {
+    "value": "Skipped: the agent's AI couldn't run on the computer"
   },
   "routines.code.waiting_plan": {
     "value": "Skipped: waiting on the plan"
@@ -36034,6 +36043,9 @@
   },
   "artifacts.downloadDocx": {
     "value": "Download DOCX"
+  },
+  "artifacts.downloading": {
+    "value": "Downloading…"
   },
   "artifacts.copyLink": {
     "value": "Copy link"
@@ -68016,6 +68028,15 @@
   },
   "callRecap.failed": {
     "value": "The recap couldn't be written"
+  },
+  "callRecap.noAi": {
+    "value": "No recap: no agent in the call has an AI connected."
+  },
+  "callRecap.atLimit": {
+    "value": "No recap: the agents' AI reached its limit."
+  },
+  "callRecap.waitsLimit": {
+    "value": "The recap comes when the agents' AI limit resets."
   },
   "callRecap.readTranscript": {
     "value": "Read the transcript"

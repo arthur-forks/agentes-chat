@@ -176,6 +176,12 @@ describe("call recap card", () => {
     expect(writing && recapStateOf(writing, ended + 30_000)).toBe("writing");
     expect(writing && recapStateOf(writing, ended + RECAP_WRITING_MAX_MS + 1)).toBe("failed");
     expect(writing && recapCanMakeTasks(writing)).toBe(false);
+    // Waiting for an agent's AI: nothing is being written now, and the transcript is there to read.
+    const ai = { agentId: "a1", code: "limit", reason: "plan_limit", resetsAt: meta.callRecap.endedAt };
+    const waits = callRecapOf({ callRecap: { ...meta.callRecap, state: "writing", ai } });
+    expect(waits?.ai).toEqual(ai as never);
+    expect(waits && recapStateOf(waits, ended + 30_000)).toBe("failed");
+    expect(callRecapOf({ callRecap: { ...meta.callRecap, ai: { code: "later", agentId: "a1" } } })?.ai).toBeUndefined();
   });
 
   test("identities both ways, and one speaker's lines run together", () => {
@@ -413,6 +419,41 @@ test("an agent's computer changes hands in a call: whether this person sees it i
     false,
     true,
   ]);
+});
+
+test("an agent shares its screen in a call, or no longer, or I come in or go meanwhile: whether I see it is asked again", async () => {
+  const { QueryClient } = await import("@tanstack/react-query");
+  const { keys } = await import("../src");
+  const qc = new QueryClient();
+  const call = (screenOn: boolean, ...people: string[]) => ({
+    id: "c1",
+    channelId: "ch",
+    state: "live",
+    participants: [
+      { kind: "agent", id: "a1", state: "in", screenOn },
+      ...people.map((id) => ({ kind: "person", id, state: "in" })),
+    ],
+  });
+  qc.setQueryData(keys.me, { user: { id: "ana" } });
+  qc.setQueryData(callKeys.live("o"), [call(false, "ana")]);
+  const both = [keys.agentDesktop("o", "a1"), keys.agentDesktop("o", "a1:shared")];
+  const askedAgain = (next: ReturnType<typeof call>) => {
+    for (const key of both) qc.setQueryData(key, {});
+    applyCallEvent(qc, "o", { type: "call.updated", call: next } as never);
+    return both.map((key) => qc.getQueryState(key)?.isInvalidated);
+  };
+  const [again, not] = [
+    [true, true],
+    [false, false],
+  ];
+  expect(askedAgain(call(false, "ana", "rui"))).toEqual(not);
+  expect(askedAgain(call(true, "ana", "rui"))).toEqual(again);
+  // Others coming and going change nothing of mine.
+  expect(askedAgain(call(true, "rui", "ana", "eva"))).toEqual(not);
+  expect(askedAgain(call(true, "ana"))).toEqual(not);
+  expect(askedAgain(call(true, "rui"))).toEqual(again);
+  expect(askedAgain(call(true, "rui", "ana"))).toEqual(again);
+  expect(askedAgain(call(false, "ana"))).toEqual(again);
 });
 
 test("the pointer of the person in control: only for that call and computer, and only a point on it", () => {

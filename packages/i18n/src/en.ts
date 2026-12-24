@@ -6463,6 +6463,8 @@ export const en = {
       editIn: "Edit it in {{source}}. Changes arrive here at the next sync.",
       /** A contact whose saved details don't open here (its key is gone): someone who manages it types them again. */
       unreadable: "This contact's details can't be read here. Whoever manages it can type them again and save.",
+      /** On a key, the person's own or the team's, when both have the same name: whose value agents get. */
+      ownFirst: "There is more than one {{name}}. When agents work for you, they use your personal key.",
       hidden: "Hidden",
       /** Next to a hidden key: the last characters it ends with. */
       endsIn: "ends in {{hint}}",
@@ -6526,7 +6528,6 @@ export const en = {
         use: "Can see and use",
         none: "No access",
       },
-      roleDetail: "Everyone with this role",
       roles: "Roles",
       peopleGroup: "People",
       add: "Add a role or a person",
@@ -8834,6 +8835,9 @@ export const en = {
         /** The agent's CLI ended its turn with nothing in it (no answer, no step), even after being asked again. */
         cli_empty:
           "The {{brain}} program ended its turn without an answer. Ask again. If it keeps happening, update {{brain}} on the computer or choose another AI in the agent's settings.",
+        /** What the agent read (a file, a page, a command's output) didn't fit in its CLI, even in a fresh session. */
+        cli_full:
+          "What the agent read was too large for {{brain}}: a file, a page or a result. Ask again in parts, or say which part matters.",
         /**
          * The agent's CLI couldn't start its sandbox on its computer (bubblewrap refused), before the model was asked.
          * No "update the computer": on Cloud nobody in the workspace can.
@@ -9637,7 +9641,8 @@ export const en = {
       nameRequired: "Give the agent a name.",
       handleEmpty: "Choose an @ for the agent.",
       handleFormat: "Use 2 to 32 lowercase letters, numbers, hyphen or _, starting with a letter or number.",
-      handleTaken: "@{{handle}} already belongs to another agent or person. How about @{{suggestion}}?",
+      handleTaken:
+        "@{{handle}} already belongs to another agent or person. Archived and renamed agents keep their old @. How about @{{suggestion}}?",
       modelUnavailable: "Pick a model the workspace can use.",
     },
     /** The model step with nothing to think with yet: the agent is created all the same. */
@@ -11159,11 +11164,11 @@ export const en = {
       methodsLine: "Accepts {{methods}}.",
       groupBy: "Group calls by",
       groupByHelp:
-        "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Different values run side by side.",
+        "A field in each call's data, like conversation.id. Calls with the same value run one at a time, in order. Up to 3 different values run side by side, fewer when the computer takes fewer at once.",
       /** Under "Group calls by" when it is empty. */
       groupByOff: "Every call waits in one line, in order.",
       /** Under "Group calls by" when it is set: `path` is what was typed ("conversation.id"). */
-      groupByOn: "Calls with the same {{path}} run in order. Others run side by side.",
+      groupByOn: "Calls with the same {{path}} run in order. Up to 3 different values run side by side.",
       groupBySaved: "Grouping saved.",
       address: "Address",
       addressHelp:
@@ -11749,6 +11754,8 @@ export const en = {
       waiting: "Waiting for someone to answer",
       waitingApproval: "Waiting for your approval",
       waitingComputer: "Waiting for the computer",
+      /** The computer is on, but the agent's AI can't work there now (signed out, turned off or out of date). */
+      waitingAi: "Waiting: the agent's AI can't run on the computer",
       waitingPlan: "Waiting on the plan",
       waitingBudget: "Waiting for the budget to renew",
       reported: "Told what it found",
@@ -11763,6 +11770,8 @@ export const en = {
       previous_running: "Skipped: the previous one was still running",
       previous_waiting: "Skipped: the previous one was still waiting for someone",
       waiting_computer: "Skipped: waiting for the agent's computer",
+      /** The computer was on, but the agent's AI couldn't work there (signed out, turned off or out of date). */
+      waiting_ai: "Skipped: the agent's AI couldn't run on the computer",
       waiting_plan: "Skipped: waiting on the plan",
       waiting_budget: "Skipped: waiting for the budget to reset",
       superseded: "Gave way to the next run",
@@ -16257,6 +16266,7 @@ export const en = {
     downloadCsv: "Download CSV",
     downloadPdf: "Download PDF",
     downloadDocx: "Download DOCX",
+    downloading: "Downloading…",
     copyLink: "Copy link",
     linkCopied: "Link copied.",
     close: "Close",
@@ -30589,6 +30599,11 @@ export const en = {
     due: "Due {{date}}",
     writing: "Writing the recap",
     failed: "The recap couldn't be written",
+    /** Why the recap has no summary: the agents that were in the call write it on their own AI. */
+    noAi: "No recap: no agent in the call has an AI connected.",
+    atLimit: "No recap: the agents' AI reached its limit.",
+    /** The same limit, while the recap still comes by itself. */
+    waitsLimit: "The recap comes when the agents' AI limit resets.",
     readTranscript: "Read the transcript",
     /** The transcript tab's downloads: plain text, and a spreadsheet's CSV (time, speaker, words). */
     downloadText: "Download text",

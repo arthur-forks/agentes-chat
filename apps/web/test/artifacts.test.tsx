@@ -336,6 +336,74 @@ describe("a file card's right click (desktop app)", () => {
   });
 });
 
+describe("the opened picture's right click (desktop app)", () => {
+  test("Copiar imagem puts the picture on the clipboard as a PNG, in its own size", async () => {
+    const w = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
+    w.__agentesDesktop = { version: "0.6.0" };
+    w.__TAURI_INTERNALS__ = { invoke: async (cmd: string) => (cmd === "this_mac" ? { orgs: [] } : {}) };
+    const g = globalThis as { ClipboardItem?: unknown };
+    const had = g.ClipboardItem;
+    const written: Record<string, Promise<Blob>>[] = [];
+    g.ClipboardItem = class {
+      constructor(items: Record<string, Promise<Blob>>) {
+        written.push(items);
+      }
+    };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (v: string) => void copied.push(v), write: async () => undefined },
+    });
+    const sizes: number[][] = [];
+    const toBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (this: HTMLCanvasElement, done: BlobCallback, type?: string) {
+      sizes.push([this.width, this.height]);
+      done(new Blob(["drawn"], { type }));
+    };
+    try {
+      const state = seedState();
+      const api = createFakeApi(state);
+      const shot = await api.artifacts.upload(ORG_ID, new File(["jpg"], "tela.jpg", { type: "image/jpeg" }), {
+        channelId: ENG_ID,
+      });
+      state.messages.push({
+        id: "m-pic",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ATLAS_ID },
+        body: "A tela.",
+        mentionedAgentIds: [],
+        agentRunId: "r-pic",
+        meta: { artifacts: [{ id: shot.id, version: 1 }] },
+        createdAt: new Date().toISOString(),
+      });
+      await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api });
+      await settle(8);
+      const dialog = await openCard("tela.jpg");
+      await settle(4);
+      const img = dialog.querySelector(".izoom__img") as HTMLImageElement;
+      Object.defineProperty(img, "naturalWidth", { value: 640 });
+      Object.defineProperty(img, "naturalHeight", { value: 360 });
+      await act(async () => fireEvent.load(img));
+      await act(async () => fireEvent.contextMenu(img, { clientX: 40, clientY: 60 }));
+      await settle(2);
+      await click(screen().getByRole("menuitem", { name: "Copiar imagem" }));
+      await settle(4);
+      expect((await written.at(-1)?.["image/png"])?.type).toBe("image/png");
+      expect(sizes).toEqual([[640, 360]]);
+      expect(screen().getByText("Imagem copiada.")).toBeTruthy();
+    } finally {
+      HTMLCanvasElement.prototype.toBlob = toBlob;
+      g.ClipboardItem = had;
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (v: string) => void copied.push(v) },
+      });
+      delete w.__agentesDesktop;
+      delete w.__TAURI_INTERNALS__;
+    }
+  });
+});
+
 describe("artifact viewer", () => {
   test("an uploaded text file (HTML, JSON, code): the head keeps Baixar; its name's menu has Copiar texto and Enviar nova versão", async () => {
     const api = createFakeApi(seedState());
@@ -930,6 +998,24 @@ describe("Drive", () => {
     expect(team.querySelector(".drive-row__mobile")?.textContent).toContain("Walter");
   });
 
+  test("an uploaded SVG opens as a picture that runs nothing; an uploaded .mmd as its diagram", async () => {
+    const api = createFakeApi(seedState());
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(2)</script></svg>';
+    const logo = await api.artifacts.upload(ORG_ID, new File([svg], "logo.svg", { type: "image/svg+xml" }));
+    const flow = await api.artifacts.upload(ORG_ID, new File(["flowchart TD\n  A --> B"], "flow.mmd"));
+    const { router } = await goDrive({ api, path: `?artifact=${logo.id}` });
+    await settle(6);
+    const dialog = () => screen().getByRole("dialog");
+    // An <img> of a data: address: never the page's own markup, never a blob of the app's.
+    const picture = dialog().querySelector(".file-view img");
+    expect(picture?.getAttribute("src")).toBe(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+    expect(document.querySelector("[onload]")).toBeNull();
+    await act(async () => router.navigate({ href: `/org/${ORG_ID}/drive?artifact=${flow.id}` }));
+    await settle(8);
+    expect(dialog().querySelector(".file-view img")?.getAttribute("src")).toStartWith("data:image/svg+xml");
+    expect(dialog().querySelector(".file-view pre.file-view__text")).toBeNull();
+  });
+
   test("a private channel's file in the viewer: where it came from is a link among the words, who sees it a lock", async () => {
     const state = seedState();
     // Short: a name long enough to wrap the head at 320 wraps the Drive's 138px cards behind the viewer to 3+ lines
@@ -993,6 +1079,8 @@ describe("Drive", () => {
     await click(within(bar()).getByRole("button", { name: "Baixar" }));
     await settle(4);
     expect(saved.map((s) => s.name).sort()).toEqual(["organograma-do-time.mmd", "pedidos-mais-comuns-nos-reviews.csv"]);
+    // The browser says nothing until the server answers: the toast does, once for both.
+    expect(screen().getAllByText("Baixando…")).toHaveLength(1);
 
     await click(within(bar()).getByRole("button", { name: "Mover para a lixeira" }));
     const confirm = screen().getByRole("dialog", { name: "Mover 2 arquivos para a lixeira?" });

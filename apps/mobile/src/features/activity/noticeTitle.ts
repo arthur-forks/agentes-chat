@@ -94,7 +94,9 @@ export function useNoticeTitle(n: AppNotification) {
                 person: NAMES,
                 name: (n.source.agentId && dir.nameOf({ type: "agent", id: n.source.agentId })) || n.source.label || "",
               })
-            : null);
+            : n.kind === "routine_stalled" && n.latest.reason === "waiting_ai"
+              ? t("routines.outcome.waitingAi")
+              : null);
   // A widget's alert or failure, an agent asking to publish a dashboard (ADR 0135): the dashboards' own words.
   const template = held
     ? t("standing.notification.agentHold", { name: NAMES })
@@ -140,7 +142,8 @@ export function useNoticeTitle(n: AppNotification) {
                         service: n.latest.title ?? "",
                       }
                     : {}),
-                  defaultValue: NAMES,
+                  // A kind from a server newer than this app: who did it, else what lets the person read it.
+                  defaultValue: who.first ? NAMES : t("mobile.activity.kind.unknown"),
                 });
   // Agents that failed for one cause close together: one line for all, who they are under it.
   const failed = runFailedLines(t, n, (id) => dir.nameOf({ type: "agent", id }));

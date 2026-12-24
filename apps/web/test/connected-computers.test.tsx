@@ -10,9 +10,9 @@ import { fileIcon, formatBytes, MAX_UPLOAD_BYTES, previewKind } from "@agentesch
 import { taskNoticeOf } from "@agenteschat/client/lib/missions";
 import { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { objectUrls } from "@/components/artifacts/FileView";
 import { fileSaver } from "@/components/artifacts/fileSaver";
 import { createI18n } from "@/i18n";
+import { objectUrls } from "@/lib/object-urls";
 import { ADA_ID, createFakeApi, ENG_ID, fakeMachinesOf, ORG_ID, seedState, withRightHand } from "./fake-api";
 import { hintOf, shownText } from "./hint";
 import { onScreen, renderApp, screen, settle, showIn } from "./render";
@@ -312,23 +312,21 @@ describe("uploaded files in the Drive", () => {
     }
   });
 
-  test("SVG and other types are download-only; small text files show their text, read-only", async () => {
+  test("a type with no preview is download-only; small text files show their text, read-only", async () => {
     const api = createFakeApi(seedState());
-    const svg = await api.artifacts.upload(
+    const art = await api.artifacts.upload(
       ORG_ID,
-      new File(['<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'], "logo.svg", {
-        type: "image/svg+xml",
-      }),
+      new File(["8BPS"], "capa.psd", { type: "image/vnd.adobe.photoshop" }),
     );
     const notes = await api.artifacts.upload(
       ORG_ID,
       new File(["linha 1\nlinha 2"], "notas.txt", { type: "text/plain" }),
     );
-    await renderApp(`/org/${ORG_ID}/drive?artifact=${svg.id}`, { api });
+    await renderApp(`/org/${ORG_ID}/drive?artifact=${art.id}`, { api });
     await settle(8);
-    let dialog = screen().getByRole("dialog", { name: "logo.svg" });
-    expect(dialog.querySelector("img")).toBeNull();
-    expect(dialog.querySelector("iframe")).toBeNull();
+    let dialog = screen().getByRole("dialog", { name: "capa.psd" });
+    expect(dialog.querySelectorAll("img")).toHaveLength(0);
+    expect(dialog.querySelectorAll("iframe")).toHaveLength(0);
     expect(dialog.textContent).toContain("Sem prévia para este tipo de arquivo.");
     cleanup();
     await renderApp(`/org/${ORG_ID}/drive?artifact=${notes.id}`, { api });

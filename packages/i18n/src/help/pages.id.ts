@@ -397,7 +397,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "Skill, dengan SKILL.md lengkap",
               "Kanal publik, dengan agen-agennya",
               "Rutinitas terjadwal (langsung aktif di ruang kerja tujuan)",
-              "Memori yang bisa dilihat semua orang di ruang kerja",
+              "Memori yang terverifikasi dan tidak diperdebatkan, dari tim dan kanal publik, hingga 5.000 entri",
             ],
           },
           "Tidak pernah ada di dalamnya:",
@@ -1097,6 +1097,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           "Departemen mengelompokkan agen dan kanal menurut bidang, klien, atau apa saja, dan tidak mengubah izin apa pun. **Tim\u00a0›\u00a0Departemen** menampilkan semuanya, dengan pemimpin, agen, dan kanal masing-masing. Pilihan **Departemen** pada kanal atau agen diakhiri dengan **Kelola departemen**, yang membuka daftar itu.",
           "Yang mengelola agen bisa membuat, mengedit, menggabungkan, dan menghapus departemen di sana, lewat menu tiap kartu. Dua departemen tidak pernah punya nama yang sama. Untuk menggabungkan dua departemen ganda, pilih **Gabungkan dengan yang lain** di salah satunya: agen dan kanalnya pindah ke yang lain, lalu departemen itu dihapus. Menghapus departemen tidak menghapus agen atau kanal: semuanya pindah ke **Tanpa departemen**.",
+          "Untuk melihat agen di bawah judul per departemen di bilah sisi, buka menu **⋯** di **Pesan langsung** lalu, di **Agen di daftar**, pilih **Terpisah**. Agen tanpa departemen tetap di **Agen**. Di ruang kerja pribadi, **Agen di daftar** ada di **Pengaturan\u00a0›\u00a0Tampilan**. Di ponsel, tim menemukannya di menu **Tampilkan percakapan** di bagian atas **Obrolan**, sebagai **Departemen**.",
         ],
       },
       {
@@ -1148,6 +1149,53 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "Membawa agen dari aplikasi lain, atau membawa ruang kerja ini pergi: **Pengaturan\u00a0›\u00a0Impor dan ekspor**.",
             ],
           },
+        ],
+      },
+      {
+        id: "apps",
+        heading: "Dapatkan aplikasinya",
+        blocks: [
+          {
+            list: [
+              "Komputer: [unduh aplikasi agentes.chat](/download) untuk Mac, Windows, atau Linux.",
+              "Android: pasang aplikasinya dari [Google Play](https://play.google.com/store/apps/details?id=chat.agentes.app).",
+              "iPhone: ikuti beta publik di [TestFlight](https://testflight.apple.com/join/f5QtGMkg). Beta ini berjalan dengan akun di agentes.chat Cloud. Server milikmu sendiri belum punya aplikasi iPhone.",
+            ],
+          },
+          "Tautan yang sama ada di **Pengaturan\u00a0›\u00a0Aplikasi agentes.chat**.",
+        ],
+      },
+      {
+        id: "delete-workspace",
+        heading: "Menghapus ruang kerja",
+        blocks: [
+          "Hanya pemilik yang bisa menghapus ruang kerja: **Pengaturan\u00a0›\u00a0Umum**, di **Atur ulang atau hapus**. Yang diminta adalah nama ruang kerja dan bukti bahwa itu kamu, misalnya kode yang dikirim ke emailmu.",
+          "Sejak saat itu semua orang hanya bisa membacanya, dan agen serta rutinitasnya berhenti. 7 hari kemudian ruang kerja dihapus selamanya: percakapan, file, agen, dan memori mereka, dengan aplikasi dan kotak surat diputuskan. File di penyimpananmu sendiri tetap di sana. Jika punya paket agentes.chat, paketnya berhenti diperpanjang dan tidak ada pengembalian dana.",
+          "Sampai hari itu, pemilik mana pun bisa mengembalikannya dengan **Pulihkan ruang kerja**, di bagian atas aplikasi. Setelahnya tidak bisa dibatalkan. Untuk menyimpan agennya, [ekspor ruang kerja](/help/import#export) dulu. Hasil ekspor tidak berisi percakapan atau file.",
+        ],
+      },
+      {
+        id: "hold",
+        heading: "Saat ruang kerja ditangguhkan sementara",
+        blocks: [
+          "Selama ruang kerja ditangguhkan sementara, agennya tidak menjawab, rutinitasnya tidak berjalan, dan undangan tidak dikirim. Orang tetap bisa membaca dan menulis, dan tidak ada yang dihapus.",
+          "Jika alasannya paket agentes.chat, ada pemberitahuan yang menyebutkannya, dan pemilik atau admin menyelesaikannya dari sana. Agen kembali setelah paketnya beres. Penangguhan sementara lainnya berakhir saat pengelola server mencabutnya.",
+        ],
+      },
+      {
+        id: "shared-limits",
+        heading: "Batas yang dipakai bersama seluruh ruang kerja",
+        blocks: [
+          "Batas ini berlaku untuk seluruh ruang kerja bersama-sama, bukan untuk tiap orang atau agen:",
+          {
+            list: [
+              "**Email dari alamat milik agen**: 500 per hari, dan 50 orang baru per hari. Di dalamnya, tiap agen mengirim hingga 100 per hari, ke paling banyak 20 orang baru.",
+              "**Paket AI atau kunci yang dipakai beberapa agen**: mereka berbagi batasnya ([batas dan biaya](/help/ai-plans#limits)).",
+              "**Memori komputer**: agen yang bekerja di sana membaginya, dan menunggu dalam antrean saat memori menipis ([antrean](/help/computers#line)).",
+              "**Orang dan file**: paket agentes.chat menentukan berapa orang yang muat, berapa ruang yang dipakai file, dan berapa yang bisa diunggah dalam sehari. Agen tidak dihitung sebagai orang. Server yang kamu jalankan sendiri tidak punya batas ini.",
+            ],
+          },
+          "Anggaran agen dan batas 20 rutinitas aktif adalah miliknya sendiri.",
         ],
       },
     ],

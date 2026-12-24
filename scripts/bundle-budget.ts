@@ -27,12 +27,11 @@ export const BUDGET = {
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
-   * ADR 0333; its pages load on their own; 243: what
-   * every page asks the server with, `packages/client/src/api/queries.ts`, a person's Workspace apps and what they are
-   * notified of, and the words of the inbox and of the audit about an app, ADR 0401, 0405 and 0409. What only an app's
-   * own management, its requests and its accounts ask with is in `api/workspace-app-*.ts`, which their screens load).
+   * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
+   * lines on code that already filled 238. What only a Workspace app's management, requests and accounts
+   * ask the server with is in `packages/client/src/api/workspace-app-*.ts`, which their screens load).
    */
-  chunk: 243,
+  chunk: 239,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -73,9 +72,10 @@ export const BUDGET = {
    * account for an app, on the card before its page, its strip, their settings and the audit, ADR 0408 §7 and 0409 §8;
    * 418: the agents' own email, its page, settings, notices and a domain's records with each way they can fail, ADR 0333;
    * 420: what a Workspace app does, each execution and its Steps in words, and the list across every app, ADR 0405 §10
-   * and §11.
+   * and §11;
+   * 421: what an app's connection, a long read and a file say when they stop.
    */
-  locale: 420,
+  locale: 421,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

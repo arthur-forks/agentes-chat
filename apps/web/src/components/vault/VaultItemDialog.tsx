@@ -14,7 +14,7 @@ import { useTakeAppOffItem, useVaultItem } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { MAX_SECRET_BYTES } from "@agenteschat/client/lib/secret-box";
-import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { canMoveVaultItem, ownKeyFirst } from "@agenteschat/client/lib/vault";
 import { itemAppLines } from "@agenteschat/client/lib/workspace-app-accounts";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
@@ -43,6 +43,7 @@ import { ActorAvatar } from "@/components/AgentAvatar";
 import { SiteIcon } from "@/components/browser/SiteIcon";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { SecretInput } from "@/components/SecretInput";
 import { useDirectory } from "@/hooks/useDirectory";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
@@ -369,13 +370,11 @@ function SecretValue({
         hint={{ name: t("common.about", { label: label }), text: error ? undefined : t("vault.item.newValueHelp") }}
       >
         <span className="vlt-secret__change">
-          <Input
-            type="password"
+          <SecretInput
             value={value}
             autoComplete="new-password"
-            spellCheck={false}
             placeholder={t(item.kind === "login" ? "vault.item.newPassword" : "vault.item.newValue")}
-            onChange={(e) => onValue(e.target.value)}
+            onValue={onValue}
             data-1p-ignore
           />
           <Button variant="ghost" onClick={() => onValue(null)}>
@@ -562,6 +561,7 @@ export function VaultItemDialog({
       fieldsPending={fieldsPending}
       unreadable={detail.data?.unreadable === true}
       movable={canMoveVaultItem(item, overview.canManageTeam)}
+      ownFirst={ownKeyFirst(item, overview.items)}
       connection={connection}
       onClose={onClose}
     />
@@ -576,6 +576,7 @@ function ItemDialog({
   fieldsPending,
   unreadable,
   movable,
+  ownFirst,
   connection,
   onClose,
 }: {
@@ -590,6 +591,8 @@ function ItemDialog({
   unreadable: boolean;
   /** This person may move it between Personal and Team. */
   movable: boolean;
+  /** Several keys have its name, and this person's own is the one agents get for them. */
+  ownFirst: boolean;
   connection: VaultConnection | undefined;
   onClose: () => void;
 }) {
@@ -702,6 +705,7 @@ function ItemDialog({
           <div className="vlt-details__main">
             {external && editable && <SettingNote icon="plug">{t("vault.item.editIn", { source })}</SettingNote>}
             {item.missing && <SettingNote icon="alert">{t("vault.item.missingText", { source })}</SettingNote>}
+            {ownFirst && <SettingNote icon="key">{t("vault.item.ownFirst", { name: item.keyName })}</SettingNote>}
             {unreadable && <SettingNote icon="alert">{t("vault.item.unreadable")}</SettingNote>}
             {fieldsPending ? (
               usesFailed ? (

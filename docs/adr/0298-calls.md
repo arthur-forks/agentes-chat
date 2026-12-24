@@ -191,14 +191,30 @@ plan never leaves its computer.
   whether it is for the speaker alone (`forYou`). `call_participants.ai` shows it to the call, with `people` when only
   some can't be answered. It is looked at as an agent or a person joins, at a refusal and every 15 seconds while
   something is wrong (`call.ai` job). No word in time shows only after two in a row, until the next good answer. In a
-  meeting held elsewhere the line gives no reason: who sent the agent hears it. `/who` leaves out an agent that can't
+  meeting held elsewhere the line gives no reason: who sent the agent hears it. A computer this server runs
+  (`managed`, `host`) whose program is too old for calls updates itself: it is getting ready, looked at every 5 seconds
+  for its first 3 minutes. `/who` leaves out an agent that can't
   answer the speaker unless the line names it.
-- **The switch.** Where the voice service's configuration has `ownAiOrgs` and it leaves a workspace out, its agents answer
-  on the calls' own model or the workspace's small one, as below, never against their budget. A configuration that can't
-  be read, or has no such list, puts nobody there.
+- **The recap** is written the same way (`writeOnOwnAi`): on the AI of the call's agents in turn, for who brought each,
+  then for whom it answered, then for whoever was there with it. The right hand skips the last: it thinks on each
+  person's own plan, and someone who never asked it anything doesn't pay for its recap. On a computer it is one locked turn with
+  `voice` in a process of its own, closed after, and its JSON is checked here and asked for once more when it isn't the
+  card's. A CLI that takes its prompt as one argument (Cursor, Antigravity, Grok) reads a long call in parts, a turn
+  each, and the card holds what every part gave. A limit that resets, a computer away or getting ready is waited for up
+  to 6 hours, looked at every tenth of the wait so far (`BusyJobError`), whatever another agent's AI did meanwhile. When
+  nobody's AI can, the card is `failed` with `ai`, and the apps say why and offer to connect one while there is none.
+  Usage is kind `voice`.
+- **Never the server's key.** With the switch on, no answer an agent says in a call, nor its recap, uses `VOICE_REPLY_*`,
+  `VOICE_TALK_MODEL` or a platform credential, after an error either. An agent with no AI says so. The same holds for the
+  run that work asked for out loud starts (`call_ask`), whose answer is spoken: its model calls get `ownKeysOnly`, for
+  the brain's choice, its fallback and the answer, while any other run of the agent keeps the chat's rules.
+- **The switch.** Where the voice service's configuration has `ownAiOrgs` and it leaves a workspace out, or has no such
+  list, its agents answer on the calls' own model or the workspace's small one, as below, never against their budget. One
+  that couldn't be read since the server started puts everyone on their own AI. A recap waits for it to be read instead,
+  up to the same 6 hours: what it finds then is for good.
 
-**The calls' own model.** For who answers each turn, the recap, and the spoken answers of a workspace the switch leaves
-out. A workspace signed in with a plan instead of an API key has no small model to answer
+**The calls' own model.** For who answers each turn, and for the recap and the spoken answers of a workspace the switch
+leaves out. A workspace signed in with a plan instead of an API key has no small model to answer
 with. `VOICE_REPLY_URL`, `VOICE_REPLY_API_KEY`, `VOICE_REPLY_MODEL` and `VOICE_REPLY_PRICES` (all four or none)
 name an OpenAI-compatible endpoint of the server's own that spoken answers and the recap use ahead of the
 workspace's models. Only the calls code holds it and hands it to `gateway.complete` per call (`OrgCall.server`), which
@@ -262,9 +278,24 @@ anew whenever the work stops, goes on or ends (`pausedWork`), so a line told lat
 nobody is waited on. The first line of `/reply` says whether the agent's screen can show now
 (`screen`), since a person may have allowed it after the agent joined. An older service ignores both.
 
+**Who sees an agent's shared screen.** Everyone in the call, a guest too. With no right to that computer, a person
+watches its desktop exactly while they are `in` a live call where the agent is `in` with `screen_on` (`watchesInCall`,
+asked by `streamAccess` and the desktop's status, so older apps get it as they are). Watch only: control, the terminal,
+the files, the pictures and the browser's own view stay refused, and the status says `viaCall`, so the apps offer no way
+into the computer. The server closes the open stream within about two seconds of any of it ending
+(`STREAM_LIMITS.callRecheckMs`), and the tile goes back to the face. While the agent has work under way in a confidential
+thread on that screen, they see the face; work of other conversations hides nothing. Of the right hand they see only the
+place its work in that conversation is on: a guest of someone's own conversation with it sees neither. The recording
+sees what the call's people see, its stricter rules below unchanged. An outside meeting's call gives nobody anything,
+and the screen shown to one still needs the right of the person who allowed it. A desktop takes 50 viewers at once
+(`STREAM_LIMITS.viewersPerDesktop`, 12 on a computer not updated since). Past that, someone who watches only through the
+call gives their place to the recording and to whoever has a right to that computer, and their tile tries again by itself.
+Who has the agent's browser but not its whole computer keeps it: their status stays `browser_only`, with `available`
+for the tile.
+
 **Taking control in a call.** A person in the call who may control an agent's desktop (ADR 0058 §4, unchanged) takes it
-with `callId` (`POST …/desktop/takeover`); `browser_handoffs.call_id` keeps it. Meanwhile the people in that call who may
-already watch that desktop go on watching, and so does the call's recording (`seesControl`); everyone else's view closes
+with `callId` (`POST …/desktop/takeover`); `browser_handoffs.call_id` keeps it. Meanwhile the people in that call who watch
+that desktop go on watching, and so does the call's recording (`seesControl`); everyone else's view closes
 with 4409, as for a control taken outside a call, which stays private to the person even inside one. A person's own seat
 of the right hand is never shared. Help the agent asked for in its browser, on that same window, is given from here too,
 shared. The agent's tools wait as for any control, which the call is told in no line; its talker's notes and the other
@@ -323,9 +354,9 @@ moments, passed on as `call.room`: to each person in the call and, while it is f
 **Transcript and recap.** Only calls with an agent are heard. What was said is kept in `call_utterances` (a phrase
 is keyed by its speaker and start, so a resend is a no-op), read by people through `GET /calls/{id}/transcript` and
 by agents through `read_call_transcript`, both with the reader's access to the conversation. When such a call ends
-with 40 words or more, the `call.recap` job (long lane, once per call) sums it up on the workspace's summary model
-and the right hand posts one card in the conversation (`meta.callRecap`: action items with owners first, then
-decisions and the call's parts). Each names the time of the line it comes from, as the transcript shows it: the server
+with 40 words or more, the `call.recap` job (quick lane, once per call) sums it up on an agent's own AI, or on the
+workspace's summary model where the switch leaves it out, and the right hand posts one card in the conversation
+(`meta.callRecap`: action items with owners first, then decisions and the call's parts). Each names the time of the line it comes from, as the transcript shows it: the server
 turns it into that line's start for the parts, and drops an item or decision whose time is no line's. Something said and taken back, or said as a joke, is neither. "Make tasks" makes one task per item in that conversation, its owner assigned,
 decided once across devices. No audio is recorded.
 

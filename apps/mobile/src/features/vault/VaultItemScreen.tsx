@@ -11,7 +11,7 @@ import {
   type VaultScope,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { canMoveVaultItem, ownKeyFirst } from "@agenteschat/client/lib/vault";
 import { itemAppLines } from "@agenteschat/client/lib/workspace-app-accounts";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useEffect, useState } from "react";
@@ -84,7 +84,8 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
   const remove = useDeleteVaultItem(orgId);
   const move = useMoveVaultItem(orgId);
   const takeOff = useTakeAppOffItem(orgId, item.id);
-  const movable = canMoveVaultItem(item, useVault(orgId).data?.canManageTeam ?? false);
+  const vault = useVault(orgId).data;
+  const movable = canMoveVaultItem(item, vault?.canManageTeam ?? false);
   const moveTo: VaultScope = item.scope === "team" ? "personal" : "team";
   const moveLabel = t(moveTo === "team" ? "vault.move.toTeam" : "vault.move.toPersonal");
   const [form, setForm] = useState<VaultForm>(() => formOf(item));
@@ -183,6 +184,11 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
           <Note icon="wait">{t("mobile.vault.item.missingText", { name: item.sourceName ?? "" })}</Note>
         </View>
       ) : null}
+      {ownKeyFirst(item, vault?.items ?? []) ? (
+        <View style={styles.note}>
+          <Note icon="key">{t("vault.item.ownFirst", { name: item.keyName })}</Note>
+        </View>
+      ) : null}
       {/* A contact whose saved fields don't open on the server (ADR 0144): who manages it types them again. */}
       {item.unreadable ? (
         <View style={styles.note}>
@@ -270,6 +276,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
                 value={form.secret}
                 onChange={(secret) => set({ secret })}
                 secureTextEntry
+                lines={item.kind === "key"}
                 textContentType="none"
                 autoComplete="off"
                 autoCapitalize="none"

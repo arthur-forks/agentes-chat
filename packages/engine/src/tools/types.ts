@@ -1,3 +1,4 @@
+import type { ExecAnswers, MachineReplies } from "@agenteschat/adapters";
 import type { Database, schema } from "@agenteschat/db";
 import type { ToolImage } from "@agenteschat/providers";
 import type { RunAuthority } from "../authority";
@@ -402,6 +403,20 @@ export interface ToolDefinition {
    */
   asksWhen?(input: Record<string, unknown>, ctx: ToolContext): Promise<"approved" | "ask" | ToolOutput>;
   execute(input: Record<string, unknown>, ctx: ToolContext): Promise<ToolOutput>;
+  /**
+   * The answer of a call whose process is gone, from the command it left running on a computer: what `execute` would
+   * have done with that command's result, and nothing it had done before.
+   */
+  finishLeft?(left: LeftCommand, ctx: ToolContext): Promise<ToolOutput>;
+}
+
+/** A command whose process went away before it ended, now over: what it was for and what the computer answered. */
+export interface LeftCommand {
+  machineId: string;
+  answers: ExecAnswers;
+  reply: MachineReplies["exec"];
+  seconds: number;
+  timeoutSeconds: number;
 }
 
 /**

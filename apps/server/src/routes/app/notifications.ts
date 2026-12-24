@@ -119,7 +119,7 @@ const Notification = z
       rounds: z.number().int().optional(),
       reason: z.string().optional().openapi({
         description:
-          "`routine_paused`: why it paused; `routine_failed`: its run's code; `workspace_app_paused`: one of an app's reasons (all coded).",
+          "`routine_paused`: why it paused; `routine_failed`: its run's code; `routine_stalled`: `waiting_ai` when the agent's AI can't run on its computer; `workspace_app_paused`: one of an app's reasons (all coded).",
       }),
       detail: z.string().optional().openapi({
         description:
