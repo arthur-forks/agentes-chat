@@ -7,7 +7,8 @@ import {
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
-import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { createAppSandbox } from "@agenteschat/adapters/app-sandbox";
+import { createFakeAppSandbox, type FakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
@@ -37,9 +38,13 @@ const { workspaceAppExecutions, workspaceAppExecutionSteps, workspaceAppExecutio
 export const MINUTE = 60_000;
 export const DAY = 24 * 60 * MINUTE;
 
-/** One for a test file: a process of it lasts, and so does what was built. */
+/**
+ * One for a test file: a process of it lasts, and so does what was built. The fake, or the real service where
+ * `scripts/app-sandbox-test.sh` runs the file: one that stops the service itself needs the fake.
+ */
 export function executionsSandbox() {
-  const sandbox = createFakeAppSandbox();
+  const url = process.env.APP_SANDBOX_TEST_URL;
+  const sandbox = url ? (createAppSandbox({ url }) as FakeAppSandbox) : createFakeAppSandbox();
   const built = new Map<string, ReturnType<typeof sandbox.build>>();
   const build = (asked: AppBuild) => {
     const key = asked.files.map(({ path, data }) => `${path}\n${Buffer.from(data)}`).join("\n");

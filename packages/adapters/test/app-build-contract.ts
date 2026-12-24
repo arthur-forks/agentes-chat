@@ -226,6 +226,11 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
       expect(text).toContain("page.tsx(6,75): error TS2551: Property 'toFixd' does not exist on type 'number'.");
     });
 
+    test("code may use what the language has here, the guide's mend for half an emoji among it", async () => {
+      const app = built(await build({ "index.ts": running('return "ab😀".slice(0, 3).toWellFormed();') }));
+      expect(await call(app, "run")).toBe("ab\ufffd");
+    });
+
     test("a page's calls are of the app's own tools: another name, another input or a change to watch refuses it", async () => {
       const page = `import { useCall, useWatch } from "@agenteschat/app-kit";
 export default function Page() {

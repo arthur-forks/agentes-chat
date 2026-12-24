@@ -52,6 +52,10 @@ export default function BillPage() {
 - Use the kit's parts for everything it has: buttons, fields, tables, dialogs, empty and failed states. They follow the
   product's look, dark mode, the keyboard and the phone. Read `@agenteschat/app-kit/parts.d.ts` for each one's props.
 - A part takes `className` for its outer box's size and margin alone. None takes `style`.
+- For what the kit has no part for, such as the messages of a conversation, write elements of your own with classes of your
+  own, in a `<style>` in the page. Take every colour, size, space and corner from the kit's variables, as in
+  `padding: var(--space-3); background: var(--plate)`. Their names are in `@agenteschat/app-kit/names.d.ts`. So it
+  follows dark mode and the workspace's colour.
 
 ## Reading and changing
 

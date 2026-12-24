@@ -277,7 +277,7 @@ export async function buildApp(
   const types = typesOf(declaration);
   const paths = { "@agenteschat/app": [tools.app.entry], "@agenteschat/app-kit": [join(tools.kit, "index.d.ts")] };
   const checks: [name: string, text: string, entry: string, options: object][] = [
-    ["code", types.code, "index.ts", { lib: ["es2023", "webworker"], paths }],
+    ["code", types.code, "index.ts", { lib: ["es2024", "webworker"], paths }],
     ...(page
       ? [
           [

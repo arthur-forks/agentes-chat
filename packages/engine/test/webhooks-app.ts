@@ -4,9 +4,11 @@ import { eq, schema } from "@agenteschat/db";
 import {
   APP_HALTED_JOB,
   APP_HOOKS_PATH,
+  APP_NOTICE_JOB,
   type AppWebhookDeps,
   appChanged,
   createAppWebhooks,
+  deliverAppNotice,
   drainOutbox,
   EXECUTION_JOB,
   makeWebhookSecret,
@@ -15,7 +17,14 @@ import {
   webhookAddress,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
-import { type ExecutionsApp, executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
+import {
+  type ExecutionsApp,
+  executionsApp,
+  type executionsSandbox,
+  type Outside,
+  PRELUDE,
+  TABLES,
+} from "./executions-app";
 
 /** A service's call. `query` goes as it is written after the `?`. */
 export interface Sent {
@@ -31,13 +40,14 @@ export const sha256Of = (secret: string, body: string | Uint8Array) =>
 
 export type WebhooksApp = Awaited<ReturnType<typeof webhooksApp>>;
 
-/** `index`: the source of an app from `declares`. */
+/** `source`: the `index.ts` of an app from `declares`, or every file of an app that brings its own tables. */
 export async function webhooksApp(
   sandbox: ReturnType<typeof executionsSandbox>,
-  index: string,
-  more: { deps?: Partial<AppWebhookDeps>; files?: Record<string, string> } = {},
+  source: string | Record<string, string>,
+  more: { deps?: Partial<AppWebhookDeps>; files?: Record<string, string>; outside?: Outside } = {},
 ) {
-  const a: ExecutionsApp = await executionsApp(sandbox, { "index.ts": index, ...TABLES, ...more.files });
+  const files = typeof source === "string" ? { "index.ts": source, ...TABLES, ...more.files } : source;
+  const a: ExecutionsApp = await executionsApp(sandbox, files, more.outside);
   const deps: AppWebhookDeps = { ...a.deps, ...hooksOf(a, sandbox), now: a.now, ...more.deps };
   const hooks = createAppWebhooks(deps);
   const inbox = { db: a.f.db, pubsub: a.f.pubsub, now: a.now, appWebhooks: hooks };
@@ -50,6 +60,8 @@ export async function webhooksApp(
     [WEBHOOK_CALL_JOB]: hooks.run,
     [APP_HALTED_JOB]: ({ payload, orgId }: { payload: Record<string, unknown>; orgId: string | null }) =>
       tellOfHaltedNow(inbox, of(payload, orgId), payload),
+    [APP_NOTICE_JOB]: ({ payload, orgId }: { payload: Record<string, unknown>; orgId: string | null }) =>
+      deliverAppNotice(inbox, of(payload, orgId), String(payload.key)),
     [APP_CHANGED_JOB]: ({ payload, orgId }: { payload: Record<string, unknown>; orgId: string | null }) =>
       appChanged(inbox, of(payload, orgId), { state: payload.state === true }),
   };
