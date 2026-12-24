@@ -4,7 +4,7 @@ import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { newSignInLine } from "@agenteschat/client/lib/devices";
 import { formatUsd } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifications";
+import { headlineName, restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifications";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
@@ -18,6 +18,8 @@ import { runFailedLines, whoOf } from "./logic";
 const WORKSPACE_WORDS = new Set<string>([
   "skill_update",
   "agents_no_internet",
+  "mail_paused",
+  "mail_domain",
   "workspace_app_request",
   "workspace_app_decided",
   "workspace_app_paused",
@@ -106,7 +108,7 @@ export function useNoticeTitle(n: AppNotification) {
             ? t(`mobile.dashboards.notice.${n.kind}`, { names: NAMES, count: who.total, defaultValue: NAMES })
             : WORKSPACE_WORDS.has(n.kind)
               ? t(workspaceHeadline(n) ?? "skills.notice.updated", {
-                  name: n.source.label ?? "",
+                  name: headlineName(n) ?? "",
                   webhook: n.latest.webhook ?? "",
                 })
               : t(`mobile.activity.kind.${kind}`, {

@@ -25,12 +25,11 @@ export const BUDGET = {
    */
   startCss: 120,
   /**
-   * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what every
-   * page asks the server with (`packages/client/src/api/queries.ts`; 242: a Workspace app's list, access, Versions,
-   * state, notifications and accounts, ADR 0401, 0403, 0408 and 0409; 243: the notice of an app's Halted executions, what
-   * is decided on them in the audit, and what a go-live does with those in progress, ADR 0405 §6 to §8;
-   * 244: signing in at a service and the workspace's Sign-in clients, ADR 0408 §6; 245: how a person's
-   * own account for an app is lent as they sign in to it, ADR 0408 §7).
+   * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
+   * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
+   * ADR 0333; its pages load on their own; 245: what
+   * every page asks the server with, `packages/client/src/api/queries.ts`, with the Workspace apps' queries, ADR 0401 to
+   * 0408).
    */
   chunk: 245,
   /**
@@ -70,9 +69,10 @@ export const BUDGET = {
    * the workspace's Sign-in clients, ADR 0408 §6; 413: a Workspace app's webhooks, their
    * page, what waits there for a decision and why a call was turned away, ADR 0406 §10, beside the Google account a
    * person is known by in meetings, ADR 0298; 414: a person's own
-   * account for an app, on the card before its page, its strip, their settings and the audit, ADR 0408 §7 and 0409 §8.
+   * account for an app, on the card before its page, its strip, their settings and the audit, ADR 0408 §7 and 0409 §8;
+   * 418: the agents' own email, its page, settings, notices and a domain's records with each way they can fail, ADR 0333.
    */
-  locale: 414,
+  locale: 418,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

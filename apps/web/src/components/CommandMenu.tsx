@@ -10,7 +10,14 @@ import {
 } from "@agenteschat/client";
 import { AGENT_SECTIONS, AGENT_TABS, PERSONAL_AGENT_TABS } from "@agenteschat/client/lib/agent-edit";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { canTalk, listsAgent, managesAgent, startsDm, writesDm } from "@agenteschat/client/lib/audience";
+import {
+  canTalk,
+  listsAgent,
+  managesAgent,
+  readsAgentEmail,
+  startsDm,
+  writesDm,
+} from "@agenteschat/client/lib/audience";
 import { joinable } from "@agenteschat/client/lib/channel-access";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { listTime } from "@agenteschat/client/lib/format";
@@ -300,7 +307,8 @@ function CommandMenuOpen({
           // "Quem pensa" opens from the address (`?sec=brain`).
           onSelect: () => void navigate({ to: "/org/$orgId/agents/$agentId", params, search: { sec: "brain" } }),
         });
-      for (const tab of tabs)
+      for (const tab of tabs) {
+        if (tab === "email" && !readsAgentEmail(a)) continue;
         list.push({
           key: `at:${a.id}:${tab}`,
           group: agentsGroup,
@@ -319,6 +327,7 @@ function CommandMenuOpen({
               search: { tab: tab === "overview" ? undefined : tab },
             }),
         });
+      }
       if (!edits) continue;
       for (const sec of AGENT_SECTIONS) {
         // "Quem pensa" is the model item above; archiving is for who manages the agent; the right hand's page has no
