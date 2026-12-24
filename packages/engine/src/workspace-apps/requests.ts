@@ -45,7 +45,7 @@ import {
   viewPiece,
 } from "./reach";
 import { type AppLevel, appNamed, managesApp } from "./seen";
-import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsFor } from "./versions";
+import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsFor, wentLive } from "./versions";
 
 const { notifications, users, workspaceAppAudience, workspaceAppRequests, workspaceApps, workspaceAppVersions } =
   schema;
@@ -123,7 +123,8 @@ const audienceOf = (db: Executor, appId: string) =>
 
 /**
  * Leaves the app with one open request for these pieces, or with none where there are none, in a transaction that holds
- * the app's row. One for the same pieces stays, and is for this Version from here on.
+ * the app's row. One for the same pieces stays as it is, for the Version it names: a newer one doesn't replace that (ADR
+ * 0403 §6).
  */
 async function askFor(
   tx: Executor,
@@ -135,10 +136,8 @@ async function askFor(
 ): Promise<void> {
   const same = (one: readonly ReachPiece[]) => JSON.stringify(one.map((piece) => Object.entries(piece).sort()).sort());
   if (open && same(piecesOf(open)) === same(pieces)) {
-    await tx
-      .update(workspaceAppRequests)
-      .set({ versionId, sentAt: open.sentAt ?? (send ? new Date() : null) })
-      .where(eq(workspaceAppRequests.id, open.id));
+    if (send && !open.sentAt)
+      await tx.update(workspaceAppRequests).set({ sentAt: new Date() }).where(eq(workspaceAppRequests.id, open.id));
     return;
   }
   const end = (set: Partial<RequestRow>) =>
@@ -299,6 +298,8 @@ export interface ReachRequest {
   app: { id: string; handle: string; name: string };
   /** The number of the Version it is for. */
   version: number;
+  /** The app's newest Version, where that is a later one: approving is still about the one named. */
+  newer: number | null;
   why: string | null;
   askedBy: ReachActor;
   createdAt: Date;
@@ -325,15 +326,24 @@ async function requestView(db: Database, row: RequestRow, app: App, viewer: View
   const { number, declaration } = versionOf(version as typeof workspaceAppVersions.$inferSelect);
   const pieces = piecesOf(row).flatMap((piece) => viewPiece(piece, declaration) ?? []);
   const holders = row.status === "pending" ? await adminsOf({ db }, app.orgId, "manage_apps") : [];
-  const [decider, decidedBy] = await Promise.all([
+  const [decider, decidedBy, newest] = await Promise.all([
     holders.length === 1 ? personOf(db, holders[0] as string) : null,
     row.decidedByUserId ? personOf(db, row.decidedByUserId) : null,
+    db
+      .select({ number: workspaceAppVersions.number })
+      .from(workspaceAppVersions)
+      // One that its builder still tries is nobody else's to read yet.
+      .where(and(eq(workspaceAppVersions.appId, app.id), eq(workspaceAppVersions.held, false)))
+      .orderBy(desc(workspaceAppVersions.number))
+      .limit(1),
   ]);
+  const newer = newest[0]?.number ?? number;
   return {
     id: row.id,
     status: row.status,
     app: { id: app.id, handle: app.handle, name: app.name },
     version: number,
+    newer: newer > number ? newer : null,
     why: row.why,
     askedBy: { userId: row.userId, agentId: row.agentId },
     createdAt: row.createdAt,
@@ -512,7 +522,7 @@ export interface ReachApproval {
  * apps. None named is "Not now". Two who decide at once: the second reads how it ended (`workspace_app.request_closed`).
  */
 export async function decideReachRequest(
-  deps: ReachDeps & Pick<AppVersionDeps, "blobs" | "appDatabases">,
+  deps: ReachDeps & Pick<AppVersionDeps, "blobs" | "appDatabases" | "appSandbox" | "log">,
   asking: AskingRequest,
   approve: readonly ReachApproval[],
 ): Promise<ReachRequest> {
@@ -566,9 +576,9 @@ export async function decideReachRequest(
   // Nothing was live: the Version it names goes live now, with its App migrations, unless it waits for more. Where those
   // fail again, what was approved stands, and the app's next Version goes live as any does.
   const version = waited as AppVersion | null;
-  if (version && waitsFor(version.declaration).length === 0) {
-    await makeLive(deps, version);
-    await publishListChanged(deps.pubsub, asking.orgId, "workspace_apps");
+  if (version && !version.held && waitsFor(version.declaration).length === 0) {
+    const heldBack = await makeLive(deps, version, { over: null, by: { userId } });
+    if (!heldBack) await wentLive(deps, version);
   }
   return answer;
 }

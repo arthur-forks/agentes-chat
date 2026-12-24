@@ -7,9 +7,9 @@ import {
   FUNCTIONS,
   FUNCTIONS_SCHEMA,
   namesOf,
+  OWN_FUNCTIONS,
+  ownFunctionFault,
   pinsOf,
-  RECEIPT,
-  receiptFault,
   SCHEMA_PATTERN,
   schemaNameOf,
 } from "./shape";
@@ -72,9 +72,15 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
     union all
     select null, 'a function of no app is among the apps'' functions: ' || f.proname from fn f
       where not exists (select 1 from want w where w.proname = f.proname and w.args = f.args)
-        and (f.proname, f.args) <> (${RECEIPT.name}, ${RECEIPT.args})
+        and (f.proname, f.args) not in (${sql.join(
+          OWN_FUNCTIONS.map(({ name, args }) => sql`(${name}, ${args})`),
+          sql`, `,
+        )})
     union all
-    select null, r.wrong from (${receiptFault(login)}) r
+    select null, r.wrong from (${sql.join(
+      OWN_FUNCTIONS.map((own) => sql`(${ownFunctionFault(own, login)})`),
+      sql` union all `,
+    )}) r
     union all
     select a.id, 'its role ' || case
         when r.rolname is null then 'is missing'

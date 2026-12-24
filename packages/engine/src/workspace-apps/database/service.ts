@@ -49,15 +49,16 @@ import { type Finding, findDrift, STAND_IN } from "./check";
 import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, sweepAppDatabases } from "./records";
 import {
   type AppsLogin,
+  ASK_STILL,
   createFunctionsSchema,
   FUNCTIONS_SCHEMA,
   lockShapes,
   namesOf,
   prepareServer,
   quoted,
-  RECEIPT,
   rebuildShape,
   schemaNameOf,
+  TAKE_RECEIPT,
 } from "./shape";
 import {
   type CheckedStatement,
@@ -140,12 +141,13 @@ export interface AppDatabases {
   /**
    * Runs App migrations in one transaction, all or none, which marks the app's schema as `versionId`'s: the one way an
    * app's tables are made and changed (ADR 0404 §7). While they run the app is updating (`isUpdating`). Null: they are
-   * kept. `moved`: the schema's mark isn't `mark` any more, and nothing ran.
+   * kept. `moved`: the schema's mark isn't `mark` any more, the app's live Version isn't `over` (null: it had none) or
+   * its workspace may not work, and nothing ran.
    */
   migrate(
     app: AppRef,
     migrations: readonly AppMigration[],
-    change: { mark: string | null; versionId: string; until?: number; signal?: AbortSignal },
+    change: { mark: string | null; versionId: string; over: string | null; until?: number; signal?: AbortSignal },
   ): Promise<MigrationFailure | "moved" | null>;
   close(): Promise<void>;
 }
@@ -647,7 +649,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
       return read.ok ? null : read;
     },
 
-    async migrate(app, migrations, { mark, versionId, until, signal }) {
+    async migrate(app, migrations, { mark, versionId, over, until, signal }) {
       /** Where it is, for a failure to say. */
       const at: { file?: string; line?: number } = {};
       const waits: { for: "a turn" | "the lock" | null } = { for: "a turn" };
@@ -671,7 +673,8 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
           const [[now] = []] = await query("select pg_catalog.obj_description($1::regnamespace, 'pg_namespace')", [
             name,
           ]);
-          if (now !== mark) throw new Moved();
+          const [[still] = []] = await query(ASK_STILL, [app.id, over]);
+          if (now !== mark || still !== "yes") throw new Moved();
           const asApp = (statement: string) => query(`select ${FUNCTIONS_SCHEMA}.${quoted(run)}($1)`, [statement]);
           // What a table checks only as a transaction ends is checked as each file does: past it, nothing would say
           // which file it was. By name, so that every other constraint, and one still to be made, stays as it is.
@@ -712,8 +715,6 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
   };
 }
 
-const TAKE_RECEIPT = `select ${FUNCTIONS_SCHEMA}.${RECEIPT.name}($1::uuid, $2::uuid, $3::uuid, $4::text)`;
-
 /** One statement of a migration, checked, and where it stands. */
 interface Step {
   file: string;
@@ -722,7 +723,7 @@ interface Step {
 }
 /** A migration's failure says its file and line, and no place among other statements. */
 const ALONE: Place = { at: 0, of: 1, readOnly: false };
-/** The app's tables aren't as whoever began to change them knew them. */
+/** The app isn't as whoever began to change its tables knew it. */
 class Moved extends Error {}
 
 const enumsOwnedBy = (id: string) => `select t.typname::text as name from pg_catalog.pg_type t

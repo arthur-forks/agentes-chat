@@ -317,7 +317,7 @@ describe("sharing", () => {
 
     // Only what is ticked is approved, and the agent asks for nothing that is open already.
     await decideReachRequest(
-      { db: f.db, blobs: singleStoreResolver(store) },
+      { db: f.db, blobs: singleStoreResolver(store), appSandbox: sandbox },
       { orgId: f.org.id, userId: f.owner.id, request: card.requestId },
       request.pieces.map(({ id }) => ({ id })),
     );

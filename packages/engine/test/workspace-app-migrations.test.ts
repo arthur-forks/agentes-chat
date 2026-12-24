@@ -23,7 +23,7 @@ import {
 import { builtOnce, sourceWith } from "./app-database/versions";
 import { type Fixture, setup } from "./fixtures";
 
-const { build, seen, close } = builtOnce();
+const { build, retire, seen, close } = builtOnce();
 afterAll(close);
 
 let f: Fixture;
@@ -54,7 +54,7 @@ const submit = (base: number | null, migrations: Record<string, string>) =>
     {
       db: f.db,
       blobs: singleStoreResolver(store),
-      appSandbox: { build },
+      appSandbox: { build, retire },
       appDatabases: databases,
       rateLimiter: createMemoryRateLimiter(),
     },

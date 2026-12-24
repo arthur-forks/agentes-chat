@@ -1,0 +1,528 @@
+/**
+ * An app's Versions as the people who look after it read them, and make one live (ADR 0403 §6, §13). Reading is for its
+ * owner, whoever may have it changed and whoever manages the workspace's apps; making live for the first and the last.
+ */
+import { APP_FILE_SHOWN_CHARS, APP_VERSIONS_SHOWN } from "@agenteschat/adapters";
+import {
+  and,
+  type Database,
+  desc,
+  type Executor,
+  eq,
+  gt,
+  inArray,
+  lt,
+  lte,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { recordAudit } from "../audit";
+import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
+import { publishListChanged } from "../events";
+import { requireActiveMembership } from "../organizations";
+import { assertCanWork } from "../standing";
+import { areAppsOn } from "../tools/scopes";
+import { readableText } from "./apps";
+import { ensureBuilt, isBuilt } from "./builds";
+import { type AppStanding, appStanding, appToolName } from "./call";
+import { type AppFileChangeKind, type AppVersionChange, fileChanges, versionChanges } from "./compare";
+import { enqueueAppChanged } from "./database/changes";
+import { type AppHeldBack, makeLive } from "./live";
+import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
+import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
+import type { ReachActor } from "./reach";
+import { type AppLevel, appLevelSql, appNamed, isDraftSql, managesApp } from "./seen";
+import {
+  type AppVersion,
+  type AppVersionDeps,
+  toApprove,
+  comparedOf,
+  readAppFile,
+  sourceHashes,
+  storedAppFiles,
+  versionOf,
+  type WaitsForPiece,
+  waitsFor,
+  wentLive,
+} from "./versions";
+
+const { agents, users, workspaceApps, workspaceAppVersions } = schema;
+
+interface Asking {
+  orgId: string;
+  userId: string;
+  /** Its handle or its id. */
+  app: string;
+}
+type AppRow = typeof workspaceApps.$inferSelect;
+
+const noVersion = (number: number) =>
+  new NotFoundError(`The app has no Version ${number}`, "workspace_app.no_version", { version: number });
+/** The live one isn't the one its person looked at. `live`: which it is. */
+const liveChanged = (live: number | null) =>
+  new ConflictError(
+    live === null
+      ? "Nothing of the app is live any more. Look again before you make a Version live."
+      : `Version ${live} went live meanwhile. Look again at what changes before you make another live.`,
+    "workspace_app.live_changed",
+    { live },
+  );
+
+/** An app for whoever may read its source. To anyone else it answers as one that isn't there. */
+async function readable(db: Executor, { orgId, userId, app }: Asking) {
+  const membership = await requireActiveMembership(db, userId, orgId);
+  const [found] = areAppsOn()
+    ? await db
+        .select({ app: workspaceApps, level: appLevelSql(userId), draft: isDraftSql })
+        .from(workspaceApps)
+        .where(appNamed(orgId, app))
+    : [];
+  const manages = found !== undefined && managesApp(membership, userId, found.app.ownerUserId);
+  if (!found || !(manages || (found.level as AppLevel | null) === "edit"))
+    throw new NotFoundError("This workspace has no such app", "workspace_app.not_found");
+  return { ...found, manages };
+}
+
+/** The app for whoever makes its Versions live. Somebody who may only have it changed is told whose that is. */
+async function managed(db: Executor, asking: Asking) {
+  const found = await readable(db, asking);
+  if (!found.manages)
+    throw new ForbiddenError(
+      "Only the app's owner, or someone who manages the workspace's apps, makes a Version live",
+      "workspace_app.not_owner",
+    );
+  return found;
+}
+
+const numbered = async (db: Executor, app: Pick<AppRow, "id">, where?: SQL): Promise<AppVersion | null> => {
+  const [row] = await db
+    .select()
+    .from(workspaceAppVersions)
+    .where(and(eq(workspaceAppVersions.appId, app.id), where))
+    .orderBy(desc(workspaceAppVersions.number))
+    .limit(1);
+  return row ? versionOf(row) : null;
+};
+const liveOf = async (db: Executor, app: Pick<AppRow, "id" | "liveVersionId">) =>
+  app.liveVersionId ? numbered(db, app, eq(workspaceAppVersions.id, app.liveVersionId)) : null;
+
+/* Making one live. */
+
+/** What a Version didn't go live for, where nobody did anything wrong by asking. */
+export interface AppNotLive extends Pick<AppHeldBack, "text" | "file"> {
+  /**
+   * `source`: a new Version has to mend it. `server`: the same may work in a moment. `full`: the app's data has no room.
+   */
+  why: "source" | "server" | "full";
+}
+
+type PublishDeps = AppVersionDeps;
+
+/**
+ * Makes a Version live over the one that was live as somebody decided it (`over`), building it again where its build is
+ * gone. Null: it is live. Throws `workspace_app.live_changed`, `workspace_app.needs_approval`, what a build throws, and
+ * the workspace's own refusal while it may not work.
+ */
+export async function publishVersion(
+  deps: PublishDeps,
+  version: AppVersion,
+  over: string | null,
+  by: ReachActor,
+  limits: { until?: number; signal?: AbortSignal } = {},
+): Promise<AppNotLive | null> {
+  const { db } = deps;
+  await assertCanWork(db, version.orgId, by.agentId);
+  if (waitsFor(version.declaration).length > 0) throw needsApproval(version);
+  await ensureBuilt(deps, version, limits.signal);
+  const heldBack = await makeLive(deps, version, { over, by }, limits);
+  if (!heldBack) {
+    await wentLive(deps, version);
+    return null;
+  }
+  const { why, text, file } = heldBack;
+  if (why === "approval") throw needsApproval(version);
+  if (why === "source" || why === "server" || why === "full") return { why, text, ...(file && { file }) };
+  const [app] = await db.select().from(workspaceApps).where(eq(workspaceApps.id, version.appId));
+  throw liveChanged((app && (await liveOf(db, app))?.number) ?? null);
+}
+const needsApproval = ({ number, declaration }: AppVersion) =>
+  new ConflictError(
+    `Version ${number} can't go live yet: a person has to approve ${waitsFor(declaration).join(", ")} first.`,
+    "workspace_app.needs_approval",
+    { version: number },
+  );
+
+/**
+ * A person makes a Version of their app live, or goes back to an older one. `live`: the number of the one they saw live.
+ */
+export async function makeVersionLive(
+  deps: PublishDeps,
+  asking: Asking,
+  { version: number, live }: { version: number; live: number | null },
+): Promise<AppNotLive | null> {
+  const { app } = await managed(deps.db, asking);
+  const [version, now] = await Promise.all([
+    numbered(deps.db, app, eq(workspaceAppVersions.number, number)),
+    liveOf(deps.db, app),
+  ]);
+  if (!version) throw noVersion(number);
+  // Whoever clicked twice has what they asked for.
+  if (now?.id === version.id) return null;
+  if ((now?.number ?? null) !== live) throw liveChanged(now?.number ?? null);
+  return publishVersion(deps, version, now?.id ?? null, { userId: asking.userId });
+}
+
+/** Whether an app's new Versions go live by themselves though others use it. It is about those to come. */
+export async function setGoesLiveAlone(
+  deps: Pick<AppVersionDeps, "db" | "pubsub">,
+  asking: Asking,
+  on: boolean,
+): Promise<void> {
+  const { orgId, userId } = asking;
+  await deps.db.transaction(async (tx) => {
+    const { app } = await managed(tx, asking);
+    const [changed] = await tx
+      .update(workspaceApps)
+      .set({ goesLiveAlone: on })
+      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.goesLiveAlone, !on)))
+      .returning();
+    if (!changed) return;
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "person", id: userId },
+      action: "workspace_app.goes_live_alone_set",
+      target: { type: "workspace_app", id: app.id },
+      details: { app: app.name, handle: app.handle, on },
+    });
+  });
+  await publishListChanged(deps.pubsub, orgId, "workspace_apps");
+}
+
+/** A Version its builder held back is tried: its owner is offered it from now on. */
+export async function offerVersion(deps: Pick<AppVersionDeps, "db">, version: AppVersion): Promise<void> {
+  await deps.db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(workspaceAppVersions)
+      .set({ held: false })
+      .where(and(eq(workspaceAppVersions.id, version.id), eq(workspaceAppVersions.held, true)))
+      .returning();
+    if (row) await enqueueAppChanged(tx, { id: version.appId, orgId: version.orgId });
+  });
+}
+
+/**
+ * The Version its owner is offered on the app's page: its newest, but for one its builder still tries, where that is
+ * newer than the live one, never was live itself and has nothing in it to be approved.
+ */
+export async function readyVersion(
+  db: Executor,
+  app: Pick<AppRow, "id">,
+  live: Pick<AppVersion, "number"> | null,
+): Promise<number | null> {
+  const newest = await numbered(db, app, eq(workspaceAppVersions.held, false));
+  if (!newest || newest.liveAt || newest.number <= (live?.number ?? 0)) return null;
+  return waitsFor(newest.declaration).length === 0 ? newest.number : null;
+}
+
+/* Reading them. */
+
+/**
+ * `live`: people use it now. `ready`: made after it, it can go live. `held`: its builder still tries it. `waits`: something
+ * in it has to be approved first. `past`: it was live, or another went live over it.
+ */
+export type AppVersionState = "live" | "ready" | "held" | "waits" | "past";
+
+function stateOf(version: AppVersion, live: AppVersion | null): AppVersionState {
+  if (version.id === live?.id) return "live";
+  if (waitsFor(version.declaration).length > 0) return "waits";
+  if (version.held) return "held";
+  return version.liveAt || version.number < (live?.number ?? 0) ? "past" : "ready";
+}
+
+export interface AppVersionLine {
+  number: number;
+  /** What changed in it, in its maker's words. */
+  message: string;
+  state: AppVersionState;
+  by: { user: { id: string; name: string } | null; agent: { id: string; name: string } | null };
+  createdAt: Date;
+  /** When it last went live. */
+  liveAt: Date | null;
+}
+
+async function linesOf(db: Executor, versions: AppVersion[], live: AppVersion | null): Promise<AppVersionLine[]> {
+  const ids = (of: "userId" | "agentId") => [...new Set(versions.flatMap(({ by }) => by[of] ?? []))];
+  const [people, bots] = [ids("userId"), ids("agentId")];
+  const [byUser, byAgent] = await Promise.all([
+    people.length > 0 ? db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, people)) : [],
+    bots.length > 0 ? db.select({ id: agents.id, name: agents.name }).from(agents).where(inArray(agents.id, bots)) : [],
+  ]);
+  return versions.map((version) => ({
+    number: version.number,
+    message: version.message,
+    state: stateOf(version, live),
+    by: {
+      user: byUser.find(({ id }) => id === version.by.userId) ?? null,
+      agent: byAgent.find(({ id }) => id === version.by.agentId) ?? null,
+    },
+    createdAt: version.createdAt,
+    liveAt: version.liveAt,
+  }));
+}
+
+/** What stands around an app's Versions, on their list and on the page of each. */
+export interface AppVersionsHead {
+  app: { id: string; handle: string; name: string; draft: boolean };
+  /** Whether the reader makes them live. */
+  manages: boolean;
+  /** Whether new ones go live by themselves, once others use the app. */
+  alone: boolean;
+  standing: AppStanding;
+  /** The number of the live one. */
+  live: number | null;
+}
+
+async function headOf(db: Database, { app, draft, manages }: Awaited<ReturnType<typeof readable>>, live: AppVersion | null) {
+  const { id, handle, name, goesLiveAlone: alone } = app;
+  const standing = await appStanding(db, app.orgId);
+  return { app: { id, handle, name, draft }, manages, alone, standing, live: live?.number ?? null };
+}
+
+export interface AppVersions extends AppVersionsHead {
+  /** The newest first. */
+  versions: AppVersionLine[];
+  /** Ask for the ones before this number for more of them. */
+  next: number | null;
+}
+
+/** An app's history, `before` a number, some at a time. */
+export async function appVersions(db: Database, asking: Asking, before?: number): Promise<AppVersions> {
+  const found = await readable(db, asking);
+  const live = await liveOf(db, found.app);
+  const rows = await db
+    .select()
+    .from(workspaceAppVersions)
+    .where(
+      and(
+        eq(workspaceAppVersions.appId, found.app.id),
+        before === undefined ? undefined : lt(workspaceAppVersions.number, before),
+      ),
+    )
+    .orderBy(desc(workspaceAppVersions.number))
+    .limit(APP_VERSIONS_SHOWN + 1);
+  const shown = rows.slice(0, APP_VERSIONS_SHOWN).map(versionOf);
+  return {
+    ...(await headOf(db, found, live)),
+    versions: await linesOf(db, shown, live),
+    next: rows.length > shown.length ? (shown.at(-1)?.number ?? null) : null,
+  };
+}
+
+/** A tool as a Version's page tells it. */
+export interface AppVersionTool {
+  name: string;
+  title: string;
+  description: string;
+  does: AppToolKind;
+  asks: AppToolApproval;
+  /** False: for its page alone. */
+  agents: boolean;
+}
+
+export interface AppVersionFile {
+  path: string;
+  size: number;
+  change: AppFileChangeKind | null;
+}
+
+export interface AppVersionPage extends AppVersionsHead {
+  version: AppVersionLine;
+  /** The number of the Version it is compared with: the live one unless asked. Null: there is none to compare with. */
+  against: number | null;
+  changes: AppVersionChange[];
+  /** What the Versions between the two said of themselves, the newest first: those it brings, or going back takes away. */
+  between: { number: number; message: string }[];
+  /** How many more there are of them. */
+  betweenMore: number;
+  /**
+   * The App migrations as they would go now: which run as it goes live, which ones made after it stay though it is from
+   * before them, and what is in the way of both. None of what they did is undone by going back.
+   */
+  tables: { runs: string[]; stays: string[]; problem: string | null };
+  /** What in it a person has to approve first. */
+  waitsFor: WaitsForPiece[];
+  /** Whether its build is still kept. If not, it is built again as it goes live. */
+  built: boolean;
+  /** What agents are told of the app: this line of it, its tools and its App skills. */
+  description: string;
+  tools: AppVersionTool[];
+  skills: { name: string; description: string }[];
+  /** The npm packages it asks for by name, as its lockfile has them, and how many come with those. */
+  packages: { name: string; version: string }[];
+  packagesMore: number;
+  /** Its source, and the files the one it is compared with has and it hasn't. */
+  files: AppVersionFile[];
+}
+
+/** One Version, read against another: the live one, or `against`. */
+export async function appVersionPage(
+  deps: Pick<AppVersionDeps, "db" | "blobs">,
+  asking: Asking,
+  number: number,
+  against?: number,
+): Promise<AppVersionPage> {
+  const { db } = deps;
+  const found = await readable(db, asking);
+  const { app } = found;
+  const [live, version] = await Promise.all([
+    liveOf(db, app),
+    numbered(db, app, eq(workspaceAppVersions.number, number)),
+  ]);
+  if (!version) throw noVersion(number);
+  const other = against === undefined ? live : await numbered(db, app, eq(workspaceAppVersions.number, against));
+  if (against !== undefined && !other) throw noVersion(against);
+  const base = other?.id === version.id ? null : other;
+  const [files, before, built, [line], between] = await Promise.all([
+    sourceHashes(db, version.id),
+    base ? sourceHashes(db, base.id) : [],
+    isBuilt(db, version),
+    linesOf(db, [version], live),
+    base ? messagesBetween(db, app.id, base.number, version.number) : { messages: [], more: 0 },
+  ]);
+  const changed = base ? fileChanges(before, files) : new Map<string, AppFileChangeKind>();
+  const removed = before.filter(({ path }) => changed.get(path) === "removed");
+  const { declaration } = version;
+  return {
+    ...(await headOf(db, found, live)),
+    version: line as AppVersionLine,
+    against: base?.number ?? null,
+    changes: base ? versionChanges(comparedOf(base, before), comparedOf(version, files)) : [],
+    between: between.messages,
+    betweenMore: between.more,
+    tables: await tablesOf(db, app, files),
+    waitsFor: toApprove(declaration),
+    built,
+    description: declaration.description,
+    tools: declaration.tools.map((tool) => {
+      const [name, does] = [appToolName(tool), appToolKind(tool, declaration)];
+      return {
+        name,
+        title: tool.title ?? name,
+        description: tool.description,
+        does,
+        asks: appToolChoice(tool, does, "app"),
+        agents: tool.agents,
+      };
+    }),
+    skills: declaration.skills,
+    ...(await packagesOf(deps, version)),
+    files: [
+      ...files.map(({ path, size }) => ({ path, size, change: changed.get(path) ?? null })),
+      ...removed.map(({ path, size }) => ({ path, size, change: "removed" as const })),
+    ].sort((a, b) => (a.path < b.path ? -1 : 1)),
+  };
+}
+
+/** How many of the Versions between two are told by their words. */
+const BETWEEN = 10;
+async function messagesBetween(db: Executor, appId: string, one: number, other: number) {
+  // The older of the two is what people had, or will have again: it brings nothing itself.
+  const range = and(
+    eq(workspaceAppVersions.appId, appId),
+    gt(workspaceAppVersions.number, Math.min(one, other)),
+    lte(workspaceAppVersions.number, Math.max(one, other)),
+  );
+  const rows = await db
+    .select({ number: workspaceAppVersions.number, message: workspaceAppVersions.message })
+    .from(workspaceAppVersions)
+    .where(range)
+    .orderBy(desc(workspaceAppVersions.number))
+    .limit(BETWEEN);
+  return { messages: rows, more: Math.abs(one - other) - rows.length };
+}
+
+async function tablesOf(
+  db: Database,
+  { id, orgId }: Pick<AppRow, "id" | "orgId">,
+  files: readonly { path: string; sha256: string }[],
+): Promise<AppVersionPage["tables"]> {
+  const { versionId } = await settleShape(db, { id, orgId });
+  const { pending, later, problems } = pendingMigrations(
+    files.flatMap(({ path, sha256 }) => (path.startsWith(FOLDER) ? [{ file: path, sha256 }] : [])),
+    await appliedMigrations(db, orgId, versionId),
+    { older: true },
+  );
+  return { runs: pending.map(({ file }) => file), stays: later, problem: problems[0]?.file ?? null };
+}
+
+/** The packages a source names, at the versions its lockfile holds them. */
+async function packagesOf(deps: Pick<AppVersionDeps, "db" | "blobs">, version: AppVersion) {
+  const none = { packages: [], packagesMore: 0 };
+  const [lockfile] = await storedAppFiles(deps.db, version, "source", "bun.lock");
+  if (lockfile?.path !== "bun.lock") return none;
+  const text = readableText(await readAppFile(deps, version.orgId, lockfile));
+  const lock = text === null ? null : (Bun.JSONC.parse(text) as BunLock);
+  const { dependencies = {}, devDependencies = {} } = lock?.workspaces?.[""] ?? {};
+  const all = lock?.packages ?? {};
+  const packages = Object.keys({ ...dependencies, ...devDependencies })
+    .sort()
+    .flatMap((name) => {
+      const at = String(all[name]?.[0] ?? "");
+      // Its entry is `<name>@<version>`, and a name may start with an @.
+      return at ? [{ name, version: at.slice(at.lastIndexOf("@") + 1) }] : [];
+    });
+  return { packages, packagesMore: Object.keys(all).length - packages.length };
+}
+interface BunLock {
+  workspaces?: Record<string, { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }>;
+  packages?: Record<string, [string, ...unknown[]]>;
+}
+
+/** One side of a file. `text` null: it isn't text. */
+export interface AppFileSide {
+  version: number;
+  size: number;
+  text: string | null;
+  /** The text goes on: only its first `APP_FILE_SHOWN_CHARS` are here. */
+  cut: boolean;
+}
+export interface AppVersionFilePage {
+  app: AppVersionsHead["app"];
+  path: string;
+  /** Null: the Version hasn't this file, and the other one has. */
+  now: AppFileSide | null;
+  /** The number of the Version it is read against, and the file there. */
+  against: number | null;
+  before: AppFileSide | null;
+}
+
+/** One file of a Version's source, with how it stands in the one it is read against. */
+export async function appVersionFile(
+  deps: Pick<AppVersionDeps, "db" | "blobs">,
+  asking: Asking,
+  number: number,
+  { path, against }: { path: string; against?: number },
+): Promise<AppVersionFilePage> {
+  const { db } = deps;
+  const { app, draft } = await readable(db, asking);
+  const [version, other] = await Promise.all([
+    numbered(db, app, eq(workspaceAppVersions.number, number)),
+    against === undefined ? liveOf(db, app) : numbered(db, app, eq(workspaceAppVersions.number, against)),
+  ]);
+  if (!version) throw noVersion(number);
+  if (against !== undefined && !other) throw noVersion(against);
+  const base = other?.id === version.id ? null : other;
+  const side = async (of: AppVersion): Promise<AppFileSide | null> => {
+    // By its whole path: a folder's name starts its files' paths, and so may a file's.
+    const file = (await storedAppFiles(db, of, "source", path)).find((one) => one.path === path);
+    if (!file) return null;
+    const text = readableText(await readAppFile(deps, app.orgId, file));
+    const cut = text !== null && text.length > APP_FILE_SHOWN_CHARS;
+    return { version: of.number, size: file.size, text: cut ? text.slice(0, APP_FILE_SHOWN_CHARS) : text, cut };
+  };
+  const [now, before] = await Promise.all([side(version), base ? side(base) : null]);
+  if (!now && !before) throw new NotFoundError(`Version ${number} has no file ${path}`, "workspace_app.no_file");
+  const { id, handle, name } = app;
+  return { app: { id, handle, name, draft }, path, now, against: base?.number ?? null, before };
+}

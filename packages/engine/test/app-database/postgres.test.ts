@@ -400,7 +400,7 @@ describe.skipIf(!SERVER)("what an app's pages read", () => {
 });
 
 describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
-  const { build, seen, close } = builtOnce();
+  const { build, retire, seen, close } = builtOnce();
   afterAll(close);
   const holds: (() => Promise<void>)[] = [];
   afterEach(async () => {
@@ -430,7 +430,7 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     };
     const submit = (base: number | null, migrations: Record<string, string>, by = databases) =>
       submitAppVersion(
-        { ...shared, appSandbox: { build }, appDatabases: by },
+        { ...shared, appSandbox: { build, retire }, appDatabases: by },
         { orgId: app.orgId, appId: app.id, base, files: sourceWith(migrations), message: "Orders", by: { userId } },
       );
     const watchers = createAppWatchers({ db: world.db, pubsub: createMemoryPubSub(), masterSecret: SECRET });

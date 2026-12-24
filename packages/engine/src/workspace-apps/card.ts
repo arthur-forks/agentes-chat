@@ -5,8 +5,11 @@ export interface AppCardState {
   name: string;
   /** The Version it is about; where a change failed, the live one it leaves as it was. */
   version?: number;
-  /** `waiting`: built, and something in it has to be approved first. */
-  state: "live" | "waiting" | "failed" | "refused";
+  /**
+   * `waiting`: built, and something in it has to be approved first. `ready`: built, and its owner's word makes it live.
+   * `held`: built for its agent to try first.
+   */
+  state: "live" | "waiting" | "ready" | "held" | "failed" | "refused";
   /** Why, as a word of the API's errors, where the source is not at fault. */
   code?: string;
   /** The limit a build met, by its name in the build's problems. */
@@ -26,7 +29,14 @@ export interface AppCardState {
 /** The most cards of one reply. */
 const APP_CARDS_MAX = 4;
 
-const STATES: readonly string[] = ["live", "waiting", "failed", "refused"] satisfies AppCardState["state"][];
+const STATES: readonly string[] = [
+  "live",
+  "waiting",
+  "ready",
+  "held",
+  "failed",
+  "refused",
+] satisfies AppCardState["state"][];
 
 /** The cards with the one a tool's `data.workspaceApp` holds, which takes the place of the same app's before it. */
 export function withAppCard(cards: readonly AppCardState[] = [], given: unknown): AppCardState[] | undefined {

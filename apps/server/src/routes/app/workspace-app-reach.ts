@@ -63,6 +63,9 @@ const Request = z
     }),
     app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
     version: z.number().int().openapi({ description: "The number of the Version it is for" }),
+    newer: z.number().int().nullable().openapi({
+      description: "The app's newest Version, where that is a later one. The request stays for the one it names.",
+    }),
     why: z.string().nullable(),
     askedBy: z.object({ userId: z.string().nullable(), agentId: z.string().nullable() }),
     createdAt: z.string(),
@@ -125,9 +128,10 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
   const RequestParams = OrgParams.extend({ request: z.uuid() });
   const reach = { db: deps.db, pubsub: deps.adapters.pubsub };
   const withFiles = () => {
-    const blobs = deps.extras?.artifacts?.blobs;
-    if (!blobs) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
-    return { ...reach, blobs, appDatabases: deps.extras?.appDatabases };
+    const { appSandbox, appDatabases, artifacts } = deps.extras ?? {};
+    const blobs = artifacts?.blobs;
+    if (!blobs || !appSandbox) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+    return { ...reach, blobs, appSandbox, appDatabases, log: deps.log };
   };
 
   app.openapi(

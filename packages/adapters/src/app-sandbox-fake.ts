@@ -14,6 +14,7 @@ import {
   AppRefusal,
   type AppSandbox,
   type AppSandboxStatus,
+  type AppStopReason,
   answerAsk,
   answerWhole,
   appFailed,
@@ -40,6 +41,7 @@ export interface FakeAppSandbox extends AppSandbox {
 
 interface RunningCall {
   ask: AppCall["ask"];
+  listener: boolean;
   held: CallInFlight;
   over: AbortController;
   refusals: Refusals;
@@ -63,6 +65,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
 
   class FakeProcess {
     readonly inFlight = new Map<number, RunningCall>();
+    private old = false;
     private readonly worker = new Worker(new URL("./app-sandbox/fake-worker.ts", import.meta.url).href);
 
     constructor(readonly version: AppCall["version"]) {
@@ -107,8 +110,21 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       this.post({ load: join(dir, program.main) });
     }
 
-    end(answer: AppAnswer) {
+    /** Its new calls go elsewhere: a Listener's copy is told to stop, and it ends once the others are done. */
+    retire(why: AppStopReason) {
       processes.delete(this.version.id);
+      this.old = true;
+      for (const call of this.inFlight.values())
+        if (call.listener) call.done(appFailed("stopping", true, { reason: why }));
+      this.left();
+    }
+
+    left() {
+      if (this.old && this.inFlight.size === 0) this.worker.terminate();
+    }
+
+    end(answer: AppAnswer) {
+      if (processes.get(this.version.id) === this) processes.delete(this.version.id);
       this.worker.terminate();
       for (const call of this.inFlight.values()) call.done(answer);
     }
@@ -150,7 +166,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     const timer = timeoutMs === null ? undefined : setTimeout(() => resolve(appFailed("timed_out", true)), timeoutMs);
     const givenUp = () => resolve(appFailed("timed_out", true));
     call.signal?.addEventListener("abort", givenUp, { once: true });
-    process.inFlight.set(id, { ask: call.ask, held, over, refusals: new Map(), done: resolve });
+    process.inFlight.set(id, {
+      ask: call.ask,
+      listener: call.kind === "listener",
+      held, over, refusals: new Map(), done: resolve });
     process.post({ call: id, request });
     try {
       const answer = await promise;
@@ -160,6 +179,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       clearTimeout(timer);
       call.signal?.removeEventListener("abort", givenUp);
       process.inFlight.delete(id);
+      process.left();
       over.abort();
     }
   };
@@ -243,6 +263,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       return answer;
     },
     call: (call) => withCallLimits(call, (request, timeoutMs) => run(call, request, timeoutMs)),
+    async retire(appId, keep) {
+      for (const process of [...processes.values()])
+        if (process.version.appId === appId && !keep.includes(process.version.id)) process.retire("new_version");
+    },
     status: async (): Promise<AppSandboxStatus> =>
       running
         ? {
