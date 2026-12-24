@@ -138,8 +138,9 @@ export type AppLimitInFlight = "calls_in_flight" | "bytes_in_flight";
 /**
  * Why the platform stops a call. A Listener's copy (ADR 0407 §7): `new_process`, its app moves to one, for the old had
  * grown, or `new_version`, another Version of its app went live. A Step: `cancelled`, its execution was (ADR 0405 §7).
+ * Any call, with no word to its code before: `suspended`, its workspace was (ADR 0414 §3).
  */
-export type AppStopReason = "new_process" | "new_version" | "cancelled";
+export type AppStopReason = "new_process" | "new_version" | "cancelled" | "suspended";
 
 /** What the App sandbox counts of an app whose process it has killed. */
 export interface AppKills {
@@ -189,6 +190,14 @@ export interface RetireMessage {
   appId: string;
   /** The ids of the Versions that go on. */
   keep: string[];
+}
+
+/**
+ * `POST /suspend`: every process of these workspaces ends at once, one that is starting too, and their calls answer
+ * `stopping` with the reason `suspended`. Answered 204 once they are gone.
+ */
+export interface SuspendMessage {
+  orgIds: string[];
 }
 
 /** What a call comes to: the body of the answer to `POST /call`, and what the adapter gives. */

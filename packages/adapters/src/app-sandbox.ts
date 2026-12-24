@@ -62,6 +62,7 @@ import {
   type SandboxFacts,
   STOP_HEADER,
   type StopMessage,
+  type SuspendMessage,
   TICKET_HEADER,
   UNANSWERED_HEADER,
 } from "./app-sandbox/protocol";
@@ -160,7 +161,7 @@ export interface AppSandbox {
    * `unreachable` says in its `reason` why the call's process was ended, where it was (`AppEndReason`). `limit_reached`:
    * the app has all it may in flight. `rate_limited`: there was no memory to start it. `stopping`: a Listener's copy was
    * told to stop and has ended, which is no ending of its own; its next call lands where it should run. Or `call.stop`
-   * fired.
+   * fired, or its workspace was suspended.
    */
   call(call: AppCall): Promise<AppAnswer>;
   /**
@@ -174,6 +175,12 @@ export interface AppSandbox {
    * the App sandbox can't be told, they end once idle.
    */
   retire(appId: string, keep: readonly string[]): Promise<void>;
+  /**
+   * Ends every process of these workspaces at once, whatever it does (ADR 0414 §3): its calls answer `stopping` with the
+   * reason `suspended`, and nothing counts against an app. A call that comes afterwards starts one again: whoever suspends
+   * makes none (`standingSandbox` of the engine). False: the App sandbox couldn't be told.
+   */
+  suspend(orgIds: readonly string[]): Promise<boolean>;
   /** Asked now, answered within seconds whatever the App sandbox does. */
   status(): Promise<AppSandboxStatus>;
   close(): Promise<void>;
@@ -185,8 +192,8 @@ export const appFailed = (code: string, retryable: boolean, more: Partial<AppFai
   logs: [],
 });
 
-/** What a call that was cancelled answers where its code didn't. */
-export const stoppedCall = () => appFailed("stopping", true, { reason: "cancelled" satisfies AppStopReason });
+/** What a call that was cancelled answers where its code didn't, and one of a workspace that was suspended. */
+export const stoppedCall = (reason: AppStopReason = "cancelled") => appFailed("stopping", true, { reason });
 
 /** Does `tell` once `stop` fires, which gives the timer of the call's grace, until `end`. */
 export function onStop(stop: AbortSignal | undefined, tell: () => Timer): { heard(): boolean; end(): void } {
@@ -651,6 +658,22 @@ export function createAppSandbox({
         if (res.status !== 204) failed(`retire_${res.status}`);
       } catch (error) {
         failed(causeOf(error));
+      }
+    },
+
+    async suspend(orgIds) {
+      try {
+        const res = await fetch(new URL("/suspend", url).href, {
+          method: "POST",
+          body: JSON.stringify({ orgIds: [...orgIds] } satisfies SuspendMessage),
+          signal: AbortSignal.timeout(STATUS_MS),
+          keepalive: false,
+        } as BunFetchRequestInit);
+        if (res.status !== 204) failed(`suspend_${res.status}`);
+        return res.status === 204;
+      } catch (error) {
+        failed(causeOf(error));
+        return false;
       }
     },
 

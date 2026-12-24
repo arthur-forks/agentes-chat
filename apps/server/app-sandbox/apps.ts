@@ -24,12 +24,13 @@ import {
   type AppVersionRef,
   PROGRAM_HEADER,
   type RetireMessage,
+  type SuspendMessage,
   TICKET_HEADER,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import type { Confinement } from "./confine";
 import { container, ownMemory, processors } from "./kernel";
 import { type BuildRoom, Memory } from "./memory";
-import { AppProcess, CallStopped, type EndReason, type ProcessCall, type ProcessReply } from "./process";
+import { AppProcess, CallStopped, type EndReason, type ProcessCall, type ProcessReply, suspendedCall } from "./process";
 import { Sharing } from "./sharing";
 import type { Say } from "./supervisor";
 import { BadProgram } from "./workerd-config";
@@ -82,6 +83,8 @@ interface Start {
   roomy: boolean;
   /** Fires when nobody waits for it any more. */
   dropped: AbortController;
+  /** Its workspace was suspended meanwhile: no process comes of it. */
+  suspended: boolean;
   process: Promise<AppProcess>;
 }
 
@@ -235,6 +238,7 @@ export class Apps {
       callers,
       roomy: release !== undefined,
       dropped,
+      suspended: false,
       process: Promise.resolve().then(() => this.launch(place, start, release)),
     };
     const settled = () => {
@@ -251,6 +255,7 @@ export class Apps {
     start.roomy = true;
     try {
       const program = await this.programFor(start);
+      if (start.suspended) throw suspendedCall();
       // A program made by a newer server, for a runtime this one doesn't have (ADR 0402 §13).
       if (program.compatibilityDate.replaceAll("-", "") > (this.confinement.facts.runtime.split(".")[1] ?? ""))
         throw new CallStopped({ code: "failed", reason: "runtime_too_old", retryable: false });
@@ -361,6 +366,21 @@ export class Apps {
         return this.end(old, "replaced");
       });
     }
+  }
+
+  /**
+   * These workspaces were suspended: every process of theirs ends at once, one that is starting and one that only finishes
+   * its calls too (ADR 0414 §3). Back once they are gone.
+   */
+  async suspend({ orgIds }: SuspendMessage): Promise<void> {
+    for (const { version, start } of this.places.values()) {
+      if (!start || !orgIds.includes(version.orgId)) continue;
+      start.suspended = true;
+      start.dropped.abort(suspendedCall());
+    }
+    const theirs = [...this.processes].filter(({ orgId }) => orgIds.includes(orgId));
+    if (theirs.length > 0) this.say("info", "suspended workspaces' app processes were ended", { times: theirs.length });
+    await Promise.all(theirs.map((process) => process.end("suspended")));
   }
 
   private names = ({ version }: Place) => ({ versionId: version.id, appId: version.appId, orgId: version.orgId });

@@ -103,6 +103,51 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       expect(await slow).toMatchObject({ ok: true, value: "waited" });
     });
 
+    test("a suspended workspace's processes end at once with their calls, and nobody else's do", async () => {
+      const theirs = { orgId: `org-${crypto.randomUUID()}` };
+      const [busy, idle] = [toolCall("count").version, toolCall("count").version].map((one) => ({ ...one, ...theirs }));
+      const other = toolCall("count").version;
+      for (const version of [busy, idle, other]) await call("count", {}, { version });
+      const before = await sandbox().status();
+      const cut = call("wait", { ms: 20_000 }, { version: busy });
+      await Bun.sleep(100);
+      const from = performance.now();
+      expect(await sandbox().suspend([theirs.orgId])).toBe(true);
+      expect(await cut).toEqual({
+        ok: false,
+        error: { code: "stopping", reason: "suspended", retryable: true },
+        logs: [],
+      });
+      expect(performance.now() - from).toBeLessThan(2000);
+      // Nothing of what they held is there any more, and the app was at no fault.
+      for (const version of [busy, idle]) expect(await call("count", {}, { version })).toMatchObject({ value: 1 });
+      expect(await call("count", {}, { version: other })).toMatchObject({ value: 2 });
+      const after = await sandbox().status();
+      if (before.state !== "on" || after.state !== "on") throw new Error("it runs no apps");
+      expect({ vanished: after.vanished, killed: after.killed }).toEqual({
+        vanished: before.vanished,
+        killed: before.killed,
+      });
+    });
+
+    test("a suspension ends a process that is only starting too", async () => {
+      const started = toolCall("count");
+      const version = { ...started.version, orgId: `org-${crypto.randomUUID()}` };
+      const reads = Promise.withResolvers<void>();
+      const goesOn = Promise.withResolvers<void>();
+      const program = async () => {
+        reads.resolve();
+        await goesOn.promise;
+        return started.program();
+      };
+      const starting = call("count", {}, { version, program });
+      await reads.promise;
+      await sandbox().suspend([version.orgId]);
+      goesOn.resolve();
+      expect(await starting).toMatchObject({ ok: false, error: { code: "stopping", reason: "suspended" } });
+      expect(await call("count", {}, { version })).toMatchObject({ value: 1 });
+    });
+
     test("two Versions share nothing they keep in memory", async () => {
       expect(await call("count")).toMatchObject({ value: 1 });
       expect(await call("count")).toMatchObject({ value: 1 });

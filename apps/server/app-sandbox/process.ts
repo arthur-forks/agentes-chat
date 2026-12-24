@@ -59,8 +59,14 @@ export interface ProcessReply {
   stopped?: AppStopReason;
 }
 
-/** Why a process ended: at a limit, for its program, or (`idle`, `replaced`, `closed`) for no fault of anybody's. */
-export type EndReason = AppEndReason | "idle" | "replaced" | "closed" | "did_not_load";
+/**
+ * Why a process ended: at a limit, for its program, or (`idle`, `replaced`, `closed`, `suspended`) for no fault of
+ * anybody's.
+ */
+export type EndReason = AppEndReason | "idle" | "replaced" | "closed" | "suspended" | "did_not_load";
+
+/** What a call answers whose workspace was suspended. */
+export const suspendedCall = () => new CallStopped({ code: "stopping", reason: "suspended", retryable: true });
 
 interface Running extends OutboundCall {
   listener: boolean;
@@ -252,6 +258,7 @@ export class AppProcess implements MemoryHolder, Sharer {
     const { ended } = this;
     if (ended === "did_not_load")
       return new CallStopped({ code: "failed", reason: "did_not_load", retryable: false }, this.stderr);
+    if (ended === "suspended") return suspendedCall();
     const reason = ended === "memory" || ended === "computing" || ended === "server_memory" ? ended : undefined;
     return new CallStopped({ code: "unreachable", reason, retryable: true });
   }
