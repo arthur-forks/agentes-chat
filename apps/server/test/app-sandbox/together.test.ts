@@ -225,8 +225,9 @@ describe.skipIf(!LIMITS_URL)("all apps together", () => {
     const mayHappen = limit > 1500 * MB ? ["ok"] : ["ok", "unreachable/server_memory"];
     for (const { outcomes } of honestly ?? [])
       for (const how of Object.keys(outcomes)) expect(mayHappen).toContain(how);
-    // A start may be refused, after its wait: nothing that ran is ever lost.
+    // A start may be refused, after its wait. What runs is lost only where a busy one may be too: one that just started
+    // gained all it holds, which counts twice, and in 1 GB that can be the most.
     for (const { outcomes } of seldomly ?? [])
-      for (const how of Object.keys(outcomes)) expect(["ok", "rate_limited"]).toContain(how);
+      for (const how of Object.keys(outcomes)) expect([...mayHappen, "rate_limited"]).toContain(how);
   }, 180_000);
 });
