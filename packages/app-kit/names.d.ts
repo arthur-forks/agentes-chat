@@ -174,6 +174,7 @@ export type IconName =
   | "sidebar"
   | "sigma"
   | "signal"
+  | "sliders"
   | "slides"
   | "smile"
   | "sortAsc"
