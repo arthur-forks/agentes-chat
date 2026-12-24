@@ -46023,6 +46023,24 @@
   "errors.workspaceApps.webhookNotLive": {
     "value": "The live Version doesn't have this webhook. Nothing was changed."
   },
+  "errors.workspaceApps.notInChannel": {
+    "value": "Only a member of that channel who manages apps can do this."
+  },
+  "errors.workspaceApps.privatePlaces": {
+    "value": "The app reads private channels. Look at the request again before you open it to more people."
+  },
+  "errors.workspaceApps.placesFull": {
+    "value": "This app reads {{max}} places, the most it can. Someone has to take one back first."
+  },
+  "errors.workspaceApps.placeGone": {
+    "value": "The app can't be given that place. Pick another one."
+  },
+  "errors.workspaceApps.notInDrive": {
+    "value": "The app reads nothing of the Drive any more, so it can't be given a file."
+  },
+  "errors.workspaceApps.notShareable": {
+    "value": "Apps can't be given this file."
+  },
   "errors.workspaceApps.accountItemUnusable": {
     "value": "This Vault item can't be used here any more. Pick another one."
   },
@@ -50273,6 +50291,33 @@
   "audit.change.workspaceAppReach.webhookTakenBack": {
     "value": "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}"
   },
+  "audit.change.workspaceAppReach.placeRequested": {
+    "value": "Asked to let the Workspace app {{app}} read {{place}}"
+  },
+  "audit.change.workspaceAppReach.placeApproved": {
+    "value": "Let the Workspace app {{app}} read {{place}}"
+  },
+  "audit.change.workspaceAppReach.placeHistory": {
+    "value": "Let the Workspace app {{app}} read {{place}} with its history"
+  },
+  "audit.change.workspaceAppReach.placeAgain": {
+    "value": "Let the Workspace app {{app}} read {{place}} again, now that it is private"
+  },
+  "audit.change.workspaceAppReach.placeDeclined": {
+    "value": "Did not let the Workspace app {{app}} read {{place}}"
+  },
+  "audit.change.workspaceAppReach.placeTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} read {{place}}"
+  },
+  "audit.change.workspaceAppReach.places.channel": {
+    "value": "a channel"
+  },
+  "audit.change.workspaceAppReach.places.folder": {
+    "value": "files of the Drive"
+  },
+  "audit.change.workspaceAppReach.places.wiki": {
+    "value": "the wiki"
+  },
   "audit.change.workspaceAppReach.notifyRequested": {
     "value": "Asked to let the Workspace app {{app}} notify {{who}}"
   },
@@ -50284,6 +50329,12 @@
   },
   "audit.change.workspaceAppReach.notifyTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppFile.shared": {
+    "value": "Shared {{file}} with the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFile.taken": {
+    "value": "Stopped sharing {{file}} with the Workspace app {{app}}"
   },
   "audit.change.workspaceAppAccount.connected": {
     "value": "Connected the account {{account}} of the Workspace app {{app}}"
@@ -61410,6 +61461,15 @@
   "share.groupAgents": {
     "value": "Agents"
   },
+  "share.groupApps": {
+    "value": "Apps"
+  },
+  "share.app": {
+    "value": "App"
+  },
+  "share.appOf": {
+    "value": "App, by {{name}}"
+  },
   "share.addRow": {
     "value": "Add"
   },
@@ -68455,6 +68515,9 @@
   "workspaceApps.limits.uploads": {
     "value": "how much can be stored in a day"
   },
+  "workspaceApps.limits.reads": {
+    "value": "how often it can read the workspace in a day"
+  },
   "workspaceApps.limits.other": {
     "value": "what one app may use"
   },
@@ -69355,6 +69418,66 @@
   "workspaceApps.activity.cause.platform": {
     "value": "agentes.chat couldn't run it"
   },
+  "workspaceApps.reads.hint": {
+    "value": "Places of the workspace that a person let this app read. It never reads direct conversations."
+  },
+  "workspaceApps.reads.none": {
+    "value": "It reads no place of the workspace."
+  },
+  "workspaceApps.reads.wiki": {
+    "value": "The wiki"
+  },
+  "workspaceApps.reads.hidden": {
+    "value": "A private channel you aren't in"
+  },
+  "workspaceApps.reads.gone": {
+    "value": "A place that is gone"
+  },
+  "workspaceApps.reads.for": {
+    "value": "For {{label}}"
+  },
+  "workspaceApps.reads.unused": {
+    "value": "The live Version doesn't read it"
+  },
+  "workspaceApps.reads.counts": {
+    "value": "Reads today: {{today}}. Last 7 days: {{week}}."
+  },
+  "workspaceApps.reads.days": {
+    "value": "Reads a day in the last 14 days"
+  },
+  "workspaceApps.reads.searches": {
+    "value": "Searches of these places"
+  },
+  "workspaceApps.reads.private": {
+    "value": "The channel turned private, so the app reads nothing there. A member who manages apps can let it read again."
+  },
+  "workspaceApps.reads.goneLine": {
+    "value": "The app reads nothing there any more."
+  },
+  "workspaceApps.reads.again": {
+    "value": "Let it read again"
+  },
+  "workspaceApps.reads.againAsk": {
+    "value": "Let {{name}} read {{place}} again?"
+  },
+  "workspaceApps.reads.asking": {
+    "value": "Stop {{name}} reading {{place}}?"
+  },
+  "workspaceApps.reads.askingLine": {
+    "value": "It stops reading at once. Copies it already made may remain in its data."
+  },
+  "workspaceApps.reads.missing": {
+    "value": "The live Version reads it and nobody lets it."
+  },
+  "workspaceApps.reads.here": {
+    "value": "Apps here"
+  },
+  "workspaceApps.reads.hereNow": {
+    "value": "Reads new messages"
+  },
+  "workspaceApps.reads.hereHistory": {
+    "value": "Reads the whole history"
+  },
   "workspaceApps.accounts.disconnectingSignIn": {
     "value": "The service keeps the permission it gave until someone removes it at {{host}}."
   },
@@ -69862,6 +69985,63 @@
   "workspaceApps.reach.webhookSigned": {
     "value": "Calls are checked by a signature, and the rest are turned away."
   },
+  "workspaceApps.reach.channel": {
+    "value": "It can read a channel for {{label}}"
+  },
+  "workspaceApps.reach.channelMore": {
+    "value": "It can read what was said before too, for {{label}}"
+  },
+  "workspaceApps.reach.folder": {
+    "value": "It can read files of the Drive for {{label}}"
+  },
+  "workspaceApps.reach.wiki": {
+    "value": "It can read the wiki for {{label}}"
+  },
+  "workspaceApps.reach.channelLine": {
+    "value": "Its messages, their files and its tasks."
+  },
+  "workspaceApps.reach.folderLine": {
+    "value": "The files everyone in the workspace can open, in its subfolders too."
+  },
+  "workspaceApps.reach.wikiLine": {
+    "value": "The pages everyone in the workspace can open."
+  },
+  "workspaceApps.reach.pickChannel": {
+    "value": "Pick a channel"
+  },
+  "workspaceApps.reach.pickFolder": {
+    "value": "Pick a folder"
+  },
+  "workspaceApps.reach.everyoneFiles": {
+    "value": "Files shared with everyone"
+  },
+  "workspaceApps.reach.howFar": {
+    "value": "How far back it reads for {{label}}"
+  },
+  "workspaceApps.reach.fromNow": {
+    "value": "From now on"
+  },
+  "workspaceApps.reach.history": {
+    "value": "With its history"
+  },
+  "workspaceApps.reach.privateLine": {
+    "value": "Everyone who uses the app may see what it shows from there. Whoever manages apps can download its data. Copies may remain after you take it back."
+  },
+  "workspaceApps.reach.privately": {
+    "value": {
+      "one": "The app reads private channels ({{places}}). {{count}} more person may come to see what it shows from there.",
+      "other": "The app reads private channels ({{places}}). {{count}} more people may come to see what it shows from there."
+    }
+  },
+  "workspaceApps.reach.privatelyAny": {
+    "value": "The app reads private channels ({{places}}). Whoever this opens it to may come to see what it shows from there."
+  },
+  "workspaceApps.reach.aPrivate": {
+    "value": "one you aren't in"
+  },
+  "workspaceApps.reach.privateMember": {
+    "value": "Only a member of those channels who manages apps can approve this."
+  },
   "workspaceApps.reach.notify": {
     "value": "It can notify {{who}}"
   },
@@ -69888,6 +70068,9 @@
   },
   "workspaceApps.reach.groups.webhook": {
     "value": "Webhooks"
+  },
+  "workspaceApps.reach.groups.place": {
+    "value": "Places it reads"
   },
   "workspaceApps.reach.groups.audience": {
     "value": "In the workspace"
@@ -70075,6 +70258,15 @@
   "workspaceApps.versions.kind.page": {
     "value": "Its page"
   },
+  "workspaceApps.versions.kind.channel": {
+    "value": "Channel"
+  },
+  "workspaceApps.versions.kind.folder": {
+    "value": "Folder"
+  },
+  "workspaceApps.versions.kind.wiki": {
+    "value": "Wiki"
+  },
   "workspaceApps.versions.kind.name": {
     "value": "Name"
   },
@@ -70125,6 +70317,9 @@
   },
   "workspaceApps.versions.waitsFor.listener": {
     "value": "Listener"
+  },
+  "workspaceApps.versions.notServed": {
+    "value": "Apps can't be given this yet."
   },
   "workspaceApps.versions.opens": {
     "value": "Webhooks that go live"

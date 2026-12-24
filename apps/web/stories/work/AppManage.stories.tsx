@@ -2,6 +2,7 @@ import type { ManagedWorkspaceApp, WorkspaceAppAccess } from "@agenteschat/clien
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
+import { fakeReadPlace } from "../../test/fakes/workspace-app-places";
 import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
 import { fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
 import {
@@ -34,6 +35,7 @@ const meta = {
         "components/workspace-app/manage/DataTab.tsx",
         "components/workspace-app/manage/TakeBack.tsx",
         "components/workspace-app/OutsideHosts.tsx",
+        "components/workspace-app/ReadPlaces.tsx",
         "components/workspace-app/webhooks/AppWebhooks.tsx",
         "components/workspace-app/AppTools.tsx",
         "components/workspace-app/AppState.tsx",
@@ -140,6 +142,31 @@ const twenty: Partial<FakeAppAccess> = {
 /** The same in twenty. */
 export const TwentyPieces = at({ access: twenty });
 
+const channel = "returns-and-refunds-of-every-shop-of-the-whole-south-region-2026";
+const stopped = { private: true, stopped: "private" } as const;
+const FAR_PLACES: Partial<FakeAppAccess> = {
+  places: [
+    fakeReadPlace("mine", {
+      ...stopped,
+      place: { id: "ch-far", name: channel },
+      again: true,
+      reads: Array(14).fill(0),
+    }),
+    fakeReadPlace("theirs", { ...stopped, place: null, member: false, history: true }),
+    fakeReadPlace("gone", { place: null, stopped: "gone", used: false }),
+    ...Array.from({ length: 30 }, (_, n) =>
+      fakeReadPlace(`region_${n + 1}`, {
+        place: { id: `ch-${n}`, name: `region-${n + 1}` },
+        reads: Array.from({ length: 14 }, (_, day) => (day * 3571 * (n + 1)) % 50_000),
+      }),
+    ),
+  ],
+  placesMissing: [
+    { need: "returns", is: "channel", label: `${LONG}, ${"quarterly".repeat(6)}`, asked: false },
+    { need: "rules", is: "wiki", label: "The shop's rules", asked: true },
+  ],
+  otherReads: Array.from({ length: 14 }, (_, day) => day * 3571),
+};
 /** The longest names there are, one address taken back and one asked for again, dozens behind "See all", and a request. */
 export const WorstCase = at({
   app: {
@@ -177,6 +204,7 @@ export const WorstCase = at({
       ...Array.from({ length: 18 }, (_, n) => fakeWebhook(`region_${n + 1}`)),
     ),
     notifies: PEOPLE.map((name, n) => ({ id: `told-${n}`, name, approvedAt })),
+    ...FAR_PLACES,
     tools: { count: 128, offered: 41 },
     request: fakeReachRequest({
       app: { ...ORDERS, name: LONG },
@@ -233,6 +261,19 @@ export const TakingANotifiedBack = at({
   access: { ...told, app: { ...ORDERS, name: LONG, draft: false } },
   play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1),
 });
+
+/** The places of the workspace it reads, how often, and what is asked before one is taken back or read again. */
+const reads: Partial<FakeAppAccess> = {
+  places: [
+    fakeReadPlace("room", { history: true }),
+    fakeReadPlace("notes", { is: "folder", label: "Delivery notes", place: null, everywhere: true }),
+    fakeReadPlace("rules", { is: "wiki", label: "The shop's rules", place: null, reads: Array(14).fill(0) }),
+    fakeReadPlace("eng", { ...stopped, place: { id: "ch-eng", name: "eng" }, again: true }),
+  ],
+};
+export const ReadsPlaces = at({ access: reads, play: shows(".wa-reads") });
+export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
 
 /** By how it stands. */
 export const Paused = at({ access: six, app: { listed: { standing: fakePause(["person"]) } } });

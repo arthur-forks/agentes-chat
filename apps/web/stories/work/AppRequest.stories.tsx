@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
+import { fakePlacePiece } from "../../test/fakes/workspace-app-places";
 import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
 import {
   type FakeAppAccess,
@@ -12,7 +13,7 @@ import {
   fakeToolPiece,
   fakeWorkspaceApp,
 } from "../../test/fakes/workspace-apps";
-import { ADA_ID, NOW, ORG_ID, screen } from "../app";
+import { ADA_ID, ENG_ID, NOW, ORG_ID, screen } from "../app";
 
 const meta = {
   title: "Web/Work/App requests",
@@ -20,7 +21,11 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/notifications",
-      files: ["components/workspace-app/ReachRequest.tsx", "components/workspace-app/ShareApp.tsx"],
+      files: [
+        "components/workspace-app/ReachRequest.tsx",
+        "components/workspace-app/PlacePick.tsx",
+        "components/workspace-app/ShareApp.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -74,10 +79,11 @@ const inbox = (
   asks: Partial<WorkspaceAppReachRequest>,
   play: () => Promise<void>,
   access: Partial<FakeAppAccess> = {},
-  more: Partial<FakeState> = {},
+  more: Partial<FakeState> | ((s: FakeState) => FakeState) = {},
 ) =>
   screen(`/org/${ORG_ID}/notifications?item=0b9f0a3e-8f7f-4c55-9a38-0d1c4f1f0001`, {
-    state: {
+    state: (s: FakeState): FakeState => ({
+      ...(typeof more === "function" ? more(s) : { ...s, ...more }),
       notifications: [
         notification({
           id: "0b9f0a3e-8f7f-4c55-9a38-0d1c4f1f0001",
@@ -91,8 +97,7 @@ const inbox = (
         }),
       ],
       appAccesses: [fakeAppAccess({ request: fakeReachRequest(asks), ...access })],
-      ...more,
-    },
+    }),
     play,
   });
 
@@ -164,6 +169,52 @@ export const ItsWebhooks: StoryObj = inbox(
   },
   shows(".wa-reach__piece"),
 );
+
+const ROOM = fakePlacePiece("room", { history: true });
+/** A channel, a folder and the wiki: the first two are given nothing until whoever decides picks which. */
+export const ItsPlaces: StoryObj = inbox(
+  {
+    pieces: [
+      ROOM,
+      fakePlacePiece("notes", { is: "folder", label: "Delivery notes" }),
+      fakePlacePiece("rules", { is: "wiki", label: "The shop's rules" }),
+    ],
+  },
+  shows('.wa-reach__picks [role="combobox"]'),
+);
+
+/** With #eng private. */
+const privately = (s: FakeState): FakeState => ({
+  ...s,
+  channels: s.channels.map((one) => (one.id === ENG_ID ? { ...one, visibility: "private" as const } : one)),
+});
+/** A private channel picked for it: who may come to see it is said before it is given. */
+export const APrivateChannel: StoryObj = inbox(
+  { pieces: [ROOM] },
+  async () => {
+    await press('.wa-reach__picks [role="combobox"]');
+    await press('[role="option"]:has(path)');
+    await found(".wa-reach__picks + .wa-reach__note");
+  },
+  {},
+  privately,
+);
+
+/** Opening an app that reads private channels to more people: a yes of its own, and nobody's who isn't in them. */
+export const OpensPrivateChannels: StoryObj = inbox(
+  {
+    pieces: [
+      {
+        ...EVERYONE,
+        privately: { places: ["eng", "returns-and-refunds-of-the-whole-south-region"], more: 41, member: true },
+      },
+      { ...JOAO, privately: { places: [null], more: 1, member: false } },
+      LIST,
+    ],
+  },
+  shows(".wa-reach__piece"),
+);
+
 /** Someone it isn't open to, whom it wants to notify all the same. */
 export const NotifySomeoneElse: StoryObj = inbox(
   { pieces: [EVERYONE, { id: "notify:u-joao", kind: "notify", person: "u-joao" }] },
@@ -212,6 +263,7 @@ export const LongNames: StoryObj = inbox(
         decides: true,
       }),
       { ...ANYWHERE, title: LONG },
+      fakePlacePiece("quarterly_reconciliation_with_the_bank_of_the_south_region", { label: LONG, history: true }),
     ],
     skills: [{ ...SKILL, name: "reconcile-accounts-payable-with-the-supplier-statement" }, SKILL],
   },

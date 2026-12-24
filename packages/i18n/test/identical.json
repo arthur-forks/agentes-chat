@@ -402,7 +402,9 @@
       "agentEmail.cc",
       "agentPage.tabs.email",
       "settings.section.email",
-      "workspaceApps.activity.list.app"
+      "workspaceApps.activity.list.app",
+      "share.groupApps",
+      "share.app"
     ],
     "es": [
       "settings.workspaceApps.sandbox",
@@ -746,7 +748,10 @@
       "workspaceApps.clients.scopes",
       "workspaceApps.reach.groups.webhook",
       "agentEmail.cc",
-      "workspaceApps.activity.list.app"
+      "workspaceApps.activity.list.app",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki"
     ],
     "fr": [
       "settings.workspaceApps.sandbox",
@@ -1366,7 +1371,10 @@
       "agentEmail.workspace.agents",
       "agentEmail.domain.records.type",
       "workspaceApps.activity.list.app",
-      "workspaceApps.activity.execution.version"
+      "workspaceApps.activity.execution.version",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1966,7 +1974,10 @@
       "agentEmail.domain.records.name",
       "agentEmail.domain.records.optional",
       "workspaceApps.activity.list.app",
-      "workspaceApps.activity.execution.version"
+      "workspaceApps.activity.execution.version",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -2437,7 +2448,9 @@
       "agentEmail.cc",
       "workspaceApps.activity.list.app",
       "workspaceApps.activity.execution.input",
-      "workspaceApps.manage.fileCount"
+      "workspaceApps.manage.fileCount",
+      "share.app",
+      "workspaceApps.versions.kind.wiki"
     ],
     "nl": [
       "settings.workspaceApps.sandbox",
@@ -3223,7 +3236,10 @@
       "agentEmail.cc",
       "agentEmail.workspace.agents",
       "agentEmail.domain.records.type",
-      "workspaceApps.activity.list.app"
+      "workspaceApps.activity.list.app",
+      "share.groupApps",
+      "share.app",
+      "workspaceApps.versions.kind.wiki"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",
@@ -3421,7 +3437,8 @@
       "plugins.googlePlay.name",
       "plugins.heygen.name",
       "format.tokensBillions",
-      "workspaceApps.versions.waitsFor.webhook"
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.kind.wiki"
     ],
     "ko": [
       "settings.workspaceApps.sandbox",
@@ -3612,7 +3629,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "workspaceApps.versions.kind.wiki"
     ],
     "zh-Hans": [
       "settings.workspaceApps.sandbox",
@@ -3794,7 +3812,8 @@
       "plugins.googlePlay.name",
       "plugins.heygen.name",
       "format.tokensBillions",
-      "workspaceApps.versions.waitsFor.webhook"
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.kind.wiki"
     ],
     "id": [
       "settings.workspaceApps.sandbox",
@@ -4181,7 +4200,9 @@
       "settings.section.email",
       "agentEmail.cc",
       "agentEmail.workspace.domain",
-      "agentEmail.domain.field"
+      "agentEmail.domain.field",
+      "workspaceApps.versions.kind.folder",
+      "workspaceApps.versions.kind.wiki"
     ],
     "tr": [
       "settings.workspaceApps.sandbox",
@@ -4425,7 +4446,8 @@
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc"
+      "agentEmail.cc",
+      "workspaceApps.versions.kind.wiki"
     ],
     "pl": [
       "settings.workspaceApps.sandbox",
@@ -4800,7 +4822,9 @@
       "routines.panel.model",
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
-      "agentEmail.cc"
+      "agentEmail.cc",
+      "workspaceApps.versions.kind.folder",
+      "workspaceApps.versions.kind.wiki"
     ],
     "ru": [
       "settings.workspaceApps.sandbox",
@@ -4993,7 +5017,8 @@
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
-      "workspaceApps.versions.waitsFor.listener"
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.versions.kind.wiki"
     ]
   },
   "mobile-base": {
