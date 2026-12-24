@@ -1917,7 +1917,7 @@ export function createToolGateway(deps: {
             usable.some((t) => t.name === "create_app") ? "" : connectorByHand(ctx.db, asking).catch(() => ""),
           ]);
           const ask = usable.some((t) => t.name === REQUEST_PERMISSION_TOOL) ? REQUEST_PERMISSION_TOOL : null;
-          const lacked = made.filter((c) => c.state === "not_given");
+          const lacked = made.flatMap(({ state, ...one }) => (state === "usable" ? [] : [{ ...one, state }]));
           return { tools, ask, connectors: [...connectors, ...lacked], makers };
         };
         const blockedToo = strangerMail(authority) ? null : blocked;

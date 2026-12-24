@@ -709,7 +709,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       ],
     });
     const app = madeOff.find(({ connectionId }) => connectionId === key);
-    if (app) setApp(app.connectionId, app.levels[1] ?? "write");
+    if (app) setApp(app.connectionId, app.levels.find((level) => level !== "none") ?? "write");
     const item = others.find((i) => i.id === key);
     if (item) setApp(item.id, (item.def && cardLevelFor(personal, role, item.def.id)) || "read");
   };

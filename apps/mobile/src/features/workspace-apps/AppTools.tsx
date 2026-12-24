@@ -6,7 +6,13 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { isManaged, type MadeHere, madeHereLine, madeHereList } from "@agenteschat/client/lib/workspace-app-states";
+import {
+  isManaged,
+  isPausedHere,
+  type MadeHere,
+  madeHereLine,
+  madeHereList,
+} from "@agenteschat/client/lib/workspace-app-states";
 import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -85,7 +91,7 @@ function MadeRow({ app }: { app: MadeHere }) {
   const managed = isManaged(app);
   const facts = [
     managed && app.draft && t("workspaceApps.draft"),
-    (managed ? app.standing.state === "paused" : app.paused) && t("workspaceApps.paused"),
+    isPausedHere(app) && t("workspaceApps.paused"),
     managed && app.asks && t("workspaceApps.share.waiting"),
     madeHereLine(t, app),
   ]

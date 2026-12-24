@@ -1,5 +1,11 @@
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { isManaged, type MadeHere, madeHereLine, madeHereList } from "@agenteschat/client/lib/workspace-app-states";
+import {
+  isManaged,
+  isPausedHere,
+  type MadeHere,
+  madeHereLine,
+  madeHereList,
+} from "@agenteschat/client/lib/workspace-app-states";
 import { AppMark, Chip, EmptyState, GroupHeading, Icon, SearchField } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -38,7 +44,7 @@ export function AppsMadeHere({ apps }: { apps: MadeHere[] }) {
           </li>
         ) : (
           <li key={app.id} className="store-item">
-            <div className="store-item__open">
+            <div className="store-item__open app-made__still">
               <Made app={app} />
             </div>
           </li>
@@ -77,7 +83,7 @@ export function AppsMadeHere({ apps }: { apps: MadeHere[] }) {
 function Made({ app }: { app: MadeHere }) {
   const { t } = useTranslation();
   const managed = isManaged(app);
-  const paused = managed ? app.standing.state === "paused" : app.paused;
+  const paused = isPausedHere(app);
   const draft = managed && app.draft;
   const asks = managed && app.asks;
   return (

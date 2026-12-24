@@ -1337,7 +1337,10 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                       value={
                         sharedLevel([
                           ...connectedList.map((i) => levels[i.id] ?? "none"),
-                          ...made.map((r) => levels[r.connectionId] ?? "none"),
+                          // One that only writes stays as it is when the rest is set to read.
+                          ...made
+                            .filter((r) => r.levels.includes("read") || grantedMade.includes(r))
+                            .map((r) => levels[r.connectionId] ?? "none"),
                           ...mailboxes.map((a) => mailLevels[a.id] ?? "none"),
                         ]) ?? "custom"
                       }

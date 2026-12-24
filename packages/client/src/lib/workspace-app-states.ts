@@ -96,6 +96,7 @@ const INLINE = 10;
 /** An app of the list "Made in this workspace": one I look after, or a Connector somebody else does. */
 export type MadeHere = ManagedWorkspaceApp | WorkspaceAppConnector;
 export const isManaged = (app: MadeHere): app is ManagedWorkspaceApp => "standing" in app;
+export const isPausedHere = (app: MadeHere) => (isManaged(app) ? app.standing.state === "paused" : app.paused);
 
 /**
  * What the list of the apps made here shows for `query`, or for a press on "See all" (`all`): by name, the Archived ones

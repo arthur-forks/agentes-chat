@@ -1,7 +1,6 @@
 import {
   type ConnectorDef,
   type MailAccount,
-  useAppConnectors,
   useCatalog,
   useComposioUsage,
   useConnections,
@@ -9,9 +8,9 @@ import {
   useCustomServers,
   useDisconnect,
   useGitHubApp,
+  useMadeHere,
   useMailAccounts,
   useMailAction,
-  useManagedApps,
   useMembers,
   usePluginCatalog,
   usePlugins,
@@ -263,7 +262,7 @@ function Apps() {
   const orgId = useOrgId();
   const composio = useComposioUsage(orgId);
   const serverApp = useGitHubApp(orgId);
-  const made = [...(useManagedApps(orgId).data ?? []), ...(useAppConnectors(orgId).data ?? [])];
+  const made = useMadeHere(orgId);
   const [picked, setPicked] = useState<ConnectionTab | null>(null);
   const {
     org,
