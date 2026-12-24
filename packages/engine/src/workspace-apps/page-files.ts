@@ -60,7 +60,11 @@ const paused = () => new ConflictError("This app is paused", "workspace_app.paus
 
 type Opened = Awaited<ReturnType<typeof opened>>;
 type Its = { name: string; type: string; size: number } & (
-  | { stored: Parameters<typeof bytesOf>[1] }
+  | {
+      stored: Parameters<typeof bytesOf>[1];
+      /** What was read of how long one of the app's own plays: 0 where its bytes don't say. */
+      durationMs?: number | null;
+    }
   | { body: Uint8Array }
 );
 
@@ -69,7 +73,7 @@ async function fileOf(deps: AppPageDeps, { app, version, isPaused }: Opened, of:
   if ("own" in of) {
     const row = await fileNow(deps.db, app, of.own);
     if (!row) throw gone();
-    return { name: nameOf(row.path), type: row.contentType, size: row.size, stored: row };
+    return { name: nameOf(row.path), type: row.contentType, size: row.size, stored: row, durationMs: row.durationMs };
   }
   if ("folder" in of) throw gone();
   // A Paused app keeps what is its own in sight, and reads nothing of the workspace.
@@ -140,9 +144,8 @@ export async function pageSoundLength(deps: AppPageDeps, asking: AppPageAsking, 
   const its = await opened(deps, asking, ref, ["app-page-sound", APP_PAGE_SOUNDS_A_MINUTE]);
   const file = await fileOf(deps, its, its.of);
   if (!("stored" in file) || !file.type.startsWith("audio/")) return null;
-  const { stored, size } = file;
-  const known = "durationMs" in stored ? stored.durationMs : null;
-  if (known !== null) return known || null;
+  const { stored, size, durationMs = null } = file;
+  if (durationMs !== null) return durationMs || null;
   if (size === 0 || size > APP_SOUND_READ_BYTES) return null;
   const store = await deps.blobs.forConfig(stored.orgId, stored.storageConfigId);
   const read = await withPlace(its.app.id, async () =>

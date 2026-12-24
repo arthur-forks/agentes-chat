@@ -1,12 +1,13 @@
 import { ApiError } from "@agenteschat/client";
 import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
+import { fakeMicrophone } from "@agenteschat/ui/testing";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { type FakeWorkspaceApp, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen, storyI18n } from "../app";
 
-/** The files of an app's page: the ones a person adds, and the ones they open (ADR 0415 §5, §6). */
+/** The files of an app's page: the ones a person adds or records, and the ones they open (ADR 0415 §5, §6). */
 const meta = {
   title: "Web/Work/Files of a workspace app",
   tags: ["long-text"],
@@ -17,6 +18,7 @@ const meta = {
         "components/workspace-app/page-files.tsx",
         "components/workspace-app/AddFiles.tsx",
         "components/workspace-app/AppFileView.tsx",
+        "components/workspace-app/RecordSound.tsx",
       ],
     },
   },
@@ -131,26 +133,26 @@ function cake(): string {
   return canvas.toDataURL("image/png");
 }
 const REF = "Y2FrZQ.c2lnbmVk";
+/** The page asks this over and over, and the person presses it: no press of a script's counts in a browser. */
+const asking = (message: string) =>
+  `document.body.textContent = "Orders";
+setInterval(() => parent.postMessage('{"agentes":1,${message}}', "*"), 200);`;
+const press = async () => {
+  Object.defineProperty(navigator, "userActivation", { value: { isActive: true }, configurable: true });
+  const page = await waitFor(() => {
+    const found = document.querySelector(".app-page__frame[data-ready] iframe");
+    expect(found).not.toBeNull();
+    return found as Element;
+  });
+  page.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+  await within(document.body).findByRole("dialog", undefined, { timeout: 5000 });
+  Reflect.deleteProperty(navigator, "userActivation");
+};
 /** The person presses "Open" on the page. */
 const opening = (file: { name: string; type: string; size: number; url?: string }): StoryObj =>
   screen(at, {
-    ...opened(
-      `document.body.textContent = "Orders";
-setInterval(() => parent.postMessage('{"agentes":1,"type":"file","ref":"${REF}","to":"open"}', "*"), 200);`,
-      { files: { [REF]: file } },
-    ),
-    play: async () => {
-      // No press of a script's counts in a browser: here it is the person's.
-      Object.defineProperty(navigator, "userActivation", { value: { isActive: true }, configurable: true });
-      const page = await waitFor(() => {
-        const found = document.querySelector(".app-page__frame[data-ready] iframe");
-        expect(found).not.toBeNull();
-        return found as Element;
-      });
-      page.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
-      await within(document.body).findByRole("dialog", undefined, { timeout: 5000 });
-      Reflect.deleteProperty(navigator, "userActivation");
-    },
+    ...opened(asking(`"type":"file","ref":"${REF}","to":"open"`), { files: { [REF]: file } }),
+    play: press,
   });
 
 /** Its bytes are drawn as the type the server keeps for it. */
@@ -165,3 +167,90 @@ export const CannotPlay: StoryObj = opening({
   size: 48_000_000,
   url: "data:video/mp4;base64,AAAA",
 });
+
+let microphone: ReturnType<typeof fakeMicrophone> | undefined;
+/** The person presses the page's Recorder, then does `next` in the product's dialog. */
+const recording = (
+  next?: NonNullable<StoryObj["play"]>,
+  { open, ...over }: Partial<FakeWorkspaceApp> & { open?: () => Promise<unknown> } = {},
+): StoryObj => ({
+  ...screen(at, {
+    ...opened(asking(`"type":"record","id":1,"to":"Zm9sZGVy.c2lnbmVk"`), over),
+    play: async (context) => {
+      await press();
+      await next?.(context);
+    },
+  }),
+  beforeEach: () => {
+    microphone = fakeMicrophone(open);
+    return () => microphone?.();
+  },
+});
+const does = async (context: Context, ...keys: string[]) => {
+  for (const key of keys) await userEvent.click(await button(context, key));
+};
+/** Long enough to be kept. */
+const speaks = async (context: Context) => {
+  await does(context, "voice.record");
+  await new Promise((done) => setTimeout(done, 900));
+};
+const LONG_APP = {
+  app: {
+    id: "app-orders",
+    handle: "orders",
+    name: "Donaudampfschifffahrtsgesellschaft, orders for every conference",
+    draft: false,
+  },
+};
+
+/** The microphone opens at the person's press here, and not before. */
+export const Recorder: StoryObj = recording();
+export const RecorderLongName: StoryObj = recording(undefined, LONG_APP);
+export const Recording: StoryObj = recording(async (context) => {
+  await does(context, "voice.record");
+  await button(context, "voice.pause");
+});
+export const RecordingPaused: StoryObj = recording(async (context) => {
+  await speaks(context);
+  await does(context, "voice.pause");
+  await button(context, "voice.resume");
+});
+/** Unplugged, or taken by a phone call. */
+export const MicrophoneLost: StoryObj = recording(async (context) => {
+  await speaks(context);
+  microphone?.lose();
+  await button(context, "voice.listen");
+});
+export const MicrophoneRefused: StoryObj = recording(
+  async (context) => {
+    await does(context, "voice.record");
+    await waitFor(() => expect(document.querySelector("[role=dialog] .ac-notice")).not.toBeNull());
+  },
+  { open: () => Promise.reject(new DOMException("Not allowed", "NotAllowedError")) },
+);
+export const RecordingGoing: StoryObj = recording(
+  async (context) => {
+    await speaks(context);
+    await does(context, "workspaceApps.recorder.add");
+    await within(document.body).findByText(/42/, undefined, { timeout: 5000 });
+  },
+  {
+    takes: async (_file, { onProgress, onceBegun }) => {
+      await onceBegun?.();
+      onProgress?.(0.42);
+      return new Promise(() => {});
+    },
+  },
+);
+export const RecordingFailed: StoryObj = recording(
+  async (context) => {
+    await speaks(context);
+    await does(context, "workspaceApps.recorder.add");
+    await button(context, "common.retry");
+  },
+  {
+    takes: async () => {
+      throw new ApiError(409, "workspace_app.paused", "");
+    },
+  },
+);

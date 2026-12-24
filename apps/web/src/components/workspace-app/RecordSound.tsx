@@ -148,16 +148,17 @@ export function RecordSound({
           )}
           {inCall && !item && <Notice>{t("workspaceApps.recorder.inCall")}</Notice>}
           {said && !item && (
-            <Notice tone={notice === "asking" ? undefined : "warn"}>
-              {said.text}
-              {said.way && (
-                <>
-                  {" "}
-                  <Button variant="link" onClick={said.way.run}>
+            <Notice
+              tone={notice === "asking" ? "neutral" : "warn"}
+              action={
+                said.way && (
+                  <Button size="sm" onClick={said.way.run}>
                     {said.way.label}
                   </Button>
-                </>
-              )}
+                )
+              }
+            >
+              {said.text}
             </Notice>
           )}
         </div>

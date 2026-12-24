@@ -2,7 +2,8 @@ import type { ShownFile } from "@agenteschat/app-kit/files";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 import { Button, List, Page, Section } from "../src";
-import { File, FilePicker, Image } from "../src/pieces/files";
+import type { SoundNow } from "../src/host";
+import { File, FilePicker, Image, Recorder, Sound } from "../src/pieces/files";
 import type { FileAsk } from "../src/wire";
 import { ACCENT, accented, inApp, rightToLeft, wholePage } from "./page";
 import { ARABIC, ENGLISH, WORST, type Words } from "./words";
@@ -28,7 +29,10 @@ const PICTURES: Record<string, { width: number; height: number }> = {
   tall: { width: 480, height: 960 },
   strip: { width: 960, height: 120 },
 };
+/** How long each plays, in milliseconds. */
+const SOUNDS: Record<string, number> = { voice: 42_000, long: 3_725_000 };
 const files = (ask: FileAsk) => {
+  if (ask.type === "length") return SOUNDS[ask.ref] ?? null;
   const picture = ask.type === "picture" && PICTURES[ask.ref];
   return picture ? drawn(picture) : null;
 };
@@ -36,7 +40,7 @@ const files = (ask: FileAsk) => {
 const meta = {
   title: "App kit/Files",
   component: File,
-  subcomponents: { Image, FilePicker },
+  subcomponents: { Image, FilePicker, Sound, Recorder },
   ...inApp,
   parameters: { ...wholePage, app: { files } },
 } satisfies Meta;
@@ -135,6 +139,78 @@ export const Paused: Story = {
   render: () => (
     <Page title={ENGLISH.title}>
       <FilePicker to="folder" onAdd={fn()} />
+    </Page>
+  ),
+  parameters: { app: { accent: ACCENT, standing: { state: "paused" } } },
+};
+
+const voice = (name = "voice.ogg", ref = "voice") => other(ref, name, "audio/ogg", 168_000);
+const heard = (w: Words, name = (short: string) => short) => (
+  <Page title={w.title} meta={w.meta}>
+    <Section title={w.notes} actions={<Recorder to="folder" onAdd={fn()} />}>
+      <Sound file={voice(name("voice.ogg"))} />
+      <Sound file={voice(name("meeting.mp3"), "long")} label={w.people[0]?.meta} />
+      <Sound file={null} />
+    </Section>
+  </Page>
+);
+/** The first sound pressed, and the host's answer to it. */
+const pressed = (now: Pick<SoundNow, "state" | "at">): Story => ({
+  render: () => heard(ENGLISH),
+  parameters: { app: { files, sounds: ({ ref }: { ref: string }): SoundNow => ({ ref, length: 42, ...now }) } },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>(".app-sound button")?.click();
+  },
+});
+export const Sounds: Story = { name: "Sounds and a recorder", render: () => heard(ENGLISH) };
+export const Playing: Story = { name: "A sound playing", ...pressed({ state: "playing", at: 17 }) };
+export const Starting: Story = { name: "A sound starting", ...pressed({ state: "starting", at: 0 }) };
+export const CannotPlay: Story = {
+  name: "A sound that can't be played",
+  ...pressed({ state: "failed", at: 0 }),
+};
+/** Where its length can't be told it still plays, with no place to move along. */
+export const UnknownLength: Story = {
+  name: "A sound of unknown length",
+  render: () => (
+    <Page title={ENGLISH.title}>
+      <Sound file={voice("voice.webm", "unread")} />
+    </Page>
+  ),
+};
+export const SoundsWithAccent: Story = {
+  name: "Sounds with a workspace's accent",
+  ...pressed({ state: "playing", at: 17 }),
+};
+SoundsWithAccent.parameters = { app: { ...SoundsWithAccent.parameters?.app, ...accented.app } };
+export const SoundsRightToLeft: Story = {
+  name: "Sounds, right to left",
+  render: () => heard(ARABIC),
+  parameters: { app: { ...rightToLeft.app, files } },
+};
+export const SoundsWorst: Story = {
+  name: "Sounds, longest words",
+  render: () => heard(WORST, (short) => `${LONG}${short}`),
+  tags: ["long-text", "narrow"],
+};
+/** The product's recorder is open over the page. */
+export const Recording: Story = {
+  name: "The person is recording",
+  render: () => (
+    <Page title={ENGLISH.title}>
+      <Recorder to="folder" onAdd={fn()} />
+    </Page>
+  ),
+  parameters: { app: { files: () => new Promise(() => {}) } },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>("button")?.click();
+  },
+};
+export const RecorderPaused: Story = {
+  name: "A recorder while the app is paused",
+  render: () => (
+    <Page title={ENGLISH.title}>
+      <Recorder to="folder" onAdd={fn()} />
     </Page>
   ),
   parameters: { app: { accent: ACCENT, standing: { state: "paused" } } },
