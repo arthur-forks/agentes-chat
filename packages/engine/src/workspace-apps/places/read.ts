@@ -152,7 +152,7 @@ export interface SaidMessage extends PlaceMessage {
   /** Its thread turned confidential: no app is told of it any more. */
   sealed: boolean;
 }
-/** One message of a channel, by its id. Whether the app is to be told of it, its caller asked (`messages/ways.ts`). */
+/** One message of a channel, by its id. Whether the app is to be told of it, its caller asked (`waysOf` in `messages/state.ts`). */
 export async function saidMessage(
   db: Executor,
   app: AppRef,

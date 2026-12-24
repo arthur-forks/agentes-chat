@@ -352,6 +352,8 @@ are chosen values that nothing has tried.
   that it is done.
 - **A write in a Step has a receipt** like a write to the App database (ADR 0405). A second try answers what the first
   one was told, though the file was changed since. `send` has none.
+- **The copies of a post's files** take their room before a byte is copied: in the workspace's stored bytes, in its uploads
+  of the day and in the app's own 20 GiB. The bytes go from store to store and never through the app's code.
 
 What was measured as it was built, on the App sandbox's real service at 2 GB with the server's process held to 1 GB,
 by `scripts/app-sandbox-test.sh files 2g`: a file of 256 MiB, and a zip of two of them. "Held" is how much larger the
@@ -368,5 +370,3 @@ server's process got at the most with its garbage collected every 50 ms. The tim
 The app's process grew by 41 MB at the most and the supervisor by 31. Left alone, the server's process grew by up to
 244 MB in the same runs: Bun lets garbage lie while memory is free. That is the same for a zip of 512 MiB as for a
 file of 256, so it doesn't grow with the file.
-- **The copies of a post's files** take their room before a byte is copied: in the workspace's stored bytes, in its uploads
-  of the day and in the app's own 20 GiB. The bytes go from store to store and never through the app's code.

@@ -3,6 +3,7 @@ import { currentHandles } from "../agents";
 import { getChannelCached } from "../context";
 import { cutText, cutTextEnd } from "../format";
 import { announceMessageMemories } from "../message-memories";
+import { isAppPost, replacesUntrusted } from "../message-origin";
 import { isRightHand } from "../right-hand";
 import { isMailRoomKey } from "../routine-brief";
 import { neutralizeUntrusted } from "../untrusted";
@@ -239,7 +240,9 @@ export async function reflectThread(
 
   for (const [n, item] of parsed.items.entries()) {
     const sources = item.sources.map((r) => refs.get(r.trim())).filter((s): s is NonNullable<typeof s> => Boolean(s));
-    if (sources.length === 0) {
+    // What an app posted teaches no agent: beside a person's or an agent's words it only says what they were about.
+    const byPost = sources.some(({ message }) => message && isAppPost(message));
+    if (sources.every(({ message }) => message && isAppPost(message))) {
       out.rejected.push({ content: item.content, reason: "no_sources" });
       continue;
     }
@@ -301,7 +304,7 @@ export async function reflectThread(
           confidence: item.confidence,
           createdByKind: "job",
         },
-        memoryJudging(deps),
+        { ...memoryJudging(deps), ...(byPost ? { mayReplace: replacesUntrusted } : {}) },
       );
       out.results.push(res);
       await announceMessageMemories(deps, input.orgId, res.item).catch(() => {});
@@ -314,6 +317,10 @@ export async function reflectThread(
 
   for (const entity of parsed.entities.slice(0, 20)) {
     if (!entity.note.trim() || looksLikeSecret(entity.note)) continue;
+    const cited = (Array.isArray(entity.sources) ? entity.sources : []).flatMap(
+      (r) => refs.get(r.trim())?.message ?? [],
+    );
+    if (cited.length > 0 && cited.every(isAppPost)) continue;
     if (await changesPermissions(judge, input.orgId, entity.note)) continue;
     await refreshEntityProfile(db, {
       orgId: input.orgId,

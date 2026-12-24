@@ -618,13 +618,24 @@ day that inform and 200 that wait are too many or too few. No Assignment has run
   where they are. One with no answer goes whole.
 - **A file that leaves a post goes to the Drive's trash**, for its 30 days, unless a person changed it, shared it or put it in
   a folder. Then it is theirs and stays.
+- **An answer written in the same moment waits for that deletion**, or the deletion for it. When the deletion came first,
+  the post's place comes back empty, so no answer is left under nothing.
+- **A post that a person moved into a thread of theirs** is still the app's to edit and delete there. The app can't answer
+  it, because its answer would stand in a thread that isn't the app's.
 - **A thread a person archived takes no answer** from the app, and one that became confidential (ADR 0190) is closed to it:
   it neither answers there, nor edits, nor deletes, nor hears what is said.
 - **A post may link to any web address**, in Markdown, as a person's message may. The server opens none of them, so none
   has a preview. The post's own `link` is a page of the app and nothing else.
 - **Its words pass the check of the app's accounts first** (ADR 0408), as a notification's do: a secret is masked, and a
   post that can't be checked isn't made.
+- **A file whose name holds such a secret isn't posted**: the post is refused, because a name with a part masked is another
+  file's.
 - **Edits and deletions together are held to 30 a minute too**, apart from the posts. A post that was deleted still counts
   in its minute and its day.
 - **`reply` takes any post of the app's own**, an answer included: it goes to that post's thread.
+- **A memory can't rest on a post.** What an agent or the daily reflection learns from a conversation needs a person's or an
+  agent's words, or a tool's result. One that cites a post beside those is untrusted, and replaces nothing that is trusted.
+- **Whoever follows a thread has nothing new there** when the app answers. Only the channel's own unread mark says so.
+- **An agent reads a post as the app's outside text wherever it reads the conversation**, also in the short looks beside
+  its task: after a pause, as it answers quickly, as it reacts, and as the router decides who answers.
 - **Taking the approval back closes the channel both ways**: the app hears nothing more there either. What it posted stays.

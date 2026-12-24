@@ -105,7 +105,10 @@ export function executionsOf(handled: "webhook_call" | "firing") {
   };
 }
 
-/** Whether no job of the outbox has it any more: given up after its last try among them. `key` names it in the payload. */
-export const hasNoJob = (kind: string, key: string, id: SQL) =>
+/** Whether no job of the outbox has it any more: given up after its last try among them. `keys` name it in the payload. */
+export const hasNoJob = (kind: string, keys: Record<string, SQL>) =>
   sql`not exists (select 1 from outbox o where o.kind = ${kind} and o.status in ('pending', 'processing')
-    and o.payload->>${key} = ${id}::text)`;
+    and ${sql.join(
+      Object.entries(keys).map(([key, id]) => sql`o.payload->>${key} = ${id}::text`),
+      sql` and `,
+    )})`;

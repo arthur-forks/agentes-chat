@@ -98,7 +98,10 @@ async function placeToPost(
   return { ...place, channelId: place.channelId };
 }
 
-type OwnPost = typeof posts.$inferSelect;
+type OwnPost = typeof posts.$inferSelect & {
+  /** The thread it is in now: a person may have moved it. Null: it stands in the channel by itself. */
+  threadId: string | null;
+};
 /** A post of this very app in the channel, held. Somebody else's message is none, whoever's. */
 async function ownPost(tx: Transaction, app: AppRef, channelId: string, id: string): Promise<OwnPost> {
   const [post] = await tx
@@ -106,14 +109,21 @@ async function ownPost(tx: Transaction, app: AppRef, channelId: string, id: stri
     .from(posts)
     .where(and(eq(posts.messageId, id), eq(posts.appId, app.id), eq(posts.channelId, channelId)))
     .for("update");
-  if (!post) throw new NoSuchPost(id);
+  const [message] = post
+    ? await tx
+        .select({ threadId: messages.threadId })
+        .from(messages)
+        .where(and(eq(messages.id, id), eq(messages.orgId, app.orgId)))
+    : [];
+  if (!post || !message) throw new NoSuchPost(id);
+  const { threadId } = message;
   // Its words are kept apart from then on, and an app hears nothing of them (ADR 0190).
   const [sealed] = await tx
     .select({ id: confidentialThreads.rootMessageId })
     .from(confidentialThreads)
-    .where(and(eq(confidentialThreads.orgId, app.orgId), eq(confidentialThreads.rootMessageId, post.threadId ?? id)));
+    .where(and(eq(confidentialThreads.orgId, app.orgId), eq(confidentialThreads.rootMessageId, threadId ?? id)));
   if (sealed) throw new NotTaken("that post's thread is closed to the app");
-  return post;
+  return { ...post, threadId };
 }
 /** One that is still there. */
 async function livePost(tx: Transaction, app: AppRef, channelId: string, id: string): Promise<OwnPost> {
@@ -125,7 +135,10 @@ async function livePost(tx: Transaction, app: AppRef, channelId: string, id: str
 /** The thread that an answer to this post goes to. */
 async function threadOf(tx: Transaction, app: AppRef, channelId: string, to: string): Promise<string> {
   const { messageId, threadId } = await livePost(tx, app, channelId, to);
-  if (threadId) await livePost(tx, app, channelId, threadId);
+  if (threadId)
+    await livePost(tx, app, channelId, threadId).catch((error) => {
+      throw error instanceof NoSuchPost ? new NotTaken("a person moved that post to a thread of theirs") : error;
+    });
   const root = threadId ?? messageId;
   if (await isThreadArchived(tx, app.orgId, root)) throw new NotTaken("a person archived that thread");
   return root;
@@ -237,9 +250,7 @@ export async function makePost(
       await assertRate(tx, app, createdAt);
       const id = Bun.randomUUIDv7("hex", createdAt);
       const { orgId } = app;
-      await tx
-        .insert(posts)
-        .values({ messageId: id, orgId, appId: app.id, appName: its.name, channelId, threadId, createdAt });
+      await tx.insert(posts).values({ messageId: id, orgId, appId: app.id, appName: its.name, channelId, createdAt });
       const files = await putFiles(tx, its, copies, { messageId: id, channelId, threadId });
       const refs = files.map(({ ref }) => ref);
       const [message] = await tx
@@ -327,6 +338,7 @@ export async function deletePost(
   id: string,
   { place: declared, once }: PostWriting,
 ): Promise<void> {
+  if (once && (await deps.db.transaction((tx) => receiptOf(tx, once))) !== null) return;
   await assertChangeRate(deps, app);
   const written = await deps.db.transaction(async (tx) => {
     const its = await begin(tx, app);
@@ -356,9 +368,10 @@ export async function deletePost(
       .where(and(eq(messages.id, id), eq(messages.orgId, app.orgId)))
       .returning();
     await tx.update(posts).set({ deletedAt }).where(eq(posts.messageId, id));
-    // What was answered there is told to nobody any more.
-    await tx.execute(sql`delete from ${heard} h using ${messages} m
-      where h.app_id = ${app.id}::uuid and h.claim is null and m.id = h.message_id and m.thread_id = ${id}::uuid`);
+    // What was answered there is told to nobody any more. One that somebody else holds is on its way out already.
+    await tx.execute(sql`delete from ${heard} where (app_id, message_id) in (select h.app_id, h.message_id
+      from ${heard} h join ${messages} m on m.id = h.message_id and m.thread_id = ${id}::uuid
+      where h.app_id = ${app.id}::uuid and h.claim is null for update of h skip locked)`);
     await enqueueIndex(tx, { orgId: app.orgId, kind: "message", sourceId: id });
     await auditPost(tx, its, "post_deleted", { id, channelId });
     if (once) await keepReceipt(tx, app.orgId, once, "null");

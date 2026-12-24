@@ -5,7 +5,7 @@ import { maySql } from "../../permissions";
 import type { AppRef } from "../database";
 import type { ReachSubject } from "../reach";
 import { appLevelSql } from "../seen";
-import type { AppPlaceKind } from "./approved";
+import { type AppPlaceKind, postsHereSql, readsHereSql } from "./approved";
 
 const { channelMembers, channels, driveFolders, organizationMemberRoles, organizationMembers } = schema;
 const { workspaceAppBoundPlaces: places, workspaceApps } = schema;
@@ -37,8 +37,8 @@ export async function heldPlaces(db: Executor, app: Pick<AppRef, "id" | "orgId">
     Omit<HeldPlace, "place" | "approvedAt"> & { id: string | null; name: string; at: string; known: boolean }
   >(
     await db.execute(sql`select p.need, p.kind as "is", coalesce(c.id, f.id) as id, coalesce(c.name, f.name, '') as name,
-        p.everywhere, (p.with_history or p.reads_from < 'infinity') as messages, p.with_history as history,
-        p.posts_from is not null as posts, p.stopped, p.approved_at as at,
+        p.everywhere, ${readsHereSql} as messages, p.with_history as history,
+        ${postsHereSql} as posts, p.stopped, p.approved_at as at,
         coalesce(c.visibility = 'private', false) as private, m.id is not null as member,
         (c.id is null or c.visibility = 'public' or m.id is not null
           or ${maySql(sql`p.org_id`, userId, "administrator")}) as known

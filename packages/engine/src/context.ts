@@ -62,7 +62,7 @@ import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { returnsBrief } from "./follow-through";
 import { ago, cutText, stringsOf } from "./format";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
-import { type AppAuthor, appAuthorOf } from "./integrations/author";
+import { type AppAuthor, appAuthorOf, appLineAuthor } from "./integrations/author";
 import { issueWorkBrief, issueWorkOf } from "./issue-work";
 import { openTasksBrief } from "./issues";
 import { fileConversationBrief, liveRefLine } from "./live/conversation";
@@ -2547,6 +2547,7 @@ async function saidThere(
     .select({
       body: messages.body,
       meta: messages.meta,
+      authorType: messages.authorType,
       authorUserId: messages.authorUserId,
       authorAgentId: messages.authorAgentId,
       createdAt: messages.createdAt,
@@ -2586,8 +2587,9 @@ async function saidThere(
           ? "you"
           : m.authorUserId
             ? `${m.userName ?? "someone"}${m.userHandle ? ` (@${m.userHandle})` : ""}`
-            : `${m.agentName ?? "an agent"} (@${m.agentHandle ?? "agent"})`;
-      const text = m.body.replace(/\s+/g, " ").trim();
+            : (appLineAuthor(m) ?? `${m.agentName ?? "an agent"} (@${m.agentHandle ?? "agent"})`);
+      const body = m.authorType === "app" ? neutralizeUntrusted(m.body) : m.body;
+      const text = body.replace(/\s+/g, " ").trim();
       return `- ${ago(m.createdAt, now.getTime())}, ${who}: ${text.length > 400 ? `${cutText(text, 400)}…` : text}`;
     });
 }

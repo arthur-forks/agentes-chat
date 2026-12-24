@@ -36,7 +36,7 @@ import { createAgentRuns, requesterOf } from "./dispatch";
 import { type DecidedBy, MENTION_NEEDED } from "./events";
 import { cutText, cutTextEnd, hasQuestionMark, wordCount } from "./format";
 import type { ModelGateway } from "./gateway";
-import { appAuthorOf } from "./integrations/author";
+import { appAuthorOf, appLineAuthor } from "./integrations/author";
 import { PLATFORM_CAP } from "./limits";
 import type { MachineCaller } from "./machine-hub";
 import { wakeForRuns } from "./machine-wake";
@@ -49,6 +49,7 @@ import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReache
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { type AgentRun, KEPT_ON_HOLD, NO_AI } from "./runs";
 import { billingHold, OrgDeletingError, standingRefusal } from "./standing";
+import { neutralizeUntrusted } from "./untrusted";
 import { grantedApp } from "./workspace-apps/offers";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -1071,6 +1072,9 @@ export async function routeMessage(
         id: messages.id,
         body: messages.body,
         userName: users.name,
+        authorType: messages.authorType,
+        // Of an app's message alone: who it is.
+        app: sql<Record<string, unknown>>`jsonb_build_object('app', ${messages.meta} -> 'app')`,
         agentHandle: agents.handle,
         authorAgentId: messages.authorAgentId,
         // Progress and system receipts can tell us who the person was talking to. They cannot establish
@@ -1369,8 +1373,8 @@ export async function routeMessage(
   const lineOf = (m: (typeof history)[number]): RoutingLine => {
     const names = namesOf(m).map((n) => n.label);
     return {
-      author: m.agentHandle ? `@${m.agentHandle}` : (m.userName ?? "someone"),
-      body: `${quotedLine({ replyTo: replyOf(m.replyTo) })}${m.body}`,
+      author: m.agentHandle ? `@${m.agentHandle}` : (m.userName ?? appLineAuthor({ ...m, meta: m.app }) ?? "someone"),
+      body: `${quotedLine({ replyTo: replyOf(m.replyTo) })}${m.authorType === "app" ? neutralizeUntrusted(m.body) : m.body}`,
       ...(names.length > 0 ? { names } : {}),
     };
   };

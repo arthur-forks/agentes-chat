@@ -37,7 +37,6 @@ CREATE TABLE "workspace_app_posts" (
 	"app_id" uuid,
 	"app_name" text NOT NULL,
 	"channel_id" uuid NOT NULL,
-	"thread_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"deleted_at" timestamp with time zone
 );
@@ -82,6 +81,17 @@ DECLARE
   what text;
   it record;
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    -- An answer and the post's deletion wait for one another. An answer that came second finds its place in the channel
+    -- again, empty, as the deletion of a post that was answered leaves it.
+    PERFORM 1 FROM workspace_app_posts WHERE message_id = NEW.thread_id FOR KEY SHARE;
+    IF FOUND THEN
+      UPDATE messages m SET deleted_at = NULL, body = 'This message was deleted.', edited_at = m.deleted_at,
+          meta = jsonb_build_object('app', (m.meta->'app') - 'link', 'readOutside', true, 'bodyCode', 'post_deleted')
+        FROM workspace_app_posts w WHERE w.message_id = NEW.thread_id AND w.deleted_at IS NOT NULL
+          AND m.id = w.message_id AND m.org_id = w.org_id AND m.deleted_at IS NOT NULL;
+    END IF;
+  END IF;
   IF TG_OP <> 'INSERT' THEN was := workspace_app_reads_message(OLD.body, OLD.meta, OLD.deleted_at); it := OLD; END IF;
   IF TG_OP <> 'DELETE' THEN still := workspace_app_reads_message(NEW.body, NEW.meta, NEW.deleted_at); it := NEW; END IF;
   IF it.author_type = 'app' OR (NOT was AND NOT still) THEN RETURN NULL; END IF;

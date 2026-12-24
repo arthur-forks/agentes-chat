@@ -3,7 +3,7 @@ import { type AnswerWhole, APP_POST_CHARS, APP_POST_FILES } from "@agenteschat/a
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { z } from "zod";
 import type { AccountsAsking } from "../accounts/service";
-import { NoSuchFile, NotTaken, weighPath } from "../app-files/path";
+import { NoSuchFile, NotTaken, nameOf, weighPath } from "../app-files/path";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { isKept, link, nth, writeOf } from "../executions/ask";
@@ -43,10 +43,12 @@ export function answerPosts(
   const givenOf = async (asked: { text: string; link?: string; files?: string[] }): Promise<PostGiven> => {
     const files = (asked.files ?? []).map(weighPath);
     if (new Set(files).size < files.length) throw new NotTaken("files names the same one twice");
-    const [text, link] = await fitWords(deps, app, asking, [asked.text.trim(), asked.link]);
+    const names = files.map(nameOf);
+    const [text, link, ...fit] = await fitWords(deps, app, asking, [asked.text.trim(), asked.link, ...names]);
     // What may hold a secret of the workspace's is posted nowhere.
-    if (text === undefined || (asked.link && link === undefined))
+    if (text === undefined || (asked.link && link === undefined) || fit.includes(undefined))
       throw refusal("unreachable", { reason: "server", retryable: true });
+    if (fit.some((name, i) => name !== names[i])) throw new NotTaken("a file's name holds a secret of the app's");
     if (!text && files.length === 0) throw new NotTaken("a post has a text or a file");
     return { text, link, files };
   };

@@ -22,8 +22,6 @@ export const workspaceAppPosts = pgTable(
     /** The app's name as it posted, and the last one it had once it was deleted (the trigger `workspace_app_posts_named`). */
     appName: text().notNull(),
     channelId: uuid().notNull(),
-    /** The post of the app that it answers under. */
-    threadId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** The app took it back. */
     deletedAt: timestamp({ withTimezone: true }),

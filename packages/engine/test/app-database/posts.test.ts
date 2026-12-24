@@ -1,11 +1,12 @@
 /**
  * An app's posts and the answers under them on a real PostgreSQL (ADR 0409 §10, ADR 0406 §6), where only a lock decides: a
- * minute's posts asked for at once, and answers written, changed and told of on two servers. Run by
+ * minute's posts asked for at once, answers written, changed and told of on two servers, and one written as its post is
+ * deleted. Run by
  * `scripts/app-database-test.sh`; skipped without its server.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { APP_POSTS_A_MINUTE, type AppRefusal, createMemoryRateLimiter } from "@agenteschat/adapters";
-import { createDatabase, type DatabaseHandle, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, createDatabase, type DatabaseHandle, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { source } from "../../../adapters/test/app-build-contract";
 import {
   type AppMessageDeps,
@@ -19,7 +20,7 @@ import {
   setAppsOn,
   submitAppVersion,
 } from "../../src/index";
-import { makePost } from "../../src/workspace-apps/posts/post";
+import { deletePost, makePost } from "../../src/workspace-apps/posts/post";
 import { carry } from "./lasting";
 
 const SERVER = process.env.APP_DATABASE_TEST_URL;
@@ -106,12 +107,15 @@ async function appOf() {
     { ...asking, request: request.id },
     request.pieces.map(({ id }) => ({ id, place: { channel: channel.id } })),
   );
-  const post = async (n: number): Promise<string> => {
-    const { deps } = servers[n % servers.length] as (typeof servers)[number];
-    const places = { ...deps, rateLimiter: createMemoryRateLimiter() } as unknown as Parameters<typeof makePost>[0];
-    return JSON.parse(await makePost(places, app, { text: `Result ${n}`, files: [] }, { place: PLACE })).id;
-  };
-  return { app, channelId: channel.id, post };
+  const on = (n: number) =>
+    ({
+      ...(servers[n % servers.length] as (typeof servers)[number]).deps,
+      rateLimiter: createMemoryRateLimiter(),
+    }) as unknown as Parameters<typeof makePost>[0];
+  const post = async (n: number): Promise<string> =>
+    JSON.parse(await makePost(on(n), app, { text: `Result ${n}`, files: [] }, { place: PLACE })).id;
+  const takeBack = (n: number, id: string) => deletePost(on(n), app, id, { place: PLACE });
+  return { app, channelId: channel.id, post, takeBack };
 }
 const many = <T>(n: number, each: (i: number) => Promise<T>) =>
   Promise.all(Array.from({ length: n }, (_, i) => each(i)));
@@ -134,6 +138,34 @@ describe.if(SERVER !== undefined)("an app's posts on two servers", () => {
     expect(asked.filter((one) => one === "rate_limited")).toHaveLength(60 - APP_POSTS_A_MINUTE);
     expect(await db().$count(posts, eq(posts.appId, app.id))).toBe(APP_POSTS_A_MINUTE);
     expect(await db().$count(messages, eq(messages.channelId, channelId))).toBe(APP_POSTS_A_MINUTE);
+  }, 60_000);
+
+  test("an answer written as its post is deleted stands under the post's place, whichever came first", async () => {
+    const { app, channelId, post, takeBack } = await appOf();
+    const ids = await many(APP_POSTS_A_MINUTE, post);
+    const values = { orgId, channelId, authorType: "person" as const, authorUserId: userId, body: "Thanks" };
+    await many(ids.length, async (n) => {
+      const threadId = ids[n] as string;
+      await Promise.all([
+        takeBack(n, threadId),
+        Bun.sleep(n % 6).then(() =>
+          db()
+            .insert(messages)
+            .values({ ...values, threadId }),
+        ),
+      ]);
+    });
+    const left = await db()
+      .select({ id: messages.id, body: messages.body, meta: messages.meta })
+      .from(messages)
+      .where(and(eq(messages.channelId, channelId), isNull(messages.threadId), isNull(messages.deletedAt)));
+    expect(left.map(({ id }) => id).sort()).toEqual([...ids].sort());
+    for (const one of left)
+      expect(one).toMatchObject({
+        body: "This message was deleted.",
+        meta: { bodyCode: "post_deleted", app: { id: app.id, workspace: true }, readOutside: true },
+      });
+    expect(await db().$count(heard, eq(heard.appId, app.id))).toBe(0);
   }, 60_000);
 
   test("each answer is told once, and once more if it changed after, while both servers tell them as they are written", async () => {

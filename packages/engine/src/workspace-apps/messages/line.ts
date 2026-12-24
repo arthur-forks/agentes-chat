@@ -5,7 +5,7 @@ import { enqueueBatch, MESSAGE_JOB } from "../../outbox";
 import type { AppRef } from "../database";
 import { shared } from "../executions/line";
 import { holdApp, lockMessages } from "../executions/state";
-import { NO_PLACE } from "../handlers";
+import { hasNoJob, NO_PLACE } from "../handlers";
 import { actsSql } from "../standing";
 import { type AppMessageDeps, heard, hearing, isHeardSql, workspaceApps } from "./state";
 
@@ -70,16 +70,13 @@ export const appsWithMessages = ({ db }: AppMessageDeps, now: Date): Promise<App
 /** A place whose job is gone is free again, and its message back in the line. */
 export async function freeMessagePlaces({ db }: AppMessageDeps, now: Date): Promise<void> {
   const before = new Date(now.getTime() - 60_000).toISOString();
-  // One message may be on its way to several apps.
-  const id = sql`${heard.messageId}`;
   await db
     .update(heard)
     .set(NO_PLACE)
     .where(
       and(
         sql`${heard.queuedAt} < ${before}::timestamptz`,
-        sql`not exists (select 1 from outbox o where o.kind = ${MESSAGE_JOB} and o.status in ('pending', 'processing')
-          and o.payload->>'messageId' = ${id}::text and o.payload->>'appId' = ${heard.appId}::text)`,
+        hasNoJob(MESSAGE_JOB, { messageId: sql`${heard.messageId}`, appId: sql`${heard.appId}` }),
       ),
     );
 }

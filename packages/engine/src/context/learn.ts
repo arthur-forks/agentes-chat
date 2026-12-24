@@ -22,7 +22,8 @@ import { cliWorkCall, runCliWork } from "../cli-work";
 import { isConfidentialRun, threadIsConfidential } from "../confidential";
 import { callLine, type LearnSignal, type RunCall, runCalls } from "../continuation";
 import { cutText, cutTextEnd } from "../format";
-import { ownTyped } from "../message-origin";
+import { appLineAuthor } from "../integrations/author";
+import { isAppPost, ownTyped, replacesUntrusted } from "../message-origin";
 import { enqueue } from "../outbox";
 import { conversationHasOthers, runItselfReadOutside, runReadOutsideById } from "../outside";
 import { lineLocale, personBehindCall, typedPersonBehindCall } from "../requester";
@@ -716,7 +717,8 @@ export async function learnRun(
         return call ? [call] : [];
       }),
     };
-    if (cited.messages.length + cited.calls.length === 0) {
+    // What an app posted teaches no agent: beside a person's or an agent's words it only says what they were about.
+    if (cited.messages.filter((m) => !isAppPost(m)).length + cited.calls.length === 0) {
       out.rejected.push({ content: item.content, reason: "no_sources" });
       continue;
     }
@@ -815,7 +817,10 @@ export async function learnRun(
       createdById: agent.id,
     };
     try {
-      const res = await consolidateItem(db, base, judging);
+      const byPost = cited.messages.some(isAppPost);
+      const mayReplace = (old: { createdByKind: string; trust: string }) =>
+        judging.mayReplace(old) && replacesUntrusted(old);
+      const res = await consolidateItem(db, base, byPost ? { ...judging, mayReplace } : judging);
       out.saved.push({ id: res.item.id, action: res.action, trust: res.item.trust, scopeType: res.item.scopeType });
       // Only what a person told it, or what changes a person's memory, gets one plain line in the chat.
       const line = savedReceiptLine(res);
@@ -919,6 +924,8 @@ async function conversationOf(db: Database, run: typeof agentRuns.$inferSelect) 
   ]);
   return {
     messages: list,
-    names: new Map(list.map((m) => [m.id, nameOf.get(m.authorUserId ?? m.authorAgentId ?? "") ?? "someone"])),
+    names: new Map(
+      list.map((m) => [m.id, nameOf.get(m.authorUserId ?? m.authorAgentId ?? "") ?? appLineAuthor(m) ?? "someone"]),
+    ),
   };
 }

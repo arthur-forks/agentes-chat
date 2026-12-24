@@ -3,7 +3,7 @@
  * it was deleted, and whether there is still an app to open. Read by every list of messages, so it imports nothing of the
  * apps' own.
  */
-import { and, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 
 const { workspaceAppPostedFiles: postedFiles, workspaceAppPosts: posts, workspaceApps } = schema;
 
@@ -30,6 +30,11 @@ export function workspaceAppOf({ authorType, meta }: Omit<Posted, "id">): Posted
   const app = authorType === "app" ? (meta.app as Partial<PostedBy> | undefined) : undefined;
   return app?.workspace === true && typeof app.id === "string" ? (app as PostedBy) : null;
 }
+
+/** The name of the app that posted this message, over the message's id. Null: none did. */
+export const postedNameSql = (id: SQL): SQL =>
+  sql`(select coalesce(wa.name, wp.app_name) from ${posts} wp left join ${workspaceApps} wa on wa.id = wp.app_id
+    where wp.message_id = ${id})`;
 
 /** By the messages' ids: none for one that no Workspace app posted. */
 export async function postedBy(db: Executor, orgId: string, list: readonly Posted[]): Promise<Map<string, PostedBy>> {

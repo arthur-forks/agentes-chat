@@ -2,7 +2,7 @@
  * The places of the workspace an app declares, and what a person bound each to (ADR 0409 §6, ADR 0403 §2): a Need of the
  * source is a name, and the row says which channel or folder it stands for here.
  */
-import { asc, type Executor, eq, schema, sql } from "@agenteschat/db";
+import { asc, type Executor, eq, type SQL, schema, sql } from "@agenteschat/db";
 import type { AppVersion } from "../versions";
 
 const { workspaceAppBoundPlaces: places } = schema;
@@ -66,9 +66,13 @@ export const approvedPlaces = (db: Executor, appId: string): Promise<ApprovedPla
     .where(eq(places.appId, appId))
     .orderBy(asc(places.need));
 /** Whether an app reads the place, of a row of the bound places: one it only posts in is read from `infinity` on. */
-export const readsThereSql = sql<boolean>`(${places.withHistory} or ${places.readsFrom} < 'infinity')`;
+const readsAt = (row: SQL) => sql<boolean>`(${row}.with_history or ${row}.reads_from < 'infinity')`;
+const postsAt = (row: SQL) => sql<boolean>`(${row}.posts_from is not null)`;
+export const readsThereSql = readsAt(sql`${places}`);
 
-export const postsThereSql = sql<boolean>`(${places.postsFrom} is not null)`;
+export const postsThereSql = postsAt(sql`${places}`);
+/** The same over a row `p`. */
+export const [readsHereSql, postsHereSql] = [readsAt(sql`p`), postsAt(sql`p`)];
 
 /** What of a channel is asked for since it was approved. */
 export type PlaceAdds = "read" | "history" | "post";

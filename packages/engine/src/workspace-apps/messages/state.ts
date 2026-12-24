@@ -1,7 +1,9 @@
 /**
  * What an app's messages are at work with (ADR 0406 §6), and which of them it is told of, by the one rule every step asks.
  *
- * Whatever takes several rows takes them in one order: the app (`holdApp`), how it hears (`lockHearing`), a message.
+ * Whatever takes several rows takes them in one order: the app (`holdApp`), how it hears (`lockHearing`), its places, a
+ * post, a message it hears. `forgetMessages` alone has the last ones before the places, so what holds the places skips the
+ * messages that somebody else holds.
  */
 import type { RateLimiter } from "@agenteschat/adapters";
 import { type Executor, eq, rowsOf, type SQL, schema, sql, type Transaction } from "@agenteschat/db";

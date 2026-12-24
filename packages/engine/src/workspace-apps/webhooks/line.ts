@@ -95,6 +95,6 @@ export async function freeCallPlaces(deps: AppWebhookDeps, now: Date): Promise<v
     .update(calls)
     .set(NO_PLACE)
     .where(
-      and(sql`${calls.queuedAt} < ${before}::timestamptz`, hasNoJob(WEBHOOK_CALL_JOB, "callId", sql`${calls.id}`)),
+      and(sql`${calls.queuedAt} < ${before}::timestamptz`, hasNoJob(WEBHOOK_CALL_JOB, { callId: sql`${calls.id}` })),
     );
 }

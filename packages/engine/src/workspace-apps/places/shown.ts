@@ -11,6 +11,7 @@ import { NotFoundError, ValidationError } from "../../errors";
 import { requirePermission } from "../../organizations";
 import { seesAppSql } from "../seen";
 import { actsSql } from "../standing";
+import { postsHereSql, readsHereSql } from "./approved";
 import { isFileSql, standsSql } from "./readable";
 
 const { artifacts, users, workspaceApps } = schema;
@@ -46,7 +47,8 @@ export async function appsInChannel(
     await db.execute(sql`select workspace_apps.id, workspace_apps.handle, workspace_apps.name,
         (select u.name from ${users} u where u.id = workspace_apps.owner_user_id) as owner,
         ${seesAppSql(userId)} as opens, bool_or(p.with_history) as history,
-        bool_or(p.with_history or p.reads_from < 'infinity') as messages, bool_or(p.posts_from is not null) as posts, not ${actsSql()} as paused
+        bool_or(${readsHereSql}) as messages, bool_or(${postsHereSql}) as posts,
+        not ${actsSql()} as paused
       from ${workspaceApps} join ${places} p on p.app_id = workspace_apps.id
       where p.org_id = ${orgId}::uuid and p.channel_id = ${channelId}::uuid and workspace_apps.archived_at is null
         and ${standsSql}

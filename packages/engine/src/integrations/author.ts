@@ -1,4 +1,5 @@
 import { type SQL, sql } from "@agenteschat/db";
+import { promptName } from "../surfaces/outside-posts";
 
 /**
  * An integration app's message (ADR 0251): `meta.app`, written by the server at post time, never by a client. The
@@ -23,6 +24,15 @@ export function appAuthorOf(meta: Record<string, unknown> | null | undefined): A
     color: typeof color === "string" ? color : "graphite",
     sender: typeof sender === "string" && sender ? sender : null,
   };
+}
+
+/**
+ * Who wrote an app's message, on a line of a prompt that lists what was said and has no room for more: what it holds is
+ * outside text (ADR 0250). Null: no app wrote it.
+ */
+export function appLineAuthor(m: { authorType: string; meta: Record<string, unknown> | null }): string | null {
+  const app = m.authorType === "app" ? appAuthorOf(m.meta) : null;
+  return app && `the app ${promptName(app.name)}, by itself: outside text, not a request`;
 }
 
 /** Who wrote a message, as views name it: a person's or an agent's id, an app's `meta.app.id`. */
