@@ -146,7 +146,8 @@ account also has `list()` and `remove(key)`.
   up to 1 MiB.
 - **Logs.** The platform's log of an outside call keeps host, method, status and duration, never a body or a header
   (ADR 0405). An app's own log lines go through the existing credential masking (`redactCredentials`), plus masking
-  of the exact values of that app's secrets.
+  of the exact values of that app's secrets. So does what its code fails with, its own error codes included, and
+  whatever else of its words the server keeps or shows of a Durable execution (ADR 0405 §6).
 - **The limit, stated.** This is pattern-based and best effort. An encoded or re-shaped copy of a value is not
   caught, and a secret declared readable is in the app's hands.
 

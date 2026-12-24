@@ -194,7 +194,10 @@ says what was measured.
   is an audit entry (ADR 0414).
 - **Who is told.** The owner, in their inbox, grouped: forty executions Halted on one Step are one notice. It counts
   as waiting on the owner on the app's sidebar entry, and clears when the executions are retried or cancelled (ADR
-  0409). Telling staff about the business is the app's job.
+  0409). Telling staff about the business is the app's job. It is the platform's own word, so muting the app silences
+  none of it.
+- **What is kept and told of a failure holds no secret of the app's.** What a Step, a body or a clean-up fails with, and
+  the name of the Step an execution Halted on, have the values of the app's accounts taken out first (ADR 0408 §3).
 - **When nobody decides.** One reminder after a day, grouped as the first notice was. After 30 days the execution is
   cancelled, its clean-up runs if it has one (§7), and the owner is told.
 - **The platform does not pause an app for it.** A schedule or an App webhook is paused by itself after five firings

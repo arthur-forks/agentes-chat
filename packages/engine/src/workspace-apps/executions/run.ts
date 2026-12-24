@@ -29,7 +29,7 @@ import { and, eq, gt, inArray, isNotNull, or, type schema, sql, type Transaction
 import { z } from "zod";
 import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
-import { accountsAsked } from "../accounts/service";
+import { type AccountsAsking, accountsAsked } from "../accounts/service";
 import { answerApp } from "../ask";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
@@ -83,6 +83,8 @@ interface Taken {
   work: ExecutionWork & { claim: string };
   jobId: string;
   version: ReturnType<typeof versionOf>;
+  /** What it may use of accounts, and what it was given of them: kept out of all it says. */
+  accounts: AccountsAsking;
 }
 
 /** Null: there is nothing to do of it now, and it is back in the line if it is still to be done. */
@@ -142,7 +144,9 @@ async function take(deps: AppExecutionDeps, workId: string, jobId: string): Prom
     .leftJoin(steps, eq(steps.id, mine.stepId ?? sql`null`))
     .where(eq(executions.id, mine.executionId));
   if (!row) return null;
-  return { ex: row.ex, step: row.step, jobId, version: versionOf(row.version), work: { ...mine, claim: mine.claim } };
+  const version = versionOf(row.version);
+  const accounts = accountsAsked(version.declaration);
+  return { ex: row.ex, step: row.step, jobId, version, accounts, work: { ...mine, claim: mine.claim } };
 }
 
 /** Leaves a Step of a cancelled execution that nobody runs any more, for what comes after it. */
@@ -200,11 +204,10 @@ async function call(
   deps: AppExecutionDeps,
   taken: Taken,
 ): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean }> {
-  const { ex, step, version, work } = taken;
+  const { ex, step, version, work, accounts } = taken;
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
   const caller: AppCaller = { via: "execution", person: ex.startedBy.person, agent: ex.startedBy.agent };
-  const accounts = accountsAsked(version.declaration);
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     caller,
@@ -309,6 +312,12 @@ function errorOf({ code, what, reason, appCode, message }: AppFailure, logs: App
   };
 }
 
+/** A Step's name, which its code wrote, as an execution that Halted on it says it to people. */
+async function toldName({ accounts }: AppExecutionDeps, taken: Taken, name: string): Promise<string | undefined> {
+  const app = { id: taken.ex.appId, orgId: taken.ex.orgId };
+  return accounts ? accounts.said(app, taken.accounts, name) : name;
+}
+
 /** It ran out of time or its process ended, which says nothing of what the code decided. */
 const hadBadLuck = ({ code }: StepError) => code === "timed_out" || code === "unreachable";
 
@@ -353,8 +362,11 @@ async function stepEnded(
   const { step } = taken;
   const result = answer.ok ? z.object({ result: z.unknown() }).safeParse(answer.value) : null;
   const isCleanup = step.kind === "cleanup";
+  const error = answer.ok ? undefined : errorOf(answer.error, answer.logs);
+  // The body never came to its Step: it went another way, or threw on it.
+  const wentOff = (!begun && !(error && hadBadLuck(error))) || result?.success === false;
+  const op = wentOff ? await toldName(deps, taken, step.name) : undefined;
   const ex = await settle(deps, taken, async (tx, ex, now) => {
-    const error = answer.ok ? undefined : errorOf(answer.error, answer.logs);
     const isCancelled = ex.state === "cancelled";
     if (!isCancelled && (await isAside(tx, step.id))) {
       // A retry set it aside as it ran: how it ended is kept, for a body that comes to it again.
@@ -365,10 +377,9 @@ async function stepEnded(
       await tx.update(steps).set(ended).where(eq(steps.id, step.id));
       return;
     }
-    if (!isCancelled && ((!begun && !(error && hadBadLuck(error))) || (result && !result.success))) {
-      // The body never came to its Step: it went another way, or threw on it.
+    if (!isCancelled && wentOff) {
       await tx.update(work).set(NO_PLACE).where(eq(work.id, step.id));
-      await haltExecution(tx, ex, { why: error ? "body_failed" : "another_path", op: step.name, error }, now);
+      await haltExecution(tx, ex, { why: error ? "body_failed" : "another_path", op, error }, now);
       return;
     }
     const tried = (error?: StepError, counted?: boolean) =>
@@ -502,6 +513,8 @@ async function comeBackTo(tx: Transaction, ex: Execution, reached: Reached[]) {
 
 async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer) {
   const came = answer.ok ? passAnswer.safeParse(answer.value) : null;
+  const haltedOn = came?.success && ("off" in came.data ? came.data.off : "failed" in came.data && came.data.failed);
+  const op = haltedOn ? await toldName(deps, taken, haltedOn[1]) : undefined;
   let waitsForEnds = false;
   const ex = await settle(deps, taken, async (tx, ex, now) => {
     const failed = (error: StepError) => haltExecution(tx, ex, { why: "body_failed", error }, now);
@@ -525,19 +538,14 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
     if (!came?.success) return failed({ code: "failed", reason: "no_such_answer" });
     const pass = came.data;
     if ("ended" in pass) return endExecution(tx, ex, JSON.stringify(pass.ended ?? null), now);
-    if ("off" in pass) return haltExecution(tx, ex, { why: "another_path", op: pass.off[1] }, now);
+    if ("off" in pass) return haltExecution(tx, ex, { why: "another_path", op }, now);
     if ("failed" in pass) {
       const [kind, name, nth] = pass.failed;
       const [step] = await tx
         .select({ id: steps.id, error: steps.error })
         .from(steps)
         .where(and(eq(steps.executionId, ex.id), eq(steps.kind, kind), eq(steps.name, name), eq(steps.nth, nth)));
-      return haltExecution(
-        tx,
-        ex,
-        { why: "step_failed", op: name, step: step?.id, error: step?.error ?? undefined },
-        now,
-      );
+      return haltExecution(tx, ex, { why: "step_failed", op, step: step?.id, error: step?.error ?? undefined }, now);
     }
     // Among what it came to is what an earlier pass did: still open, or ended since this one was told.
     const known = await tx.$count(

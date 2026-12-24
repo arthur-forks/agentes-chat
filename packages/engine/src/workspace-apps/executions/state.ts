@@ -43,7 +43,7 @@ export interface AppExecutionDeps {
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
-  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean"> | null;
+  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
   /** Tells the workers that something new is in the outbox. */
   wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };

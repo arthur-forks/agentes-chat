@@ -7,6 +7,7 @@ import {
   APP_ACCOUNT_SAID_CHARS,
   APP_VAULT_USE_MS,
   type AppAnswer,
+  type AppFailure,
   type AppLogLine,
   type KeyWrapper,
 } from "@agenteschat/adapters";
@@ -241,20 +242,29 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
     return { text: (text: string) => redactCredentials(maskText(text, masked)) };
   }
 
+  /** Words of the app's code that the server is to keep or show, cleaned. Undefined: they can't be, so they are left out. */
+  const said = (app: AppRef, asking: AccountsAsking, words: string): Promise<string | undefined> =>
+    cleaner(app, asking).then(
+      ({ text }) => text(words),
+      () => undefined,
+    );
+
   /** An answer with its log cleaned, and the error of one that failed (ADR 0408 §3). What can't be cleaned is left out. */
   async function clean(app: AppRef, asking: AccountsAsking, answer: AppAnswer): Promise<AppAnswer> {
-    const says = answer.logs.length > 0 || (!answer.ok && answer.error.message !== undefined);
-    if (!says) return answer;
+    const { what, appCode, message, ...error } = answer.ok ? ({} as Partial<AppFailure>) : answer.error;
+    const words = Object.entries({ what, appCode, message }).filter((one): one is [string, string] => !!one[1]);
+    if (answer.logs.length === 0 && words.length === 0) return answer;
     const text = await cleaner(app, asking).then(
       ({ text }) => text,
       () => null,
     );
     const logs = text ? answer.logs.map((line): AppLogLine => ({ ...line, text: text(line.text) })) : [];
     if (answer.ok) return { ...answer, logs };
-    const { message, ...error } = answer.error;
-    return { ...answer, logs, error: text && message !== undefined ? { ...error, message: text(message) } : error };
+    const { code, retryable } = answer.error;
+    const own = text ? Object.fromEntries(words.map(([field, said]) => [field, text(said)])) : {};
+    return { ...answer, logs, error: { ...error, code, retryable, ...own } };
   }
 
-  return { open, get, needsReconnect, clean, noteUse };
+  return { open, get, needsReconnect, clean, said, noteUse };
 }
 export type AppAccounts = ReturnType<typeof createAppAccounts>;

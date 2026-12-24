@@ -10,12 +10,17 @@ import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
+  type AppAccountDeps,
   type AppPageDeps,
   type AppVersionDeps,
+  appAccess,
   callFromPage,
+  createAppAccounts,
   createAppDatabases,
   createAppExecutions,
   createAppWatchers,
+  createLocalKeyWrapper,
+  decideReachRequest,
   drainOutbox,
   EXECUTION_JOB,
   setAppsOn,
@@ -57,20 +62,26 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
     pubsub: f.pubsub,
   });
   await databases.start();
+  const keyWrapper = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
+  const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper] });
   const executions = createAppExecutions({
     db: f.db,
     blobs,
     appSandbox: sandbox,
     appDatabases: databases,
+    accounts,
     now: () => now,
   });
   const watchers = createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" });
-  const deps: AppPageDeps & AppVersionDeps = {
+  const deps: AppPageDeps & AppVersionDeps & AppAccountDeps = {
     db: f.db,
     blobs,
     appSandbox: sandbox,
     appDatabases: databases,
     executions: executions.deps,
+    accounts,
+    keyWrapper,
+    keyWrappers: [keyWrapper],
     rateLimiter: createMemoryRateLimiter(),
     watchers,
   };
@@ -90,7 +101,14 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
       by: { userId: f.owner.id },
     });
   const kept = await submit(files, null);
-  if (!kept.ok || !kept.live) throw new Error(JSON.stringify(kept));
+  if (!kept.ok) throw new Error(JSON.stringify(kept));
+  // What it asks for before it goes live, a person gives.
+  if (!kept.live) {
+    const { request } = await appAccess(f.db, asking);
+    if (!request) throw new Error("it waits for nothing that can be asked");
+    const all = request.pieces.map(({ id }) => ({ id }));
+    await decideReachRequest(deps, { ...asking, request: request.id }, all);
+  }
 
   // biome-ignore lint/suspicious/noExplicitAny: what an app's own tool answers.
   const call = async (tool: string, input: unknown = {}): Promise<any> => {
