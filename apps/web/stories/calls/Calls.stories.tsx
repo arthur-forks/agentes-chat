@@ -893,6 +893,29 @@ export const RingingInvited: StoryObj = screen(ENG, {
   },
 });
 
+/** A call from another workspace of mine: who calls, by the name the ring brought, and the workspace under it. */
+export const RingingElsewhere: StoryObj = screen(ENG, {
+  state: (s) => {
+    s.voiceCalls = fakeVoiceCalls();
+    return s;
+  },
+  play: async (context) => {
+    await onPage(".ac-msg");
+    serverSays(context as never, "user", {
+      type: "call.ring",
+      ringId: "ring-elsewhere",
+      callId: "call-elsewhere",
+      orgId: "org-elsewhere",
+      orgName: "Northwind Industries Holdings",
+      channelId: "dm-elsewhere",
+      kind: "dm",
+      from: { kind: "person", id: "u-noor", name: "Aleksandra Wiśniewska-Kowalczyk", image: null },
+      endsAt: new Date(Date.now() + 45_000).toISOString(),
+    });
+    await dialogOpen(/is calling/);
+  },
+});
+
 /**
  * Who is in a call, seen from #general: João and Ada in #eng's call ("In a call in #eng"), Atlas in a DM's call that
  * is never named ("In a call").
@@ -1257,6 +1280,24 @@ export const RecapRecorded: StoryObj = screen(ENG, {
   },
   play: recapShown,
 });
+
+/** The recap of a Google Meet where somebody Lodi didn't recognise was refused: connect Google, for who it may have been. */
+export const RecapConnectGoogle: StoryObj = {
+  ...screen(ENG, {
+    state: (s) => {
+      withRecap("posted")(s);
+      const card = s.messages.find((m) => m.id === "m-recap")?.meta?.callRecap as CallRecapCard | undefined;
+      if (card) {
+        Object.assign(card, { outside: true, endedAt: new Date().toISOString() });
+        s.meetingGoogleOn = { [card.callId]: "recap" };
+      }
+      s.meetingGoogle = { available: true, signsIn: false, email: null, offer: true };
+      return s;
+    },
+    play: recapShown,
+  }),
+  tags: ["phone-widths"],
+};
 
 /**
  * The voice panel at the sidebar's foot, out of a call: the person, then the microphone (muted here, in red) and the

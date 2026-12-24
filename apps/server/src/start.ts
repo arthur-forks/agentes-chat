@@ -137,7 +137,12 @@ import {
   widenDmHowTos,
 } from "@agenteschat/engine";
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
-import { createModelProviders, enableModelFeeds, enableOpenRouterModels } from "@agenteschat/providers";
+import {
+  createModelProviders,
+  embeddingFallbackRefusal,
+  enableModelFeeds,
+  enableOpenRouterModels,
+} from "@agenteschat/providers";
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { createApp } from "./app";
 import { watchAppDatabases } from "./app-database";
@@ -533,7 +538,7 @@ async function boot(
   setAgentMailServer(adapters.agentMail ?? null, agentMail?.onlyOrgs, {
     orgs: agentMail?.ownDomainOrgs ?? [],
     appHost: new URL(config.PUBLIC_URL).hostname,
-    dns: createDomainDns(),
+    dns: createDomainDns(isBlockedAddress),
   });
   enableAccountContacts(config.PUBLIC_URL, adapters.email);
   // Product analytics: queued only with a collector to send it to.
@@ -635,6 +640,14 @@ async function boot(
     const missing = config.EMBEDDINGS_PROVIDER === "voyage" ? "VOYAGE_API_KEY" : "EMBEDDINGS_URL";
     log.warn("search goes on words alone", {
       because: `EMBEDDINGS_PROVIDER=${config.EMBEDDINGS_PROVIDER} needs ${missing}`,
+    });
+  }
+  if (config.EMBEDDINGS_FALLBACK_URL && !vectors?.fallback) {
+    log.warn("no second embeddings server", {
+      because:
+        (config.EMBEDDINGS_PROVIDER === "openai" &&
+          embeddingFallbackRefusal(config.EMBEDDING_MODEL, config.EMBEDDINGS_FALLBACK_MODEL)) ||
+        "EMBEDDINGS_FALLBACK_URL needs EMBEDDINGS_PROVIDER=openai and EMBEDDINGS_URL",
     });
   }
   // Off the boot path, in the process that does the database's sweeps (`BootTask`).

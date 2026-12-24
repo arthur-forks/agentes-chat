@@ -49,6 +49,8 @@ export interface PushOpenData {
   /** The one thing that waits in a Workspace app (ADR 0409 §11): the app, open to the person, and its page. */
   appHandle?: string;
   appRoute?: string;
+  /** A call's ring (`call_incoming`): the notification's own id is the ring's. */
+  callId?: string;
   /** Whose notification it is: a browser signed in with several accounts opens it as theirs (ADR 0183). */
   user?: string;
 }
@@ -68,6 +70,7 @@ const PLACE_KEYS = [
   "webhook",
   "schedule",
   "execution",
+  "callId",
 ] as const;
 
 /** An id that can go in a path as it is: what the server makes (UUIDs), never a slash, a dot or a query. */

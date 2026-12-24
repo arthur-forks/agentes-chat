@@ -63,6 +63,13 @@ workspace mid-ring hears no end, as their rows go with them: that ring stops at 
 holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that ring ended. A device starts a ring once
 whichever way it hears of it first, and stops it by itself at `endsAt`.
 
+**On the web and in the desktop app** a browser is one device: a ring answered, declined or silenced in one tab ends in
+all of them and never starts again there, a reload included (`call-rings.ts` in `packages/client`, `ringsOver` in
+localStorage), and one tab sounds it (a Web Lock). Esc and a press outside only silence it; only Decline declines. Its
+notification is closed by the service worker, which asks for the ring every 2 s: the server never pushes an end to a
+browser, as a push that shows nothing ends Safari's subscription. Safari also gives that work 10 s at most, so there it
+asks for 8 s and the notification otherwise stays until a click, a page of the app, or the missed call's notice.
+
 **Being called.** Nobody looks in a call before they can hear it. Someone called and not in yet, a person or an agent,
 rings on every device in it: their tile, their line in the people list, and nowhere counted. `callSeats`
 (`packages/client/src/lib/call-seat.ts`) decides it once for the web and the phone, from the call's participants and who
@@ -442,6 +449,12 @@ Lodi answers 409 `meeting.off` and no tool is listed. Whoever sends it needs the
   connected it. Its sign-in uses the server's own Google app, whose one return address for this is the connectors'
   callback, with a state for one use by who started it; the "linked" email undoes it for 7 days, whichever account was
   connected in its place since.
+- **After it.** When somebody nobody recognised was refused something of the workspace in a Google Meet, aloud or in its
+  chat, one yes is kept, on their tile where there is one (`told`, `people.asked`), never what or how often. For a week
+  the card it left (its recap, else its own) offers to connect Google to each member who reads it, may ask Lodi and isn't
+  known to it, unless whoever was refused was recognised later there. Only the server says to whom and on which card
+  (`/me/meeting-google/offer`), and connecting opens nothing of a meeting that is over. On Teams everyone hears that
+  nobody can be told apart there, and the card says so until it ends.
 - **Each speaker's own rights.** A member gets there what they would in the app: they hear the workspace's own context
   (`memberPart`), and the conversation Lodi was sent from only when they read it. What they ask starts work as them, with
   the lines said before it and the voice's own reading of the ask, both as other people's words: a stranger's may be in

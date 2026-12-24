@@ -596,6 +596,8 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
     try {
       await mail.receiveOn(row.providerId);
       provider.receiving = true;
+      // It lists the receiving record only from then on.
+      provider.records = (await mail.verifyDomain(row.providerId))?.records ?? provider.records;
     } catch (error) {
       if (!(error instanceof AgentMailError) || error.retryable) throw error;
       // Not verified there any more, which the next look finds; anything else is thrown once what we saw is kept.
@@ -603,14 +605,20 @@ async function look(db: Database, mail: AgentMail, own: OwnDomains, row: DomainR
     }
   }
   const home = await mail.receivingMx();
-  // Null: no answer, which is never read as missing.
-  const mx = await own.dns.mx(row.domain).catch(() => null);
-  const best = mx?.filter((r) => r.priority === Math.min(...mx.map((m) => m.priority)));
-  // Every one of the most wanted, since senders pick any of a tie.
-  const receives = best ? best.length > 0 && best.every((r) => r.host === home.host) : null;
-  const other = best?.find((r) => r.host !== home.host);
   const proof = proofRecord(row);
-  const proofFound = row.needsProof && (await own.dns.txt(proof.name).catch((): string[] => [])).includes(proof.value);
+  // Together, since each may take seconds and a person waits for both. Null: no answer, which is never read as missing.
+  const [mx, proofs] = await Promise.all([
+    own.dns.mx(row.domain).catch(() => null),
+    row.needsProof ? own.dns.txt(proof.name).catch((): string[] => []) : ([] as string[]),
+  ]);
+  const best = mx?.filter((r) => r.priority === Math.min(...mx.map((m) => m.priority)));
+  // "Nothing there" may be what a resolver here remembers from before the record was added, where the domain's own name
+  // servers can't be reached: the provider looks from elsewhere.
+  const seenThere = mx?.length === 0 && provider?.records.some((r) => r.purpose === "receive" && r.found);
+  // Every one of the most wanted, since senders pick any of a tie.
+  const receives = seenThere || (best ? best.length > 0 && best.every((r) => r.host === home.host) : null);
+  const other = best?.find((r) => r.host !== home.host);
+  const proofFound = proofs.includes(proof.value);
   const before = row.records?.find((r) => r.purpose === "receive");
   const seen =
     receives === null

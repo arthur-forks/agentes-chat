@@ -37757,6 +37757,9 @@
   "meetingGoogle.offer": {
     "value": "Connect Google once and Lodi knows you in every Meet."
   },
+  "meetingGoogle.after": {
+    "value": "Lodi couldn't tell who asked. If it was you, connect Google."
+  },
   "meetingGoogle.connect": {
     "value": "Connect Google"
   },
@@ -67767,6 +67770,9 @@
   "call.ring.answer": {
     "value": "Answer"
   },
+  "call.ring.over": {
+    "value": "This call stopped ringing."
+  },
   "call.stillHere.title": {
     "value": "Still here?"
   },
@@ -67926,6 +67932,9 @@
   "call.meeting.whoSpoke": {
     "value": "I couldn't tell who said that. Can you say it again?"
   },
+  "call.meeting.cantTellTeams": {
+    "value": "On Teams I can't tell who's who, so I can't open that here. Ask me in the app."
+  },
   "call.meeting.needsYes": {
     "value": "That needs your yes in the app."
   },
@@ -68036,6 +68045,9 @@
   },
   "callMeeting.admitTeams": {
     "value": "In Teams, admit Lodi AI from the lobby. Look under “Suspected threats” too."
+  },
+  "callMeeting.teamsUnknown": {
+    "value": "On Teams, Lodi can't tell who's who. Ask here instead."
   },
   "callMeeting.in": {
     "value": "Lodi is in the meeting"

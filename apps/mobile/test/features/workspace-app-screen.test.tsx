@@ -67,7 +67,7 @@ function connection() {
       for (const [id, one] of [...held]) if (one === seen && held.delete(id)) await act(async () => tell([id]));
     await settle();
   };
-  return { value: { connection: { appPages } as never, status: "open" as const }, changed };
+  return { value: { connection: { appPages } as never, orgId: "o1", status: "open" as const }, changed };
 }
 
 describe("a Workspace app that is open on the phone", () => {
