@@ -8570,7 +8570,7 @@
                 },
                 "actorType": {
                   "type": "string",
-                  "description": "`person`, `agent` or `system`."
+                  "description": "`person`, `agent`, `system` or `app` (a Workspace app)."
                 },
                 "actorId": {
                   "type": ["string", "null"]
@@ -16729,7 +16729,7 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["person", "agent", "system"]
+              "enum": ["person", "agent", "system", "app"]
             },
             "required": false,
             "name": "actorType",

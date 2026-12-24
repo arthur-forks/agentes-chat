@@ -122,6 +122,9 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   // An app's data taken out (ADR 0404): the app's name as it was then.
   if (row.action === "workspace_app.data_downloaded")
     return t("audit.change.workspaceAppData", { app: auditStr(row.details.app) ?? "" });
+  // What an app told people by itself (ADR 0409 §11): how many, never its words.
+  if (row.action === "workspace_app.notified")
+    return t("audit.change.workspaceAppNotified", { count: Number(row.details.people) || 0 });
   const appReach = appReachChange(row);
   if (appReach) {
     const { app, tool, name, host } = row.details;
@@ -261,6 +264,8 @@ const OUTSIDE_ACTIONS: Record<string, "approved" | "removed" | "left"> = {
 function appReachChange({ action, details }: AuditRow) {
   if (details.kind === "host" || details.kind === "web")
     return Object.hasOwn(HOST_CHANGES, action) ? HOST_CHANGES[action as keyof typeof HOST_CHANGES] : null;
+  if (details.kind === "notify")
+    return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   const tool = details.kind === "tool";
   if (action === "workspace_app.reach_requested") return tool ? "toolRequested" : "requested";
   if (action === "workspace_app.reach_declined") return tool ? "toolDeclined" : "declined";
@@ -274,6 +279,13 @@ const HOST_CHANGES = {
   "workspace_app.reach_approved": "hostApproved",
   "workspace_app.reach_declined": "hostDeclined",
   "workspace_app.reach_taken_back": "hostTakenBack",
+} as const;
+/** Someone it isn't open to, whom it may notify (ADR 0409 §11). */
+const NOTIFY_CHANGES = {
+  "workspace_app.reach_requested": "notifyRequested",
+  "workspace_app.reach_approved": "notifyApproved",
+  "workspace_app.reach_declined": "notifyDeclined",
+  "workspace_app.reach_taken_back": "notifyTakenBack",
 } as const;
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */

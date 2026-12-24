@@ -33,17 +33,19 @@ export function writeOf({ step, claim }: Pick<StepWrite, "step" | "claim">, text
 }
 
 /** PostgreSQL keeps no NUL, and half of a pair is no letter. */
-const isKept = (text: string) => !text.includes("\0") && Buffer.from(text).toString() === text;
-const word = (most: number) => z.string().min(1).max(most).refine(isKept);
+export const isKept = (text: string) => !text.includes("\0") && Buffer.from(text).toString() === text;
+export const word = (most: number) => z.string().min(1).max(most).refine(isKept);
 const title = z
   .string()
   .refine(isKept)
   .transform((text) =>
     text.length > APP_EXECUTION_TITLE_CHARS ? `${text.slice(0, APP_EXECUTION_TITLE_CHARS - 1)}…` : text,
   );
-/** A path inside the app, and no address a browser would read as another host's. */
-const link = word(APP_PAGE_ROUTE_CHARS).regex(/^\/(?![/\\])/);
-const nth = z.number().int().min(0).optional();
+/** A path inside the app: no address a browser would read as another host's, and none that climbs out of it. */
+export const link = word(APP_PAGE_ROUTE_CHARS)
+  .regex(/^\/(?!\/)[^\\\p{Cc}]*$/u)
+  .refine((path) => !/\/(\.|%2e){1,2}(\/|$)/i.test(path.replace(/[?#].*$/, "")));
+export const nth = z.number().int().min(0).optional();
 const name = word(APP_STEP_NAME_CHARS);
 
 export const DURABLE_ASKS = {

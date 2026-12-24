@@ -22,7 +22,7 @@
 /* One row: who, the sentence and its line, how it ended, the time. */
 .audit-row {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) auto 48px;
+  grid-template-columns: 32px minmax(0, 1fr) auto minmax(48px, max-content);
   align-items: center;
   gap: 14px;
   width: calc(100% + 20px);
@@ -77,13 +77,14 @@ html:not([data-pointer]) .audit-row:focus-visible {
 .audit-row__time {
   grid-column: -2;
   text-align: right;
+  white-space: nowrap;
   font-size: var(--text-sm);
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 760px) {
   .audit-row {
-    grid-template-columns: 32px minmax(0, 1fr) 44px;
+    grid-template-columns: 32px minmax(0, 1fr) minmax(44px, max-content);
   }
   /* How it ended goes under the face and the words, from the row's start: the face stands beside two lines at most. */
   .audit-row > .ac-chip {

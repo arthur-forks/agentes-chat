@@ -77,6 +77,8 @@ export interface PushStrings {
   appsComputingTitle: string;
   appsComputingBody: string;
   appPassedTitle: (app: string) => string;
+  /** More than one of a Workspace app's own notifications waits on the person. */
+  appNoticesWait: (count: number) => string;
   joinRequestTitle: (name: string, org: string) => string;
   joinSuggestionTitle: (by: string, name: string, org: string) => string;
   joinRequestBody: string;
@@ -255,6 +257,7 @@ export const en: PushStrings = {
   appsComputingTitle: "The workspace's apps reached today's computing limit",
   appsComputingBody: "They are paused until tomorrow.",
   appPassedTitle: (app) => `${app} is now yours to look after`,
+  appNoticesWait: (n) => `${n} things wait for you`,
   joinRequestTitle: (name, org) => `${name} asks to join ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} suggested ${name} for ${org}`,
   joinRequestBody: "Tap to approve or deny.",

@@ -44,4 +44,5 @@ export * from "./waitlist";
 export * from "./wiki";
 export * from "./work";
 export * from "./workspace-app-executions";
+export * from "./workspace-app-notices";
 export * from "./workspace-apps";

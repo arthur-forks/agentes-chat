@@ -19516,6 +19516,7 @@
         "owner_left": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 소유자가 워크스페이스를 떠났어요",
         "owner_away": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 소유자가 워크스페이스를 사용할 수 없어요"
       },
+      "workspaceAppNotified_other": "{{count}}명에게 알림을 보냈어요",
       "workspaceAppReach": {
         "everyone": "워크스페이스의 모든 사람",
         "requested": "워크스페이스 앱 {{app}}의 공개를 요청했어요. 대상: {{who}}",
@@ -19530,7 +19531,11 @@
         "hostRequested": "워크스페이스 앱 {{app}}의 호출 허용을 요청했어요. 대상: {{host}}",
         "hostApproved": "워크스페이스 앱 {{app}}의 호출을 허용했어요. 대상: {{host}}",
         "hostDeclined": "워크스페이스 앱 {{app}}의 호출을 허용하지 않았어요. 대상: {{host}}",
-        "hostTakenBack": "워크스페이스 앱 {{app}}의 호출 허용을 취소했어요. 대상: {{host}}"
+        "hostTakenBack": "워크스페이스 앱 {{app}}의 호출 허용을 취소했어요. 대상: {{host}}",
+        "notifyRequested": "워크스페이스 앱 {{app}}의 알림 허용을 요청했어요. 대상: {{who}}",
+        "notifyApproved": "워크스페이스 앱 {{app}}의 알림을 허용했어요. 대상: {{who}}",
+        "notifyDeclined": "워크스페이스 앱 {{app}}의 알림을 허용하지 않았어요. 대상: {{who}}",
+        "notifyTakenBack": "워크스페이스 앱 {{app}}의 알림 허용을 취소했어요. 대상: {{who}}"
       },
       "role": {
         "permission_set": "{{short}} 권한을 가진 사람을 변경했어요",
@@ -26808,6 +26813,17 @@
       "other": "{{name}} 앱이 일시중지됐어요"
     },
     "passedNotice": "이제 {{name}} 앱은 회원님이 관리해요",
+    "notices": {
+      "more_other": "{{app}}에서 {{count}}개 더",
+      "moreToday_other": "오늘 {{app}}에서 {{count}}개 더",
+      "others_other": "외 {{count}}개",
+      "noisy": "{{app}}에서 오늘 {{name}}님에게 알림을 {{limit}}개 넘게 보냈어요. 나머지는 하나로 합쳤어요.",
+      "noisyYou": "{{app}}에서 오늘 회원님에게 알림을 {{limit}}개 넘게 보냈어요. 나머지는 하나로 합쳤어요.",
+      "mute": "알림 끄기",
+      "unmute": "알림 켜기",
+      "muted": "알림 꺼짐",
+      "mutedLine": "{{app}} 알림을 껐어요. 보내는 내용은 받은편지함에 남아요."
+    },
     "one": "워크스페이스 앱",
     "more": "다른 앱",
     "all": "모든 앱",
@@ -26880,6 +26896,7 @@
       "timedOut": "너무 오래 걸려서 중단했어요.",
       "failed": "앱의 코드가 실패했어요.",
       "hostNotApproved": "이 앱은 {{host}} 호출을 승인받지 않았어요.",
+      "needsApproval": "{{what}}: 아직 승인되지 않았어요.",
       "stopping": "앱이 중지되는 중이라 새로운 것을 받지 않아요.",
       "notRunning": "이걸 받을 작업이 실행 중이 아니에요.",
       "readOnly": "이 호출은 읽기만 할 수 있어요.",
@@ -26949,6 +26966,7 @@
       "removingLine": "{{who}}: 이것으로 할 수 있던 일은 열려 있는 페이지에서도 바로 끝나요.",
       "missing": "회수했어요. 실행 중인 버전이 아직 호출하지만 거부돼요.",
       "noHosts": "워크스페이스 밖의 주소는 호출하지 않아요.",
+      "noNotifies": "앱을 열 수 있는 사람에게만 알림을 보내요.",
       "tables": "테이블",
       "noTables": "아직 테이블에 저장한 데이터가 없어요.",
       "unread": "데이터가 안전 검사를 통과하지 못했어요. 통과할 때까지 아무도 읽을 수 없어요.",
@@ -26972,6 +26990,10 @@
       "who": "사용할 수 있는 사람",
       "nobody": "소유자만",
       "nobodyYou": "나만",
+      "notifies": "앱을 열지 못하는 알림 대상",
+      "stopNotifying": "{{who}}에게 알림 중지",
+      "stopNotifyingAsk": "{{name}}에서 {{who}}에게 알림을 보내지 못하게 할까요?",
+      "stopNotifyingLine": "받은편지함에 남아 있는 알림이 사라져요. 다시 보내려면 새로 승인받아야 해요.",
       "what": "접근할 수 있는 것"
     },
     "reach": {
@@ -26989,6 +27011,8 @@
       "host": "{{host}} 호출 가능",
       "web": "모든 공개 사이트 호출 가능",
       "postReads": "그곳에 보내는 내용은 데이터를 요청하기만 해서, 읽기만 하는 도구도 보낼 수 있어요.",
+      "notify": "{{who}}에게 알림 가능",
+      "notifyLine": "앱이 쓴 글은 읽지만 앱은 열 수 없어요.",
       "webLine": "앱의 데이터를 인터넷의 어떤 주소로든 보낼 수 있어요. 앱에 담긴 모든 것을 맡길 수 있을 때만 선택하세요.",
       "skills": "에이전트가 읽는 설명:",
       "anywhere": "어디든 접근",

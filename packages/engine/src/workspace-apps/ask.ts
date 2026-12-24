@@ -4,15 +4,16 @@ import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { z } from "zod";
 import type { AppDatabases, AppRef } from "./database";
-import { type AskingStep, answerDurable, askBytes, type DurableAsk, isDurableAsk, writeOf } from "./executions/ask";
+import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
 import type { AppHost } from "./hosts";
+import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
 
 export interface AppAskDeps {
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: Pick<AppDatabases, "run"> | null;
-  /** Null, or left out: this server runs no Durable executions. */
+  /** For `ctx.durable` and `ctx.notifications`. Null, or left out: this server runs no Durable executions and keeps neither. */
   executions?: AppExecutionDeps | null;
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
@@ -51,7 +52,14 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     if (request.method === "POST" && pathname === "/sql") return answerSql(deps, app, asking, request, whole);
     const [, durable = ""] = /^\/durable\/(\w+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && isDurableAsk(durable))
-      return answerExecutions(deps, app, asking, durable, request, whole);
+      return answerJson(deps, askBytes(durable), request, whole, (executions, asked) =>
+        answerDurable(executions, app, asking, durable, asked),
+      );
+    const [, notice = ""] = /^\/notifications\/(\w+)$/.exec(pathname) ?? [];
+    if (request.method === "POST" && isNoticeAsk(notice))
+      return answerJson(deps, NOTICE_ASK_BYTES, request, whole, (kept, asked) =>
+        answerNotice(kept, app, asking, notice, asked),
+      );
     return new Response(null, { status: 404 });
   };
 }
@@ -82,16 +90,16 @@ async function answerSql(
   return appDatabases.run(app, statements, { readOnly, reads, once, signal: request.signal, whole });
 }
 
-async function answerExecutions(
+/** What is asked as JSON, `most` bytes of it. `answer` gives null for what no `ctx` of ours asks. */
+async function answerJson(
   { executions }: AppAskDeps,
-  app: AppRef,
-  asking: AppAsking,
-  what: DurableAsk,
+  most: number,
   request: Request,
   whole: AnswerWhole,
+  answer: (deps: AppExecutionDeps, asked: unknown) => Promise<string | null>,
 ): Promise<Response> {
   if (!executions) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
-  const body = await readCapped(new Response(request.body), askBytes(what));
+  const body = await readCapped(new Response(request.body), most);
   if (!body) throw new AppRefusal({ code: "message_too_large", retryable: false });
   let asked: unknown;
   try {
@@ -100,10 +108,10 @@ async function answerExecutions(
     return new Response(null, { status: 400 });
   }
   let isAsk = true;
-  const answer = await whole(async () => {
-    const text = await answerDurable(executions, app, asking, what, asked);
+  const answered = await whole(async () => {
+    const text = await answer(executions, asked);
     isAsk = text !== null;
     return text ?? "null";
   });
-  return isAsk ? answer : new Response(null, { status: 400 });
+  return isAsk ? answered : new Response(null, { status: 400 });
 }

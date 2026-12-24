@@ -1,4 +1,5 @@
-import { useApi, useWorkspaceAppAccess } from "@agenteschat/client";
+import { useApi, useAppPageSeen, useWorkspaceAppAccess } from "@agenteschat/client";
+import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import {
@@ -16,7 +17,8 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
-import { appPath, useAppRoute } from "@/hooks/useAppRoute";
+import { useAppRoute } from "@/hooks/useAppRoute";
+import { usePageVisible } from "@/hooks/useWindowActive";
 import { usePageTitle } from "@/lib/page-title";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
@@ -41,6 +43,9 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const [sharing, setSharing] = useState(false);
   const { handle, name } = opened?.app ?? {};
   usePageTitle([name]);
+
+  const visible = usePageVisible();
+  useAppPageSeen(org.id, app, visible && opened?.page ? route : null);
 
   // The address people share names the app by its handle.
   useEffect(() => {

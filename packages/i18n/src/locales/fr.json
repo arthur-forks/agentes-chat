@@ -20835,6 +20835,8 @@
         "owner_left": "A mis en pause l'app de l'espace de travail {{app}} : son propriétaire a quitté l'espace de travail",
         "owner_away": "A mis en pause l'app de l'espace de travail {{app}} : son propriétaire ne peut pas utiliser l'espace de travail"
       },
+      "workspaceAppNotified_one": "A notifié {{count}} personne",
+      "workspaceAppNotified_other": "A notifié {{count}} personnes",
       "workspaceAppReach": {
         "everyone": "tout l'espace de travail",
         "requested": "A demandé d'ouvrir l'app de l'espace de travail {{app}} à {{who}}",
@@ -20849,7 +20851,11 @@
         "hostRequested": "A demandé que l'app de l'espace de travail {{app}} puisse appeler {{host}}",
         "hostApproved": "A permis à l'app de l'espace de travail {{app}} d'appeler {{host}}",
         "hostDeclined": "N'a pas permis à l'app de l'espace de travail {{app}} d'appeler {{host}}",
-        "hostTakenBack": "Ne permet plus à l'app de l'espace de travail {{app}} d'appeler {{host}}"
+        "hostTakenBack": "Ne permet plus à l'app de l'espace de travail {{app}} d'appeler {{host}}",
+        "notifyRequested": "A demandé que l'app de l'espace de travail {{app}} puisse notifier {{who}}",
+        "notifyApproved": "A permis à l'app de l'espace de travail {{app}} de notifier {{who}}",
+        "notifyDeclined": "N'a pas permis à l'app de l'espace de travail {{app}} de notifier {{who}}",
+        "notifyTakenBack": "Ne permet plus à l'app de l'espace de travail {{app}} de notifier {{who}}"
       },
       "role": {
         "permission_set": "A modifié qui peut {{short}}",
@@ -28474,6 +28480,20 @@
       "other": "{{name}} a été mise en pause"
     },
     "passedNotice": "C'est maintenant vous qui vous occupez de {{name}}",
+    "notices": {
+      "more_one": "{{count}} autre de {{app}}",
+      "more_other": "{{count}} autres de {{app}}",
+      "moreToday_one": "{{count}} autre de {{app}} aujourd'hui",
+      "moreToday_other": "{{count}} autres de {{app}} aujourd'hui",
+      "others_one": "et {{count}} autre",
+      "others_other": "et {{count}} autres",
+      "noisy": "{{app}} a envoyé à {{name}} plus de {{limit}} notifications aujourd'hui. Le reste a été réuni en une seule.",
+      "noisyYou": "{{app}} vous a envoyé plus de {{limit}} notifications aujourd'hui. Le reste a été réuni en une seule.",
+      "mute": "Mettre en sourdine",
+      "unmute": "Réactiver",
+      "muted": "En sourdine",
+      "mutedLine": "{{app}} est en sourdine. Ce que cette app envoie reste dans votre boîte de réception."
+    },
     "one": "App de l'espace de travail",
     "more": "Plus d'apps",
     "all": "Toutes les apps",
@@ -28546,6 +28566,7 @@
       "timedOut": "Cela a pris trop de temps et a été arrêté.",
       "failed": "Le code de l'app a échoué.",
       "hostNotApproved": "L'app n'est pas autorisée à appeler {{host}}.",
+      "needsApproval": "{{what}} n'est pas encore approuvé.",
       "stopping": "L'app est en train de s'arrêter et n'accepte plus rien.",
       "notRunning": "Ce qui devait recevoir ceci n'est pas en cours.",
       "readOnly": "Cet appel ne peut que lire.",
@@ -28619,6 +28640,7 @@
       "removingLine": "{{who}} : ce que cela donne prend fin aussitôt, aussi dans une page ouverte.",
       "missing": "Retirée. La Version en ligne l'appelle encore, et c'est refusé.",
       "noHosts": "Elle n'appelle aucune adresse hors de l'espace de travail.",
+      "noNotifies": "Elle ne notifie que les personnes qui peuvent l'ouvrir.",
       "tables": "Tables",
       "noTables": "Elle ne garde pas encore de données dans des tables.",
       "unread": "Ses données n'ont pas passé un contrôle de sécurité. Personne ne peut les lire d'ici là.",
@@ -28646,6 +28668,10 @@
       "who": "Qui peut l'utiliser",
       "nobody": "Seulement la personne à qui elle appartient",
       "nobodyYou": "Vous seulement",
+      "notifies": "Notifiés sans ouvrir l'app",
+      "stopNotifying": "Ne plus notifier {{who}}",
+      "stopNotifyingAsk": "Empêcher {{name}} de notifier {{who}} ?",
+      "stopNotifyingLine": "Ce qui est encore ouvert dans sa boîte de réception disparaît. Pour recommencer, il faut une nouvelle approbation.",
       "what": "Ce qu'elle peut atteindre"
     },
     "reach": {
@@ -28665,6 +28691,8 @@
       "host": "Elle peut appeler {{host}}",
       "web": "Elle peut appeler n'importe quel site public",
       "postReads": "Ce qu'elle y envoie ne fait que demander des données. Ses outils qui ne font que lire peuvent donc aussi envoyer.",
+      "notify": "Elle peut notifier {{who}}",
+      "notifyLine": "La personne lit ce que l'app écrit et ne peut pas l'ouvrir.",
       "webLine": "Elle peut envoyer ses données à n'importe quelle adresse d'internet. Cochez seulement si vous lui confiez tout ce qu'elle contient.",
       "skills": "Ce que les agents lisent à son sujet :",
       "anywhere": "Atteint n'importe quelle adresse",

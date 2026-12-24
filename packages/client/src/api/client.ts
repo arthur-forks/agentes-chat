@@ -472,6 +472,7 @@ import type {
   WorkspaceActionCardView,
   WorkspaceAppAccess,
   WorkspaceAppAccessChange,
+  WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
   WorkspaceAppList,
@@ -1770,6 +1771,10 @@ export interface ApiClient {
     list(orgId: string): Promise<WorkspaceAppList>;
     /** Puts them where I want them, in this order. An app I don't name keeps its place. */
     arrange(orgId: string, apps: { id: string; place: WorkspaceAppPlace }[]): Promise<WorkspaceAppList>;
+    /** No push, no banner and no quiet count from it on any device of mine (ADR 0409 §11). What it has for me now. */
+    mute(orgId: string, app: string, muted: boolean): Promise<WorkspaceAppCount>;
+    /** I look at this page of it: what it only informed of there is read. How many were. */
+    opened(orgId: string, app: string, route: string): Promise<{ read: number }>;
     page(orgId: string, app: string): Promise<WorkspaceAppPage>;
     /** Runs one of the app's tools once. A refusal is an answer. */
     call(orgId: string, app: string, ask: AppPageAsk): Promise<AppPageAnswer & AppPageNews>;
@@ -2423,7 +2428,8 @@ export interface ApiClient {
     /** Visible ones (not done, not snoozed), waiting first, then the newest; counts for every filter. */
     list(
       orgId: string,
-      query?: { filter?: NotificationFilter; cursor?: string; limit?: number },
+      /** `app`: one Workspace app's, by its id, each by itself. The inbox has them as one row (`group`). */
+      query?: { filter?: NotificationFilter; app?: string; cursor?: string; limit?: number },
     ): Promise<NotificationPage>;
     /** The sidebar badge. */
     count(orgId: string): Promise<NotificationCount>;
@@ -2435,10 +2441,13 @@ export interface ApiClient {
     /** "Lembrar depois": hidden until `until` (ISO). */
     /** `until: null` ends a snooze early (undo). */
     snooze(orgId: string, id: string, until: string | null): Promise<AppNotification>;
-    /** "Marcar tudo como lido": the ids it changed (undo marks them unread again). */
-    readAll(orgId: string, filter?: NotificationFilter): Promise<{ ids: string[] }>;
-    /** "Concluir todas" but what waits on me: the ids it changed (undo brings each back with `done(…, false)`). */
-    doneAll(orgId: string, filter?: NotificationFilter): Promise<{ ids: string[] }>;
+    /** "Marcar tudo como lido": the ids it changed (undo marks them unread again). `app`: one Workspace app's alone. */
+    readAll(orgId: string, filter?: NotificationFilter, app?: string): Promise<{ ids: string[] }>;
+    /**
+     * "Concluir todas" but what waits on me: the ids it changed (undo brings each back with `done(…, false)`). `app`:
+     * every one of a Workspace app's, what waits on me too.
+     */
+    doneAll(orgId: string, filter?: NotificationFilter, app?: string): Promise<{ ids: string[] }>;
     /** What reaches my devices as a notification in this workspace (ADR 0071 §8). */
     prefs(orgId: string): Promise<NoticePrefs>;
     setPref(orgId: string, category: NoticeCategory, on: boolean): Promise<NoticePrefs>;

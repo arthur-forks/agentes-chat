@@ -98,6 +98,17 @@ describe("an app's manage page (ADR 0401 §5)", () => {
     expect(screen().queryByRole("button", { name: /: api\.example\.com$/ })).toBeNull();
   });
 
+  test("whoever it may notify beyond those who can open it is taken back once a person says so", async () => {
+    const { changes } = await open(AT, {
+      access: { notifies: [{ id: "u-joao", name: "João Lima", approvedAt: when }] },
+    });
+    await press(/João Lima/);
+    expect(changes()).toEqual([]);
+    await press("Retirar", dialog());
+    expect(changes()).toEqual([{ notify: [{ person: "u-joao", on: false }] }]);
+    expect(screen().queryByRole("button", { name: /João Lima/ })).toBeNull();
+  });
+
   test("an Archived one still gives back what it had, and asks for nothing", async () => {
     await open(AT, {
       app: { listed: { standing: ARCHIVED } },

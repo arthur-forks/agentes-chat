@@ -19580,6 +19580,7 @@
         "owner_left": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya keluar dari ruang kerja",
         "owner_away": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya tidak bisa memakai ruang kerja"
       },
+      "workspaceAppNotified_other": "Memberi tahu {{count}} orang",
       "workspaceAppReach": {
         "everyone": "semua orang di ruang kerja",
         "requested": "Meminta membuka aplikasi ruang kerja {{app}} untuk {{who}}",
@@ -19594,7 +19595,11 @@
         "hostRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memanggil {{host}}",
         "hostApproved": "Mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
         "hostDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
-        "hostTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}"
+        "hostTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
+        "notifyRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memberi tahu {{who}}",
+        "notifyApproved": "Mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
+        "notifyDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
+        "notifyTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}"
       },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
@@ -26919,6 +26924,17 @@
       "other": "{{name}} dijeda"
     },
     "passedNotice": "{{name}} sekarang kamu yang mengurus",
+    "notices": {
+      "more_other": "{{count}} lagi dari {{app}}",
+      "moreToday_other": "{{count}} lagi dari {{app}} hari ini",
+      "others_other": "dan {{count}} lagi",
+      "noisy": "{{app}} mengirim lebih dari {{limit}} notifikasi kepada {{name}} hari ini. Sisanya digabung menjadi satu.",
+      "noisyYou": "{{app}} mengirim lebih dari {{limit}} notifikasi kepadamu hari ini. Sisanya digabung menjadi satu.",
+      "mute": "Bisukan",
+      "unmute": "Bunyikan",
+      "muted": "Dibisukan",
+      "mutedLine": "{{app}} dibisukan. Yang dikirimnya tetap ada di kotak masukmu."
+    },
     "one": "Aplikasi ruang kerja",
     "more": "Aplikasi lainnya",
     "all": "Semua aplikasi",
@@ -26991,6 +27007,7 @@
       "timedOut": "Ini terlalu lama dan dihentikan.",
       "failed": "Kode aplikasi gagal.",
       "hostNotApproved": "Aplikasi ini tidak disetujui untuk memanggil {{host}}.",
+      "needsApproval": "{{what}} belum disetujui.",
       "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
       "notRunning": "Yang seharusnya menerima ini sedang tidak berjalan.",
       "readOnly": "Panggilan ini hanya boleh membaca.",
@@ -27060,6 +27077,7 @@
       "removingLine": "{{who}}: yang diberikan akses ini langsung berakhir, juga di halaman yang sedang terbuka.",
       "missing": "Dicabut. Versi yang aktif masih memanggilnya dan ditolak.",
       "noHosts": "Aplikasi ini tidak memanggil alamat di luar ruang kerja.",
+      "noNotifies": "Aplikasi ini hanya memberi tahu orang yang bisa membukanya.",
       "tables": "Tabel",
       "noTables": "Aplikasi ini belum menyimpan data dalam tabel.",
       "unread": "Datanya tidak lolos pemeriksaan keamanan, jadi tidak ada yang bisa membacanya sampai lolos.",
@@ -27083,6 +27101,10 @@
       "who": "Siapa yang bisa memakainya",
       "nobody": "Hanya pemiliknya",
       "nobodyYou": "Hanya kamu",
+      "notifies": "Diberi tahu tanpa membuka aplikasi",
+      "stopNotifying": "Berhenti memberi tahu {{who}}",
+      "stopNotifyingAsk": "Hentikan {{name}} memberi tahu {{who}}?",
+      "stopNotifyingLine": "Yang masih terbuka di kotak masuknya akan hilang. Untuk mengulanginya perlu persetujuan baru.",
       "what": "Apa yang bisa dijangkaunya"
     },
     "reach": {
@@ -27100,6 +27122,8 @@
       "host": "Bisa memanggil {{host}}",
       "web": "Bisa memanggil situs publik mana pun",
       "postReads": "Yang dikirimnya ke sana hanya meminta data, jadi alatnya yang hanya membaca juga boleh mengirim.",
+      "notify": "Bisa memberi tahu {{who}}",
+      "notifyLine": "Orang itu membaca tulisannya dan tidak bisa membuka aplikasinya.",
       "webLine": "Aplikasi ini bisa mengirim datanya ke alamat mana pun di internet. Centang hanya jika kamu memercayakan semua isinya.",
       "skills": "Yang dibaca agen tentangnya:",
       "anywhere": "Menjangkau alamat mana pun",

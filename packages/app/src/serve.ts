@@ -1,6 +1,7 @@
 /** What the platform calls in a built app: the bundle's default export (the build writes `serve(app)` around it). */
 import { declarationOf, toolsOf } from "./declaration";
 import { type DurableRuntime, describe, durableHandle, runDurable } from "./durable";
+import { notificationsWith } from "./notifications";
 import { sqlWith } from "./sql";
 import type { App, ApprovalAnswer, Caller, Ctx, StepCtx, Tool } from "./types";
 
@@ -42,16 +43,7 @@ async function approvalOf({ approval }: Tool, ctx: Ctx, given: unknown): Promise
 }
 
 /** What `ctx` holds that this protocol number has no way to ask the server for. */
-const NOT_YET = [
-  "needs",
-  "accounts",
-  "listeners",
-  "webhooks",
-  "files",
-  "workspace",
-  "notifications",
-  "openSocket",
-] as const;
+const NOT_YET = ["needs", "accounts", "listeners", "webhooks", "files", "workspace", "openSocket"] as const;
 
 /** The calls that name a tool. `approval`: only whether the call would ask a person, and nothing of the tool runs. */
 const RUNS_A_TOOL = new Set(["tool", "read", "action", "approval"]);
@@ -80,7 +72,8 @@ export function serve(app: App | undefined) {
     const durable = Object.fromEntries(
       Object.entries(app?.app?.durable ?? {}).map(([name, one]) => [name, durableHandle(name, one, nthOf)]),
     );
-    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, ...more };
+    const notifications = notificationsWith(nthOf);
+    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, notifications, ...more };
     for (const { path, tool } of tools.values()) {
       let at = own;
       for (const part of path.slice(0, -1)) {

@@ -63,6 +63,17 @@ describe("an app's manage page, on the phone (ADR 0401 §5)", () => {
     expect(phone.opened.at(-1)).toBe("/app-request/ask-1");
   });
 
+  test("whoever it may notify beyond those who can open it is taken back once a person says so", async () => {
+    const state = await open("reach", {
+      access: { notifies: [{ id: "u-joao", name: "João Lima", approvedAt: JOAO.approvedAt }] },
+    });
+    await pressAction(row("João"), "Stop notifying João Lima");
+    expect(changes(state)).toEqual([]);
+    await press("Take back");
+    expect(changes(state)).toEqual([{ notify: [{ person: "u-joao", on: false }] }]);
+    expect(row("João")).toBe("");
+  });
+
   test("an Archived one still gives back what it had, and asks for nothing", async () => {
     await open("reach", {
       app: { listed: { standing: ARCHIVED } },

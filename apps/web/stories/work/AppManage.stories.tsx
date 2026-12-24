@@ -27,6 +27,7 @@ const meta = {
         "components/workspace-app/manage/AppManagePage.tsx",
         "components/workspace-app/manage/ReachTab.tsx",
         "components/workspace-app/manage/WhoCanUse.tsx",
+        "components/workspace-app/manage/NotifiedBeyond.tsx",
         "components/workspace-app/manage/DataTab.tsx",
         "components/workspace-app/manage/TakeBack.tsx",
         "components/workspace-app/OutsideHosts.tsx",
@@ -148,7 +149,7 @@ export const WorstCase = at({
     ...twenty,
     app: { ...ORDERS, name: LONG, draft: false },
     audience: [
-      ...(twenty.audience ?? []),
+      ...(twenty.audience ?? []).filter(({ who }) => who.type !== "everyone"),
       ...Array.from({ length: 34 }, (_, n) => person(`gone-${n}`, n % 2 ? "edit" : "use")),
     ],
     hosts: [
@@ -163,6 +164,7 @@ export const WorstCase = at({
       { host: "receipts-and-invoices-of-every-supplier.accounting.example.com", postReads: false, asked: false },
       { host: "maps.example.com", postReads: false, asked: true },
     ],
+    notifies: PEOPLE.map((name, n) => ({ id: `told-${n}`, name, approvedAt })),
     tools: { count: 128, offered: 41 },
     request: fakeReachRequest({
       app: { ...ORDERS, name: LONG },
@@ -185,6 +187,18 @@ export const TakingAnAddressBack = at({
     ],
   },
   play: asks('[role="tabpanel"] .ac-setrow .ac-btn'),
+});
+
+/** People it may notify who can't open it, and what is asked before one is taken back. */
+const told: Partial<FakeAppAccess> = {
+  ...six,
+  audience: [role, person("u-joao", "edit")],
+  notifies: [0, 1].map((n) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt })),
+};
+export const NotifiesOthers = at({ access: told });
+export const TakingANotifiedBack = at({
+  access: { ...told, app: { ...ORDERS, name: LONG, draft: false } },
+  play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1),
 });
 
 /** By how it stands. */

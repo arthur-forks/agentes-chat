@@ -1,11 +1,12 @@
 import type { ApiClient, MessageCard } from "@agenteschat/client";
+import { pushedNotice } from "@agenteschat/client/lib/app-notices";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isSurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
+import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import { appTabOf } from "@agenteschat/client/lib/workspace-app-manage";
-import { appRoute } from "@agenteschat/client/lib/workspace-app-page";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
-import { appManageHref, appVersionHref, chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
+import { appManageHref, appPageHref, appVersionHref, chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
 import { workspaceOnScreen } from "./on-screen";
 
 /**
@@ -144,7 +145,7 @@ function workspaceScreen(
       // A Workspace app, on the route after its name, which the app reads as it was written (ADR 0410 §1).
       if (!id || id.length > 200) return null;
       const route = appRoute(/^\/org\/[^/]+\/apps\/[^/?]+(\/.*)$/.exec(raw)?.[1]);
-      return `/apps/${encodeURIComponent(id)}${route ? `?route=${encodeURIComponent(route)}` : ""}`;
+      return appPageHref(id, route);
     }
     // Where an app is looked after, or the tab the address names (ADR 0401 §5): what it reaches is the first on the web.
     case "app-manage":
@@ -309,7 +310,7 @@ export async function resolveLink(
   if (dm) return chatHref((await api.dms.open(orgId, dm)).channelId, null, m);
   // Opening a notification reads it, as the web's inbox does with `?open=`.
   if (isSafeId(p.notification))
-    return notificationHref(await api.notifications.read(orgId, p.notification, true)) ?? "/activity";
+    return notificationHref(pushedNotice(await api.notifications.read(orgId, p.notification, true))) ?? "/activity";
   return "/";
 }
 

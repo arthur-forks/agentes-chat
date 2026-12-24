@@ -14,6 +14,7 @@ import {
 } from "@agenteschat/db";
 import { zonedParts } from "../cron";
 import { NotFoundError } from "../errors";
+import { APP_NOTICE_KIND, noticeAppSql } from "../workspace-apps/notices/push";
 import { surfaceOn } from "./config";
 
 /**
@@ -22,8 +23,15 @@ import { surfaceOn } from "./config";
  * given (a template outside the chat app's reply window), and only when it asks for nudges.
  */
 
-const { surfaceLinks, surfaceDeliveries, notifications, pushDevices, organizationMembers, organizationSettings } =
-  schema;
+const {
+  surfaceLinks,
+  surfaceDeliveries,
+  notifications,
+  pushDevices,
+  organizationMembers,
+  organizationSettings,
+  workspaceAppNoticePeople,
+} = schema;
 
 /** At most one nudge a day per person. */
 export const NUDGE_GAP_MS = 24 * 3_600_000;
@@ -96,6 +104,11 @@ export async function unreadFor(db: Executor, orgId: string, userId: string, bef
         isNull(notifications.readAt),
         or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, at)),
         lte(notifications.createdAt, before),
+        // An app's reach a person outside only while they wait and it isn't muted (ADR 0409 §11).
+        sql`(${notifications.kind} <> ${APP_NOTICE_KIND} or (${notifications.waiting} and not exists (
+          select 1 from ${workspaceAppNoticePeople} p where p.org_id = ${notifications.orgId}
+            and p.user_id = ${notifications.userId} and p.muted_at is not null
+            and p.app_id::text = ${noticeAppSql})))`,
       ),
     );
   return { unread: row?.unread ?? 0, waiting: row?.waiting ?? 0 };

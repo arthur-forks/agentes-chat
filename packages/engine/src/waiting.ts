@@ -35,10 +35,19 @@ export interface WaitingItem {
 export const MAX_WAITING = 100;
 const QUESTION_CHARS = 280;
 
-/** A question is its own words; anything else leads with its name (the action, the secret) over the reason. */
-const questionOf = (kind: string, latest: NotificationLatest) =>
+/**
+ * A question is its own words; anything else leads with its name (the action, the secret) over the reason. What stands
+ * for several of a Workspace app's (ADR 0409 §11) has the app's name alone.
+ */
+const questionOf = (kind: string, latest: NotificationLatest, label?: string) =>
   cutText(
-    ((kind === "agent_question" ? latest.text : latest.title) ?? latest.text ?? latest.title ?? "")
+    (
+      (kind === "agent_question" ? latest.text : latest.title) ??
+      latest.text ??
+      latest.title ??
+      (latest.more ? label : null) ??
+      ""
+    )
       .replace(/\s+/g, " ")
       .trim(),
     QUESTION_CHARS,
@@ -78,7 +87,7 @@ export async function listWaiting(
       kind: r.kind as NotificationKind,
       asker: r.actors[0] ?? null,
       source: r.source as NotificationSource,
-      question: questionOf(r.kind, r.latest as NotificationLatest),
+      question: questionOf(r.kind, r.latest as NotificationLatest, (r.source as NotificationSource).label),
       since: r.createdAt.toISOString(),
     }));
   return { items, count: items.length };

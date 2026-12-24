@@ -1,4 +1,5 @@
 import type { AppNotification, Channel, MediaKind, NotificationEvent } from "../api/types";
+import { isAppNotice } from "./app-notices";
 import { mediaKindOf } from "./media";
 import { channelOf, headlineNames, isSnoozed, type TeamWatchCause, teamWatchOf } from "./notifications";
 
@@ -81,6 +82,8 @@ export function noticeLine(
   n: Pick<AppNotification, "kind" | "latest">,
   mediaWord: (kind: MediaKind) => string,
 ): string {
+  // Its title is the headline already (`appNoticeTitle`).
+  if (isAppNotice(n)) return n.latest.text ?? "";
   const media = mediaKindOf(n.latest.media);
   if (media === "voice") return mediaWord(media);
   const [first, second] = TITLED.has(n.kind) ? [n.latest.title, n.latest.text] : [n.latest.text, n.latest.title];

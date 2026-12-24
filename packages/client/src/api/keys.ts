@@ -274,6 +274,8 @@ export const keys = {
   /** "Pedir para falar" in one conversation (`TalkAsk`). */
   talkAsks: (orgId: string, channelId: string) => ["org", orgId, "talk-asks", channelId] as const,
   notificationList: (orgId: string, filter: string) => ["org", orgId, "notifications", "list", filter] as const,
+  /** One Workspace app's, each by itself. */
+  appNotices: (orgId: string, app: string) => ["org", orgId, "notifications", "app", app] as const,
   notificationCount: (orgId: string) => ["org", orgId, "notifications", "count"] as const,
   /** "Esperando você": under the notifications prefix, so whatever refreshes the inbox refreshes it. */
   waiting: (orgId: string) => ["org", orgId, "notifications", "waiting"] as const,

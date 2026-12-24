@@ -62,5 +62,11 @@ export const notifications = pgTable(
       .on(t.kind, t.groupKey.op("text_pattern_ops"))
       .where(sql`${t.doneAt} is null`)
       .concurrently(),
+    // What a Workspace app told people and they put away: the app's own change of mind ends those too (ADR 0409 §11).
+    // Writing a notification adds nothing to it, whatever its kind: a row enters as its person puts it away.
+    index("notifications_app_put_away_idx")
+      .on(t.groupKey.op("text_pattern_ops"))
+      .where(sql`${t.kind} = 'workspace_app_notice' and ${t.doneByUser}`)
+      .concurrently(),
   ],
 );

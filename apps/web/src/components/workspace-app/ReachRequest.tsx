@@ -273,6 +273,7 @@ const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = {
   host: "globe",
   web: "globe",
   audience: "audiencePeople",
+  notify: "bell",
   tool: "agent",
 };
 const iconOf = (piece: WorkspaceAppReachPiece): IconName =>

@@ -14,7 +14,8 @@
   ADR 0408), an app's manage page (`workspaceApps.manage`, ADR 0401 §5), an app's Versions, going live and going back (`workspaceApps.versions` and
   `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13), why an app is Paused or that it is Archived
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
-  and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
+  what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
+  and `audit.change.workspaceAppNotified`, ADR 0409 §11), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
   checked as it is built (`packages/adapters/src/app-sandbox/build/declaration.ts`). None of the rest is written yet.
@@ -147,8 +148,8 @@ This is what a person reads when a call is refused. The list of codes is closed 
 `{…}` is filled in.
 
 The codes that a page can meet today have their sentences in all fourteen languages, and
-`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 15 belong to parts that aren't built,
-and get theirs with the part: `not_lent`, `needs_approval`, `not_bound`, `needs_reconnect`, `redirected`,
+`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 14 belong to parts that aren't built,
+and get theirs with the part: `not_lent`, `not_bound`, `needs_reconnect`, `redirected`,
 `scheme_refused`, `handshake_failed`, `step_failed`, `too_many_sockets`, `navigation_stalled`,
 `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
 read as `failed`.
@@ -372,7 +373,7 @@ the person who asked is not known. The numbers inside the sentences are measured
   what a workspace connects.
 - **A right-to-left app.** The product ships no right-to-left language (ADR 0122) and the App kit mirrors itself for
   one. A page's direction is that of the app's language (ADR 0410). Nobody has read one on a screen yet.
-- **The words a code's `{what}` takes**: each limit `limit_reached` names (ADR 0413), what `needs_approval` and
-  `sql_refused` name, and the reasons of `handshake_failed` (ADR 0408).
+- **The words a code's `{what}` takes**: each limit `limit_reached` names (ADR 0413), what
+  `sql_refused` names, and the reasons of `handshake_failed` (ADR 0408).
 - **Where the list of drawn words is kept.** §14 writes the long tail from the words the accepted prototypes drew.
   Those prototypes are not in this repository.

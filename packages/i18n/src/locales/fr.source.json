@@ -49321,6 +49321,12 @@
   "audit.change.workspaceAppPaused.owner_away": {
     "value": "Paused the Workspace app {{app}}: its owner cannot use the workspace"
   },
+  "audit.change.workspaceAppNotified": {
+    "value": {
+      "one": "Notified {{count}} person",
+      "other": "Notified {{count}} people"
+    }
+  },
   "audit.change.workspaceAppReach.everyone": {
     "value": "everyone in the workspace"
   },
@@ -49362,6 +49368,18 @@
   },
   "audit.change.workspaceAppReach.hostTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.notifyRequested": {
+    "value": "Asked to let the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppReach.notifyApproved": {
+    "value": "Let the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppReach.notifyDeclined": {
+    "value": "Did not let the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppReach.notifyTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} notify {{who}}"
   },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
@@ -67119,6 +67137,42 @@
   "workspaceApps.passedNotice": {
     "value": "{{name}} is now yours to look after"
   },
+  "workspaceApps.notices.more": {
+    "value": {
+      "one": "{{count}} more from {{app}}",
+      "other": "{{count}} more from {{app}}"
+    }
+  },
+  "workspaceApps.notices.moreToday": {
+    "value": {
+      "one": "{{count}} more from {{app}} today",
+      "other": "{{count}} more from {{app}} today"
+    }
+  },
+  "workspaceApps.notices.others": {
+    "value": {
+      "one": "and {{count}} more",
+      "other": "and {{count}} more"
+    }
+  },
+  "workspaceApps.notices.noisy": {
+    "value": "{{app}} sent {{name}} more than {{limit}} notifications today. The rest became one."
+  },
+  "workspaceApps.notices.noisyYou": {
+    "value": "{{app}} sent you more than {{limit}} notifications today. The rest became one."
+  },
+  "workspaceApps.notices.mute": {
+    "value": "Mute"
+  },
+  "workspaceApps.notices.unmute": {
+    "value": "Unmute"
+  },
+  "workspaceApps.notices.muted": {
+    "value": "Muted"
+  },
+  "workspaceApps.notices.mutedLine": {
+    "value": "{{app}} is muted. What it sends stays in your inbox."
+  },
   "workspaceApps.one": {
     "value": "Workspace app"
   },
@@ -67253,6 +67307,9 @@
   },
   "workspaceApps.refusals.hostNotApproved": {
     "value": "The app is not approved to call {{host}}."
+  },
+  "workspaceApps.refusals.needsApproval": {
+    "value": "{{what}} is not approved yet."
   },
   "workspaceApps.refusals.stopping": {
     "value": "The app is stopping and takes nothing new."
@@ -67476,6 +67533,18 @@
   "workspaceApps.share.nobodyYou": {
     "value": "Only you"
   },
+  "workspaceApps.share.notifies": {
+    "value": "Notified without opening it"
+  },
+  "workspaceApps.share.stopNotifying": {
+    "value": "Stop notifying {{who}}"
+  },
+  "workspaceApps.share.stopNotifyingAsk": {
+    "value": "Stop {{name}} notifying {{who}}?"
+  },
+  "workspaceApps.share.stopNotifyingLine": {
+    "value": "What it has open in their inbox goes away. Doing it again takes a new approval."
+  },
   "workspaceApps.share.what": {
     "value": "What it may reach"
   },
@@ -67523,6 +67592,12 @@
   },
   "workspaceApps.reach.postReads": {
     "value": "What it sends there only asks for data, so its tools that only read may send too."
+  },
+  "workspaceApps.reach.notify": {
+    "value": "It can notify {{who}}"
+  },
+  "workspaceApps.reach.notifyLine": {
+    "value": "They read its words and can't open the app."
   },
   "workspaceApps.reach.webLine": {
     "value": "It can send its data to any address on the internet. Tick it only if you trust it with everything it holds."

@@ -19592,6 +19592,7 @@
         "owner_left": "暂停了工作区应用 {{app}}：其所有者已离开工作区",
         "owner_away": "暂停了工作区应用 {{app}}：其所有者无法使用工作区"
       },
+      "workspaceAppNotified_other": "通知了 {{count}} 人",
       "workspaceAppReach": {
         "everyone": "工作区所有成员",
         "requested": "请求将工作区应用 {{app}} 开放给{{who}}",
@@ -19606,7 +19607,11 @@
         "hostRequested": "请求允许工作区应用 {{app}} 调用 {{host}}",
         "hostApproved": "允许工作区应用 {{app}} 调用 {{host}}",
         "hostDeclined": "未允许工作区应用 {{app}} 调用 {{host}}",
-        "hostTakenBack": "不再允许工作区应用 {{app}} 调用 {{host}}"
+        "hostTakenBack": "不再允许工作区应用 {{app}} 调用 {{host}}",
+        "notifyRequested": "请求允许工作区应用 {{app}} 通知{{who}}",
+        "notifyApproved": "允许工作区应用 {{app}} 通知{{who}}",
+        "notifyDeclined": "未允许工作区应用 {{app}} 通知{{who}}",
+        "notifyTakenBack": "不再允许工作区应用 {{app}} 通知{{who}}"
       },
       "role": {
         "permission_set": "更改了谁可以{{short}}",
@@ -27000,6 +27005,17 @@
       "other": "{{name}} 已暂停"
     },
     "passedNotice": "{{name}} 现在由你负责",
+    "notices": {
+      "more_other": "{{app}} 还有 {{count}} 条",
+      "moreToday_other": "{{app}} 今天还有 {{count}} 条",
+      "others_other": "还有 {{count}} 条",
+      "noisy": "{{app}} 今天向{{name}}发送了超过 {{limit}} 条通知，其余的已合并为一条。",
+      "noisyYou": "{{app}} 今天向你发送了超过 {{limit}} 条通知，其余的已合并为一条。",
+      "mute": "静音",
+      "unmute": "取消静音",
+      "muted": "已静音",
+      "mutedLine": "{{app}} 已静音。它发送的内容会留在你的收件箱中。"
+    },
     "one": "工作区应用",
     "more": "更多应用",
     "all": "所有应用",
@@ -27072,6 +27088,7 @@
       "timedOut": "耗时过长，已停止。",
       "failed": "应用的代码出错了。",
       "hostNotApproved": "此应用未获批准调用 {{host}}。",
+      "needsApproval": "{{what}}尚未获得批准。",
       "stopping": "应用正在停止，不再接受新的内容。",
       "notRunning": "应接收此内容的任务没有在运行。",
       "readOnly": "此调用只能读取。",
@@ -27141,6 +27158,7 @@
       "removingLine": "{{who}}：由此获得的权限会立即失效，已打开的页面也一样。",
       "missing": "已收回。当前上线的版本仍在调用它，但会被拒绝。",
       "noHosts": "它不调用工作区以外的任何地址。",
+      "noNotifies": "它只通知能打开它的人。",
       "tables": "数据表",
       "noTables": "它还没有在数据表中保存数据。",
       "unread": "其数据未通过安全检查，通过之前任何人都无法读取。",
@@ -27164,6 +27182,10 @@
       "who": "谁可以使用",
       "nobody": "仅所有者",
       "nobodyYou": "仅你自己",
+      "notifies": "只收通知、不能打开应用的人",
+      "stopNotifying": "不再通知{{who}}",
+      "stopNotifyingAsk": "不再让 {{name}} 通知{{who}}？",
+      "stopNotifyingLine": "对方收件箱中尚未处理的通知会消失。以后再通知需要重新批准。",
       "what": "它可以访问什么"
     },
     "reach": {
@@ -27181,6 +27203,8 @@
       "host": "它可以调用 {{host}}",
       "web": "它可以调用任何公开网站",
       "postReads": "它发送到那里的内容只用来查询数据，因此只读的工具也可以发送。",
+      "notify": "它可以通知{{who}}",
+      "notifyLine": "对方能看到它写的内容，但无法打开此应用。",
       "webLine": "它可以把自己的数据发送到互联网上的任何地址。只有在你放心把其中的一切都交给它时才勾选。",
       "skills": "智能体会读到的说明：",
       "anywhere": "可访问任何地址",

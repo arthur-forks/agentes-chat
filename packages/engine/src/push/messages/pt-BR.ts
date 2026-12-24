@@ -85,6 +85,7 @@ export const ptBR: PushStrings = {
   appsComputingTitle: "Os apps do workspace chegaram ao limite de processamento de hoje",
   appsComputingBody: "Eles ficam pausados até amanhã.",
   appPassedTitle: (app) => `Agora é você quem cuida de ${app}`,
+  appNoticesWait: (n) => `${n} coisas esperam você`,
   joinRequestTitle: (name, org) => `${name} pede para entrar na ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} sugeriu ${name} para a ${org}`,
   joinRequestBody: "Toque para aprovar ou recusar.",

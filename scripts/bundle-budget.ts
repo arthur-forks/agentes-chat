@@ -56,9 +56,11 @@ export const BUDGET = {
    * in the audit, ADR 0409; 401: a person's Workspace apps, the sidebar's section, their places and the page that lists
    * them, ADR 0401 §8; 402: who may use a Workspace app and the request on which what it reaches is approved, ADR 0401 §3
    * and §4; 405: an app's Versions, what changes as one goes live or back and why it didn't, and every reason an app is
-   * Paused, its files missing from the storage the last of them, ADR 0403 §6 and 0401 §7.
+   * Paused, its files missing from the storage the last of them, ADR 0403 §6 and 0401 §7; 406: an app's own manage page,
+   * and what an app notifies people of: its row in the inbox, its mute and whom it may notify beyond its audience, ADR
+   * 0401 §5 and 0409 §11.
    */
-  locale: 405,
+  locale: 406,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
