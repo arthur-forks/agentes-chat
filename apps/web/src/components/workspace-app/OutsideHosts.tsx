@@ -2,7 +2,7 @@ import { useChangeAppAccess, useWorkspaceAppAccess } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { outsideRows } from "@agenteschat/client/lib/workspace-app-reach";
 import { Button, Card, Dialog, DialogFooter, Section, SettingRow, SettingRows } from "@agenteschat/ui";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
@@ -32,7 +32,16 @@ export function OutsideHosts({ orgId, app }: { orgId: string; app: { id: string;
             <SettingRow
               key={row.host}
               title={softBreaks(row.title, ".")}
-              status={row.lines.length > 0 ? row.lines.map((line) => <div key={line}>{line}</div>) : undefined}
+              status={
+                row.lines.length > 0
+                  ? row.lines.map((line, i) => (
+                      <Fragment key={line}>
+                        {i > 0 && <br />}
+                        {line}
+                      </Fragment>
+                    ))
+                  : undefined
+              }
             >
               <Button
                 size="sm"
