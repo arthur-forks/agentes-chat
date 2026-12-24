@@ -219,7 +219,7 @@ export const EveryApp = at(EVERY, {
     ...MIXED,
   ],
 });
-EveryApp.parameters = { ...EveryApp.parameters, covers: { route: "/org/$orgId/app-executions/" } };
+EveryApp.parameters = { ...EveryApp.parameters, covers: { route: "/org/$orgId/app-executions" } };
 export const EveryAppWorstCase = at(
   EVERY,
   {
