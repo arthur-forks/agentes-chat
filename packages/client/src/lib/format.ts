@@ -319,6 +319,10 @@ export function whenAt(t: TFunction, locale: string, iso: string, now = new Date
   return formatShortDate(locale, iso);
 }
 
+/** The same with its hour however far it is, where several of one day are told apart by it. */
+export const wasAt = (t: TFunction, locale: string, iso: string, now = new Date()) =>
+  daysBetween(iso, now) < 2 ? whenAt(t, locale, iso, now) : nextLabel(locale, iso);
+
 /** "Enviada hoje às 15:06", "Enviada ontem às 9:12", "Enviada em 12 out às 18:40" (a receipt's last line). */
 export function sentAtLine(t: TFunction, locale: string, iso: string, now = new Date()) {
   const days = daysBetween(iso, now);

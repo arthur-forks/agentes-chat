@@ -368,6 +368,9 @@ import type {
   WorkspaceAppFirings,
   WorkspaceAppLent,
   WorkspaceAppList,
+  WorkspaceAppListener,
+  WorkspaceAppListenerEndings,
+  WorkspaceAppListenerLog,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
@@ -405,6 +408,8 @@ const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to)
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
 const schedulePath = (orgId: string, app: string, schedule: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/schedules/${enc(schedule)}`;
+const listenerPath = (orgId: string, app: string, listener: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/listeners/${enc(listener)}`;
 const pagePath = (orgId: string, app: string) => `${org(orgId)}/workspace-apps/${enc(app)}/page`;
 const webhookPath = (orgId: string, app: string, webhook: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
@@ -2048,6 +2053,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppFirings>(`${schedulePath(orgId, app, schedule)}/firings`, { query: { before } }),
       changeSchedule: async (orgId, app, schedule, act) => {
         await request(`${schedulePath(orgId, app, schedule)}/change`, { json: { act } });
+      },
+      listener: (orgId, app, listener) => request<WorkspaceAppListener>(listenerPath(orgId, app, listener)),
+      listenerEndings: (orgId, app, listener, before) =>
+        request<WorkspaceAppListenerEndings>(`${listenerPath(orgId, app, listener)}/endings`, { query: { before } }),
+      listenerLog: (orgId, app, listener, before) =>
+        request<WorkspaceAppListenerLog>(`${listenerPath(orgId, app, listener)}/log`, { query: { before } }),
+      changeListener: async (orgId, app, listener, act) => {
+        await request(`${listenerPath(orgId, app, listener)}/change`, { json: { act } });
       },
       webhook: (orgId, app, webhook) => request<WorkspaceAppWebhook>(webhookPath(orgId, app, webhook)),
       webhookCalls: (orgId, app, webhook, before) =>

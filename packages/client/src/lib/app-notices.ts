@@ -3,6 +3,7 @@
  * for all an app has open for me (`group`); the app's own list has each by itself. Its words are the app's, as it wrote
  * them: text, never markup.
  */
+import { APP_KILLS_IN_A_ROW, APP_LISTENER_ENDINGS_IN_A_ROW } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type { AppNotification, WorkspaceAppCount, WorkspaceAppEntry } from "../api/types";
 
@@ -78,10 +79,27 @@ function haltedCallsTitle(t: TFunction, { kind, latest, source }: Pick<AppNotifi
     : t("workspaceApps.halted.calls", said);
 }
 
+/** Whether what is Halted are Listeners: one's that kept ending, or all as the app's code kept being ended at a limit. */
+export const isHaltedListener = ({ kind, latest }: Pick<AppNotification, "kind" | "latest">): boolean =>
+  kind === "workspace_app_halted" &&
+  (Boolean(latest.listener) || latest.reason === "memory" || latest.reason === "computing");
+
+/** Listeners that run again once a person starts them (ADR 0407 §6). */
+function haltedListenersTitle(t: TFunction, { latest, source }: Pick<AppNotification, "latest" | "source">) {
+  const { listener, reason, halted: count = 1 } = latest;
+  const app = source.label ?? "";
+  if (!listener)
+    return t(`workspaceApps.halted.${reason === "memory" ? "listenersMemory" : "listenersComputing"}`, {
+      ...{ app, times: APP_KILLS_IN_A_ROW },
+    });
+  return t("workspaceApps.halted.listener", { app, listener, count, times: APP_LISTENER_ENDINGS_IN_A_ROW });
+}
+
 /** Executions that wait for a person's decision, or waited too long for one. Null for any other notice. */
 function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | "source">): string | null {
   if (!isHaltedNotice(n)) return null;
   if (n.latest.webhook !== undefined) return haltedCallsTitle(t, n);
+  if (isHaltedListener(n)) return haltedListenersTitle(t, n);
   // One that failed waits for nobody: it is told, and paused after a few more.
   if (n.latest.schedule) {
     const { schedule, halted: count = 1 } = n.latest;

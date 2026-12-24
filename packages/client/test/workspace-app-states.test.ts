@@ -212,6 +212,38 @@ test("a schedule's notices name it, count its failures only once there are more,
   }
 });
 
+test("Halted Listeners are told by the one that kept ending, or all at once with the limit, and open the app's activity", () => {
+  const halted = (latest: object) =>
+    ({ ...notice("workspace_app_halted", undefined, "app-1"), latest }) as AppNotification;
+  const says = (latest: object) => appToldTitle(t, halted(latest), "u-ana");
+  expect(says({ listener: "whatsapp", halted: 1, reason: "endings" })).toBe(
+    "whatsapp of Orders is halted: it ended 5 times in a row",
+  );
+  expect(says({ listener: "whatsapp", halted: 3, reason: "endings" })).toStartWith("3 Listeners of Orders are halted");
+  expect(says({ halted: 3, reason: "computing" })).toBe(
+    "The Listeners of Orders are halted. Its code computed for too long 5 times in a row.",
+  );
+  const target = openTarget(halted({ listener: "whatsapp", halted: 1, reason: "endings" }));
+  expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1?tab=activity");
+});
+
+test("the audit log says what was done to a Listener, and that a start took others with it", () => {
+  const says = (action: string, details: object = {}) =>
+    auditPhrase(t, {
+      action: `workspace_app.${action}`,
+      details: { app: "Orders", listener: "whatsapp", ...details },
+      target: { type: "workspace_app", id: "app-1" },
+      actor: { type: "person", id: null, name: null },
+    } as unknown as AuditRow);
+  const reach = ["requested", "approved", "declined", "taken_back"].map((what) =>
+    says(`reach_${what}`, { kind: "listener" }),
+  );
+  const said = [...reach, says("listener_started"), says("listener_stopped"), says("listener_restarted")];
+  for (const one of said) expect(one).toMatch(/whatsapp|Orders/);
+  expect(new Set(said).size).toBe(said.length);
+  expect(says("listener_started", { count: 4 })).toBe("Started 4 halted Listeners of the Workspace app Orders");
+});
+
 test("the audit log tells a schedule agentes.chat paused from one somebody switched off", () => {
   const said = ["paused", "resumed", "switched_off", "switched_on"].map((done) =>
     auditPhrase(t, {

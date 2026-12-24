@@ -65,6 +65,7 @@ export async function changeListener(
             ? `An app keeps ${APP_LISTENER_KEYS} keys running at most. Stop one first`
             : `A workspace's apps keep ${APP_LISTENER_ORG_KEYS} keys running at most. Stop one first`,
           full === "app" ? "workspace_app.listener_keys" : "workspace_app.listener_keys_workspace",
+          { max: full === "app" ? APP_LISTENER_KEYS : APP_LISTENER_ORG_KEYS },
         );
       await tx
         .update(listeners)

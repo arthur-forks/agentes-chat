@@ -24,7 +24,7 @@ import {
   lowerFirst,
   nextLabel,
   upcomingAt,
-  whenAt,
+  wasAt,
 } from "./format";
 import { dayMonth } from "./recurrence";
 import { timezoneName } from "./routines";
@@ -146,11 +146,9 @@ export function timingText(t: TFunction, locale: string, timing: WorkspaceAppTim
 
 /* Its row, among what an app reaches and what it does. */
 
-/** A moment that comes, or that has been, with its hour however far it is: runs of one day are told apart by it. */
+/** A moment that comes, with its hour however far it is: runs of one day are told apart by it. */
 const comesAt = (t: TFunction, locale: string, iso: string, now: Date) =>
   daysBetween(iso, now) > -7 ? upcomingAt(t, locale, iso, now) : nextLabel(locale, iso);
-const wasAt = (t: TFunction, locale: string, iso: string, now: Date) =>
-  daysBetween(iso, now) < 2 ? whenAt(t, locale, iso, now) : nextLabel(locale, iso);
 
 type Stops = "paused" | "off";
 const stops = ({ pausedAt, offAt }: Pick<WorkspaceAppScheduleLine, "pausedAt" | "offAt">): Stops | null =>

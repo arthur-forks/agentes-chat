@@ -122,6 +122,10 @@ const KNOWN = {
   "workspace_app.account_field_too_large": "errors.workspaceApps.accountFieldTooLarge",
   "workspace_app.no_schedule": "errors.said.gone",
   "workspace_app.schedule_not_live": "errors.workspaceApps.scheduleNotLive",
+  "workspace_app.no_listener": "errors.said.gone",
+  "workspace_app.listener_not_live": "errors.workspaceApps.listenerNotLive",
+  "workspace_app.listener_keys": "errors.workspaceApps.listenerKeys",
+  "workspace_app.listener_keys_workspace": "errors.workspaceApps.listenerKeysWorkspace",
   // A place of the workspace it reads, and a file shared with it (ADR 0409).
   "workspace_app.not_in_channel": "errors.workspaceApps.notInChannel",
   "workspace_app.private_places": "errors.workspaceApps.privatePlaces",

@@ -1,6 +1,6 @@
 /**
  * What the screens where Workspace apps are looked after ask the server with (ADR 0401 §5): an app's Reach, tools,
- * Versions, schedules, webhooks, data, state, and what it does. Only those screens load it, so what every page needs of apps, such as
+ * Versions, Listeners, schedules, webhooks, data, state, and what it does. Only those screens load it, so what every page needs of apps, such as
  * my own list, stays in `queries.ts`.
  */
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import type {
   WorkspaceAppData,
   WorkspaceAppExecutionsAsked,
   WorkspaceAppExecutionsDecision,
+  WorkspaceAppListenerAct,
   WorkspaceAppPage,
   WorkspaceAppScheduleAct,
   WorkspaceAppStateAct,
@@ -130,6 +131,53 @@ export const useChangeSchedule = (orgId: string, app: string, schedule: string) 
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (act: WorkspaceAppScheduleAct) => api.workspaceApps.changeSchedule(orgId, app, schedule, act),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
+  });
+};
+
+/** One of an app's Listeners, for its owner and whoever manages the workspace's apps. */
+export const useWorkspaceAppListener = (orgId: string, app: string, listener: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppListener(orgId, app, listener),
+    queryFn: () => api.workspaceApps.listener(orgId, app, listener),
+    refetchInterval: 5_000,
+    retry: false,
+  });
+};
+
+/** How a Listener ended, the newest first. What ends meanwhile shows, unless I read further back. */
+export const useWorkspaceAppListenerEndings = (orgId: string, app: string, listener: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppListener(orgId, app, listener), "endings"],
+    queryFn: ({ pageParam }) => api.workspaceApps.listenerEndings(orgId, app, listener, pageParam),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : 15_000),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** What a Listener logged: each page what is older than the one before it. */
+export const useWorkspaceAppListenerLog = (orgId: string, app: string, listener: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppListener(orgId, app, listener), "log"],
+    queryFn: ({ pageParam }) => api.workspaceApps.listenerLog(orgId, app, listener, pageParam),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : 5_000),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** Stops a Listener, starts it, or has it start anew. */
+export const useChangeListener = (orgId: string, app: string, listener: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (act: WorkspaceAppListenerAct) => api.workspaceApps.changeListener(orgId, app, listener, act),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
   });
 };

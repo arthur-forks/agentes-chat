@@ -1,7 +1,7 @@
 /**
  * An app's Versions as people read them and make one live (ADR 0403 §6, §13): what a Version changes in words, the parts
  * of the dialog it goes live by, its files by folder and one beside what it was. One for the web and the phone. What
- * going live comes to change besides (Listeners) gets its part in `goLiveParts`.
+ * going live comes to change besides gets its part in `goLiveParts`.
  */
 import { type DiffFold, type DiffLine, diffLines, foldDiff } from "@agenteschat/ui/diff";
 import type { TFunction } from "i18next";
@@ -47,7 +47,7 @@ export interface VersionPart {
 }
 
 type Kind =
-  | ("tool" | "skill" | "durable" | "schedule" | "page" | "name" | "description" | "language")
+  | ("tool" | "skill" | "durable" | "schedule" | "listener" | "page" | "name" | "description" | "language")
   /** The places of the workspace it reads. */
   | WorkspaceAppPlaceKind;
 const named = (t: TFunction, kind: Kind, name: string) =>
@@ -145,6 +145,11 @@ function pointOf(
     if (change.change === "changed") return schedulePoint(t, locale, change.name, change.timing.to, change.timing.from);
     if (change.change === "added") return schedulePoint(t, locale, change.name, change.timing);
     return { ...schedulePoint(t, locale, change.name), notes: [t("workspaceApps.versions.scheduleEnds")] };
+  }
+  if (change.what === "listener") {
+    const point = { key: `listener ${change.name}`, text: named(t, "listener", change.name) };
+    if (change.change !== "changed") return point;
+    return { ...point, notes: [t(`workspaceApps.versions.${change.keyed.to ? "listenerKeyed" : "listenerOne"}`)] };
   }
   if (change.what === "place") {
     const { is, name, history } = change;
@@ -278,6 +283,21 @@ function startsPart(t: TFunction, locale: string, { starts = [] }: WorkspaceAppV
   return [{ key: "starts", title: t("workspaceApps.versions.starts"), points }];
 }
 
+/** What it keeps running that stops, starts or both as it goes live (ADR 0407 §7). */
+function listensPart(t: TFunction, { listeners = [] }: WorkspaceAppVersion): VersionPart[] {
+  if (listeners.length === 0) return [];
+  const points = listeners.map(({ listener, keys, does }) => ({
+    key: `${does} ${listener}`,
+    text: named(t, "listener", listener),
+    notes: [
+      does === "restarts"
+        ? t("workspaceApps.versions.listenerRestarts", { count: keys })
+        : t(`workspaceApps.versions.${does === "stops" ? "listenerStops" : "listenerStarts"}`),
+    ],
+  }));
+  return [{ key: "listens", title: t("workspaceApps.versions.listens"), points }];
+}
+
 /** What going live does to the app's data, and what going back leaves of it. */
 function dataPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] {
   const { runs, stays, problem } = version.tables;
@@ -385,12 +405,18 @@ export const versionsBeside = (
 
 /** What the dialog says before a Version goes live: a sentence over it, and its parts. */
 function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion, chosen: Moving) {
-  const { live, app, built, mayAsk, opens, starts, changes } = version;
-  // A webhook that is new is said once, among those that go live, and so is a schedule that starts or changes.
+  const { live, app, built, mayAsk, opens, starts, listeners, changes } = version;
+  // A webhook that is new is said once, among those that go live, and so is a schedule that starts or changes, and a
+  // Listener that comes or goes with what becomes of it.
   const said = changes.filter(
     (one) =>
       !(opens && one.what === "webhook" && one.change === "added") &&
-      !(starts && one.what === "schedule" && one.change !== "removed"),
+      !(starts && one.what === "schedule" && one.change !== "removed") &&
+      !(
+        one.what === "listener" &&
+        one.change !== "changed" &&
+        listeners?.some(({ listener }) => listener === one.name)
+      ),
   );
   const declared = changeParts(t, locale, { ...version, changes: said });
   return {
@@ -403,6 +429,7 @@ function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion,
       ...betweenPart(t, version),
       ...declared,
       ...startsPart(t, locale, version),
+      ...listensPart(t, version),
       ...opensPart(t, version),
       ...(changes.length === 0 && live !== null
         ? [
