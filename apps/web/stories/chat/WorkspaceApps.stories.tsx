@@ -209,7 +209,7 @@ const posted = (id: string, app: Posting, body: string, minutes: number, meta = 
   });
 /** Puts a message's files among the channel's, under the ids they got there. */
 const withFiles = async (api: ApiClient, message: Message): Promise<Message> => {
-  const refs = (message.meta.artifacts ?? []) as ArtifactRef[];
+  const refs = (message.meta?.artifacts ?? []) as ArtifactRef[];
   if (refs.length === 0) return message;
   const kept = refs.map(async (ref) => {
     const file = new File([new Uint8Array(1200)], ref.name ?? "", { type: ref.contentType });

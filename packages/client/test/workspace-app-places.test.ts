@@ -58,7 +58,7 @@ describe("a place an app asks to read", () => {
     const asks = (over: Partial<Piece>, picked?: string) =>
       choosesHistory(place("room", { history: true, ...over }), picked);
     expect([asks({}), asks({ adds: ["history", "post"] }), asks({ adds: ["history"] })]).toEqual([true, true, false]);
-    expect(asks({ posts: true, reads: false, history: false })).toBe(false);
+    expect(choosesHistory(place("room", { posts: true, reads: false }), undefined)).toBe(false);
     // Only posting is new: how far back it reads the channel it has stays as it is, and is asked of another one.
     const toPost: Partial<Piece> = { adds: ["post"], now: "c1" };
     expect([asks(toPost, "c1"), asks(toPost, "c2")]).toEqual([false, true]);
