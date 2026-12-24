@@ -28087,6 +28087,7 @@
       "calls": "aynı anda çok fazla çağrı",
       "bytes": "aynı anda aktarılan çok fazla veri",
       "requests": "dış adreslere aynı anda çok fazla çağrı",
+      "uploads": "bir günde saklanabilecek miktar",
       "other": "bir uygulamanın kullanabileceği miktar"
     },
     "oneOf": "Çalışma alanı uygulaması",
@@ -28571,6 +28572,9 @@
       "rows_one": "{{rows}} satır",
       "rows_other": "{{rows}} satır",
       "moreRows": "{{rows}} satırdan fazla",
+      "files": "Dosyalar",
+      "fileCount_one": "{{files}} dosya",
+      "fileCount_other": "{{files}} dosya",
       "takeOut": "Verilerini dışarı al"
     },
     "share": {

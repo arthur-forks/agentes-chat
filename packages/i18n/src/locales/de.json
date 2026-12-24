@@ -28172,6 +28172,7 @@
       "calls": "zu viele Aufrufe gleichzeitig",
       "bytes": "zu viele Daten gleichzeitig unterwegs",
       "requests": "zu viele Aufrufe externer Adressen gleichzeitig",
+      "uploads": "wie viel an einem Tag gespeichert werden darf",
       "other": "was eine App nutzen darf"
     },
     "oneOf": "Workspace-App",
@@ -28656,6 +28657,9 @@
       "rows_one": "{{rows}} Zeile",
       "rows_other": "{{rows}} Zeilen",
       "moreRows": "Mehr als {{rows}} Zeilen",
+      "files": "Dateien",
+      "fileCount_one": "{{files}} Datei",
+      "fileCount_other": "{{files}} Dateien",
       "takeOut": "Ihre Daten mitnehmen"
     },
     "share": {

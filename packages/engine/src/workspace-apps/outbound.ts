@@ -80,6 +80,8 @@ export interface OutsideAsking extends AccountsAsking {
   hosts: readonly AppHost[];
   /** Nothing it asks for may change anything. */
   readOnly: boolean;
+  /** Its body is a file of the app's: a Stand-in in there is what the file says, and goes as it is. */
+  isBodyAFile?: boolean;
   step?: { step: string };
 }
 
@@ -272,11 +274,11 @@ interface Outgoing {
 }
 
 /** A request toward an account's hosts: a body that Stand-ins may be in is read whole, however long its app writes it. */
-async function readOut(url: URL, request: Request): Promise<Outgoing> {
+async function readOut(url: URL, request: Request, isBodyAFile = false): Promise<Outgoing> {
   const headers = withoutConnection(request.headers);
   const body = request.body as ReadableStream<Uint8Array> | null;
   const isShort = Number(headers.get("content-length") ?? 0) <= APP_SWAPPED_BYTES;
-  if (!body || !isReadAsText(headers) || !isShort) return { url, headers, body };
+  if (!body || isBodyAFile || !isReadAsText(headers) || !isShort) return { url, headers, body };
   const { whole, rest } = await begin(body, APP_SWAPPED_BYTES);
   if (whole) headers.delete("content-length");
   return { url, headers, body: whole ?? rest };
@@ -482,7 +484,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         body: request.body as Outgoing["body"],
       };
       if (deps.accounts && toward(reach).length + handed().length > 0) {
-        going = await readOut(url, request);
+        going = await readOut(url, request, asking.isBodyAFile);
         // As they are now: writing it may have taken a while, in which a person took one back.
         let now = await approvedReach(db, app.id);
         let its = await deps.accounts.open(app, asking, now.accounts, toward(now));

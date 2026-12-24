@@ -35,7 +35,8 @@
   App webhooks (`APP_WEBHOOK*`, `APP_HANDLER_WAITS_MS`, `APP_FAILED_IN_A_ROW`) are held by
   `packages/engine/src/workspace-apps/webhooks/`, the count of webhooks and what a body may be by the build. Those of
   notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
-  and the minute in the database for each person and app. None
+  and the minute in the database for each person and app. Those of App files (`APP_FILE_*`, `APP_FILES*`, `APP_PACK_*`) are
+  held by `packages/engine/src/workspace-apps/app-files/`. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.
@@ -540,6 +541,11 @@ typing's own today. Chosen and not yet measured: the Visit's time, the idle time
 | A deleted file | kept 7 days |
 | One file on a server that keeps files in PostgreSQL | 8 MiB |
 | Reading a workspace file | a stream, with no limit of its own |
+
+Held for one app beside these: the parts of its files the server stores at once (`APP_FILE_PARTS_AT_ONCE`), 4 of 8 MiB,
+and the rest wait in line, so code that feeds more than four in turn from one loop waits for itself until its call's time
+is over; what a pack names, 16 MiB of paths; the bytes of a replaced file, 1 hour more for whoever reads
+them; and a write that got nothing, 1 hour before it is swept.
 
 Measured: files of 256 MiB were written and read with the server's memory growing by at most 53 MB, on a folder and on a
 bucket, and a pack near 1 GiB took 2 to 8 s. `bytes()` of a file that large took the process past its limit, and one of

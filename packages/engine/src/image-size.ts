@@ -110,6 +110,7 @@ const MOOV_BYTES = 32 * 1024 * 1024;
 export async function videoSizeIn(
   read: (start: number, end: number) => Promise<Uint8Array>,
   size: number,
+  most = MOOV_BYTES,
 ): Promise<{ width: number; height: number } | null> {
   // A file has a handful of boxes at its top; one cut into fragments has its `moov` before them.
   for (let at = 0, box = 0; at + 16 <= size && box < 32; box++) {
@@ -121,7 +122,7 @@ export async function videoSizeIn(
     const short = view.getUint32(0);
     const length = short === 1 ? Number(view.getBigUint64(8)) : short === 0 ? size - at : short;
     if (length < 8 || at + length > size) return null;
-    if (type === "moov") return length > MOOV_BYTES ? null : videoSize(await read(at, at + length - 1));
+    if (type === "moov") return length > most ? null : videoSize(await read(at, at + length - 1));
     at += length;
   }
   return null;

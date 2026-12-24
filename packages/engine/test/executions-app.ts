@@ -1,6 +1,7 @@
 /** A Workspace app with Durable functions on the fakes, for the tests of its executions: made live, called, and worked. */
 import {
   type AppBuild,
+  type BlobStoreResolver,
   createMemoryBlobStore,
   createMemoryRateLimiter,
   singleStoreResolver,
@@ -27,7 +28,7 @@ import {
   setAppsOn,
   submitAppVersion,
 } from "../src/index";
-import { setup } from "./fixtures";
+import { type Fixture, setup } from "./fixtures";
 
 const { workspaceAppExecutions, workspaceAppExecutionSteps, workspaceAppExecutionWork } = schema;
 
@@ -56,11 +57,12 @@ export async function executionsApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   files: Record<string, string>,
   outside?: Outside,
+  blobsOf: (f: Fixture) => BlobStoreResolver = () => singleStoreResolver(createMemoryBlobStore()),
 ) {
   setAppsOn(true);
   const f = await setup();
   let now = new Date();
-  const blobs = singleStoreResolver(createMemoryBlobStore());
+  const blobs = blobsOf(f);
   const databases = createAppDatabases({
     db: f.db,
     connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),

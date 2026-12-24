@@ -117,6 +117,7 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
 export interface FakeAppTools extends WorkspaceAppTools {
   /** What it keeps. Left out: no table. Null: its data didn't pass the server's check. */
   tables?: WorkspaceAppTable[] | null;
+  files?: { count: number; bytes: number };
   /** What the list of the apps says of it beside its tools. */
   listed?: Partial<ManagedWorkspaceApp>;
   /** Somebody else looks after it: a Connector I may only use. */
@@ -686,13 +687,13 @@ export function createFakeWorkspaceApps(
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);
-      const { tables: _, listed: __, others: ___, ...tools } = toolsOf(app);
+      const { tables: _, files: _files, listed: __, others: ___, ...tools } = toolsOf(app);
       return structuredClone(tools);
     },
     tables: async (orgId, app) => {
       log("workspaceApps.tables", orgId, app);
-      const { app: about, tables = [] } = toolsOf(app);
-      return structuredClone({ app: about, tables });
+      const { app: about, tables = [], files = { count: 0, bytes: 0 } } = toolsOf(app);
+      return structuredClone({ app: about, tables, files });
     },
     decideTool: async (orgId, app, tool, decision) => {
       log("workspaceApps.decideTool", orgId, app, tool, decision);

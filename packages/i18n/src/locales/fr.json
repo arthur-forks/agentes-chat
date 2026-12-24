@@ -29039,6 +29039,7 @@
       "calls": "trop d'appels en même temps",
       "bytes": "trop de données en transit en même temps",
       "requests": "trop d'appels à des adresses externes en même temps",
+      "uploads": "ce qui peut être stocké en une journée",
       "other": "ce qu'une app peut utiliser"
     },
     "oneOf": "App de l'espace de travail",
@@ -29546,6 +29547,10 @@
       "rows_many": "{{rows}} de lignes",
       "rows_other": "{{rows}} lignes",
       "moreRows": "Plus de {{rows}} lignes",
+      "files": "Fichiers",
+      "fileCount_one": "{{files}} fichier",
+      "fileCount_many": "{{files}} de fichiers",
+      "fileCount_other": "{{files}} fichiers",
       "takeOut": "Récupérer ses données"
     },
     "share": {

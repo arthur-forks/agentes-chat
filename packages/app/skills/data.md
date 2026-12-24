@@ -102,7 +102,7 @@ that reach outside the database, that wait or that lock, and every extension's.
 | A migration | 1 MB a file, 60 seconds a statement, 10 of them waiting for a lock, 10 minutes in all |
 
 - Page through long lists with `where id > $1 order by id limit 100`, never `offset`.
-- Files don't go in tables. Keep what describes one.
+- Files don't go in tables. They go in `ctx.files`, and a table keeps their paths (`files.md`).
 
 ## When it refuses
 

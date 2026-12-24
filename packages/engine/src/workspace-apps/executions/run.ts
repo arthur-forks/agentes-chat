@@ -216,12 +216,14 @@ async function call(
   const begun: Begun = { step: false, refused: [] };
   const { caller } = accounts;
   const changes: TableChanges = {};
+  const over = new AbortController();
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     ...accounts,
     hosts: declaredHosts(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
     wrote: (more) => addChanges(changes, more),
+    over: over.signal,
   });
   const ask: AppCall["ask"] = async (request, whole) => {
     try {
@@ -265,7 +267,10 @@ async function call(
       deps.log?.warn("an execution's code couldn't be run", { executionId: ex.id, error: String(error) });
       throw new BusyJobError(`its code couldn't be read: ${error}`, APP_SANDBOX_AWAY_MS);
     })
-    .finally(() => cancelled?.end());
+    .finally(() => {
+      cancelled?.end();
+      over.abort();
+    });
   return {
     answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
     begun,

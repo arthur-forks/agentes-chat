@@ -72,6 +72,9 @@ const {
   usageRecords,
   liveAssets,
   workspaceAppFiles,
+  workspaceAppStoredFiles,
+  workspaceAppStoredHours,
+  workspaceAppStoredTotals,
   connectorUsageDays,
 } = schema;
 
@@ -238,8 +241,9 @@ export async function storageUsage(
   db: Executor,
   orgId: string,
 ): Promise<{ usedBytes: number; uploadBytes24h: number }> {
-  const [stored, [files], [skills], [pictures], [apps]] = await Promise.all([
+  const [stored, ofApps, [files], [skills], [pictures], [apps]] = await Promise.all([
     storedBytes(db, orgId),
+    appFilesUsage(db, orgId),
     db
       .select({ day: sql<string>`coalesce(sum(${artifactVersions.size}), 0)` })
       .from(artifactVersions)
@@ -277,17 +281,68 @@ export async function storageUsage(
         ),
       ),
   ]);
-  const day = [files, skills, pictures, apps].reduce((sum, one) => sum + Number(one?.day ?? 0), 0);
+  const day = [files, skills, pictures, apps].reduce((sum, one) => sum + Number(one?.day ?? 0), ofApps.uploadBytes24h);
   return { usedBytes: stored.platformBytes, uploadBytes24h: day };
 }
 
-/** What files on their way in parts will take of this server's storage (ADR 0328): their room is theirs already. */
+/**
+ * What the files its apps keep take of this server's storage (ADR 0415), and what they wrote there in the last 24 hours,
+ * by the hour it was written in. Kept with every change, so no file is counted here.
+ */
+async function appFilesUsage(db: Executor, orgId: string): Promise<{ usedBytes: number; uploadBytes24h: number }> {
+  const { platformBytes, orgId: org, hour } = workspaceAppStoredHours;
+  const [[kept], [written]] = await Promise.all([
+    db
+      .select({ bytes: sql<string>`coalesce(sum(${workspaceAppStoredTotals.platformBytes}), 0)` })
+      .from(workspaceAppStoredTotals)
+      .where(eq(workspaceAppStoredTotals.orgId, orgId)),
+    db
+      .select({ bytes: sql<string>`coalesce(sum(${platformBytes}), 0)` })
+      .from(workspaceAppStoredHours)
+      .where(and(eq(org, orgId), gt(hour, LAST_DAY))),
+  ]);
+  return { usedBytes: Number(kept?.bytes ?? 0), uploadBytes24h: Number(written?.bytes ?? 0) };
+}
+
+/** Held by whoever keeps room for a file on its way until the transaction ends, so that no two take the last of it. */
+export const lockStorageRoom = (tx: Executor, orgId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`file-uploads:${orgId}`}))`);
+
+/** What files on their way will take of this server's storage (ADR 0328, ADR 0415): their room is theirs already. */
 async function uploadsUnderWay(db: Executor, orgId: string) {
-  const [row] = await db
-    .select({ bytes: sql<string>`coalesce(sum(${fileUploads.size}), 0)` })
-    .from(fileUploads)
-    .where(and(eq(fileUploads.orgId, orgId), ne(fileUploads.status, "done"), isNull(fileUploads.storageConfigId)));
-  return Number(row?.bytes ?? 0);
+  const { orgId: org, state, size, storageConfigId } = workspaceAppStoredFiles;
+  const [[row], [ofApps]] = await Promise.all([
+    db
+      .select({ bytes: sql<string>`coalesce(sum(${fileUploads.size}), 0)` })
+      .from(fileUploads)
+      .where(and(eq(fileUploads.orgId, orgId), ne(fileUploads.status, "done"), isNull(fileUploads.storageConfigId))),
+    db
+      .select({ bytes: sql<string>`coalesce(sum(${size}), 0)` })
+      .from(workspaceAppStoredFiles)
+      .where(and(eq(org, orgId), sql`${state} = 'writing'`, isNull(storageConfigId))),
+  ]);
+  return Number(row?.bytes ?? 0) + Number(ofApps?.bytes ?? 0);
+}
+
+/**
+ * `storageUsage`, for what asks before every write of an app's: the files of the apps as they are, and the rest as it was
+ * read within the last seconds, for that reads a row for every file there is.
+ */
+async function recentUsage(db: Executor, orgId: string) {
+  const [seen, now] = await Promise.all([
+    caches.storageUsage.getOrLoad(orgId, async () => {
+      const [ofApps, all] = [await appFilesUsage(db, orgId), await storageUsage(db, orgId)];
+      return {
+        usedBytes: all.usedBytes - ofApps.usedBytes,
+        uploadBytes24h: all.uploadBytes24h - ofApps.uploadBytes24h,
+      };
+    }),
+    appFilesUsage(db, orgId),
+  ]);
+  return {
+    usedBytes: seen.usedBytes + now.usedBytes,
+    uploadBytes24h: seen.uploadBytes24h + now.uploadBytes24h,
+  };
 }
 
 /**
@@ -296,13 +351,21 @@ async function uploadsUnderWay(db: Executor, orgId: string) {
  * workspace's own bucket. `daily: false` for files that come back rather than arrive (out of the trash, or copied
  * back from the workspace's own bucket): they keep the day they were first written, so the day never counts them.
  * ponytail: the sums are read without a lock, so uploads at the same moment can pass the line together by at most
- * their own sizes (each at most 256 MB). An upload in parts, which may be far bigger, takes one (`startFileUpload`).
+ * their own sizes (each at most 256 MB). An upload in parts, which may be far bigger, takes one (`startFileUpload`), and
+ * so does an app's file. `recent`: what isn't an app's file may be as it was seconds ago.
  */
-export async function assertStorageRoom(db: Executor, orgId: string, incoming: number, { daily = true } = {}) {
+export async function assertStorageRoom(
+  db: Executor,
+  orgId: string,
+  incoming: number,
+  { daily = true, recent = false } = {},
+) {
   const { storageBytes, uploadBytesPerDay } = await getOrgLimits(db, orgId);
   const perDay = daily ? uploadBytesPerDay : null;
   if (storageBytes === null && perDay === null) return;
-  const [usage, coming] = await Promise.all([storageUsage(db, orgId), uploadsUnderWay(db, orgId)]);
+  // First what is on its way: a file that arrives in between is counted twice then, and never left out.
+  const coming = await uploadsUnderWay(db, orgId);
+  const usage = await (recent ? recentUsage(db, orgId) : storageUsage(db, orgId));
   const usedBytes = usage.usedBytes + coming;
   const uploadBytes24h = usage.uploadBytes24h + coming;
   if (storageBytes !== null && usedBytes + incoming > storageBytes) {

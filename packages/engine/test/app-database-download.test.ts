@@ -160,7 +160,8 @@ test("what it keeps is read by the same people: its tables, their rows and bytes
   await f.db.insert(schema.workspaceAppAudience).values({ orgId: f.org.id, appId: app.id, level: "edit" });
   const read = (userId: string) => appTables(f.db, { orgId: f.org.id, userId, app: "crm" });
 
-  const { tables } = await read(ana.id);
+  const { tables, files } = await read(ana.id);
+  expect(files).toEqual({ count: 0, bytes: 0 });
   expect(tables).toMatchObject([
     { name: "Notes", rows: 0, more: false },
     { name: "people", rows: 1200, more: false },

@@ -1,7 +1,6 @@
-import { storedFileOfArtifact } from "@agenteschat/engine";
+import { storedFileOfArtifact, THUMB_WIDTHS, thumbnail } from "@agenteschat/engine";
 import { apiError } from "../../http/errors";
 import { imageFile } from "../../http/image-file";
-import { THUMB_WIDTHS, thumbnail } from "../../http/thumbnail";
 import { type AppDeps, createAppRouter, requireSession } from "./context";
 
 /**

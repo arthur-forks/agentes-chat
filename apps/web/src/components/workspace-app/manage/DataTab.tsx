@@ -1,5 +1,6 @@
 import { useWorkspaceAppsData, useWorkspaceAppTables } from "@agenteschat/client";
-import { folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
+import { formatBytes } from "@agenteschat/client/lib/files";
+import { fileCount, folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
 import { Card, EmptyState, Section, SettingRow, SettingRows } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,7 @@ import { SeeAll } from "./SeeAll";
 
 /**
  * What an app keeps (ADR 0404 §12): its tables with their rows and size, never what is in them, and the one way to take
- * all of it out. Its files go here too, once an app has any (ADR 0415).
+ * all of it out. Under them, how many files it keeps for itself (ADR 0415).
  */
 export function DataTab({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
@@ -25,15 +26,14 @@ export function DataTab({ app }: { app: string }) {
     ) : (
       <LoadingList count={4} avatar={false} />
     );
-  const { tables } = data;
-  if (!tables) return <EmptyState size="inline" title={t("workspaceApps.manage.unread")} />;
-  const { shown, folds } = folded(tables, all);
-  const mine = taken.data?.find(({ id }) => id === app);
+  const { tables, files } = data;
+  const { shown, folds } = folded(tables ?? [], all);
+  const mine = tables && taken.data?.find(({ id }) => id === app);
   return (
     <div className="app-tools">
       <Section title={t("workspaceApps.manage.tables")}>
-        {tables.length === 0 ? (
-          <EmptyState size="inline" title={t("workspaceApps.manage.noTables")} />
+        {!tables?.length ? (
+          <EmptyState size="inline" title={t(`workspaceApps.manage.${tables ? "noTables" : "unread"}`)} />
         ) : (
           <Card>
             <SettingRows>
@@ -47,8 +47,20 @@ export function DataTab({ app }: { app: string }) {
             </SettingRows>
           </Card>
         )}
-        {folds && <SeeAll count={tables.length} all={all} onChange={setAll} />}
+        {folds && <SeeAll count={tables?.length ?? 0} all={all} onChange={setAll} />}
       </Section>
+      {files.count > 0 && (
+        <Section title={t("workspaceApps.manage.files")}>
+          <Card>
+            <SettingRows>
+              <SettingRow
+                title={fileCount(t, i18n.language, files.count)}
+                value={formatBytes(i18n.language, files.bytes)}
+              />
+            </SettingRows>
+          </Card>
+        </Section>
+      )}
       {mine ? (
         <Card>
           <SettingRows>
@@ -61,7 +73,7 @@ export function DataTab({ app }: { app: string }) {
           </SettingRows>
         </Card>
       ) : (
-        taken.error && <ErrorState error={taken.error} onRetry={() => void taken.refetch()} />
+        tables && taken.error && <ErrorState error={taken.error} onRetry={() => void taken.refetch()} />
       )}
     </div>
   );

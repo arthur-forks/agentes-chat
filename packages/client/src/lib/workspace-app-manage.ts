@@ -38,6 +38,10 @@ export type AudienceRow = ReturnType<typeof audienceRows>[number];
 export const missingHosts = (t: TFunction, { hostsMissing }: Pick<WorkspaceAppAccess, "hostsMissing">) =>
   hostsMissing.map(({ host, asked }) => ({ host, asked, title: hostTitle(t, host) }));
 
+/** How many files it keeps. */
+export const fileCount = (t: TFunction, locale: string, count: number): string =>
+  t("workspaceApps.manage.fileCount", { count, files: new Intl.NumberFormat(locale).format(count) });
+
 /** What one of its tables holds: how many rows, unless they couldn't be counted, and its size. */
 export function tableLine(t: TFunction, locale: string, { rows, more, bytes }: WorkspaceAppTable): string {
   const size = formatBytes(locale, bytes);

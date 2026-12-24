@@ -107,10 +107,15 @@ describe("an app's manage page, on the phone (ADR 0401 §5)", () => {
   test("what it keeps is said by table, with the one file of all of it", async () => {
     const data = { id: "app-orders", name: "Orders", handle: "orders", mine: true, bytes: 1, download: null };
     const state = await open("data", {
-      app: { tables: [{ name: "orders", rows: 1240, more: false, bytes: 2 * 1024 ** 2 }] },
+      app: {
+        tables: [{ name: "orders", rows: 1240, more: false, bytes: 2 * 1024 ** 2 }],
+        files: { count: 1204, bytes: 3 * 1024 ** 3 },
+      },
       more: { workspaceAppData: [data] },
     });
     expect(words()).toContain("1,240 rows · 2 MB");
+    expect(words()).toContain("1,204 files");
+    expect(words()).toContain("3 GB");
     await press(/^Orders/);
     expect(state.calls.some(({ method, args }) => /prepare/i.test(method) && args.includes("app-orders"))).toBe(true);
   });

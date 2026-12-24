@@ -2436,7 +2436,8 @@
       "settings.section.email",
       "agentEmail.cc",
       "workspaceApps.activity.list.app",
-      "workspaceApps.activity.execution.input"
+      "workspaceApps.activity.execution.input",
+      "workspaceApps.manage.fileCount"
     ],
     "nl": [
       "settings.workspaceApps.sandbox",

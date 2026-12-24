@@ -36,6 +36,7 @@ import { heavyRead } from "./operator-paging";
 import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { withoutTrailingSlashes } from "./url-text";
+import { appFilesNotAt, isWritingElsewhere, relocateAppFile } from "./workspace-apps/app-files/relocate";
 
 const {
   storageConfigs,
@@ -48,6 +49,8 @@ const {
   liveDocs,
   workspaceAppFiles,
   workspaceAppDatabases,
+  workspaceAppStoredFiles,
+  workspaceAppStoredTotals,
 } = schema;
 
 type StorageConfigRow = typeof storageConfigs.$inferSelect;
@@ -541,14 +544,22 @@ export const storedBytesQueries = (db: Executor, orgId: string) =>
       })
       .from(workspaceAppFiles)
       .where(eq(workspaceAppFiles.orgId, orgId)),
+    // The files its apps keep (ADR 0415), by the totals each app has of them.
+    db
+      .select({
+        platform: sql<string>`coalesce(sum(${workspaceAppStoredTotals.platformBytes}), 0)`,
+        own: sql<string>`coalesce(sum(${workspaceAppStoredTotals.ownBytes}), 0)`,
+      })
+      .from(workspaceAppStoredTotals)
+      .where(eq(workspaceAppStoredTotals.orgId, orgId)),
   ] as const;
 
 /**
  * What a workspace's files take, summed from the size each one recorded when it was written: no bucket is listed and
  * no folder walked. It counts every version kept of the Drive's files (uploads, what agents make or bring from their
  * computers, files attached to messages, issues and wiki pages) and every stored file of its skills, deleted skills'
- * included, as their files stay, the voice recordings still kept, live files' pictures and documents (ADR 0196), and
- * what the Versions of its apps are made of (ADR 0403).
+ * included, as their files stay, the voice recordings still kept, live files' pictures and documents (ADR 0196), what
+ * the Versions of its apps are made of (ADR 0403) and the files its apps keep (ADR 0415).
  * Left out: the Drive's trash, which goes for good after 30 days; the workspace's
  * logo, connectors' icons and people's photos, small and with no size on record; the old copies a copy between
  * storages (`runMigration`) leaves where the files were.
@@ -578,7 +589,7 @@ export interface InstanceStoredBytes {
  * `storedBytes`' platform bytes for the whole instance: the rows `storedBytesQueries` sums for one workspace, summed
  * for all of them at once, so a change to what one counts is a change to the other. A workspace with a bucket of its
  * own is left out with whatever it still keeps here (files written before the bucket and not copied to it, live
- * files' documents, apps' tables). No index holds a file's size, so every row of the seven tables is read: it runs as a `heavyRead`.
+ * files' documents, apps' tables). No index holds a file's size, so every row of the eight tables is read: it runs as a `heavyRead`.
  */
 export async function instanceStoredBytes(db: Database): Promise<InstanceStoredBytes> {
   // Out of the Drive's trash, the workspace matched on both sides as for one workspace.
@@ -613,6 +624,8 @@ export async function instanceStoredBytes(db: Database): Promise<InstanceStoredB
           where ${workspaceAppFiles.storageConfigId} is null
         union all
         select ${workspaceAppDatabases.orgId}, ${workspaceAppDatabases.bytes} from ${workspaceAppDatabases}
+        union all
+        select ${workspaceAppStoredTotals.orgId}, ${workspaceAppStoredTotals.platformBytes} from ${workspaceAppStoredTotals}
       ), per_org as (
         select org_id, sum(bytes) as bytes from files
         where org_id not in (select org_id from own)
@@ -691,7 +704,11 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
     .select({ n: sql<number>`count(*)::int` })
     .from(liveAssets)
     .where(assetsNotAt(orgId, target));
-  const remaining = (counted?.n ?? 0) + (countedClips?.n ?? 0) + (countedAssets?.n ?? 0);
+  const [countedAppFiles] = await deps.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(workspaceAppStoredFiles)
+    .where(appFilesNotAt(orgId, target));
+  const remaining = (counted?.n ?? 0) + (countedClips?.n ?? 0) + (countedAssets?.n ?? 0) + (countedAppFiles?.n ?? 0);
   // Back onto this server's storage, the files it copies count against its limit.
   if (target === null) {
     const [moving] = await deps.db
@@ -706,7 +723,11 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
       .select({ bytes: sql<string>`coalesce(sum(${liveAssets.size}), 0)` })
       .from(liveAssets)
       .where(assetsNotAt(orgId, null));
-    const bytes = Number(moving?.bytes ?? 0) + Number(movingClips?.bytes ?? 0) + Number(movingAssets?.bytes ?? 0);
+    const [movingAppFiles] = await deps.db
+      .select({ bytes: sql<string>`coalesce(sum(${workspaceAppStoredFiles.size}), 0)` })
+      .from(workspaceAppStoredFiles)
+      .where(appFilesNotAt(orgId, null));
+    const bytes = [moving, movingClips, movingAssets, movingAppFiles].reduce((sum, one) => sum + Number(one?.bytes), 0);
     if (bytes > 0) await assertStorageRoom(deps.db, orgId, bytes, { daily: false });
   }
   const resume = last && last.status !== "done" && last.toStorageConfigId === target ? last : null;
@@ -787,7 +808,7 @@ async function purgePrefixes(platform: BlobStore, prefixes: string[], limit: num
 
 /**
  * One object from a store to another. Past one part it goes in parts as it is read (ADR 0328), so a big file is never
- * whole in memory; `beat` runs after each, so a long copy isn't taken for a dead one.
+ * whole in memory; `beat` runs before the first and after each, so a long copy isn't taken for a dead one.
  */
 async function copyObject(
   source: BlobStore,
@@ -795,7 +816,7 @@ async function copyObject(
   target: BlobStore,
   key: string,
   object: { size: number; contentType: string },
-  beat: () => PromiseLike<unknown>,
+  beat: (uploadId: string) => PromiseLike<unknown>,
 ) {
   const missing = () => new StorageError("not_found", `missing object ${from}`);
   if (object.size <= UPLOAD_PART_BYTES || !source.stream) {
@@ -808,13 +829,14 @@ async function copyObject(
   const { contentType } = object;
   const upload = { key, partSize, id: await target.parts.start(key, { contentType }) };
   try {
+    await beat(upload.id);
     for (let number = 1, at = 0; at < object.size; number++, at += partSize) {
       const end = Math.min(at + partSize, object.size) - 1;
       // Asked a range at a time: a part sent slowly never holds the source's connection open for the whole file.
       const part = await source.stream(from, { start: at, end });
       if (!part) throw missing();
       await target.parts.put(upload, number, new Uint8Array(await new Response(part).arrayBuffer()));
-      await beat();
+      await beat(upload.id);
     }
     await target.parts.complete(upload, await target.parts.list(upload));
   } catch (error) {
@@ -914,7 +936,7 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
       await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
     }
   }
-  // Live files' pictures last, the same way: each one copied stops matching.
+  // Live files' pictures, the same way: each one copied stops matching.
   for (;;) {
     const batch = await db
       .select()
@@ -936,6 +958,42 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
         if (asset.storageConfigId === null && asset.blobKey !== key) {
           await source.delete(asset.blobKey).catch(() => undefined);
         }
+      } catch (error) {
+        await db
+          .update(storageMigrations)
+          .set({ status: "failed", error: storageErrorText(error), copied, cursor, updatedAt: new Date() })
+          .where(eq(storageMigrations.id, m.id));
+        return;
+      }
+      copied++;
+      await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+    }
+  }
+  // The files its apps keep last (ADR 0415).
+  for (;;) {
+    const batch = await db
+      .select()
+      .from(workspaceAppStoredFiles)
+      .where(appFilesNotAt(m.orgId, m.toStorageConfigId))
+      .limit(options.batch ?? 50);
+    if (batch.length === 0) {
+      // One that is still being written goes where new files went as it began.
+      if (!(await isWritingElsewhere(db, m.orgId, m.toStorageConfigId))) break;
+      await db.update(storageMigrations).set({ updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+      await Bun.sleep(1000);
+      continue;
+    }
+    for (const file of batch) {
+      try {
+        const source = await resolver.forConfig(m.orgId, file.storageConfigId);
+        const { prefix, storageConfigId } = target;
+        const to = { prefix, storageConfigId, partSize: uploadPartBytes(file.size) };
+        await relocateAppFile(db, file, to, (key, beat) =>
+          copyObject(source, file.blobKey, target.store, key, file, async (uploadId) => {
+            await beat(uploadId);
+            await db.update(storageMigrations).set({ updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+          }),
+        );
       } catch (error) {
         await db
           .update(storageMigrations)

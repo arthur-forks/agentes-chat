@@ -30810,6 +30810,8 @@ export const en = {
       calls: "too many calls at the same time",
       bytes: "too much data on its way at the same time",
       requests: "too many calls to outside addresses at the same time",
+      /** The bytes of all the files that were written since the day began. */
+      uploads: "how much can be stored in a day",
       other: "what one app may use",
     },
     /** One of the apps people and agents make here, where others are near. */
@@ -31405,6 +31407,11 @@ export const en = {
       rows_one: "{{rows}} row",
       rows_other: "{{rows}} rows",
       moreRows: "More than {{rows}} rows",
+      /** Heads how many files it keeps, and their size. */
+      files: "Files",
+      /** `files`: the number, written for the language. */
+      fileCount_one: "{{files}} file",
+      fileCount_other: "{{files}} files",
       /** The row with the button that prepares a file of all its data. */
       takeOut: "Take its data out",
     },

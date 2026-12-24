@@ -29698,6 +29698,7 @@ export const ptBR = {
       calls: "chamadas demais ao mesmo tempo",
       bytes: "dados demais em trânsito ao mesmo tempo",
       requests: "chamadas demais a endereços externos ao mesmo tempo",
+      uploads: "quanto se pode guardar em um dia",
       other: "o que um app pode usar",
     },
     oneOf: "App do workspace",
@@ -30182,6 +30183,9 @@ export const ptBR = {
       rows_one: "{{rows}} linha",
       rows_other: "{{rows}} linhas",
       moreRows: "Mais de {{rows}} linhas",
+      files: "Arquivos",
+      fileCount_one: "{{files}} arquivo",
+      fileCount_other: "{{files}} arquivos",
       takeOut: "Levar os dados dele",
     },
     share: {

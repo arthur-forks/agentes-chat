@@ -508,6 +508,7 @@ export * from "./team-week-lead";
 export * from "./telemetry";
 export * from "./thread-assess";
 export * from "./threads";
+export { THUMB_WIDTHS, type ThumbWidth, thumbnail } from "./thumbnail";
 export * from "./tool-label-words";
 export * from "./tool-loading";
 export * from "./tools/directory";

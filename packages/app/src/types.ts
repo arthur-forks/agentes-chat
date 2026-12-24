@@ -479,19 +479,66 @@ export interface Workspace {
   as(personId: string): Pick<Workspace, "search" | "people">;
 }
 export interface FileStream extends ReadableStream<Uint8Array> {
+  /** All of it at once, for a file of up to 50 MiB. */
   bytes(): Promise<Uint8Array<ArrayBuffer>>;
   text(): Promise<string>;
 }
+/** What a file is written from. A `Response` of `fetch`'s brings its type along, and `{ file }` copies one of the app's own. */
+export type FileBody =
+  | string
+  | Uint8Array
+  | ArrayBuffer
+  | Blob
+  | ReadableStream<Uint8Array>
+  | Response
+  | { file: string };
+/**
+ * One of the app's own files on its way outside, by its path. `name` and `type`: what the service hears, if not its own.
+ * `start` and `end`: only the bytes from the one up to the other, for a service that takes a large file in parts.
+ */
+export interface SentFile {
+  file: string;
+  name?: string;
+  type?: string;
+  start?: number;
+  end?: number;
+}
+/**
+ * The app's own files, by path. What needs a file that isn't there throws an `Error` whose `code` is `"ENOENT"`, but for
+ * `stat`, which answers null, and the deletes, which are then done.
+ */
 export interface AppFiles {
-  write(path: string, body: string | Uint8Array | ReadableStream<Uint8Array>): Promise<FileRef>;
+  /** In the place of what is at the path, once all of it came. `type`: what it is, where its name and its bytes don't say. */
+  write(path: string, body: FileBody, options?: { type?: string }): Promise<FileRef>;
   read(path: string): Promise<FileStream>;
   stat(path: string): Promise<FileRef | null>;
-  list(prefix: string, options?: { cursor?: string }): Promise<{ files: FileRef[]; cursor: string | null }>;
+  /** By path, up to 1,000 at a time. */
+  list(
+    prefix: string,
+    options?: { cursor?: string | null; limit?: number },
+  ): Promise<{ files: FileRef[]; cursor: string | null }>;
   delete(path: string): Promise<void>;
   deletePrefix(prefix: string): Promise<void>;
+  /** As `write`, it takes the place of a file that is at `to`. */
   move(from: string, to: string): Promise<void>;
-  thumbnail(path: string, width: number): Promise<FileStream>;
+  /** Of a JPEG, PNG or WebP picture, as WebP, at most this wide and high. */
+  thumbnail(path: string, width: 96 | 480 | 960): Promise<FileStream>;
+  /** A zip of these files, each under its path. */
   pack(zip: { to: string; from: string[] }): Promise<FileRef>;
+  /**
+   * Sends one of the app's files outside, alone or in a form, without its bytes passing through the app. A redirect is
+   * answered as it came, and not followed.
+   */
+  send(
+    url: string | URL,
+    request: {
+      /** `POST`, if not said. */
+      method?: string;
+      headers?: Headers | Record<string, string> | [name: string, value: string][];
+      body: SentFile | { form: [name: string, value: string | SentFile][] };
+      signal?: AbortSignal;
+    },
+  ): Promise<Response>;
   /** What is said in a recording. */
   words(path: string): Promise<string>;
 }

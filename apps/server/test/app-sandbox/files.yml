@@ -1,0 +1,30 @@
+# On top of compose.yml: what the test of an app's files needs around it (files.test.ts), a disk to keep them on and, in a
+# container of its own so that its memory isn't taken for the server's, the bucket and the services outside.
+services:
+  agentes:
+    volumes: !override
+      - "${CHECKOUT}:/app:ro"
+      - app-files:/files
+
+  outside:
+    image: "${AGENTES_IMAGE}"
+    user: bun
+    networks: [default]
+    init: true
+    command: ["bun", "/app/apps/server/test/app-sandbox/files-outside.ts", "/files"]
+    volumes:
+      - "${CHECKOUT}:/app:ro"
+      - outside-files:/files
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    healthcheck:
+      test: ["CMD", "bun", "-e", "process.exit((await fetch('http://127.0.0.1:9000/up')).ok ? 0 : 1)"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  app-files:
+  outside-files:

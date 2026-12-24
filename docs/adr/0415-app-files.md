@@ -4,13 +4,15 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (the file store and a workspace's own bucket), ADR 0079 (stored
   bytes and uploads a day), ADR 0111 (a trash outside the storage count), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: `ctx.files` in the Authoring package (ADR
-  0403); a streaming write on `BlobStore` (`packages/adapters/src/blob.ts`), whose `put` takes a file's bytes whole
-  today; the count in `storedBytes` (`packages/engine/src/storage.ts`) and `assertStorageRoom`
-  (`packages/engine/src/limits.ts`); the server's three widths (`THUMB_WIDTHS` in
-  `apps/server/src/http/thumbnail.ts`); a route from a connected computer into an app's files, beside
-  `PUT /api/machines/uploads/{uploadId}` (`apps/server/src/routes/machines.ts`); five parts of the App kit on the web
-  and the phone (ADR 0410); a line in `SELF_HOSTING.md`.
+- Code: §1 to §4 without `words`, and §12 to §14 as far as they reach them, are written:
+  `packages/engine/src/workspace-apps/app-files/`. `path.ts` weighs every path, `records.ts` says in the database which
+  file is at a path and what the app keeps and wrote, `bytes.ts` moves the bytes, `ask.ts` answers what the code asks,
+  `send.ts` puts one in a request, `type.ts` says what one is, `sweep.ts` drops the bytes nobody keeps and `relocate.ts`
+  moves them between stores (called by `runMigration` in `packages/engine/src/storage.ts`). `ctx.files` itself is
+  `packages/app/src/files.ts`, the tables are `packages/db/src/schema/workspace-app-stored-files.ts`, and the limits are
+  beside every other Guard (ADR 0413). Not written yet: what a page shows and takes (§5, §6), a post's, an Assignment's,
+  a Visit's and the workspace's files, as the body of a `write` too (§3, §7, §8), the 7 days of a deleted one (§10), the
+  download (§11) and a Test run's own store (§12).
 
 ## Context
 
@@ -304,14 +306,63 @@ are chosen values that nothing has tried.
 
 ## Not decided here
 
-- **The name of the call** by which code puts one of its files into a request (§3).
 - **How a recording's length is known** before its minutes are counted. The server has no decoder (ADR 0100), and a
   file that came from outside brings no length with it.
 - **How code makes a reference for a page, and the Bridge's messages for the five parts.** `ctx.files` names no
   call for it. Which width the Image part is handed is open with it (ADR 0410).
 - **The default paths** other than a Visit's `visits/`: an answer's file and a picked upload.
-- **The edges of paths.** What `move` does onto an existing path, what a restore does when the path was written
-  again, whether a restore checks for room as the Drive's does (ADR 0111), and whether kept deletes count among the
-  1,000,000 files.
-- **What the 20 GiB a day counts:** code's own writes alone, or also picked uploads, a Visit's downloads, answers'
-  files and copies made inside the store.
+- **What a restore does** when the path was written again, whether it checks for room as the Drive's does (ADR 0111), and
+  whether kept deletes count among the 1,000,000 files.
+- **Whether picked uploads, a Visit's downloads and answers' files count in the 20 GiB a day.** What code writes, copies and
+  packs does.
+
+## Decided as the store was built
+
+- **The mark that a source ended well** is a request of its own, made by the platform's `write` after the last byte,
+  with the size it sent. A file goes in parts of up to 8 MiB, each a request that says where in the file it starts.
+  The server keeps the write only when the mark comes, its size is the size that arrived, and the call that began it
+  still runs.
+- **A replace is one change of a row.** New bytes always go under a key of their own, and the row at the path is
+  switched to them in one transaction, with the counts. The old bytes are dropped an hour later, so whoever had begun
+  to read them finishes.
+- **What a killed server leaves** is a row that says a file was being written. It is swept, with its parts, after an
+  hour without one. An app that is killed or a call that ends has it swept at once.
+- **`move` replaces what is at the new path**, as `write` does.
+- **`deletePrefix("")` is refused.** Every file of an app goes only when the code names a prefix. A prefix is compared
+  letter by letter, so `%` and `_` are themselves.
+- **A bad path, or a body that is none, is a `TypeError`.** A path with no file is an error with the code `ENOENT`, as
+  Node says it, and `stat` answers `null`. Deleting what isn't there is no error. None of these is a refusal of the
+  platform's, so no person reads a sentence about them.
+- **What a file is said to be comes from its bytes** where they show it: pictures, video, audio and PDFs. A file whose
+  name or source claims one of those and whose bytes say otherwise is `application/octet-stream`. Any other type is
+  what the name's ending says, and where that says nothing, what the source said, but never a kind a browser would run.
+- **The call that sends one is `ctx.files.send(url, { method, headers, body })`.** The body is `{ file, name, type }`
+  or a form of texts and files. It is a request of the app's like any other: the same hosts, accounts, rates and
+  record. Stand-ins (ADR 0408) are swapped in its address and headers, not in a form's fields. A redirect is answered
+  as it came, because following it would send the file twice.
+- **`start` and `end` name a part of a file** to send. Without them nothing over 101 MiB could go to a service that
+  takes a large file in parts, except through the code.
+- **The 20 GiB a day counts every byte the code writes**, its copies and packs too. It is counted by the hour, in a
+  row for each app, so no write counts rows.
+- **On a bucket of the workspace's own** the bytes a replace or a delete leaves are dropped as here. What a change of
+  store leaves in a workspace's old bucket stays there, as its other files' does.
+- **A file being written as the workspace changes its store** ends where it began, and the move waits for it before it says
+  that it is done.
+- **A write in a Step has a receipt** like a write to the App database (ADR 0405). A second try answers what the first
+  one was told, though the file was changed since. `send` has none.
+
+What was measured as it was built, on the App sandbox's real service at 2 GB with the server's process held to 1 GB,
+by `scripts/app-sandbox-test.sh files 2g`: a file of 256 MiB, and a zip of two of them. "Held" is how much larger the
+server's process got at the most with its garbage collected every 50 ms. The times are of a run that didn't do so.
+
+| | On a folder | Held | On a bucket | Held |
+| --- | --- | --- | --- | --- |
+| Written from a service, in | 7.9 s | 22 MB | 9.0 s | 31 MB |
+| Copied, in | 2.8 s | 9 MB | 6.3 s | 22 MB |
+| Read by the app, in | 3.5 s | 7 MB | 3.6 s | 6 MB |
+| Sent out in four parts of 64 MiB, in | 1.4 s | 69 MB | 0.9 s | 69 MB |
+| Two of them packed, in | 7.0 s | 10 MB | 12.5 s | 24 MB |
+
+The app's process grew by 41 MB at the most and the supervisor by 31. Left alone, the server's process grew by up to
+244 MB in the same runs: Bun lets garbage lie while memory is free. That is the same for a zip of 512 MiB as for a
+file of 256, so it doesn't grow with the file.

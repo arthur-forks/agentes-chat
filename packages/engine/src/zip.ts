@@ -183,6 +183,72 @@ export function zip(files: [string, string | Uint8Array][], options: { store?: (
   return out;
 }
 
+/** A file whose size and CRC-32 are known before its bytes are read. */
+export interface ZipStored {
+  path: string;
+  size: number;
+  crc: number;
+  at: Date;
+}
+const nameBytes = (path: string) => Buffer.byteLength(path);
+/** How large `storedZip` comes to be. */
+export const storedZipBytes = (files: readonly Pick<ZipStored, "path" | "size">[]) =>
+  files.reduce((sum, { path, size }) => sum + 30 + 46 + 2 * nameBytes(path) + size, 22);
+
+/**
+ * A zip of files kept as they are, a piece at a time: `bytes` gives each one's own as its turn comes. No zip64: at most
+ * 65,535 files and 4 GiB, which its caller has seen to (`storedZipBytes`).
+ */
+export async function* storedZip<T extends ZipStored>(
+  files: readonly T[],
+  bytes: (file: T) => AsyncIterable<Uint8Array>,
+): AsyncGenerator<Uint8Array> {
+  /** What the entry says of the file, the same before its bytes and in the list at the end. */
+  const facts = (view: DataView, from: number, { path, size, crc, at }: T) => {
+    view.setUint16(from, 20, true);
+    view.setUint16(from + 2, 0x0800, true); // UTF-8 names
+    view.setUint16(from + 6, (at.getUTCHours() << 11) | (at.getUTCMinutes() << 5) | (at.getUTCSeconds() >> 1), true);
+    const year = Math.max(at.getUTCFullYear() - 1980, 0);
+    view.setUint16(from + 8, (year << 9) | ((at.getUTCMonth() + 1) << 5) | at.getUTCDate(), true);
+    view.setUint32(from + 10, crc, true);
+    view.setUint32(from + 14, size, true);
+    view.setUint32(from + 18, size, true);
+    view.setUint16(from + 22, nameBytes(path), true);
+  };
+  let offset = 0;
+  const offsets: number[] = [];
+  for (const file of files) {
+    const local = Buffer.alloc(30 + nameBytes(file.path));
+    const view = new DataView(local.buffer, local.byteOffset, local.byteLength);
+    view.setUint32(0, 0x04034b50, true);
+    facts(view, 4, file);
+    local.write(file.path, 30);
+    offsets.push(offset);
+    offset += local.length + file.size;
+    yield local;
+    yield* bytes(file);
+  }
+  let listed = 0;
+  for (const [i, file] of files.entries()) {
+    const central = Buffer.alloc(46 + nameBytes(file.path));
+    const view = new DataView(central.buffer, central.byteOffset, central.byteLength);
+    view.setUint32(0, 0x02014b50, true);
+    view.setUint16(4, 20, true);
+    facts(view, 6, file);
+    view.setUint32(42, offsets[i] ?? 0, true);
+    central.write(file.path, 46);
+    listed += central.length;
+    yield central;
+  }
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(files.length, 8);
+  end.writeUInt16LE(files.length, 10);
+  end.writeUInt32LE(listed, 12);
+  end.writeUInt32LE(offset, 16);
+  yield end;
+}
+
 /** The largest number a field of the classic format holds; past it the entry says so, and zip64 holds it. */
 const MAX32 = 0xffffffff;
 

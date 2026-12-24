@@ -10,6 +10,8 @@
 #   scripts/app-sandbox-test.sh lasting 2g   what takes five minutes to happen
 #   scripts/app-sandbox-test.sh build 2g     builds of Versions: their stages closed, their memory and its wait, and what
 #                                            an app's code gets of Node, beside Node itself
+#   scripts/app-sandbox-test.sh files 2g     files of 256 MiB that apps keep, on a folder and on a bucket, and who holds
+#                                            how much of them
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
 # What follows a container's memory goes to `bun test` (`-t "a loop"`), or says which libraries.
@@ -29,7 +31,7 @@ beside=()
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | libraries)
+  limits | together | lasting | build | files | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
@@ -43,6 +45,10 @@ case ${1:-} in
     if [ "$suite" = build ] || [ "$suite" = libraries ]; then
       files+=(-f "$tests/node.yml")
       beside=(node)
+    fi
+    if [ "$suite" = files ]; then
+      files+=(-f "$tests/files.yml")
+      beside=(outside)
     fi
     shift 2
     ;;
@@ -74,6 +80,11 @@ docker run --rm --memory 512m --memory-swap 512m --user "$(id -u):$(id -g)" -v "
 # What the image does for the volume of builds, which this checkout's stand-in for it can't.
 compose create app-sandbox 2> /dev/null
 docker run --rm --memory 64m --memory-swap 64m -v "${project}_app-builds:/builds" "$base" chown bun:bun /builds
+if [ "$suite" = files ]; then
+  compose create agentes outside 2> /dev/null
+  docker run --rm --memory 64m --memory-swap 64m -v "${project}_app-files:/a" -v "${project}_outside-files:/b" "$base" \
+    chown bun:bun /a /b
+fi
 compose up --detach --wait app-sandbox agentes postgres "${beside[@]}"
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(compose ps --quiet postgres)")
 in_server() { compose exec -T -e APP_SANDBOX_TEST_URL=http://app-sandbox:3200 -e POSTGRES_ADDRESS="$address" agentes "$@"; }

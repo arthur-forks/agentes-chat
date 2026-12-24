@@ -106,6 +106,7 @@ import {
   sweepLiveActivityChannels,
   sweepLostAppFiles,
   sweepPlugins,
+  sweepStoredFiles,
   sweepSupportRequests,
   sweepWidgetDrafts,
   sweptBefore,
@@ -383,6 +384,8 @@ export const WORKER_INTERVALS_MS = {
   appAccounts: 60_000,
   /** Whether what the storage lost of apps is back (ADR 0404 §13), as after a restore of the database alone. */
   appFiles: 3600_000,
+  /** Bytes of the files that apps replaced, deleted or never finished (ADR 0415 §3), an hour after. */
+  appStoredFiles: 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
   calls: 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
@@ -663,6 +666,14 @@ export function startWorkers(deps: WorkerDeps) {
       bootDelay,
     );
   }
+  // Also with apps off: what was dropped while they were on still goes.
+  const blobs = deps.artifacts?.blobs;
+  if (blobs)
+    every("appStoredFiles", WORKER_INTERVALS_MS.appStoredFiles, async () => {
+      if (!(await sweepsHere(db, deps.role))) return;
+      const { dropped, failed } = await sweepStoredFiles({ db, blobs });
+      if (dropped + failed > 0) log.info("dropped apps' old files", { dropped, failed });
+    });
   const channelSenders = deps.liveActivityChannels;
   const { appExecutions, appOutbound, appWebhooks } = deps;
   if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());

@@ -1,0 +1,437 @@
+/**
+ * What the database says of an app's files (ADR 0415 §1, §2, §13): which one is at a path, what they take and how much was
+ * written, each changed in the transaction that changes the other. The bytes are `bytes.ts`'s.
+ */
+import {
+  APP_FILE_DATABASE_BYTES,
+  APP_FILE_OLD_BYTES_MS,
+  APP_FILES,
+  APP_FILES_LISTED,
+  APP_FILES_WRITTEN_A_DAY_BYTES,
+  type BlobStoreResolver,
+} from "@agenteschat/adapters";
+import {
+  and,
+  asc,
+  type Database,
+  type Executor,
+  eq,
+  gt,
+  gte,
+  lt,
+  rowsOf,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
+import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
+import { ConflictError } from "../../errors";
+import { formatBytes } from "../../format";
+import { assertStorageRoom, lockStorageRoom } from "../../limits";
+import type { AppDatabases, AppRef, StepWrite } from "../database";
+import { refusal } from "../database/answers";
+import { keepReceipt, receiptOf } from "../executions/state";
+import { afterPrefix, NoSuchFile, nameOf } from "./path";
+
+const { workspaceAppStoredFiles: files, workspaceAppStoredHours: hours, workspaceAppStoredTotals: totals } = schema;
+
+export interface AppFileDeps {
+  db: Database;
+  blobs: BlobStoreResolver;
+  /** Has the pages that show the app's files read them again (ADR 0410 §4). */
+  appDatabases?: Partial<Pick<AppDatabases, "changed">> | null;
+  now?: () => Date;
+}
+
+export type StoredFile = typeof files.$inferSelect;
+/** Where the bytes of one are. Never its path: a file that takes another's place has bytes of its own. */
+export const keyOf = (prefix: string, app: Pick<AppRef, "id">, id: string) =>
+  `${prefix}workspace-apps/${app.id}/files/${id}`;
+/** A file as code has it (ADR 0415 §2). */
+export interface AppFileValue {
+  path: string;
+  name: string;
+  type: string;
+  size: number;
+  width?: number;
+  height?: number;
+  sha256: string;
+}
+export const fileValue = (row: Omit<StoredFile, "state">): AppFileValue => ({
+  path: row.path,
+  name: nameOf(row.path),
+  type: row.contentType,
+  size: row.size,
+  ...(row.width && row.height ? { width: row.width, height: row.height } : {}),
+  sha256: row.sha256,
+});
+
+/** What a page's Watch over an app's files reads: no table has a name like it. */
+export const FILES_WATCH = "files kept";
+const changed = ({ appDatabases }: AppFileDeps, app: AppRef) => appDatabases?.changed?.(app, [FILES_WATCH]);
+
+/** Written into the query: PostgreSQL uses an index that holds only these where it sees the word. */
+const isLive = sql`${files.state} = 'live'`;
+const isWriting = sql`${files.state} = 'writing'`;
+const nowOf = ({ now }: AppFileDeps) => now?.() ?? new Date();
+
+/** Small where the store is PostgreSQL, which takes a part as a text of its own. */
+const DATABASE_PART_BYTES = 1024 * 1024;
+
+const tooLarge = (what: string) => refusal("message_too_large", { what });
+export const oneFileIsAtMost = (most: number) => tooLarge(`a file is at most ${formatBytes(most)} here`);
+/** A write that was given up meanwhile: by the call's end, or as one nobody was at any more. */
+export const givenUp = () => refusal("unreachable", { reason: "server", retryable: true });
+
+/** The app's row of totals, held until the transaction ends: whatever changes its files takes it first. */
+export async function lockTotals(tx: Transaction, app: AppRef) {
+  await tx.insert(totals).values({ appId: app.id, orgId: app.orgId }).onConflictDoNothing();
+  const [row] = await tx.select().from(totals).where(eq(totals.appId, app.id)).for("update");
+  if (!row) throw new Error("an app's totals went away");
+  return row;
+}
+
+/** Bytes of one of an app's files that come, or go, by whose storage they are in. */
+const split = ({ storageConfigId }: Pick<StoredFile, "storageConfigId">, bytes: number) =>
+  storageConfigId === null ? { platform: bytes, own: 0 } : { platform: 0, own: bytes };
+
+export async function count(tx: Transaction, app: AppRef, by: { files: number; platform: number; own: number }) {
+  await tx
+    .update(totals)
+    .set({
+      files: sql`${totals.files} + ${by.files}`,
+      platformBytes: sql`${totals.platformBytes} + ${by.platform}`,
+      ownBytes: sql`${totals.ownBytes} + ${by.own}`,
+    })
+    .where(eq(totals.appId, app.id));
+}
+
+async function countWritten(
+  tx: Transaction,
+  app: AppRef,
+  of: Pick<StoredFile, "storageConfigId">,
+  bytes: number,
+  now: Date,
+) {
+  if (bytes === 0) return;
+  const hour = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
+  const platformBytes = split(of, bytes).platform;
+  await tx
+    .insert(hours)
+    .values({ appId: app.id, orgId: app.orgId, hour, bytes, platformBytes })
+    .onConflictDoUpdate({
+      target: [hours.appId, hours.hour],
+      set: { bytes: sql`${hours.bytes} + ${bytes}`, platformBytes: sql`${hours.platformBytes} + ${platformBytes}` },
+    });
+}
+
+const DAY_MS = 24 * 3_600_000;
+
+/** Refuses `incoming` more bytes where the app wrote too much today, or the workspace has no room (ADR 0415 §13). */
+async function assertRoom(tx: Transaction, app: AppRef, storageConfigId: string | null, incoming: number, now: Date) {
+  const today = new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS);
+  const [[written], [coming]] = await Promise.all([
+    tx
+      .select({ bytes: sql<string>`coalesce(sum(${hours.bytes}), 0)` })
+      .from(hours)
+      .where(and(eq(hours.appId, app.id), gte(hours.hour, today))),
+    tx
+      .select({ bytes: sql<string>`coalesce(sum(${files.size}), 0)` })
+      .from(files)
+      .where(and(eq(files.orgId, app.orgId), eq(files.appId, app.id), isWriting)),
+  ]);
+  if (Number(written?.bytes) + Number(coming?.bytes) + incoming > APP_FILES_WRITTEN_A_DAY_BYTES)
+    throw refusal("rate_limited", {
+      retryable: true,
+      what: "files_a_day",
+      seconds: Math.ceil((today.getTime() + DAY_MS - now.getTime()) / 1000),
+    });
+  if (storageConfigId !== null) return;
+  try {
+    await assertStorageRoom(tx, app.orgId, incoming, { recent: true });
+  } catch (error) {
+    if (!(error instanceof ConflictError)) throw error;
+    if (error.code === "storage.full") throw refusal("store_full", { what: "workspace" });
+    throw refusal("limit_reached", { what: "uploads_a_day" });
+  }
+}
+
+/** A file on its way, as the process that takes it has it. */
+export interface Reserved {
+  row: StoredFile;
+  /** The most it may come to. */
+  most: number;
+  /** Its size was said before: the room for all of it is kept. */
+  isSized: boolean;
+}
+
+/**
+ * Keeps the room for a file before any byte of it is taken. `size`: null where nobody can say. `most`: what it may be
+ * where the store takes files that large.
+ */
+export async function reserve(
+  deps: AppFileDeps,
+  app: AppRef,
+  { path, size, type, most }: { path: string; size: number | null; type: string; most: number },
+): Promise<Reserved> {
+  const { store, prefix, storageConfigId } = await deps.blobs.forOrg(app.orgId);
+  const inDatabase = store.kind === "postgres";
+  const its = inDatabase ? Math.min(most, APP_FILE_DATABASE_BYTES) : most;
+  if ((size ?? 0) > its) throw oneFileIsAtMost(its);
+  const now = nowOf(deps);
+  const id = Bun.randomUUIDv7();
+  const row = await deps.db.transaction(async (tx) => {
+    // One at a time per workspace, so that no two take the last of its room.
+    await lockStorageRoom(tx, app.orgId);
+    const { files: many } = await lockTotals(tx, app);
+    if (many >= APP_FILES && !(await fileAt(tx, app, path))) throw refusal("store_full", { what: "app" });
+    await assertRoom(tx, app, storageConfigId, size ?? 1, now);
+    const [made] = await tx
+      .insert(files)
+      .values({
+        ...{ id, orgId: app.orgId, appId: app.id, path, state: "writing" as const, size: size ?? 0, contentType: type },
+        ...{ sha256: "", crc: 0, storageConfigId, blobKey: keyOf(prefix, app, id) },
+        ...{ partSize: inDatabase ? DATABASE_PART_BYTES : UPLOAD_PART_BYTES, createdAt: now, beatAt: now },
+      })
+      .returning();
+    if (!made) throw new Error("a file's insert returned nothing");
+    return made;
+  });
+  return { row, most: its, isSized: size !== null };
+}
+
+/** More of it came. Where nobody said its size, the room for that is taken now. */
+export async function grow(deps: AppFileDeps, app: AppRef, { row, isSized }: Reserved, bytes: number): Promise<void> {
+  const now = nowOf(deps);
+  const beat = (tx: Executor) =>
+    tx
+      .update(files)
+      .set({ beatAt: now, ...(isSized ? {} : { size: sql`${files.size} + ${bytes}` }) })
+      .where(and(eq(files.id, row.id), isWriting))
+      .returning({ id: files.id });
+  const [still] = isSized
+    ? await beat(deps.db)
+    : await deps.db.transaction(async (tx) => {
+        await lockStorageRoom(tx, app.orgId);
+        await assertRoom(tx, app, row.storageConfigId, bytes, now);
+        return beat(tx);
+      });
+  if (!still) throw givenUp();
+}
+
+export const inParts = (deps: AppFileDeps, { row }: Reserved, storeUploadId: string) =>
+  deps.db.update(files).set({ storeUploadId }).where(eq(files.id, row.id));
+
+/** What a Step did already, for the same thing asked again. Null: it is still to be done. */
+export async function doneBefore(deps: AppFileDeps, once: StepWrite | undefined): Promise<string | null> {
+  return once ? deps.db.transaction((tx) => receiptOf(tx, once)) : null;
+}
+
+/** Takes the file at a path out of sight. Its bytes stay for a while, for who had begun to read them. */
+async function dropAt(tx: Transaction, app: AppRef, path: string, now: Date) {
+  const [old] = await tx
+    .update(files)
+    .set({ state: "dropped", dropAfter: new Date(now.getTime() + APP_FILE_OLD_BYTES_MS) })
+    .where(and(eq(files.appId, app.id), eq(files.path, path), isLive))
+    .returning({ size: files.size, storageConfigId: files.storageConfigId });
+  if (!old) return false;
+  await count(tx, app, { files: -1, ...split(old, -old.size) });
+  return true;
+}
+
+/** Everything of a file that is known once all of it came. */
+export type Written = Pick<StoredFile, "size" | "sha256" | "crc" | "contentType" | "width" | "height">;
+
+/**
+ * Puts a file that is kept whole at its path, in the place of the one there: the one moment in which anybody finds it. A
+ * Step that already did so gets what it did then, and this one goes.
+ */
+export async function putInPlace(
+  deps: AppFileDeps,
+  app: AppRef,
+  { row }: Reserved,
+  written: Written,
+  once?: StepWrite,
+): Promise<AppFileValue | { before: string }> {
+  const now = nowOf(deps);
+  const kept = await deps.db.transaction(async (tx) => {
+    const { files: many } = await lockTotals(tx, app);
+    const before = once ? await receiptOf(tx, once) : null;
+    if (before !== null) return { before };
+    const replaced = await dropAt(tx, app, row.path, now);
+    if (!replaced && many >= APP_FILES) throw refusal("store_full", { what: "app" });
+    const [live] = await tx
+      .update(files)
+      .set({ ...written, state: "live", createdAt: now })
+      .where(and(eq(files.id, row.id), isWriting))
+      .returning();
+    if (!live) throw givenUp();
+    await count(tx, app, { files: 1, ...split(row, written.size) });
+    await countWritten(tx, app, row, written.size, now);
+    const value = fileValue(live);
+    if (once) await keepReceipt(tx, app.orgId, once, JSON.stringify(value));
+    return value;
+  });
+  if (!("before" in kept)) changed(deps, app);
+  return kept;
+}
+
+/** Gives up a file on its way: the room goes back, and its bytes may go. `came`: how many of them did. */
+export async function giveUp(
+  deps: AppFileDeps,
+  app: AppRef,
+  { row }: Reserved,
+  came: number,
+): Promise<StoredFile | null> {
+  const now = nowOf(deps);
+  return deps.db.transaction(async (tx) => {
+    const [dropped] = await tx
+      .update(files)
+      .set({ state: "dropped", dropAfter: now })
+      .where(and(eq(files.id, row.id), isWriting))
+      .returning();
+    // An app that is gone has no days to count.
+    if (dropped?.appId) await countWritten(tx, app, row, came, now);
+    return dropped ?? null;
+  });
+}
+
+export async function fileAt(db: Executor, app: AppRef, path: string): Promise<StoredFile | null> {
+  const [row] = await db
+    .select()
+    .from(files)
+    .where(and(eq(files.appId, app.id), eq(files.path, path), isLive));
+  return row ?? null;
+}
+export async function fileOrNone(db: Executor, app: AppRef, path: string): Promise<StoredFile> {
+  const row = await fileAt(db, app, path);
+  if (!row) throw new NoSuchFile(path);
+  return row;
+}
+
+/** Every file whose path begins with `prefix`. */
+const under = (app: AppRef, prefix: string) => {
+  const after = afterPrefix(prefix);
+  return and(
+    eq(files.appId, app.id),
+    isLive,
+    gte(files.path, prefix),
+    after === null ? undefined : lt(files.path, after),
+  );
+};
+
+/** By path. `after`: the last one of the page before. */
+export async function listFiles(
+  db: Executor,
+  app: AppRef,
+  { prefix, after, limit = APP_FILES_LISTED }: { prefix: string; after?: string; limit?: number },
+): Promise<{ files: AppFileValue[]; cursor: string | null }> {
+  const most = Math.min(limit, APP_FILES_LISTED);
+  const rows = await db
+    .select()
+    .from(files)
+    .where(and(under(app, prefix), after === undefined ? undefined : gt(files.path, after)))
+    .orderBy(asc(files.path))
+    .limit(most + 1);
+  const page = rows.slice(0, most);
+  return { files: page.map(fileValue), cursor: rows.length > most ? (page.at(-1)?.path ?? null) : null };
+}
+
+/** One change to which files there are, done once in a Step. */
+async function change(
+  deps: AppFileDeps,
+  app: AppRef,
+  once: StepWrite | undefined,
+  make: (tx: Transaction, now: Date) => Promise<boolean>,
+): Promise<void> {
+  const now = nowOf(deps);
+  const isChanged = await deps.db.transaction(async (tx) => {
+    await lockTotals(tx, app);
+    if (once && (await receiptOf(tx, once)) !== null) return false;
+    const isChanged = await make(tx, now);
+    if (once) await keepReceipt(tx, app.orgId, once, "null");
+    return isChanged;
+  });
+  if (isChanged) changed(deps, app);
+}
+
+export const deleteFile = (deps: AppFileDeps, app: AppRef, path: string, once?: StepWrite) =>
+  change(deps, app, once, (tx, now) => dropAt(tx, app, path, now));
+
+/** As a write does, it takes the place of a file that is at `to`. */
+export const moveFile = (
+  deps: AppFileDeps,
+  app: AppRef,
+  { from, to }: { from: string; to: string },
+  once?: StepWrite,
+) =>
+  change(deps, app, once, async (tx, now) => {
+    const moved = await fileOrNone(tx, app, from);
+    if (from === to) return false;
+    await dropAt(tx, app, to, now);
+    await tx.update(files).set({ path: to }).where(eq(files.id, moved.id));
+    return true;
+  });
+
+/** Files taken out of sight in one transaction. */
+const DROPPED_AT_ONCE = 10_000;
+
+/** Those that were there as it began: what is written meanwhile stays. */
+export async function deleteUnder(deps: AppFileDeps, app: AppRef, prefix: string, once?: StepWrite): Promise<void> {
+  const began = nowOf(deps);
+  for (let left = true; left; )
+    await deps.db.transaction(async (tx) => {
+      await lockTotals(tx, app);
+      if (once && (await receiptOf(tx, once)) !== null) {
+        left = false;
+        return;
+      }
+      const dropAfter = new Date(began.getTime() + APP_FILE_OLD_BYTES_MS).toISOString();
+      const [sum] = rowsOf<{ files: number; platform: string; own: string }>(
+        await tx.execute(sql`
+          with gone as (
+            update ${files} set state = 'dropped', drop_after = ${dropAfter}::timestamptz
+            where id in (select ${files.id} from ${files}
+              where ${under(app, prefix)} and ${files.createdAt} <= ${began.toISOString()}::timestamptz
+              limit ${DROPPED_AT_ONCE})
+            returning size, storage_config_id)
+          select count(*)::int as files,
+            coalesce(sum(size) filter (where storage_config_id is null), 0)::text as platform,
+            coalesce(sum(size) filter (where storage_config_id is not null), 0)::text as own from gone`),
+      );
+      const many = sum?.files ?? 0;
+      if (many > 0) await count(tx, app, { files: -many, platform: -Number(sum?.platform), own: -Number(sum?.own) });
+      left = many === DROPPED_AT_ONCE;
+      if (!left && once) await keepReceipt(tx, app.orgId, once, "null");
+    });
+  changed(deps, app);
+}
+
+/** The files a pack is made of, in the order asked for. */
+export async function filesAt(db: Executor, app: AppRef, paths: readonly string[]): Promise<StoredFile[]> {
+  const found = await db
+    .select()
+    .from(files)
+    .where(
+      and(
+        eq(files.appId, app.id),
+        isLive,
+        sql`${files.path} in (select jsonb_array_elements_text(${JSON.stringify(paths)}::jsonb))`,
+      ),
+    );
+  const byPath = new Map(found.map((row) => [row.path, row]));
+  return paths.map((path) => {
+    const row = byPath.get(path);
+    if (!row) throw new NoSuchFile(path);
+    return row;
+  });
+}
+
+/** How many files an app keeps, and what they take wherever they are. */
+export async function filesKept(db: Executor, app: AppRef): Promise<{ count: number; bytes: number }> {
+  const [row] = await db
+    .select()
+    .from(totals)
+    .where(and(eq(totals.appId, app.id), eq(totals.orgId, app.orgId)));
+  return { count: row?.files ?? 0, bytes: (row?.platformBytes ?? 0) + (row?.ownBytes ?? 0) };
+}

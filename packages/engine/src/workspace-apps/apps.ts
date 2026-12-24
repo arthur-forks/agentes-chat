@@ -420,7 +420,10 @@ export async function changeWorkspaceApp(
   return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files, message, held, by, signal, until });
 }
 
-/** Deletes an app with its Versions and its database, and then its files from the storage. */
+/**
+ * Deletes an app with its Versions and its database, and then the files of those from the storage. The files it kept for
+ * itself (ADR 0415) are nobody's from then on, and `sweepStoredFiles` takes them.
+ */
 export async function removeWorkspaceApp(
   { db, blobs, pubsub }: { db: Database; blobs: BlobStoreResolver; pubsub?: PubSub },
   { orgId, id }: { orgId: string; id: string },

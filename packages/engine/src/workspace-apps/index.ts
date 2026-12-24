@@ -23,6 +23,7 @@ export { type AppAccounts, accountsAsked, createAppAccounts } from "./accounts/s
 export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
 export * from "./activity";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
+export { type AppFileDeps, type AppFileValue, filesKept, sweepStoredFiles } from "./app-files";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
 export { pruneBuilds } from "./builds";
