@@ -31678,9 +31678,9 @@ export const en = {
       kind: {
         tool: "Tool",
         skill: "App skill",
-        /** A Durable function: work of the app that lasts days. */
         /** When code of the app runs by itself. */
         schedule: "Schedule",
+        /** A Durable function: work of the app that lasts days. */
         durable: "Long work",
         page: "Its page",
         name: "Name",

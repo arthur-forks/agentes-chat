@@ -29951,9 +29951,9 @@ export const ptBR = {
       switch: "Roda sozinho",
       switchHint: "Desligado, ele pula os horários até alguém ligar de novo.",
       stands: {
-        appPaused: "{{app}} está em pausa. Quando voltar, este agendamento roda uma vez por tudo o que perdeu.",
+        appPaused: "{{app}} está pausado. Quando voltar, este agendamento roda uma vez por tudo o que perdeu.",
         appArchived: "{{app}} está arquivado. Este agendamento não roda.",
-        paused: "O agentes.chat pausou, porque ele falhava toda vez. Retomado, ele roda uma vez por tudo o que perdeu.",
+        paused: "Pausado pelo agentes.chat, porque falhava toda vez. Retomado, ele roda uma vez por tudo o que perdeu.",
         off: "Desligado {{when}}. Ele pula os horários até alguém ligar de novo.",
       },
       missed_one: "Ele já perdeu {{count}} vez.",

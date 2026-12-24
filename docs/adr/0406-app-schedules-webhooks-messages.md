@@ -384,12 +384,15 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
 - **A firing that waits for its next try** stays while its schedule is paused, and goes on once it is resumed. It is given
   up, and says why, where nothing would run it any more: the schedule was switched off, the live Version has none of
   the name, or the app was archived and restored.
+- **When it fires next is said only where it will**: of a schedule that is stopped, or whose app is, no next time is shown.
 - **Switching off forgets the failures**, and a pause with them: a person who does so has looked at it. Resuming starts the
   count of five over.
 - **A Version that gives a schedule another timing** has it go on from the next slot of the new one. A slot of the old one
   that nothing fired for is owed to nobody. A schedule that a Version drops keeps its row, so the switch a person set and
   what it did are there again if a later Version has the name.
 - **A firing that only started executions** is judged once they all came to rest: failed if every one of them Halted.
+  Until then it stays in the record, however old. Executions that an archive and a restore cut say nothing of the code: such a
+  firing, or a webhook's call, is shown Halted and counts for neither.
 - **The owner is told of failed firings in the notice of what is Halted**, grouped by schedule. It waits for nobody, for there
   is nothing to decide, and it goes with the next firing that goes well. A paused schedule does wait for them.
 - **A firing is work of the background lane**, ten of one app at a time, beside the ten of its executions.
