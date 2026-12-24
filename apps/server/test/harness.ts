@@ -1,5 +1,6 @@
 import {
   type Adapters,
+  type AppSandbox,
   checkGiphyKey,
   createFakeEmailSender,
   createFakeGifs,
@@ -42,6 +43,7 @@ import {
   type IntentWriter,
   type McpConnect,
   type ResolveHost,
+  standingSandbox,
   type ToolSource,
 } from "@agenteschat/engine";
 import { PROVIDER_IDS } from "@agenteschat/providers";
@@ -103,7 +105,7 @@ export async function createTestServer(
     /** Fake GitHub for the desktop app's releases. */
     desktopFetch?: typeof fetch;
     /** Where Workspace apps' code runs (`createFakeAppSandbox`); absent: apps are off. */
-    appSandbox?: AppExtras["appSandbox"];
+    appSandbox?: AppSandbox | null;
     /** Where they keep their data; absent: nothing is said of it. */
     appDatabases?: AppExtras["appDatabases"];
     /** What signs in at a service for one of their accounts; absent: the engine's own. */
@@ -211,6 +213,7 @@ export async function createTestServer(
   };
   const provider = createFakeProvider(options.reply);
   const embeddings = createFakeEmbeddings();
+  const appSandbox = options.appSandbox ? standingSandbox(db, options.appSandbox) : null;
   const engine = buildEngine({
     db,
     config,
@@ -232,7 +235,7 @@ export async function createTestServer(
     emailArt: options.emailArt,
     jevFetch: options.jevFetch,
     routerQuietMs: 0,
-    appSandbox: options.appSandbox,
+    appSandbox,
     appDatabases: options.appDatabases,
   });
   // As at boot: the saved Jev and GIPHY keys and GitHub App are read before anything serves.
@@ -249,8 +252,8 @@ export async function createTestServer(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
-  const appFileRefs = options.appSandbox ? createAppFileRefs({ masterSecret: config.AGENTES_SECRET }) : null;
-  const appWatchers = options.appSandbox
+  const appFileRefs = appSandbox ? createAppFileRefs({ masterSecret: config.AGENTES_SECRET }) : null;
+  const appWatchers = appSandbox
     ? createAppWatchers({ db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })
     : null;
   const services: AppDeps = {
@@ -269,7 +272,7 @@ export async function createTestServer(
       sandbox: engine.sandbox,
       gitProxy: engine.gitProxy,
       desktopFetch: options.desktopFetch,
-      appSandbox: options.appSandbox,
+      appSandbox,
       appDatabases: options.appDatabases,
       appWatchers,
       appFileRefs,

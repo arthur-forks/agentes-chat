@@ -33,7 +33,7 @@ export interface HandlerTry {
   isHeld: () => Promise<boolean>;
   /** Lets it go in its place: its job tries it again. */
   letGo: () => PromiseLike<unknown>;
-  /** Hears that the App sandbox takes no work. */
+  /** Hears that the App sandbox takes no work: nobody's, not only this app's. */
   wentAway?: () => void;
   call: (signal: AbortSignal, ask: (own: AppCall["ask"]) => AppCall["ask"]) => Promise<AppAnswer>;
 }
@@ -76,7 +76,7 @@ export async function tryHandler(
   const ms = Math.round(performance.now() - began);
   const isPaused = !answer.ok && answer.error.code === "paused" && !begun.step;
   if (!answer.ok && !isPaused && (await faultOf(deps, answer.error, begun)) === "away") {
-    wentAway?.();
+    if (answer.error.code !== "stopping") wentAway?.();
     await letGo();
     throw new BusyJobError("the App sandbox takes no work now", APP_SANDBOX_AWAY_MS);
   }

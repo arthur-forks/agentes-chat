@@ -48,9 +48,9 @@ export async function webhooksApp(
 ) {
   const files = typeof source === "string" ? { "index.ts": source, ...TABLES, ...more.files } : source;
   const a: ExecutionsApp = await executionsApp(sandbox, files, more.outside);
-  const deps: AppWebhookDeps = { ...a.deps, ...hooksOf(a, sandbox), now: a.now, ...more.deps };
+  const deps: AppWebhookDeps = { ...a.deps, ...hooksOf(a), now: a.now, ...more.deps };
   const hooks = createAppWebhooks(deps);
-  const inbox = { db: a.f.db, pubsub: a.f.pubsub, now: a.now, appWebhooks: hooks };
+  const inbox = { db: a.f.db, pubsub: a.f.pubsub, now: a.now, appWebhooks: hooks, appExecutions: a.executions };
   const of = (payload: Record<string, unknown>, orgId: string | null) => ({
     id: String(payload.appId),
     orgId: String(orgId),
@@ -79,6 +79,8 @@ export async function webhooksApp(
   return {
     ...a,
     ...{ deps, hooks, addressed, at },
+    /** What its pages are opened and called with. */
+    pages: a.deps,
     /** A call to a webhook's address as it is now, that nobody signed but whoever wrote the headers. */
     send: async (webhook: string, sent: Sent = {}) => at(await addressed(webhook), sent),
     secret: async (webhook: string) => (await makeWebhookSecret(deps, { ...a.asking, webhook })).secret,
@@ -98,6 +100,8 @@ export async function webhooksApp(
       const bodies = await a.f.db.$count(schema.workspaceAppWebhookBodies);
       return { calls: room?.calls ?? 0, bytes: room?.bytes ?? 0, bodies };
     },
+    /** The outbox alone, with nobody looking for what else is due: how many jobs that was. */
+    jobs: () => drainOutbox(a.f.db, jobs, { now: a.now() }),
     /** What there is to do now, as the workers would do it. */
     async settle() {
       for (let i = 0; i < 60; i++) {
@@ -114,10 +118,10 @@ export async function webhooksApp(
     },
   };
 }
-const hooksOf = (a: ExecutionsApp, sandbox: AppWebhookDeps["appSandbox"]) => {
+const hooksOf = (a: ExecutionsApp) => {
   if (!a.deps.webhooks || !a.deps.keyWrappers) throw new Error("the app has no addresses");
   return {
-    appSandbox: sandbox,
+    appSandbox: a.appSandbox,
     appDatabases: a.databases,
     webhooks: a.deps.webhooks,
     keyWrappers: a.deps.keyWrappers,

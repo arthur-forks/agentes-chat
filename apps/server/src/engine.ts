@@ -9,7 +9,6 @@ import {
   type SpeechFetch,
   STREAM_CLOSE,
 } from "@agenteschat/adapters";
-import type { AppSandbox } from "@agenteschat/adapters/app-sandbox";
 import {
   type Config,
   connectorOAuthApps,
@@ -204,6 +203,7 @@ import {
   type ServerModel,
   type SiteIcons,
   type SkillDeps,
+  type StandingSandbox,
   type StorageDeps,
   setAppsOn,
   setLiveExporter,
@@ -237,8 +237,11 @@ export interface EngineOptions {
   config: Config;
   adapters: Adapters;
   modelProviders: Record<string, ModelProvider>;
-  /** Where Workspace apps are built and run (ADR 0402); null or absent: apps are off. */
-  appSandbox?: Pick<AppSandbox, "build" | "call" | "status" | "retire"> | null;
+  /**
+   * Where Workspace apps are built and run (ADR 0402), under their workspace's standing (`standingSandbox`): nothing here
+   * gets another one. Null or absent: apps are off.
+   */
+  appSandbox?: StandingSandbox | null;
   /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
   appDatabases?: AppDatabases | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */

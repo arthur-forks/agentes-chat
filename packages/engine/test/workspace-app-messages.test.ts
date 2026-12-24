@@ -251,7 +251,7 @@ test("the Building guide's own example posts each return with its label, keeps t
       return pieces.map(({ id }) => ({ id, ...(id === "place:team" ? { place: { channel: team } } : {}) }));
     },
   );
-  const { settle } = hearing(sandbox, a);
+  const { settle } = hearing(a);
   const { id } = await a.call("add", { shop: "North shop", what: "two lamps" });
   await a.settle();
   const posted = () =>
