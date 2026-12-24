@@ -473,14 +473,14 @@ function ItemApps({ item, apps }: { item: VaultItem; apps: VaultItemApp[] }) {
     <DetailsSection title={t("vault.apps.title")} count={apps.length}>
       <ul className="vlt-uses">
         {apps.map((app) => (
-          <li key={app.id} className="vlt-use">
-            <AppMark color={workspaceAppColor(app.id)} name={app.name} size={24} />
-            <span className="vlt-use__text">
-              <b>{app.name}</b>
-              {itemAppLines(t, i18n.language, app, person).map((line) => (
-                <small key={line}>{softBreaks(line, "._")}</small>
-              ))}
-            </span>
+          <li key={app.id} className="vlt-use__text">
+            <b className="ac-iconline">
+              <AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />
+              <span>{app.name}</span>
+            </b>
+            {itemAppLines(t, i18n.language, app, person).map((line) => (
+              <small key={line}>{softBreaks(line, "._")}</small>
+            ))}
             <Button
               size="sm"
               className="vlt-app__remove"

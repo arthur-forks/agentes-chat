@@ -360,8 +360,8 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   overflow-wrap: anywhere;
 }
 .vlt-app__remove {
-  flex: none;
-  margin-inline-start: auto;
+  align-self: flex-start;
+  margin-block-start: var(--space-2);
 }
 .vlt-use__text b {
   font-weight: 600;
