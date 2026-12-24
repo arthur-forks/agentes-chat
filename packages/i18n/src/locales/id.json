@@ -27223,7 +27223,7 @@
       "change": "Ubah",
       "remove": "Hapus",
       "removing": "Hapus Klien login untuk {{host}}?",
-      "removingLine_other": "{{count}} akun {{apps}} langsung berhenti berfungsi.",
+      "removingLine_other": "{{count}} akun {{apps}} berhenti berfungsi.",
       "removingUnused": "Tidak ada akun yang memakainya.",
       "removingThere": "Hapus juga kliennya di {{host}}, dan cabut izinnya di sana.",
       "removingItself": "Kliennya tetap ada di {{host}}, tidak terpakai.",

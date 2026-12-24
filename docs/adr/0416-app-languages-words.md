@@ -11,7 +11,9 @@
   the sidebar's section and the page that lists a person's apps, and what is offered of its tools to agents
   (`workspaceApps.tools`, ADR 0409), `audit.change.workspaceAppTool`, who may use an app and what it asks
   (`workspaceApps.share`, `workspaceApps.reach` and `audit.change.workspaceAppReach`, ADR 0401, with its outside hosts,
-  ADR 0408), its accounts (`workspaceApps.accounts` and `audit.change.workspaceAppAccount`, ADR 0408 §7) with the apps on a Vault
+  ADR 0408), its accounts (`workspaceApps.accounts` and `audit.change.workspaceAppAccount`, ADR 0408 §7) with
+  signing in at a service and the workspace's Sign-in clients (`workspaceApps.signIn`, `workspaceApps.clients` and
+  `audit.change.workspaceAppSignInClient`, ADR 0408 §6), the apps on a Vault
   item (`vault.apps`, ADR 0144), an app's manage page (`workspaceApps.manage`, ADR 0401 §5), an app's Versions, going live and going back (`workspaceApps.versions` and
   `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13), why an app is Paused or that it is Archived
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),

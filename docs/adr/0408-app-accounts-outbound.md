@@ -7,9 +7,9 @@
   renewal lease), ADR 0144 (the Vault), ADR 0019 and ADR 0210 (the outbound guard and the operator's allow-lists),
   ADR 0237 (the lent-internet relay, whose two marks the socket relay starts from), ADR 0194 (registered hosts),
   ADR 0060 (native mode)
-- Code: §4 is written, with the first two rows of §12, and of §1 to §3 and §7 the account the workspace shares whose fields
-  a person types (`scope: "app"` with `secrets(...)`), below. How a host
-  is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
+- Code: §4 and §6 are written, with the first two rows and the last two of §12, and of §1 to §3 and §7 the account the
+  workspace shares (`scope: "app"`), whose fields a person types (`secrets(...)`) or that they sign in to (`oauth2(...)`),
+  below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
   `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
   of `hosts.ts` beside it (table `workspace_app_hosts`; `letOut`: declared by the Version that runs and approved, both)
   and `publicHttpsFetch`. What was called is kept in `workspace_app_outside_calls`: the host, the method, the status, the
@@ -30,6 +30,30 @@
   opened from the manage page's Reach tab, the card in the chat, the app's page and, once approved, the request. The Building
   guide's topic is `packages/app/skills/accounts.md`. Tests: engine `workspace-app-accounts.test.ts` and `workspace-app-outbound.test.ts`, one contract for
   the fake and the service `packages/adapters/test/app-build-contract.ts`, web and phone `workspace-app-accounts.test.tsx`.
+- Code of the sign-ins (§6): `packages/engine/src/workspace-apps/sign-in/`. A Sign-in client is a row of
+  `workspace_app_sign_in_clients` (`clients.ts`: pasted, listed, replaced, removed, with `stopAccountsOf`), found by
+  `clientFor` over the exact addresses (`service.ts`: `isFor`), or one an app registers (`register.ts`). Going to the service
+  and coming back is `flow.ts` over `workspace_app_sign_in_states`: `startAppSignIn`, `arriveAppSignIn` (the return address,
+  which trades nothing by itself), `finishAppSignIn` and `appSignInOutcome`, read by the person who started it alone. A renewal
+  is `renew.ts`, under the lease of `connectors/lease.ts`, where a request needs the token; what an account signed in with
+  is `workspace_app_account_sign_ins`. Every request to a service is `wire.ts`. Routes
+  `apps/server/src/routes/app/workspace-app-sign-in.ts`; what both apps say `packages/client/src/lib/workspace-app-sign-in.ts`;
+  web `components/workspace-app/{SignInAccount,SignInClientForm,SignInClients,SignInReturn}.tsx`, phone
+  `features/workspace-apps/{SignInAccount,SignInClients}.tsx`, where one is read and removed and none is pasted. Tests:
+  `workspace-app-sign-in.test.ts` of the engine and of the server, against a stand-in service, and `.test.tsx` of the web
+  and of the phone.
+- As built, of §6: the authorization address is compared without its query and the token address letter by letter, and a
+  source that names a discovery address finds no client saved with none. A pasted client's id is worked out from the
+  workspace, the app where it is one app's alone, and the service. So the form shows its return address before anything
+  is saved, and the address is the same after a removal. When a service refuses a registered client, every account it
+  signed in needs reconnecting. When it refuses a pasted one, only the account that met the refusal does, since whoever
+  pasted it can put a wrong secret right. A token whose answer names no end is
+  renewed after an hour where there is something to renew it with. Between the service's answer and its save a server that is killed
+  at once can still lose a renewed token: the save is tried again for as long as the lease lasts, a server that stops waits
+  for it, and the token before is tried once more afterwards. Opening the return address twice shows the person who
+  started it how it ended, and trades nothing again. A registration isn't in the audit log: the sign-in's account is. A
+  registered client can be removed as a pasted one can, and never changed. A sign-in begun on a registered host
+  comes back to `PUBLIC_URL`, as a Connector's does (ADR 0194).
 - As built: a mask has no limit of size in an answer, which is read as it passes, and a value of under 6 characters isn't
   masked, being in too much that isn't it. A Stand-in in a body of over 1 MiB goes out as it is. A readable secret can't
   point at a Vault item, whose value never reaches an app's code (ADR 0144, addendum of 2026-12-21, 5). Replacing an
@@ -40,9 +64,9 @@
   the team's that somebody pointed at before they left stays in use, also when it is shared with fewer people later:
   whoever manages it reads the app on its list, and who picked it there, and takes it off.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: a person's own, `many`,
-  `oauth2`, `held`, a certificate, `onChange`) is kept and can't go live; sockets; and everything of the other sections. Where
+  `held`, a certificate, `onChange`) is kept and can't go live; sockets; and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
-  `packages/engine/src/crypto.ts`, the renewal lease in `packages/engine/src/connectors/connections.ts`, the Vault's
+  `packages/engine/src/crypto.ts`, the Vault's
   access and uses in `packages/engine/src/vault/` (`vault_uses`), the credential masking (`redactCredentials`), the
   two marks of `packages/engine/src/egress-share.ts`, `openssl` and `openssl-provider-legacy` in the `Dockerfile`,
   and the server's stop time in `docker-compose.yml` and `SELF_HOSTING.md`.

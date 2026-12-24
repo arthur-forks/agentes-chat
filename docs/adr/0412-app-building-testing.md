@@ -14,7 +14,7 @@
   `features/chat/WorkspaceAppCards.tsx`). Where the reply is read outside our apps (`cardsUnseen` in
   `surfaces/turn.ts`) the tools tell the agent to say in words how it ended; and give it the link to the
   Version's page (§8). The card of an app that is live and has a page opens it, and one whose app uses accounts nobody had connected as
-  it was built names each with how it stands now and connects it there (§8, ADR 0408 §7). A page that crashes is read by its builder in
+  it was built names each with how it stands now, says where the workspace has no Sign-in client for it yet, and connects it there (§8, ADR 0408 §6 and §7). A page that crashes is read by its builder in
   `read_app`, whose answer about an app ends with its page's five newest errors (§7, ADR 0410). An App migration that fails
   answers `workspace_app.data_unchanged`, and one that failed for a reason that passes `workspace_app.data_later`, with
   the Version kept and not live (§4). "Build only" is `build_only` of `change_app`: it asks nobody for the outside hosts the

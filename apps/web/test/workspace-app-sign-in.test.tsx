@@ -37,14 +37,14 @@ async function open(
     appAccesses: [fakeAppAccess({ ...fakeAccounts(...held), ...access })],
     ...more,
   });
-  const { router } = await renderApp(`/org/${ORG_ID}${path}`, { api: createFakeApi(state) });
+  const { router } = await renderApp(path, { api: createFakeApi(state) });
   await settle(8);
   const calls = (method: string) =>
     state.calls.filter((c) => c.method === `workspaceApps.${method}`).map((c) => c.args.slice(1));
   return { state, router, calls };
 }
 const manage = (account: WorkspaceAppAccount, more?: Partial<FakeState>, access?: Partial<FakeAppAccess>) =>
-  open("/app-manage/orders", [account], more, access);
+  open(`/org/${ORG_ID}/app-manage/orders`, [account], more, access);
 /** Back from the service, as the page's own address says it. */
 const back = async (
   outcome: WorkspaceAppSignInOutcome,
@@ -183,6 +183,17 @@ describe("coming back", () => {
     expect(left).toHaveLength(1);
   });
 
+  test("in the desktop app the link finishes it, back on the page it was started on", async () => {
+    const returnTo = `/org/${ORG_ID}/app-manage/orders`;
+    const outcome = fakeSignInOutcome({ returnTo });
+    const connected = fakeSignInAccount("drive", {}, { state: "connected", connectedAs: "ana@example.com" });
+    const link = `/desktop/connector?org=${ORG_ID}&state=app_sign_in%3As-1&code=a-code`;
+    const { calls, router } = await open(link, [connected], { appSignIn: { outcomes: [outcome] } });
+    expect(calls("completeSignIn")).toEqual([[{ state: "s-1", code: "a-code" }]]);
+    expect(router.state.location.pathname).toBe(returnTo);
+    expect(dialog().getByText("Conectada como ana@example.com")).toBeTruthy();
+  });
+
   test("the id leaves the page's address as the app opens, and one that is over says so", () => {
     const shown: string[] = [];
     const at = (query: string) => {
@@ -200,7 +211,7 @@ describe("coming back", () => {
 describe("the workspace's Sign-in clients, in Settings", () => {
   const ORDERS = { id: "app-orders", handle: "orders", name: "Orders" };
   const settings = (appSignIn: FakeState["appSignIn"], more: Partial<FakeState> = {}) =>
-    open("/settings/connectors", [], { appSignIn, ...more });
+    open(`/org/${ORG_ID}/settings/connectors`, [], { appSignIn, ...more });
   const menu = async (host: string, item: string) => {
     fireEvent.keyDown(screen().getByRole("button", { name: `Mais ações de ${host}` }), { key: "Enter" });
     await settle(3);
@@ -214,7 +225,7 @@ describe("the workspace's Sign-in clients, in Settings", () => {
     await menu("login.example.com", "Remover");
     expect(
       dialog().getByText(
-        "2 contas de Orders param de funcionar na hora. Apague o cliente em login.example.com também, e remova a autorização por lá.",
+        "2 contas de Orders param de funcionar. Apague o cliente em login.example.com também, e remova a autorização por lá.",
       ),
     ).toBeTruthy();
     await press("Remover", dialog());

@@ -67862,8 +67862,8 @@
   },
   "workspaceApps.clients.removingLine": {
     "value": {
-      "one": "{{count}} account of {{apps}} stops working at once.",
-      "other": "{{count}} accounts of {{apps}} stop working at once."
+      "one": "{{count}} account of {{apps}} stops working.",
+      "other": "{{count}} accounts of {{apps}} stop working."
     }
   },
   "workspaceApps.clients.removingUnused": {

@@ -1,7 +1,7 @@
 # Accounts: a password or a key the code never sees
 
-An app signs in to an outside service with an account. You declare which fields it has and which hosts it goes to, a
-person approves that and then fills the fields in, in a dialog of the product's own. The code holds something that stands
+An app signs in to an outside service with an account. You declare which fields it has, or where a person signs in for
+it, and which hosts it goes to. A person approves that and then connects it, in a dialog of the product's own. The code holds something that stands
 for each secret, and the server puts the secret in its place on the way out.
 
 ```ts
@@ -47,9 +47,49 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.
 - An app has at most 50 accounts and an account 30 fields of 16 KB.
 
-`scope: "person"`, `many`, `onChange`, `oauth2()`, `held()` and `certificate()` pass the type check and this server doesn't serve them
-yet: a Version that declares one is kept and never goes live. Where the service offers a key or a token next to its
-sign-in, use that.
+`scope: "person"`, `many`, `onChange`, `held()` and `certificate()` pass the type check and this server doesn't serve them
+yet: a Version that declares one is kept and never goes live.
+
+## An account a person signs in to
+
+Where the service has a sign-in of its own (OAuth 2, "Sign in with …"), declare that in place of the fields:
+
+```ts
+drive: account({
+  scope: "app",
+  hosts: ["api.drive.example.com"],
+  auth: oauth2({
+    authorizationUrl: "https://login.drive.example.com/authorize",
+    tokenUrl: "https://login.drive.example.com/token",
+    scopes: ["files.read", "offline_access"],
+    discoveryUrl: "https://login.drive.example.com/.well-known/openid-configuration",
+  }),
+  check: async (ctx) => {
+    const { token } = await ctx.accounts.drive.get();
+    // …the smallest request that says who is signed in, with `authorization: Bearer ${token}`
+  },
+}),
+```
+
+- Copy the addresses from the service's own documentation, letter by letter. A client saved for one address is never used
+  at another, so a wrong letter reads as a service nobody set up.
+- Ask for the fewest `scopes`, each as the service writes it. A person approves them, and a later Version that asks for one
+  more waits for that and then for a new sign-in. Many services renew a sign-in only when asked to: look for the scope that
+  says so (often `offline_access`), or the account stops working when its first token ends.
+- `discoveryUrl` is the service's `.well-known` address, where it has one. It must name the same two addresses. Give it:
+  it makes the sign-in safer, and it is the only way the app can get a client by itself.
+- `get()` gives one field, `token`, as a stand-in, to send as `Bearer`. The server renews it before it ends. So call `get()`
+  for each request and never keep it, and don't write a renewal of your own: the code gets no refresh token.
+- A long call or a Step that runs past the token's end has to `get()` again.
+
+**The service has to know the workspace first**, by a Sign-in client: an ID, mostly with a secret, that somebody creates
+in the service's own console. Whoever manages the workspace's apps pastes it once, as they connect the account or in
+Settings › Apps, and every app that signs in at that service uses it. A few services give the app a client by themselves
+and nobody pastes anything. Never ask for a client's ID or secret in the chat, and never put one in the source: there is
+no place for it in `oauth2()`. When your answer says that the workspace has none, tell the person what to create at the
+service: the kind of application (a web one), the scopes, and that the dialog shows the return address to paste there.
+
+Where a service offers a key or a token next to its sign-in, `secrets()` is less for a person to set up.
 
 ## What the code gets
 
@@ -77,7 +117,7 @@ Let both through as they are where a person called: they read a sentence for it 
 way out with the kit's `connect("shop")`, on a button. It opens the product's dialog over the page. The page hears nothing
 of what is typed and gets no answer: read again what you show, or let its Watch do it.
 
-When the service says that the credential itself is no longer good (mostly a 401 where the account worked before), say so
+A sign-in the service refuses to renew needs reconnecting by itself: you declare nothing for that. When the service says that the credential itself is no longer good (mostly a 401 where the account worked before), say so
 once, and stop:
 
 ```ts
@@ -94,7 +134,7 @@ of the account. Never put a value of the account in the text.
 ## What a person does
 
 - A Version that declares an account, a host more for one or a field the code may read is kept and waits, as with a new
-  host (`outside.md`). Changing a label or the check asks for nothing. A new field makes the account need
+  host (`outside.md`). So does another address or one more scope of a sign-in. Changing a label or the check asks for nothing. A new field makes the account need
   reconnecting once that Version is live, so add one only when you need it and tell the person.
 - The app's owner connects it, or someone who manages the workspace's apps. Your answer names the accounts that wait. Tell
   the person which it is and what they need at hand.

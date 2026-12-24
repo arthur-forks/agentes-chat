@@ -157,11 +157,12 @@ system's field, so it has no suggestions under it: its results are the page as s
 
 ## Addendum (2026-12-21): a Workspace app's accounts and Sign-in clients are apart from connections
 
-Proposed with ADR 0408, and not built. A Workspace app (ADR 0401) holds credentials for outside services and signs
+Proposed with ADR 0408, and built with its §6 (`packages/engine/src/workspace-apps/sign-in/`), but for a person's own
+account. A Workspace app (ADR 0401) holds credentials for outside services and signs
 in at them. It does so with an App account and a Sign-in client of its own, and nothing in the tables above changes.
 
 1. **An App account is not a connection.** It belongs to one app, is sealed the same way, and is renewed under the
-   same lease (`refreshOnce`). It has no row in `connector_connections`, and no agent is granted it by scope.
+   same lease (`connectors/lease.ts`). It has no row in `connector_connections`, and no agent is granted it by scope.
 2. **A Sign-in client is not the workspace's own OAuth app** (the addendum of 2026-11-21). It has its own list,
    under `manage_apps` and not `manage_connectors`, and each saved client has its own return address, not the one
    callback. A workspace that uses one service both ways pastes the same client ID and secret twice. Removing one

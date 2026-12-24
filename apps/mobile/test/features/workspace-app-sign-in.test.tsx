@@ -96,7 +96,7 @@ test("Settings lists the workspace's Sign-in clients, and removing one says whic
   const row = controls().find((name) => name.startsWith("login.example.com")) ?? "";
   expect(row).toContain("2 accounts of Orders use it");
   await pressAction(row, "Remove");
-  expect(words()).toContain("2 accounts of Orders stop working at once.");
+  expect(words()).toContain("2 accounts of Orders stop working.");
   expect(sent(state, "removeSignInClient")).toEqual([]);
   await press("Remove");
   expect(sent(state, "removeSignInClient")).toEqual([[PASTE.workspace.id, 2]]);

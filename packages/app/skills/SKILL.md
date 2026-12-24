@@ -34,8 +34,9 @@ The types show the whole product. This server serves a part of it so far:
   Work that waits, repeats or takes longer than a call goes in a Durable function (`durable.md`).
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
-- It signs in to a service with an account it declares, whose password or key a person fills in and the code never sees.
-  This server keeps the ones the workspace shares and a person types (`accounts.md`).
+- It signs in to a service with an account it declares, whose password or key a person fills in, or that a person connects
+  by signing in at the service. The code never sees the secret. This server keeps the ones the workspace shares
+  (`accounts.md`).
 - `ctx.notifications` tells people in their inbox that something waits on them, or that something happened
   (`notifications.md`).
 - Anything else on `ctx` (`files`, `needs`, `webhooks`, `listeners`, `workspace`, `openSocket`) passes the type check

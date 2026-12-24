@@ -30547,8 +30547,8 @@ export const en = {
       remove: "Remove",
       removing: "Remove the Sign-in client for {{host}}?",
       /** `apps`: the names of the apps the accounts are of. */
-      removingLine_one: "{{count}} account of {{apps}} stops working at once.",
-      removingLine_other: "{{count}} accounts of {{apps}} stop working at once.",
+      removingLine_one: "{{count}} account of {{apps}} stops working.",
+      removingLine_other: "{{count}} accounts of {{apps}} stop working.",
       removingUnused: "No account uses it.",
       /** After it: what stays at the service. The second: of a client the app got by itself, which nobody can delete there. */
       removingThere: "Delete the client at {{host}} as well, and remove the grant there.",

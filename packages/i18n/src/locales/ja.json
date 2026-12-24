@@ -27120,7 +27120,7 @@
       "change": "変更",
       "remove": "削除",
       "removing": "{{host}}用のサインインクライアントを削除しますか？",
-      "removingLine_other": "{{apps}}の{{count}}件のアカウントがすぐに使えなくなります。",
+      "removingLine_other": "{{apps}}の{{count}}件のアカウントが使えなくなります。",
       "removingUnused": "使っているアカウントはありません。",
       "removingThere": "{{host}}でもクライアントを削除し、許可を取り消してください。",
       "removingItself": "クライアントは使われないまま{{host}}に残ります。",

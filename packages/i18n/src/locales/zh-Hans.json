@@ -27304,7 +27304,7 @@
       "change": "更改",
       "remove": "移除",
       "removing": "移除 {{host}} 的登录客户端？",
-      "removingLine_other": "{{apps}} 的 {{count}} 个账号会立即停止工作。",
+      "removingLine_other": "{{apps}} 的 {{count}} 个账号会停止工作。",
       "removingUnused": "没有账号使用它。",
       "removingThere": "请同时在 {{host}} 删除该客户端，并在那里移除权限。",
       "removingItself": "该客户端会留在 {{host}}，不再使用。",
