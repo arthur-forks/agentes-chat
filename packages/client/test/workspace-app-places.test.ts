@@ -119,6 +119,8 @@ describe("the places an app was given", () => {
       "#sales",
       "Files shared with everyone",
     ]);
+    // Inside a sentence ("Stop Orders reading …?") a channel is its #name and anything else is quoted.
+    expect([rows[2]?.said, rows[4]?.said]).toEqual(["#sales", "“Files shared with everyone”"]);
     expect(rows[2]?.lines).toEqual(["For “Orders”", "From now on", "Reads today: 1,200. Last 7 days: 1,800."]);
     expect(rows[3]?.lines.slice(0, 2)).toEqual(["With its history", "The live Version doesn't read it"]);
     expect(rows[0]?.lines[1]).toContain("turned private");

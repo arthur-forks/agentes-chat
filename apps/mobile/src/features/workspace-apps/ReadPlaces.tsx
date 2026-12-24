@@ -30,23 +30,23 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
   const { shown, folds } = folded(rows, all);
   const searches = searchesRow(t, i18n.language, access);
   const ask = t("workspaceApps.versions.ask");
-  const takesBack = ({ need, title }: PlaceRow) => ({
+  const takesBack = ({ need, title, said }: PlaceRow) => ({
     label: t("workspaceApps.outside.takeBack"),
     said: t("workspaceApps.outside.takeBackName", { host: title }),
     disabled: isPending,
     onPress: () =>
-      takeBack(t("workspaceApps.reads.asking", { name, place: title }), t("workspaceApps.reads.askingLine"), {
+      takeBack(t("workspaceApps.reads.asking", { name, place: said }), t("workspaceApps.reads.askingLine"), {
         placesOut: [need],
       }),
   });
   const again = t("workspaceApps.reads.again");
-  const readsAgain = ({ need, title }: PlaceRow) => ({
+  const readsAgain = ({ need, title, said }: PlaceRow) => ({
     label: again,
     said: `${again}: ${title}`,
     disabled: isPending,
     onPress: () =>
       confirmAction({
-        title: t("workspaceApps.reads.againAsk", { name, place: title }),
+        title: t("workspaceApps.reads.againAsk", { name, place: said }),
         text: t("common.joinSentences", {
           a: t("workspaceApps.reach.privateLine"),
           b: t("workspaceApps.reads.againLine"),

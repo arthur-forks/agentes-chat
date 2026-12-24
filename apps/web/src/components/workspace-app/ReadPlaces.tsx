@@ -118,7 +118,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
       {folds && <SeeAll count={rows.length} all={all} onChange={setAll} />}
       {asking && (
         <TakeBack
-          title={t(`workspaceApps.reads.${asking.again ? "againAsk" : "asking"}`, { name, place: asking.row.title })}
+          title={t(`workspaceApps.reads.${asking.again ? "againAsk" : "asking"}`, { name, place: asking.row.said })}
           line={
             asking.again
               ? t("common.joinSentences", {

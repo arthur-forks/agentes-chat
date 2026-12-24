@@ -75,6 +75,8 @@ export function placeRows(t: TFunction, locale: string, { places = [] }: Given) 
     .map((one) => ({
       need: one.need,
       title: placeTitle(t, one),
+      /** The title inside a sentence: a channel by its #name, anything else in quotation marks. */
+      said: one.is === "channel" && one.place ? placeTitle(t, one) : fieldsSaid(t, [placeTitle(t, one)]),
       lines: [
         ...(one.label ? [t("workspaceApps.reads.for", { label: fieldsSaid(t, [one.label]) })] : []),
         ...(one.stopped ? [t(`workspaceApps.reads.${one.stopped === "private" ? "private" : "goneLine"}`)] : []),
