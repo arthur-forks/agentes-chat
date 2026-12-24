@@ -1886,7 +1886,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       versions: (orgId, app, before) =>
         request<WorkspaceAppVersions>(`${org(orgId)}/workspace-apps/${enc(app)}/versions`, { query: { before } }),
       version: (orgId, app, version, against) =>
-        request<WorkspaceAppVersion>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}`, { query: { against } }),
+        request<WorkspaceAppVersion>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}`, {
+          query: { against },
+        }),
       versionFile: (orgId, app, version, file) =>
         request<WorkspaceAppVersionFile>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/file`, {
           query: { ...file },

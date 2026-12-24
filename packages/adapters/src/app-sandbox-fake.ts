@@ -169,7 +169,11 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     process.inFlight.set(id, {
       ask: call.ask,
       listener: call.kind === "listener",
-      held, over, refusals: new Map(), done: resolve });
+      held,
+      over,
+      refusals: new Map(),
+      done: resolve,
+    });
     process.post({ call: id, request });
     try {
       const answer = await promise;

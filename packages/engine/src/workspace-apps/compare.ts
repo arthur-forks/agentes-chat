@@ -161,10 +161,7 @@ export function toldCounts(changes: readonly AppVersionChange[]) {
 
 /** What became of a file from one Version to another. */
 export type AppFileChangeKind = "added" | "changed" | "removed";
-export function fileChanges(
-  from: Compared["files"],
-  to: Compared["files"],
-): Map<string, AppFileChangeKind> {
+export function fileChanges(from: Compared["files"], to: Compared["files"]): Map<string, AppFileChangeKind> {
   const before = new Map(from.map(({ path, sha256 }) => [path, sha256]));
   const changes = new Map<string, AppFileChangeKind>();
   for (const { path, sha256 } of to) {

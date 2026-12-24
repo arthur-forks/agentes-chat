@@ -108,14 +108,17 @@ const click = (userId: string, version: number, over: number | null) =>
 const run = async (text: string) =>
   JSON.parse(await databases.run(app, [{ text, values: [] }], { readOnly: false }))[0].rows as string[][];
 const audited = async (action: string) =>
-  (await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, `workspace_app.${action}`))).map(
-    ({ actorId, actorType, onBehalfOfUserId, details }) => ({
-      actorId,
-      actorType,
-      onBehalfOfUserId,
-      ...(details as Record<string, unknown>),
-    }),
-  );
+  (
+    await f.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, `workspace_app.${action}`))
+  ).map(({ actorId, actorType, onBehalfOfUserId, details }) => ({
+    actorId,
+    actorType,
+    onBehalfOfUserId,
+    ...(details as Record<string, unknown>),
+  }));
 const hold = () =>
   f.db
     .update(schema.organizations)
@@ -233,7 +236,10 @@ describe("making one live", () => {
     await f.db
       .delete(schema.workspaceAppVersionFiles)
       .where(
-        and(eq(schema.workspaceAppVersionFiles.versionId, version.id), eq(schema.workspaceAppVersionFiles.role, "program")),
+        and(
+          eq(schema.workspaceAppVersionFiles.versionId, version.id),
+          eq(schema.workspaceAppVersionFiles.role, "program"),
+        ),
       );
     deps.appSandbox = {
       retire,

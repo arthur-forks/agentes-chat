@@ -33,7 +33,11 @@ const found = async (selector: string): Promise<HTMLElement> =>
 const shows = (selector: string) => async () => {
   await found(selector);
 };
-const at = (path: string, over: Partial<FakeAppVersions> = {}, play = shows(".app-ver__row, .app-ver__file, .ac-diff")) =>
+const at = (
+  path: string,
+  over: Partial<FakeAppVersions> = {},
+  play = shows(".app-ver__row, .app-ver__file, .ac-diff"),
+) =>
   screen(`/org/${ORG_ID}/app-versions/orders${path}`, {
     state: (s: FakeState): FakeState => ({ ...s, appVersions: [fakeAppVersions(over)] }),
     play,

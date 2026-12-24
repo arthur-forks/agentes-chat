@@ -175,7 +175,11 @@ export function workspaceAppCardWords(
       };
     case "failed":
       return {
-        chip: t(card.code === DATA_UNCHANGED || card.code === DATA_LATER ? "chat.workspaceApp.notLive" : "chat.workspaceApp.notBuilt"),
+        chip: t(
+          card.code === DATA_UNCHANGED || card.code === DATA_LATER
+            ? "chat.workspaceApp.notLive"
+            : "chat.workspaceApp.notBuilt",
+        ),
         lines: [
           notBuilt(t, locale, card),
           ...(version === undefined ? [] : [t("chat.workspaceApp.stillLive", { version })]),

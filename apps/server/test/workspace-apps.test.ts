@@ -599,9 +599,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
 
     const member = browser(t);
     const joined = (await (await signUp(member, "member@example.com")).json()) as { user: { id: string } };
-    await t.db
-      .insert(schema.organizationMembers)
-      .values({ orgId: app.orgId, userId: joined.user.id, role: "member" });
+    await t.db.insert(schema.organizationMembers).values({ orgId: app.orgId, userId: joined.user.id, role: "member" });
     expect(await (await member(page)).json()).toMatchObject({ viewer: { level: "use" }, ready: null });
     for (const more of ["", "/1", "/1/file?path=index.ts"])
       expect(await read(member, more)).toMatchObject({ error: { code: "workspace_app.not_found" } });

@@ -52,7 +52,11 @@ export function GoLive({ app, version, onClose }: { app: string; version: number
         </>
       ) : (
         <DialogBody>
-          {error ? <ErrorState error={error} onRetry={() => void hand.refetch()} /> : <LoadingList count={3} avatar={false} />}
+          {error ? (
+            <ErrorState error={error} onRetry={() => void hand.refetch()} />
+          ) : (
+            <LoadingList count={3} avatar={false} />
+          )}
         </DialogBody>
       )}
     </Dialog>

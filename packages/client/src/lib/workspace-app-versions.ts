@@ -65,7 +65,11 @@ export const changeWord = (t: TFunction, change: WorkspaceAppFileChange) =>
   t(`workspaceApps.versions.${CHANGES[change]}`);
 
 /** What a Version changes, under "New", "Changed" and "Taken away". */
-export function changeParts(t: TFunction, locale: string, changes: readonly WorkspaceAppVersionChange[]): VersionPart[] {
+export function changeParts(
+  t: TFunction,
+  locale: string,
+  changes: readonly WorkspaceAppVersionChange[],
+): VersionPart[] {
   const kindOf = (change: WorkspaceAppVersionChange) => ("change" in change ? change.change : "changed");
   return (["added", "changed", "removed"] as const).flatMap((kind) => {
     const points = changes.filter((one) => kindOf(one) === kind).map((one) => pointOf(t, locale, one));
@@ -194,7 +198,11 @@ function insteadOf(t: TFunction, { version, standing, manages }: WorkspaceAppVer
  * which names the Version it showed as live (ADR 0403 §6). If another went live meanwhile nothing happens, and it says
  * what changes by now.
  */
-export function useGoLive(t: TFunction, locale: string, { orgId, app, number }: { orgId: string; app: string; number: number }) {
+export function useGoLive(
+  t: TFunction,
+  locale: string,
+  { orgId, app, number }: { orgId: string; app: string; number: number },
+) {
   const { data, error, refetch, isFetching } = useWorkspaceAppVersion(orgId, app, number);
   const make = useMakeVersionLive(orgId, app);
   // While it goes live it says what it said when the person asked.

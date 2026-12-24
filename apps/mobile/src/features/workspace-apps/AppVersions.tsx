@@ -24,11 +24,7 @@ export function AppVersionsScreen({ app }: { app: string }) {
   const head = list.data?.pages[0];
   const versions = list.data?.pages.flatMap((page) => page.versions) ?? [];
   return (
-    <SettingsPage
-      title={t("workspaceApps.versions.title")}
-      subtitle={head?.app.name}
-      onRefresh={list.refetch}
-    >
+    <SettingsPage title={t("workspaceApps.versions.title")} subtitle={head?.app.name} onRefresh={list.refetch}>
       {head ? (
         <>
           {head.manages && !head.app.draft ? <Alone app={app} alone={head.alone} /> : null}
@@ -79,7 +75,9 @@ function VersionRow({ app, version }: { app: WorkspaceAppVersions["app"]; versio
       sub={message}
       subLines={0}
       belowText={[versionBy(t, version), relativeTime(t, i18n.language, createdAt)].filter(Boolean).join(" · ")}
-      {...(stands ? { value: stands, figure: true, valueTone: state === "live" ? ("ok" as const) : ("ink" as const) } : {})}
+      {...(stands
+        ? { value: stands, figure: true, valueTone: state === "live" ? ("ok" as const) : ("ink" as const) }
+        : {})}
       chevron
       onPress={() => router.push(appVersionHref(app.handle, number))}
     />

@@ -24,16 +24,16 @@ import {
   createAppAgentToolSource,
   createAppWatchers,
   dropAppDatabases,
+  makeVersionLive,
   openAppDatabases,
   setAppsOn,
-  makeVersionLive,
   submitAppVersion,
   type ToolContext,
   writeAppDownload,
 } from "../../src/index";
 import { appsLogin } from "../../src/workspace-apps/database/open";
-import { TAKE_CHANGE_LOCK } from "../../src/workspace-apps/migrations";
 import { namesOf } from "../../src/workspace-apps/database/shape";
+import { TAKE_CHANGE_LOCK } from "../../src/workspace-apps/migrations";
 import { readZip } from "../../src/zip";
 import { ESCAPES, HIDDEN } from "./escapes";
 import { ORDINARY } from "./ordinary";

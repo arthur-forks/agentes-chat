@@ -29233,7 +29233,7 @@ export const ptBR = {
       of: "Versões de {{name}}",
       one: "Versão {{version}}",
       /** Beside its number. Built for its agent to try: `held`. */
-      state: { live: "No ar", ready: "Pronta", held: "Em teste", waits: "Espera aprovação" },
+      state: { live: "No ar", ready: "Pronta", held: "Experimentando", waits: "Espera aprovação" },
       by: "Por {{name}}",
       /** An agent made it, for the person who asked. */
       byFor: "Por {{agent}} para {{name}}",

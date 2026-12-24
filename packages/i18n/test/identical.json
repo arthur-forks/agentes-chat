@@ -395,7 +395,9 @@
       "usagePoster.receipt.tokens",
       "usagePoster.receipt.total",
       "usageShare.formats.post",
-      "usageShare.formats.story"
+      "usageShare.formats.story",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "es": [
       "settings.workspaceApps.sandbox",
@@ -733,7 +735,9 @@
       "usageShare.formats.post",
       "usagePoster.receipt.responses",
       "usagePoster.receipt.tokens",
-      "usagePoster.receipt.total"
+      "usagePoster.receipt.total",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "fr": [
       "settings.workspaceApps.sandbox",
@@ -1337,7 +1341,12 @@
       "usagePoster.agent",
       "usagePoster.receipt.agent",
       "usagePoster.receipt.total",
-      "workspaceApps.reach.version"
+      "workspaceApps.reach.version",
+      "workspaceApps.versions.title",
+      "workspaceApps.versions.one",
+      "workspaceApps.versions.kind.description",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1921,7 +1930,14 @@
       "usagePoster.agent",
       "usagePoster.receipt.agent",
       "usagePoster.receipt.tokens",
-      "workspaceApps.reach.version"
+      "workspaceApps.reach.version",
+      "workspaceApps.versions.one",
+      "workspaceApps.versions.state.live",
+      "workspaceApps.versions.said",
+      "workspaceApps.versions.kind.tool",
+      "workspaceApps.versions.kind.name",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -2384,7 +2400,10 @@
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
       "usageShare.pictures.team",
-      "usageShare.formats.post"
+      "usageShare.formats.post",
+      "workspaceApps.versions.waitsFor.account",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "nl": [
       "settings.workspaceApps.sandbox",
@@ -3158,7 +3177,12 @@
       "usagePoster.agent",
       "usagePoster.receipt.agent",
       "usagePoster.receipt.tokens",
-      "routines.panel.model"
+      "routines.panel.model",
+      "workspaceApps.versions.state.live",
+      "workspaceApps.versions.kind.tool",
+      "workspaceApps.versions.waitsFor.account",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",
@@ -3355,7 +3379,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "workspaceApps.versions.waitsFor.webhook"
     ],
     "ko": [
       "settings.workspaceApps.sandbox",
@@ -3727,7 +3752,8 @@
       "plugins.appStoreConnect.name",
       "plugins.googlePlay.name",
       "plugins.heygen.name",
-      "format.tokensBillions"
+      "format.tokensBillions",
+      "workspaceApps.versions.waitsFor.webhook"
     ],
     "id": [
       "settings.workspaceApps.sandbox",
@@ -4105,7 +4131,9 @@
       "usageShare.format",
       "usageShare.formats.story",
       "usagePoster.receipt.total",
-      "routines.panel.model"
+      "routines.panel.model",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "tr": [
       "settings.workspaceApps.sandbox",
@@ -4345,7 +4373,9 @@
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
       "widgets.look.voices.mono",
-      "routines.panel.model"
+      "routines.panel.model",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "pl": [
       "settings.workspaceApps.sandbox",
@@ -4719,7 +4749,9 @@
       "usageShare.formats.post",
       "usagePoster.agent",
       "usagePoster.receipt.agent",
-      "routines.panel.model"
+      "routines.panel.model",
+      "workspaceApps.versions.waitsFor.webhook",
+      "workspaceApps.versions.waitsFor.listener"
     ],
     "ru": [
       "settings.workspaceApps.sandbox",
@@ -4911,7 +4943,8 @@
       "plugins.heygen.name",
       "widgets.look.voices.sans",
       "widgets.look.voices.display",
-      "widgets.look.voices.mono"
+      "widgets.look.voices.mono",
+      "workspaceApps.versions.waitsFor.listener"
     ]
   },
   "mobile-base": {

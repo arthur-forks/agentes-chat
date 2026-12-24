@@ -30317,7 +30317,8 @@ export const en = {
       older: "Show older Versions",
       none: "No Version of it is built yet.",
       alone: "New Versions go live by themselves",
-      aloneHint: "One that asks to reach more still waits for approval. This changes nothing about those already built.",
+      aloneHint:
+        "One that asks to reach more still waits for approval. This changes nothing about those already built.",
       /** Over the app's page, before the button that makes it live or leads to what changes. */
       ready: "Version {{version}} is ready",
       see: "See what changes",

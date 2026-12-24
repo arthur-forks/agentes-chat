@@ -36,7 +36,9 @@ export function Diff({
     return (
       // biome-ignore lint/a11y/useSemanticElements: a figure-like group of blocks
       <div className="ac-diff ac-diff--prose" role="group" aria-label={ariaLabel}>
-        {diffBlocks(lines.filter((line): line is DiffLine => line.kind !== "fold")).map((b, i) =>
+        {diffBlocks(
+          (lines as readonly (DiffLine | DiffFold)[]).filter((line): line is DiffLine => line.kind !== "fold"),
+        ).map((b, i) =>
           b.kind === "fold" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks can repeat; order is the identity
             <div key={i} className="ac-diff__fold">
@@ -63,16 +65,16 @@ export function Diff({
             {folded?.(l.count)}
           </div>
         ) : (
-        // biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat; order is the identity
-        <div key={i} className={`ac-diff__line${l.kind === "same" ? "" : ` ac-diff__line--${l.kind}`}`}>
-          <span className="ac-diff__mark" aria-hidden="true">
-            {l.kind === "add" ? "+" : l.kind === "del" ? "−" : ""}
-          </span>
-          <span className="ac-diff__text">
-            {said(l.kind)}
-            {l.text}
-          </span>
-        </div>
+          // biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat; order is the identity
+          <div key={i} className={`ac-diff__line${l.kind === "same" ? "" : ` ac-diff__line--${l.kind}`}`}>
+            <span className="ac-diff__mark" aria-hidden="true">
+              {l.kind === "add" ? "+" : l.kind === "del" ? "−" : ""}
+            </span>
+            <span className="ac-diff__text">
+              {said(l.kind)}
+              {l.text}
+            </span>
+          </div>
         ),
       )}
     </div>

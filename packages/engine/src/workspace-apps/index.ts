@@ -1,8 +1,10 @@
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
+export { pruneBuilds } from "./builds";
 export type { AppPauseReason, AppStanding } from "./call";
 export type { AppCardState } from "./card";
+export type { AppFileChangeKind, AppVersionChange } from "./compare";
 export * from "./database";
 export * from "./download";
 export * from "./executions";
@@ -16,6 +18,4 @@ export * from "./requests";
 export type { AppSkill } from "./skills";
 export { createAppToolSource } from "./tools";
 export * from "./versions";
-export { pruneBuilds } from "./builds";
-export type { AppFileChangeKind, AppVersionChange } from "./compare";
 export { type AppWatchers, createAppWatchers, type FollowedPage, type HeldWatch } from "./watchers";

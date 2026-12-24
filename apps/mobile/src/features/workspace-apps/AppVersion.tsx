@@ -51,8 +51,8 @@ import { appVersionHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
-import { goBack, successHaptic } from "../shared/parts";
 import { pickOne } from "../shared/PickerSheet";
+import { goBack, successHaptic } from "../shared/parts";
 
 /** Which Version of which app, and the one it is compared with where the person picked one: else the live one. */
 interface At {
@@ -307,7 +307,13 @@ function ToldScreen({ at }: { at: At }) {
                 <GroupedHeader>{t("workspaceApps.versions.kind.skill")}</GroupedHeader>
                 <GroupedList>
                   {skills.map((skill) => (
-                    <GroupedRow key={skill.name} label={skill.name} labelLines={0} sub={skill.description} subLines={0} />
+                    <GroupedRow
+                      key={skill.name}
+                      label={skill.name}
+                      labelLines={0}
+                      sub={skill.description}
+                      subLines={0}
+                    />
                   ))}
                 </GroupedList>
               </>
@@ -368,7 +374,11 @@ function SourceScreen({ at }: { at: At }) {
                 />
               ) : null}
             </View>
-            {folders.length === 0 ? <GroupedFooter>{t("workspaceApps.versions.noFiles")}</GroupedFooter> : null}
+            {folders.length === 0 ? (
+              <GroupedFooter>
+                {t(find ? "workspaceApps.versions.noFiles" : "workspaceApps.versions.noChanged")}
+              </GroupedFooter>
+            ) : null}
             {folders.map(({ path, files }) => (
               <View key={path}>
                 <GroupedHeader>{path || t("workspaceApps.versions.root")}</GroupedHeader>
@@ -383,7 +393,13 @@ function SourceScreen({ at }: { at: At }) {
 }
 
 /** A folder's files, each a row that opens it: the first ones, and the rest once asked for. */
-function Files({ at: { app, number, against }, files }: { at: At; files: readonly (VersionFile & { name: string })[] }) {
+function Files({
+  at: { app, number, against },
+  files,
+}: {
+  at: At;
+  files: readonly (VersionFile & { name: string })[];
+}) {
   const { t, i18n } = useTranslation();
   const [all, setAll] = useState(false);
   // One more than what shows needs no row of its own.

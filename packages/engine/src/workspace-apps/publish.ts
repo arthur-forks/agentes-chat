@@ -15,7 +15,6 @@ import {
   lte,
   type SQL,
   schema,
-  sql,
 } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { ConflictError, ForbiddenError, NotFoundError } from "../errors";
@@ -36,11 +35,11 @@ import { type AppLevel, appLevelSql, appNamed, isDraftSql, managesApp } from "./
 import {
   type AppVersion,
   type AppVersionDeps,
-  toApprove,
   comparedOf,
   readAppFile,
   sourceHashes,
   storedAppFiles,
+  toApprove,
   versionOf,
   type WaitsForPiece,
   waitsFor,
@@ -283,7 +282,11 @@ export interface AppVersionsHead {
   live: number | null;
 }
 
-async function headOf(db: Database, { app, draft, manages }: Awaited<ReturnType<typeof readable>>, live: AppVersion | null) {
+async function headOf(
+  db: Database,
+  { app, draft, manages }: Awaited<ReturnType<typeof readable>>,
+  live: AppVersion | null,
+) {
   const { id, handle, name, goesLiveAlone: alone } = app;
   const standing = await appStanding(db, app.orgId);
   return { app: { id, handle, name, draft }, manages, alone, standing, live: live?.number ?? null };

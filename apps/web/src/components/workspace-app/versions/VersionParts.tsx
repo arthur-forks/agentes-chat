@@ -1,5 +1,5 @@
-import { type VersionPart, versionState } from "@agenteschat/client/lib/workspace-app-versions";
 import type { WorkspaceAppVersionLine } from "@agenteschat/client";
+import { type VersionPart, versionState } from "@agenteschat/client/lib/workspace-app-versions";
 import { Chip, type ChipTone, codeAndBold, Icon, type IconName } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { softBreaks } from "@/lib/soft-breaks";

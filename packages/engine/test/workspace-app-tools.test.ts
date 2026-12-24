@@ -387,7 +387,7 @@ describe("making a Version live", () => {
     await call(ctx, "create_app", { name: "Orders" });
     const first_ = await call(ctx, "change_app", first("orders"));
     expect(codeOf(first_)).toBe("done");
-    return { ctx, appId: (first_.data?.app as { id: string }).id };
+    return { ctx, appId: (first_.data as { app: { id: string } }).app.id };
   }
 
   test("of a Draft is the agent's: one built to be tried first, and an older one again", async () => {
@@ -408,9 +408,7 @@ describe("making a Version live", () => {
   test("of an app others use is its owner's: the reply shows the card", async () => {
     const { ctx, appId } = await started();
     const bruno = await addMember(f.db, f.org.id, "member", "Bruno");
-    await f.db
-      .insert(schema.workspaceAppAudience)
-      .values({ orgId: f.org.id, appId, level: "edit", userId: bruno.id });
+    await f.db.insert(schema.workspaceAppAudience).values({ orgId: f.org.id, appId, level: "edit", userId: bruno.id });
     await change(ctx, 1, { build_only: true });
     const his = await askedBy(bruno.id);
     const asked = await publish(his);
@@ -529,7 +527,7 @@ describe("where the reply is read", () => {
     const ctx = await fromChat();
     await call(ctx, "create_app", { name: "Orders" });
     const made = await call(ctx, "change_app", first("orders"));
-    const { id: appId } = made.data?.app as { id: string };
+    const { id: appId } = (made.data as { app: { id: string } }).app;
     await f.db.insert(schema.workspaceAppAudience).values({ orgId: f.org.id, appId, level: "use" });
     const page = `https://chat.example.com/org/${f.org.id}/app-versions/orders/2`;
     const change = { app: "orders", base_version: 1, message: "More", changes: writes({ "notes.md": "More" }) };

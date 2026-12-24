@@ -265,7 +265,7 @@ function Source({ version, against }: { version: WorkspaceAppVersion; against?: 
             onClear={() => setFind("")}
             aria-label={t("workspaceApps.versions.find")}
             placeholder={t("workspaceApps.versions.find")}
-            clearLabel={t("common.clear")}
+            clearLabel={t("filters.clearSearch")}
           />
           {changes && (
             <Segmented
@@ -279,7 +279,11 @@ function Source({ version, against }: { version: WorkspaceAppVersion; against?: 
             />
           )}
         </div>
-        {folders.length === 0 && <p className="app-ver__quiet">{t("workspaceApps.versions.noFiles")}</p>}
+        {folders.length === 0 && (
+          <p className="app-ver__quiet">
+            {t(find ? "workspaceApps.versions.noFiles" : "workspaceApps.versions.noChanged")}
+          </p>
+        )}
         {folders.map(({ path, files }) => (
           <section key={path} aria-label={path || t("workspaceApps.versions.root")}>
             <GroupHeading
@@ -287,7 +291,12 @@ function Source({ version, against }: { version: WorkspaceAppVersion; against?: 
               title={path ? softBreaks(path, "/") : t("workspaceApps.versions.root")}
               count={files.length}
             />
-            <Files version={version} files={files} against={against} named={(file) => file.path.slice(path && path.length + 1)} />
+            <Files
+              version={version}
+              files={files}
+              against={against}
+              named={(file) => file.path.slice(path ? path.length + 1 : 0)}
+            />
           </section>
         ))}
       </div>
