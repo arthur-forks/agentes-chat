@@ -159,6 +159,11 @@ export function createFakeAppVersions(
       if (found.live !== live)
         throw new ApiError(409, "workspace_app.live_changed", "Another Version is live", { live: found.live });
       const went = (await found.wait) ?? found.went ?? { state: "live" };
+      // One that is asked for shows the request in the place of the click.
+      if (went.state === "asked")
+        found.versions = found.versions.map((one) =>
+          one.number === number ? { ...one, request: went.request, mayAsk: false } : one,
+        );
       if (went.state === "live") turn(found, number);
       return went;
     },

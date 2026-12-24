@@ -38,13 +38,20 @@ export function sweep(pieces: Pieces, ticks: Ticks): Set<string> {
 }
 
 /** The headings of a long request, in order. */
-const GROUPS = { audience: "audience", tool: "tool" } as const satisfies Record<WorkspaceAppReachPiece["kind"], string>;
+const GROUPS = {
+  host: "outside",
+  web: "outside",
+  audience: "audience",
+  tool: "tool",
+} as const satisfies Record<WorkspaceAppReachPiece["kind"], string>;
 /** Past this many a request is read under headings. */
 const FLAT = 6;
 
-export function reachGroups(pieces: Pieces): { kind: keyof typeof GROUPS | null; pieces: WorkspaceAppReachPiece[] }[] {
+export function reachGroups(
+  pieces: Pieces,
+): { kind: (typeof GROUPS)[keyof typeof GROUPS] | null; pieces: WorkspaceAppReachPiece[] }[] {
   if (pieces.length <= FLAT) return [{ kind: null, pieces: [...pieces] }];
-  return Object.values(GROUPS)
+  return [...new Set(Object.values(GROUPS))]
     .map((kind) => ({ kind, pieces: pieces.filter((piece) => GROUPS[piece.kind] === kind) }))
     .filter((group) => group.pieces.length > 0);
 }
@@ -99,8 +106,17 @@ export function subjectName(t: TFunction, who: WorkspaceAppSubject, names: Reach
 
 export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: ReachNames): string {
   if (piece.kind === "tool") return t("workspaceApps.reach.tool", { tool: piece.title });
+  if (piece.kind === "host") return t("workspaceApps.reach.host", { host: piece.host });
+  if (piece.kind === "web") return t("workspaceApps.reach.web");
   const who = subjectName(t, piece.who, names);
   return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
+}
+
+/** What a person has to know of a piece before they tick it, under its title. */
+export function pieceNote(t: TFunction, piece: WorkspaceAppReachPiece): string | null {
+  if (piece.kind === "web") return t("workspaceApps.reach.webLine");
+  if (piece.anywhere) return t("workspaceApps.reach.anywhereLine");
+  return piece.kind === "host" && piece.postReads ? t("workspaceApps.reach.postReads") : null;
 }
 
 export const reachTitle = (t: TFunction, { app, pieces }: Pick<WorkspaceAppReachRequest, "app" | "pieces">) =>
@@ -162,6 +178,19 @@ export const newerText = (t: TFunction, { version, newer, opens }: WorkspaceAppR
     : newer
       ? t("workspaceApps.reach.newer", { version: newer, of: version })
       : null;
+
+/* What it may call outside. */
+
+/** The outside hosts an app may call, as rows, and what each says of itself. */
+export const outsideRows = (t: TFunction, hosts: WorkspaceAppAccess["hosts"]) =>
+  hosts.map(({ host, postReads, used }) => ({
+    host,
+    title: host === "*" ? t("workspaceApps.outside.web") : host,
+    lines: [
+      ...(postReads ? [t("workspaceApps.reach.postReads")] : []),
+      ...(used ? [] : [t("workspaceApps.outside.unused")]),
+    ],
+  }));
 
 /* Who may use it. */
 

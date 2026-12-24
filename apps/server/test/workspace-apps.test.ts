@@ -598,6 +598,13 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const closed = await owner(access, { json: everyone(null) });
     expect(await closed.json()).toMatchObject({ audience: [], request: null, app: { draft: true } });
     expect(await (await member(page)).json()).toMatchObject({ error: { code: "workspace_app.not_open" } });
+
+    const approved = { orgId: org.id, appId: app?.id as string };
+    await t.db.insert(schema.workspaceAppHosts).values({ ...approved, host: "api.example.com" });
+    const hosts = [{ host: "api.example.com", postReads: false, approvedAt: expect.any(String), used: false }];
+    expect(await (await owner(access)).json()).toMatchObject({ hosts });
+    const narrowed = await owner(access, { json: { hostsOut: ["api.example.com"] } });
+    expect(await narrowed.json()).toMatchObject({ hosts: [], request: null });
     await sandbox.close();
   });
 
@@ -639,6 +646,29 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect(await live(2, 1)).toEqual({ state: "live" });
     expect(await live(1, 2)).toEqual({ state: "live" });
     expect(await read(owner)).toMatchObject({ live: 1, versions: [{ state: "past" }, { state: "live" }] });
+
+    // One gone back to after an address it calls was taken back is asked for instead, and is live once that is approved.
+    const calls = {
+      ...FILES,
+      "index.ts": String(FILES["index.ts"]).replace("tools:", 'hosts: ["api.example.com"], tools:'),
+    };
+    expect(await submit(2, calls, "It calls out")).toMatchObject({ live: false, waits: "approval" });
+    const asks = `/api/app/organizations/${app.orgId}/workspace-app-requests`;
+    const approve = async (id: string) =>
+      (await owner(`${asks}/${id}/decide`, { json: { approve: [{ id: "host:api.example.com" }] } })).json();
+    const { request, waitsFor } = await read(owner, "/3");
+    expect(waitsFor).toEqual([{ kind: "host", name: "api.example.com" }]);
+    await approve(request);
+    expect(await live(1, 3)).toEqual({ state: "live" });
+    const access = `/api/app/organizations/${app.orgId}/workspace-apps/front-desk/access`;
+    await owner(access, { json: { changes: [], hostsOut: ["api.example.com"] } });
+    expect(await read(owner, "/3")).toMatchObject({ version: { state: "waits" }, request: null, mayAsk: true });
+    const asked = await live(3, 1);
+    expect(asked).toEqual({ state: "asked", request: expect.any(String) });
+    await approve(asked.request);
+    expect(await read(owner)).toMatchObject({ live: 3 });
+    expect(await live(1, 3)).toEqual({ state: "live" });
+
     const alone = await owner(`${path}/alone`, { method: "PUT", json: { alone: true } });
     expect(await alone.json()).toMatchObject({ alone: true });
 

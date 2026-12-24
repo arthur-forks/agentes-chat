@@ -113,7 +113,7 @@ function Changed({ version, picked }: { version: WorkspaceAppVersion; picked?: n
         aside={<Compare version={version} />}
       />
       <div className="app-ver__parts">
-        <VersionParts parts={parts} />
+        <VersionParts parts={parts} request={version.request} />
         {same && <p className="app-ver__quiet">{same}</p>}
         {files.length > 0 && <Files version={version} files={files} against={picked} />}
       </div>

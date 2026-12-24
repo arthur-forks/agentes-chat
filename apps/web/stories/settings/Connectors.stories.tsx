@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { ARCHIVED, type FakeAppTools, fakeAppTool, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
+import {
+  ARCHIVED,
+  type FakeAppTools,
+  fakeAppAccess,
+  fakeAppHost,
+  fakeAppTool,
+  fakeAppTools,
+  fakePause,
+} from "../../test/fakes/workspace-apps";
 import { ADA_ID, ATLAS_ID, ORG_ID } from "../app";
 import { asMember, settingsScreen } from "./page";
 
@@ -11,6 +19,7 @@ const meta = {
       route: "/org/$orgId/settings/$section",
       files: [
         "components/workspace-app/AppTools.tsx",
+        "components/workspace-app/OutsideHosts.tsx",
         "components/workspace-app/AppsMadeHere.tsx",
         "components/workspace-app/AppState.tsx",
         "components/workspace-app/AppChips.tsx",
@@ -77,6 +86,40 @@ export const ToolsForAgentsLong = madeHere(
     ],
   }),
 );
+
+const callsOutside: StoryObj = {
+  ...settingsScreen(`${LIST}?service=app:app-orders`, {
+    state: {
+      appTools: [fakeAppTools({ tools: TOOLS })],
+      appAccesses: [
+        fakeAppAccess({
+          hosts: [
+            fakeAppHost("api.example.com"),
+            fakeAppHost("search.example.com:8443", { postReads: true }),
+            fakeAppHost("*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com", {
+              postReads: true,
+              used: false,
+            }),
+            fakeAppHost("*"),
+          ],
+        }),
+      ],
+    },
+  }),
+  tags: ["long-text"],
+};
+
+/** What it may call outside: a name, one with a port, the longest there is, and any public site. */
+export const OutsideAddresses: StoryObj = callsOutside;
+
+/** Asked before one is taken back. */
+export const OutsideAddressTakenBack: StoryObj = {
+  ...callsOutside,
+  play: async ({ canvasElement }) => {
+    const [first] = await within(canvasElement).findAllByRole("button", { name: /search\.example\.com/ });
+    if (first) await userEvent.click(first);
+  },
+};
 
 export const NoToolsForAgents = madeHere(fakeAppTools({ tools: [] }));
 

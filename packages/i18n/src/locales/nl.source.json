@@ -49405,6 +49405,18 @@
   "audit.change.workspaceAppTool.never": {
     "value": "Set {{tool}} of the Workspace app {{app}} to never ask"
   },
+  "audit.change.workspaceAppVersion.live": {
+    "value": "Made Version {{version}} of the Workspace app {{app}} live"
+  },
+  "audit.change.workspaceAppVersion.back": {
+    "value": "Took the Workspace app {{app}} back to Version {{version}}"
+  },
+  "audit.change.workspaceAppVersion.aloneOn": {
+    "value": "Let new Versions of the Workspace app {{app}} go live by themselves"
+  },
+  "audit.change.workspaceAppVersion.aloneOff": {
+    "value": "Stopped letting new Versions of the Workspace app {{app}} go live by themselves"
+  },
   "audit.change.workspaceAppState.paused": {
     "value": "Paused the Workspace app {{app}}"
   },
@@ -49444,18 +49456,6 @@
   "audit.change.workspaceAppPaused.owner_away": {
     "value": "Paused the Workspace app {{app}}: its owner cannot use the workspace"
   },
-  "audit.change.workspaceAppVersion.live": {
-    "value": "Made Version {{version}} of the Workspace app {{app}} live"
-  },
-  "audit.change.workspaceAppVersion.back": {
-    "value": "Took the Workspace app {{app}} back to Version {{version}}"
-  },
-  "audit.change.workspaceAppVersion.aloneOn": {
-    "value": "Let new Versions of the Workspace app {{app}} go live by themselves"
-  },
-  "audit.change.workspaceAppVersion.aloneOff": {
-    "value": "Stopped letting new Versions of the Workspace app {{app}} go live by themselves"
-  },
   "audit.change.workspaceAppReach.everyone": {
     "value": "everyone in the workspace"
   },
@@ -49482,6 +49482,21 @@
   },
   "audit.change.workspaceAppReach.toolDeclined": {
     "value": "Did not offer {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppReach.anySite": {
+    "value": "any public site"
+  },
+  "audit.change.workspaceAppReach.hostRequested": {
+    "value": "Asked to let the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.hostApproved": {
+    "value": "Let the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.hostDeclined": {
+    "value": "Did not let the Workspace app {{app}} call {{host}}"
+  },
+  "audit.change.workspaceAppReach.hostTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} call {{host}}"
   },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
@@ -54287,6 +54302,9 @@
   },
   "chat.workspaceApp.limits.skillChars": {
     "value": "one of its App skills is too long"
+  },
+  "chat.workspaceApp.limits.hosts": {
+    "value": "it calls too many outside addresses"
   },
   "chat.workspaceApp.limits.other": {
     "value": "it met a limit"
@@ -67404,6 +67422,9 @@
   "workspaceApps.limits.bytes": {
     "value": "too much data on its way at the same time"
   },
+  "workspaceApps.limits.requests": {
+    "value": "too many calls to outside addresses at the same time"
+  },
   "workspaceApps.limits.other": {
     "value": "what one app may use"
   },
@@ -67472,6 +67493,27 @@
   },
   "workspaceApps.tools.choice.never": {
     "value": "Never ask"
+  },
+  "workspaceApps.outside.hint": {
+    "value": "Services on the internet that a person let this app call. It reaches no other."
+  },
+  "workspaceApps.outside.web": {
+    "value": "Any public site"
+  },
+  "workspaceApps.outside.unused": {
+    "value": "The live Version doesn't call it"
+  },
+  "workspaceApps.outside.takeBack": {
+    "value": "Take back"
+  },
+  "workspaceApps.outside.takeBackName": {
+    "value": "Take back {{host}}"
+  },
+  "workspaceApps.outside.asking": {
+    "value": "Stop {{name}} calling {{host}}?"
+  },
+  "workspaceApps.outside.askingLine": {
+    "value": "Its calls there end at once. It asks for it again with its next Version."
   },
   "workspaceApps.share.open": {
     "value": "Share"
@@ -67554,6 +67596,18 @@
   "workspaceApps.reach.tool": {
     "value": "Agents can use “{{tool}}”"
   },
+  "workspaceApps.reach.host": {
+    "value": "It can call {{host}}"
+  },
+  "workspaceApps.reach.web": {
+    "value": "It can call any public site"
+  },
+  "workspaceApps.reach.postReads": {
+    "value": "What it sends there only asks for data, so its tools that only read may send too."
+  },
+  "workspaceApps.reach.webLine": {
+    "value": "It can send its data to any address on the internet. Tick it only if you trust it with everything it holds."
+  },
   "workspaceApps.reach.skills": {
     "value": "What agents are told about it:"
   },
@@ -67562,6 +67616,9 @@
   },
   "workspaceApps.reach.anywhereLine": {
     "value": "It can reach any address, so tick it only if you mean it."
+  },
+  "workspaceApps.reach.groups.outside": {
+    "value": "Outside addresses"
   },
   "workspaceApps.reach.groups.audience": {
     "value": "In the workspace"
@@ -67767,6 +67824,9 @@
   "workspaceApps.versions.toldOf": {
     "value": "What agents are told of it"
   },
+  "workspaceApps.versions.postStops": {
+    "value": "Its tools that only read no longer send anything there."
+  },
   "workspaceApps.versions.endsForAgents": {
     "value": "Agents lose it until this is approved"
   },
@@ -67794,9 +67854,6 @@
   "workspaceApps.versions.waitsFor.listener": {
     "value": "Listener"
   },
-  "workspaceApps.versions.anyHost": {
-    "value": "Any address on the internet"
-  },
   "workspaceApps.versions.data": {
     "value": "The app's data"
   },
@@ -67820,6 +67877,15 @@
   },
   "workspaceApps.versions.rebuild": {
     "value": "It is built again first, which takes a minute or so."
+  },
+  "workspaceApps.versions.ask": {
+    "value": "Ask for approval"
+  },
+  "workspaceApps.versions.askNote": {
+    "value": "It goes live once everything to approve first is approved."
+  },
+  "workspaceApps.versions.asked": {
+    "value": "Asked for. Version {{version}} goes live once that is approved."
   },
   "workspaceApps.versions.changedMeanwhile": {
     "value": "Version {{live}} went live since you opened this. Below is what changes now."

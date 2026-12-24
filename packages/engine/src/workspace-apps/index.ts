@@ -12,6 +12,7 @@ export * from "./list";
 export type { AppHeldBack } from "./live";
 export * from "./managed";
 export * from "./offers";
+export { type AppOutbound, createAppOutbound } from "./outbound";
 export * from "./page";
 export * from "./publish";
 export * from "./requests";

@@ -28,7 +28,8 @@ export function GoLive({ app, version, here, onClose }: Going) {
     // One that came to nothing is said in the dialog, unless the person closed it meanwhile.
     if (ended.done) toast.show(ended.text);
     else if (!ended.open) toast.show(ended.text, "error");
-    if (ended.done && ended.open) onClose();
+    // What it asks for stands here next.
+    if (ended.done && ended.open && !ended.asks) onClose();
   };
   return (
     <Dialog
@@ -44,7 +45,7 @@ export function GoLive({ app, version, here, onClose }: Going) {
             <Locked when={busy}>
               <div className="app-ver__parts">
                 {refused && <Alert>{codeAndBold(refused)}</Alert>}
-                <VersionParts parts={hand.parts} />
+                <VersionParts parts={hand.parts} request={hand.version.request} />
                 {note && <p className="app-ver__quiet">{note}</p>}
                 {!here && (
                   <Link

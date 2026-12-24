@@ -74,6 +74,12 @@ const Change = z
       change: z.enum(["added", "removed", "changed"]),
       name: z.string(),
     }),
+    z.object({
+      what: z.literal("host"),
+      change: z.enum(["added", "removed", "changed"]),
+      name: z.string().nullable().openapi({ description: "An outside address. `null`: any public site." }),
+      postReads: z.boolean().openapi({ description: "Whether its tools that only read may `POST` to it" }),
+    }),
   ])
   .openapi("WorkspaceAppVersionChange");
 
@@ -100,13 +106,23 @@ const Version = z
       description:
         "Its tools, by name, that agents have now and lose as it goes live: they came to do more than was approved.",
     }),
-    waitsFor: z.array(
-      z.object({
-        kind: z.enum(["account", "host", "need", "webhook", "listener"]),
-        name: z.string().nullable(),
-        need: z.object({ is: z.string(), label: z.string() }).optional(),
-      }),
-    ),
+    waitsFor: z
+      .array(
+        z.object({
+          kind: z.enum(["account", "host", "need", "webhook", "listener"]),
+          name: z.string().nullable(),
+          need: z.object({ is: z.string(), label: z.string() }).optional(),
+          postReads: z.literal(true).optional(),
+        }),
+      )
+      .openapi({ description: "What a person has to approve before it can go live, as the app stands now" }),
+    request: z.uuid().nullable().openapi({
+      description:
+        "The app's open request that asks for all of that, for whoever makes its Versions live. It may name another Version.",
+    }),
+    mayAsk: z.boolean().openapi({
+      description: "Whether making it live asks for that: it was live, and an address of it was taken back since.",
+    }),
     built: z.boolean().openapi({ description: "If not, it is built again as it goes live." }),
     description: z.string(),
     tools: z.array(
@@ -152,10 +168,11 @@ const VersionFile = z
 
 const LiveAnswer = z
   .object({
-    state: z.enum(["live", "going", "not_live"]).openapi({
+    state: z.enum(["live", "going", "not_live", "asked"]).openapi({
       description:
-        "`going`: its App migrations still run, and it goes live once they are done. `not_live`: `problem` says why, and nothing changed.",
+        "`going`: its App migrations still run, and it goes live once they are done. `not_live`: `problem` says why, and nothing changed. `asked`: an address of it was taken back since it was live. `request` asks for that, and it goes live as that is approved.",
     }),
+    request: z.uuid().optional(),
     problem: z
       .object({
         why: z.enum(["source", "server", "full"]).openapi({
@@ -263,7 +280,7 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
       security,
       summary: "Make a Version live, or go back to an older one",
       description:
-        "409 `workspace_app.live_changed` where another went live since you looked. Its App migrations run first, all or none; going back undoes none.",
+        "409 `workspace_app.live_changed` where another went live since you looked, `workspace_app.needs_approval` where something in it has to be approved first. Its App migrations run first, all or none; going back undoes none.",
       request: {
         params: VersionParams,
         body: {
@@ -290,7 +307,10 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
       const answer = await Promise.race([going, Bun.sleep(waitMs).then(() => late)]);
       if (answer === late) {
         going.then(
-          (problem) => problem && deps.log?.warn("a Version didn't go live after all", { app: of.app, version }),
+          (problem) =>
+            problem &&
+            "why" in problem &&
+            deps.log?.warn("a Version didn't go live after all", { app: of.app, version }),
           (error) =>
             deps.log?.warn("a Version didn't go live after all", {
               app: of.app,
@@ -301,8 +321,10 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
         );
         return c.json({ state: "going" as const }, 200);
       }
-      const problem = answer as Awaited<typeof going>;
-      return c.json(problem ? { state: "not_live" as const, problem } : { state: "live" as const }, 200);
+      const came = answer as Awaited<typeof going>;
+      if (!came) return c.json({ state: "live" as const }, 200);
+      if ("request" in came) return c.json({ state: "asked" as const, request: came.request }, 200);
+      return c.json({ state: "not_live" as const, problem: came }, 200);
     },
   );
 

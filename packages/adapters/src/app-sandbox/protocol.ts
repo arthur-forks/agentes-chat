@@ -28,6 +28,8 @@ export const TICKET_HEADER = "x-agentes-ticket";
  * process's reply it is what the supervisor refused in that call, having found no server to ask.
  */
 export const REFUSED_HEADER = "x-agentes-refused";
+/** Set on an answer to code where the service it asked gave none: the system's code for why, such as `ECONNREFUSED`. */
+export const UNANSWERED_HEADER = "x-agentes-unanswered";
 /** The key of a process, on kernels where Landlock doesn't cover Unix sockets (ADR 0402 §4). */
 export const KEY_HEADER = "x-agentes-key";
 /** Set on the supervisor's own request for the program of a call's Version. An app's request with it is refused. */
@@ -38,7 +40,14 @@ export const PROGRAM_HEADER = "x-agentes-program";
  */
 export const STOP_HEADER = "x-agentes-stop";
 /** Headers between the platform's parts: taken off whatever comes from or goes to anybody else. */
-export const INTERNAL_HEADERS = [TICKET_HEADER, REFUSED_HEADER, KEY_HEADER, PROGRAM_HEADER, STOP_HEADER] as const;
+export const INTERNAL_HEADERS = [
+  TICKET_HEADER,
+  REFUSED_HEADER,
+  UNANSWERED_HEADER,
+  KEY_HEADER,
+  PROGRAM_HEADER,
+  STOP_HEADER,
+] as const;
 
 /**
  * Who wrote the answer to `POST /call`, for the server believes each differently. `process`: the app's process, so

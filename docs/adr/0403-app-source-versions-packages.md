@@ -19,7 +19,11 @@
   and on the real service `scripts/app-sandbox-test.sh build 2g`. Going live and back (§6) is `publish.ts`
   (`makeVersionLive`: the click names the Version and the one that was live as the person looked), what changes between
   two Versions `compare.ts`, what is kept of a build and building one again `builds.ts` (§9: `pruneBuilds`,
-  `ensureBuilt`), behind `apps/server/src/routes/app/workspace-app-versions.ts`. The Versions of an app and the page of
+  `ensureBuilt`), behind `apps/server/src/routes/app/workspace-app-versions.ts`. What a Version waits for is one rule,
+  `waitsFor` in `versions.ts`, read against the outside hosts approved by then (ADR 0408 §4), so going back to a Version
+  whose host was taken back waits for it and asks again. The request that names one Version is `requests.ts` beside it:
+  a newer build that asks for no other host leaves it as it is (`askToGoLive`), and an approval opens the named Version
+  through `publishVersion`, unless another went live as the person decided or its builder held it back. The Versions of an app and the page of
   one (§13) are `/org/<org>/app-versions/<app>` and `…/<number>`: what both apps say `packages/client/src/lib/workspace-app-versions.ts`,
   web `apps/web/src/components/workspace-app/versions/`, phone
   `apps/mobile/src/features/workspace-apps/AppVersions.tsx` and `AppVersion.tsx`. Tests:

@@ -56,9 +56,19 @@ import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
 import { offerVersion, publishVersion } from "./publish";
 import { subjectId } from "./reach";
-import { appAccess, changeAppAccess, requestOf, type WorkspaceAppAccess } from "./requests";
+import { appAccess, askForWaiting, changeAppAccess, requestOf, type WorkspaceAppAccess } from "./requests";
 import type { AppLevel } from "./seen";
-import { type AppSubmissionAnswer, type AppVersion, type AppVersionDeps, appVersionFiles, waitsFor } from "./versions";
+import {
+  type AppSubmissionAnswer,
+  type AppVersion,
+  type AppVersionDeps,
+  type AppVersionWaits,
+  appVersionFiles,
+  notAskable,
+  type WaitsForPiece,
+  waitsInWords,
+  waitsNow,
+} from "./versions";
 
 /** Where `read_app` keeps the types, beside no app's own files: a package's name holds an `@`. */
 const TYPES = "@agenteschat/";
@@ -377,16 +387,17 @@ export function createAppToolSource({
           }
           const shared = !(await isDraft(ctx.db, app));
           const request = await requestOf(ctx.db, version);
+          const pieces = live ? [] : await waitsNow(ctx.db, version);
           const held = { approval: "waiting", owner: "ready", held: "held" } as const;
           return {
             content:
               renamed +
-              buildReport(app, answer, { shared, asks: request, owns: app.ownerUserId === userId }) +
+              buildReport(app, answer, { shared, asks: request, pieces, owns: app.ownerUserId === userId }) +
               (live ? "" : await versionLink(ctx, app, version)),
             data: {
               app: made,
               workspaceApp: await card({
-                state: live ? "live" : held[waits ?? "approval"],
+                state: live ? "live" : held[heldFor(version, waits)],
                 name: version.declaration.name,
                 version: version.number,
                 ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
@@ -456,13 +467,24 @@ export function createAppToolSource({
             ...state,
           } satisfies AppCardState,
         });
-        const waits = waitsFor(version.declaration);
-        if (waits.length > 0)
+        const waits = await waitsNow(ctx.db, version);
+        if (waits.length > 0) {
+          // The first ask of one its builder held, and of one gone back to whose host was taken back since. What a person
+          // declined isn't asked again.
+          const first = notAskable(waits).length === 0 && (version.held || version.liveAt !== null);
+          if (first) await offerVersion(at(ctx), version);
+          const asks = await (first
+            ? askForWaiting(at(ctx), version, { userId, agentId: ctx.agentId })
+            : requestOf(ctx.db, version));
           return {
-            content: `${named} can't go live yet: a person has to approve ${waits.join(", ")} first, and this server can't ask for that yet.`,
-            isError: true,
-            data: { code: "workspace_app.needs_approval", ...card({ state: "waiting" }) },
+            content: `${named} can't go live yet: a person has to approve ${waitsInWords(waits).join(", ")} first${whatAsks(version, waits, asks)}`,
+            isError: !asks,
+            data: {
+              ...(asks ? {} : { code: "workspace_app.needs_approval" }),
+              ...card({ state: "waiting", ...(asks ? { requestId: asks.id } : {}) }),
+            },
           };
+        }
         if (!(await isDraft(ctx.db, app))) {
           await offerVersion(at(ctx), version);
           const who = app.ownerUserId === userId ? "They make it live themselves" : "Its owner makes it live";
@@ -803,24 +825,44 @@ function heldBackReport(
   return { content, code: why === "source" ? DATA_UNCHANGED : DATA_LATER };
 }
 
+/** What a Version that isn't live waits for, for its builder: one held is asked for nothing before it is tried. */
+const heldFor = ({ held }: AppVersion, waits: AppVersionWaits = "approval"): AppVersionWaits => (held ? "held" : waits);
+
+type Asks = Awaited<ReturnType<typeof requestOf>>;
+/** Goes on after what a person has to approve: who is asked, and what becomes of the Version once they approve. */
+function whatAsks({ number }: AppVersion, waits: readonly WaitsForPiece[], asks: Asks): string {
+  const never = notAskable(waits);
+  if (never.length > 0)
+    return `, and this server can't ask for ${waitsInWords(never).join(", ")} yet. An app that declares none of that goes live.`;
+  if (!asks) return ". That isn't asked any more: the next Version that declares it asks again.";
+  const where = asks.sent
+    ? "in the inbox of whoever manages apps, who decides it"
+    : "on the card, for whoever manages apps to decide";
+  const then =
+    asks.version === number
+      ? "It goes live by itself once all of that is approved. What is declined is asked again only by the next Version that declares it."
+      : `The request is Version ${asks.version}'s, which goes live once that is approved. After it, Version ${number} waits for nothing, and publish_app makes it live.`;
+  return `. That is asked ${where}. ${then}`;
+}
+
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */
 function buildReport(
   app: WorkspaceApp,
   answer: Extract<AppSubmissionAnswer, { ok: true }>,
-  { shared, asks, owns }: { shared: boolean; asks: { sent: boolean } | null; owns: boolean },
+  { shared, asks, pieces, owns }: { shared: boolean; asks: Asks; pieces: readonly WaitsForPiece[]; owns: boolean },
 ): string {
   const { version, live, sizes } = answer;
   const size = (what: string, bytes: number, most: number) => `${what} ${formatBytes(bytes)} of ${formatBytes(most)}`;
   const why = {
-    approval: `a person has to approve ${waitsFor(version.declaration).join(", ")} first, and this server can't ask for that yet`,
-    owner: `others use the app, so ${owns ? "the person who asked makes it live" : "its owner makes it live"}, from your card or the app's page`,
-    held: "you asked for the build only. Nobody is offered it until you call publish_app",
-  }[answer.waits ?? "approval"];
+    approval: `a person has to approve ${waitsInWords(pieces).join(", ")} first${whatAsks(version, pieces, asks)}`,
+    owner: `others use the app, so ${owns ? "the person who asked makes it live" : "its owner makes it live"}, from your card or the app's page.`,
+    held: `you asked for the build only. Nobody is offered it until you call publish_app${pieces.length > 0 ? `, which has a person asked to approve ${waitsInWords(pieces).join(", ")}` : ""}.`,
+  }[heldFor(version, answer.waits)];
   return [
     live
       ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and live. ${shared ? "Everyone the app is open to has it now." : "Only its owner can use the app."}`
-      : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: ${why}.`,
-    ...(asks
+      : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: ${why}`,
+    ...(asks && live
       ? [
           `It has a tool that agents aren't offered yet: ${asks.sent ? "that is in the inbox of whoever manages apps, who decides it" : "that is asked on the card, for whoever manages apps to decide"}.`,
         ]

@@ -42,6 +42,15 @@ const named = (t: TFunction, kind: Kind, name: string) =>
 const languageName = (locale: string, code: string) =>
   new Intl.DisplayNames([locale], { type: "language", fallback: "code" }).of(code) ?? code;
 
+/** An outside address, null for any public site. */
+const hostPoint = (t: TFunction, name: string | null): VersionPoint => ({
+  key: `host ${name}`,
+  text:
+    name === null
+      ? t("workspaceApps.outside.web")
+      : t("workspaceApps.versions.item", { kind: t("workspaceApps.versions.waitsFor.host"), name }),
+});
+
 function pointOf(
   t: TFunction,
   locale: string,
@@ -54,6 +63,12 @@ function pointOf(
     return { key: what, text: named(t, what, said) };
   }
   if (change.what === "page") return { key: "page", text: t("workspaceApps.versions.kind.page") };
+  if (change.what === "host") {
+    const { postReads, change: became } = change;
+    if (became === "removed") return hostPoint(t, change.name);
+    const note = postReads ? "workspaceApps.reach.postReads" : "workspaceApps.versions.postStops";
+    return { ...hostPoint(t, change.name), ...(postReads || became === "changed" ? { notes: [t(note)] } : {}) };
+  }
   if (change.what !== "tool") return { key: `${change.what} ${change.name}`, text: named(t, change.what, change.name) };
   const point = { key: `tool ${change.name}`, text: named(t, "tool", change.title) };
   if (change.change !== "changed") return { ...point, notes: [appToolKindWords(t, change.does)] };
@@ -88,16 +103,12 @@ function changeParts(
 /** What a person has to approve before it can go live. */
 function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsFor">): VersionPart[] {
   if (waitsFor.length === 0) return [];
-  const points = waitsFor.map(({ kind, name, need }) => ({
-    key: `${kind} ${name}`,
-    text:
-      kind === "host" && name === null
-        ? t("workspaceApps.versions.anyHost")
-        : t("workspaceApps.versions.item", {
-            kind: t(`workspaceApps.versions.waitsFor.${kind}`),
-            name: need?.label ?? name,
-          }),
-  }));
+  const points = waitsFor.map(({ kind, name, need, postReads }): VersionPoint => {
+    if (kind === "host")
+      return { ...hostPoint(t, name), ...(postReads ? { notes: [t("workspaceApps.reach.postReads")] } : {}) };
+    const what = { kind: t(`workspaceApps.versions.waitsFor.${kind}`), name: need?.label ?? name };
+    return { key: `${kind} ${name}`, text: t("workspaceApps.versions.item", what) };
+  });
   return [{ key: "waits", title: t("workspaceApps.versions.waitsFirst"), points, alert: true }];
 }
 
@@ -180,7 +191,7 @@ export const versionsBeside = (
 
 /** What the dialog says before a Version goes live: a sentence over it, and its parts. */
 function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion) {
-  const { live, app, built } = version;
+  const { live, app, built, mayAsk } = version;
   const declared = changeParts(t, locale, version);
   return {
     lead:
@@ -202,16 +213,16 @@ function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion)
         : []),
       ...dataPart(t, version),
     ] as VersionPart[],
-    /** Under them: it takes longer than a moment. */
-    note: built ? null : t("workspaceApps.versions.rebuild"),
+    /** Under them: it is only asked for by now, or takes longer than a moment. */
+    note: mayAsk ? t("workspaceApps.versions.askNote") : built ? null : t("workspaceApps.versions.rebuild"),
   };
 }
 
-/** Whether the reader can make it live now, and how the button says it. Null: they can't, or it is. */
+/** Whether the reader can make it live now or ask for it, and how the button says it. Null: they can't, or it is. */
 export function goLiveLabel(t: TFunction, version: WorkspaceAppVersion): string | null {
-  const { manages, standing, version: line, tables } = version;
-  if (!manages || !takesVersions(standing) || line.state === "live" || line.state === "waits" || tables.problem)
-    return null;
+  const { manages, standing, version: line, tables, mayAsk } = version;
+  if (!manages || !takesVersions(standing) || line.state === "live" || tables.problem) return null;
+  if (line.state === "waits") return mayAsk ? t("workspaceApps.versions.ask") : null;
   return t(`workspaceApps.versions.${goesBack(version) ? "goBack" : "makeLive"}`);
 }
 
@@ -277,9 +288,9 @@ export function useGoLive(
     refused: asked ? null : notLive(make.data ?? null, make.error),
     /**
      * How the click ended, in words. `done`: it is live, or on its way. `open`: the person still has this before them,
-     * where `refused` says why it isn't.
+     * where `refused` says why it isn't. `asks`: the request that has to be approved for it first.
      */
-    press: async (): Promise<{ done: boolean; text: string; open: boolean } | null> => {
+    press: async (): Promise<{ done: boolean; text: string; open: boolean; asks?: string } | null> => {
       if (!version) return null;
       setAsked(version);
       let [went, failed]: [WorkspaceAppWentLive | null, unknown] = [null, null];
@@ -290,9 +301,9 @@ export function useGoLive(
       }
       setAsked(null);
       const refused = notLive(went, failed);
-      const text =
-        refused ?? t(`workspaceApps.versions.${went?.state === "going" ? "going" : "done"}`, { version: number });
-      return { done: refused === null, text, open: open.current };
+      const how = went?.state === "going" || went?.state === "asked" ? went.state : "done";
+      const text = refused ?? t(`workspaceApps.versions.${how}`, { version: number });
+      return { done: refused === null, text, open: open.current, ...(went?.request ? { asks: went.request } : {}) };
     },
   };
 }

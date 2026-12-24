@@ -32,7 +32,7 @@ import { SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { WhoCanUse } from "./AppAccess";
+import { OutsideHosts, WhoCanUse } from "./AppAccess";
 import { Running } from "./AppState";
 
 /**
@@ -112,7 +112,7 @@ function MadeRow({ app }: { app: ManagedWorkspaceApp }) {
   );
 }
 
-/** An app made here: whether it runs, who can use it, what it asks and its tools for agents (`AppTools`), pushed over the list of apps. */
+/** An app made here: whether it runs, who can use it, what it asks, what it calls outside and its tools for agents (`AppTools`), pushed over the list of apps. */
 export function AppToolsScreen({ app }: { app: string }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
@@ -126,6 +126,7 @@ export function AppToolsScreen({ app }: { app: string }) {
           {made.standing.state === "archived" ? null : (
             <>
               <WhoCanUse app={app} />
+              <OutsideHosts app={app} name={made.name} />
               <GroupedHeader>{t("workspaceApps.tools.title")}</GroupedHeader>
               <AppTools orgId={orgId} app={app} />
             </>

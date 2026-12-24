@@ -4,7 +4,8 @@
  * more it may hold, is the ADR's that owns it.
  */
 import { z } from "zod";
-import { APP_DESCRIPTION_CHARS, APP_NAME_CHARS, APP_TOOLS } from "../../app-guards";
+import { APP_DESCRIPTION_CHARS, APP_HOSTS, APP_NAME_CHARS, APP_TOOLS } from "../../app-guards";
+import { readAppHost } from "../hosts";
 import type { AppBuildProblem } from "../protocol";
 
 /** What code writes behind a dot: `ctx.needs.results`. */
@@ -21,6 +22,25 @@ const labelled = <K extends string, T extends z.ZodRawShape>(need: K, more: T) =
   z.strictObject({ need: z.literal(need), label, ...more });
 const field = <K extends string, T extends z.ZodRawShape>(kind: K, more: T) =>
   z.strictObject({ field: z.literal(kind), label: label.optional(), ...more });
+
+/** Kept in the one form that is approved and compared (`readAppHost`). */
+function hostAsRead(given: string, ctx: z.RefinementCtx): string {
+  const read = readAppHost(given);
+  if ("host" in read) return read.host;
+  ctx.addIssue({ code: "custom", message: read.problem });
+  return z.NEVER;
+}
+const outsideHost = z
+  .union([
+    z.string(),
+    z.strictObject({ host: z.string(), postReads: z.boolean().optional() }),
+    z.strictObject({ publicWeb: z.literal(true) }),
+  ])
+  .transform((one, ctx) =>
+    typeof one === "string" ? hostAsRead(one, ctx) : "host" in one ? { ...one, host: hostAsRead(one.host, ctx) } : one,
+  );
+const nameOf = (one: z.infer<typeof outsideHost>) =>
+  typeof one === "string" ? one : "host" in one ? one.host : "publicWeb()";
 
 /** Any language can be named, not only those the product speaks (ADR 0416 §2). */
 const language = z
@@ -53,7 +73,7 @@ export const appDeclaration = z.strictObject({
     z.strictObject({
       scope: z.enum(["app", "person"]),
       many: z.boolean(),
-      hosts: z.array(z.string()).min(1),
+      hosts: z.array(z.string().transform(hostAsRead)).min(1),
       auth: z.enum(["secrets", "oauth2", "held"]),
       signIn: z
         .strictObject({
@@ -75,13 +95,11 @@ export const appDeclaration = z.strictObject({
       onChange: z.boolean(),
     }),
   ),
-  hosts: z.array(
-    z.union([
-      z.string(),
-      z.strictObject({ host: z.string(), postReads: z.boolean().optional() }),
-      z.strictObject({ publicWeb: z.literal(true) }),
-    ]),
-  ),
+  hosts: z.array(outsideHost).superRefine((hosts, ctx) => {
+    const names = hosts.map(nameOf);
+    for (const twice of new Set(names.filter((one, at) => names.indexOf(one) !== at)))
+      ctx.addIssue({ code: "custom", message: `${twice} is there twice` });
+  }),
   tools: z
     .array(
       z.strictObject({
@@ -154,10 +172,14 @@ function placeOf(path: readonly PropertyKey[], given: unknown): string {
 
 export function checkDeclaration(given: unknown): { declaration: AppDeclaration } | { problems: AppBuildProblem[] } {
   const problem = (text: string): AppBuildProblem => ({ kind: "declaration", text });
-  const { tools } = given as { tools?: unknown[] };
-  if (Array.isArray(tools) && tools.length > APP_TOOLS) {
-    const text = `The app declares ${tools.length} tools. An app may have ${APP_TOOLS}.`;
-    return { problems: [{ kind: "limit", limit: "tools", text }] };
+  const { tools, hosts } = given as { tools?: unknown[]; hosts?: unknown[] };
+  for (const [limit, declared, most, what] of [
+    ["tools", tools, APP_TOOLS, "tools"],
+    ["hosts", hosts, APP_HOSTS, "outside hosts"],
+  ] as const) {
+    if (!Array.isArray(declared) || declared.length <= most) continue;
+    const text = `The app declares ${declared.length} ${what}. An app may have ${most}.`;
+    return { problems: [{ kind: "limit", limit, text }] };
   }
   const read = appDeclaration.safeParse(given);
   if (read.success) return { declaration: read.data };

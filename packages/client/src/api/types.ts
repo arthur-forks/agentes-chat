@@ -320,6 +320,10 @@ export type WorkspaceAppReachPiece = {
       choice: WorkspaceAppTool["choice"];
       decides: boolean;
     }
+  /** `postReads`: a tool that only reads may `POST` to it too. */
+  | { kind: "host"; host: string; postReads?: boolean }
+  /** Any public site. */
+  | { kind: "web" }
 );
 
 /** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */
@@ -365,15 +369,18 @@ export interface WorkspaceAppAccess {
   decides: boolean;
   decider: { id: string; name: string } | null;
   audience: { who: WorkspaceAppSubject; level: WorkspaceAppLevel; approvedAt: string }[];
+  /** The outside hosts it may call; `*` is any public site. `used`: its live Version calls it. */
+  hosts: { host: string; postReads: boolean; approvedAt: string; used: boolean }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   /** What it asks now. */
   request: WorkspaceAppReachRequest | null;
 }
-/** `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. */
+/** `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more. */
 export interface WorkspaceAppAccessChange {
-  changes: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
+  changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
   tools?: boolean;
+  hostsOut?: string[];
   why?: string;
 }
 
@@ -430,7 +437,9 @@ export type WorkspaceAppVersionChange =
       asks?: Turned<WorkspaceAppTool["choice"]>;
       offers?: Turned<boolean>;
     }
-  | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string };
+  | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string }
+  /** An outside address, null for any public site. `postReads`: its tools that only read may send there. */
+  | { what: "host"; change: "added" | "removed" | "changed"; name: string | null; postReads: boolean };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
@@ -446,10 +455,15 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   tables: { runs: string[]; stays: string[]; problem: string | null };
   waitsFor: {
     kind: "account" | "host" | "need" | "webhook" | "listener";
-    /** Null: any address. */
+    /** Null: any public site. */
     name: string | null;
     need?: { is: string; label: string };
+    postReads?: true;
   }[];
+  /** The app's open request that asks for all of that, for whoever makes its Versions live. It may name another Version. */
+  request?: string | null;
+  /** Making it live asks for that: it was live, and an address of it was taken back since. */
+  mayAsk?: boolean;
   /** If not, it is built again as it goes live. */
   built: boolean;
   description: string;
@@ -483,7 +497,9 @@ export interface WorkspaceAppVersionFile {
 }
 /** `going`: its changes to the app's data still run. `not_live`: nothing changed, for `problem`. */
 export interface WorkspaceAppWentLive {
-  state: "live" | "going" | "not_live";
+  /** `asked`: it goes live once `request` is approved. */
+  state: "live" | "going" | "not_live" | "asked";
+  request?: string;
   problem?: { why: "source" | "server" | "full"; text: string; file?: string };
 }
 

@@ -44,6 +44,30 @@ describe("making a Version live, on the phone (ADR 0403 §6)", () => {
     expect(words()).toContain("Going back undoes nothing in the data. What people wrote since stays.");
     expect(controls()).toContain("Go back to it");
   });
+
+  test("going back to one whose address was taken back asks for it, and leads to the request", async () => {
+    const waits = {
+      state: "waits",
+      liveAt: "2026-12-20T12:00:00.000Z",
+      waitsFor: [{ kind: "host", name: "api.example.com" }],
+    } as const;
+    const versions = (over: Partial<ReturnType<typeof fakeVersion>>) => [
+      fakeVersion(7, { state: "live" }),
+      fakeVersion(6, { ...waits, waitsFor: [...waits.waitsFor], ...over }),
+    ];
+    const old = { app: "orders", number: 6 };
+    const state = withVersions({ versions: versions({ mayAsk: true }), went: { state: "asked", request: "ask-6" } });
+    await show(<AppVersionRoute at={old} part="live" />, { state });
+    expect(words()).toContain("Address: api.example.com");
+    await press("Ask for approval");
+    expect(sent(state, "makeLive")).toEqual([["orders", 6, 7]]);
+    expect(phone.opened.at(-1)).toBe("/app-request/ask-6");
+    // From then on its page leads there.
+    await show(<AppVersionRoute at={old} />, { state: withVersions({ versions: versions({ request: "ask-6" }) }) });
+    expect(controls()).not.toContain("Ask for approval");
+    await press("See the request");
+    expect(phone.opened.at(-1)).toBe("/app-request/ask-6");
+  });
 });
 
 describe("reading a Version, on the phone (ADR 0403 §13)", () => {

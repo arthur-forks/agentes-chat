@@ -20783,6 +20783,12 @@
         "app": "Dejó que la app del espacio de trabajo {{app}} decida cuándo pregunta {{tool}}",
         "never": "Definió que {{tool}}, de la app del espacio de trabajo {{app}}, no pregunte nunca"
       },
+      "workspaceAppVersion": {
+        "live": "Activó la Versión {{version}} de la app del espacio de trabajo {{app}}",
+        "back": "Volvió a la Versión {{version}} de la app del espacio de trabajo {{app}}",
+        "aloneOn": "Permitió que las Versiones nuevas de la app del espacio de trabajo {{app}} se activen solas",
+        "aloneOff": "Dejó de permitir que las Versiones nuevas de la app del espacio de trabajo {{app}} se activen solas"
+      },
       "workspaceAppState": {
         "paused": "Pausó la app del espacio de trabajo {{app}}",
         "resumed": "Reanudó la app del espacio de trabajo {{app}}",
@@ -20800,12 +20806,6 @@
         "owner_left": "Pausó la app del espacio de trabajo {{app}}: quien la tenía a su nombre dejó el espacio de trabajo",
         "owner_away": "Pausó la app del espacio de trabajo {{app}}: quien la tiene a su nombre no puede usar el espacio de trabajo"
       },
-      "workspaceAppVersion": {
-        "live": "Activó la Versión {{version}} de la app del espacio de trabajo {{app}}",
-        "back": "Volvió a la Versión {{version}} de la app del espacio de trabajo {{app}}",
-        "aloneOn": "Permitió que las Versiones nuevas de la app del espacio de trabajo {{app}} se activen solas",
-        "aloneOff": "Dejó de permitir que las Versiones nuevas de la app del espacio de trabajo {{app}} se activen solas"
-      },
       "workspaceAppReach": {
         "everyone": "todos en el espacio de trabajo",
         "requested": "Pidió abrir la app del espacio de trabajo {{app}} a {{who}}",
@@ -20815,7 +20815,12 @@
         "takenBack": "Cerró la app del espacio de trabajo {{app}} a {{who}}",
         "lowered": "Dejó de permitir cambiar la app del espacio de trabajo {{app}} a {{who}}",
         "toolRequested": "Pidió ofrecer a los agentes {{tool}}, de la app del espacio de trabajo {{app}}",
-        "toolDeclined": "No ofreció a los agentes {{tool}}, de la app del espacio de trabajo {{app}}"
+        "toolDeclined": "No ofreció a los agentes {{tool}}, de la app del espacio de trabajo {{app}}",
+        "anySite": "cualquier sitio público",
+        "hostRequested": "Pidió permitir que la app del espacio de trabajo {{app}} llame a {{host}}",
+        "hostApproved": "Permitió que la app del espacio de trabajo {{app}} llame a {{host}}",
+        "hostDeclined": "No permitió que la app del espacio de trabajo {{app}} llame a {{host}}",
+        "hostTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} llame a {{host}}"
       },
       "role": {
         "permission_set": "Cambió quién puede {{short}}",
@@ -22750,6 +22755,7 @@
         "time": "tardó demasiado",
         "skills": "tiene demasiadas habilidades de la app",
         "skillChars": "una de sus habilidades de la app es demasiado larga",
+        "hosts": "llama a demasiadas direcciones externas",
         "other": "llegó a un límite"
       }
     },
@@ -28446,6 +28452,7 @@
     "limits": {
       "calls": "demasiadas llamadas al mismo tiempo",
       "bytes": "demasiados datos en camino al mismo tiempo",
+      "requests": "demasiadas llamadas a direcciones externas al mismo tiempo",
       "other": "lo que puede usar una app"
     },
     "oneOf": "App del espacio de trabajo",
@@ -28482,6 +28489,15 @@
         "never": "No preguntar nunca"
       }
     },
+    "outside": {
+      "hint": "Servicios de internet a los que alguien permitió que esta app llame. No llega a ningún otro.",
+      "web": "Cualquier sitio público",
+      "unused": "La Versión activa no la llama",
+      "takeBack": "Retirar",
+      "takeBackName": "Retirar {{host}}",
+      "asking": "¿Impedir que {{name}} llame a {{host}}?",
+      "askingLine": "Sus llamadas allí terminan al instante. Lo pide de nuevo con su próxima Versión."
+    },
     "share": {
       "open": "Compartir",
       "title": "Compartir {{name}}",
@@ -28516,10 +28532,15 @@
       "editToo": "{{who}}: también cambiarla",
       "role": "Quien tiene el rol {{role}}",
       "tool": "Los agentes pueden usar “{{tool}}”",
+      "host": "Puede llamar a {{host}}",
+      "web": "Puede llamar a cualquier sitio público",
+      "postReads": "Lo que envía allí solo pide datos, así que sus herramientas que solo leen también pueden enviar.",
+      "webLine": "Puede enviar sus datos a cualquier dirección de internet. Márcalo solo si le confías todo lo que guarda.",
       "skills": "Lo que los agentes leen sobre ella:",
       "anywhere": "Llega a cualquier lugar",
       "anywhereLine": "Puede llegar a cualquier dirección, así que márcalo solo si es lo que quieres.",
       "groups": {
+        "outside": "Direcciones externas",
         "audience": "En el espacio de trabajo",
         "tool": "Para los agentes"
       },
@@ -28596,6 +28617,7 @@
       "offered": "Se puede ofrecer a los agentes",
       "notOffered": "Solo para su página",
       "toldOf": "Lo que los agentes leen sobre ella",
+      "postStops": "Sus herramientas que solo leen ya no envían nada allí.",
       "endsForAgents": "Los agentes la pierden hasta que se apruebe esto",
       "same": "Solo su código. Su nombre, lo que ofrece y lo que leen los agentes siguen igual.",
       "nothing": "Nada. Sus archivos son los mismos.",
@@ -28607,7 +28629,6 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
-      "anyHost": "Cualquier dirección de internet",
       "data": "Los datos de la app",
       "dataRuns_one": "Antes se hace {{count}} cambio en sus tablas. Volver más tarde no lo deshace.",
       "dataRuns_many": "Antes se hacen {{count}} de cambios en sus tablas. Volver más tarde no los deshace.",
@@ -28618,6 +28639,9 @@
       "dataKept": "Volver no deshace nada en los datos. Lo que se escribió desde entonces se conserva.",
       "dataBlocked": "No se puede activar con los datos como están ahora: `{{file}}` no es lo que se aplicó antes. Pide una Versión nueva.",
       "rebuild": "Antes se vuelve a compilar, lo que tarda más o menos un minuto.",
+      "ask": "Pedir aprobación",
+      "askNote": "Se activa cuando se apruebe lo que hay que aprobar antes.",
+      "asked": "Solicitud hecha. La Versión {{version}} se activa cuando se apruebe.",
       "changedMeanwhile": "La Versión {{live}} se activó después de que abriste esto. Abajo está lo que cambia ahora.",
       "failed": {
         "file": "Falló el cambio en sus datos de `{{file}}`. No se modificó nada y lo que estaba activo sigue activo.",

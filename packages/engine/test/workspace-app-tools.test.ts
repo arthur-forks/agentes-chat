@@ -42,13 +42,12 @@ afterAll(async () => {
 let f: Fixture;
 let store: ReturnType<typeof createMemoryBlobStore>;
 let gateway: ReturnType<typeof createToolGateway>;
-const source = () =>
-  createAppToolSource({
-    blobs: singleStoreResolver(store),
-    appSandbox: sandbox,
-    rateLimiter: createMemoryRateLimiter(),
-    publicUrl: "https://chat.example.com",
-  });
+const builds = () => ({
+  blobs: singleStoreResolver(store),
+  appSandbox: sandbox,
+  rateLimiter: createMemoryRateLimiter(),
+});
+const source = () => createAppToolSource({ ...builds(), publicUrl: "https://chat.example.com" });
 beforeEach(async () => {
   setAppsOn(true);
   f = await setup();
@@ -95,6 +94,8 @@ async function call(ctx: ToolContext, name: string, input: Record<string, unknow
   return res.output as { content: string; isError?: boolean; data?: Record<string, unknown> };
 }
 const codeOf = ({ isError, data }: Awaited<ReturnType<typeof call>>) => (isError ? data?.code : "done");
+const requestIn = ({ data }: Awaited<ReturnType<typeof call>>) =>
+  (data?.workspaceApp as { requestId?: string } | undefined)?.requestId ?? "none";
 const writes = (files: Record<string, string>) =>
   Object.entries(files).map(([path, text]) => ({ op: "write", path, text }));
 const first = (app: string, files = APP) => ({ app, message: "It keeps orders", changes: writes(files) });
@@ -341,7 +342,7 @@ describe("sharing", () => {
 
     // Only what is ticked is approved, and the agent asks for nothing that is open already.
     await decideReachRequest(
-      { db: f.db, blobs: singleStoreResolver(store), appSandbox: sandbox, rateLimiter: createMemoryRateLimiter() },
+      { db: f.db, ...builds() },
       { orgId: f.org.id, userId: f.owner.id, request: card.requestId },
       request.pieces.map(({ id }) => ({ id })),
     );
@@ -429,10 +430,38 @@ describe("making a Version live", () => {
     const index = String(APP["index.ts"]).replace('language: "en"', 'language: "en", hosts: ["example.com"]');
     const waits = await change(ctx, 1, { changes: writes({ "index.ts": index }) });
     expect(waits.data?.workspaceApp).toMatchObject({ state: "waiting" });
+    expect(waits.content).toContain("the outside host example.com");
+    expect(waits.content).toContain("It goes live by itself once all of that is approved");
+    const requestId = requestIn(waits);
     const refused = await publish(ctx, 2);
-    expect(codeOf(refused)).toBe("workspace_app.needs_approval");
-    expect(refused.data?.workspaceApp).toMatchObject({ state: "waiting", version: 2 });
+    expect(refused.content).toContain("can't go live yet");
+    expect(refused.data?.workspaceApp).toMatchObject({ state: "waiting", version: 2, requestId });
+    // The next one that calls the same waits for the same request, and says whose it is.
+    const next = await change(ctx, 2);
+    expect(next.content).toContain("The request is Version 2's");
+    expect(next.data?.workspaceApp).toMatchObject({ state: "waiting", version: 3, requestId });
     expect(await live()).toBe(1);
+    const declined = { orgId: f.org.id, userId: f.owner.id, request: requestId };
+    await decideReachRequest({ db: f.db, ...builds() }, declined, []);
+    const after = await publish(ctx, 3);
+    expect(codeOf(after)).toBe("workspace_app.needs_approval");
+    expect(after.content).toContain("the next Version that declares it asks again");
+  });
+
+  test("one built to be tried first is asked for once it is offered, and goes live as that is approved", async () => {
+    const { ctx } = await started();
+    const index = String(APP["index.ts"]).replace('language: "en"', 'language: "en", hosts: ["example.com"]');
+    const tried = await change(ctx, 1, { changes: writes({ "index.ts": index }), build_only: true });
+    expect(tried.content).toContain("you asked for the build only");
+    expect(tried.data?.workspaceApp).toMatchObject({ state: "held", version: 2 });
+    expect(tried.data?.workspaceApp).not.toHaveProperty("requestId");
+    const offered = await publish(ctx);
+    expect(codeOf(offered)).toBe("done");
+    expect(offered.content).toContain("the outside host example.com");
+    const requestId = requestIn(offered);
+    const asking = { orgId: f.org.id, userId: f.owner.id, request: requestId };
+    await decideReachRequest({ db: f.db, ...builds() }, asking, [{ id: "host:example.com" }]);
+    expect(await live()).toBe(2);
   });
 });
 

@@ -9,6 +9,8 @@ import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import {
   type FakeAppAccess,
   fakeAppAccess,
+  fakeAppHost,
+  fakeAppTools,
   fakeReachRequest,
   fakeToolPiece,
   fakeWorkspaceApp,
@@ -223,4 +225,21 @@ test("the page of an app closes at once under whoever it is no longer open to", 
   await settle(8);
   expect(screen().getByText(/não está aberto para você/)).toBeTruthy();
   expect(document.querySelector("iframe")).toBeNull();
+});
+
+test("the outside hosts an app may call are on its page in Settings, each taken back once a person says so", async () => {
+  const hosts = [fakeAppHost("api.example.com"), fakeAppHost("*", { used: false })];
+  const { calls } = await open(
+    "/settings/connectors?service=app:app-orders",
+    { hosts },
+    { appTools: [fakeAppTools()] },
+  );
+  expect(screen().getByRole("heading", { name: "Endereços externos" })).toBeTruthy();
+  expect(screen().getByText("Qualquer site público")).toBeTruthy();
+  await press("Retirar api.example.com");
+  expect(calls("changeAccess")).toEqual([]);
+  await press("Retirar", within(screen().getByRole("dialog")));
+  expect(calls("changeAccess")).toEqual([["app-orders", { hostsOut: ["api.example.com"] }]]);
+  expect(screen().queryByRole("dialog")).toBeNull();
+  expect(screen().queryByText("api.example.com")).toBeNull();
 });

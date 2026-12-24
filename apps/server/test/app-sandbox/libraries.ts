@@ -3,10 +3,17 @@
  * sandbox, then asked something there and in Node, which has to answer the same. For a hand to run, before a server
  * release that upgrades workerd: `scripts/app-sandbox-test.sh libraries 2g`, with the names of some to run no others.
  *
- * What they talk to is a stand-in here. Neither place reaches anything else.
+ * What they talk to is a stand-in here, which the App sandbox's meet through the server's way out for an app (ADR 0408
+ * §4), at a name this script alone resolves. Neither place reaches anything else.
  */
+import { request as httpRequest, type RequestOptions } from "node:http";
+import type { request as httpsRequest } from "node:https";
+import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { type AppAnswer, createAppSandbox } from "@agenteschat/adapters/app-sandbox";
+import { schema } from "@agenteschat/db";
+import { createAppOutbound } from "@agenteschat/engine";
 import { source } from "../../../../packages/adapters/test/app-build-contract";
+import { setup } from "../../../../packages/engine/test/fixtures";
 import { inNode, inSandbox } from "./beside-node";
 import { SEEN_PORT, type Seen } from "./limits-service";
 
@@ -207,6 +214,28 @@ const sandbox = createAppSandbox({
   npmRegistry: "https://registry.npmjs.org",
 });
 const input = { service: `http://agentes:${service.port}` };
+
+const HOST = "service.example.com";
+const { db, org, owner } = await setup();
+const [app] = await db
+  .insert(schema.workspaceApps)
+  .values({ orgId: org.id, handle: "libraries", name: "Libraries", ownerUserId: owner.id })
+  .returning();
+if (!app) throw new Error("No app was made");
+await db.insert(schema.workspaceAppHosts).values({ orgId: org.id, appId: app.id, host: HOST, postReads: false });
+const outbound = createAppOutbound({
+  db,
+  rateLimiter: createMemoryRateLimiter(),
+  resolve: async () => [{ address: "93.184.216.34", family: 4 }],
+  // The guard's connection as far as its address goes, and then to the stand-in, which has no certificate.
+  request: (({ method, path, headers }: RequestOptions, onAnswer: never) =>
+    httpRequest(
+      { hostname: "127.0.0.1", port: service.port, method, path, headers, agent: false },
+      onAnswer,
+    )) as unknown as typeof httpsRequest,
+});
+const asking = { hosts: [{ host: HOST, postReads: false }], readOnly: false };
+const outside = (request: Request) => outbound.answer({ id: app.id, orgId: org.id }, asking, request);
 const MiB = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 const seen = async () => (await (await fetch(`http://app-sandbox:${SEEN_PORT}/seen`)).json()) as Seen;
 
@@ -228,7 +257,7 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
   if (!answer.ok) return { ...line, refused: "problems" in answer ? answer.problems.map(({ text }) => text) : answer };
   const { program, replaced } = answer.built;
   const [here, there] = await Promise.all([
-    inSandbox(sandbox, name, program, "run", input),
+    inSandbox(sandbox, name, program, "run", { service: `https://${HOST}` }, outside),
     inNode(program, "run", input).catch((error): AppAnswer => ({ ok: false, error: error.message, logs: [] })),
   ]);
   const value = (of: AppAnswer) => JSON.stringify(of.ok ? of.value : [of.error, of.logs]);

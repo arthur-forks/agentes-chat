@@ -13,7 +13,8 @@ what people open and what agents call.
 | A Draft | Is live as soon as it is built. |
 | Shared | Is ready, and its owner or someone who manages apps makes it live. |
 | Shared, and the owner lets new ones go live by themselves | Is live as soon as it is built. |
-| Any app, when it declares a Need, an account, a host, an App webhook or a Listener | Is kept. A person has to approve those first. |
+| Any app, when it declares a host nobody approved | Is kept, and the approval is asked for. It goes live once every host is approved. |
+| Any app, when it declares a Need, an account, an App webhook or a Listener | Is kept. A person has to approve those first, and can't be asked yet. |
 
 An archived app takes no change and no Version until a person restores it. A paused one takes both, and stays paused
 until what paused it is over.
@@ -22,7 +23,11 @@ Whether new ones go live by themselves is the owner's switch, on the app's list 
 
 `change_app` with `build_only` keeps a Version and tells nobody it is ready, a Draft's too. Use it when the person wants
 to look at the code first, or when you still have to go over it yourself. `publish_app` with its number makes it live or,
-where others use the app, puts it in front of the owner.
+where others use the app, puts it in front of the owner. It asks for no host either: `publish_app` does.
+
+A request for hosts names one Version, and approving makes that one live. Build another meanwhile and it depends on what
+that one calls. The same hosts leave the request where it is, and once it is approved your newer Version is ready. Other
+hosts, more or fewer, make a new request that takes its place and names the newer Version.
 
 ## In an app others use
 
@@ -40,6 +45,8 @@ where others use the app, puts it in front of the owner.
 - **It undoes no change to the data.** Tables stay as the later Versions left them, and so does what people wrote. Tell
   the person before you call it. An older Version works on a newer shape only where changes were added first and removed
   later (`data.md`).
+- An older Version that calls a host a person took back since waits, and `publish_app` asks for it. Say that it was
+  asked, not that the app went back.
 - An older Version whose build was let go is built again from the same source, which takes a minute or so.
 - What people have open says that there is a new Version. A call already under way ends on the one it began on.
 - The next change is still made on the newest Version, not on the one that is live. To keep the older one's way of doing

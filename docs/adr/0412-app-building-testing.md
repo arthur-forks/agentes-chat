@@ -16,7 +16,8 @@
   Version's page (§8). The card of an app that is live and has a page opens it. A page that crashes is read by its builder in
   `read_app`, whose answer about an app ends with its page's five newest errors (§7, ADR 0410). An App migration that fails
   answers `workspace_app.data_unchanged`, and one that failed for a reason that passes `workspace_app.data_later`, with
-  the Version kept and not live (§4). "Build only" is `build_only` of `change_app`. Not built yet: the other tools of §2
+  the Version kept and not live (§4). "Build only" is `build_only` of `change_app`: it asks nobody for the outside hosts the
+  Version adds either, which `publish_app` does. Not built yet: the other tools of §2
   (`ctx.bridge` in `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); of the report (§3), the approval card's words
   and the retired names; and all of the rest.
 

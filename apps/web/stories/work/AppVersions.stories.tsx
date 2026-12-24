@@ -1,7 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "../../test/fakes/workspace-app-versions";
+import {
+  type FakeAppVersions,
+  type FakeVersion,
+  fakeAppVersions,
+  fakeVersion,
+} from "../../test/fakes/workspace-app-versions";
+import { fakeAppAccess, fakeReachRequest } from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen } from "../app";
 
 const meta = {
@@ -37,9 +43,10 @@ const at = (
   path: string,
   over: Partial<FakeAppVersions> = {},
   play = shows(".app-ver__row, .app-ver__file, .ac-diff"),
+  more: Partial<FakeState> = {},
 ) =>
   screen(`/org/${ORG_ID}/app-versions/orders${path}`, {
-    state: (s: FakeState): FakeState => ({ ...s, appVersions: [fakeAppVersions(over)] }),
+    state: (s: FakeState): FakeState => ({ ...s, appVersions: [fakeAppVersions(over)], ...more }),
     play,
   });
 const asked = async () => {
@@ -122,6 +129,77 @@ export const Ready: StoryObj = at("/8", { versions: [whole, ...others] });
 export const GoingLive: StoryObj = at("/8", { versions: [whole, ...others] }, asked);
 export const GoingBack: StoryObj = at("/6", {}, asked);
 
+/** What it calls outside by now: every line of it, with any public site and a search that sends a question. */
+const FAR = `*.${"supplier-returns-reconciliation".repeat(2)}.warehouse.example.com:8443`;
+const outside: FakeVersion["changes"] = [
+  { what: "host", change: "added", name: "api.example.com", postReads: false },
+  { what: "host", change: "added", name: "search.example.com", postReads: true },
+  { what: "host", change: "added", name: null, postReads: false },
+  { what: "host", change: "changed", name: "files.example.com:8443", postReads: true },
+  { what: "host", change: "removed", name: "old.example.com", postReads: false },
+];
+const calls = fakeVersion(8, { ...whole, message: "Read the supplier's prices", changes: outside });
+export const GoingLiveWithHosts: StoryObj = at("/8", { versions: [calls, ...others] }, asked);
+
+/** What it calls still waits: the app's request stands on its page, to decide on right there. */
+const request = fakeReachRequest({
+  id: "ask-8",
+  version: 8,
+  pieces: [
+    { id: "host:api.example.com", kind: "host", host: "api.example.com" },
+    { id: "host:search.example.com", kind: "host", host: "search.example.com", postReads: true },
+  ],
+});
+export const WaitsForHosts: StoryObj = at(
+  "/8",
+  {
+    versions: [
+      {
+        ...calls,
+        state: "waits",
+        request: "ask-8",
+        changes: outside?.slice(0, 2),
+        waitsFor: [
+          { kind: "host", name: "api.example.com" },
+          { kind: "host", name: "search.example.com", postReads: true },
+        ],
+      },
+      ...others,
+    ],
+  },
+  shows(".wa-reach"),
+  { appAccesses: [fakeAppAccess({ request })] },
+);
+
+/** Going back to one whose host was taken back since: the dialog asks for it instead. */
+const taken: FakeAppVersions["versions"] = fakeAppVersions().versions.map((one) =>
+  one.number === 6
+    ? {
+        ...one,
+        state: "waits",
+        mayAsk: true,
+        changes: [{ what: "host", change: "added", name: "api.example.com", postReads: false }],
+        waitsFor: [{ kind: "host", name: "api.example.com" }],
+      }
+    : one,
+);
+export const GoingBackAsks: StoryObj = at("/6", { versions: taken }, asked);
+/** Once it is asked for, the request stands where that was said. */
+export const GoingBackAsked: StoryObj = at(
+  "/6",
+  { versions: taken, went: { state: "asked", request: "ask-6" } },
+  async () => {
+    await asked();
+    await userEvent.click(await found('[role="dialog"] .ac-btn--primary'));
+    await found('[role="dialog"] .wa-reach');
+  },
+  {
+    appAccesses: [
+      fakeAppAccess({ request: { ...request, id: "ask-6", version: 6, pieces: request.pieces.slice(0, 1) } }),
+    ],
+  },
+);
+
 /** Someone else was faster: the dialog says so, and what changes by now. */
 export const LiveChangedMeanwhile: StoryObj = at("/8", { versions: [whole, ...others], overtakenBy: 6 }, async () => {
   await asked();
@@ -178,6 +256,7 @@ export const WorstCase: StoryObj = at("/1284", {
         },
         { what: "skill", change: "removed", name: "closing-the-month" },
         { what: "durable", change: "added", name: "reconciliation.everyQuarter" },
+        { what: "host", change: "added", name: FAR, postReads: true },
       ],
       between: Array.from({ length: 5 }, (_, i) => ({ number: 1284 - i, message: i % 2 ? long : "Mend the totals" })),
       betweenMore: 8,

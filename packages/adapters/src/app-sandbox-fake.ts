@@ -95,8 +95,8 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       );
       const answer = await answerAsk(call.ask, request, whole, call.refusals);
       const sent = { status: answer.status, headers: [...answer.headers] as [string, string][] };
-      const bytes = answer.body ? await answer.arrayBuffer().catch(() => null) : null;
-      this.post({ call: id, answer: ask, ...sent, body: bytes });
+      const read = answer.body ? await answer.arrayBuffer().catch(() => "broken" as const) : null;
+      this.post({ call: id, answer: ask, ...sent, body: read });
     }
 
     post(message: ToWorker) {

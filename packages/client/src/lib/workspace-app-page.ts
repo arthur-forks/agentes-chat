@@ -202,5 +202,8 @@ export function appRefusalText(t: TFunction, failure: AppFailure): string {
   return t(`workspaceApps.refusals.${key}`, { host: what ?? "", what: what ?? "", seconds: seconds ?? 10 });
 }
 
-const limitText = (t: TFunction, what: string | undefined) =>
-  t(`workspaceApps.limits.${what === "calls_in_flight" ? "calls" : what === "bytes_in_flight" ? "bytes" : "other"}`);
+const LIMIT_WORDS = { calls_in_flight: "calls", bytes_in_flight: "bytes", requests_open: "requests" } as const;
+const limitText = (t: TFunction, what = "") =>
+  t(
+    `workspaceApps.limits.${Object.hasOwn(LIMIT_WORDS, what) ? LIMIT_WORDS[what as keyof typeof LIMIT_WORDS] : "other"}`,
+  );

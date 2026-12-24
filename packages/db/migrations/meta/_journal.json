@@ -3452,6 +3452,20 @@
       "when": 1798079053368,
       "tag": "0533_workspace_app_go_live",
       "breakpoints": true
+    },
+    {
+      "idx": 534,
+      "version": "7",
+      "when": 1798082740425,
+      "tag": "0534_workspace_app_hosts",
+      "breakpoints": true
+    },
+    {
+      "idx": 535,
+      "version": "7",
+      "when": 1798082752606,
+      "tag": "0535_workspace_app_outside_calls",
+      "breakpoints": true
     }
   ]
 }

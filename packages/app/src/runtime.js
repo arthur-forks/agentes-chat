@@ -16,6 +16,7 @@ import { format } from "node:util";
 
 const TICKET = "x-agentes-ticket";
 const REFUSED = "x-agentes-refused";
+const UNANSWERED = "x-agentes-unanswered";
 const STOP = "x-agentes-stop";
 
 /** The call the running code belongs to, so what it asks for carries that call's ticket. */
@@ -23,12 +24,13 @@ const calls = new AsyncLocalStorage();
 
 /** What the platform refuses: `code` is one of its closed list, never the app's own. */
 export class PlatformError extends Error {
-  constructor({ code, what, reason, retryable = false }) {
+  constructor({ code, what, reason, seconds, retryable = false }) {
     super(what ? `${code}: ${what}` : code);
     this.name = "PlatformError";
     this.code = code;
     this.what = what;
     this.reason = reason;
+    this.seconds = seconds;
     this.retryable = retryable;
   }
 }
@@ -120,6 +122,9 @@ globalThis.fetch = async (input, init) => {
   const response = await runtimeFetch(request);
   const refused = response.headers.get(REFUSED);
   if (refused) throw new PlatformError(JSON.parse(refused));
+  const code = response.headers.get(UNANSWERED);
+  // As Node's `fetch` says it, which is what libraries look for.
+  if (code) throw new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
   return response;
 };
 

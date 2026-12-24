@@ -7,7 +7,7 @@ import type { WorkspaceAppWentLive } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
-import { ARCHIVED, fakePause, fakeWorkspaceApp } from "./fakes/workspace-apps";
+import { ARCHIVED, fakeAppAccess, fakePause, fakeReachRequest, fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -25,6 +25,7 @@ const press = async (name: string | RegExp, at: ReturnType<typeof within> = scre
   await settle(8);
 };
 const dialog = () => within(screen().getByRole("dialog"));
+const API = { id: "host:api.example.com", kind: "host", host: "api.example.com" } as const;
 const links = () => screen().getAllByRole("link");
 const linkTo = (name: string | RegExp) => screen().getByRole("link", { name }).getAttribute("href");
 
@@ -128,8 +129,68 @@ describe("making a Version live (ADR 0403 §6)", () => {
     const parts = screen().getAllByRole("heading", { level: 3 });
     expect(parts[0]?.textContent).toBe("Para aprovar antes");
     expect(screen().getByText("Endereço: api.example.com")).toBeTruthy();
-    expect(screen().getByText("Qualquer endereço na internet")).toBeTruthy();
+    expect(screen().getByText("Qualquer site público")).toBeTruthy();
     expect(screen().queryByRole("button", { name: "Colocar no ar" })).toBeNull();
+  });
+
+  test("it says which outside addresses it adds, changes and drops", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const changes = [
+      { what: "host", change: "added", name: "api.example.com", postReads: false },
+      { what: "host", change: "added", name: null, postReads: false },
+      { what: "host", change: "changed", name: "search.example.com", postReads: true },
+      { what: "host", change: "removed", name: "old.example.com", postReads: false },
+    ] as const;
+    await open("/app-versions/orders/8", {
+      versions: [fakeVersion(8, { ...ready, changes: [...changes] }), ...others],
+    });
+    await press("Colocar no ar");
+    const under = (heading: string) =>
+      [...(dialog().getByRole("heading", { name: heading }).parentElement?.querySelectorAll("li") ?? [])].map(
+        (one) => one.textContent,
+      );
+    expect(under("Novo")).toEqual(["Endereço: api.example.com", "Qualquer site público"]);
+    expect(under("Mudou")[0]).toContain("Endereço: search.example.com");
+    expect(under("Mudou")[0]).toContain("só pede dados");
+    expect(under("Retirado")).toEqual(["Endereço: old.example.com"]);
+  });
+
+  test("what it waits for is decided on its page, where the app asks for that", async () => {
+    const request = fakeReachRequest({ id: "ask-8", version: 8, pieces: [API] });
+    const waits = fakeVersion(8, {
+      state: "waits",
+      waitsFor: [{ kind: "host", name: "api.example.com" }],
+      request: "ask-8",
+    });
+    const { calls } = await open(
+      "/app-versions/orders/8",
+      { versions: [waits, fakeVersion(7, { state: "live" })] },
+      { appAccesses: [fakeAppAccess({ request })] },
+    );
+    expect(screen().queryByText("Para aprovar antes")).toBeNull();
+    await press("Aprovar");
+    expect(calls("decideRequest")).toEqual([["ask-8", [{ id: "host:api.example.com" }]]]);
+  });
+
+  test("going back to one whose address was taken back asks for it, right in the dialog", async () => {
+    const [ready, live, old] = fakeAppVersions().versions;
+    const waits = { state: "waits", waitsFor: [{ kind: "host", name: "api.example.com" }], mayAsk: true } as const;
+    const request = fakeReachRequest({ id: "ask-6", version: 6, pieces: [API] });
+    const { calls } = await open(
+      "/app-versions/orders/6",
+      {
+        versions: [ready, live, { ...old, ...waits, waitsFor: [...waits.waitsFor] }] as FakeAppVersions["versions"],
+        went: { state: "asked", request: "ask-6" },
+      },
+      { appAccesses: [fakeAppAccess({ request })] },
+    );
+    await press("Pedir aprovação");
+    expect(dialog().getByText("Endereço: api.example.com")).toBeTruthy();
+    await press("Pedir aprovação", dialog());
+    expect(calls("makeLive")).toEqual([["orders", 6, 7]]);
+    expect(dialog().getByText("Ele pode chamar api.example.com")).toBeTruthy();
+    expect(dialog().getByRole("button", { name: "Aprovar" })).toBeTruthy();
+    expect(dialog().queryByRole("button", { name: "Pedir aprovação" })).toBeNull();
   });
 
   test("a Paused app takes one, but not in a workspace on hold, and an Archived one doesn't", async () => {

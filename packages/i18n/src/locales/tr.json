@@ -20158,6 +20158,12 @@
         "app": "{{tool}} aracının ne zaman soracağına {{app}} çalışma alanı uygulamasının karar vermesine izin verdi",
         "never": "{{app}} çalışma alanı uygulamasının {{tool}} aracını hiç sormayacak şekilde ayarladı"
       },
+      "workspaceAppVersion": {
+        "live": "{{app}} çalışma alanı uygulamasının {{version}} numaralı Sürümünü yayına aldı",
+        "back": "{{app}} çalışma alanı uygulamasını {{version}} numaralı Sürüme geri döndürdü",
+        "aloneOn": "{{app}} çalışma alanı uygulamasının yeni Sürümlerinin kendiliğinden yayına girmesine izin verdi",
+        "aloneOff": "{{app}} çalışma alanı uygulamasının yeni Sürümlerinin kendiliğinden yayına girmesine artık izin vermiyor"
+      },
       "workspaceAppState": {
         "paused": "{{app}} çalışma alanı uygulamasını duraklattı",
         "resumed": "{{app}} çalışma alanı uygulamasını sürdürdü",
@@ -20175,12 +20181,6 @@
         "owner_left": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanından ayrıldı",
         "owner_away": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanını kullanamıyor"
       },
-      "workspaceAppVersion": {
-        "live": "{{app}} çalışma alanı uygulamasının {{version}} numaralı Sürümünü yayına aldı",
-        "back": "{{app}} çalışma alanı uygulamasını {{version}} numaralı Sürüme geri döndürdü",
-        "aloneOn": "{{app}} çalışma alanı uygulamasının yeni Sürümlerinin kendiliğinden yayına girmesine izin verdi",
-        "aloneOff": "{{app}} çalışma alanı uygulamasının yeni Sürümlerinin kendiliğinden yayına girmesine artık izin vermiyor"
-      },
       "workspaceAppReach": {
         "everyone": "çalışma alanındaki herkes",
         "requested": "{{app}} çalışma alanı uygulamasının açılmasını istedi: {{who}}",
@@ -20190,7 +20190,12 @@
         "takenBack": "{{app}} çalışma alanı uygulamasını kapattı: {{who}}",
         "lowered": "{{app}} çalışma alanı uygulamasını değiştirme iznini kaldırdı: {{who}}",
         "toolRequested": "{{app}} çalışma alanı uygulamasının {{tool}} aracının ajanlara sunulmasını istedi",
-        "toolDeclined": "{{app}} çalışma alanı uygulamasının {{tool}} aracını ajanlara sunmadı"
+        "toolDeclined": "{{app}} çalışma alanı uygulamasının {{tool}} aracını ajanlara sunmadı",
+        "anySite": "herhangi bir herkese açık site",
+        "hostRequested": "{{app}} çalışma alanı uygulamasının şu adresi çağırması için izin istedi: {{host}}",
+        "hostApproved": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin verdi: {{host}}",
+        "hostDeclined": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin vermedi: {{host}}",
+        "hostTakenBack": "{{app}} çalışma alanı uygulamasının şu adresi çağırma iznini geri aldı: {{host}}"
       },
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
@@ -22087,6 +22092,7 @@
         "time": "çok uzun sürdü",
         "skills": "çok fazla uygulama becerisi var",
         "skillChars": "uygulama becerilerinden biri çok uzun",
+        "hosts": "çok fazla dış adres çağırıyor",
         "other": "bir sınıra ulaşıldı"
       }
     },
@@ -27661,6 +27667,7 @@
     "limits": {
       "calls": "aynı anda çok fazla çağrı",
       "bytes": "aynı anda aktarılan çok fazla veri",
+      "requests": "dış adreslere aynı anda çok fazla çağrı",
       "other": "bir uygulamanın kullanabileceği miktar"
     },
     "oneOf": "Çalışma alanı uygulaması",
@@ -27695,6 +27702,15 @@
         "never": "Hiç sorma"
       }
     },
+    "outside": {
+      "hint": "Birinin bu uygulamanın çağırmasına izin verdiği internet hizmetleri. Başka hiçbirine erişemez.",
+      "web": "Herkese açık her site",
+      "unused": "Yayındaki Sürüm bunu çağırmıyor",
+      "takeBack": "Geri al",
+      "takeBackName": "{{host}} iznini geri al",
+      "asking": "{{name}} artık {{host}} adresini çağırmasın mı?",
+      "askingLine": "Oraya yaptığı çağrılar hemen sona erer. Bir sonraki Sürümüyle yeniden ister."
+    },
     "share": {
       "open": "Paylaş",
       "title": "{{name}} uygulamasını paylaş",
@@ -27727,10 +27743,15 @@
       "editToo": "{{who}} değiştirebilir de",
       "role": "{{role}} rolündeki herkes",
       "tool": "Ajanlar “{{tool}}” aracını kullanabilir",
+      "host": "{{host}} adresini çağırabilir",
+      "web": "Herkese açık her siteyi çağırabilir",
+      "postReads": "Oraya gönderdikleri yalnızca veri ister, bu yüzden yalnızca okuyan araçları da gönderebilir.",
+      "webLine": "Verilerini internetteki herhangi bir adrese gönderebilir. Yalnızca içindeki her şeyi ona emanet ediyorsanız işaretleyin.",
       "skills": "Ajanların okuduğu açıklama:",
       "anywhere": "Her yere erişir",
       "anywhereLine": "Her adrese erişebilir, bu yüzden yalnızca gerçekten istiyorsanız işaretleyin.",
       "groups": {
+        "outside": "Dış adresler",
         "audience": "Çalışma alanında",
         "tool": "Ajanlar için"
       },
@@ -27806,6 +27827,7 @@
       "offered": "Ajanlara sunulabilir",
       "notOffered": "Yalnızca kendi sayfası için",
       "toldOf": "Ajanların bununla ilgili okudukları",
+      "postStops": "Yalnızca okuyan araçları artık oraya hiçbir şey göndermiyor.",
       "endsForAgents": "Bu onaylanana kadar ajanlar onu kullanamaz",
       "same": "Yalnızca kodu. Adı, sundukları ve ajanların okudukları aynı kalıyor.",
       "nothing": "Hiçbir şey. Dosyaları aynı.",
@@ -27817,7 +27839,6 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
-      "anyHost": "İnternetteki herhangi bir adres",
       "data": "Uygulamanın verileri",
       "dataRuns_one": "Önce tablolarında {{count}} değişiklik yapılır. Sonradan geri dönmek bunu geri almaz.",
       "dataRuns_other": "Önce tablolarında {{count}} değişiklik yapılır. Sonradan geri dönmek bunları geri almaz.",
@@ -27826,6 +27847,9 @@
       "dataKept": "Geri dönmek verilerde hiçbir şeyi geri almaz. O zamandan beri yazılanlar kalır.",
       "dataBlocked": "Verilerin şu anki haliyle yayına giremez: `{{file}}`, daha önce uygulananla aynı değil. Yeni bir Sürüm isteyin.",
       "rebuild": "Önce yeniden derlenir, bu yaklaşık bir dakika sürer.",
+      "ask": "Onay iste",
+      "askNote": "Önce onaylanacaklar onaylanınca yayına girer.",
+      "asked": "İstendi. Bu onaylanınca Sürüm {{version}} yayına girer.",
       "changedMeanwhile": "Bunu açtığınızdan beri Sürüm {{live}} yayına girdi. Şimdi nelerin değiştiği aşağıda.",
       "failed": {
         "file": "`{{file}}` içindeki veri değişikliği başarısız oldu. Hiçbir şey değişmedi ve yayında olan hâlâ yayında.",

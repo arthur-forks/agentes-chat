@@ -21521,6 +21521,12 @@
         "app": "Pozwolono aplikacji przestrzeni roboczej {{app}} decydować, kiedy {{tool}} pyta",
         "never": "Ustawiono, że {{tool}} z aplikacji przestrzeni roboczej {{app}} nigdy nie pyta"
       },
+      "workspaceAppVersion": {
+        "live": "Aktywowano Wersję {{version}} aplikacji przestrzeni roboczej {{app}}",
+        "back": "Przywrócono Wersję {{version}} aplikacji przestrzeni roboczej {{app}}",
+        "aloneOn": "Pozwolono nowym Wersjom aplikacji przestrzeni roboczej {{app}} aktywować się samodzielnie",
+        "aloneOff": "Nowe Wersje aplikacji przestrzeni roboczej {{app}} nie aktywują się już samodzielnie"
+      },
       "workspaceAppState": {
         "paused": "Wstrzymano aplikację przestrzeni roboczej {{app}}",
         "resumed": "Wznowiono aplikację przestrzeni roboczej {{app}}",
@@ -21538,12 +21544,6 @@
         "owner_left": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel opuścił przestrzeń roboczą",
         "owner_away": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel nie może korzystać z przestrzeni roboczej"
       },
-      "workspaceAppVersion": {
-        "live": "Aktywowano Wersję {{version}} aplikacji przestrzeni roboczej {{app}}",
-        "back": "Przywrócono Wersję {{version}} aplikacji przestrzeni roboczej {{app}}",
-        "aloneOn": "Pozwolono nowym Wersjom aplikacji przestrzeni roboczej {{app}} aktywować się samodzielnie",
-        "aloneOff": "Nowe Wersje aplikacji przestrzeni roboczej {{app}} nie aktywują się już samodzielnie"
-      },
       "workspaceAppReach": {
         "everyone": "wszyscy w przestrzeni roboczej",
         "requested": "Poproszono o otwarcie aplikacji przestrzeni roboczej {{app}} dla: {{who}}",
@@ -21553,7 +21553,12 @@
         "takenBack": "Zamknięto aplikację przestrzeni roboczej {{app}} dla: {{who}}",
         "lowered": "Cofnięto zgodę na zmienianie aplikacji przestrzeni roboczej {{app}}: {{who}}",
         "toolRequested": "Poproszono o udostępnienie agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
-        "toolDeclined": "Nie udostępniono agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}"
+        "toolDeclined": "Nie udostępniono agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
+        "anySite": "dowolna strona publiczna",
+        "hostRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} łączyła się z: {{host}}",
+        "hostApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
+        "hostDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
+        "hostTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na łączenie się z: {{host}}"
       },
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
@@ -23534,6 +23539,7 @@
         "time": "trwało to za długo",
         "skills": "ma za dużo umiejętności aplikacji",
         "skillChars": "jedna z jej umiejętności aplikacji jest za długa",
+        "hosts": "łączy się ze zbyt wieloma adresami zewnętrznymi",
         "other": "osiągnięto limit"
       }
     },
@@ -29351,6 +29357,7 @@
     "limits": {
       "calls": "za dużo wywołań jednocześnie",
       "bytes": "za dużo danych przesyłanych jednocześnie",
+      "requests": "zbyt wiele połączeń z adresami zewnętrznymi naraz",
       "other": "tyle, ile może użyć jedna aplikacja"
     },
     "oneOf": "Aplikacja przestrzeni roboczej",
@@ -29389,6 +29396,15 @@
         "never": "Nigdy nie pytaj"
       }
     },
+    "outside": {
+      "hint": "Usługi w internecie, z którymi ktoś pozwolił tej aplikacji się łączyć. Do innych nie sięga.",
+      "web": "Dowolna strona publiczna",
+      "unused": "Aktywna Wersja się z tym nie łączy",
+      "takeBack": "Cofnij",
+      "takeBackName": "Cofnij zgodę na {{host}}",
+      "asking": "Czy {{name}} ma przestać łączyć się z {{host}}?",
+      "askingLine": "Połączenia z tym adresem kończą się od razu. Aplikacja poprosi o niego ponownie w następnej Wersji."
+    },
     "share": {
       "open": "Udostępnij",
       "title": "Udostępnij {{name}}",
@@ -29425,10 +29441,15 @@
       "editToo": "{{who}}: także zmienianie",
       "role": "Wszyscy z rolą {{role}}",
       "tool": "Agenci mogą używać „{{tool}}”",
+      "host": "Może łączyć się z {{host}}",
+      "web": "Może łączyć się z dowolną stroną publiczną",
+      "postReads": "To, co tam wysyła, tylko prosi o dane, więc jej narzędzia, które tylko czytają, też mogą wysyłać.",
+      "webLine": "Może wysłać swoje dane pod dowolny adres w internecie. Zaznacz to tylko wtedy, gdy powierzasz jej wszystko, co przechowuje.",
       "skills": "Co czytają o niej agenci:",
       "anywhere": "Sięga wszędzie",
       "anywhereLine": "Może sięgać do dowolnego adresu, więc zaznacz to tylko wtedy, gdy tego chcesz.",
       "groups": {
+        "outside": "Adresy zewnętrzne",
         "audience": "W przestrzeni roboczej",
         "tool": "Dla agentów"
       },
@@ -29506,6 +29527,7 @@
       "offered": "Można udostępnić agentom",
       "notOffered": "Tylko dla jej strony",
       "toldOf": "Co czytają o tym agenci",
+      "postStops": "Jej narzędzia, które tylko czytają, nic już tam nie wysyłają.",
       "endsForAgents": "Agenci tracą je, dopóki to nie zostanie zatwierdzone",
       "same": "Tylko jej kod. Nazwa, to, co oferuje, i to, co czytają agenci, pozostają bez zmian.",
       "nothing": "Nic. Jej pliki są takie same.",
@@ -29517,7 +29539,6 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
-      "anyHost": "Dowolny adres w internecie",
       "data": "Dane aplikacji",
       "dataRuns_one": "Najpierw zostanie wykonana {{count}} zmiana jej tabel. Późniejszy powrót jej nie cofnie.",
       "dataRuns_few": "Najpierw zostaną wykonane {{count}} zmiany jej tabel. Późniejszy powrót ich nie cofnie.",
@@ -29530,6 +29551,9 @@
       "dataKept": "Powrót niczego nie cofa w danych. To, co od tamtej pory zapisano, zostaje.",
       "dataBlocked": "Nie można jej aktywować przy obecnych danych: `{{file}}` różni się od tego, co zastosowano wcześniej. Poproś o nową Wersję.",
       "rebuild": "Najpierw zostanie ponownie zbudowana, co potrwa około minuty.",
+      "ask": "Poproś o zatwierdzenie",
+      "askNote": "Zostanie aktywowana, gdy zatwierdzone będzie to, co najpierw trzeba zatwierdzić.",
+      "asked": "Prośba wysłana. Wersja {{version}} zostanie aktywowana po zatwierdzeniu.",
       "changedMeanwhile": "Od otwarcia tego okna aktywowano Wersję {{live}}. Poniżej widać, co zmieni się teraz.",
       "failed": {
         "file": "Zmiana jej danych w `{{file}}` się nie powiodła. Nic nie zostało zmienione, a to, co było aktywne, nadal jest.",

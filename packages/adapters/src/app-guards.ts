@@ -195,6 +195,8 @@ export const APP_VERSIONS_SHOWN = 30;
 export const APP_TOOLS = 200;
 export const APP_NAME_CHARS = 64;
 export const APP_DESCRIPTION_CHARS = 1024;
+/** Outside hosts, each of which a person approves by itself. Chosen, not yet measured. */
+export const APP_HOSTS = 100;
 /** The skills an app carries, and one's body. */
 export const APP_SKILLS = 20;
 export const APP_SKILL_CHARS = 50_000;
@@ -211,6 +213,22 @@ export const APP_PROTOCOLS: readonly number[] = [1];
 export const APP_DRAFTS = 5;
 /** Of a file of an app's source, or of the types it is written against, that an agent reads at once: a skill file's. */
 export const APP_READ_CHARS = 40_000;
+
+/*
+ * What an app's code asks of outside services (ADR 0408 §12).
+ */
+
+/** Requests of one app in a minute, whoever calls it. Chosen, not yet measured. */
+export const APP_REQUESTS_A_MINUTE = 1200;
+/** Those of one app open at once in a server process: from when they are sent until their answer was passed on. Chosen. */
+export const APP_REQUESTS_OPEN = 100;
+/** What one sends: WhatsApp's largest document of 100 MB with what a form adds. It is passed on as it comes, never held. */
+export const APP_REQUEST_BYTES = 101 * MiB;
+/** How soon one that is open is cut once a person took its host back. */
+export const APP_REACH_LOOK_MS = SECOND;
+/** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */
+export const APP_OUTSIDE_CALLS = 10_000;
+export const APP_OUTSIDE_CALL_DAYS = 30;
 
 /*
  * An app's page (ADR 0410). What is held here is held by the host around the frame, never by the page.

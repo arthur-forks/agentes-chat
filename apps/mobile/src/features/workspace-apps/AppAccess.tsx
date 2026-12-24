@@ -8,7 +8,14 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
-import { accessChange, accessOf, accessText, reachTitle, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
+import {
+  accessChange,
+  accessOf,
+  accessText,
+  outsideRows,
+  reachTitle,
+  sentTo,
+} from "@agenteschat/client/lib/workspace-app-reach";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -25,7 +32,7 @@ import {
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { appAccessHref, appRequestHref } from "../links/logic";
-import { SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { confirmAction, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
@@ -61,6 +68,47 @@ export function WhoCanUse({ app }: { app: string }) {
           />
         ) : null}
       </GroupedList>
+    </>
+  );
+}
+
+/** The outside hosts a person let an app call (ADR 0408 §4), as on the web: a tap takes one back, asked first. */
+export function OutsideHosts({ app, name }: { app: string; name: string }) {
+  const { t } = useTranslation();
+  const orgId = useOrgId();
+  const toast = useToast();
+  const { data } = useWorkspaceAppAccess(orgId, app);
+  const { mutate, isPending } = useChangeAppAccess(orgId, app);
+  if (!data || data.hosts.length === 0) return null;
+  const takeBack = (host: string, title: string) =>
+    confirmAction({
+      title: t("workspaceApps.outside.asking", { name, host: title }),
+      text: t("workspaceApps.outside.askingLine"),
+      action: t("workspaceApps.outside.takeBack"),
+      cancel: t("common.cancel"),
+      onConfirm: () =>
+        mutate({ hostsOut: [host] }, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
+    });
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.reach.groups.outside")}</GroupedHeader>
+      <GroupedList>
+        {outsideRows(t, data.hosts).map(({ host, title, lines }) => (
+          <GroupedRow
+            key={host}
+            label={title}
+            labelLines={0}
+            {...(lines.length > 0 ? { sub: lines.join("\n"), subLines: 0 } : {})}
+            action={{
+              label: t("workspaceApps.outside.takeBack"),
+              said: t("workspaceApps.outside.takeBackName", { host: title }),
+              disabled: isPending,
+              onPress: () => takeBack(host, title),
+            }}
+          />
+        ))}
+      </GroupedList>
+      <GroupedFooter>{t("workspaceApps.outside.hint")}</GroupedFooter>
     </>
   );
 }

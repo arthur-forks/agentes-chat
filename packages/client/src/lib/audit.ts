@@ -124,10 +124,11 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     return t("audit.change.workspaceAppData", { app: auditStr(row.details.app) ?? "" });
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name } = row.details;
+    const { app, tool, name, host } = row.details;
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
       tool: auditStr(tool) ?? "",
+      host: auditStr(host) ?? t("audit.change.workspaceAppReach.anySite"),
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
   }
@@ -254,10 +255,12 @@ const OUTSIDE_ACTIONS: Record<string, "approved" | "removed" | "left"> = {
 };
 
 /**
- * What was asked, approved or taken back of whom an app is open to and of the tools it asks to offer (ADR 0401 §3). A
- * tool approved has its own entry, `workspace_app.tool_offered`.
+ * What was asked, approved or taken back of whom an app is open to, of the hosts it calls and of the tools it asks to
+ * offer (ADR 0401 §3). A tool approved has its own entry, `workspace_app.tool_offered`.
  */
 function appReachChange({ action, details }: AuditRow) {
+  if (details.kind === "host" || details.kind === "web")
+    return Object.hasOwn(HOST_CHANGES, action) ? HOST_CHANGES[action as keyof typeof HOST_CHANGES] : null;
   const tool = details.kind === "tool";
   if (action === "workspace_app.reach_requested") return tool ? "toolRequested" : "requested";
   if (action === "workspace_app.reach_declined") return tool ? "toolDeclined" : "declined";
@@ -265,6 +268,13 @@ function appReachChange({ action, details }: AuditRow) {
   if (action === "workspace_app.reach_taken_back") return details.keeps ? "lowered" : "takenBack";
   return null;
 }
+
+const HOST_CHANGES = {
+  "workspace_app.reach_requested": "hostRequested",
+  "workspace_app.reach_approved": "hostApproved",
+  "workspace_app.reach_declined": "hostDeclined",
+  "workspace_app.reach_taken_back": "hostTakenBack",
+} as const;
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */
 const APP_PAUSES = ["killed", "outdated", "database", "owner_left", "owner_away"] as const;

@@ -37,6 +37,7 @@ import { type Compared, toldCounts, versionChanges } from "./compare";
 import { away } from "./database/answers";
 import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
+import { ANY_SITE, type AppHost, approvedHosts, declaredHosts, hostsToApprove } from "./hosts";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
 import {
   type AppShape,
@@ -48,7 +49,7 @@ import {
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
 import { auditedAs, type ReachActor } from "./reach";
-import { appArchived, askForNewTools, tellOfRequests } from "./requests";
+import { appArchived, askForNewTools, askForWaiting, askToGoLive, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
 import { isDraftSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
@@ -142,25 +143,30 @@ export type AppSubmissionAnswer =
 /** Something a Version declares that a person has to approve before it is live. `name`: as its code calls it, or a host. */
 export interface WaitsForPiece {
   kind: "account" | "host" | "need" | "webhook" | "listener";
-  /** Null: any public address of the web. */
+  /** Null: any public site. */
   name: string | null;
   /** Of a Need: which, and what the app says it is for. */
   need?: { is: string; label: string };
+  /** Of a host: a tool that only reads may `POST` to it. */
+  postReads?: true;
 }
 
 /**
- * What of a Declaration widens an app's Reach (ADR 0401 §3). Its tools are none, since the agent that builds for the owner
- * needs no approval to call them.
+ * What holds a Version back until a person approves it (ADR 0401 §3): of what its Declaration reaches, whatever isn't
+ * among the `approved` hosts. The one rule for it, asked anew each time, for a host may be taken back at any time. Its
+ * tools are none, since the agent that builds for the owner needs no approval to call them.
  */
-export function toApprove({ needs, accounts, hosts, webhooks, listeners }: AppVersion["declaration"]): WaitsForPiece[] {
+export function waitsFor(declaration: AppVersion["declaration"], approved: readonly AppHost[]): WaitsForPiece[] {
+  const { needs, accounts, webhooks, listeners } = declaration;
   const named = (kind: WaitsForPiece["kind"], of: Record<string, unknown>) =>
     Object.keys(of).map((name) => ({ kind, name }));
   return [
     ...named("account", accounts),
-    ...hosts.map((one) => {
-      const name = typeof one === "string" ? one : "host" in one ? one.host : null;
-      return { kind: "host" as const, name };
-    }),
+    ...hostsToApprove(declaredHosts(declaration), approved).map(({ host, postReads }) => ({
+      kind: "host" as const,
+      name: host === ANY_SITE ? null : host,
+      ...(postReads ? { postReads } : {}),
+    })),
     ...Object.entries(needs).map(([name, { need: is, label }]) => ({
       kind: "need" as const,
       name,
@@ -170,12 +176,21 @@ export function toApprove({ needs, accounts, hosts, webhooks, listeners }: AppVe
     ...named("listener", listeners),
   ];
 }
+/** What a Version waits for as its app stands now. */
+export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVersion, "appId" | "declaration">) =>
+  waitsFor(declaration, await approvedHosts(db, appId));
+
+/** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
+export const notAskable = (waits: readonly WaitsForPiece[]) => waits.filter(({ kind }) => kind !== "host");
 
 /** The same in words for an agent, a line each. */
-export const waitsFor = (declaration: AppVersion["declaration"]): string[] =>
-  toApprove(declaration).map(({ kind, name, need }) => {
+export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
+  waits.map(({ kind, name, need, postReads }) => {
     if (kind === "account") return `the account "${name}"`;
-    if (kind === "host") return name === null ? "any public address of the web" : `the outside host ${name}`;
+    if (kind === "host")
+      return name === null
+        ? "any public site"
+        : `the outside host ${name}${postReads ? ", whose POST only reads" : ""}`;
     if (kind === "need") return `the Need "${name}" (${need?.is}: ${need?.label})`;
     return kind === "webhook" ? `the App webhook "${name}"` : `the Listener "${name}"`;
   });
@@ -219,10 +234,13 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
   // Whoever has the app's Versions open sees that there is one more. A live one is told with the rest (`wentLive`).
   if (stands !== null) await publishListChanged(deps.pubsub, orgId, "workspace_apps");
+  if (stands === "approval") await tellOfRequests(deps, { orgId, appId });
   const kept = { ok: true, version, sizes } as const;
   if (stands === "migrations") {
     const heldBack = await makeLive(deps, version, "built", change);
     if (!heldBack) return { ...kept, live: true };
+    // A host was taken back as it was about to go live.
+    if (heldBack.why === "approval" && !version.held) await askForWaiting(deps, version, version.by);
     if (heldBack.why === "approval" || heldBack.why === "held" || heldBack.why === "owner")
       return { ...kept, live: false, waits: heldBack.why };
     return { ...kept, live: false, heldBack };
@@ -317,11 +335,13 @@ export async function standsAgainst(
     .where(and(eq(workspaceApps.id, version.appId), eq(workspaceApps.orgId, version.orgId)));
   if (!now) throw noSuchApp();
   const { liveVersionId } = now;
+  const waits = await waitsNow(db, version);
   const against = (): StandsAgainst | null => {
     if (liveVersionId === version.id) return "live";
-    if (waitsFor(version.declaration).length > 0) return "approval";
+    // A host taken back meanwhile is refused at each call, while the tables wait for no one.
     if (how !== "built" && "begun" in how) return null;
     if (now.archivedAt) return "archived";
+    if (waits.length > 0) return "approval";
     if (how === "built") {
       if (now.number !== null && now.number > version.number) return "overtaken";
       if (version.held) return "held";
@@ -380,7 +400,11 @@ export async function putLive(
         .returning()
     : [];
   const before = replaced ? versionOf(replaced) : null;
-  await tx.update(workspaceAppVersions).set({ liveAt: now, held: false }).where(eq(workspaceAppVersions.id, id));
+  await tx
+    .update(workspaceAppVersions)
+    // By the database's clock, as an app's requests are: what was asked before this is told from what was asked since.
+    .set({ liveAt: sql`clock_timestamp()`, held: false })
+    .where(eq(workspaceAppVersions.id, id));
   const [live] = await tx
     .update(workspaceApps)
     .set({ liveVersionId: id, name: declaration.name, updatedAt: now })
@@ -409,7 +433,7 @@ export async function putLive(
   });
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
-  await askForNewTools(tx, live, { id, declaration, by }, { declaration: before?.declaration ?? null, offered });
+  await askForNewTools(tx, live, { id, appId, declaration, by }, { declaration: before?.declaration ?? null, offered });
   await notePauses(tx, eq(workspaceApps.id, appId));
   await enqueueAppChanged(tx, live);
   return null;
@@ -496,6 +520,8 @@ async function keep(
       const stands = against ?? (ready ? await putLive(tx, version, "built") : ("migrations" as const));
       // Archived while this was built: nothing is kept.
       if (stands === "archived") throw appArchived();
+      // One its builder tries first is asked for once it is offered.
+      if (stands === "approval" && live && !version.held) await askToGoLive(tx, live, version);
       // Its people read on its page that there is one.
       if (stands !== null && live) await enqueueAppChanged(tx, live);
       return { row, stands: stands === "live" ? null : stands };

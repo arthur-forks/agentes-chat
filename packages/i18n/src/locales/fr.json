@@ -20858,6 +20858,12 @@
         "app": "A laissé l'app de l'espace de travail {{app}} décider quand {{tool}} demande",
         "never": "A réglé {{tool}} de l'app de l'espace de travail {{app}} pour ne jamais demander"
       },
+      "workspaceAppVersion": {
+        "live": "A mis en ligne la Version {{version}} de l'app de l'espace de travail {{app}}",
+        "back": "A ramené l'app de l'espace de travail {{app}} à la Version {{version}}",
+        "aloneOn": "A laissé les nouvelles Versions de l'app de l'espace de travail {{app}} se mettre en ligne toutes seules",
+        "aloneOff": "Ne laisse plus les nouvelles Versions de l'app de l'espace de travail {{app}} se mettre en ligne toutes seules"
+      },
       "workspaceAppState": {
         "paused": "A mis en pause l'app de l'espace de travail {{app}}",
         "resumed": "A repris l'app de l'espace de travail {{app}}",
@@ -20875,12 +20881,6 @@
         "owner_left": "A mis en pause l'app de l'espace de travail {{app}} : son propriétaire a quitté l'espace de travail",
         "owner_away": "A mis en pause l'app de l'espace de travail {{app}} : son propriétaire ne peut pas utiliser l'espace de travail"
       },
-      "workspaceAppVersion": {
-        "live": "A mis en ligne la Version {{version}} de l'app de l'espace de travail {{app}}",
-        "back": "A ramené l'app de l'espace de travail {{app}} à la Version {{version}}",
-        "aloneOn": "A laissé les nouvelles Versions de l'app de l'espace de travail {{app}} se mettre en ligne toutes seules",
-        "aloneOff": "Ne laisse plus les nouvelles Versions de l'app de l'espace de travail {{app}} se mettre en ligne toutes seules"
-      },
       "workspaceAppReach": {
         "everyone": "tout l'espace de travail",
         "requested": "A demandé d'ouvrir l'app de l'espace de travail {{app}} à {{who}}",
@@ -20890,7 +20890,12 @@
         "takenBack": "A fermé l'app de l'espace de travail {{app}} à {{who}}",
         "lowered": "Ne permet plus de modifier l'app de l'espace de travail {{app}} à {{who}}",
         "toolRequested": "A demandé de proposer aux agents {{tool}} de l'app de l'espace de travail {{app}}",
-        "toolDeclined": "N'a pas proposé aux agents {{tool}} de l'app de l'espace de travail {{app}}"
+        "toolDeclined": "N'a pas proposé aux agents {{tool}} de l'app de l'espace de travail {{app}}",
+        "anySite": "n'importe quel site public",
+        "hostRequested": "A demandé que l'app de l'espace de travail {{app}} puisse appeler {{host}}",
+        "hostApproved": "A permis à l'app de l'espace de travail {{app}} d'appeler {{host}}",
+        "hostDeclined": "N'a pas permis à l'app de l'espace de travail {{app}} d'appeler {{host}}",
+        "hostTakenBack": "Ne permet plus à l'app de l'espace de travail {{app}} d'appeler {{host}}"
       },
       "role": {
         "permission_set": "A modifié qui peut {{short}}",
@@ -22840,6 +22845,7 @@
         "time": "elle a pris trop de temps",
         "skills": "elle a trop de compétences d'app",
         "skillChars": "une de ses compétences d'app est trop longue",
+        "hosts": "elle appelle trop d'adresses externes",
         "other": "elle a atteint une limite"
       }
     },
@@ -28597,6 +28603,7 @@
     "limits": {
       "calls": "trop d'appels en même temps",
       "bytes": "trop de données en transit en même temps",
+      "requests": "trop d'appels à des adresses externes en même temps",
       "other": "ce qu'une app peut utiliser"
     },
     "oneOf": "App de l'espace de travail",
@@ -28633,6 +28640,15 @@
         "never": "Ne jamais demander"
       }
     },
+    "outside": {
+      "hint": "Services d'internet que quelqu'un a permis à cette app d'appeler. Elle n'en atteint aucun autre.",
+      "web": "N'importe quel site public",
+      "unused": "La Version en ligne ne l'appelle pas",
+      "takeBack": "Retirer",
+      "takeBackName": "Retirer {{host}}",
+      "asking": "Empêcher {{name}} d'appeler {{host}} ?",
+      "askingLine": "Ses appels vers cette adresse s'arrêtent aussitôt. Elle la redemande avec sa prochaine Version."
+    },
     "share": {
       "open": "Partager",
       "title": "Partager {{name}}",
@@ -28667,10 +28683,15 @@
       "editToo": "{{who}} peut aussi la modifier",
       "role": "Toute personne ayant le rôle {{role}}",
       "tool": "Les agents peuvent utiliser « {{tool}} »",
+      "host": "Elle peut appeler {{host}}",
+      "web": "Elle peut appeler n'importe quel site public",
+      "postReads": "Ce qu'elle y envoie ne fait que demander des données. Ses outils qui ne font que lire peuvent donc aussi envoyer.",
+      "webLine": "Elle peut envoyer ses données à n'importe quelle adresse d'internet. Cochez seulement si vous lui confiez tout ce qu'elle contient.",
       "skills": "Ce que les agents lisent à son sujet :",
       "anywhere": "Atteint n'importe quelle adresse",
       "anywhereLine": "Elle peut atteindre n'importe quelle adresse. Cochez seulement si c'est bien ce que vous voulez.",
       "groups": {
+        "outside": "Adresses externes",
         "audience": "Dans l'espace de travail",
         "tool": "Pour les agents"
       },
@@ -28747,6 +28768,7 @@
       "offered": "Peut être proposé aux agents",
       "notOffered": "Seulement pour sa page",
       "toldOf": "Ce que les agents lisent à son sujet",
+      "postStops": "Ses outils qui ne font que lire n'y envoient plus rien.",
       "endsForAgents": "Les agents le perdent tant que ce n'est pas approuvé",
       "same": "Seulement son code. Son nom, ce qu'elle propose et ce que lisent les agents restent identiques.",
       "nothing": "Rien. Ses fichiers sont les mêmes.",
@@ -28758,7 +28780,6 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
-      "anyHost": "N'importe quelle adresse sur internet",
       "data": "Les données de l'app",
       "dataRuns_one": "{{count}} modification de ses tables passe d'abord. Revenir plus tard ne l'annule pas.",
       "dataRuns_many": "{{count}} de modifications de ses tables passent d'abord. Revenir plus tard ne les annule pas.",
@@ -28769,6 +28790,9 @@
       "dataKept": "Revenir n'annule rien dans les données. Ce qui a été écrit depuis est conservé.",
       "dataBlocked": "Elle ne peut pas être mise en ligne avec les données actuelles : `{{file}}` n'est pas ce qui a été appliqué auparavant. Demandez une nouvelle Version.",
       "rebuild": "Elle est d'abord reconstruite, ce qui prend environ une minute.",
+      "ask": "Demander l'approbation",
+      "askNote": "Elle est mise en ligne dès que ce qui est à approuver d'abord est approuvé.",
+      "asked": "Demande faite. La Version {{version}} est mise en ligne dès que c'est approuvé.",
       "changedMeanwhile": "La Version {{live}} a été mise en ligne depuis que vous avez ouvert ceci. Voici ce qui change maintenant.",
       "failed": {
         "file": "La modification de ses données dans `{{file}}` a échoué. Rien n'a été changé, et ce qui était en ligne l'est toujours.",

@@ -19603,6 +19603,12 @@
         "app": "Membiarkan aplikasi ruang kerja {{app}} memutuskan kapan {{tool}} bertanya",
         "never": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar tidak pernah bertanya"
       },
+      "workspaceAppVersion": {
+        "live": "Mengaktifkan Versi {{version}} dari aplikasi ruang kerja {{app}}",
+        "back": "Mengembalikan aplikasi ruang kerja {{app}} ke Versi {{version}}",
+        "aloneOn": "Mengizinkan Versi baru aplikasi ruang kerja {{app}} aktif sendiri",
+        "aloneOff": "Berhenti mengizinkan Versi baru aplikasi ruang kerja {{app}} aktif sendiri"
+      },
       "workspaceAppState": {
         "paused": "Menjeda aplikasi ruang kerja {{app}}",
         "resumed": "Melanjutkan aplikasi ruang kerja {{app}}",
@@ -19620,12 +19626,6 @@
         "owner_left": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya keluar dari ruang kerja",
         "owner_away": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya tidak bisa memakai ruang kerja"
       },
-      "workspaceAppVersion": {
-        "live": "Mengaktifkan Versi {{version}} dari aplikasi ruang kerja {{app}}",
-        "back": "Mengembalikan aplikasi ruang kerja {{app}} ke Versi {{version}}",
-        "aloneOn": "Mengizinkan Versi baru aplikasi ruang kerja {{app}} aktif sendiri",
-        "aloneOff": "Berhenti mengizinkan Versi baru aplikasi ruang kerja {{app}} aktif sendiri"
-      },
       "workspaceAppReach": {
         "everyone": "semua orang di ruang kerja",
         "requested": "Meminta membuka aplikasi ruang kerja {{app}} untuk {{who}}",
@@ -19635,7 +19635,12 @@
         "takenBack": "Menutup aplikasi ruang kerja {{app}} untuk {{who}}",
         "lowered": "Tidak lagi mengizinkan {{who}} mengubah aplikasi ruang kerja {{app}}",
         "toolRequested": "Meminta menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
-        "toolDeclined": "Tidak menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen"
+        "toolDeclined": "Tidak menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
+        "anySite": "situs publik mana pun",
+        "hostRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memanggil {{host}}",
+        "hostApproved": "Mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
+        "hostDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
+        "hostTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}"
       },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
@@ -21504,6 +21509,7 @@
         "time": "terlalu lama",
         "skills": "Skill aplikasinya terlalu banyak",
         "skillChars": "salah satu Skill aplikasinya terlalu panjang",
+        "hosts": "aplikasinya memanggil terlalu banyak alamat luar",
         "other": "mencapai suatu batas"
       }
     },
@@ -27042,6 +27048,7 @@
     "limits": {
       "calls": "terlalu banyak panggilan bersamaan",
       "bytes": "terlalu banyak data yang dikirim bersamaan",
+      "requests": "terlalu banyak panggilan ke alamat luar secara bersamaan",
       "other": "yang boleh dipakai satu aplikasi"
     },
     "oneOf": "Aplikasi ruang kerja",
@@ -27074,6 +27081,15 @@
         "never": "Jangan pernah tanya"
       }
     },
+    "outside": {
+      "hint": "Layanan di internet yang boleh dipanggil aplikasi ini atas izin seseorang. Yang lain tidak bisa dijangkaunya.",
+      "web": "Situs publik mana pun",
+      "unused": "Versi yang aktif tidak memanggilnya",
+      "takeBack": "Cabut",
+      "takeBackName": "Cabut izin {{host}}",
+      "asking": "Hentikan {{name}} memanggil {{host}}?",
+      "askingLine": "Panggilannya ke sana langsung berhenti. Aplikasi ini memintanya lagi pada Versi berikutnya."
+    },
     "share": {
       "open": "Bagikan",
       "title": "Bagikan {{name}}",
@@ -27104,10 +27120,15 @@
       "editToo": "{{who}} juga bisa mengubahnya",
       "role": "Semua orang dengan peran {{role}}",
       "tool": "Agen bisa memakai “{{tool}}”",
+      "host": "Bisa memanggil {{host}}",
+      "web": "Bisa memanggil situs publik mana pun",
+      "postReads": "Yang dikirimnya ke sana hanya meminta data, jadi alatnya yang hanya membaca juga boleh mengirim.",
+      "webLine": "Aplikasi ini bisa mengirim datanya ke alamat mana pun di internet. Centang hanya jika kamu memercayakan semua isinya.",
       "skills": "Yang dibaca agen tentangnya:",
       "anywhere": "Menjangkau alamat mana pun",
       "anywhereLine": "Aplikasi ini bisa menjangkau alamat mana pun, jadi centang hanya jika kamu memang mau.",
       "groups": {
+        "outside": "Alamat luar",
         "audience": "Di ruang kerja",
         "tool": "Untuk agen"
       },
@@ -27182,6 +27203,7 @@
       "offered": "Bisa ditawarkan ke agen",
       "notOffered": "Hanya untuk halamannya",
       "toldOf": "Yang dibaca agen tentangnya",
+      "postStops": "Alatnya yang hanya membaca tidak lagi mengirim apa pun ke sana.",
       "endsForAgents": "Agen kehilangan alat ini sampai ini disetujui",
       "same": "Hanya kodenya. Nama, yang ditawarkan, dan yang dibaca agen tetap sama.",
       "nothing": "Tidak ada. Filenya sama.",
@@ -27193,13 +27215,15 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
-      "anyHost": "Alamat mana pun di internet",
       "data": "Data aplikasi",
       "dataRuns_other": "{{count}} perubahan pada tabelnya dijalankan dulu. Kembali nanti tidak membatalkannya.",
       "dataStays_other": "{{count}} perubahan setelahnya pada tabelnya tetap seperti sekarang.",
       "dataKept": "Kembali tidak membatalkan apa pun di datanya. Yang ditulis orang sejak itu tetap ada.",
       "dataBlocked": "Versi ini tidak bisa aktif dengan data yang sekarang: `{{file}}` bukan yang diterapkan sebelumnya. Minta Versi baru.",
       "rebuild": "Versi ini dibangun ulang dulu, sekitar satu menit.",
+      "ask": "Minta persetujuan",
+      "askNote": "Versi ini aktif setelah yang perlu disetujui dulu disetujui.",
+      "asked": "Sudah diminta. Versi {{version}} aktif setelah itu disetujui.",
       "changedMeanwhile": "Versi {{live}} aktif setelah kamu membuka ini. Di bawah ini yang berubah sekarang.",
       "failed": {
         "file": "Perubahan pada datanya di `{{file}}` gagal. Tidak ada yang diubah, dan yang tadinya aktif tetap aktif.",

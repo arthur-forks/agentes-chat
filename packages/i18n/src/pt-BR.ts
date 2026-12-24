@@ -21198,6 +21198,11 @@ export const ptBR = {
         lowered: "Deixou de permitir que {{who}} altere o app do workspace {{app}}",
         toolRequested: "Pediu para oferecer {{tool}}, do app do workspace {{app}}, aos agentes",
         toolDeclined: "Não ofereceu {{tool}}, do app do workspace {{app}}, aos agentes",
+        anySite: "qualquer site público",
+        hostRequested: "Pediu para deixar o app do workspace {{app}} chamar {{host}}",
+        hostApproved: "Deixou o app do workspace {{app}} chamar {{host}}",
+        hostDeclined: "Não deixou o app do workspace {{app}} chamar {{host}}",
+        hostTakenBack: "Deixou de permitir que o app do workspace {{app}} chame {{host}}",
       },
       role: {
         /** Todos and the roles at once ("Quem pode…"). `short`: the permission (`permissions.*.short`). */
@@ -23264,6 +23269,7 @@ export const ptBR = {
         time: "ela demorou demais",
         skills: "ele tem Skills do app demais",
         skillChars: "uma das Skills do app dele é longa demais",
+        hosts: "ele chama endereços externos demais",
         other: "ela chegou a um limite",
       },
     },
@@ -29200,6 +29206,7 @@ export const ptBR = {
     limits: {
       calls: "chamadas demais ao mesmo tempo",
       bytes: "dados demais em trânsito ao mesmo tempo",
+      requests: "chamadas demais a endereços externos ao mesmo tempo",
       other: "o que um app pode usar",
     },
     oneOf: "App do workspace",
@@ -29234,6 +29241,15 @@ export const ptBR = {
         never: "Nunca perguntar",
       },
     },
+    outside: {
+      hint: "Serviços da internet que alguém deixou este app chamar. Ele não alcança nenhum outro.",
+      web: "Qualquer site público",
+      unused: "A Versão no ar não chama este endereço",
+      takeBack: "Retirar",
+      takeBackName: "Retirar {{host}}",
+      asking: "Impedir que {{name}} chame {{host}}?",
+      askingLine: "As chamadas dele para lá acabam na hora. Ele pede de novo na próxima Versão.",
+    },
     share: {
       open: "Compartilhar",
       title: "Compartilhar {{name}}",
@@ -29264,9 +29280,14 @@ export const ptBR = {
       role: "Quem tem o cargo {{role}}",
       tool: "Agentes podem usar “{{tool}}”",
       skills: "O que os agentes leem sobre ele:",
+      host: "Ele pode chamar {{host}}",
+      web: "Ele pode chamar qualquer site público",
+      postReads: "O que ele envia para lá só pede dados, então as ferramentas dele que só leem também podem enviar.",
+      webLine:
+        "Ele pode enviar os dados dele para qualquer endereço da internet. Marque só se você confia tudo o que ele guarda.",
       anywhere: "Alcança qualquer lugar",
       anywhereLine: "Pode alcançar qualquer endereço, então marque só se for isso mesmo.",
-      groups: { audience: "No workspace", tool: "Para os agentes" },
+      groups: { outside: "Endereços externos", audience: "No workspace", tool: "Para os agentes" },
       tickAll: "Marcar todos",
       untickAll: "Desmarcar todos",
       ticked: "{{count}} de {{total}} marcados",
@@ -29342,6 +29363,7 @@ export const ptBR = {
       offered: "Pode ser oferecida aos agentes",
       notOffered: "Só para a página dele",
       toldOf: "O que os agentes leem sobre ela",
+      postStops: "As ferramentas dele que só leem não enviam mais nada para lá.",
       endsForAgents: "Os agentes perdem ela até isto ser aprovado",
       same: "Só o código. O nome, o que ele oferece e o que os agentes leem continuam iguais.",
       nothing: "Nada. Os arquivos são os mesmos.",
@@ -29354,7 +29376,6 @@ export const ptBR = {
         webhook: "Webhook",
         listener: "Listener",
       },
-      anyHost: "Qualquer endereço na internet",
       data: "Os dados do app",
       dataRuns_one: "{{count}} mudança nas tabelas roda antes. Voltar depois não desfaz essa mudança.",
       dataRuns_other: "{{count}} mudanças nas tabelas rodam antes. Voltar depois não desfaz essas mudanças.",
@@ -29364,6 +29385,9 @@ export const ptBR = {
       dataBlocked:
         "Ela não pode entrar no ar com os dados de agora: `{{file}}` não é o que foi aplicado antes. Peça uma nova Versão.",
       rebuild: "Ela é construída de novo antes, o que leva mais ou menos um minuto.",
+      ask: "Pedir aprovação",
+      askNote: "Ela entra no ar quando o que falta aprovar for aprovado.",
+      asked: "Pedido feito. A Versão {{version}} entra no ar quando ele for aprovado.",
       /** In the dialog, when someone else was faster. */
       changedMeanwhile: "A Versão {{live}} entrou no ar depois que você abriu isto. Abaixo está o que muda agora.",
       failed: {

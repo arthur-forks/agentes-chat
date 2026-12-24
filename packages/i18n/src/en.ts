@@ -21846,6 +21846,12 @@ export const en = {
         lowered: "Stopped letting {{who}} change the Workspace app {{app}}",
         toolRequested: "Asked to offer {{tool}} of the Workspace app {{app}} to agents",
         toolDeclined: "Did not offer {{tool}} of the Workspace app {{app}} to agents",
+        /** An address on the internet the app calls. `host`: such as api.example.com, or `anySite`. */
+        anySite: "any public site",
+        hostRequested: "Asked to let the Workspace app {{app}} call {{host}}",
+        hostApproved: "Let the Workspace app {{app}} call {{host}}",
+        hostDeclined: "Did not let the Workspace app {{app}} call {{host}}",
+        hostTakenBack: "Stopped letting the Workspace app {{app}} call {{host}}",
       },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
@@ -23956,6 +23962,7 @@ export const en = {
         time: "it took too long",
         skills: "it has too many App skills",
         skillChars: "one of its App skills is too long",
+        hosts: "it calls too many outside addresses",
         /** A limit this app doesn't know the name of. */
         other: "it met a limit",
       },
@@ -30263,6 +30270,7 @@ export const en = {
     limits: {
       calls: "too many calls at the same time",
       bytes: "too much data on its way at the same time",
+      requests: "too many calls to outside addresses at the same time",
       other: "what one app may use",
     },
     /** One of the apps people and agents make here, where others are near. */
@@ -30313,6 +30321,18 @@ export const en = {
         never: "Never ask",
       },
     },
+    /** The addresses on the internet an app may call, in Settings › Apps, under `reach.groups.outside`. */
+    outside: {
+      hint: "Services on the internet that a person let this app call. It reaches no other.",
+      web: "Any public site",
+      unused: "The live Version doesn't call it",
+      takeBack: "Take back",
+      /** The same button, for a screen reader. */
+      takeBackName: "Take back {{host}}",
+      /** The dialog before that. `name`: the app's. */
+      asking: "Stop {{name}} calling {{host}}?",
+      askingLine: "Its calls there end at once. It asks for it again with its next Version.",
+    },
     /** Who may use an app: the dialog its owner and whoever manages apps open from its page. */
     share: {
       open: "Share",
@@ -30351,13 +30371,20 @@ export const en = {
       role: "Everyone in the role {{role}}",
       /** `tool`: its title, in the app's own words. */
       tool: "Agents can use “{{tool}}”",
+      /** `host`: an address on the internet, such as api.example.com. */
+      host: "It can call {{host}}",
+      web: "It can call any public site",
+      /** Under an address: a tool of the app that only reads may still send a request with content (a search) there. */
+      postReads: "What it sends there only asks for data, so its tools that only read may send too.",
+      webLine:
+        "It can send its data to any address on the internet. Tick it only if you trust it with everything it holds.",
       /** Before the names of the App skills, each a button that opens it. */
       skills: "What agents are told about it:",
       /** On a thing that opens the app to any address, not one that is named. */
       anywhere: "Reaches anywhere",
       anywhereLine: "It can reach any address, so tick it only if you mean it.",
       /** The headings of a long request. */
-      groups: { audience: "In the workspace", tool: "For agents" },
+      groups: { outside: "Outside addresses", audience: "In the workspace", tool: "For agents" },
       tickAll: "Tick all",
       untickAll: "Untick all",
       ticked: "{{count}} of {{total}} ticked",
@@ -30436,6 +30463,8 @@ export const en = {
       offered: "Can be offered to agents",
       notOffered: "Only for its page",
       toldOf: "What agents are told of it",
+      /** Under an address it calls already. */
+      postStops: "Its tools that only read no longer send anything there.",
       endsForAgents: "Agents lose it until this is approved",
       same: "Only its code. What it is called, offers and tells agents stays the same.",
       nothing: "Nothing. Its files are the same.",
@@ -30448,7 +30477,6 @@ export const en = {
         webhook: "Webhook",
         listener: "Listener",
       },
-      anyHost: "Any address on the internet",
       data: "The app's data",
       dataRuns_one: "{{count}} change to its tables runs first. Going back later doesn't undo it.",
       dataRuns_other: "{{count}} changes to its tables run first. Going back later doesn't undo them.",
@@ -30458,6 +30486,10 @@ export const en = {
       dataBlocked:
         "It can't go live over the data as it is now: `{{file}}` isn't what was applied before. Ask for a new Version.",
       rebuild: "It is built again first, which takes a minute or so.",
+      /** In place of the button that makes it live: an address it calls was taken back since it was live. */
+      ask: "Ask for approval",
+      askNote: "It goes live once everything to approve first is approved.",
+      asked: "Asked for. Version {{version}} goes live once that is approved.",
       /** In the dialog, when someone else was faster. */
       changedMeanwhile: "Version {{live}} went live since you opened this. Below is what changes now.",
       failed: {

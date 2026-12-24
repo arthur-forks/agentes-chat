@@ -125,6 +125,7 @@ const LIMITS = {
   declaration_time: "time",
   skills: "skills",
   skill_chars: "skillChars",
+  hosts: "hosts",
 } as const;
 
 const limitOf = (limit: string) => (Object.hasOwn(LIMITS, limit) ? LIMITS[limit as keyof typeof LIMITS] : "other");

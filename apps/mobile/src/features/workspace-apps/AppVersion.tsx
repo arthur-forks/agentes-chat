@@ -44,7 +44,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appVersionHref } from "../links/logic";
+import { appRequestHref, appVersionHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -126,7 +126,7 @@ function AppVersionScreen({ at }: { at: At }) {
               />
               <CompareRow at={at} version={version} />
             </GroupedList>
-            <Parts parts={parts} />
+            <Parts parts={parts} request={version.request} />
             {same ? <GroupedFooter>{same}</GroupedFooter> : null}
             <Gap />
             <GroupedList>
@@ -184,9 +184,13 @@ function CompareRow({ at, version }: { at: At; version: WorkspaceAppVersion }) {
   );
 }
 
-/** What a Version changes, in words: each part a heading over its points. The same before it goes live. */
-const Parts = ({ parts }: { parts: VersionPart[] }) =>
-  parts.map(({ key, title, points, alert }) => (
+/**
+ * What a Version changes, in words: each part a heading over its points. The same before it goes live. Under what it waits
+ * for, the app's request that asks for that.
+ */
+function Parts({ parts, request }: { parts: VersionPart[]; request?: string | null }) {
+  const { t } = useTranslation();
+  return parts.map(({ key, title, points, alert }) => (
     <View key={key}>
       <GroupedHeader>{title}</GroupedHeader>
       <GroupedList>
@@ -199,9 +203,18 @@ const Parts = ({ parts }: { parts: VersionPart[] }) =>
             {...(point.notes?.length ? { sub: point.notes.join(" · "), subLines: 0 } : {})}
           />
         ))}
+        {key === "waits" && request ? (
+          <GroupedRow
+            label={t("workspaceApps.reach.see")}
+            labelLines={0}
+            chevron
+            onPress={() => router.push(appRequestHref(request))}
+          />
+        ) : null}
       </GroupedList>
     </View>
   ));
+}
 
 /** What changes as a Version goes live, or as an app goes back to one, and its button (ADR 0403 §6). */
 function GoLiveScreen({ app, number }: At) {
@@ -217,7 +230,9 @@ function GoLiveScreen({ app, number }: At) {
       toast({ title: ended.text, icon: "check" });
     } else if (!ended.open) toast({ title: ended.text, icon: "x" });
     // Whoever left it meanwhile is on another screen by now.
-    if (ended.done && ended.open) goBack();
+    if (!ended.done || !ended.open) return;
+    if (ended.asks) router.replace(appRequestHref(ended.asks));
+    else goBack();
   };
   return (
     <SettingsPage
@@ -246,7 +261,7 @@ function GoLiveScreen({ app, number }: At) {
               </Text>
             </Notice>
           ) : null}
-          <Parts parts={hand.parts} />
+          <Parts parts={hand.parts} request={hand.version.request} />
           {note ? <GroupedFooter>{note}</GroupedFooter> : null}
           <Gap />
           <GroupedList>

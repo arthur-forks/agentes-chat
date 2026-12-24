@@ -10,7 +10,8 @@
   `packages/engine/src/workspace-apps/download.ts`), and a purge drops every app's tables, in its own transaction. Of §12,
   each piece of Reach asked, approved, declined and taken back is an entry (`auditReach` in
   `packages/engine/src/workspace-apps/reach.ts`), and so are a Version made live, by whom or by itself, and the owner's
-  switch (`publish.ts`). Of §1 to §5, what pauses an app is one rule,
+  switch (`publish.ts`). On a hold a piece may be declined and none approved (§2, `decideReachRequest`). Of §1 to §5,
+  what pauses an app is one rule,
   `packages/engine/src/workspace-apps/standing.ts` (`APP_PAUSE_REASONS`), over the workspace's own predicate in
   `packages/engine/src/standing.ts` (`appsPauseSql`): the hold, the days before a purge, the platform's reasons and a
   person's pause stand side by side, and each ends with its own cause. Under a hold an app is paused and archived, and

@@ -22,8 +22,9 @@
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
   (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`, and the pause until the day
   turns is written (`pauseForComputing` in `packages/engine/src/workspace-apps/states.ts`), with nothing that counts the
-  computing and calls it yet. None of the rest is written yet. Where the decision already
-  names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
+  computing and calls it yet. Those of outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
+  `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the count of hosts by the build. None
+  of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.
 
@@ -406,7 +407,11 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 
 | Limit | Starting value |
 | --- | --- |
-| Outbound requests per app | 1,200 a minute, 100 open at once |
+| Outbound requests per app | 1,200 a minute, 100 open at once in each server process |
+| An outbound request's body | 101 MiB, passed on as it comes. The answer has no limit of its own and is never held |
+| Outside hosts one Version declares | 100 |
+| A request that is open to a host taken back is cut within | about 1 s |
+| Outside calls written down | the newest 10,000 of an app and of each Step, for 30 days, and a Step's until 30 days after its execution ended |
 | A request's body in which Stand-ins are swapped, a response's in which an echoed secret is masked | 1 MiB each |
 | Sockets open | 50 per app, 4 per Listener copy, 200 per workspace |
 | One message on a socket, either way | 8 MiB |

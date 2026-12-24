@@ -20298,6 +20298,12 @@
         "app": "De werkruimte-app {{app}} laten beslissen wanneer {{tool}} vraagt",
         "never": "{{tool}} van de werkruimte-app {{app}} ingesteld om nooit te vragen"
       },
+      "workspaceAppVersion": {
+        "live": "Zette Versie {{version}} van de werkruimte-app {{app}} live",
+        "back": "Zette de werkruimte-app {{app}} terug naar Versie {{version}}",
+        "aloneOn": "Liet nieuwe Versies van de werkruimte-app {{app}} vanzelf live gaan",
+        "aloneOff": "Laat nieuwe Versies van de werkruimte-app {{app}} niet meer vanzelf live gaan"
+      },
       "workspaceAppState": {
         "paused": "De werkruimte-app {{app}} gepauzeerd",
         "resumed": "De werkruimte-app {{app}} hervat",
@@ -20315,12 +20321,6 @@
         "owner_left": "De werkruimte-app {{app}} gepauzeerd: de eigenaar heeft de werkruimte verlaten",
         "owner_away": "De werkruimte-app {{app}} gepauzeerd: de eigenaar kan de werkruimte niet gebruiken"
       },
-      "workspaceAppVersion": {
-        "live": "Zette Versie {{version}} van de werkruimte-app {{app}} live",
-        "back": "Zette de werkruimte-app {{app}} terug naar Versie {{version}}",
-        "aloneOn": "Liet nieuwe Versies van de werkruimte-app {{app}} vanzelf live gaan",
-        "aloneOff": "Laat nieuwe Versies van de werkruimte-app {{app}} niet meer vanzelf live gaan"
-      },
       "workspaceAppReach": {
         "everyone": "iedereen in de werkruimte",
         "requested": "Gevraagd om de werkruimte-app {{app}} te openen voor {{who}}",
@@ -20330,7 +20330,12 @@
         "takenBack": "De werkruimte-app {{app}} gesloten voor {{who}}",
         "lowered": "Wijzigen van de werkruimte-app {{app}} niet meer toegestaan voor {{who}}",
         "toolRequested": "Gevraagd om {{tool}} van de werkruimte-app {{app}} aan agents aan te bieden",
-        "toolDeclined": "{{tool}} van de werkruimte-app {{app}} niet aan agents aangeboden"
+        "toolDeclined": "{{tool}} van de werkruimte-app {{app}} niet aan agents aangeboden",
+        "anySite": "elke openbare site",
+        "hostRequested": "Gevraagd of de werkruimte-app {{app}} {{host}} mag aanroepen",
+        "hostApproved": "De werkruimte-app {{app}} mag {{host}} aanroepen",
+        "hostDeclined": "Niet toegestaan dat de werkruimte-app {{app}} {{host}} aanroept",
+        "hostTakenBack": "De werkruimte-app {{app}} mag {{host}} niet meer aanroepen"
       },
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
@@ -22242,6 +22247,7 @@
         "time": "het duurde te lang",
         "skills": "de app heeft te veel App-skills",
         "skillChars": "een van de App-skills is te lang",
+        "hosts": "hij roept te veel externe adressen aan",
         "other": "er is een limiet bereikt"
       }
     },
@@ -27924,6 +27930,7 @@
     "limits": {
       "calls": "te veel aanroepen tegelijk",
       "bytes": "te veel gegevens tegelijk onderweg",
+      "requests": "te veel aanroepen naar externe adressen tegelijk",
       "other": "wat één app mag gebruiken"
     },
     "oneOf": "Werkruimte-app",
@@ -27958,6 +27965,15 @@
         "never": "Nooit vragen"
       }
     },
+    "outside": {
+      "hint": "Diensten op internet die iemand deze app laat aanroepen. Andere bereikt hij niet.",
+      "web": "Elke openbare site",
+      "unused": "De Versie die live is, roept dit niet aan",
+      "takeBack": "Intrekken",
+      "takeBackName": "{{host}} intrekken",
+      "asking": "{{name}} {{host}} niet meer laten aanroepen?",
+      "askingLine": "De aanroepen daarheen stoppen meteen. Bij de volgende Versie vraagt de app het opnieuw."
+    },
     "share": {
       "open": "Delen",
       "title": "{{name}} delen",
@@ -27990,10 +28006,15 @@
       "editToo": "{{who}} kan hem ook wijzigen",
       "role": "Iedereen met de rol {{role}}",
       "tool": "Agents kunnen “{{tool}}” gebruiken",
+      "host": "Hij kan {{host}} aanroepen",
+      "web": "Hij kan elke openbare site aanroepen",
+      "postReads": "Wat hij daarheen stuurt vraagt alleen gegevens op, dus zijn tools die alleen lezen mogen ook sturen.",
+      "webLine": "Hij kan zijn gegevens naar elk adres op internet sturen. Vink dit alleen aan als je hem alles toevertrouwt wat hij bewaart.",
       "skills": "Wat agents erover lezen:",
       "anywhere": "Bereikt elk adres",
       "anywhereLine": "Hij kan elk adres bereiken, dus vink dit alleen aan als je dat wilt.",
       "groups": {
+        "outside": "Externe adressen",
         "audience": "In de werkruimte",
         "tool": "Voor agents"
       },
@@ -28069,6 +28090,7 @@
       "offered": "Kan aan agents worden aangeboden",
       "notOffered": "Alleen voor de eigen pagina",
       "toldOf": "Wat agents erover lezen",
+      "postStops": "Zijn tools die alleen lezen sturen daar niets meer heen.",
       "endsForAgents": "Agents hebben hem niet meer tot dit is goedgekeurd",
       "same": "Alleen de code. De naam, wat hij aanbiedt en wat agents lezen, blijven hetzelfde.",
       "nothing": "Niets. De bestanden zijn hetzelfde.",
@@ -28080,7 +28102,6 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
-      "anyHost": "Elk adres op internet",
       "data": "De gegevens van de app",
       "dataRuns_one": "Eerst wordt {{count}} wijziging van de tabellen uitgevoerd. Later teruggaan maakt die niet ongedaan.",
       "dataRuns_other": "Eerst worden {{count}} wijzigingen van de tabellen uitgevoerd. Later teruggaan maakt die niet ongedaan.",
@@ -28089,6 +28110,9 @@
       "dataKept": "Teruggaan maakt niets ongedaan in de gegevens. Wat mensen sindsdien hebben geschreven, blijft.",
       "dataBlocked": "Hij kan niet live gaan met de gegevens zoals ze nu zijn: `{{file}}` is niet wat eerder is toegepast. Vraag om een nieuwe Versie.",
       "rebuild": "Hij wordt eerst opnieuw gebouwd, dat duurt ongeveer een minuut.",
+      "ask": "Goedkeuring vragen",
+      "askNote": "Hij gaat live zodra is goedgekeurd wat eerst goed te keuren is.",
+      "asked": "Aangevraagd. Versie {{version}} gaat live zodra dat is goedgekeurd.",
       "changedMeanwhile": "Versie {{live}} is live gegaan sinds je dit opende. Hieronder staat wat er nu verandert.",
       "failed": {
         "file": "De wijziging van de gegevens in `{{file}}` is mislukt. Er is niets veranderd en wat live was, is dat nog steeds.",

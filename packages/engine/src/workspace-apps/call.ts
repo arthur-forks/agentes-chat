@@ -2,6 +2,7 @@
 import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
 import { type AppAskDeps, answerApp } from "./ask";
+import { declaredHosts } from "./hosts";
 import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
 
@@ -70,6 +71,7 @@ export async function callAppTool(
       {
         readOnly: tool.kind === "read" || kind === "approval",
         caller,
+        hosts: declaredHosts(version.declaration),
         reads,
         pause,
       },

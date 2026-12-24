@@ -564,6 +564,16 @@ export async function offerTool(
   }
 }
 
+/** The tools a Version would still offer agents, by what is offered now: a tool that does more in it is asked again. */
+export async function offeredIn(
+  db: Executor,
+  app: Pick<WorkspaceApp, "id" | "handle">,
+  declaration: Declaration,
+): Promise<Set<string>> {
+  const offers = await db.select().from(workspaceAppTools).where(eq(workspaceAppTools.appId, app.id));
+  return new Set(offeredOf(app.handle, declaration, offers).map(({ tool }) => appToolName(tool)));
+}
+
 /** The names of the tools an app offers agents. */
 export async function offeredTools(db: Executor, appId: string): Promise<Set<string>> {
   const offers = await db

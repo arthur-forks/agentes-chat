@@ -12,7 +12,8 @@
   of a Step and what each came to), `events.ts`, `read.ts`, `ask.ts` (what the app's code asks for) and `state.ts` (the
   order of the locks, `standingStill`, `haltExecution`). Its tables are in
   `packages/db/src/schema/workspace-app-executions.ts`, its Guards in `packages/adapters/src/app-guards.ts` and the
-  receipts in `workspace-apps/database/{service,shape,check}.ts` (ADR 0404). Tests: engine
+  receipts in `workspace-apps/database/{service,shape,check}.ts` (ADR 0404). A Step's outside calls go
+  through `workspace-apps/outbound.ts` (ADR 0408 §4) and are written down with its name. Tests: engine
   `workspace-app-executions.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
   yet: what a person or the app decides on an execution (§6, §7: an execution is Halted and stays so, with all it had),

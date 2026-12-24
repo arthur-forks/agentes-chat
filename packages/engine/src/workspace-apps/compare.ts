@@ -4,6 +4,7 @@
  */
 import { canonicalJson } from "../tools/json-schema";
 import { appToolName } from "./call";
+import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
 import type { AppVersion } from "./versions";
 
@@ -17,7 +18,8 @@ export interface Turned<T> {
 
 /**
  * One difference. A `tool` that `agents` says false of is for the app's page alone. A change with nothing beside its name
- * is one in the texts or the shapes an agent reads. `skill`: an App skill. `durable`: a Durable function.
+ * is one in the texts or the shapes an agent reads. `skill`: an App skill. `durable`: a Durable function. `host`: an
+ * outside address it declares, approved or not, by its name, and null for any public site.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -43,7 +45,14 @@ export type AppVersionChange =
       /** Whether agents may be given it. */
       offers?: Turned<boolean>;
     }
-  | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string };
+  | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string }
+  | {
+      what: "host";
+      change: "added" | "removed" | "changed";
+      name: string | null;
+      /** Whether a tool that only reads may `POST` to it. */
+      postReads: boolean;
+    };
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
 export interface Compared {
@@ -95,6 +104,26 @@ function toolChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   return changes;
 }
 
+function hostChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const hostsOf = (one: Declaration) => new Map(declaredHosts(one).map(({ host, postReads }) => [host, postReads]));
+  const [before, now] = [hostsOf(from), hostsOf(to)];
+  const one = (host: string, postReads: boolean) => ({
+    what: "host" as const,
+    name: host === ANY_SITE ? null : host,
+    postReads,
+  });
+  return [
+    ...[...now].flatMap(([host, postReads]): AppVersionChange[] => {
+      const was = before.get(host);
+      if (was === postReads) return [];
+      return [{ ...one(host, postReads), change: was === undefined ? "added" : "changed" }];
+    }),
+    ...[...before].flatMap(([host, postReads]): AppVersionChange[] =>
+      now.has(host) ? [] : [{ ...one(host, postReads), change: "removed" }],
+    ),
+  ];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -131,6 +160,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
   return [
     ...texts,
     ...page,
+    ...hostChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {
       const folder = `skills/${name}/`;

@@ -16,8 +16,20 @@ const ask: AppCall["ask"] = (request) => {
 const asked = (tool: string, input: unknown) =>
   ({ kind: "tool", name: tool, input, caller: { via: "agent" } }) satisfies Partial<AppCall>;
 
-export const inSandbox = (sandbox: AppSandbox, id: string, program: AppProgram, tool: string, input: unknown) =>
-  sandbox.call({ ...asked(tool, input), version: { id, appId: id, orgId: id }, program: () => program, ask });
+export const inSandbox = (
+  sandbox: AppSandbox,
+  id: string,
+  program: AppProgram,
+  tool: string,
+  input: unknown,
+  answer = ask,
+) =>
+  sandbox.call({
+    ...asked(tool, input),
+    version: { id, appId: id, orgId: id },
+    program: () => program,
+    ask: answer,
+  });
 
 export async function inNode(program: AppProgram, tool: string, input: unknown): Promise<AppAnswer> {
   const body = JSON.stringify({ program, request: asked(tool, input) });

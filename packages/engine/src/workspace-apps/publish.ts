@@ -15,10 +15,11 @@ import { ensureBuilt, isBuilt } from "./builds";
 import { appToolName } from "./call";
 import { type AppFileChangeKind, type AppVersionChange, fileChanges, versionChanges } from "./compare";
 import { enqueueAppChanged } from "./database/changes";
+import { type AppHost, approvedHosts } from "./hosts";
 import { type AppHeldBack, makeLive } from "./live";
 import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind, endedOffers } from "./offers";
-import { appArchived } from "./requests";
+import { appArchived, askForWaiting, requestOf } from "./requests";
 import { type AppLevel, appLevelSql, appNamed, isDraftSql, managesApp } from "./seen";
 import { type AppState, stateColumns, stateOf } from "./standing";
 import {
@@ -26,13 +27,15 @@ import {
   type AppVersionDeps,
   comparedOf,
   type GoLive,
+  notAskable,
   readAppFile,
   sourceHashes,
   storedAppFiles,
-  toApprove,
   versionOf,
   type WaitsForPiece,
   waitsFor,
+  waitsInWords,
+  waitsNow,
   wentLive,
 } from "./versions";
 
@@ -126,7 +129,7 @@ export async function publishVersion(
 ): Promise<AppNotLive | null> {
   const { db } = deps;
   await assertCanWork(db, version.orgId, how.by.agentId);
-  if (waitsFor(version.declaration).length > 0) throw needsApproval(version);
+  await assertApproved(db, version);
   await ensureBuilt(deps, version, limits.signal);
   await stillMay?.();
   const heldBack = await makeLive(deps, version, how, limits);
@@ -135,7 +138,7 @@ export async function publishVersion(
     return null;
   }
   const { why, text, file } = heldBack;
-  if (why === "approval") throw needsApproval(version);
+  if (why === "approval") throw needsApproval(version, await waitsNow(db, version));
   if (why === "archived") throw appArchived();
   if (why === "owner")
     throw new ForbiddenError(
@@ -146,21 +149,32 @@ export async function publishVersion(
   const [app] = await db.select().from(workspaceApps).where(eq(workspaceApps.id, version.appId));
   throw liveChanged((app && (await liveOf(db, app))?.number) ?? null);
 }
-const needsApproval = ({ number, declaration }: AppVersion) =>
+const needsApproval = ({ number }: AppVersion, waits: readonly WaitsForPiece[]) =>
   new ConflictError(
-    `Version ${number} can't go live yet: a person has to approve ${waitsFor(declaration).join(", ")} first.`,
+    `Version ${number} can't go live yet: a person has to approve ${waitsInWords(waits).join(", ")} first.`,
     "workspace_app.needs_approval",
     { version: number },
   );
+async function assertApproved(db: Executor, version: AppVersion) {
+  const waits = await waitsNow(db, version);
+  if (waits.length > 0) throw needsApproval(version, waits);
+}
+
+/** It isn't live, for a host it calls was taken back since it was: the request that asks for that again. */
+export interface AppAsked {
+  request: string;
+}
 
 /**
  * A person makes a Version of their app live, or goes back to an older one. `live`: the number of the one they saw live.
+ * One that was live before, and waits for a host that was taken back since, is asked for instead: approving that is what
+ * makes it live.
  */
 export async function makeVersionLive(
   deps: PublishDeps,
   asking: Asking,
   { version: number, live }: { version: number; live: number | null },
-): Promise<AppNotLive | null> {
+): Promise<AppNotLive | AppAsked | null> {
   const { app } = await managed(deps.db, asking);
   const [version, now] = await Promise.all([
     numbered(deps.db, app, eq(workspaceAppVersions.number, number)),
@@ -171,6 +185,10 @@ export async function makeVersionLive(
   if (now?.id === version.id) return null;
   if ((now?.number ?? null) !== live) throw liveChanged(now?.number ?? null);
   const how = { over: now?.id ?? null, by: { userId: asking.userId } };
+  if (version.liveAt && (await waitsNow(deps.db, version)).length > 0) {
+    const asked = await askForWaiting(deps, version, how.by);
+    if (asked) return { request: asked.id };
+  }
   return publishVersion(deps, version, how, { stillMay: () => managed(deps.db, asking) });
 }
 
@@ -221,18 +239,21 @@ export async function readyVersion(
   app: Pick<AppRow, "id">,
   live: Pick<AppVersion, "number"> | null,
 ): Promise<number | null> {
-  const made = await db
-    .select()
-    .from(workspaceAppVersions)
-    .where(
-      and(
-        eq(workspaceAppVersions.appId, app.id),
-        eq(workspaceAppVersions.held, false),
-        gt(workspaceAppVersions.number, live?.number ?? 0),
-      ),
-    )
-    .orderBy(desc(workspaceAppVersions.number));
-  const newest = made.map(versionOf).find(({ declaration }) => waitsFor(declaration).length === 0);
+  const [made, approved] = await Promise.all([
+    db
+      .select()
+      .from(workspaceAppVersions)
+      .where(
+        and(
+          eq(workspaceAppVersions.appId, app.id),
+          eq(workspaceAppVersions.held, false),
+          gt(workspaceAppVersions.number, live?.number ?? 0),
+        ),
+      )
+      .orderBy(desc(workspaceAppVersions.number)),
+    approvedHosts(db, app.id),
+  ]);
+  const newest = made.map(versionOf).find(({ declaration }) => waitsFor(declaration, approved).length === 0);
   return newest && !newest.liveAt ? newest.number : null;
 }
 
@@ -244,9 +265,9 @@ export async function readyVersion(
  */
 export type AppVersionState = "live" | "ready" | "held" | "waits" | "past";
 
-function standsAs(version: AppVersion, live: AppVersion | null): AppVersionState {
+function standsAs(version: AppVersion, live: AppVersion | null, approved: readonly AppHost[]): AppVersionState {
   if (version.id === live?.id) return "live";
-  if (waitsFor(version.declaration).length > 0) return "waits";
+  if (waitsFor(version.declaration, approved).length > 0) return "waits";
   if (version.held) return "held";
   return version.liveAt || version.number < (live?.number ?? 0) ? "past" : "ready";
 }
@@ -262,7 +283,12 @@ export interface AppVersionLine {
   liveAt: Date | null;
 }
 
-async function linesOf(db: Executor, versions: AppVersion[], live: AppVersion | null): Promise<AppVersionLine[]> {
+async function linesOf(
+  db: Executor,
+  versions: AppVersion[],
+  live: AppVersion | null,
+  approved: readonly AppHost[],
+): Promise<AppVersionLine[]> {
   const ids = (of: "userId" | "agentId") => [...new Set(versions.flatMap(({ by }) => by[of] ?? []))];
   const [people, bots] = [ids("userId"), ids("agentId")];
   const [byUser, byAgent] = await Promise.all([
@@ -272,7 +298,7 @@ async function linesOf(db: Executor, versions: AppVersion[], live: AppVersion | 
   return versions.map((version) => ({
     number: version.number,
     message: version.message,
-    state: standsAs(version, live),
+    state: standsAs(version, live, approved),
     by: {
       user: byUser.find(({ id }) => id === version.by.userId) ?? null,
       agent: byAgent.find(({ id }) => id === version.by.agentId) ?? null,
@@ -327,7 +353,7 @@ export async function appVersions(db: Database, asking: Asking, before?: number)
   const shown = rows.slice(0, APP_VERSIONS_SHOWN).map(versionOf);
   return {
     ...headOf(found, live),
-    versions: await linesOf(db, shown, live),
+    versions: await linesOf(db, shown, live, await approvedHosts(db, found.app.id)),
     next: rows.length > shown.length ? (shown.at(-1)?.number ?? null) : null,
   };
 }
@@ -368,8 +394,12 @@ export interface AppVersionPage extends AppVersionsHead {
    * again once that is.
    */
   endsForAgents: string[];
-  /** What in it a person has to approve first. */
+  /** What in it a person has to approve before it can go live. Its live Version waits for nothing. */
   waitsFor: WaitsForPiece[];
+  /** The app's open request that asks for all of that, for whoever makes Versions live. It may name another Version. */
+  request: string | null;
+  /** Whether the reader may have it asked for: it was live, and a host of it was taken back since. */
+  mayAsk: boolean;
   /** Whether its build is still kept. If not, it is built again as it goes live. */
   built: boolean;
   /** What agents are told of the app: this line of it, its tools and its App skills. */
@@ -393,21 +423,24 @@ export async function appVersionPage(
   const { db } = deps;
   const found = await readable(db, asking);
   const { app } = found;
-  const [live, version] = await Promise.all([
+  const [live, version, approved] = await Promise.all([
     liveOf(db, app),
     numbered(db, app, eq(workspaceAppVersions.number, number)),
+    approvedHosts(db, app.id),
   ]);
   if (!version) throw noVersion(number);
   const other = against === undefined ? live : await numbered(db, app, eq(workspaceAppVersions.number, against));
   if (against !== undefined && !other) throw noVersion(against);
   const base = other?.id === version.id ? null : other;
-  const [files, before, built, [line], between, ends] = await Promise.all([
+  const waits = version.id === live?.id ? [] : waitsFor(version.declaration, approved);
+  const [files, before, built, [line], between, ends, asked] = await Promise.all([
     sourceHashes(db, version.id),
     base ? sourceHashes(db, base.id) : [],
     isBuilt(db, version),
-    linesOf(db, [version], live),
+    linesOf(db, [version], live, approved),
     base ? messagesBetween(db, app.id, base.number, version.number) : { messages: [], more: 0 },
     live && live.id !== version.id ? endedOffers(db, app, version.declaration) : [],
+    found.manages && waits.length > 0 ? requestOf(db, version) : null,
   ]);
   const changed = base ? fileChanges(before, files) : new Map<string, AppFileChangeKind>();
   const removed = before.filter(({ path }) => changed.get(path) === "removed");
@@ -421,7 +454,9 @@ export async function appVersionPage(
     betweenMore: between.more,
     tables: await tablesOf(db, app, files),
     endsForAgents: ends.filter((name) => declaration.tools.some((tool) => tool.agents && appToolName(tool) === name)),
-    waitsFor: toApprove(declaration),
+    waitsFor: waits,
+    request: asked?.id ?? null,
+    mayAsk: found.manages && !asked && version.liveAt !== null && waits.length > 0 && notAskable(waits).length === 0,
     built,
     description: declaration.description,
     tools: declaration.tools.map((tool) => {

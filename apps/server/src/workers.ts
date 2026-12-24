@@ -2,6 +2,7 @@ import type { ErrorReporter, PubSub, PushSender } from "@agenteschat/adapters";
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type AppExecutions,
+  type AppOutbound,
   type ArtifactDeps,
   type BrowserLive,
   CALL_SWEEP_JOB,
@@ -167,6 +168,8 @@ export interface WorkerDeps {
   calls?: CallsEngine;
   /** Workspace apps' Durable executions; null or absent where apps are off. */
   appExecutions?: Pick<AppExecutions, "tick" | "sweep"> | null;
+  /** What was written down of their outside calls goes after its days. */
+  appOutbound?: Pick<AppOutbound, "sweep"> | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
   siteIcons?: SiteIcons;
   /** Approval reminder emails. */
@@ -336,6 +339,7 @@ export const WORKER_INTERVALS_MS = {
   /** Apps' Durable executions (ADR 0405): what came due, and what a server that ended left halfway. */
   appExecutions: 1_000,
   appExecutionsSweep: 60_000,
+  appOutsideCalls: 60 * 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
@@ -554,7 +558,8 @@ export function startWorkers(deps: WorkerDeps) {
     );
   }
   const channelSenders = deps.liveActivityChannels;
-  const { appExecutions } = deps;
+  const { appExecutions, appOutbound } = deps;
+  if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
     every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());

@@ -870,12 +870,13 @@ export const useWorkspaceAppRequestSkill = (orgId: string, id: string, name: str
   });
 };
 
-/** What agents can be given and which apps I have may have changed with an app's Reach. */
+/** What agents can be given, which apps I have and which Versions wait may have changed with an app's Reach. */
 const reachChanged = (qc: QueryClient, orgId: string) => {
   for (const queryKey of [
     keys.workspaceAppReach(orgId),
     keys.managedApps(orgId),
     keys.workspaceAppList(orgId),
+    keys.workspaceAppVersions(orgId),
     keys.agentAccesses(orgId),
   ])
     void qc.invalidateQueries({ queryKey });
@@ -957,10 +958,7 @@ export const useMakeVersionLive = (orgId: string, app: string) => {
     // Whoever clicked is told where they clicked, or once they closed it (`useGoLive`).
     meta: { silent: true },
     // Not waited for: who asked is told at once.
-    onSettled: () => {
-      reachChanged(qc, orgId);
-      void qc.invalidateQueries({ queryKey: keys.workspaceAppVersions(orgId) });
-    },
+    onSettled: () => reachChanged(qc, orgId),
   });
 };
 
