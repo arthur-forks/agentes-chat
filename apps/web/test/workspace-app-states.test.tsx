@@ -65,11 +65,10 @@ describe("every app in one list, for whoever looks after them (ADR 0401 §7)", (
 });
 
 describe("one of them, on its page", () => {
-  const at = `${LIST}?service=app:orders`;
+  const at = `/org/${ORG_ID}/app-manage/orders`;
 
   test("is paused and resumed on the spot", async () => {
     const { asked } = await open([made("orders", "Orders")], at);
-    expect(screen().getByText("Funciona para quem pode usar.")).toBeTruthy();
     await press("Pausar");
     expect(screen().getByText(/^Pausado por Walter/)).toBeTruthy();
     expect(screen().queryByRole("button", { name: "Pausar" })).toBeNull();
@@ -90,10 +89,8 @@ describe("one of them, on its page", () => {
     await press("Arquivar", dialog);
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(screen().getByText(/^Arquivado por Walter/)).toBeTruthy();
-    // Who can use it and what agents are offered wait for it to be back.
-    expect(screen().queryByRole("heading", { name: "Ferramentas para agentes" })).toBeNull();
     await press("Restaurar");
-    expect(screen().getByRole("heading", { name: "Ferramentas para agentes" })).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Arquivar" })).toBeTruthy();
     expect(asked().at(-1)).toEqual(["orders", "restore"]);
   });
 
@@ -109,10 +106,11 @@ describe("one of them, on its page", () => {
   test("a page that isn't open to who only manages it isn't offered", async () => {
     await open([made("orders", "Orders", { level: null })], at);
     expect(screen().getByRole("button", { name: "Pausar" })).toBeTruthy();
-    expect(screen().queryByRole("button", { name: "Abrir o app" })).toBeNull();
+    expect(screen().queryByRole("link", { name: "Abrir o app" })).toBeNull();
     cleanup();
-    const { router } = await open([made("orders", "Orders")], at);
-    await press("Abrir o app");
-    expect(router.history.location.pathname).toStartWith(`/org/${ORG_ID}/apps/orders`);
+    await open([made("orders", "Orders")], at);
+    expect(screen().getByRole("link", { name: "Abrir o app" }).getAttribute("href")).toStartWith(
+      `/org/${ORG_ID}/apps/orders`,
+    );
   });
 });

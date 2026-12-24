@@ -56,6 +56,7 @@ import { Route as OrgOrgIdUnreadsRouteImport } from './routes/org.$orgId.unreads
 import { Route as OrgOrgIdWaitingRouteImport } from './routes/org.$orgId.waiting'
 import { Route as OrgOrgIdWikiRouteImport } from './routes/org.$orgId.wiki'
 import { Route as OrgOrgIdAgentsNewRouteImport } from './routes/org.$orgId.agents.new'
+import { Route as OrgOrgIdAppManageAppRouteImport } from './routes/org.$orgId.app-manage.$app'
 import { Route as OrgOrgIdAppsIndexRouteImport } from './routes/org.$orgId.apps.index'
 import { Route as OrgOrgIdCChannelIdRouteImport } from './routes/org.$orgId.c.$channelId'
 import { Route as OrgOrgIdCallChannelIdRouteImport } from './routes/org.$orgId.call.$channelId'
@@ -322,6 +323,11 @@ const OrgOrgIdAgentsNewRoute = OrgOrgIdAgentsNewRouteImport.update({
   path: '/agents/new',
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
+const OrgOrgIdAppManageAppRoute = OrgOrgIdAppManageAppRouteImport.update({
+  id: '/app-manage/$app',
+  path: '/app-manage/$app',
+  getParentRoute: () => OrgOrgIdRoute,
+} as any)
 const OrgOrgIdAppsIndexRoute = OrgOrgIdAppsIndexRouteImport.update({
   id: '/apps/',
   path: '/apps/',
@@ -533,6 +539,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
+  '/org/$orgId/app-manage/$app': typeof OrgOrgIdAppManageAppRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
   '/org/$orgId/call/$channelId': typeof OrgOrgIdCallChannelIdRoute
   '/org/$orgId/code/$sessionId': typeof OrgOrgIdCodeSessionIdRoute
@@ -611,6 +618,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
   '/org/$orgId': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
+  '/org/$orgId/app-manage/$app': typeof OrgOrgIdAppManageAppRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
   '/org/$orgId/call/$channelId': typeof OrgOrgIdCallChannelIdRoute
   '/org/$orgId/code/$sessionId': typeof OrgOrgIdCodeSessionIdRoute
@@ -691,6 +699,7 @@ export interface FileRoutesById {
   '/org/$orgId/wiki': typeof OrgOrgIdWikiRoute
   '/org/$orgId/': typeof OrgOrgIdIndexRoute
   '/org/$orgId/agents/new': typeof OrgOrgIdAgentsNewRoute
+  '/org/$orgId/app-manage/$app': typeof OrgOrgIdAppManageAppRoute
   '/org/$orgId/c/$channelId': typeof OrgOrgIdCChannelIdRoute
   '/org/$orgId/call/$channelId': typeof OrgOrgIdCallChannelIdRoute
   '/org/$orgId/code/$sessionId': typeof OrgOrgIdCodeSessionIdRoute
@@ -772,6 +781,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/wiki'
     | '/org/$orgId/'
     | '/org/$orgId/agents/new'
+    | '/org/$orgId/app-manage/$app'
     | '/org/$orgId/c/$channelId'
     | '/org/$orgId/call/$channelId'
     | '/org/$orgId/code/$sessionId'
@@ -850,6 +860,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/wiki'
     | '/org/$orgId'
     | '/org/$orgId/agents/new'
+    | '/org/$orgId/app-manage/$app'
     | '/org/$orgId/c/$channelId'
     | '/org/$orgId/call/$channelId'
     | '/org/$orgId/code/$sessionId'
@@ -929,6 +940,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/wiki'
     | '/org/$orgId/'
     | '/org/$orgId/agents/new'
+    | '/org/$orgId/app-manage/$app'
     | '/org/$orgId/c/$channelId'
     | '/org/$orgId/call/$channelId'
     | '/org/$orgId/code/$sessionId'
@@ -1323,6 +1335,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdAgentsNewRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-manage/$app': {
+      id: '/org/$orgId/app-manage/$app'
+      path: '/app-manage/$app'
+      fullPath: '/org/$orgId/app-manage/$app'
+      preLoaderRoute: typeof OrgOrgIdAppManageAppRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/apps/': {
       id: '/org/$orgId/apps/'
       path: '/apps'
@@ -1556,6 +1575,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdWikiRoute: typeof OrgOrgIdWikiRoute
   OrgOrgIdIndexRoute: typeof OrgOrgIdIndexRoute
   OrgOrgIdAgentsNewRoute: typeof OrgOrgIdAgentsNewRoute
+  OrgOrgIdAppManageAppRoute: typeof OrgOrgIdAppManageAppRoute
   OrgOrgIdCChannelIdRoute: typeof OrgOrgIdCChannelIdRoute
   OrgOrgIdCallChannelIdRoute: typeof OrgOrgIdCallChannelIdRoute
   OrgOrgIdCodeSessionIdRoute: typeof OrgOrgIdCodeSessionIdRoute
@@ -1608,6 +1628,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdWikiRoute: OrgOrgIdWikiRoute,
   OrgOrgIdIndexRoute: OrgOrgIdIndexRoute,
   OrgOrgIdAgentsNewRoute: OrgOrgIdAgentsNewRoute,
+  OrgOrgIdAppManageAppRoute: OrgOrgIdAppManageAppRoute,
   OrgOrgIdCChannelIdRoute: OrgOrgIdCChannelIdRoute,
   OrgOrgIdCallChannelIdRoute: OrgOrgIdCallChannelIdRoute,
   OrgOrgIdCodeSessionIdRoute: OrgOrgIdCodeSessionIdRoute,

@@ -1,0 +1,114 @@
+import { type ManagedWorkspaceApp, useManagedApps, useWorkspaceAppVersions } from "@agenteschat/client";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { APP_TABS, type AppTab, appTabLabel, managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
+import { appActs, appStandingLine, managedAppLine } from "@agenteschat/client/lib/workspace-app-states";
+import { AppMark, Button, EmptyState, Icon, Notice, PageHeader, TabPanel, Tabs } from "@agenteschat/ui";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingList } from "@/components/Loading";
+import { useOrg } from "@/components/org-context";
+import { usePageTitle } from "@/lib/page-title";
+import { AppChips } from "../AppChips";
+import { AppActs } from "../AppState";
+import { AppTools } from "../AppTools";
+import { AppVersions } from "../versions/AppVersions";
+import { DataTab } from "./DataTab";
+import { ReachTab } from "./ReachTab";
+import "../app-tools.css";
+
+/**
+ * Where an app is looked after (ADR 0401 §5), by its owner and whoever manages the workspace's apps: whether it runs over
+ * a tab for each side of it. The server answers nobody else, to whom there is no such page. `app`: its handle or its id.
+ */
+export function AppManagePage({ app, tab }: { app: string; tab: AppTab }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const { data, error, refetch } = useManagedApps(org.id);
+  const managed = data && managedAppNamed(data, app);
+  usePageTitle([appTabLabel(t, tab), managed?.name]);
+  return (
+    <div className="page page--list">
+      <Link to="/org/$orgId/settings/$section" params={{ orgId: org.id, section: "connectors" }} className="ac-back">
+        <Icon name="chevronLeft" />
+        {t("settings.section.connectors")}
+      </Link>
+      {managed ? (
+        <Managed app={managed} tab={tab} />
+      ) : data ? (
+        <EmptyState size="page" title={t("workspaceApps.states.gone.title")}>
+          {t("workspaceApps.states.gone.line")}
+        </EmptyState>
+      ) : error ? (
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      ) : (
+        <LoadingList count={6} />
+      )}
+    </div>
+  );
+}
+
+function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  const { standing, draft, hasPage, level } = app;
+  const archived = standing.state === "archived";
+  const stands = appStandingLine(t, app, { workspace: org.name, locale: i18n.language });
+  const go = (next: AppTab) =>
+    void navigate({
+      to: "/org/$orgId/app-manage/$app",
+      params: { orgId: org.id, app: app.handle },
+      search: next === "reach" ? {} : { tab: next },
+      replace: true,
+      resetScroll: false,
+    });
+  return (
+    <>
+      <PageHeader
+        lead={<AppMark color={workspaceAppColor(app.id)} name={app.name} />}
+        title={app.name}
+        count={
+          (draft || standing.state === "paused") && (
+            <AppChips app={{ draft, state: standing.state === "paused" ? "paused" : "live" }} />
+          )
+        }
+        meta={managedAppLine(t, app)}
+        actions={
+          <>
+            <AppActs app={app} acts={appActs(standing)} />
+            {hasPage && level && !archived && (
+              <Button size="sm" asChild>
+                <Link to="/org/$orgId/apps/$app/$" params={{ orgId: org.id, app: app.handle, _splat: "" }}>
+                  {t("workspaceApps.openApp")}
+                </Link>
+              </Button>
+            )}
+          </>
+        }
+      />
+      {stands && <Notice icon={archived ? "archiveBox" : "pause"}>{stands}</Notice>}
+      <Tabs
+        label={t("common.about", { label: app.name })}
+        value={tab}
+        onValueChange={go}
+        items={APP_TABS.map((value) => ({ value, label: appTabLabel(t, value) }))}
+      >
+        <TabPanel value={tab}>
+          {tab === "reach" && <ReachTab app={app} onTab={go} />}
+          {tab === "tools" && (
+            <div className="app-tools">
+              <AppTools orgId={org.id} app={app.id} archived={archived} />
+            </div>
+          )}
+          {tab === "versions" && <VersionsTab app={app.handle} />}
+          {tab === "data" && <DataTab app={app.id} />}
+        </TabPanel>
+      </Tabs>
+    </>
+  );
+}
+
+function VersionsTab({ app }: { app: string }) {
+  const { org } = useOrg();
+  return <AppVersions app={app} list={useWorkspaceAppVersions(org.id, app)} />;
+}

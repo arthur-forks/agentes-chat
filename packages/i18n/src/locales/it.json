@@ -28667,7 +28667,27 @@
       "takeBack": "Revoca",
       "takeBackName": "Revoca {{host}}",
       "asking": "Impedire a {{name}} di chiamare {{host}}?",
-      "askingLine": "Le sue chiamate lì finiscono subito. Lo chiede di nuovo con la prossima Versione."
+      "askingLine": "Le sue chiamate lì finiscono subito. Per chiamarlo di nuovo serve una nuova approvazione."
+    },
+    "manage": {
+      "open": "Gestisci",
+      "tabs": {
+        "reach": "Portata",
+        "tools": "Strumenti",
+        "data": "Dati"
+      },
+      "removing": "Rimuovere l'accesso a {{app}}?",
+      "removingLine": "{{who}}: ciò che questo consente finisce subito, anche in una pagina aperta.",
+      "missing": "Revocato. La Versione attiva lo chiama ancora e viene rifiutata.",
+      "noHosts": "Non chiama nessun indirizzo fuori dallo spazio di lavoro.",
+      "tables": "Tabelle",
+      "noTables": "Non conserva ancora dati in tabelle.",
+      "unread": "I suoi dati non hanno superato un controllo di sicurezza, quindi nessuno può leggerli finché non lo superano.",
+      "rows_one": "{{rows}} riga",
+      "rows_many": "{{rows}} di righe",
+      "rows_other": "{{rows}} righe",
+      "moreRows": "Più di {{rows}} righe",
+      "takeOut": "Porta via i suoi dati"
     },
     "share": {
       "open": "Condividi",

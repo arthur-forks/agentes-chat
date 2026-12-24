@@ -29403,7 +29403,28 @@
       "takeBack": "Cofnij",
       "takeBackName": "Cofnij zgodę na {{host}}",
       "asking": "Czy {{name}} ma przestać łączyć się z {{host}}?",
-      "askingLine": "Połączenia z tym adresem kończą się od razu. Aplikacja poprosi o niego ponownie w następnej Wersji."
+      "askingLine": "Połączenia z tym adresem kończą się od razu. Ponowne łączenie wymaga nowego zatwierdzenia."
+    },
+    "manage": {
+      "open": "Zarządzaj",
+      "tabs": {
+        "reach": "Zasięg",
+        "tools": "Narzędzia",
+        "data": "Dane"
+      },
+      "removing": "Odebrać dostęp do {{app}}?",
+      "removingLine": "{{who}}: to, co daje ten dostęp, kończy się od razu, także na otwartej stronie.",
+      "missing": "Odebrano. Aktywna Wersja nadal się z tym łączy i spotyka się z odmową.",
+      "noHosts": "Nie łączy się z żadnym adresem poza przestrzenią roboczą.",
+      "tables": "Tabele",
+      "noTables": "Nie przechowuje jeszcze danych w tabelach.",
+      "unread": "Jej dane nie przeszły kontroli bezpieczeństwa, więc nikt ich nie odczyta, dopóki jej nie przejdą.",
+      "rows_one": "{{rows}} wiersz",
+      "rows_few": "{{rows}} wiersze",
+      "rows_many": "{{rows}} wierszy",
+      "rows_other": "{{rows}} wiersza",
+      "moreRows": "Ponad {{rows}} wierszy",
+      "takeOut": "Pobierz jej dane"
     },
     "share": {
       "open": "Udostępnij",

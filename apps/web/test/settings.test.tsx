@@ -121,11 +121,12 @@ describe("Configurações do workspace", () => {
     expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ actionCheck: false });
   });
 
-  test("Import and export: an app's data is prepared, then downloaded; who has no such app gets no card", async () => {
+  // On its manage page, but where that one can't be opened (ADR 0404 §12).
+  test("Import and export: an app's data is prepared, then downloaded, while apps are off", async () => {
     const card = () => screen().queryByRole("region", { name: "Dados dos apps do workspace" }) as HTMLElement;
-    const state = seedState();
+    const off = { on: false, ask: null, apps: [] };
     const app = { id: "app-1", name: "Pedidos", handle: "pedidos", mine: true, bytes: 1, download: null };
-    state.workspaceAppData = [app];
+    const state = seedState({ workspaceAppData: [app], workspaceAppList: off });
     await go(state, "settings/import");
     await click(within(card()).getByRole("button", { name: "Preparar o arquivo: Pedidos" }));
     await settle(5);
@@ -138,7 +139,7 @@ describe("Configurações do workspace", () => {
 
     const at = new Date().toISOString();
     const ready = { state: "ready", size: 3 * 1024 ** 2, createdAt: at, expiresAt: at } as const;
-    await go(seedState({ workspaceAppData: [{ ...app, download: ready }] }), "settings/import");
+    await go(seedState({ workspaceAppData: [{ ...app, download: ready }], workspaceAppList: off }), "settings/import");
     expect(card().textContent).toContain("Pronto, 3 MB. Fica aqui até");
     const save = spyOn(fileSaver, "save").mockImplementation(() => {});
     await click(within(card()).getByRole("button", { name: "Baixar o arquivo: Pedidos" }));
@@ -147,12 +148,15 @@ describe("Configurações do workspace", () => {
     ]);
     save.mockRestore();
     cleanup();
-    await go(seedState(), "settings/import");
+    await go(seedState({ workspaceAppList: off }), "settings/import");
+    expect(card()).toBeNull();
+    cleanup();
+    await go(seedState({ workspaceAppData: [app], workspaceAppList: { ...off, on: true } }), "settings/import");
     expect(card()).toBeNull();
     cleanup();
 
     // A list that didn't load isn't a workspace without apps.
-    const api = createFakeApi(seedState());
+    const api = createFakeApi(seedState({ workspaceAppList: off }));
     api.imports.apps = async () => {
       throw new ApiError(503, "unavailable", "Try again");
     };

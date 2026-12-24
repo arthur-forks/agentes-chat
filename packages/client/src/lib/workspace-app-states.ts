@@ -9,12 +9,6 @@ import { errorText } from "./errors";
 import { formatShortDate, namesText } from "./format";
 import { appsNamed } from "./workspace-apps";
 
-/** Its page among the workspace's apps, in Settings › Apps: `?service=app:<id>`. */
-const OPENS = "app:";
-export const appService = (id: string) => `${OPENS}${id}`;
-export const appOfService = (service: string | undefined) =>
-  service?.startsWith(OPENS) ? service.slice(OPENS.length) : null;
-
 /** Why it is Paused, or that it is Archived. Null while it acts, and where the workspace's own line says it. */
 export function appStandingLine(
   t: TFunction,

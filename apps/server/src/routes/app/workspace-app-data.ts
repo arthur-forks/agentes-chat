@@ -40,7 +40,6 @@ const Tables = z
       )
       .nullable()
       .openapi({ description: "Null: its database failed the server's check, and nobody reads it." }),
-    download: Download.nullable().openapi({ description: "The last this person asked for, until it goes." }),
   })
   .openapi("WorkspaceAppTables");
 
@@ -116,10 +115,7 @@ export function workspaceAppDataRoutes(deps: AppDeps) {
       },
       responses: { 200: json(Tables), ...errors },
     }),
-    async (c) => {
-      const found = await appTables(deps.db, { ...c.req.valid("param"), userId: c.get("user").id });
-      return c.json({ ...found, download: found.download && downloadOf(found.download) }, 200);
-    },
+    async (c) => c.json(await appTables(deps.db, { ...c.req.valid("param"), userId: c.get("user").id }), 200),
   );
 
   app.openapi(

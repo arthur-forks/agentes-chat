@@ -51,14 +51,3 @@
 .app-made__all {
   align-self: flex-start;
 }
-/* Whether it runs, on its page there. */
-.app-running {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.app-running > p {
-  margin: 0;
-  color: var(--ink2);
-  text-wrap: pretty;
-}

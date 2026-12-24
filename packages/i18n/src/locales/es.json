@@ -28496,7 +28496,27 @@
       "takeBack": "Retirar",
       "takeBackName": "Retirar {{host}}",
       "asking": "¿Impedir que {{name}} llame a {{host}}?",
-      "askingLine": "Sus llamadas allí terminan al instante. Lo pide de nuevo con su próxima Versión."
+      "askingLine": "Sus llamadas allí terminan al instante. Para volver a llamar hace falta una nueva aprobación."
+    },
+    "manage": {
+      "open": "Gestionar",
+      "tabs": {
+        "reach": "Alcance",
+        "tools": "Herramientas",
+        "data": "Datos"
+      },
+      "removing": "¿Quitar el acceso a {{app}}?",
+      "removingLine": "{{who}}: lo que esto da termina al instante, también en una página abierta.",
+      "missing": "Retirada. La Versión activa todavía la llama y se le rechaza.",
+      "noHosts": "No llama a ninguna dirección fuera del espacio de trabajo.",
+      "tables": "Tablas",
+      "noTables": "Todavía no guarda datos en tablas.",
+      "unread": "Sus datos no pasaron un control de seguridad, así que nadie puede leerlos hasta que lo pasen.",
+      "rows_one": "{{rows}} fila",
+      "rows_many": "{{rows}} de filas",
+      "rows_other": "{{rows}} filas",
+      "moreRows": "Más de {{rows}} filas",
+      "takeOut": "Llevarse sus datos"
     },
     "share": {
       "open": "Compartir",

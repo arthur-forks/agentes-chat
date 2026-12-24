@@ -16,6 +16,7 @@ import {
   type WorkspaceAppReachPiece,
   type WorkspaceAppReachRequest,
   type WorkspaceAppStanding,
+  type WorkspaceAppTable,
   type WorkspaceAppTool,
   type WorkspaceAppTools,
 } from "@agenteschat/client";
@@ -104,6 +105,8 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
 
 /** An app's tools as its list shows them (ADR 0409): one offered that reads, and two that aren't yet. */
 export interface FakeAppTools extends WorkspaceAppTools {
+  /** What it keeps. Left out: no table. Null: its data didn't pass the server's check. */
+  tables?: WorkspaceAppTable[] | null;
   /** What the list of the apps says of it beside its tools. */
   listed?: Partial<ManagedWorkspaceApp>;
 }
@@ -204,6 +207,7 @@ export const fakeAppAccess = (over: Partial<FakeAppAccess> = {}): FakeAppAccess 
   decider: null,
   audience: [],
   hosts: [],
+  hostsMissing: [],
   tools: { count: 0, offered: 0 },
   request: null,
   ...over,
@@ -261,8 +265,18 @@ function createFakeReach(
       access.audience = access.audience.filter(
         ({ who }) => !changes.some((one) => one.level === null && same(one.who, who)),
       );
-      access.hosts = access.hosts.filter(({ host }) => !change.hostsOut?.includes(host));
-      const pieces = [...wider, ...(change.tools ? [fakeToolPiece("orders.list")] : [])];
+      const out = access.hosts.filter(({ host }) => change.hostsOut?.includes(host));
+      access.hosts = access.hosts.filter((one) => !out.includes(one));
+      access.hostsMissing.push(
+        ...out.flatMap(({ host, postReads, used }) => (used ? [{ host, postReads, asked: false }] : [])),
+      );
+      const again = access.hostsMissing.filter(({ host }) => change.hostsAgain?.includes(host));
+      for (const one of again) one.asked = true;
+      const pieces: WorkspaceAppReachPiece[] = [
+        ...wider,
+        ...(change.tools ? [fakeToolPiece("orders.list")] : []),
+        ...again.map(({ host }) => ({ id: `host:${host}`, kind: "host" as const, host })),
+      ];
       if (pieces.length > 0)
         access.request = fakeReachRequest({
           app: access.app,
@@ -384,7 +398,13 @@ export function createFakeWorkspaceApps(
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);
-      return structuredClone(toolsOf(app));
+      const { tables: _, listed: __, ...tools } = toolsOf(app);
+      return structuredClone(tools);
+    },
+    tables: async (orgId, app) => {
+      log("workspaceApps.tables", orgId, app);
+      const { app: about, tables = [] } = toolsOf(app);
+      return structuredClone({ app: about, tables });
     },
     decideTool: async (orgId, app, tool, decision) => {
       log("workspaceApps.decideTool", orgId, app, tool, decision);

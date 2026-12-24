@@ -67513,7 +67513,52 @@
     "value": "Stop {{name}} calling {{host}}?"
   },
   "workspaceApps.outside.askingLine": {
-    "value": "Its calls there end at once. It asks for it again with its next Version."
+    "value": "Its calls there end at once. Calling it again takes a new approval."
+  },
+  "workspaceApps.manage.open": {
+    "value": "Manage"
+  },
+  "workspaceApps.manage.tabs.reach": {
+    "value": "Reach"
+  },
+  "workspaceApps.manage.tabs.tools": {
+    "value": "Tools"
+  },
+  "workspaceApps.manage.tabs.data": {
+    "value": "Data"
+  },
+  "workspaceApps.manage.removing": {
+    "value": "Remove access to {{app}}?"
+  },
+  "workspaceApps.manage.removingLine": {
+    "value": "{{who}}: what this gives ends at once, also in a page that is open."
+  },
+  "workspaceApps.manage.missing": {
+    "value": "Taken back. The live Version still calls it and is refused."
+  },
+  "workspaceApps.manage.noHosts": {
+    "value": "It calls no address outside the workspace."
+  },
+  "workspaceApps.manage.tables": {
+    "value": "Tables"
+  },
+  "workspaceApps.manage.noTables": {
+    "value": "It keeps no data in tables yet."
+  },
+  "workspaceApps.manage.unread": {
+    "value": "Its data did not pass a safety check, so nobody can read it until it does."
+  },
+  "workspaceApps.manage.rows": {
+    "value": {
+      "one": "{{rows}} row",
+      "other": "{{rows}} rows"
+    }
+  },
+  "workspaceApps.manage.moreRows": {
+    "value": "More than {{rows}} rows"
+  },
+  "workspaceApps.manage.takeOut": {
+    "value": "Take its data out"
   },
   "workspaceApps.share.open": {
     "value": "Share"

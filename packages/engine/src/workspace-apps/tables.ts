@@ -6,7 +6,6 @@ import { APP_TABLE_ROWS_COUNTED, APP_TABLES_LOOK_MS } from "@agenteschat/adapter
 import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { requireActiveMembership } from "../organizations";
 import { namesOf, quoted } from "./database/shape";
-import { type AppDownload, appsWithData } from "./download";
 import { type Asking, managedApp } from "./requests";
 
 const { workspaceAppDatabases } = schema;
@@ -24,24 +23,18 @@ export interface AppTables {
   app: { id: string; handle: string; name: string };
   /** By name. Null: its database failed the server's check, and nobody reads it (ADR 0404 §5). */
   tables: AppTable[] | null;
-  /** The last zip of them this person asked for, until it goes. */
-  download: AppDownload | null;
 }
 
 export async function appTables(db: Database, asking: Asking): Promise<AppTables> {
-  const { orgId, userId } = asking;
-  const app = await managedApp(db, asking, await requireActiveMembership(db, userId, orgId));
-  const [[found], withData] = await Promise.all([
-    db
-      .select({ id: workspaceAppDatabases.id, broken: workspaceAppDatabases.broken })
-      .from(workspaceAppDatabases)
-      .where(eq(workspaceAppDatabases.appId, app.id)),
-    appsWithData(db, { orgId, userId }),
-  ]);
+  const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
+  const app = await managedApp(db, asking, membership);
+  const [found] = await db
+    .select({ id: workspaceAppDatabases.id, broken: workspaceAppDatabases.broken })
+    .from(workspaceAppDatabases)
+    .where(eq(workspaceAppDatabases.appId, app.id));
   return {
     app: { id: app.id, handle: app.handle, name: app.name },
     tables: !found ? [] : found.broken === null ? await look(db, namesOf(found.id).schema) : null,
-    download: withData.find(({ id }) => id === app.id)?.download ?? null,
   };
 }
 

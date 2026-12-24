@@ -40,7 +40,6 @@ import { useMaestri } from "@agenteschat/client/lib/maestri";
 import { choiceOf, mailboxName, newestAccount } from "@agenteschat/client/lib/mail";
 import { ownerScopeOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
-import { appOfService } from "@agenteschat/client/lib/workspace-app-states";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
@@ -102,7 +101,7 @@ import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
-import { AppMadeHere, AppsMadeHere } from "@/components/workspace-app/AppsMadeHere";
+import { AppsMadeHere } from "@/components/workspace-app/AppsMadeHere";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFocusHome } from "@/hooks/useFocusHome";
@@ -651,7 +650,6 @@ export function ConnectorsSection({
   }
   // Nothing connected yet shows the empty state; this server's GitHub app still lists under it.
   const made = useManagedApps(org.id).data ?? [];
-  const madeOpen = made.find(({ id }) => id === appOfService(service));
   const noneYet =
     loaded &&
     !devices.isLoading &&
@@ -741,9 +739,7 @@ export function ConnectorsSection({
       {wireLink && canPair && !personal && maestri.data && (
         <MaestriDialog flow={{ kind: "manage", id: wireLink }} devices={maestri.data} close={() => setWireLink(null)} />
       )}
-      {madeOpen ? (
-        <AppMadeHere orgId={org.id} app={madeOpen} onBack={back} />
-      ) : current ? (
+      {current ? (
         <div className="store-page">
           <StoreBack onBack={back} />
           <div className="store-page__head">
@@ -867,7 +863,7 @@ export function ConnectorsSection({
               <ul className="store-list">{listed.map((l) => linkedRow(l))}</ul>
             </section>
           )}
-          {!loading && !personal && made.length > 0 && <AppsMadeHere apps={made} onOpen={openService} />}
+          {!loading && !personal && made.length > 0 && <AppsMadeHere apps={made} />}
           {!loading && admin && !personal && <PluginsSection />}
           {!loading && !personal && (
             <GitHubAppPanel

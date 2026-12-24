@@ -737,7 +737,6 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       expect(await (await people.owner.b(`${at}/tables`)).json()).toMatchObject({
         app: { handle: "front-desk" },
         tables: [{ name: "visits", rows: 0, more: false }],
-        download: null,
       });
 
       const takes = {

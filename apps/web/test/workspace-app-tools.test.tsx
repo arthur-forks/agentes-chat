@@ -7,17 +7,18 @@ import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { connectionLine } from "./catalog";
 import { ADA_ID, createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
-import { type FakeAppTools, fakeAppTool, fakeAppTools } from "./fakes/workspace-apps";
+import { ARCHIVED, type FakeAppTools, fakeAppTool, fakeAppTools } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
 
 const LIST = `/org/${ORG_ID}/settings/connectors`;
-async function open(app: FakeAppTools | null, path = `${LIST}?service=app:app-orders`, more: Partial<FakeState> = {}) {
+const TOOLS = `/org/${ORG_ID}/app-manage/orders?tab=tools`;
+async function open(app: FakeAppTools | null, path = TOOLS, more: Partial<FakeState> = {}) {
   const state = { ...seedState(), appTools: app ? [app] : [], ...more };
-  await renderApp(path, { api: createFakeApi(state) });
+  const { router } = await renderApp(path, { api: createFakeApi(state) });
   await settle(6);
-  return state;
+  return { state, router };
 }
 const row = (title: string) => {
   const found = [...document.querySelectorAll<HTMLElement>(".ac-setrow")].find(
@@ -35,13 +36,13 @@ const flip = async (title: string) => {
 
 describe("the tools of an app made here (ADR 0409)", () => {
   test("are reached from Settings › Apps, where the workspace's own apps are listed apart", async () => {
-    await open(fakeAppTools(), LIST);
+    const { router } = await open(fakeAppTools(), LIST);
     expect(screen().getByRole("heading", { name: "Feitos neste workspace" })).toBeTruthy();
     const line = connectionLine("Orders");
     expect(line.textContent).toContain("Oferecidas a agentes: 1 de 3");
     await act(async () => fireEvent.click(within(line).getByRole("button")));
     await settle(6);
-    expect(screen().getByRole("heading", { name: "Ferramentas para agentes" })).toBeTruthy();
+    expect(router.history.location.pathname).toBe(`/org/${ORG_ID}/app-manage/orders`);
   });
 
   test("a workspace with no app says nothing of them", async () => {
@@ -50,7 +51,7 @@ describe("the tools of an app made here (ADR 0409)", () => {
   });
 
   test("each says what it may do, and one is offered, asks or not, and is taken back", async () => {
-    const state = await open(fakeAppTools());
+    const { state } = await open(fakeAppTools());
     expect(row("List the orders").textContent).toContain("Só lê");
     expect(row("Send a payment").textContent).toContain("Age fora do workspace");
     // Nothing to choose of one that no agent can have.
@@ -68,13 +69,16 @@ describe("the tools of an app made here (ADR 0409)", () => {
     const list = fakeAppTool({ offered: true, agents: { count: 3, ids: [ADA_ID] } });
     await open(fakeAppTools({ tools: [list] }));
     const text = row("List the orders").textContent;
+    // Which tools an agent has is chosen on its own page.
+    const ada = within(row("List the orders")).getByRole("link", { name: "Ada" });
+    expect(ada.getAttribute("href")).toBe(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`);
     expect(text).toContain("3 agentes têm");
     expect(text).toContain("Ada");
     expect(text).toContain("Mais 2 que não aparecem para você");
   });
 
   test("the app's owner may only take one back, and is told whom to ask to offer one", async () => {
-    const state = await open(fakeAppTools({ manages: false }));
+    const { state } = await open(fakeAppTools({ manages: false }));
     expect(within(row("Send a payment")).getByRole("switch").hasAttribute("disabled")).toBe(true);
     expect(within(row("List the orders")).getByRole("combobox").hasAttribute("disabled")).toBe(true);
     expect(screen().getByText(/peça a alguém que gerencia apps/)).toBeTruthy();
@@ -116,6 +120,12 @@ describe("the tools of an app made here (ADR 0409)", () => {
     );
     expect(within(row(long)).getByRole("combobox").textContent).toBe("O app decide");
     expect(row(name).textContent).toContain("41 agentes têm");
+  });
+
+  test("of an Archived one a tool is only taken back", async () => {
+    await open(fakeAppTools({ listed: { standing: ARCHIVED } }));
+    expect(within(row("Send a payment")).getByRole("switch").hasAttribute("disabled")).toBe(true);
+    expect(within(row("List the orders")).getByRole("switch").hasAttribute("disabled")).toBe(false);
   });
 
   test("an app that keeps every tool for its page has none for agents", async () => {

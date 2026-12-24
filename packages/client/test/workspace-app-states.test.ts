@@ -110,7 +110,7 @@ describe("an app in the list of all of them", () => {
 const notice = (kind: AppNotification["kind"], reason?: string, workspaceAppId?: string) =>
   ({ kind, latest: { reason }, source: { workspaceAppId, label: "Orders" }, actors: [] }) as unknown as AppNotification;
 
-test("a notice says what happened, a reason of a newer server's too, and opens the app among the workspace's", () => {
+test("a notice says what happened, a reason of a newer server's too, and opens where the app is managed", () => {
   const says = (n: AppNotification) => t(workspaceHeadline(n) as never, { name: "Orders" }) as string;
   expect(says(notice("workspace_app_paused", "owner_left"))).toBe("Orders was paused because its owner left");
   expect(says(notice("workspace_app_paused", "something_new"))).toBe("Orders was paused");
@@ -120,7 +120,7 @@ test("a notice says what happened, a reason of a newer server's too, and opens t
     return target && targetPath("o1", target);
   };
   expect(path(notice("workspace_app_paused", "killed", "app-1"))).toBe(
-    "/org/o1/settings/connectors?service=app%3Aapp-1",
+    "/org/o1/app-manage/app-1",
   );
   expect(path(notice("workspace_app_paused", "computing"))).toBe("/org/o1/settings/connectors");
 });
