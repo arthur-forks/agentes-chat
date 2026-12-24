@@ -26,6 +26,7 @@ export {
   notePauses,
 } from "./standing";
 export * from "./states";
+export { type AppTable, type AppTables, appTables } from "./tables";
 export { createAppToolSource } from "./tools";
 export * from "./versions";
 export { type AppWatchers, createAppWatchers, type FollowedPage, type HeldWatch } from "./watchers";

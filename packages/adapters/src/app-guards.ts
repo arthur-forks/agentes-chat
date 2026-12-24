@@ -364,6 +364,13 @@ export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
 /** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
 export const APP_DOWNLOAD_WRITING_MS = 120 * MINUTE;
 
+/**
+ * A look at an app's tables: each one's rows are counted up to here, and what isn't counted by then goes without a
+ * number. Chosen, not yet measured.
+ */
+export const APP_TABLE_ROWS_COUNTED = 100_000;
+export const APP_TABLES_LOOK_MS = 4 * SECOND;
+
 /*
  * Durable executions (ADR 0405). A Step's own time is `APP_CALL_MS.step`, and one pass of a body `APP_CALL_MS.body`.
  */

@@ -105,6 +105,10 @@ const Access = z
     hosts: z.array(z.object({ host: Host, postReads: PostReads, approvedAt: z.string(), used: z.boolean() })).openapi({
       description: "What it may call outside. `*`: any public site. `used`: its live Version calls it.",
     }),
+    hostsMissing: z.array(z.object({ host: Host, postReads: PostReads, asked: z.boolean() })).openapi({
+      description:
+        "What its live Version calls and nobody approves any more, so that such a call is refused. `asked`: its open request asks for it.",
+    }),
     tools: z
       .object({ count: z.number().int(), offered: z.number().int() })
       .openapi({ description: "How many of its tools agents could be given, and how many are offered to them" }),
@@ -194,6 +198,9 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                     .openapi({
                       description: "Outside hosts it may call no more, each as `hosts` has it: a call in flight is cut",
                     }),
+                  hostsAgain: z.array(z.string().max(300)).max(APP_HOSTS).optional().openapi({
+                    description: "Outside hosts to ask for again, each as `hostsMissing` has it",
+                  }),
                   why: z.string().max(APP_REACH_WHY_CHARS).optional(),
                 })
                 .openapi("WorkspaceAppAccessChange"),

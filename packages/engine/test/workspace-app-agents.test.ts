@@ -22,6 +22,7 @@ import {
   setAppsOn,
   submitAppVersion,
   type ToolContext,
+  type ToolDefinition,
 } from "../src/index";
 import { runReadOutsideById } from "../src/outside";
 import { type Fixture, setup } from "./fixtures";
@@ -69,13 +70,30 @@ let gateway: ReturnType<typeof createToolGateway>;
 let model: { name: string; input: Record<string, unknown> }[] = [];
 let asked: string[] = [];
 let app: typeof schema.workspaceApps.$inferSelect;
+/** What a person does between two calls of a run. */
+let meanwhile: (() => Promise<unknown>) | undefined;
+const someoneActs = (act: () => Promise<unknown>): ToolDefinition => ({
+  name: "someone_acts",
+  description: "A person does something meanwhile",
+  inputSchema: { type: "object", properties: {} },
+  scope: "",
+  sensitive: false,
+  execute: async () => {
+    await act();
+    return { content: "done" };
+  },
+});
 beforeEach(async () => {
   setAppsOn(true);
+  meanwhile = undefined;
   model = [];
   asked = [];
   f = await setup({
     skillTools: true,
-    toolSources: [{ name: "workspace-apps", tools: (ctx) => createAppAgentToolSource(deps).tools(ctx) }],
+    toolSources: [
+      { name: "workspace-apps", tools: (ctx) => createAppAgentToolSource(deps).tools(ctx) },
+      { name: "someone", tools: async () => (meanwhile ? [someoneActs(meanwhile)] : []) },
+    ],
     reply: (request) => {
       if (!request.tools?.length) return { chunks: ["ok"] };
       asked.push(JSON.stringify(request));
@@ -300,6 +318,55 @@ describe("a Version that goes live while an agent calls", () => {
     });
     expect(await refund.run({ euros: 50 })).toMatchObject({ data: { code: "workspace_app.tool_changed" } });
     expect((await invoke("orders_orders_refund", { euros: 50, why: WHY })).type).toBe("approval");
+  });
+});
+
+describe("a tool taken back in the middle of a run", () => {
+  const SLOW = {
+    list: TOOLS.list,
+    slow: tool("query", 'new Promise((done) => setTimeout(() => done("late"), 20_000))'),
+  };
+  const withdraw = (name: string) =>
+    decideAppTool(f.db, asking(), { tool: `orders.${name}`, kind: "read", offered: false });
+  const code = async (answer: ReturnType<typeof call>) => (await answer).data?.code;
+
+  test("the next call of the same run doesn't have it", async () => {
+    await given(["list"]);
+    const ctx = await run();
+    expect((await call("orders_orders_list", {}, ctx)).content).toContain("one");
+    await withdraw("list");
+    expect(await call("orders_orders_list", {}, ctx)).toMatchObject({ isError: true });
+  });
+
+  test("a call that still runs ends there, whether nobody may have it any more or this agent alone", async () => {
+    await submit({ tools: SLOW });
+    await offer("slow");
+    await offer("list");
+    await grant();
+    const cut = call("orders_orders_slow");
+    await Bun.sleep(100);
+    await withdraw("slow");
+    expect(await code(cut)).toBe("workspace_app.taken_back");
+    await offer("slow");
+    const again = call("orders_orders_slow");
+    await Bun.sleep(100);
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.connectionId, app.id));
+    expect(await code(again)).toBe("workspace_app.taken_back");
+  });
+
+  test("what its model asks for after that is refused, and the run goes on to its answer", async () => {
+    await given(["list"]);
+    meanwhile = () => withdraw("list");
+    const list = { name: "orders_orders_list", input: {} };
+    model = [list, { name: "someone_acts", input: {} }, list];
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev see to the orders",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const results = asked.map((request) => request.split('"tool_result"').at(-1));
+    expect(results[1]).toContain("one");
+    expect(results[3]).toContain('"content":"Unknown tool');
+    expect((await f.db.select().from(schema.agentRuns)).map(({ status }) => status)).toEqual(["done"]);
   });
 });
 

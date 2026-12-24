@@ -6,12 +6,14 @@ import {
   type AppDatabases,
   appDownloadFile,
   appsWithData,
+  appTables,
   askAppDownload,
   createAppDatabases,
   createJobHandlers,
   createRole,
   processOutbox,
   removeWorkspaceApp,
+  setAppsOn,
   setMemberRoles,
 } from "../src/index";
 import { readZip } from "../src/zip";
@@ -30,7 +32,10 @@ beforeEach(async () => {
   });
   await databases.start();
 });
-afterEach(() => f.close());
+afterEach(async () => {
+  setAppsOn(false);
+  await f.close();
+});
 
 /** An app of `owner`'s with these tables. */
 async function appOf(owner: string, handle: string, ...tables: string[]) {
@@ -142,6 +147,46 @@ test("only its owner and whoever manages the workspace's apps may, each a zip of
   expect(await opened(ana.id, app)).toEqual({ "people.jsonl": [] });
   expect(await opened(f.owner.id, app)).toEqual({ "people.jsonl": [] });
   expect(appDownloadFile(deps, by(bia.id, app))).rejects.toMatchObject({ code: "workspace_app.no_download" });
+});
+
+test("what it keeps is read by the same people: its tables, their rows and bytes, and no row", async () => {
+  setAppsOn(true);
+  const [ana, bia] = [
+    await addMember(f.db, f.org.id, "member", "Ana"),
+    await addMember(f.db, f.org.id, "member", "Bia"),
+  ];
+  const app = await appOf(ana.id, "crm", "create table people (id int)", 'create table "Notes" (id int, body text)');
+  await write(app, "insert into people select i from generate_series(1, 1200) i");
+  await f.db.insert(schema.workspaceAppAudience).values({ orgId: f.org.id, appId: app.id, level: "edit" });
+  const read = (userId: string) => appTables(f.db, { orgId: f.org.id, userId, app: "crm" });
+
+  const { tables, download } = await read(ana.id);
+  expect(tables).toMatchObject([
+    { name: "Notes", rows: 0, more: false },
+    { name: "people", rows: 1200, more: false },
+  ]);
+  expect(tables?.[1]?.bytes).toBeGreaterThan(tables?.[0]?.bytes ?? 0);
+  expect(download).toBeNull();
+  await askAppDownload(deps, by(ana.id, app));
+  expect(await read(ana.id)).toMatchObject({ download: { state: "making" } });
+  // Whoever manages the apps reads it too, with no zip of theirs, and the edit level doesn't.
+  expect(await read(f.owner.id)).toMatchObject({ tables, download: null });
+  expect(read(bia.id)).rejects.toMatchObject({ code: "workspace_app.not_found" });
+
+  await f.db.update(schema.workspaceAppDatabases).set({ broken: "a table of another role" });
+  expect(await read(ana.id)).toMatchObject({ tables: null });
+});
+
+test("counting stops at a number, and an app with no table has none", async () => {
+  setAppsOn(true);
+  const app = await appOf(f.owner.id, "big", "create table lots (id int)");
+  await write(app, "insert into lots select i from generate_series(1, 100001) i");
+  await f.db
+    .insert(schema.workspaceApps)
+    .values({ orgId: f.org.id, handle: "bare", name: "bare", ownerUserId: f.owner.id });
+  const read = (handle: string) => appTables(f.db, { orgId: f.org.id, userId: f.owner.id, app: handle });
+  expect((await read("big")).tables).toMatchObject([{ rows: 100_000, more: true }]);
+  expect(await read("bare")).toMatchObject({ tables: [], download: null });
 });
 
 test("a hold and a deletion on its way leave it open, a suspension doesn't", async () => {

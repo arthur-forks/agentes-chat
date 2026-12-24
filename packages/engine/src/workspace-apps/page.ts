@@ -30,6 +30,7 @@ import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp }
 import { type AppState, stateColumns, stateOf } from "./standing";
 import { appVersionFiles, versionOf } from "./versions";
 import type { AppWatchers, HeldWatch } from "./watchers";
+import { whileAllowed } from "./while-allowed";
 
 const { users, workspaceAppPageErrors, workspaceAppRevisions, workspaceApps, workspaceAppVersions } = schema;
 
@@ -253,13 +254,23 @@ async function runFromPage(
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return not("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return not("invalid_input");
-  const called = await callAppTool(deps, version, tool, standing, {
-    kind: isRead ? "read" : "action",
-    input,
-    caller: { via: "page", person: viewer },
-    signal: call.signal,
-    reads,
-  });
+  const closed = () =>
+    openTo(deps.db, asking).then(
+      () => null,
+      (error) => {
+        if (error instanceof ForbiddenError || error instanceof NotFoundError) return error;
+        throw error;
+      },
+    );
+  const called = await whileAllowed(closed, call.signal, (signal) =>
+    callAppTool(deps, version, tool, standing, {
+      kind: isRead ? "read" : "action",
+      input,
+      caller: { via: "page", person: viewer },
+      signal,
+      reads,
+    }),
+  );
   const answer: AppPageAnswer = called.ok ? { ok: true, value: called.value } : { ok: false, error: called.error };
   return { answer, ran: !isRead, revision };
 }

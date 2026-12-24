@@ -3,7 +3,14 @@ import { orgTopic, singleStoreResolver } from "@agenteschat/adapters";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { schema } from "@agenteschat/db";
-import { type AppDatabaseStatus, type AppDatabases, areAppsOn, submitAppVersion } from "@agenteschat/engine";
+import {
+  type AppDatabaseStatus,
+  type AppDatabases,
+  areAppsOn,
+  createRole,
+  setMemberRoles,
+  submitAppVersion,
+} from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
 import { watchAppDatabases } from "../src/app-database";
 import { watchAppSandbox } from "../src/app-sandbox";
@@ -680,6 +687,124 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       expect(await read(member, more)).toMatchObject({ error: { code: "workspace_app.not_found" } });
     expect((await member(`${path}/2/live`, { json: { live: 1 } })).status).toBe(404);
     await close();
+  });
+
+  describe("is managed", () => {
+    /** The desk, where its owner is a member like the others, and what each of these people may do about it. */
+    async function managed() {
+      const made = await desk();
+      const { t, app, user } = made;
+      const { orgId } = app;
+      const join = async (name: string, permission?: string) => {
+        const b = browser(t);
+        const { user: who } = (await (await signUp(b, `${name}@example.com`)).json()) as { user: { id: string } };
+        await t.db.insert(schema.organizationMembers).values({ orgId, userId: who.id, role: "member" });
+        if (permission) {
+          const role = await createRole(t.db, user.id, orgId, { name, permissions: [permission] });
+          await setMemberRoles(t.db, user.id, orgId, who.id, [role.id]);
+        }
+        return { b, id: who.id };
+      };
+      const people = {
+        owner: await join("ana"),
+        manager: await join("bia", "manage_apps"),
+        editor: await join("caio"),
+        user: await join("davi"),
+      };
+      await t.db.update(schema.workspaceApps).set({ ownerUserId: people.owner.id });
+      const reach = { orgId, appId: app.id };
+      await t.db.insert(schema.workspaceAppAudience).values([
+        { ...reach, userId: people.editor.id, level: "edit" },
+        { ...reach, level: "use" },
+      ]);
+      await t.db.insert(schema.workspaceAppHosts).values({ ...reach, host: "api.example.com" });
+      await t.db.insert(schema.workspaceAppTools).values({ ...reach, tool: "list", kind: "read", approval: "never" });
+      return { ...made, people, join, orgId, at: `/api/app/organizations/${orgId}/workspace-apps/front-desk` };
+    }
+
+    test("by its owner and whoever manages the workspace's apps alone, and either takes any piece back", async () => {
+      const { t, people, at, app, orgId, close } = await managed();
+      const reads = [
+        `${at}/access`,
+        `${at}/tools`,
+        `${at}/tables`,
+        `/api/app/organizations/${orgId}/workspace-apps/${app.id}/download`,
+      ];
+      const statuses = async ({ b }: { b: Browser }) => Promise.all(reads.map(async (path) => (await b(path)).status));
+      // Neither has asked for a zip yet.
+      expect(await statuses(people.owner)).toEqual([200, 200, 200, 404]);
+      expect(await statuses(people.manager)).toEqual([200, 200, 200, 404]);
+      expect(await (await people.owner.b(`${at}/tables`)).json()).toMatchObject({
+        app: { handle: "front-desk" },
+        tables: [{ name: "visits", rows: 0, more: false }],
+        download: null,
+      });
+
+      const takes = {
+        audience: { changes: [{ who: { type: "everyone" }, level: null }] },
+        host: { hostsOut: ["api.example.com"] },
+      };
+      const tool = { kind: "read", offered: false };
+      for (const { b } of [people.editor, people.user]) {
+        expect(await statuses({ b })).toEqual([404, 404, 404, 404]);
+        for (const change of Object.values(takes)) expect((await b(`${at}/access`, { json: change })).status).toBe(404);
+        expect((await b(`${at}/tools/list`, { method: "PUT", json: tool })).status).toBe(404);
+        expect((await b(`${at}/state`, { json: { act: "pause" } })).status).toBe(404);
+      }
+      expect(await (await people.owner.b(`${at}/access`)).json()).toMatchObject({
+        audience: [{}, {}],
+        hosts: [{}],
+        tools: { offered: 1 },
+      });
+
+      // The one who owns it, then the one who manages apps: each piece goes at once.
+      expect(await (await people.owner.b(`${at}/access`, { json: takes.audience })).json()).toMatchObject({
+        audience: [{ who: { type: "person", id: people.editor.id } }],
+      });
+      expect((await people.user.b(`${at}/page`)).status).toBe(403);
+      expect(await (await people.manager.b(`${at}/access`, { json: takes.host })).json()).toMatchObject({ hosts: [] });
+      const back = await people.owner.b(`${at}/tools/list`, { method: "PUT", json: tool });
+      expect(await back.json()).toMatchObject({ tools: [{ tool: "list", offered: false }, {}] });
+      // Offering it again is for who manages the apps.
+      const offer = { ...tool, offered: true };
+      expect((await people.owner.b(`${at}/tools/list`, { method: "PUT", json: offer })).status).toBe(403);
+      expect((await people.manager.b(`${at}/tools/list`, { method: "PUT", json: offer })).status).toBe(200);
+      expect(await t.db.select().from(schema.workspaceAppHosts)).toEqual([]);
+      await close();
+    });
+
+    test("an agent gets its tools from who manages the agent, on the agent's own page", async () => {
+      const { t, people, join, orgId, app, close } = await managed();
+      const keeper = await join("eva", "manage_agents");
+      const [agent] = await t.db
+        .insert(schema.agents)
+        .values({ orgId, name: "Dev", handle: "dev", model: "claude-sonnet-5-5" })
+        .returning();
+      const path = `/api/app/organizations/${orgId}/agents/${agent?.id}/access`;
+      type Tree = { connectors: { connectionId: string; scopes: { tools: { name: string; state: string }[] }[] }[] };
+      const toolsOf = ({ connectors }: Tree) =>
+        connectors.find(({ connectionId }) => connectionId === app.id)?.scopes.flatMap(({ tools }) => tools);
+      const give = ({ b }: { b: Browser }, name: string) =>
+        b(path, {
+          method: "PUT",
+          json: {
+            all: false,
+            connectors: {},
+            scopes: [],
+            tools: { allow: [{ connectionId: app.id, name }], deny: [] },
+          },
+        });
+      // She sees the one that is offered, and gives that one: the app isn't hers to manage.
+      expect(toolsOf((await (await keeper.b(path)).json()) as Tree)).toMatchObject([
+        { name: "front-desk_list", state: "off" },
+      ]);
+      for (const one of [people.owner, people.manager, people.editor])
+        expect((await give(one, "front-desk_list")).status).toBe(403);
+      const given = (await (await give(keeper, "front-desk_list")).json()) as Tree;
+      expect(toolsOf(given)).toMatchObject([{ name: "front-desk_list", state: "granted" }]);
+      expect((await keeper.b(`/api/app/organizations/${orgId}/workspace-apps/front-desk/tools`)).status).toBe(404);
+      await close();
+    });
   });
 
   test("isn't there where the server runs no apps, nor for whoever isn't signed in", async () => {

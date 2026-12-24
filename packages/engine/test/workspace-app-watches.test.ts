@@ -57,6 +57,8 @@ export default defineApp({ name: "Front desk", description: "Who came", language
   visit: ${add("visits")},
   order: ${add("orders")},
   hold: mutation({ description: "Counts", input: z.object({}) }, async () => { kept++; }),
+  wait: query({ description: "Takes long", input: z.object({}), output: z.any() },
+    async () => { await new Promise((done) => setTimeout(done, 20_000)); }),
 } });
 `;
 
@@ -295,6 +297,22 @@ describe("who may use the app changes while its page is open", () => {
     const page = await theirs();
     await change([{ who: person(), level: null }]);
     await closed(page);
+  });
+
+  test("taken away while a call of theirs runs: it ends there, without an answer", async () => {
+    await open([{ who: person(), level: "use" }]);
+    const waits = callFromPage(here, asking(caio), { tool: "wait", input: {}, watch: false });
+    const mine = callFromPage(here, asking(), {
+      tool: "wait",
+      input: {},
+      watch: false,
+      signal: AbortSignal.timeout(4000),
+    });
+    await Bun.sleep(100);
+    await change([{ who: person(), level: null }]);
+    await expect(waits).rejects.toMatchObject({ code: "workspace_app.not_open" });
+    // Somebody else's goes on, until its own page gives it up.
+    await expect(mine).rejects.toMatchObject({ name: "TimeoutError" });
   });
 
   test("taken away with a role of theirs, or with the role itself", async () => {
