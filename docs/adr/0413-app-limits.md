@@ -36,7 +36,9 @@
   `packages/engine/src/workspace-apps/webhooks/`, the count of webhooks and what a body may be by the build. Those of
   notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
   and the minute in the database for each person and app. Those of App files (`APP_FILE_*`, `APP_FILES*`, `APP_PACK_*`) are
-  held by `packages/engine/src/workspace-apps/app-files/`. None
+  held by `packages/engine/src/workspace-apps/app-files/`. Those of what an app reads of the workspace (`APP_PLACES`,
+  `APP_READS_*`, `APP_READ_ITEMS`, `APP_SEARCH_FOUND`, `APP_CHANGED_DAYS`) are held by `packages/engine/src/workspace-apps/places/`, a day's
+  reads counted in the database for each place. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.
@@ -491,6 +493,7 @@ than 500 sockets. The 8 an hour stay under the one number a service publishes, G
 | Pushes per app and person | one a minute, the next one saying how many wait |
 | Reads of the workspace per app | 600 a minute, 50,000 a day |
 | One read of a channel's history | 100 messages, as far back as was lent |
+| What changed in a place, kept to be told | 30 days, then the app reads the whole list again |
 | Named places, Lent views per app | 50, 200 |
 
 None measured. The posts' rate is the one Integration apps have (ADR 0251), and the post's length is a person's
