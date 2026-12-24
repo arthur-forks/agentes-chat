@@ -32,7 +32,7 @@ const FORBIDDEN: [RegExp, string][] = [
   [/from\s+["']react-dom(\/[^"']*)?["']/, "react-dom"],
   // Only the plain TypeScript entry points checked below can be shared with the client.
   [
-    /from\s+["']@agenteschat\/ui(?!\/(?:markdown|agent-talk|bounded-map|camera\/catalog|chart-block|diff|plan-state|presence\/status-icons|recurrence|search|timezones|usage\/poster-data|widgets\/(?:custom|look|spec))["'])(\/[^"']*)?["']/,
+    /from\s+["']@agenteschat\/ui(?!\/(?:markdown|agent-talk|bounded-map|camera\/catalog|chart-block|diff|meeting-link|plan-state|presence\/status-icons|recurrence|search|timezones|usage\/poster-data|widgets\/(?:custom|look|spec))["'])(\/[^"']*)?["']/,
     "@agenteschat/ui",
   ],
   [/from\s+["']@tanstack\/react-router["']/, "@tanstack/react-router (web routing)"],
@@ -61,13 +61,14 @@ describe("@agenteschat/client stays platform-neutral", () => {
     ["markdown.ts", ["@agenteschat/i18n/everyone"]],
     ["agent-talk.ts", ["./markdown", "./widgets/spec"]],
     ["widgets/spec.ts", ["./custom", "./custom"]],
-    ["widgets/custom.ts", []],
+    ["widgets/custom.ts", ["../channel-refs"]],
     ["widgets/look.ts", ["../sky/bayer", "./spec"]],
     ["sky/bayer.ts", []], // Transitive dependency of widgets/look, not a client entry point.
     ["bounded-map.ts", []],
     ["camera/catalog.ts", []],
     ["chart-block.ts", []],
     ["diff.ts", []],
+    ["meeting-link.ts", []],
     ["plan-state.ts", []],
     ["presence/status-icons.ts", []],
     ["recurrence.ts", []],

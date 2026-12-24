@@ -72,6 +72,8 @@ const KNOWN = {
   "call.person_not_here": "errors.call.personNotHere",
   "call.person_not_member": "errors.call.personNotMember",
   "call.person_self": "errors.call.personSelf",
+  "call.person_may_not": "errors.call.personMayNot",
+  "call.guest_invite": "errors.call.guestInvite",
   "call.not_found": "errors.said.gone",
   "call.voice_not_found": "errors.said.gone",
   "call.no_recap": "errors.said.gone",
@@ -122,6 +124,7 @@ const KNOWN = {
   "recording.storage_unsupported": "errors.call.recording.storageUnsupported",
   "recording.storage_full": "errors.call.recording.storageFull",
   "recording.off": "errors.call.recording.off",
+  "recording.guest": "errors.call.recording.guest",
   // Sending Lodi to an outside meeting, again from its card; `meeting.ended`: someone else stopped it meanwhile.
   "meeting.forbidden": "errors.meeting.forbidden",
   "meeting.off": "errors.meeting.off",
@@ -789,6 +792,10 @@ const KNOWN = {
   "mail.invalid_alias": "errors.said.validEmail",
   "mail.invalid_from": "errors.said.validEmail",
   "mail.invalid_rule": "errors.said.validEmail",
+  // Agents' own email (ADR 0333): its settings opened after the server turned it off, and an entry of "who may write".
+  "agent_mail.off": "errors.said.offHere",
+  "agent_mail.rule": "errors.said.validEmail",
+  "agent_mail.thread_not_found": "errors.said.gone",
   "database.too_many": "errors.said.tooMany",
   // Integration apps (ADR 0251): Settings › Integrations.
   "integration.too_many": "errors.said.tooMany",

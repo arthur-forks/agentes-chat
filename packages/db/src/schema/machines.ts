@@ -105,8 +105,8 @@ export interface MachineExecutors {
     sandbox?: "mxc" | "unelevated" | "none";
     /** As Claude Code's. */
     outSince?: string;
-    /** The models it lists (runner protocol 110): its app-server's `model/list`. */
-    models?: { id: string; label?: string }[];
+    /** The models it lists (runner protocol 110), each with the efforts it takes: its app-server's `model/list`. */
+    models?: { id: string; label?: string; efforts?: string[] }[];
   };
   /** Cursor's CLI (protocol 36, ADR 0114) and the models its sign-in lists; `inPlan`: the CLI said the plan includes it. */
   cursor?: { version: string; models?: { id: string; label?: string; inPlan?: boolean }[] };
@@ -188,6 +188,8 @@ export interface MachineExecutors {
    * Disk Access, Screen Recording…), one each, with what asked and when; absent: none reported.
    */
   permissions?: { permission: string; trigger: string; agentId?: string; since: string }[];
+  /** `hello.workersFailed` and `workers.changed` (system mode): the agents whose worker can't start there, and why. */
+  workersFailed?: { agentId: string; since: string; error: string }[];
   /** `hello.toolchains` (bring your own devices): what it can build and drive phones with, by tool, its version. */
   toolchains?: Record<string, string>;
   /** The usage of the computer's own sign-ins (protocol 19), by brain; kept across reconnects. */

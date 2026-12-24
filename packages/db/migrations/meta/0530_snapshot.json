@@ -1,6 +1,6 @@
 {
-  "id": "59f3fb6e-cc63-48f0-8d18-cabbe1ae65be",
-  "prevId": "9b49fe46-c243-4f80-96ed-0466157af2fa",
+  "id": "eaf9265e-16f2-476f-9d73-869bdf2016cc",
+  "prevId": "4f3c9224-bceb-4a1a-aac6-9da9e8c65574",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1266,6 +1266,13 @@
           "notNull": true,
           "default": "'calm'"
         },
+        "call_pace": {
+          "name": "call_pace",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
         "camera_scene": {
           "name": "camera_scene",
           "type": "text",
@@ -1462,6 +1469,10 @@
         "agents_call_look": {
           "name": "agents_call_look",
           "value": "\"agents\".\"call_look\" in ('calm', 'natural', 'expressive')"
+        },
+        "agents_call_pace": {
+          "name": "agents_call_pace",
+          "value": "\"agents\".\"call_pace\" in ('slower', 'normal', 'faster')"
         }
       },
       "isRLSEnabled": false
@@ -4955,6 +4966,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "guest": {
+          "name": "guest",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "joined_at": {
           "name": "joined_at",
           "type": "timestamp with time zone",
@@ -5667,6 +5685,12 @@
         "stage_file_id": {
           "name": "stage_file_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fresh_at": {
+          "name": "fresh_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -36935,6 +36959,30 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "added_by_id": {
+          "name": "added_by_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "joined_at": {
+          "name": "joined_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "meeting_id": {
+          "name": "meeting_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "join_error": {
+          "name": "join_error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -37096,6 +37144,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "call": {
+          "name": "call",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "issue_id": {
           "name": "issue_id",
           "type": "uuid",
@@ -37153,6 +37208,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "calendar_events_calls_index": {
+          "name": "calendar_events_calls_index",
+          "columns": [
+            {
+              "expression": "channel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"calendar_events\".\"call\" and \"calendar_events\".\"deleted_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -37260,6 +37331,18 @@
         "rule": {
           "name": "rule",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "location": {
+          "name": "location",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "call_channel_id": {
+          "name": "call_channel_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

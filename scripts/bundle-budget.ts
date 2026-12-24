@@ -50,19 +50,21 @@ export const BUDGET = {
    * browser named for the computer it runs on, the list's "Other browsers" and each browser's count of agents; 392:
    * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
    * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
-   * 0298; 396: a GIF that is gone, stickers with no agents yet, and an account sign-in's refusal that says why; 397: a
-   * Workspace app's card in the chat with every way its build can end, and why a server has no apps, ADR 0412 and 0402;
-   * 398: an app's page, what stands in its place, why a call of it was refused, and the App kit's own words, ADR 0410 and
-   * 0416; 400: what a Workspace app's tools do, which of them agents can be given and whether a call asks, with its lines
-   * in the audit, ADR 0409; 401: a person's Workspace apps, the sidebar's section, their places and the page that lists
-   * them, ADR 0401 §8; 402: who may use a Workspace app and the request on which what it reaches is approved, ADR 0401 §3
-   * and §4; 405: an app's Versions, what changes as one goes live or back and why it didn't, and every reason an app is
-   * Paused, its files missing from the storage the last of them, ADR 0403 §6 and 0401 §7; 406: an app's own manage page,
-   * and what an app notifies people of: its row in the inbox, its mute and whom it may notify beyond its audience, ADR
-   * 0401 §5 and 0409 §11; 407: the accounts an app uses, the dialog that connects one and why one needs reconnecting,
-   * ADR 0408 §7.
+   * 0298; 396: a GIF that is gone, stickers with no agents yet, and an account sign-in's refusal that says why; 398:
+   * people brought into a direct call as its guests, what marks them and what they are refused, and how fast an agent
+   * speaks in calls, ADR 0298, and a computer where agents can't run anything, its line, its page's notice and what to
+   * do, ADR 0096; 399: a Workspace app's card in the chat with every way its build can end, and why a server has no
+   * apps, ADR 0412 and 0402; 400: an app's page, what stands in its place, why a call of it was refused, and the App
+   * kit's own words, ADR 0410 and 0416; 402: what a Workspace app's tools do, which of them agents can be given and
+   * whether a call asks, with its lines in the audit, ADR 0409; 403: a person's Workspace apps, the sidebar's section,
+   * their places and the page that lists them, ADR 0401 §8; 404: who may use a Workspace app and the request on which
+   * what it reaches is approved, ADR 0401 §3 and §4; 407: an app's Versions, what changes as one goes live or back and
+   * why it didn't, and every reason an app is Paused, its files missing from the storage the last of them, ADR 0403 §6
+   * and 0401 §7; 408: an app's own manage page, and what an app notifies people of: its row in the inbox, its mute and
+   * whom it may notify beyond its audience, ADR 0401 §5 and 0409 §11; 409: the accounts an app uses, the dialog that
+   * connects one and why one needs reconnecting, ADR 0408 §7.
    */
-  locale: 407,
+  locale: 409,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
