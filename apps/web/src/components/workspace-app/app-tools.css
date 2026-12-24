@@ -16,3 +16,27 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* An app in the list of them (AppsMadeHere.tsx): its name wraps whole. */
+.store-item__text > .app-made__name > b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app-made__all {
+  align-self: flex-start;
+}
+/* Whether it runs, on its page there. */
+.app-running {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.app-running > p {
+  margin: 0;
+  color: var(--ink2);
+  text-wrap: pretty;
+}
+.app-running__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

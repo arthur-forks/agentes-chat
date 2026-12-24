@@ -1,7 +1,9 @@
 import type { NotificationKind } from "@agenteschat/client";
 import {
+  appStateTarget,
   INBOX_FILTERS,
   type InboxFilter,
+  isAppStateNotice,
   type OpenTarget,
   ROUTINE_TROUBLE,
   WIDGET_NOTICES,
@@ -29,6 +31,8 @@ export interface PushOpenData {
   /** A board's notice (ADR 0135), when the push names its board and widget. */
   dashboardId?: string;
   widgetId?: string;
+  /** The Workspace app that was paused or passed on (ADR 0401). */
+  workspaceAppId?: string;
   /** Whose notification it is: a browser signed in with several accounts opens it as theirs (ADR 0183). */
   user?: string;
 }
@@ -43,6 +47,7 @@ const PLACE_KEYS = [
   "messageId",
   "dashboardId",
   "widgetId",
+  "workspaceAppId",
 ] as const;
 
 /** An id that can go in a path as it is: what the server makes (UUIDs), never a slash, a dot or a query. */
@@ -165,6 +170,8 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind === "device.folder_request")
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
+  // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
+  if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId);
   // A board's notice (ADR 0135): its board with the widget open when the push names them, else the boards.
   if (kind && WIDGET_NOTICES.has(kind as NotificationKind))
     return data.dashboardId
