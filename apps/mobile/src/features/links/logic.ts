@@ -281,6 +281,9 @@ export const appWebhookHref = (app: string, webhook: string): AppHref =>
 /** One of an app's schedules (ADR 0406 §10). `app`: its handle or its id. */
 export const appScheduleHref = (app: string, schedule: string): AppHref =>
   `${appManageHref(app)}/schedules/${encodeURIComponent(schedule)}` as AppHref;
+/** One of an app's Listeners, by its row's id (ADR 0407 §10). `app`: its handle or its id. */
+export const appListenerHref = (app: string, listener: string): AppHref =>
+  `${appManageHref(app)}/listeners/${encodeURIComponent(listener)}` as AppHref;
 /** An app's executions (ADR 0405 §11), those of a state or all that Halted on the same thing. `app`: its handle or its id. */
 export function appExecutionsHref(
   app: string,

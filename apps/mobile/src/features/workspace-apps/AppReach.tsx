@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
+import { listenerReachRows } from "@agenteschat/client/lib/workspace-app-listeners";
 import { type AudienceRow, audienceRows, folded, missingHosts } from "@agenteschat/client/lib/workspace-app-manage";
 import { accessText, outsideRows, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
@@ -61,6 +62,7 @@ export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived
       <Accounts access={data} archived={archived} />
       <OutsideHosts access={data} archived={archived} />
       <Webhooks access={data} />
+      <Listeners access={data} archived={archived} />
       <Schedules access={data} />
       <WhoCanUse access={data} archived={archived} />
       <NotifiedBeyond access={data} />
@@ -109,7 +111,10 @@ export function useChange(app: string) {
       onConfirm: () => mutate(what, { onError: failed }),
     });
   const askAgain = (
-    what: Pick<Parameters<typeof mutate>[0], "hostsAgain" | "accountsAgain" | "webhooksAgain" | "placesAgain">,
+    what: Pick<
+      Parameters<typeof mutate>[0],
+      "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain"
+    >,
   ) =>
     mutate(what, {
       onError: failed,
@@ -311,6 +316,52 @@ function Webhooks({ access }: Pick<Section, "access">) {
       )}
       {folds && !all ? <SeeAll count={rows.length} onPress={() => setAll(true)} /> : null}
       <GroupedFooter>{t("workspaceApps.webhooks.hint")}</GroupedFooter>
+    </>
+  );
+}
+
+/** What it may keep running all the time (ADR 0407 §10), as on the web. An app with none has no group. */
+function Listeners({ access, archived }: Section) {
+  const { t } = useTranslation();
+  const { takeBack, askAgain, isPending } = useChange(access.app.id);
+  const rows = listenerReachRows(t, access);
+  if (rows.length === 0) return null;
+  const ask = t("workspaceApps.versions.ask");
+  const actionOf = ({ listener, missing, asked }: (typeof rows)[number]) => {
+    if (!missing)
+      return {
+        label: t("workspaceApps.outside.takeBack"),
+        said: t("workspaceApps.listeners.takeBackName", { listener }),
+        onPress: () =>
+          takeBack(
+            t("workspaceApps.listeners.asking", { name: access.app.name, listener }),
+            t("workspaceApps.listeners.askingLine"),
+            { listenersOut: [listener] },
+          ),
+      };
+    if (asked || archived) return null;
+    return { label: ask, said: `${ask}: ${listener}`, onPress: () => askAgain({ listenersAgain: [listener] }) };
+  };
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.reach.groups.listener")}</GroupedHeader>
+      <GroupedList>
+        {rows.map((row) => {
+          const action = actionOf(row);
+          return (
+            <GroupedRow
+              key={row.listener}
+              label={row.listener}
+              labelLines={0}
+              sub={row.line}
+              subLines={0}
+              {...(row.asked ? { belowText: t("workspaceApps.share.waiting") } : {})}
+              {...(action ? { action: { ...action, disabled: isPending } } : {})}
+            />
+          );
+        })}
+      </GroupedList>
+      <GroupedFooter>{t("workspaceApps.listeners.hint")}</GroupedFooter>
     </>
   );
 }
