@@ -2,8 +2,9 @@
 # Apps' databases on a real PostgreSQL (ADR 0404): hostile statements with no list in front of them, limits of time and
 # size, the standing check with changes planted, the pool beside busy apps, a pooler that keeps no session, a backup
 # restored as the self-hosting guide says, without the server's secret and with changes planted in it too, and Durable
-# executions (ADR 0405) under servers that end, several of them, and a burst, and App webhooks (ADR 0406) called at once. Starts docker-compose.yml's PostgreSQL, a
-# PgBouncer and the restores' servers in containers that go once they stop, on ports Docker picks. After `bun install`.
+# executions (ADR 0405) under servers that end, several of them, and a burst, and App webhooks (ADR 0406) called at once.
+# Starts docker-compose.yml's PostgreSQL, a PgBouncer and the restores' servers in containers that go once they stop, on
+# ports Docker picks. After `bun install`.
 # What follows goes to `bun test` (`-t "a pooler"`).
 set -euo pipefail
 cd "$(dirname "$0")/.."

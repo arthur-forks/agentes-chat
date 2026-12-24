@@ -38,7 +38,7 @@ export async function webhooksApp(
   more: { deps?: Partial<AppWebhookDeps>; files?: Record<string, string> } = {},
 ) {
   const a: ExecutionsApp = await executionsApp(sandbox, { "index.ts": index, ...TABLES, ...more.files });
-  const deps: AppWebhookDeps = { ...a.deps, ...hooksOf(a), appSandbox: sandbox, now: a.now, ...more.deps };
+  const deps: AppWebhookDeps = { ...a.deps, ...hooksOf(a, sandbox), now: a.now, ...more.deps };
   const hooks = createAppWebhooks(deps);
   const inbox = { db: a.f.db, pubsub: a.f.pubsub, now: a.now, appWebhooks: hooks };
   const of = (payload: Record<string, unknown>, orgId: string | null) => ({
@@ -102,9 +102,11 @@ export async function webhooksApp(
     },
   };
 }
-const hooksOf = (a: ExecutionsApp) => {
+const hooksOf = (a: ExecutionsApp, sandbox: AppWebhookDeps["appSandbox"]) => {
   if (!a.deps.webhooks || !a.deps.keyWrappers) throw new Error("the app has no addresses");
   return {
+    appSandbox: sandbox,
+    appDatabases: a.databases,
     webhooks: a.deps.webhooks,
     keyWrappers: a.deps.keyWrappers,
     accounts: a.deps.accounts as AppWebhookDeps["accounts"],
