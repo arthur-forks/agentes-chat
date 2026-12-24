@@ -76,6 +76,25 @@ const EVERY_END: Reply[] = [
 /** How an app's last try ended, each under its reply: live and ready to open, didn't build, not live yet, and no app made. */
 export const EveryEnd: StoryObj = story("bubbles", EVERY_END);
 
+/** Others use the app: a Version ready to be made live, one kept to be tried, and one whose data didn't let it through. */
+export const Versions: StoryObj = story("bubbles", [
+  {
+    asked: "Let us cancel an order.",
+    body: "It is built.",
+    cards: [{ ...orders, state: "ready", version: 8, shared: true }],
+  },
+  {
+    asked: "Build it another way too, only to try.",
+    body: "It is built, and nobody uses it yet.",
+    cards: [{ ...orders, state: "held", version: 9, shared: true }],
+  },
+  {
+    asked: "Make the first one live.",
+    body: "The database was busy.",
+    cards: [{ ...orders, state: "failed", code: "workspace_app.data_later", version: 7, kept: 8, shared: true }],
+  },
+]);
+
 /** The same without bubbles. */
 export const InComfortable: StoryObj = story("comfortable", EVERY_END);
 

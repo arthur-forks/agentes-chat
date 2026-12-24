@@ -190,6 +190,11 @@ export const OutOfDate: StoryObj = inbox({}, shows(".ac-approval--done"), {
   was: [fakeReachRequest({ status: "superseded", next: { id: "ask-2", version: 7 } })],
 });
 
+/** It asks for the Version it names, and a newer one was built since. */
+/** A later Version is live: what is asked is told by that one. */
+export const OpensALaterOne: StoryObj = inbox({ ...A_FEW, version: 7, newer: 9, opens: 8 }, shows(".wa-reach__skills"));
+export const NewerVersion: StoryObj = inbox({ ...A_FEW, version: 7, newer: 9 }, shows(".wa-reach__skills"));
+
 /** The app opened by who manages it, with `access`. */
 const managed = (access: Partial<FakeAppAccess>, play: () => Promise<void>) => {
   const reads = fakeAppAccess(access);
@@ -235,7 +240,7 @@ export const ShareByAsking: StoryObj = managed(
     request: fakeReachRequest({ ...NOT_MINE, sent: true, pieces: [JOAO] }),
   },
   async () => {
-    await press(".app-page__share");
+    await press(".app-page__acts button");
     await found('[role="dialog"] textarea');
   },
 );

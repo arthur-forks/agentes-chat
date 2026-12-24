@@ -1,7 +1,9 @@
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
+export { pruneBuilds } from "./builds";
 export type { AppCardState } from "./card";
+export type { AppFileChangeKind, AppVersionChange } from "./compare";
 export * from "./database";
 export * from "./download";
 export * from "./executions";
@@ -12,6 +14,7 @@ export * from "./managed";
 export * from "./offers";
 export { type AppOutbound, createAppOutbound } from "./outbound";
 export * from "./page";
+export * from "./publish";
 export * from "./requests";
 export type { AppSkill } from "./skills";
 export {

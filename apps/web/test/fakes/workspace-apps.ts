@@ -19,6 +19,7 @@ import {
   type WorkspaceAppTool,
   type WorkspaceAppTools,
 } from "@agenteschat/client";
+import { createFakeAppVersions, type FakeAppVersions } from "./workspace-app-versions";
 
 /** An app that acts. */
 export const LIVE: WorkspaceAppStanding = { state: "live", reasons: [], resumable: false, by: null };
@@ -307,6 +308,7 @@ export function createFakeWorkspaceApps(
   managed: () => FakeAppTools[],
   kept: { get(): WorkspaceAppList | undefined; set(list: WorkspaceAppList): void },
   accesses: () => FakeAppAccess[] = () => [],
+  versions: () => FakeAppVersions[] = () => [],
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
     const found = managed().find(({ app }) => app.id === id || app.handle === id);
@@ -326,6 +328,7 @@ export function createFakeWorkspaceApps(
   const list = () => structuredClone(kept.get() ?? listOf(refusal() ? [] : apps()));
   return {
     ...createFakeReach(log, () => [...accesses(), ...untold()], refusal),
+    ...createFakeAppVersions(log, versions),
     list: async () => list(),
     arrange: async (orgId, places) => {
       log("workspaceApps.arrange", orgId, places);

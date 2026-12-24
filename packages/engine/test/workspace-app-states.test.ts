@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createMemoryBlobStore, createMemoryRateLimiter, singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { and, eq, isNull, like, schema } from "@agenteschat/db";
+import { and, eq, isNull, like, ne, schema } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
   type AppPageDeps,
@@ -111,12 +111,13 @@ const call = async (tool: string, userId = ana, handle = "orders") => {
   const answer = await callFromPage(deps, asking(userId, handle), { tool, input: {}, watch: false });
   return answer.ok ? "ok" : [answer.error.code, answer.error.reason].filter(Boolean).join(" ");
 };
+/** What its log says of its states. */
 const audited = async () =>
   (
     await f.db
       .select({ action: auditLog.action, actor: auditLog.actorId, details: auditLog.details })
       .from(auditLog)
-      .where(like(auditLog.action, "workspace_app.%"))
+      .where(and(like(auditLog.action, "workspace_app.%"), ne(auditLog.action, "workspace_app.version_live")))
       .orderBy(auditLog.createdAt, auditLog.id)
   ).map(({ action, actor, details }) =>
     [action.slice("workspace_app.".length), actor && (actor === ana ? "ana" : "other"), details.reason]

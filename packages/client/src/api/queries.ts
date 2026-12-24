@@ -870,12 +870,13 @@ export const useWorkspaceAppRequestSkill = (orgId: string, id: string, name: str
   });
 };
 
-/** What agents can be given and which apps I have may have changed with an app's Reach. */
+/** What agents can be given, which apps I have and which Versions wait may have changed with an app's Reach. */
 const reachChanged = (qc: QueryClient, orgId: string) => {
   for (const queryKey of [
     keys.workspaceAppReach(orgId),
     keys.managedApps(orgId),
     keys.workspaceAppList(orgId),
+    keys.workspaceAppVersions(orgId),
     keys.agentAccesses(orgId),
   ])
     void qc.invalidateQueries({ queryKey });
@@ -903,6 +904,71 @@ export const useAnswerAppRequest = (orgId: string, id: string) => {
     },
     onSuccess: (request) => qc.setQueryData(keys.workspaceAppRequest(orgId, id), request),
     onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+/** An app's Versions, some at a time. They aren't there for whoever only uses the app. */
+export const useWorkspaceAppVersions = (orgId: string, app: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), "list"],
+    queryFn: ({ pageParam }) => api.workspaceApps.versions(orgId, app, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** One Version of an app, read against the live one or `against`. */
+export const useWorkspaceAppVersion = (
+  orgId: string,
+  app: string,
+  version: number,
+  { against }: { against?: number } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), version, against ?? "live"],
+    queryFn: () => api.workspaceApps.version(orgId, app, version, against),
+    retry: false,
+  });
+};
+
+export const useWorkspaceAppVersionFile = (
+  orgId: string,
+  app: string,
+  version: number,
+  file: { path: string; against?: number },
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), version, file.against ?? "live", "file", file.path],
+    queryFn: () => api.workspaceApps.versionFile(orgId, app, version, file),
+    retry: false,
+  });
+};
+
+/** Makes a Version live over the one I saw live. However it ends, everything about the app is read again. */
+export const useMakeVersionLive = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ version, live }: { version: number; live: number | null }) =>
+      api.workspaceApps.makeLive(orgId, app, version, live),
+    // Whoever clicked is told where they clicked, or once they closed it (`useGoLive`).
+    meta: { silent: true },
+    // Not waited for: who asked is told at once.
+    onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+/** Whether an app's new Versions go live by themselves. */
+export const useSetGoesLiveAlone = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (alone: boolean) => api.workspaceApps.setAlone(orgId, app, alone),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppVersions(orgId) }),
   });
 };
 

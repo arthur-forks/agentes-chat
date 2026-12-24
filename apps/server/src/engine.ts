@@ -230,7 +230,7 @@ export interface EngineOptions {
   adapters: Adapters;
   modelProviders: Record<string, ModelProvider>;
   /** Where Workspace apps are built and run (ADR 0402); null or absent: apps are off. */
-  appSandbox?: Pick<AppSandbox, "build" | "call" | "status"> | null;
+  appSandbox?: Pick<AppSandbox, "build" | "call" | "status" | "retire"> | null;
   /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
   appDatabases?: AppDatabases | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
@@ -743,6 +743,8 @@ export function buildEngine(o: EngineOptions) {
               appDatabases: o.appDatabases,
               rateLimiter: adapters.rateLimiter,
               pubsub: adapters.pubsub,
+              log: o.log,
+              publicUrl: config.PUBLIC_URL,
             }),
             // And the tools of the ones an agent was given (ADR 0409).
             createAppAgentToolSource({

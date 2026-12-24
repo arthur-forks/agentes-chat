@@ -22,6 +22,7 @@ export type AppHref =
   | `/chat/${string}`
   | `/app-request/${string}`
   | `/app-access/${string}`
+  | `/app-versions/${string}`
   | `/chat/${string}?thread=${string}`
   | `/chat/${string}?m=${string}`
   | `/chat/${string}?thread=${string}&m=${string}`
@@ -205,6 +206,20 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
 /** What a Workspace app asks to reach (ADR 0401); `skill`, one of the App skills that come with it. */
 export const appRequestHref = (id: string, skill?: string): AppHref =>
   `/app-request/${encodeURIComponent(id)}${skill ? `?skill=${encodeURIComponent(skill)}` : ""}`;
+/** An app's Versions, one of them, or a part of that one: what `live`, `told`, `packages` and `source` show, or a file. */
+export function appVersionHref(
+  app: string,
+  version?: number,
+  { part, file, against }: { part?: "live" | "told" | "packages" | "source"; file?: string; against?: number } = {},
+): AppHref {
+  const query = [
+    ...(part ? [`part=${part}`] : []),
+    ...(file ? [`file=${encodeURIComponent(file)}`] : []),
+    ...(against ? [`against=${against}`] : []),
+  ].join("&");
+  const at = version === undefined ? "" : `/${version}`;
+  return `/app-versions/${encodeURIComponent(app)}${at}${query ? `?${query}` : ""}`;
+}
 /** Who may use a Workspace app, by its id. */
 export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
 

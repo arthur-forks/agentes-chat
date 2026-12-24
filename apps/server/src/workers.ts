@@ -59,6 +59,7 @@ import {
   postAutonomyDigests,
   pruneAgentPictures,
   pruneAppPageErrors,
+  pruneBuilds,
   pruneConfidential,
   pruneDeletionCodes,
   pruneDoneJobs,
@@ -788,6 +789,15 @@ export function startWorkers(deps: WorkerDeps) {
     const pruned = await pruneAppPageErrors(db);
     if (pruned > 0) log.info("old errors of Workspace apps' pages pruned", { pruned });
   });
+
+  // What was built of Workspace apps' older Versions, once nothing uses it (ADR 0403 §9).
+  if (files)
+    daily("appBuilds", async () => {
+      const failed = (appId: string, error: unknown) =>
+        log.warn("an app's older builds weren't pruned", { appId, error: String(error) });
+      const pruned = await pruneBuilds({ db, blobs: files.blobs }, failed);
+      if (pruned > 0) log.info("older builds of Workspace apps pruned", { apps: pruned });
+    });
 
   every("notifications", WORKER_INTERVALS_MS.notifications, async () => {
     const woke = await wakeSnoozedNotifications({ db, pubsub: deps.pubsub });

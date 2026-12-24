@@ -46,18 +46,29 @@ import {
   freeAppHandle,
   isDraft,
   liveVersionNumber,
+  readableText,
   renameAppHandle,
   type WorkspaceApp,
 } from "./apps";
 import type { AppCardState } from "./card";
-import { ANY_SITE, approvedHosts, declaredHosts } from "./hosts";
 import type { AppHeldBack } from "./live";
 import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
+import { offerVersion, publishVersion } from "./publish";
 import { subjectId } from "./reach";
-import { appAccess, changeAppAccess, requestOf, type WorkspaceAppAccess } from "./requests";
+import { appAccess, askForWaiting, changeAppAccess, requestOf, type WorkspaceAppAccess } from "./requests";
 import type { AppLevel } from "./seen";
-import { type AppSubmissionAnswer, type AppVersion, type AppVersionDeps, appVersionFiles, waitsFor } from "./versions";
+import {
+  type AppSubmissionAnswer,
+  type AppVersion,
+  type AppVersionDeps,
+  type AppVersionWaits,
+  appVersionFiles,
+  notAskable,
+  type WaitsForPiece,
+  waitsInWords,
+  waitsNow,
+} from "./versions";
 
 /** Where `read_app` keeps the types, beside no app's own files: a package's name holds an `@`. */
 const TYPES = "@agenteschat/";
@@ -83,7 +94,11 @@ const refused = ({ message, code }: ReturnType<typeof refusal>, workspaceApp?: A
   data: { code, ...(workspaceApp ? { workspaceApp } : {}) },
 });
 
-export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSource {
+/** `publicUrl`: this server's address, for whoever reads a reply where no card shows. */
+export function createAppToolSource({
+  publicUrl,
+  ...deps
+}: Omit<AppVersionDeps, "db"> & { publicUrl?: string }): ToolSource {
   const at = (ctx: ToolContext): AppVersionDeps => ({ ...deps, db: ctx.db });
 
   async function asker(ctx: ToolContext): Promise<string> {
@@ -98,6 +113,11 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
       .from(schema.workspaceApps)
       .where(and(eq(schema.workspaceApps.orgId, orgId), eq(schema.workspaceApps.id, id)));
     return now ? liveVersionNumber(ctx.db, now) : null;
+  }
+  /** Where whoever reads the reply outside agentes.chat sees what the Version changes and makes it live. */
+  async function versionLink(ctx: ToolContext, app: WorkspaceApp, { number }: AppVersion): Promise<string> {
+    if (!publicUrl || !(await cardsUnseen(ctx))) return "";
+    return `\nWhat it changes, and where it is made live: ${new URL(`/org/${app.orgId}/app-versions/${app.handle}/${number}`, publicUrl).href}`;
   }
   const appRef = {
     type: "string",
@@ -226,7 +246,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
         }
         const file = files.find((one) => one.path === path);
         if (!file) throw new NotFoundError(`Version ${version.number} has no file ${path}`, "workspace_app.no_file");
-        const text = readable(file.data);
+        const text = readableText(file.data);
         if (text === null) return say(`${path} (${formatBytes(file.data.byteLength)}) isn't text.`);
         return part(`${app.handle} Version ${version.number}, ${path}`, text, offset);
       }),
@@ -234,7 +254,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
     {
       name: "change_app",
       description:
-        "Change the source of a Workspace app that the person who asked owns or may have changed, and build it. All of `changes` is one build: it becomes the app's next Version, live at once where nothing needs approving, or nothing is kept and you get the errors to fix. Send everything that belongs together in one call.",
+        "Change the source of a Workspace app that the person who asked owns or may have changed, and build it. All of `changes` is one build: it becomes the app's next Version, or nothing is kept and you get the errors to fix. A Draft's is live at once; where others use the app, its owner makes it live from your card. Send everything that belongs together in one call.",
       scope: APPS_BUILD_SCOPE,
       inputSchema: {
         type: "object",
@@ -276,6 +296,11 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               additionalProperties: false,
             },
           },
+          build_only: {
+            type: "boolean",
+            description:
+              "Keep the Version without making it live, a Draft's too, or offering it to anyone. publish_app does that once you have looked at it.",
+          },
           handle: {
             type: "string",
             minLength: 1,
@@ -311,22 +336,20 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
             appId: app.id,
             name: app.name,
             forUserId: userId,
+            ...ownerOf(app, userId),
             ...state,
             ...(version === undefined ? {} : { version }),
           };
         };
-        const late = ctx.bridge ? AbortSignal.timeout(BRIDGE_BUILD_MS) : null;
-        // Before it, so that whoever waits hears which App migration it was.
-        const until = late ? performance.now() + BRIDGE_BUILD_MS - 5000 : undefined;
-        const signals = [ctx.signal, late].filter((one) => one != null);
+        const { late, ...limits } = limitsOf(ctx);
         try {
           const answer = await changeWorkspaceApp(at(ctx), app, {
             base,
             changes,
             message: str(input.message).trim(),
+            held: input.build_only === true,
             by: { userId, agentId: ctx.agentId },
-            until,
-            ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}),
+            ...limits,
           });
           if (!answer.ok) {
             if ("unmade" in answer)
@@ -345,7 +368,7 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               },
             };
           }
-          const { version, live, heldBack } = answer;
+          const { version, live, waits, heldBack } = answer;
           // Only with a Version kept. Someone may have taken the handle meanwhile, which undoes no build.
           const renamed = await rename().catch((error) => `${refusal(error).message} It is still ${app.handle}. `);
           const made = { id: app.id, handle: app.handle, version: version.number };
@@ -354,25 +377,27 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               content: `${renamed}Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live. ${heldBack.text} Read the app again before you change it.`,
               data: { app: made, workspaceApp: await card({ state: "live" }) },
             };
-          if (heldBack)
+          if (heldBack) {
+            const { content, code } = heldBackReport(app, version, heldBack, await liveNow(ctx, app));
             return {
-              content: renamed + heldBackReport(app, version, heldBack, await liveNow(ctx, app)),
+              content: renamed + content,
               isError: true,
-              data: {
-                code: DATA_UNCHANGED,
-                app: made,
-                workspaceApp: await card({ state: "failed", code: DATA_UNCHANGED }),
-              },
+              data: { code, app: made, workspaceApp: await card({ state: "failed", code, ...keptBy(code, version) }) },
             };
+          }
           const shared = !(await isDraft(ctx.db, app));
-          const request = await requestOf(ctx.db, version, live);
-          const waits = waitsFor(version.declaration, await approvedHosts(ctx.db, app.id));
+          const request = await requestOf(ctx.db, version);
+          const pieces = live ? [] : await waitsNow(ctx.db, version);
+          const held = { approval: "waiting", owner: "ready", held: "held" } as const;
           return {
-            content: renamed + buildReport(app, answer, { shared, asks: request, waits }),
+            content:
+              renamed +
+              buildReport(app, answer, { shared, asks: request, pieces, owns: app.ownerUserId === userId }) +
+              (live ? "" : await versionLink(ctx, app, version)),
             data: {
               app: made,
               workspaceApp: await card({
-                state: live ? "live" : "waiting",
+                state: live ? "live" : held[heldFor(version, waits)],
                 name: version.declaration.name,
                 version: version.number,
                 ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
@@ -392,6 +417,104 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               : undefined,
           );
         }
+      }),
+    },
+    {
+      name: "publish_app",
+      description:
+        "Make a built Version of a Workspace app live: one you kept with build_only, one whose App migrations failed for a reason that passes, or an older one to go back to. In a Draft it is live at once. Where others use the app nothing changes yet: your reply shows a card on which its owner makes it live. Going back undoes no change to the app's data. Only when the person asked for it.",
+      scope: APPS_BUILD_SCOPE,
+      inputSchema: {
+        type: "object",
+        properties: {
+          app: appRef,
+          version: {
+            type: "integer",
+            minimum: 1,
+            maximum: 2_147_483_647,
+            description: "Its number. Left out: the newest.",
+          },
+        },
+        required: ["app"],
+        additionalProperties: false,
+      },
+      describe: (input) => ({
+        title: `Make ${typeof input.version === "number" ? `Version ${input.version}` : "the newest Version"} of ${str(input.app)} live`,
+        detail: "At once in a Draft, and on its owner's word where others use the app",
+      }),
+      execute: guarded(async (input, ctx) => {
+        const userId = await asker(ctx);
+        const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        const number = typeof input.version === "number" ? input.version : undefined;
+        const version = await appVersion(ctx.db, app, number);
+        if (!version)
+          throw new NotFoundError(
+            number === undefined ? "The app has no Version yet" : `The app has no Version ${number}`,
+            "workspace_app.no_version",
+          );
+        const named = `Version ${version.number} of "${version.declaration.name}" (${app.handle})`;
+        if (version.id === app.liveVersionId) return say(`${named} is live already.`);
+        const made = { id: app.id, handle: app.handle, version: version.number };
+        const card = (state: Pick<AppCardState, "state"> & Partial<AppCardState>) => ({
+          app: made,
+          workspaceApp: {
+            appId: app.id,
+            name: version.declaration.name,
+            forUserId: userId,
+            ...ownerOf(app, userId),
+            version: version.number,
+            ...(state.state === "live" && version.madeWith.kit !== null ? { page: true } : {}),
+            ...state,
+          } satisfies AppCardState,
+        });
+        const waits = await waitsNow(ctx.db, version);
+        if (waits.length > 0) {
+          // The first ask of one its builder held, and of one gone back to whose host was taken back since. What a person
+          // declined isn't asked again.
+          const first = notAskable(waits).length === 0 && (version.held || version.liveAt !== null);
+          if (first) await offerVersion(at(ctx), version);
+          const asks = await (first
+            ? askForWaiting(at(ctx), version, { userId, agentId: ctx.agentId })
+            : requestOf(ctx.db, version));
+          return {
+            content: `${named} can't go live yet: a person has to approve ${waitsInWords(waits).join(", ")} first${whatAsks(version, waits, asks)}`,
+            isError: !asks,
+            data: {
+              ...(asks ? {} : { code: "workspace_app.needs_approval" }),
+              ...card({ state: "waiting", ...(asks ? { requestId: asks.id } : {}) }),
+            },
+          };
+        }
+        if (!(await isDraft(ctx.db, app))) {
+          await offerVersion(at(ctx), version);
+          const who = app.ownerUserId === userId ? "They make it live themselves" : "Its owner makes it live";
+          return {
+            content: `${named} is not live yet, for others use the app. ${who}, or someone who manages apps does.${await versionLink(ctx, app, version)}`,
+            data: card({ state: "ready", shared: true }),
+          };
+        }
+        const { late, ...limits } = limitsOf(ctx);
+        const by = { userId, agentId: ctx.agentId };
+        const heldBack = await publishVersion(
+          at(ctx),
+          version,
+          { over: app.liveVersionId, by, asDraft: true },
+          { ...limits, stillMay: () => editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: app.handle }) },
+        ).catch((error) => {
+          throw late?.aborted && !ctx.signal?.aborted && error === late.reason ? tooLate() : error;
+        });
+        if (!heldBack)
+          return {
+            content: `${named} is live. Only its owner can use the app. The next change is still made on the newest Version.`,
+            data: card({ state: "live" }),
+          };
+        const live = await liveNow(ctx, app);
+        const { content, code } = heldBackReport(app, version, heldBack, live);
+        return {
+          content,
+          isError: true,
+          data: { code, ...card({ state: "failed", code, version: live ?? version.number, ...keptBy(code, version) }) },
+        };
       }),
     },
     {
@@ -495,6 +618,18 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
   return { name: "workspace-apps", tools: async () => (areAppsOn() ? tools : []) };
 }
 
+/** How long a call may build and migrate: `late` fires where whoever called stops listening. */
+function limitsOf(ctx: ToolContext): { late: AbortSignal | null; until?: number; signal?: AbortSignal } {
+  const late = ctx.bridge ? AbortSignal.timeout(BRIDGE_BUILD_MS) : null;
+  const signals = [ctx.signal, late].filter((one) => one != null);
+  return {
+    late,
+    // Before it, so that whoever waits hears which App migration it was.
+    ...(late ? { until: performance.now() + BRIDGE_BUILD_MS - 5000 } : {}),
+    ...(signals.length > 0 ? { signal: AbortSignal.any(signals) } : {}),
+  };
+}
+
 /** Whom one of `share_app`'s entries names. */
 async function subjectNamed(ctx: ToolContext, type: string, name: string) {
   const none = (what: string) => new ValidationError(what, "workspace_app.no_such_subject");
@@ -553,6 +688,13 @@ const NOT_THE_SOURCE = new Set([
 
 /** A Version that was built and isn't live, as the change to the app's data failed. */
 const DATA_UNCHANGED = "workspace_app.data_unchanged";
+/** The same, for a reason that passes: its card can have it tried again. */
+const DATA_LATER = "workspace_app.data_later";
+
+/** Whose app it is, for the card, where that isn't who asked. */
+const ownerOf = ({ ownerUserId }: Pick<WorkspaceApp, "ownerUserId">, askedBy: string) =>
+  ownerUserId === askedBy ? {} : { ownerUserId };
+const keptBy = (code: string, { number }: AppVersion) => (code === DATA_LATER ? { kept: number } : {});
 
 const tooLate = () =>
   new UnavailableError(
@@ -572,15 +714,6 @@ function part(title: string, text: string, offset: number): ToolOutput {
   const more =
     end < text.length ? `\n[characters ${offset} to ${end} of ${text.length}: go on with offset ${end}]` : "";
   return say(`${title}:\n${shown}${more}`);
-}
-
-function readable(data: Uint8Array): string | null {
-  try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(data);
-    return text.includes("\0") ? null : text;
-  } catch {
-    return null;
-  }
 }
 
 /** One of the tool's `changes`, which its schema leaves flat: some brains take no choice between shapes. */
@@ -615,12 +748,6 @@ function declared({ declaration: of, pieces }: AppVersion): string[] {
     ...names(
       "Tools",
       of.tools.map(({ path, kind }) => `${path.join(".")} (${kind})`),
-    ),
-    ...names(
-      "Outside hosts",
-      declaredHosts(of).map(({ host, postReads }) =>
-        host === ANY_SITE ? "any public site" : `${host}${postReads ? " (POST reads)" : ""}`,
-      ),
     ),
     ...names("Needs", Object.keys(of.needs)),
     ...names("Accounts", Object.keys(of.accounts)),
@@ -678,43 +805,66 @@ const PAGE_ERROR = {
 function heldBackReport(
   app: WorkspaceApp,
   { number, declaration }: AppVersion,
-  { text, why }: AppHeldBack,
+  { text, why }: Pick<AppHeldBack, "text" | "why">,
   liveNow: number | null,
-): string {
-  const again = `send change_app on base_version ${number}, with one file written as it is`;
-  const next = {
+): { content: string; code: string } {
+  const again = `call publish_app with version ${number}. It needs no new build`;
+  const next: Partial<Record<AppHeldBack["why"], string>> = {
     source: `Mend it and send the change on base_version ${number}. An App migration that was never applied may still change.`,
     server: `Nothing says that the source is wrong. Try again in a moment: ${again}.`,
     archived: `Nothing is wrong with the source. Its owner, or someone who manages the workspace's apps, restores it first: then ${again}.`,
     full: `Nothing is wrong with the source. Tell the person: once some of the data is deleted, ${again}.`,
-    overtaken: "",
-  }[why];
-  return [
+  };
+  const content = [
     `Version ${number} of "${declaration.name}" (${app.handle}) is built and kept, and it is not live: its App migrations failed. None of them was applied, and ${liveNow === null ? "nothing is live yet" : `Version ${liveNow} stays live with its data as it was`}.`,
     text,
-    next,
-  ].join("\n\n");
+    next[why],
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return { content, code: why === "source" ? DATA_UNCHANGED : DATA_LATER };
+}
+
+/** What a Version that isn't live waits for, for its builder: one held is asked for nothing before it is tried. */
+const heldFor = ({ held }: AppVersion, waits: AppVersionWaits = "approval"): AppVersionWaits => (held ? "held" : waits);
+
+type Asks = Awaited<ReturnType<typeof requestOf>>;
+/** Goes on after what a person has to approve: who is asked, and what becomes of the Version once they approve. */
+function whatAsks({ number }: AppVersion, waits: readonly WaitsForPiece[], asks: Asks): string {
+  const never = notAskable(waits);
+  if (never.length > 0)
+    return `, and this server can't ask for ${waitsInWords(never).join(", ")} yet. An app that declares none of that goes live.`;
+  if (!asks) return ". That isn't asked any more: the next Version that declares it asks again.";
+  const where = asks.sent
+    ? "in the inbox of whoever manages apps, who decides it"
+    : "on the card, for whoever manages apps to decide";
+  const then =
+    asks.version === number
+      ? "It goes live by itself once all of that is approved. What is declined is asked again only by the next Version that declares it."
+      : `The request is Version ${asks.version}'s, which goes live once that is approved. After it, Version ${number} waits for nothing, and publish_app makes it live.`;
+  return `. That is asked ${where}. ${then}`;
 }
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */
 function buildReport(
   app: WorkspaceApp,
   answer: Extract<AppSubmissionAnswer, { ok: true }>,
-  { shared, asks, waits }: { shared: boolean; asks: { sent: boolean } | null; waits: ReturnType<typeof waitsFor> },
+  { shared, asks, pieces, owns }: { shared: boolean; asks: Asks; pieces: readonly WaitsForPiece[]; owns: boolean },
 ): string {
   const { version, live, sizes } = answer;
   const size = (what: string, bytes: number, most: number) => `${what} ${formatBytes(bytes)} of ${formatBytes(most)}`;
+  const why = {
+    approval: `a person has to approve ${waitsInWords(pieces).join(", ")} first${whatAsks(version, pieces, asks)}`,
+    owner: `others use the app, so ${owns ? "the person who asked makes it live" : "its owner makes it live"}, from your card or the app's page.`,
+    held: `you asked for the build only. Nobody is offered it until you call publish_app${pieces.length > 0 ? `, which has a person asked to approve ${waitsInWords(pieces).join(", ")}` : ""}.`,
+  }[heldFor(version, answer.waits)];
   return [
     live
       ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and live. ${shared ? "Everyone the app is open to has it now." : "Only its owner can use the app."}`
-      : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: a person has to approve ${[...waits.notYet, ...waits.hosts].join(", ")} first${
-          waits.notYet.length > 0
-            ? `, and this server can't ask for ${waits.notYet.join(", ")} yet. An app that declares none of that goes live.`
-            : `. It goes live by itself once all of that is approved. What is declined is asked again only by the next Version that declares it.`
-        }`,
-    ...(asks
+      : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: ${why}`,
+    ...(asks && live
       ? [
-          `${live ? "It has a tool that agents aren't offered yet" : "What it waits for"}: ${asks.sent ? "that is in the inbox of whoever manages apps, who decides it" : "that is asked on the card, for whoever manages apps to decide"}.`,
+          `It has a tool that agents aren't offered yet: ${asks.sent ? "that is in the inbox of whoever manages apps, who decides it" : "that is asked on the card, for whoever manages apps to decide"}.`,
         ]
       : []),
     ...declared(version),

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Diff, diffLines } from "../src/components/Diff";
+import { Diff, diffLines, foldDiff } from "../src/components/Diff";
 
 const before = ["Answer in English.", "Be short.", "Ask Walter before spending money.", "Sign as Ada."];
 const after = [
@@ -40,6 +40,16 @@ export const Code: Story = {
       ["const limit = 40;", "  if (spent > limit) stop();", "export { limit };"],
       ["const limit = 60;", "  if (spent >= limit) stop();", "export { limit };"],
     ),
+  },
+};
+/** A long file: what didn't change is folded away from each change. */
+const file = Array.from({ length: 40 }, (_, i) => `const line${i} = ${i};`);
+export const FoldedCode: Story = {
+  name: "Folded code",
+  args: {
+    code: true,
+    lines: foldDiff(diffLines(file, [...file.slice(0, 20), "const total = sum(orders);", ...file.slice(21)])),
+    folded: (n) => `${n} unchanged lines`,
   },
 };
 export const NoChange: Story = { name: "No change", args: { lines: diffLines(before, before) } };

@@ -130,8 +130,9 @@ export const SUPERSEDED_STATE = "APOLD";
  * the transaction of the write it answers. The Step's row stays held as this try's until that ends, so a write of a try
  * that another took over is never kept. No app's role may call it, and none knows a claim.
  */
-export const RECEIPT = {
+const RECEIPT = {
   name: "receipt",
+  does: "for receipts",
   params: "a_step uuid, a_claim uuid, a_what uuid, a_answer text",
   args: "uuid, uuid, uuid, text",
   pins: [["search_path", "pg_catalog, pg_temp"]],
@@ -149,11 +150,45 @@ end
 `,
 } as const;
 
+/**
+ * `still(app, over)`: `yes` where `over` is the app's live Version, or none is where it is null, and its workspace may work.
+ * Asked by an app's migrations once they hold its lock: a Version goes live over the one its person looked at (ADR 0403
+ * §6), and until they are kept no other goes live.
+ */
+const STILL = {
+  name: "still",
+  does: "for going live",
+  params: "a_app uuid, a_over uuid",
+  args: "uuid, uuid",
+  pins: [["search_path", "pg_catalog, pg_temp"]],
+  source: `
+begin
+  return (
+    select 'yes' from public.workspace_apps a join public.organizations o on o.id = a.org_id
+    where a.id = a_app and a.live_version_id is not distinct from a_over
+      and o.standing = 'active' and o.deletion_due_at is null);
+end
+`,
+} as const;
+
+/** The server's own functions among the apps', beside the ones each app has. */
+export const OWN_FUNCTIONS = [RECEIPT, STILL] as const;
+type OwnFunction = (typeof OWN_FUNCTIONS)[number];
+
+/** A call of one, on the apps' connection. */
+const callOf = ({ name, args }: OwnFunction) =>
+  `select ${FUNCTIONS_SCHEMA}.${name}(${args
+    .split(", ")
+    .map((type, i) => `$${i + 1}::${type}`)
+    .join(", ")})`;
+export const TAKE_RECEIPT = callOf(RECEIPT);
+export const ASK_STILL = callOf(STILL);
+
 /** What is wrong with the stored one, as a query of one text (`wrong`) and no row where it is as the server writes it. */
-export function receiptFault(login: string | null) {
-  const pins = `{${RECEIPT.pins.map(([setting, value]) => `"${setting}=${value}"`).join(",")}}`;
+export function ownFunctionFault(own: OwnFunction, login: string | null) {
+  const pins = `{${own.pins.map(([setting, value]) => `"${setting}=${value}"`).join(",")}}`;
   return sql`
-    select 'the server''s own function for receipts ' || case
+    select 'the server''s own function ' || ${own.does}::text || ' ' || case
         when f.oid is null then 'is missing'
         when f.owner <> current_user then 'belongs to ' || f.owner
         when f.grants is distinct from r.grants then 'is open to others, or closed to the apps'
@@ -164,10 +199,10 @@ export function receiptFault(login: string | null) {
         select p.oid, pg_get_userbyid(p.proowner) as owner, p.prosecdef, p.prosrc, p.proconfig, array(
             select pg_get_userbyid(a.grantee) || ' ' || a.privilege_type || case when a.is_grantable then '*' else '' end
             from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a order by 1) as grants
-          from pg_proc p where p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA}) and p.proname = ${RECEIPT.name}
-            and oidvectortypes(p.proargtypes) = ${RECEIPT.args}
+          from pg_proc p where p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA}) and p.proname = ${own.name}
+            and oidvectortypes(p.proargtypes) = ${own.args}
       ) f on true
-      where f.oid is null or f.owner <> current_user or not f.prosecdef or f.prosrc <> ${RECEIPT.source}
+      where f.oid is null or f.owner <> current_user or not f.prosecdef or f.prosrc <> ${own.source}
         or f.proconfig is distinct from ${pins}::text[] or f.grants is distinct from r.grants`;
 }
 
@@ -292,19 +327,21 @@ export async function createFunctionsSchema(tx: Transaction, login: string | nul
   await run(tx, `create schema if not exists ${FUNCTIONS_SCHEMA}`);
   await run(tx, `revoke all on schema ${FUNCTIONS_SCHEMA} from public`);
   if (login) await run(tx, `grant usage on schema ${FUNCTIONS_SCHEMA} to ${quoted(login)}`);
-  const receipt = `${FUNCTIONS_SCHEMA}.${RECEIPT.name}(${RECEIPT.args})`;
-  // Another server may be calling it now: it is made anew only where it isn't as it should be, and dropped first, so
+  // Another server may be calling them now: one is made anew only where it isn't as it should be, and dropped first, so
   // that one somebody else came to own or opened to others is put right with it.
-  if (rowsOf(await tx.execute(receiptFault(login))).length === 0) return;
-  await run(tx, `drop function if exists ${receipt}`);
-  await run(
-    tx,
-    `create function ${FUNCTIONS_SCHEMA}.${RECEIPT.name}(${RECEIPT.params}) returns text language plpgsql security definer ${RECEIPT.pins
-      .map(([setting, value]) => `set ${setting} = ${value}`)
-      .join(" ")} as ${literal(RECEIPT.source)}`,
-  );
-  await run(tx, `revoke all on function ${receipt} from public`);
-  if (login) await run(tx, `grant execute on function ${receipt} to ${quoted(login)}`);
+  for (const own of OWN_FUNCTIONS) {
+    if (rowsOf(await tx.execute(ownFunctionFault(own, login))).length === 0) continue;
+    const name = `${FUNCTIONS_SCHEMA}.${own.name}(${own.args})`;
+    await run(tx, `drop function if exists ${name}`);
+    await run(
+      tx,
+      `create function ${FUNCTIONS_SCHEMA}.${own.name}(${own.params}) returns text language plpgsql security definer ${own.pins
+        .map(([setting, value]) => `set ${setting} = ${value}`)
+        .join(" ")} as ${literal(own.source)}`,
+    );
+    await run(tx, `revoke all on function ${name} from public`);
+    if (login) await run(tx, `grant execute on function ${name} to ${quoted(login)}`);
+  }
 }
 
 export interface AppsLogin {

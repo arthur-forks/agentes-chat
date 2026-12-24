@@ -10,6 +10,7 @@ import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   askWhom,
+  newerText,
   pieceNote,
   pieceTitle,
   type ReachNames,
@@ -152,6 +153,7 @@ function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boo
   const hand = useReachTicks(request);
   const answer = useAnswerAppRequest(org.id, request.id);
   const { pieces, decides, why, sent } = request;
+  const newer = newerText(t, request);
   const groups = reachGroups(pieces);
   const long = groups[0]?.kind !== null;
   const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) =>
@@ -203,6 +205,7 @@ function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boo
         <Locked when={answer.isPending}>
           <div className="wa-reach">
             {why && <p className="wa-reach__why">{why}</p>}
+            {newer && <p className="wa-reach__note">{newer}</p>}
             {groups.map(({ kind, pieces: some }) => {
               const by = decides && kind ? sweepOf(some, hand.ticks) : null;
               return (

@@ -354,6 +354,10 @@ import type {
   WorkspaceAppReachRequest,
   WorkspaceAppStanding,
   WorkspaceAppTools,
+  WorkspaceAppVersion,
+  WorkspaceAppVersionFile,
+  WorkspaceAppVersions,
+  WorkspaceAppWentLive,
   WorkspaceBoot,
   WorkspaceLimits,
   WorkThreadResult,
@@ -1881,6 +1885,25 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       decideRequest: (orgId, id, approve) =>
         request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/decide`, {
           json: { approve },
+        }),
+      versions: (orgId, app, before) =>
+        request<WorkspaceAppVersions>(`${org(orgId)}/workspace-apps/${enc(app)}/versions`, { query: { before } }),
+      version: (orgId, app, version, against) =>
+        request<WorkspaceAppVersion>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}`, {
+          query: { against },
+        }),
+      versionFile: (orgId, app, version, file) =>
+        request<WorkspaceAppVersionFile>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/file`, {
+          query: { ...file },
+        }),
+      makeLive: (orgId, app, version, live) =>
+        request<WorkspaceAppWentLive>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/live`, {
+          json: { live },
+        }),
+      setAlone: (orgId, app, alone) =>
+        request<WorkspaceAppVersions>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/alone`, {
+          method: "PUT",
+          json: { alone },
         }),
       kitFile: (path) => files.text(path),
     },

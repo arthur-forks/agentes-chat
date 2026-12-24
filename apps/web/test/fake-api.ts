@@ -184,6 +184,7 @@ import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
 import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
+import type { FakeAppVersions } from "./fakes/workspace-app-versions";
 import {
   createFakeWorkspaceApps,
   type FakeAppAccess,
@@ -595,6 +596,8 @@ export interface FakeState {
   appTools?: FakeAppTools[];
   /** Who may use the Workspace apps I manage, and what each asks (default none). */
   appAccesses?: FakeAppAccess[];
+  /** The Versions of the Workspace apps whose source I may read (default none). */
+  appVersions?: FakeAppVersions[];
   /** My Workspace apps as the sidebar lists them; unset = `openedApps`, all in sight. */
   workspaceAppList?: WorkspaceAppList;
   gitSync?: WikiGitSync | null;
@@ -5769,6 +5772,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         },
       },
       () => state.appAccesses ?? [],
+      () => state.appVersions ?? [],
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

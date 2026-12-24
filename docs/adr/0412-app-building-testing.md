@@ -5,19 +5,20 @@
 - Builds on: ADR 0401 (who builds, the three tiers, a Version held back), ADR 0015 (the Tool Gateway), ADR 0032
   (brains, and the bridge a computer brain reaches the server's tools through), ADR 0199 (a live file's
   conversation), ADR 0208 (comments on a page), ADR 0040 (the agent's browser), ADR 0060 (native mode)
-- Code: `create_app`, `read_app`, `change_app` and `share_app` are one tool source, `createAppToolSource` in
+- Code: `create_app`, `read_app`, `change_app`, `publish_app` and `share_app` are one tool source, `createAppToolSource` in
   `packages/engine/src/workspace-apps/tools.ts`, behind the Tool Gateway, which a computer brain reaches through the
   runner's bridge (`bridgeToolsFor` in `packages/engine/src/run-tools.ts`). They work for an app's owner, and reading and changing also for whoever holds its edit level, and no
   routine or unattended run may write with them (kind `app` in `tools/run-policy.ts`). How each app's last try in a run
   ended is on its reply, `meta.workspaceApps` (`workspace-apps/card.ts`), drawn as a card in the words of
   `packages/client/src/lib/workspace-app-cards.ts` (web `components/WorkspaceAppCards.tsx`, phone
   `features/chat/WorkspaceAppCards.tsx`). Where the reply is read outside our apps (`cardsUnseen` in
-  `surfaces/turn.ts`) the tools tell the agent to say in words how it ended; the link to the Version's page (§8) comes
-  with that page. The card of an app that is live and has a page opens it. A page that crashes is read by its builder in
+  `surfaces/turn.ts`) the tools tell the agent to say in words how it ended; and give it the link to the
+  Version's page (§8). The card of an app that is live and has a page opens it. A page that crashes is read by its builder in
   `read_app`, whose answer about an app ends with its page's five newest errors (§7, ADR 0410). An App migration that fails
-  answers `workspace_app.data_unchanged`, with the Version kept and not live (§4). Not built yet: the other tools of §2
-  (`ctx.bridge` in `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); asking for "build only"
-  (§4), so a Draft's Version is live at once unless it asks for Reach; of the report (§3), the approval card's words
+  answers `workspace_app.data_unchanged`, and one that failed for a reason that passes `workspace_app.data_later`, with
+  the Version kept and not live (§4). "Build only" is `build_only` of `change_app`: it asks nobody for the outside hosts the
+  Version adds either, which `publish_app` does. Not built yet: the other tools of §2
+  (`ctx.bridge` in `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); of the report (§3), the approval card's words
   and the retired names; and all of the rest.
 
 ## Context

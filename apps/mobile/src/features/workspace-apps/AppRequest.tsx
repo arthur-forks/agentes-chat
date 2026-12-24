@@ -11,6 +11,7 @@ import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   askWhom,
+  newerText,
   pieceNote,
   pieceTitle,
   type ReachNames,
@@ -96,6 +97,7 @@ export function AppRequestScreen({ id }: { id: string }) {
 function Head({ request, names }: { request: WorkspaceAppReachRequest; names: ReachNames }) {
   const { t } = useTranslation();
   const { app, why } = request;
+  const newer = request.status === "pending" ? newerText(t, request) : null;
   return (
     <>
       <Gap />
@@ -110,6 +112,7 @@ function Head({ request, names }: { request: WorkspaceAppReachRequest; names: Re
         />
       </GroupedList>
       {why ? <GroupedFooter>{why}</GroupedFooter> : null}
+      {newer ? <GroupedFooter>{newer}</GroupedFooter> : null}
     </>
   );
 }

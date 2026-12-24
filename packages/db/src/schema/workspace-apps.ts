@@ -42,6 +42,8 @@ export const workspaceApps = pgTable(
     builderAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     /** Null: none is live yet. */
     liveVersionId: uuid().references((): AnyPgColumn => workspaceAppVersions.id, { onDelete: "set null" }),
+    /** Its new Versions go live as they are built though others use it, as its owner chose (ADR 0401 §6). */
+    goesLiveAlone: boolean().notNull().default(false),
     /** A person paused it (ADR 0401 §7), beside whatever else pauses it: it stays so when the rest is over. */
     pausedAt: timestamp({ withTimezone: true }),
     pausedByUserId: text().references(() => users.id, { onDelete: "set null" }),
@@ -121,6 +123,15 @@ export const workspaceAppVersions = pgTable(
     compatibilityFlags: jsonb().$type<string[]>().notNull(),
     /** What changed, in its maker's words. */
     message: text().notNull(),
+    /** Its builder tries it first (ADR 0401 §6): it doesn't go live by itself, and nobody is offered to make it live. */
+    held: boolean().notNull().default(false),
+    /** When it last went live. Null: it never did, so it is one its owner may be offered. */
+    liveAt: timestamp({ withTimezone: true }),
+    /**
+     * What was built of it is kept until then, whatever else says it may go: calls that began while it was live may still
+     * run, or it was built again to go live. Null: nothing asks for that.
+     */
+    neededUntil: timestamp({ withTimezone: true }),
     /** Who made it: a person, or an agent and the person it did it for. */
     userId: text().references(() => users.id, { onDelete: "set null" }),
     agentId: uuid().references(() => agents.id, { onDelete: "set null" }),

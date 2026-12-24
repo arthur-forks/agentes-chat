@@ -171,7 +171,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
   "sandbox:files": ["read_file", "write_file", "list_files", "search_files"],
   [BROWSER_SCOPE]: [...BROWSER_TOOLS, PERSONAL_BROWSER],
   [DESKTOP_SCOPE]: Object.keys(DESKTOP_TOOL_INFO),
-  [APPS_BUILD_SCOPE]: ["create_app", "read_app", "change_app", "share_app"],
+  [APPS_BUILD_SCOPE]: ["create_app", "read_app", "change_app", "publish_app", "share_app"],
 };
 
 /** The rows of the access page: building Workspace apps only where this server runs them. */
@@ -340,6 +340,10 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   change_app: {
     label: "Change a Workspace app",
     description: "Changes the code of an app the person who asked owns or may have changed, and builds it.",
+  },
+  publish_app: {
+    label: "Make a Workspace app's Version live",
+    description: "At once where only its owner uses the app. Where others do, its owner makes it live.",
   },
   share_app: {
     label: "Ask to share a Workspace app",

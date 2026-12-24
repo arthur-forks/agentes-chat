@@ -74,6 +74,8 @@ import { Route as OrgOrgIdThreadsThreadIdRouteImport } from './routes/org.$orgId
 import { Route as OrgOrgIdWikiSlugRouteImport } from './routes/org.$orgId.wiki_.$slug'
 import { Route as OrgOrgIdAgentsAgentIdIndexRouteImport } from './routes/org.$orgId.agents.$agentId.index'
 import { Route as OrgOrgIdAgentsAgentIdMemoryRouteImport } from './routes/org.$orgId.agents.$agentId.memory'
+import { Route as OrgOrgIdAppVersionsAppIndexRouteImport } from './routes/org.$orgId.app-versions.$app.index'
+import { Route as OrgOrgIdAppVersionsAppVersionRouteImport } from './routes/org.$orgId.app-versions.$app.$version'
 import { Route as OrgOrgIdAppsAppSplatRouteImport } from './routes/org.$orgId.apps.$app.$'
 import { Route as OrgOrgIdDmAgentAgentIdRouteImport } from './routes/org.$orgId.dm.agent.$agentId'
 import { Route as OrgOrgIdDmPersonUserIdRouteImport } from './routes/org.$orgId.dm.person.$userId'
@@ -413,6 +415,18 @@ const OrgOrgIdAgentsAgentIdMemoryRoute =
     path: '/agents/$agentId/memory',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppVersionsAppIndexRoute =
+  OrgOrgIdAppVersionsAppIndexRouteImport.update({
+    id: '/app-versions/$app/',
+    path: '/app-versions/$app/',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
+const OrgOrgIdAppVersionsAppVersionRoute =
+  OrgOrgIdAppVersionsAppVersionRouteImport.update({
+    id: '/app-versions/$app/$version',
+    path: '/app-versions/$app/$version',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdAppsAppSplatRoute = OrgOrgIdAppsAppSplatRouteImport.update({
   id: '/apps/$app/$',
   path: '/apps/$app/$',
@@ -536,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/app-versions/$app/$version': typeof OrgOrgIdAppVersionsAppVersionRoute
   '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
   '/org/$orgId/dm/person/$userId': typeof OrgOrgIdDmPersonUserIdRoute
@@ -546,6 +561,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
+  '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 export interface FileRoutesByTo {
@@ -612,6 +628,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/skills': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/app-versions/$app/$version': typeof OrgOrgIdAppVersionsAppVersionRoute
   '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
   '/org/$orgId/dm/person/$userId': typeof OrgOrgIdDmPersonUserIdRoute
@@ -622,6 +639,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
+  '/org/$orgId/app-versions/$app': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 export interface FileRoutesById {
@@ -690,6 +708,7 @@ export interface FileRoutesById {
   '/org/$orgId/skills/': typeof OrgOrgIdSkillsIndexRoute
   '/org/$orgId/threads/': typeof OrgOrgIdThreadsIndexRoute
   '/org/$orgId/agents/$agentId/memory': typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  '/org/$orgId/app-versions/$app/$version': typeof OrgOrgIdAppVersionsAppVersionRoute
   '/org/$orgId/apps/$app/$': typeof OrgOrgIdAppsAppSplatRoute
   '/org/$orgId/dm/agent/$agentId': typeof OrgOrgIdDmAgentAgentIdRoute
   '/org/$orgId/dm/person/$userId': typeof OrgOrgIdDmPersonUserIdRoute
@@ -700,6 +719,7 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   '/org/$orgId/settings_/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
+  '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/settings_/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 export interface FileRouteTypes {
@@ -769,6 +789,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/app-versions/$app/$version'
     | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
     | '/org/$orgId/dm/person/$userId'
@@ -779,6 +800,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/devices/iphone-setup'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
+    | '/org/$orgId/app-versions/$app/'
     | '/org/$orgId/settings/devices/phones/$phoneId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -845,6 +867,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills'
     | '/org/$orgId/threads'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/app-versions/$app/$version'
     | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
     | '/org/$orgId/dm/person/$userId'
@@ -855,6 +878,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/devices/iphone-setup'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId'
+    | '/org/$orgId/app-versions/$app'
     | '/org/$orgId/settings/devices/phones/$phoneId'
   id:
     | '__root__'
@@ -922,6 +946,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/skills/'
     | '/org/$orgId/threads/'
     | '/org/$orgId/agents/$agentId/memory'
+    | '/org/$orgId/app-versions/$app/$version'
     | '/org/$orgId/apps/$app/$'
     | '/org/$orgId/dm/agent/$agentId'
     | '/org/$orgId/dm/person/$userId'
@@ -932,6 +957,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/devices/iphone-setup'
     | '/org/$orgId/settings_/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
+    | '/org/$orgId/app-versions/$app/'
     | '/org/$orgId/settings_/devices/phones/$phoneId'
   fileRoutesById: FileRoutesById
 }
@@ -1423,6 +1449,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdAgentsAgentIdMemoryRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-versions/$app/': {
+      id: '/org/$orgId/app-versions/$app/'
+      path: '/app-versions/$app'
+      fullPath: '/org/$orgId/app-versions/$app/'
+      preLoaderRoute: typeof OrgOrgIdAppVersionsAppIndexRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
+    '/org/$orgId/app-versions/$app/$version': {
+      id: '/org/$orgId/app-versions/$app/$version'
+      path: '/app-versions/$app/$version'
+      fullPath: '/org/$orgId/app-versions/$app/$version'
+      preLoaderRoute: typeof OrgOrgIdAppVersionsAppVersionRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/apps/$app/$': {
       id: '/org/$orgId/apps/$app/$'
       path: '/apps/$app/$'
@@ -1533,6 +1573,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSkillsIndexRoute: typeof OrgOrgIdSkillsIndexRoute
   OrgOrgIdThreadsIndexRoute: typeof OrgOrgIdThreadsIndexRoute
   OrgOrgIdAgentsAgentIdMemoryRoute: typeof OrgOrgIdAgentsAgentIdMemoryRoute
+  OrgOrgIdAppVersionsAppVersionRoute: typeof OrgOrgIdAppVersionsAppVersionRoute
   OrgOrgIdAppsAppSplatRoute: typeof OrgOrgIdAppsAppSplatRoute
   OrgOrgIdDmAgentAgentIdRoute: typeof OrgOrgIdDmAgentAgentIdRoute
   OrgOrgIdDmPersonUserIdRoute: typeof OrgOrgIdDmPersonUserIdRoute
@@ -1543,6 +1584,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsDevicesIphoneSetupRoute: typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
   OrgOrgIdSettingsRolesRoleIdRoute: typeof OrgOrgIdSettingsRolesRoleIdRoute
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
+  OrgOrgIdAppVersionsAppIndexRoute: typeof OrgOrgIdAppVersionsAppIndexRoute
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute: typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 
@@ -1583,6 +1625,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSkillsIndexRoute: OrgOrgIdSkillsIndexRoute,
   OrgOrgIdThreadsIndexRoute: OrgOrgIdThreadsIndexRoute,
   OrgOrgIdAgentsAgentIdMemoryRoute: OrgOrgIdAgentsAgentIdMemoryRoute,
+  OrgOrgIdAppVersionsAppVersionRoute: OrgOrgIdAppVersionsAppVersionRoute,
   OrgOrgIdAppsAppSplatRoute: OrgOrgIdAppsAppSplatRoute,
   OrgOrgIdDmAgentAgentIdRoute: OrgOrgIdDmAgentAgentIdRoute,
   OrgOrgIdDmPersonUserIdRoute: OrgOrgIdDmPersonUserIdRoute,
@@ -1597,6 +1640,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
     OrgOrgIdSettingsDevicesIphoneSetupRoute,
   OrgOrgIdSettingsRolesRoleIdRoute: OrgOrgIdSettingsRolesRoleIdRoute,
   OrgOrgIdAgentsAgentIdIndexRoute: OrgOrgIdAgentsAgentIdIndexRoute,
+  OrgOrgIdAppVersionsAppIndexRoute: OrgOrgIdAppVersionsAppIndexRoute,
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute:
     OrgOrgIdSettingsDevicesPhonesPhoneIdRoute,
 }

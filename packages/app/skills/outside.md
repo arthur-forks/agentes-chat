@@ -27,7 +27,8 @@ export default defineApp({
   warns of it and leaves it unticked, because the app could then send its data anywhere. Never use it to save yourself
   the names. It doesn't stand in for the hosts you know: declare those by name.
 - A Version with a new host is kept and waits. The report says so and the card asks: tell the person what each host is
-  for. The Version before goes on working meanwhile. A later Version that calls the same hosts asks for nothing, and
+  for. The Version before goes on working meanwhile. What happens to the request when you build another is in
+  `versions.md`. A later Version that calls the same hosts asks for nothing, and
   what was declined is asked again by the next Version that declares it.
 
 An app can't keep a password, a key or a token yet. So it calls services that need none. Never ask the person to paste

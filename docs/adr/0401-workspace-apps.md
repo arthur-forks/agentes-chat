@@ -9,8 +9,10 @@
   Who may ask and who may build is written: the key `build_apps` in `packages/engine/src/permissions.ts`, the scope
   `apps:build` in `packages/engine/src/tools/scopes.ts` (in `NOT_IN_ALL`, and listed nowhere while apps are off), and
   the Draft itself, table `workspace_apps`, in `packages/engine/src/workspace-apps/apps.ts` (`createWorkspaceApp`: its
-  owner, its handle, the 5 Drafts). A Draft is its owner's alone. An app's new Version goes live as it is built, a shared one's too until §6
-  is written, but one that asks for a kind of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
+  owner, its handle, the 5 Drafts). A Draft is its owner's alone. How a new Version goes live (§6) is `submitAppVersion`
+  (`versions.ts`), which makes a Draft's live and leaves a shared app's ready unless its owner's switch is on
+  (`setGoesLiveAlone`), and `makeVersionLive` (`publish.ts`), the owner's click (ADR 0403 §6). One that asks for a kind
+  of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
   0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
   `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
   kinds that exist, the audience, the tools offered to agents, the outside hosts and any public site (ADR 0408 §4) (§3 to §5): each kind is an entry of `KINDS` in
@@ -21,7 +23,8 @@
   `components/workspace-app/ReachRequest.tsx` and `ShareApp.tsx`, on the phone by `features/workspace-apps/AppRequest.tsx`
   and `AppAccess.tsx`, and it is reached from the conversation, the inbox, the app's page and Settings › Apps. A mark on a
   piece, `anywhere`, starts it unticked, as any public site is. A Version that waits for outside hosts asks for them as
-  it is built, and goes live once they are approved. The section of §8 is written on the web: each person's places (table
+  it is built, but for one held back, which asks once somebody wants it live. The Version the request names goes live
+  once they are approved (ADR 0403 §6). The section of §8 is written on the web: each person's places (table
   `workspace_app_places`, `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with
   every app in `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an
   app's name. On the phone it is one row of the home, `apps/mobile/src/features/chats/HomeApps.tsx`, over the list in
@@ -35,7 +38,8 @@
   `POST …/workspace-apps/{app}/state` (`apps/server/src/routes/app/workspace-app-states.ts`): Settings › Apps shows it, on the web
   `components/workspace-app/AppsMadeHere.tsx` and `AppState.tsx`, on the phone `features/workspace-apps/AppTools.tsx`
   and `AppState.tsx`, its words in `packages/client/src/lib/workspace-app-states.ts`. None of the rest is written: every
-  other kind of Reach, the second and third tiers (§6), the rest of an app's own manage page (§5), the builder's calls
+  other kind of Reach (so nobody can approve what the third tier of §6 waits for yet), the Version the platform builds by
+  itself (§6), the rest of an app's own manage page (§5), the builder's calls
   with no grant (§2), lent accounts that leave with their owner (§9), the limit on how many apps a workspace has, and
   deleting. ADRs 0402 to 0416 name the rest.
 

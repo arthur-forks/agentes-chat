@@ -321,6 +321,7 @@ test("building Workspace apps is given by its own row, which only a server that 
     ["create_app", "off"],
     ["read_app", "off"],
     ["change_app", "off"],
+    ["publish_app", "off"],
     ["share_app", "off"],
   ]);
   await save({ ...none, scopes: [{ connectionId: null, scope: "apps:build" }] });

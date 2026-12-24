@@ -15,12 +15,9 @@ export const AppStanding = z
       .openapi({ description: "Why it is Paused, the first to be said where there is more than one" }),
     reasons: z.array(z.enum(APP_PAUSE_REASONS)).openapi({ description: "All of them. Each ends with its own cause." }),
     resumable: z.boolean().openapi({ description: "Whether a person's resume ends one of them" }),
-    by: z
-      .object({ name: z.string().nullable(), at: z.date() })
-      .nullable()
-      .openapi({
-        description: "The person who paused or archived it, and when. `name` is null once their account is gone.",
-      }),
+    by: z.object({ name: z.string().nullable(), at: z.date() }).nullable().openapi({
+      description: "The person who paused or archived it, and when. `name` is null once their account is gone.",
+    }),
   })
   .openapi("WorkspaceAppStanding");
 

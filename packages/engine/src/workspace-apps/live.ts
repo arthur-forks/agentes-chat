@@ -5,9 +5,9 @@ import {
   APP_UPDATING_LOOK_MS,
   type AppBuildProblem,
 } from "@agenteschat/adapters";
-import { and, type Database, eq, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, schema } from "@agenteschat/db";
+import { STANDING_COLUMNS, workRefusal } from "../standing";
 import { away } from "./database/answers";
-import type { AppRef } from "./database/records";
 import type { MigrationFailure } from "./database/service";
 import {
   type AppShape,
@@ -17,104 +17,103 @@ import {
   settleShape,
   versionMigrations,
 } from "./migrations";
-import { forgetAppGrants } from "./offers";
-import { type AppVersion, type AppVersionDeps, putLive } from "./versions";
+import {
+  type AppVersion,
+  type AppVersionDeps,
+  type AppVersionWaits,
+  type GoesLive,
+  type GoLive,
+  putLive,
+  standsAgainst,
+} from "./versions";
 
-const { workspaceApps, workspaceAppVersions } = schema;
+const { organizations, workspaceApps } = schema;
 
-/** Why a Version that waits for nobody isn't live. */
+/** Why a Version isn't live though that was begun. */
 export interface AppHeldBack extends Pick<AppBuildProblem, "text" | "file" | "line"> {
   /**
    * `source`: whoever wrote it has to mend it. `server`: the same may work later. `full`: its data has no room to grow.
-   * `archived`: the app was put away meanwhile. `overtaken`: nothing failed, and a Version made after it went live
-   * first.
+   * `archived`: the app was put away meanwhile. `overtaken`: nothing failed, and another Version went live first. The
+   * rest: somebody's word is needed after all.
    */
-  why: "source" | "server" | "full" | "archived" | "overtaken";
+  why: "source" | "server" | "full" | "overtaken" | "archived" | AppVersionWaits;
 }
+export const OVERTAKEN: AppHeldBack = { why: "overtaken", text: "Another Version went live first." };
 
 /** How often a change that others got ahead of looks again: for as long as one waits for a lock. */
 const LOOKS = APP_MIGRATION_LOCK_MS / APP_UPDATING_LOOK_MS;
 
+/** Throws while the workspace may not work, as it is now: a hold may have come since the click. */
+async function assertWorks(db: Executor, orgId: string) {
+  const [standing] = await db.select(STANDING_COLUMNS).from(organizations).where(eq(organizations.id, orgId));
+  const refused = workRefusal(standing);
+  if (refused) throw refused;
+}
+
 /**
  * Makes a Version live once its App migrations that weren't applied yet have run, all of them or none. Null: it is
- * live. What stops it leaves the live Version and the app's tables as they were.
+ * live, and the caller goes on with `wentLive`. What stops it leaves the live Version and the app's tables as they were.
+ * An older Version may be from before some migrations: those stay, and none runs backwards.
  */
 export async function makeLive(
   deps: Pick<AppVersionDeps, "db" | "blobs" | "appDatabases">,
   version: AppVersion,
+  how: "built" | GoLive,
   { until, signal }: { until?: number; signal?: AbortSignal } = {},
 ): Promise<AppHeldBack | null> {
   const { db, appDatabases } = deps;
   const app = { id: version.appId, orgId: version.orgId };
+  const by = how === "built" ? version.by : how.by;
   const migrations = await versionMigrations(deps, version);
   let failed: AppHeldBack | null = null;
   for (let looks = 0; looks < LOOKS; ) {
     signal?.throwIfAborted();
-    const shape = await settleShape(db, app);
-    if (await isOvertaken(db, version)) return { why: "overtaken", text: "A Version made after it went live first." };
+    const shape = await settleShape(db, app, { versionId: version.id, by });
+    const { against, liveVersionId } = await standsAgainst(db, version, how);
+    if (against === "live") return null;
+    if (against === "overtaken") return OVERTAKEN;
+    if (against === "archived") return { why: against, text: "The app was archived before it went live." };
+    if (against) return { why: against, text: "The app came to need somebody's word for this meanwhile." };
     // A connection lost as they were kept leaves only their mark to say that they were.
     if (failed && shape.versionId !== version.id) return failed;
+    await assertWorks(db, app.orgId);
     const { pending, problems } = pendingMigrations(
       migrations,
       await appliedMigrations(db, app.orgId, shape.versionId),
+      { older: how !== "built" },
     );
-    const [against] = problems;
-    if (against) return { ...against, why: "source" };
+    const [problem] = problems;
+    if (problem) return { ...problem, why: "source" };
     if (pending.length === 0) {
-      if (await goLive(db, version, shape)) return null;
+      if (await goLive(db, version, how, shape)) return null;
     } else {
       if (!appDatabases) return heldBack({ failure: away().failure });
-      if (await isArchived(db, app)) return { why: "archived", text: "The app was archived before they ran." };
-      const change = { mark: shape.mark, versionId: version.id, until, signal };
+      const change = { mark: shape.mark, versionId: version.id, over: liveVersionId, until, signal };
       const answer = await appDatabases.migrate(app, pending, change);
       if (answer !== "moved") {
         failed = answer && heldBack(answer);
         continue;
       }
     }
-    // Another Version's migrations are running, or did since this looked.
+    // Another Version's migrations are running, or something changed since this looked.
     looks++;
     await Bun.sleep(APP_UPDATING_LOOK_MS);
   }
   return heldBack({ failure: { code: "updating", retryable: true } });
 }
 
-async function isArchived(db: Database, app: AppRef): Promise<boolean> {
-  const [found] = await db
-    .select({ at: workspaceApps.archivedAt })
-    .from(workspaceApps)
-    .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)));
-  return Boolean(found?.at);
-}
-
-/** Whether a Version made after this one is live. */
-async function isOvertaken(db: Database, { orgId, appId, number }: AppVersion): Promise<boolean> {
-  const [newer] = await db
-    .select({ id: workspaceApps.id })
-    .from(workspaceApps)
-    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .where(
-      and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId), sql`${workspaceAppVersions.number} > ${number}`),
-    );
-  return newer !== undefined;
-}
-
-/** Puts a Version live whose migrations were all applied, if the tables still stand as in `shape`. */
-async function goLive(db: Database, version: AppVersion, shape: AppShape): Promise<boolean> {
-  const live = await db.transaction(async (tx) => {
+/** Puts a Version live whose migrations were all applied, if the tables still stand as in `shape` and nothing else changed. */
+const goLive = (db: Database, version: AppVersion, how: GoesLive, shape: AppShape): Promise<boolean> =>
+  db.transaction(async (tx) => {
     const app = { id: version.appId, orgId: version.orgId };
     await tx
       .select({ id: workspaceApps.id })
       .from(workspaceApps)
       .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)))
       .for("no key update");
-    if (!(await holdShape(tx, app, shape))) return false;
-    const [row] = await tx.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, version.id));
-    return row !== undefined && (await putLive(tx, row));
+    await assertWorks(tx, app.orgId);
+    return (await holdShape(tx, app, shape)) && (await putLive(tx, version, how)) === null;
   });
-  if (live) forgetAppGrants(version.orgId);
-  return live;
-}
 
 /** What the database said to a migration, for whoever wrote it. */
 export function migrationProblem({ failure, file, line }: MigrationFailure): AppBuildProblem {

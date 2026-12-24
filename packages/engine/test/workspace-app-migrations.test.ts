@@ -23,7 +23,7 @@ import {
 import { builtOnce, sourceWith } from "./app-database/versions";
 import { type Fixture, setup } from "./fixtures";
 
-const { build, seen, close } = builtOnce();
+const { build, retire, seen, close } = builtOnce();
 afterAll(close);
 
 let f: Fixture;
@@ -54,7 +54,7 @@ const submit = (base: number | null, migrations: Record<string, string>) =>
     {
       db: f.db,
       blobs: singleStoreResolver(store),
-      appSandbox: { build },
+      appSandbox: { build, retire },
       appDatabases: databases,
       rateLimiter: createMemoryRateLimiter(),
     },
@@ -317,6 +317,14 @@ describe("a server that ends as a Version goes live", () => {
     databases = createAppDatabases({ db: f.db, connections: real(), login: null });
     await expect(submit(2, { ...SECOND, "0002_size.sql": "select 1" })).resolves.toMatchObject({ ok: false });
     expect(await live()).toBe(2);
+    // Whoever made the next change isn't who made this one live.
+    const entries = await f.db
+      .select({ actorId: schema.auditLog.actorId, details: schema.auditLog.details })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, "workspace_app.version_live"));
+    expect(entries.find(({ details }) => (details as { version: number }).version === 2)).toMatchObject({
+      actorId: null,
+    });
   });
 
   test("a connection lost as they were kept is asked again whether they were", async () => {
@@ -344,20 +352,20 @@ describe("a tool offered to agents that a Version with App migrations takes away
     });
     seen.tools = () => [];
   });
-  const withdrawn = async () => {
+  const withdrawn = async (actor: { actorType: string; actorId: string | null }) => {
     expect([await offers(), await given()]).toEqual([[], false]);
     const entries = await f.db
       .select()
       .from(schema.auditLog)
       .where(eq(schema.auditLog.action, "workspace_app.tool_withdrawn"));
-    expect(entries).toMatchObject([{ actorId: f.owner.id, details: { tool: "run", reason: "version" } }]);
+    expect(entries).toMatchObject([{ ...actor, details: { tool: "run", reason: "version" } }]);
   };
 
   test("is offered no longer once that is live, and until then it is", async () => {
     expect(await submit(1, { ...FIRST, "0002_bad.sql": "drop table gone" })).toMatchObject({ live: false });
     expect([await offers(), await given()]).toMatchObject([[{ tool: "run" }], true]);
     expect(await submit(2, SECOND)).toMatchObject({ live: true });
-    await withdrawn();
+    await withdrawn({ actorType: "person", actorId: f.owner.id });
   });
 
   test("nor where the next start is what makes it live", async () => {
@@ -366,7 +374,8 @@ describe("a tool offered to agents that a Version with App migrations takes away
     expect(await offers()).toHaveLength(1);
     await serve();
     expect(await live()).toBe(2);
-    await withdrawn();
+    // Whoever had it built is not whoever makes it live now.
+    await withdrawn({ actorType: "system", actorId: null });
   });
 });
 

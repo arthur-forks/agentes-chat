@@ -98,6 +98,8 @@ export const APP_REPLACE_EVERY_MS = MINUTE;
 export const APP_COPY_STOP_MS = 10 * SECOND;
 /** An idle process is stopped after it. Chosen, not yet measured. */
 export const APP_IDLE_MS = 5 * MINUTE;
+/** Once another Version is live, an old one's process ends with its last call, and after this at most. Chosen, not yet measured. */
+export const APP_OLD_VERSION_MS = 30 * MINUTE;
 
 /**
  * The most all processes together may hold, as a share of the container's limit, with at least `APP_HELD_BACK_BYTES` left:
@@ -177,6 +179,17 @@ export const APP_BUILD_WORDS = 50_000;
 /** Builds an hour of one app, and of a workspace's together. Chosen, not yet measured. */
 export const APP_BUILDS_AN_HOUR = 60;
 export const APP_ORG_BUILDS_AN_HOUR = 300;
+/** How many of an app's newest Versions keep what their build made, besides the live one. Chosen, not yet measured. */
+export const APP_BUILDS_KEPT = 5;
+/**
+ * And how long one keeps it that was live a moment ago, or was built again to go live: a call that began on it may still
+ * read its program, and its App migrations may still run. Chosen, not yet measured.
+ */
+export const APP_BUILD_NEEDED_MS = 30 * MINUTE;
+/** Of one file of a source, as a person reads it: the rest is cut off, and said to be. Chosen, not yet measured. */
+export const APP_FILE_SHOWN_CHARS = 400_000;
+/** An app's Versions are listed this many at a time. */
+export const APP_VERSIONS_SHOWN = 30;
 
 /** What an app may declare. A tool's name and description are a Connector's. */
 export const APP_TOOLS = 200;

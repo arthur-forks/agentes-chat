@@ -24,6 +24,7 @@ import {
   createAppAgentToolSource,
   createAppWatchers,
   dropAppDatabases,
+  makeVersionLive,
   openAppDatabases,
   setAppsOn,
   submitAppVersion,
@@ -32,6 +33,7 @@ import {
 } from "../../src/index";
 import { appsLogin } from "../../src/workspace-apps/database/open";
 import { namesOf } from "../../src/workspace-apps/database/shape";
+import { TAKE_CHANGE_LOCK } from "../../src/workspace-apps/migrations";
 import { readZip } from "../../src/zip";
 import { ESCAPES, HIDDEN } from "./escapes";
 import { ORDINARY } from "./ordinary";
@@ -304,7 +306,7 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
       }),
       // Each of a batch is under a statement's limit, and together they are one trip: none of it is kept.
       (async () => {
-        const some = { text: "insert into t select max(i) from (select generate_series(1, 4000000) i) s", values: [] };
+        const some = { text: "insert into t select max(i) from (select generate_series(1, 16000000) i) s", values: [] };
         const batch = Array.from({ length: 50 }, (_, i) => ({ ...some, text: `${some.text} having ${i} = ${i}` }));
         batch.unshift({ text: "insert into t values (0)", values: [] });
         batch.length = 50;
@@ -400,7 +402,7 @@ describe.skipIf(!SERVER)("what an app's pages read", () => {
 });
 
 describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
-  const { build, seen, close } = builtOnce();
+  const { build, retire, seen, close } = builtOnce();
   afterAll(close);
   const holds: (() => Promise<void>)[] = [];
   afterEach(async () => {
@@ -430,7 +432,7 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
     };
     const submit = (base: number | null, migrations: Record<string, string>, by = databases) =>
       submitAppVersion(
-        { ...shared, appSandbox: { build }, appDatabases: by },
+        { ...shared, appSandbox: { build, retire }, appDatabases: by },
         { orgId: app.orgId, appId: app.id, base, files: sourceWith(migrations), message: "Orders", by: { userId } },
       );
     const watchers = createAppWatchers({ db: world.db, pubsub: createMemoryPubSub(), masterSecret: SECRET });
@@ -507,8 +509,63 @@ describe.skipIf(!SERVER)("a new Version that changes an app's tables", () => {
       }
       throw new Error("no migration waits for the table");
     };
-    return { world, processes, databases, app, name, submit, call, listed, hold, waiting };
+    /** The app's owner makes a Version live over the first, others using the app by now. */
+    const click = (version: number, by = databases) => {
+      setAppsOn(true);
+      return makeVersionLive(
+        { ...shared, appSandbox: { build, retire }, appDatabases: by },
+        { orgId: app.orgId, userId, app: app.id },
+        { version, live: 1 },
+      );
+    };
+    const share = () =>
+      world.db.insert(schema.workspaceAppAudience).values({ orgId: app.orgId, appId: app.id, level: "use" });
+    return { world, processes, databases, app, name, submit, call, listed, hold, waiting, click, share };
   }
+
+  test("of two made live at once goes live alone, and the other changes no table", async () => {
+    const { submit, call, hold, waiting, processes, click, share } = await shaped(2);
+    await share();
+    expect(await submit(1, SECOND)).toMatchObject({ waits: "owner" });
+    expect(await submit(2, THIRD)).toMatchObject({ waits: "owner" });
+    const release = await hold();
+    const first = click(2);
+    await waiting();
+    const second = click(3, processes[1]).catch((error) => error);
+    await Bun.sleep(700);
+    await release();
+    expect(await first).toBeNull();
+    expect(await second).toMatchObject({ code: "workspace_app.live_changed", params: { live: 2 } });
+    expect(await call()).toEqual([2, "id,size"]);
+  }, 60_000);
+
+  test("changes no table of a workspace that was put on hold while it waited its turn", async () => {
+    const { world, app, databases, submit, click, share } = await shaped();
+    await share();
+    await submit(1, SECOND);
+    const { promise: until, resolve: release } = Promise.withResolvers<void>();
+    const { promise: held, resolve: taken } = Promise.withResolvers<void>();
+    const over = world.admin.begin(async (tx) => {
+      await tx.unsafe(TAKE_CHANGE_LOCK, [app.id]);
+      taken();
+      await until;
+    });
+    await held;
+    const made = click(2).catch((error) => error);
+    await Bun.sleep(700);
+    const standing = (now: "hold" | "active") =>
+      world.db
+        .update(schema.organizations)
+        .set({ standing: now, standingReason: now === "hold" ? "operator" : null })
+        .where(eq(schema.organizations.id, app.orgId));
+    await standing("hold");
+    release();
+    await over;
+    const refusal = await made;
+    await standing("active");
+    expect(refusal).toMatchObject({ name: "OrgPausedError" });
+    expect(await refused(write(databases, app, "select 1 as one from sizes"))).toMatchObject({ code: "sql_error" });
+  }, 60_000);
 
   test("keeps a call that comes meanwhile waiting, which then runs on the new Version", async () => {
     const { submit, call, hold, waiting } = await shaped();
@@ -656,6 +713,11 @@ describe.skipIf(!SERVER)("the standing check", () => {
       "select pg_get_functiondef('agentes_apps_run.receipt(uuid, uuid, uuid, text)'::regprocedure) as def",
     );
     const receipts = String(kept?.def);
+    const still = "function agentes_apps_run.still(uuid, uuid)";
+    const [asked] = await admin.unsafe(
+      "select pg_get_functiondef('agentes_apps_run.still(uuid, uuid)'::regprocedure) as def",
+    );
+    const stills = String(asked?.def);
 
     /** What is planted by the database's superuser, and what undoes it. */
     const ofApp: [string, string, string][] = [
@@ -725,6 +787,12 @@ describe.skipIf(!SERVER)("the standing check", () => {
       ["one that keeps none", receipts.replace(/insert into[^;]+;/, ""), receipts],
       ["one with another search path", `alter ${receipt} set search_path = ${own}`, receipts],
       ["one of an app's", `alter ${receipt} owner to ${own}`, `alter ${receipt} owner to app_owner`],
+      [
+        "the function for going live open to an app",
+        `grant execute on ${still} to ${own}`,
+        `revoke execute on ${still} from ${own}`,
+      ],
+      ["one that always says yes", stills.replace(/a\.live_version_id is not distinct from a_over/, "true"), stills],
       ["a setting on the login role", `alter role ${login} set search_path = ${own}`, `alter role ${login} reset all`],
       [
         "one in this database alone",

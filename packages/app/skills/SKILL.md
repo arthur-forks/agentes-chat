@@ -23,6 +23,8 @@ The types show the whole product. This server serves a part of it so far:
 
 - It checks an app, builds it and keeps every Version. The app's owner and whoever it is shared with can open its page,
   on the web and on the phone, and the page calls the app's tools as them. For anyone else the app isn't there.
+- A Draft's new Version is live as soon as it is built. Once an app is shared, its new Version waits for the owner, or
+  someone who manages apps, to make it live. They can also let new ones go live by themselves (`versions.md`).
 - An app is shared, and its tools are offered to agents, once a person who manages the workspace's apps approves it.
   `share_app` prepares that request, and only when the owner asks you to.
 - An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
@@ -46,14 +48,16 @@ Tell the person plainly when what they ask for needs one of these. Never write a
    has at most 5 Drafts, so change the one they have when they mean that one.
 2. `change_app` with every file of the first Version in one call, and no `base_version`. One call is one build.
 3. Read what comes back. A failed build means nothing was kept: mend what it names and send the call again. Failed
-   migrations mean the Version is kept and not live: mend the file and send it on that Version. A report means the
-   Version is kept, with its number.
+   migrations mean the Version is kept and not live, and the answer says whether to mend the file or to try again as it
+   is. A report means the Version is kept, with its number, and says whether it is live.
 4. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
    Version you read. `replace` takes a text that is in the file exactly once, so give enough of what is around it.
 5. `share_app` when its owner asks for it to be shared: name only whom they named, and `edit` only for someone who should
    have the app changed too. It opens nothing by itself, so don't say the app is shared. Say that it was asked.
 6. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
    Never send your old files over it.
+7. `publish_app` when the person asks for a Version that isn't live, or to go back to an older one. Read `versions.md`
+   first.
 
 Start with the smallest app that does the one thing asked. Add to it when the person asks for more.
 

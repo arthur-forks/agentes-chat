@@ -484,6 +484,10 @@ import type {
   WorkspaceAppStateAct,
   WorkspaceAppToolDecision,
   WorkspaceAppTools,
+  WorkspaceAppVersion,
+  WorkspaceAppVersionFile,
+  WorkspaceAppVersions,
+  WorkspaceAppWentLive,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkspaceLimits,
@@ -1804,6 +1808,20 @@ export interface ApiClient {
       requestId: string,
       approve: WorkspaceAppReachApproval[],
     ): Promise<WorkspaceAppReachRequest>;
+    /** An app's Versions, the newest first: for its owner, whoever may have it changed and whoever manages apps. */
+    versions(orgId: string, app: string, before?: number): Promise<WorkspaceAppVersions>;
+    /** `against`: the number of the Version it is compared with, else the live one. */
+    version(orgId: string, app: string, version: number, against?: number): Promise<WorkspaceAppVersion>;
+    versionFile(
+      orgId: string,
+      app: string,
+      version: number,
+      file: { path: string; against?: number },
+    ): Promise<WorkspaceAppVersionFile>;
+    /** Makes one live over `live`, the one I saw live. `workspace_app.live_changed`: another went live since. */
+    makeLive(orgId: string, app: string, version: number, live: number | null): Promise<WorkspaceAppWentLive>;
+    /** Whether new ones go live by themselves. */
+    setAlone(orgId: string, app: string, alone: boolean): Promise<WorkspaceAppVersions>;
     /** One of the App kit's files, by the address the page's answer gave. */
     kitFile(path: string): Promise<string>;
   };

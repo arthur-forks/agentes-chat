@@ -57,6 +57,7 @@ import {
   REPLY_HEADER,
   type ReplacedPackage,
   type ReplyFrom,
+  type RetireMessage,
   type SandboxFacts,
   STOP_HEADER,
   TICKET_HEADER,
@@ -159,6 +160,12 @@ export interface AppSandbox {
    * the answer, and where it made nothing there is nothing left.
    */
   build(build: AppBuild): Promise<AppBuildAnswer>;
+  /**
+   * A Version of the app went live: its processes of any Version but those in `keep` get no new calls, and each ends
+   * with its last call, after `APP_OLD_VERSION_MS` at most (ADR 0402 §7). A call of one of them starts it again. Where
+   * the App sandbox can't be told, they end once idle.
+   */
+  retire(appId: string, keep: readonly string[]): Promise<void>;
   /** Asked now, answered within seconds whatever the App sandbox does. */
   status(): Promise<AppSandboxStatus>;
   close(): Promise<void>;
@@ -585,6 +592,20 @@ export function createAppSandbox({
           over.abort();
         }
       }),
+
+    async retire(appId, keep) {
+      try {
+        const res = await fetch(new URL("/retire", url).href, {
+          method: "POST",
+          body: JSON.stringify({ appId, keep: [...keep] } satisfies RetireMessage),
+          signal: AbortSignal.timeout(STATUS_MS),
+          keepalive: false,
+        } as BunFetchRequestInit);
+        if (res.status !== 204) failed(`retire_${res.status}`);
+      } catch (error) {
+        failed(causeOf(error));
+      }
+    },
 
     async status() {
       try {

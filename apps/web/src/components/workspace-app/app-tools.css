@@ -29,7 +29,7 @@
 /* On a phone the name alone is beside the mark, as a connection's is (connectors.css): on its middle while it is one
    line, from its top once it wraps. */
 @media (max-width: 640px) {
-  .store-item__text > .app-made__name {
+  .store-item__text > .store-namerow.app-made__name {
     display: contents;
   }
   .app-made__chips {

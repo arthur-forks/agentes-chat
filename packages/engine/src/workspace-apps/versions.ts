@@ -2,48 +2,43 @@
  * The Versions of a Workspace app (ADR 0403 §5): source files go in, and either a stored Version with its Declaration
  * comes out or what the source is refused for, with nothing kept.
  */
-import { createHash } from "node:crypto";
 import {
-  APP_BUILDS_AN_HOUR,
-  APP_ORG_BUILDS_AN_HOUR,
+  APP_BUILD_NEEDED_MS,
   type AppBuildProblem,
   type AppDeclaration,
-  type AppFailure,
   type AppMadeWith,
   type AppProgram,
   type AppSandbox,
   type AppSourceFile,
   type BlobStoreResolver,
   type BuiltApp,
-  limitHit,
   type PubSub,
   type RateLimiter,
   type ReplacedPackage,
 } from "@agenteschat/adapters";
-import {
-  and,
-  type Database,
-  desc,
-  type Executor,
-  eq,
-  inArray,
-  isNull,
-  or,
-  schema,
-  sql,
-  type Transaction,
-} from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, schema, sql, type Transaction } from "@agenteschat/db";
+import { recordAudit } from "../audit";
 import { mapInBatches } from "../batches";
-import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
+import { ConflictError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
-import { assertStorageRoom } from "../limits";
 import { assertCanWork } from "../standing";
 import { editsApp } from "./apps";
+import {
+  consumeBuild,
+  noSuchApp,
+  notBuilt,
+  outputOf,
+  pruneAppBuilds,
+  retireOldVersions,
+  storeVersionFiles,
+  type VersionFile,
+} from "./builds";
+import { type Compared, toldCounts, versionChanges } from "./compare";
 import { away } from "./database/answers";
 import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
 import { ANY_SITE, type AppHost, approvedHosts, declaredHosts, hostsToApprove } from "./hosts";
-import { type AppHeldBack, makeLive, migrationProblem } from "./live";
+import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
 import {
   type AppShape,
   appliedMigrations,
@@ -53,8 +48,10 @@ import {
   settleShape,
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
-import { appArchived, askForNewTools, askToGoLive, tellOfRequests } from "./requests";
+import { auditedAs, type ReachActor } from "./reach";
+import { appArchived, askForNewTools, askForWaiting, askToGoLive, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
+import { isDraftSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { notePauses } from "./standing";
 
@@ -64,12 +61,13 @@ type Role = schema.WorkspaceAppFileRole;
 export interface AppVersionDeps {
   db: Database;
   blobs: BlobStoreResolver;
-  appSandbox: Pick<AppSandbox, "build">;
+  appSandbox: Pick<AppSandbox, "build" | "retire">;
   /** Null, or left out: this server's database keeps no apps' data, so none with App migrations is built. */
   appDatabases?: Pick<AppDatabases, "checkMigrations" | "migrate"> | null;
   rateLimiter: RateLimiter;
   /** Tells the screens that list apps when one goes live or is called something else. */
   pubsub?: PubSub;
+  log?: { warn(message: string, fields?: Record<string, unknown>): void };
 }
 
 export interface AppSubmission {
@@ -81,6 +79,8 @@ export interface AppSubmission {
   files: readonly AppSourceFile[];
   /** What changed, in its maker's words. */
   message: string;
+  /** Its builder tries it first: it is kept, and goes live only once somebody makes it so (ADR 0412 §4). */
+  held?: boolean;
   /** A person, or an agent and whom it did it for. */
   by: { userId: string | null; agentId?: string | null };
   signal?: AbortSignal;
@@ -101,6 +101,10 @@ export interface AppVersion {
   replaced: ReplacedPackage[];
   madeWith: AppMadeWith;
   message: string;
+  /** Tried by its builder first, so neither live by itself nor offered to its owner. */
+  held: boolean;
+  /** When it last went live. */
+  liveAt: Date | null;
   by: { userId: string | null; agentId: string | null };
   createdAt: Date;
 }
@@ -116,49 +120,80 @@ export interface AppSizes {
 }
 
 /**
- * `live`: the Version is the app's live one now, as a Draft's is unless it waits for something (`waitsFor`) or, with
- * `heldBack`, its App migrations failed. `problems`: what in the source has to change, for whoever wrote it.
+ * What a new Version waits for (ADR 0401 §6): a person who approves something in it (`waitsFor`), its builder, who tries it
+ * first, or its owner's word, for others use the app.
+ */
+export type AppVersionWaits = "approval" | "held" | "owner";
+
+/**
+ * `live`: the Version is the app's live one now, as a Draft's is unless it `waits` for somebody or, with `heldBack`, its
+ * App migrations failed. `problems`: what in the source has to change, for whoever wrote it.
  */
 export type AppSubmissionAnswer =
-  | { ok: true; version: AppVersion; live: boolean; heldBack?: AppHeldBack; sizes: AppSizes }
+  | {
+      ok: true;
+      version: AppVersion;
+      live: boolean;
+      waits?: AppVersionWaits;
+      heldBack?: AppHeldBack;
+      sizes: AppSizes;
+    }
   | { ok: false; problems: AppBuildProblem[] };
 
-/** What of a Declaration needs a person's approval that this server can't ask for yet, a line each. */
-export function notAskableYet({ needs, accounts, webhooks, listeners }: AppVersion["declaration"]): string[] {
-  const named = (what: string, of: Record<string, unknown>) => Object.keys(of).map((name) => `${what} "${name}"`);
-  return [
-    ...named("the account", accounts),
-    ...Object.entries(needs).map(([name, { need, label }]) => `the Need "${name}" (${need}: ${label})`),
-    ...named("the App webhook", webhooks),
-    ...named("the Listener", listeners),
-  ];
+/** Something a Version declares that a person has to approve before it is live. `name`: as its code calls it, or a host. */
+export interface WaitsForPiece {
+  kind: "account" | "host" | "need" | "webhook" | "listener";
+  /** Null: any public site. */
+  name: string | null;
+  /** Of a Need: which, and what the app says it is for. */
+  need?: { is: string; label: string };
+  /** Of a host: a tool that only reads may `POST` to it. */
+  postReads?: true;
 }
 
 /**
- * What of a Declaration holds a Version back until a person approved it (ADR 0401 §3), a line each: its outside hosts
- * beside the `approved` ones, which the app's request asks for, and what can't be asked for yet. Its tools are none,
- * since the agent that builds for the owner needs no approval to call them.
+ * What holds a Version back until a person approves it (ADR 0401 §3): of what its Declaration reaches, whatever isn't
+ * among the `approved` hosts. The one rule for it, asked anew each time, for a host may be taken back at any time. Its
+ * tools are none, since the agent that builds for the owner needs no approval to call them.
  */
-export function waitsFor(
-  declaration: AppVersion["declaration"],
-  approved: readonly AppHost[],
-): { hosts: string[]; notYet: string[] } {
-  return {
-    hosts: hostsToApprove(declaredHosts(declaration), approved).map(({ host, postReads }) =>
-      host === ANY_SITE ? "any public site" : `the outside host ${host}${postReads ? ", whose POST only reads" : ""}`,
-    ),
-    notYet: notAskableYet(declaration),
-  };
+export function waitsFor(declaration: AppVersion["declaration"], approved: readonly AppHost[]): WaitsForPiece[] {
+  const { needs, accounts, webhooks, listeners } = declaration;
+  const named = (kind: WaitsForPiece["kind"], of: Record<string, unknown>) =>
+    Object.keys(of).map((name) => ({ kind, name }));
+  return [
+    ...named("account", accounts),
+    ...hostsToApprove(declaredHosts(declaration), approved).map(({ host, postReads }) => ({
+      kind: "host" as const,
+      name: host === ANY_SITE ? null : host,
+      ...(postReads ? { postReads } : {}),
+    })),
+    ...Object.entries(needs).map(([name, { need: is, label }]) => ({
+      kind: "need" as const,
+      name,
+      need: { is, label },
+    })),
+    ...named("webhook", webhooks),
+    ...named("listener", listeners),
+  ];
 }
-export async function waitsToGoLive(
-  db: Executor,
-  { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
-): Promise<boolean> {
-  const { hosts, notYet } = waitsFor(declaration, await approvedHosts(db, appId));
-  return hosts.length > 0 || notYet.length > 0;
-}
+/** What a Version waits for as its app stands now. */
+export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVersion, "appId" | "declaration">) =>
+  waitsFor(declaration, await approvedHosts(db, appId));
 
-export const noSuchApp = () => new NotFoundError("This person has no such app", "workspace_app.not_found");
+/** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
+export const notAskable = (waits: readonly WaitsForPiece[]) => waits.filter(({ kind }) => kind !== "host");
+
+/** The same in words for an agent, a line each. */
+export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
+  waits.map(({ kind, name, need, postReads }) => {
+    if (kind === "account") return `the account "${name}"`;
+    if (kind === "host")
+      return name === null
+        ? "any public site"
+        : `the outside host ${name}${postReads ? ", whose POST only reads" : ""}`;
+    if (kind === "need") return `the Need "${name}" (${need?.is}: ${need?.label})`;
+    return kind === "webhook" ? `the App webhook "${name}"` : `the Listener "${name}"`;
+  });
 
 export const staleBase = (newest: number | null) =>
   new ConflictError(
@@ -168,33 +203,6 @@ export const staleBase = (newest: number | null) =>
     "workspace_app.stale_base",
     { newest },
   );
-
-/** No build was made and the source is not at fault. */
-const notBuilt = ({ reason }: AppFailure) =>
-  reason === "server_memory"
-    ? new UnavailableError(
-        "The server has no memory free for builds. Nothing is wrong with the app: submit it again later.",
-        "workspace_app.no_memory",
-      )
-    : new UnavailableError(
-        "The server's App sandbox isn't building apps right now. Nothing is wrong with the app: submit it again later. If it goes on, whoever runs the server has to look at it.",
-        "workspace_app.not_building",
-        reason ? { reason } : undefined,
-      );
-
-/** Counts a build against the app's hour and the workspace's. */
-async function consumeBuild(limiter: RateLimiter, orgId: string, appId: string) {
-  for (const [what, key, limit] of [
-    ["this app", `app:${appId}`, APP_BUILDS_AN_HOUR],
-    ["this workspace's apps", `org:${orgId}`, APP_ORG_BUILDS_AN_HOUR],
-  ] as const) {
-    const rule = { limit, windowMs: 60 * 60_000 };
-    const { allowed, resetAt } = await limiter.consume(`workspace-app-build:${key}`, rule);
-    if (allowed) continue;
-    const { words, retryAfter } = limitHit(rule, resetAt);
-    throw new TooManyError(`Too many builds of ${what}: at most ${words}`, "rate_limited", { retryAfter, words });
-  }
-}
 
 /**
  * Builds a change and keeps it as the app's next Version. The caller has checked that whoever is behind it may change
@@ -214,7 +222,7 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   problems.push(...tables.problems);
   if (problems.length > 0) return { ok: false, problems };
 
-  await consumeBuild(deps.rateLimiter, orgId, appId);
+  await consumeBuild(deps.rateLimiter, { orgId, id: appId });
   const answer = await deps.appSandbox.build({ orgId, files: change.files, signal: change.signal });
   if (!answer.ok) {
     if ("error" in answer) throw notBuilt(answer.error);
@@ -223,13 +231,38 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   // A build and its wait take minutes, and in them the workspace may have been stopped or the asker have left it.
   await assertCanWork(db, orgId, by.agentId);
   if (by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId }))) throw noSuchApp();
-  const { waits, ...kept } = await keep(deps, change, answer.built, skills, tables.shape);
-  const heldBack = kept.live || waits ? null : await makeLive(deps, kept.version, change);
-  if (!heldBack) {
-    await publishListChanged(deps.pubsub, orgId, "workspace_apps");
-    await tellOfRequests(deps, { orgId, appId });
+  const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
+  // Whoever has the app's Versions open sees that there is one more. A live one is told with the rest (`wentLive`).
+  if (stands !== null) await publishListChanged(deps.pubsub, orgId, "workspace_apps");
+  if (stands === "approval") await tellOfRequests(deps, { orgId, appId });
+  const kept = { ok: true, version, sizes } as const;
+  if (stands === "migrations") {
+    const heldBack = await makeLive(deps, version, "built", change);
+    if (!heldBack) return { ...kept, live: true };
+    // A host was taken back as it was about to go live.
+    if (heldBack.why === "approval" && !version.held) await askForWaiting(deps, version, version.by);
+    if (heldBack.why === "approval" || heldBack.why === "held" || heldBack.why === "owner")
+      return { ...kept, live: false, waits: heldBack.why };
+    return { ...kept, live: false, heldBack };
   }
-  return { ok: true, ...kept, ...(heldBack ? { heldBack } : { live: !waits }) };
+  if (stands === null) await wentLive(deps, version);
+  if (stands === "overtaken") return { ...kept, live: false, heldBack: OVERTAKEN };
+  return { ...kept, live: stands === null, ...(stands ? { waits: stands } : {}) };
+}
+
+/** After a Version went live, and that was kept: the screens and agents hear of it, and its older ones make room. */
+export async function wentLive(
+  deps: Pick<AppVersionDeps, "db" | "blobs" | "pubsub" | "log"> & { appSandbox: Pick<AppSandbox, "retire"> },
+  { orgId, appId }: Pick<AppVersion, "orgId" | "appId">,
+): Promise<void> {
+  forgetAppGrants(orgId);
+  await publishListChanged(deps.pubsub, orgId, "workspace_apps");
+  await tellOfRequests(deps, { orgId, appId });
+  const app = { id: appId, orgId };
+  // Neither undoes a go-live that is done: a process ends once idle, and the daily clean-up looks at every app.
+  await Promise.all([retireOldVersions(deps, app), pruneAppBuilds(deps, app)]).catch((error) =>
+    deps.log?.warn("an app's older Versions weren't cleaned up", { appId, error: String(error) }),
+  );
 }
 
 /**
@@ -266,73 +299,157 @@ async function newestNumber(db: Executor, orgId: string, appId: string) {
   return newest?.number ?? null;
 }
 
-const bytes = (text: string) => new TextEncoder().encode(text);
+/** Who makes a Version live, and over which: the id of the one that was live as they decided, null where none was. */
+export interface GoLive {
+  over: string | null;
+  by: ReachActor;
+  /** An agent's hand: only while the app is a Draft (ADR 0412 §4). */
+  asDraft?: boolean;
+}
+/**
+ * How a Version comes to go live. `built`: by itself, right after its build, where its tier says so. `begun`: its App
+ * migrations were applied, so it does whatever changed since. Or somebody makes it, an older one too.
+ */
+export type GoesLive = "built" | { begun: ReachActor | null } | GoLive;
 
 /**
- * Makes a Version live, unless a person has to approve something in it first or one made after it is live. Its App
- * migrations have run. The one place that does, so what it no longer offers agents ends with it: the caller forgets the
- * workspace's grants once `tx` is kept (`forgetAppGrants`).
+ * What stands against a Version going live now. `archived`: the app was put away. `overtaken`: another did meanwhile.
+ * `live`: nothing, for it is already.
+ */
+export type StandsAgainst = AppVersionWaits | "archived" | "overtaken" | "live";
+export async function standsAgainst(
+  db: Executor,
+  version: AppVersion,
+  how: GoesLive,
+): Promise<{ against: StandsAgainst | null; liveVersionId: string | null }> {
+  const [now] = await db
+    .select({
+      liveVersionId: workspaceApps.liveVersionId,
+      alone: workspaceApps.goesLiveAlone,
+      archivedAt: workspaceApps.archivedAt,
+      draft: isDraftSql,
+      number: workspaceAppVersions.number,
+    })
+    .from(workspaceApps)
+    .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
+    .where(and(eq(workspaceApps.id, version.appId), eq(workspaceApps.orgId, version.orgId)));
+  if (!now) throw noSuchApp();
+  const { liveVersionId } = now;
+  const waits = await waitsNow(db, version);
+  const against = (): StandsAgainst | null => {
+    if (liveVersionId === version.id) return "live";
+    // A host taken back meanwhile is refused at each call, while the tables wait for no one.
+    if (how !== "built" && "begun" in how) return null;
+    if (now.archivedAt) return "archived";
+    if (waits.length > 0) return "approval";
+    if (how === "built") {
+      if (now.number !== null && now.number > version.number) return "overtaken";
+      if (version.held) return "held";
+      return now.draft || now.alone ? null : "owner";
+    }
+    if (how.over !== liveVersionId) return "overtaken";
+    return how.asDraft && !now.draft ? "owner" : null;
+  };
+  return { against: against(), liveVersionId };
+}
+
+/** What a comparison of two Versions reads of their sources: every file, or those of one folder. */
+export const sourceHashes = (db: Executor, versionId: string, folder = "") =>
+  db
+    .select({
+      path: workspaceAppVersionFiles.path,
+      sha256: workspaceAppFiles.sha256,
+      size: workspaceAppFiles.size,
+    })
+    .from(workspaceAppVersionFiles)
+    .innerJoin(workspaceAppFiles, eq(workspaceAppFiles.id, workspaceAppVersionFiles.fileId))
+    .where(
+      and(
+        eq(workspaceAppVersionFiles.versionId, versionId),
+        eq(workspaceAppVersionFiles.role, "source"),
+        folder ? sql`starts_with(${workspaceAppVersionFiles.path}, ${folder})` : undefined,
+      ),
+    )
+    .orderBy(workspaceAppVersionFiles.path);
+export const comparedOf = ({ declaration, madeWith }: AppVersion, files: Compared["files"]): Compared => ({
+  declaration,
+  files,
+  page: madeWith.kit !== null,
+});
+
+/**
+ * Makes a Version live unless something stands against it, which it gives back. Its App migrations have run, and the
+ * caller holds the app's row. The one place that does, so what it no longer offers agents ends with it: the caller goes
+ * on with `wentLive` once `tx` is kept.
  */
 export async function putLive(
   tx: Transaction,
-  { id, appId, orgId, number, declaration, userId, agentId }: typeof workspaceAppVersions.$inferSelect,
-): Promise<boolean> {
-  const of = declaration as unknown as AppVersion["declaration"];
-  if (await waitsToGoLive(tx, { appId, declaration: of })) return false;
-  const before = await asItIs(tx, appId);
+  version: AppVersion,
+  how: GoesLive,
+): Promise<Exclude<StandsAgainst, "live"> | null> {
+  const { id, appId, orgId, declaration } = version;
+  const { against, liveVersionId } = await standsAgainst(tx, version, how);
+  if (against) return against === "live" ? null : against;
+  const now = new Date();
+  const [replaced] = liveVersionId
+    ? await tx
+        .update(workspaceAppVersions)
+        // Its calls that run go on, and one that began may still ask for its program.
+        .set({ neededUntil: new Date(now.getTime() + APP_BUILD_NEEDED_MS) })
+        .where(eq(workspaceAppVersions.id, liveVersionId))
+        .returning()
+    : [];
+  const before = replaced ? versionOf(replaced) : null;
+  await tx
+    .update(workspaceAppVersions)
+    // By the database's clock, as an app's requests are: what was asked before this is told from what was asked since.
+    .set({ liveAt: sql`clock_timestamp()`, held: false })
+    .where(eq(workspaceAppVersions.id, id));
   const [live] = await tx
     .update(workspaceApps)
-    .set({ liveVersionId: id, name: of.name, updatedAt: new Date() })
-    .where(
-      and(
-        eq(workspaceApps.id, appId),
-        eq(workspaceApps.orgId, orgId),
-        or(
-          isNull(workspaceApps.liveVersionId),
-          sql`(select v.number from ${workspaceAppVersions} v where v.id = ${workspaceApps.liveVersionId}) <= ${number}`,
-        ),
-      ),
-    )
+    .set({ liveVersionId: id, name: declaration.name, updatedAt: now })
+    .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
     .returning();
-  if (!live) return false;
-  const by = { userId, agentId };
-  await settleAppOffers(tx, live, of, by);
-  await askForNewTools(tx, live, { id, number, declaration: of, by }, before);
+  if (!live) throw noSuchApp();
+  const by = how === "built" ? version.by : "begun" in how ? (how.begun ?? { userId: null }) : how.by;
+  const changes = before
+    ? versionChanges(
+        comparedOf(before, await sourceHashes(tx, before.id, "skills/")),
+        comparedOf(version, await sourceHashes(tx, id, "skills/")),
+      )
+    : [];
+  await recordAudit(tx, {
+    orgId,
+    ...auditedAs(by),
+    action: "workspace_app.version_live",
+    target: { type: "workspace_app", id: appId },
+    details: {
+      app: live.name,
+      handle: live.handle,
+      version: version.number,
+      before: before?.number ?? null,
+      told: toldCounts(changes),
+    },
+  });
+  const offered = await offeredTools(tx, appId);
+  await settleAppOffers(tx, live, declaration, by);
+  await askForNewTools(tx, live, { id, appId, declaration, by }, { declaration: before?.declaration ?? null, offered });
   await notePauses(tx, eq(workspaceApps.id, appId));
   await enqueueAppChanged(tx, live);
-  return true;
+  return null;
 }
 
-/** What an app's live Version declares, and which of its tools agents are offered. */
-async function asItIs(tx: Executor, appId: string) {
-  const [live] = await tx
-    .select({ declaration: workspaceAppVersions.declaration })
-    .from(workspaceApps)
-    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .where(eq(workspaceApps.id, appId));
-  const declaration = (live?.declaration ?? null) as AppVersion["declaration"] | null;
-  return { declaration, offered: await offeredTools(tx, appId) };
-}
+/** All a Version holds. The install wrote the lockfile anew: that one is the source's from here on, and none where there are no packages. */
+const filesOf = (source: readonly AppSourceFile[], built: BuiltApp): VersionFile[] => [
+  ...source.flatMap(({ path, data }) => (path === "bun.lock" ? [] : [{ role: "source" as const, path, data }])),
+  ...(built.lockfile ? [{ role: "source" as const, path: "bun.lock", data: built.lockfile }] : []),
+  ...outputOf(built),
+];
 
-/** All a Version holds, by its role and its path there. */
-function filesOf(source: readonly AppSourceFile[], built: BuiltApp): { role: Role; path: string; data: Uint8Array }[] {
-  const { program, page, maps, lockfile, packages } = built;
-  return [
-    // The install wrote the lockfile anew: that one is the source's from here on, and none where there are no packages.
-    ...source.flatMap(({ path, data }) => (path === "bun.lock" ? [] : [{ role: "source" as const, path, data }])),
-    ...(lockfile ? [{ role: "source" as const, path: "bun.lock", data: lockfile }] : []),
-    ...packages.map(({ name, data }) => ({ role: "package" as const, path: name, data })),
-    ...Object.entries(program.modules).map(([path, text]) => ({ role: "program" as const, path, data: bytes(text) })),
-    { role: "map" as const, path: "app.js.map", data: maps.app },
-    ...(page ? [{ role: "page" as const, path: "page.js", data: page }] : []),
-    ...(maps.page ? [{ role: "map" as const, path: "page.js.map", data: maps.page }] : []),
-  ];
-}
-
-/** Object storage takes them side by side; more at a time holds more connections than one build may. */
+/** Object storage gives them side by side; more at a time holds more connections than one read may. */
 const AT_A_TIME = 16;
 
-const sizesOf = (files: { role: Role; path: string; data: Uint8Array }[]): AppSizes => {
+const sizesOf = (files: VersionFile[]): AppSizes => {
   const of = (role: Role) => files.filter((file) => file.role === role);
   const bytesOf = (some: typeof files) => some.reduce((sum, { data }) => sum + data.byteLength, 0);
   const page = of("page");
@@ -346,8 +463,8 @@ const sizesOf = (files: { role: Role; path: string; data: Uint8Array }[]): AppSi
 };
 
 /**
- * Stores what the app doesn't have yet, and then the Version in one transaction, live where nothing holds it and the
- * app's tables still stand as in `shape`. Null: it has App migrations to run first. `waits`: for a person's approval.
+ * Keeps a build as the app's next Version, live where nothing stands against it and the app's tables still stand as in
+ * `shape`. `migrations`: they are to run first.
  */
 async function keep(
   deps: AppVersionDeps,
@@ -356,54 +473,23 @@ async function keep(
   skills: AppSkill[],
   shape: AppShape | null,
 ) {
-  const { db } = deps;
   const { orgId, appId, base, by } = change;
-  const declaration = { ...built.declaration, skills };
-  const files = filesOf(change.files, built).map((file) => ({
-    ...file,
-    sha256: createHash("sha256").update(file.data).digest("hex"),
-  }));
-  const known = await db
-    .select({ id: workspaceAppFiles.id, sha256: workspaceAppFiles.sha256 })
-    .from(workspaceAppFiles)
-    .where(
-      and(
-        eq(workspaceAppFiles.orgId, orgId),
-        eq(workspaceAppFiles.appId, appId),
-        inArray(
-          workspaceAppFiles.sha256,
-          files.map(({ sha256 }) => sha256),
-        ),
-      ),
-    );
-  const ids = new Map(known.map(({ id, sha256 }) => [sha256, id]));
-  const { store, prefix, storageConfigId } = await deps.blobs.forOrg(orgId);
-  const added: (typeof workspaceAppFiles.$inferInsert & { data: Uint8Array })[] = [];
-  for (const { sha256, data } of files) {
-    if (ids.has(sha256)) continue;
-    const id = Bun.randomUUIDv7();
-    ids.set(sha256, id);
-    const blobKey = `${prefix}workspace-apps/${appId}/${id}`;
-    added.push({ id, orgId, appId, sha256, size: data.byteLength, storageConfigId, blobKey, data });
-  }
-  const incoming = added.reduce((sum, { size }) => sum + size, 0);
-  // The workspace's own bucket counts against no limit of ours.
-  if (storageConfigId === null && incoming > 0) await assertStorageRoom(db, orgId, incoming);
-  change.signal?.throwIfAborted();
-  try {
-    await mapInBatches(added, AT_A_TIME, ({ blobKey, data }) =>
-      store.put(blobKey, data, { contentType: "application/octet-stream" }),
-    );
-    const { row, live, waits } = await db.transaction(async (tx) => {
+  const app = { id: appId, orgId };
+  const files = filesOf(change.files, built);
+  const { row, stands } = await storeVersionFiles(
+    deps,
+    app,
+    files,
+    async (tx) => {
       const { compatibilityDate, compatibilityFlags } = built.program;
-      const [version] = await tx
+      const [row] = await tx
         .insert(workspaceAppVersions)
         .values({
           orgId,
           appId,
           number: (base ?? 0) + 1,
           baseNumber: base,
-          declaration,
+          declaration: { ...built.declaration, skills },
           pieces: built.pieces,
           replaced: built.replaced,
           protocol: built.madeWith.protocol,
@@ -412,55 +498,37 @@ async function keep(
           compatibilityDate,
           compatibilityFlags,
           message: change.message,
+          held: change.held ?? false,
           userId: by.userId,
           agentId: by.agentId ?? null,
         })
         .onConflictDoNothing()
         .returning();
       // Another change made from the same Version was built meanwhile, and is the next one.
-      if (!version) throw staleBase(await newestNumber(tx, orgId, appId));
-      if (added.length > 0) await tx.insert(workspaceAppFiles).values(added.map(({ data: _, ...file }) => file));
-      await tx.insert(workspaceAppVersionFiles).values(
-        files.map(({ role, path, sha256 }) => ({
-          orgId,
-          versionId: version.id,
-          role,
-          path,
-          fileId: ids.get(sha256) as string,
-        })),
-      );
-      const [app] = await tx
+      if (!row) throw staleBase(await newestNumber(tx, orgId, appId));
+      return { versionId: row.id, row };
+    },
+    async (tx, { row }) => {
+      const [live] = await tx
         .update(workspaceApps)
-        .set({
-          ...(by.agentId ? { builderAgentId: by.agentId } : {}),
-          updatedAt: new Date(),
-        })
+        .set({ ...(by.agentId ? { builderAgentId: by.agentId } : {}), updatedAt: new Date() })
         .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
         .returning();
-      // Archived while this was built.
-      if (app?.archivedAt) throw appArchived();
-      const waits = await waitsToGoLive(tx, { appId, declaration });
-      // Where it waits for more than can be asked, an approval of the rest would change nothing.
-      if (app && waits && notAskableYet(declaration).length === 0)
-        await askToGoLive(tx, app, { ...versionOf(version), by }, await asItIs(tx, appId));
-      const ready = !waits && shape !== null && (await holdShape(tx, { id: appId, orgId }, shape));
-      return { row: version, live: ready && (await putLive(tx, version)), waits };
-    });
-    if (live) forgetAppGrants(orgId);
-    return { version: versionOf(row), live, waits, sizes: sizesOf(files) };
-  } catch (error) {
-    // Not after a commit whose answer was lost, nor where that can't be asked: a Version's files are never deleted.
-    const isKept = await db
-      .select({ id: workspaceAppFiles.id })
-      .from(workspaceAppFiles)
-      .where(eq(workspaceAppFiles.id, added[0]?.id ?? Bun.randomUUIDv7()))
-      .then(
-        ([row]) => row !== undefined,
-        () => true,
-      );
-    if (!isKept) await mapInBatches(added, AT_A_TIME, ({ blobKey }) => store.delete(blobKey).catch(() => {}));
-    throw error;
-  }
+      const version = versionOf(row);
+      const { against } = await standsAgainst(tx, version, "built");
+      const ready = shape !== null && (await holdShape(tx, app, shape));
+      const stands = against ?? (ready ? await putLive(tx, version, "built") : ("migrations" as const));
+      // Archived while this was built: nothing is kept.
+      if (stands === "archived") throw appArchived();
+      // One its builder tries first is asked for once it is offered.
+      if (stands === "approval" && live && !version.held) await askToGoLive(tx, live, version);
+      // Its people read on its page that there is one.
+      if (stands !== null && live) await enqueueAppChanged(tx, live);
+      return { row, stands: stands === "live" ? null : stands };
+    },
+    change.signal,
+  );
+  return { version: versionOf(row), stands, sizes: sizesOf(files) };
 }
 
 export const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVersion => ({
@@ -474,6 +542,8 @@ export const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVer
   replaced: row.replaced,
   madeWith: { protocol: row.protocol, app: row.appPackage, kit: row.kitMajor },
   message: row.message,
+  held: row.held,
+  liveAt: row.liveAt,
   by: { userId: row.userId, agentId: row.agentId },
   createdAt: row.createdAt,
 });

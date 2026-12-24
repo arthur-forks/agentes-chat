@@ -1,0 +1,204 @@
+/**
+ * What one Version of an app has that another hasn't (ADR 0403 §6, §13), for a person to read before it goes live, for its
+ * page and for the audit log. Codes and names alone: the apps say it in the reader's language.
+ */
+import { canonicalJson } from "../tools/json-schema";
+import { appToolName } from "./call";
+import { ANY_SITE, declaredHosts } from "./hosts";
+import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
+import type { AppVersion } from "./versions";
+
+type Declaration = AppVersion["declaration"];
+
+/** A thing both have, and what became of it. */
+export interface Turned<T> {
+  from: T;
+  to: T;
+}
+
+/**
+ * One difference. A `tool` that `agents` says false of is for the app's page alone. A change with nothing beside its name
+ * is one in the texts or the shapes an agent reads. `skill`: an App skill. `durable`: a Durable function. `host`: an
+ * outside address it declares, approved or not, by its name, and null for any public site.
+ */
+export type AppVersionChange =
+  | { what: "name" | "description" | "language"; from: string; to: string }
+  | { what: "page"; change: "added" | "removed" }
+  | {
+      what: "tool";
+      change: "added" | "removed";
+      name: string;
+      title: string;
+      does: AppToolKind;
+      agents: boolean;
+    }
+  | {
+      what: "tool";
+      change: "changed";
+      name: string;
+      title: string;
+      agents: boolean;
+      /** What it may do, where that is another now. */
+      does?: Turned<AppToolKind>;
+      /** Whether a call asks a person. */
+      asks?: Turned<AppToolApproval>;
+      /** Whether agents may be given it. */
+      offers?: Turned<boolean>;
+    }
+  | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string }
+  | {
+      what: "host";
+      change: "added" | "removed" | "changed";
+      name: string | null;
+      /** Whether a tool that only reads may `POST` to it. */
+      postReads: boolean;
+    };
+
+/** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
+export interface Compared {
+  declaration: Declaration;
+  files: readonly { path: string; sha256: string }[];
+  /** Whether it has a page of its own. */
+  page: boolean;
+}
+
+/** What an agent reads of a tool. Its approval and what it may do are said apart. */
+const words = ({ title, description, input, output }: Declaration["tools"][number]) =>
+  canonicalJson({ title: title ?? null, description, input, output });
+const turned = <T>(from: T, to: T): Turned<T> | undefined => (from === to ? undefined : { from, to });
+
+function toolChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const before = new Map(from.tools.map((tool) => [appToolName(tool), tool]));
+  const now = new Map(to.tools.map((tool) => [appToolName(tool), tool]));
+  const one = (tool: Declaration["tools"][number], of: Declaration) => ({
+    name: appToolName(tool),
+    title: tool.title ?? appToolName(tool),
+    does: appToolKind(tool, of),
+    agents: tool.agents,
+  });
+  const changes: AppVersionChange[] = [];
+  for (const [name, tool] of now) {
+    const old = before.get(name);
+    if (!old) {
+      changes.push({ what: "tool", change: "added", ...one(tool, to) });
+      continue;
+    }
+    const [was, is] = [one(old, from), one(tool, to)];
+    const does = turned(was.does, is.does);
+    const asks = turned(appToolChoice(old, was.does, "app"), appToolChoice(tool, is.does, "app"));
+    const offers = turned(was.agents, is.agents);
+    if (does || asks || offers || words(old) !== words(tool))
+      changes.push({
+        what: "tool",
+        change: "changed",
+        name,
+        title: is.title,
+        agents: is.agents,
+        ...(does && { does }),
+        ...(asks && { asks }),
+        ...(offers && { offers }),
+      });
+  }
+  for (const [name, tool] of before)
+    if (!now.has(name)) changes.push({ what: "tool", change: "removed", ...one(tool, from) });
+  return changes;
+}
+
+function hostChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const hostsOf = (one: Declaration) => new Map(declaredHosts(one).map(({ host, postReads }) => [host, postReads]));
+  const [before, now] = [hostsOf(from), hostsOf(to)];
+  const one = (host: string, postReads: boolean) => ({
+    what: "host" as const,
+    name: host === ANY_SITE ? null : host,
+    postReads,
+  });
+  return [
+    ...[...now].flatMap(([host, postReads]): AppVersionChange[] => {
+      const was = before.get(host);
+      if (was === postReads) return [];
+      return [{ ...one(host, postReads), change: was === undefined ? "added" : "changed" }];
+    }),
+    ...[...before].flatMap(([host, postReads]): AppVersionChange[] =>
+      now.has(host) ? [] : [{ ...one(host, postReads), change: "removed" }],
+    ),
+  ];
+}
+
+/** Named things in both: added, removed, and changed where `same` says so. */
+function namedChanges(
+  what: "skill" | "durable",
+  before: readonly string[],
+  now: readonly string[],
+  same: (name: string) => boolean,
+): AppVersionChange[] {
+  return [
+    ...now.flatMap((name): AppVersionChange[] => {
+      if (!before.includes(name)) return [{ what, change: "added", name }];
+      return same(name) ? [] : [{ what, change: "changed", name }];
+    }),
+    ...before
+      .filter((name) => !now.includes(name))
+      .map((name): AppVersionChange => ({ what, change: "removed", name })),
+  ];
+}
+
+/** What turns `from` into `to`. */
+export function versionChanges(from: Compared, to: Compared): AppVersionChange[] {
+  const [before, now] = [from.declaration, to.declaration];
+  const texts = (["name", "description", "language"] as const).flatMap((what): AppVersionChange[] =>
+    before[what] === now[what] ? [] : [{ what, from: before[what], to: now[what] }],
+  );
+  const page: AppVersionChange[] =
+    from.page === to.page ? [] : [{ what: "page", change: to.page ? "added" : "removed" }];
+  const names = ({ skills }: Declaration) => skills.map(({ name }) => name);
+  const within = ({ files }: Compared, folder: string) =>
+    files
+      .filter(({ path }) => path.startsWith(folder))
+      .map(({ path, sha256 }) => `${path}:${sha256}`)
+      .sort()
+      .join();
+  return [
+    ...texts,
+    ...page,
+    ...hostChanges(before, now),
+    ...toolChanges(before, now),
+    ...namedChanges("skill", names(before), names(now), (name) => {
+      const folder = `skills/${name}/`;
+      return within(from, folder) === within(to, folder);
+    }),
+    ...namedChanges(
+      "durable",
+      Object.keys(before.durable),
+      Object.keys(now.durable),
+      (name) => canonicalJson(before.durable[name]) === canonicalJson(now.durable[name]),
+    ),
+  ];
+}
+
+/** How many things agents are told of an app a Version adds, changes and takes away (ADR 0414 §12). */
+export function toldCounts(changes: readonly AppVersionChange[]) {
+  const counts = { added: 0, changed: 0, removed: 0 };
+  for (const change of changes) {
+    if (change.what === "name" || change.what === "description" || change.what === "language") counts.changed++;
+    else if (change.what === "skill") counts[change.change]++;
+    else if (change.what !== "tool") continue;
+    else if (change.change !== "changed") counts[change.change] += change.agents ? 1 : 0;
+    else if (change.offers) counts[change.agents ? "added" : "removed"]++;
+    else if (change.agents) counts.changed++;
+  }
+  return counts;
+}
+
+/** What became of a file from one Version to another. */
+export type AppFileChangeKind = "added" | "changed" | "removed";
+export function fileChanges(from: Compared["files"], to: Compared["files"]): Map<string, AppFileChangeKind> {
+  const before = new Map(from.map(({ path, sha256 }) => [path, sha256]));
+  const changes = new Map<string, AppFileChangeKind>();
+  for (const { path, sha256 } of to) {
+    const was = before.get(path);
+    if (was !== sha256) changes.set(path, was === undefined ? "added" : "changed");
+    before.delete(path);
+  }
+  for (const path of before.keys()) changes.set(path, "removed");
+  return changes;
+}

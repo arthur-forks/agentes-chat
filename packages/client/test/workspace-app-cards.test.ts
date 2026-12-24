@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { resources } from "@agenteschat/i18n";
 import i18next from "i18next";
-import { workspaceAppCardsOf, workspaceAppCardWords } from "../src/lib/workspace-app-cards";
+import { workspaceAppCardsOf, workspaceAppCardWords, workspaceAppToMakeLive } from "../src/lib/workspace-app-cards";
 
 const words = i18next.createInstance();
 void words.init({ lng: "en", resources, initAsync: false, interpolation: { escapeValue: false } });
@@ -43,6 +43,21 @@ describe("the card of a Workspace app under a reply (ADR 0412)", () => {
       "The change to its data failed, so nothing was changed.",
       "Version 2 stays live.",
     ]);
+  });
+
+  test("a Version ready to go live is its owner's to make so, not whoever had it changed", () => {
+    const ready = { appId: "a1", name: "Orders", state: "ready", version: 4, shared: true, forUserId: "u-bo" };
+    const makes = (card: Record<string, unknown>, meId: string) => {
+      const [one] = workspaceAppCardsOf({ workspaceApps: [card] });
+      return one ? workspaceAppToMakeLive(words.t, one, { meId, manages: false })?.version : undefined;
+    };
+    const anas = { ...ready, ownerUserId: ANA };
+    expect([makes(anas, ANA), makes(anas, "u-bo")]).toEqual([4, undefined]);
+    expect(said(anas)[1]).toBe("Nothing changes for the others until you make it live.");
+    expect(said(anas, "u-bo")[1]).toBe("It goes live when its owner or someone who manages apps says so.");
+    // An app nobody owns any more, and one made for its own owner.
+    expect(makes({ ...ready, ownerUserId: null }, "u-bo")).toBeUndefined();
+    expect(makes(ready, "u-bo")).toBe(4);
   });
 
   test("a sixth Draft says what to do to its owner, and only what happened to anyone else", () => {

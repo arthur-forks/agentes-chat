@@ -154,7 +154,9 @@ describe("offering an app's tools to agents", () => {
     await offer("cancel", { approval: "never" });
     await offer("cancel", { offered: false });
     await offer("cancel", { offered: false });
-    const said = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.targetId, app.id));
+    const said = (await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.targetId, app.id))).filter(
+      ({ action }) => action.startsWith("workspace_app.tool_"),
+    );
     expect(said.map(({ action, actorId, details }) => ({ action, actorId, ...details }))).toMatchObject([
       { action: "workspace_app.tool_offered", actorId: f.owner.id, tool: "orders.cancel", approval: "ask" },
       { action: "workspace_app.tool_approval_set", approval: "never", before: "ask" },

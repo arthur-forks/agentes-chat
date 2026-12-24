@@ -278,17 +278,19 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       .values({ orgId: org.id, handle: "front-desk", name: "Front desk", ownerUserId: user.id })
       .returning();
     if (!app) throw new Error("no app");
-    const blobs = t.adapters.platformBlobs;
-    const kept = await submitAppVersion(
-      { db: t.db, blobs: singleStoreResolver(blobs), appSandbox: sandbox, rateLimiter: t.adapters.rateLimiter },
-      { orgId: org.id, appId: app.id, base: null, files: source(FILES), message: "First", by: { userId: user.id } },
-    );
-    expect(kept.ok).toBe(true);
+    const { db } = t;
+    const { platformBlobs, rateLimiter } = t.adapters;
+    const submit = (base: number | null, files: Record<string, string>, message: string) =>
+      submitAppVersion(
+        { db, blobs: singleStoreResolver(platformBlobs), appSandbox: sandbox, rateLimiter },
+        { orgId: org.id, appId: app.id, base, files: source(files), message, by: { userId: user.id } },
+      );
+    expect((await submit(null, FILES, "First")).ok).toBe(true);
     await databases.changeTables({ id: app.id, orgId: org.id }, ["create table visits (name text)"]);
     await databases.written(app.id);
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
     const call = async (body: object) => (await owner(`${path}/call`, { method: "POST", json: body })).json();
-    return { t, owner, user, app, path, call, close: sandbox.close };
+    return { t, owner, user, app, path, call, submit, close: sandbox.close };
   }
 
   test("is written with this server's kit, and what it asks for is answered as its person", async () => {
@@ -604,6 +606,80 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const narrowed = await owner(access, { json: { hostsOut: ["api.example.com"] } });
     expect(await narrowed.json()).toMatchObject({ hosts: [], request: null });
     await sandbox.close();
+  });
+
+  test("has Versions that its owner reads, makes live and goes back from, and nobody who only uses it", async () => {
+    const { t, owner, app, path: page, submit, close } = await desk();
+    await t.db.insert(schema.workspaceAppAudience).values({ orgId: app.orgId, appId: app.id, level: "use" });
+    const added = { ...FILES, "notes.txt": "Who comes to the front desk\n" };
+    expect(await submit(1, added, "It has notes")).toMatchObject({ live: false, waits: "owner" });
+
+    const path = `/api/app/organizations/${app.orgId}/workspace-apps/front-desk/versions`;
+    const read = async (by: Browser, more = "") => (await by(`${path}${more}`)).json();
+    expect(await read(owner)).toMatchObject({
+      app: { handle: "front-desk", draft: false },
+      manages: true,
+      alone: false,
+      live: 1,
+      versions: [
+        { number: 2, message: "It has notes", state: "ready", liveAt: null },
+        { number: 1, state: "live" },
+      ],
+      next: null,
+    });
+    expect(await read(owner, "/2")).toMatchObject({
+      against: 1,
+      version: { number: 2 },
+      tables: { runs: [], stays: [], problem: null },
+      tools: [{ name: "list", does: "read" }, { name: "add" }],
+      files: [{ path: "index.ts", change: null }, { path: "notes.txt", change: "added" }, { path: "page.tsx" }],
+    });
+    expect(await read(owner, "/2/file?path=notes.txt")).toMatchObject({
+      now: { text: "Who comes to the front desk\n" },
+      before: null,
+    });
+    expect(await (await owner(page)).json()).toMatchObject({ ready: 2 });
+
+    const live = async (version: number, over: number | null) =>
+      (await owner(`${path}/${version}/live`, { json: { live: over } })).json();
+    expect(await live(2, null)).toMatchObject({ error: { code: "workspace_app.live_changed", params: { live: 1 } } });
+    expect(await live(2, 1)).toEqual({ state: "live" });
+    expect(await live(1, 2)).toEqual({ state: "live" });
+    expect(await read(owner)).toMatchObject({ live: 1, versions: [{ state: "past" }, { state: "live" }] });
+
+    // One gone back to after an address it calls was taken back is asked for instead, and is live once that is approved.
+    const calls = {
+      ...FILES,
+      "index.ts": String(FILES["index.ts"]).replace("tools:", 'hosts: ["api.example.com"], tools:'),
+    };
+    expect(await submit(2, calls, "It calls out")).toMatchObject({ live: false, waits: "approval" });
+    const asks = `/api/app/organizations/${app.orgId}/workspace-app-requests`;
+    const approve = async (id: string) =>
+      (await owner(`${asks}/${id}/decide`, { json: { approve: [{ id: "host:api.example.com" }] } })).json();
+    const { request, waitsFor } = await read(owner, "/3");
+    expect(waitsFor).toEqual([{ kind: "host", name: "api.example.com" }]);
+    await approve(request);
+    expect(await live(1, 3)).toEqual({ state: "live" });
+    const access = `/api/app/organizations/${app.orgId}/workspace-apps/front-desk/access`;
+    await owner(access, { json: { changes: [], hostsOut: ["api.example.com"] } });
+    expect(await read(owner, "/3")).toMatchObject({ version: { state: "waits" }, request: null, mayAsk: true });
+    const asked = await live(3, 1);
+    expect(asked).toEqual({ state: "asked", request: expect.any(String) });
+    await approve(asked.request);
+    expect(await read(owner)).toMatchObject({ live: 3 });
+    expect(await live(1, 3)).toEqual({ state: "live" });
+
+    const alone = await owner(`${path}/alone`, { method: "PUT", json: { alone: true } });
+    expect(await alone.json()).toMatchObject({ alone: true });
+
+    const member = browser(t);
+    const joined = (await (await signUp(member, "member@example.com")).json()) as { user: { id: string } };
+    await t.db.insert(schema.organizationMembers).values({ orgId: app.orgId, userId: joined.user.id, role: "member" });
+    expect(await (await member(page)).json()).toMatchObject({ viewer: { level: "use" }, ready: null });
+    for (const more of ["", "/1", "/1/file?path=index.ts"])
+      expect(await read(member, more)).toMatchObject({ error: { code: "workspace_app.not_found" } });
+    expect((await member(`${path}/2/live`, { json: { live: 1 } })).status).toBe(404);
+    await close();
   });
 
   test("isn't there where the server runs no apps, nor for whoever isn't signed in", async () => {

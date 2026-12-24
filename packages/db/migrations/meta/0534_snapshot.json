@@ -1,6 +1,6 @@
 {
-  "id": "90715bc6-1569-4e02-b394-402ebb6361c4",
-  "prevId": "60511b48-f78b-4562-abbc-0718c8c0666a",
+  "id": "fed7f4d7-a53d-408d-b970-2a17d7aa0cfb",
+  "prevId": "25091668-468d-4d4d-8736-13e9f03bcbcd",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -40364,171 +40364,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.workspace_app_outside_calls": {
-      "name": "workspace_app_outside_calls",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "app_id": {
-          "name": "app_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "step_id": {
-          "name": "step_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "host": {
-          "name": "host",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "method": {
-          "name": "method",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "sent_bytes": {
-          "name": "sent_bytes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "received_bytes": {
-          "name": "received_bytes",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ms": {
-          "name": "ms",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "at": {
-          "name": "at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "workspace_app_outside_calls_app_id_id_index": {
-          "name": "workspace_app_outside_calls_app_id_id_index",
-          "columns": [
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_outside_calls_org_id_index": {
-          "name": "workspace_app_outside_calls_org_id_index",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_outside_calls_at_index": {
-          "name": "workspace_app_outside_calls_at_index",
-          "columns": [
-            {
-              "expression": "at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "workspace_app_outside_calls_org_id_organizations_id_fk": {
-          "name": "workspace_app_outside_calls_org_id_organizations_id_fk",
-          "tableFrom": "workspace_app_outside_calls",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "workspace_app_outside_calls_app_id_workspace_apps_id_fk": {
-          "name": "workspace_app_outside_calls_app_id_workspace_apps_id_fk",
-          "tableFrom": "workspace_app_outside_calls",
-          "tableTo": "workspace_apps",
-          "columnsFrom": [
-            "app_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.workspace_app_page_errors": {
       "name": "workspace_app_page_errors",
       "schema": "",
@@ -41490,6 +41325,25 @@
           "primaryKey": false,
           "notNull": true
         },
+        "held": {
+          "name": "held",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "live_at": {
+          "name": "live_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "needed_until": {
+          "name": "needed_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -41641,6 +41495,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "goes_live_alone": {
+          "name": "goes_live_alone",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "paused_at": {
           "name": "paused_at",

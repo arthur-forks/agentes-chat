@@ -532,6 +532,9 @@ of 100 MB from a connected computer took 1.2 s as a stream, with the sender near
 | Builds at once | 1 per workspace, 2 per instance, each once 900 MB can be freed for it, given up after 5 minutes |
 | Builds | 60 an hour per app, 300 per workspace |
 | Versions that keep built output besides the live one | the 5 newest |
+| How long any other keeps it once it was live or was built again to go live | 30 minutes |
+| One file of a source as a person reads it | its first 400,000 characters |
+| An app's Versions, listed at a time | 30 |
 | App skills per app | 20 |
 | A tool's or an App skill's name, description | 64, 1,024 characters |
 | Tools of one app past which it gets a find-and-use pair of its own | 40 |

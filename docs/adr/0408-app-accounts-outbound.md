@@ -13,7 +13,8 @@
   of `hosts.ts` beside it (table `workspace_app_hosts`; `letOut`: declared by the Version that runs and approved, both)
   and `publicHttpsFetch`. What was called is kept in `workspace_app_outside_calls`: the host, the method, the status, the
   bytes, the time and the Step, never the rest of the address, a header or a body. A host and "any public site" are the
-  kinds `host` and `web` of `reach.ts` (ADR 0401). The Building guide's topic is `packages/app/skills/outside.md`. Tests:
+  kinds `host` and `web` of `reach.ts` (ADR 0401). Which of them a Version adds or drops is a line of what changes in it
+  (`compare.ts`), and which still wait is `waitsFor` in `versions.ts` (ADR 0403 §6). The Building guide's topic is `packages/app/skills/outside.md`. Tests:
   engine `workspace-app-outbound.test.ts` and `net-guard.test.ts`. Not written: `needs_reconnect`, Stand-ins and the
   echoed secret that is masked, sockets, and everything of the other sections. Where the decision already names a
   place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
