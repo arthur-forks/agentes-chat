@@ -1035,6 +1035,7 @@
       "settings.section.notifications",
       "shell.agents",
       "shell.notifications",
+      "workspaceApps.lending.notices",
       "shell.routines",
       "shell.soundPixel",
       "shell.soundTactile",
