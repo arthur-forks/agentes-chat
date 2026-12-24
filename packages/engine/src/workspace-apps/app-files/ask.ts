@@ -36,6 +36,7 @@ import {
 } from "./records";
 import type { RefOf } from "./refs";
 import { requestOf, sendAsk } from "./send";
+import { type AppSpeech, wordsIn } from "./words";
 
 export interface FilesAsking {
   readOnly: boolean;
@@ -80,6 +81,7 @@ const ASKS = {
   send: sendAsk,
   show: z.object({ paths: z.array(path).max(APP_FILES_SHOWN) }),
   folder: z.object({ folder: z.string() }),
+  words: z.object({ path }),
 };
 type What = keyof typeof ASKS;
 const WRITES = new Set<string>(["write", "copy", "delete", "delete-prefix", "move", "pack"] satisfies What[]);
@@ -91,7 +93,7 @@ const askBytes = (what: What) =>
 const asJson = (kept: AppFileValue | { before: string }) => ("before" in kept ? kept.before : JSON.stringify(kept));
 
 /** One for each call: what it is writing is its own. Null: this is no path of `ctx.files`. */
-export function answerFiles(deps: AppFileDeps, app: AppRef, asking: FilesAsking) {
+export function answerFiles(deps: AppFileDeps & { speech?: AppSpeech | null }, app: AppRef, asking: FilesAsking) {
   const writing = new Map<string, { write: FileWrite; nth: number | undefined; path: string }>();
   asking.over?.addEventListener(
     "abort",
@@ -235,6 +237,12 @@ export function answerFiles(deps: AppFileDeps, app: AppRef, asking: FilesAsking)
       if (!folder.endsWith("/")) throw new NotTaken('a folder to add files to ends in "/"');
       weighPath(`${folder}a`);
       return Response.json(asking.refTo?.({ folder }) ?? null);
+    },
+    async words({ path }, _, whole) {
+      const row = await fileOrNone(deps.db, app, weighPath(path));
+      asking.reads?.([FILES_WATCH]);
+      const words = await wordsIn(deps, app, row, asking);
+      return whole(async () => JSON.stringify(words));
     },
     async send(asked, { signal }) {
       const request = await requestOf(deps, app, asked, signal);

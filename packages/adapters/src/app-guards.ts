@@ -630,6 +630,18 @@ export const APP_FILE_OLD_BYTES_MS = 60 * MINUTE;
 /** A write that got nothing for this long was left by a server that ended: longer than any call but a Listener's. Chosen. */
 export const APP_FILE_WRITING_MS = 60 * MINUTE;
 
+/** A recording whose words an app asks for: a voice message's own (`VOICE_MAX_BYTES`). */
+export const APP_WORDS_BYTES = 25 * MiB;
+/** Recordings of one app that this server has heard at once: each is held whole. The rest wait in line. Chosen. */
+export const APP_WORDS_AT_ONCE = 2;
+/** The longest one is waited for. Chosen, not yet measured. */
+export const APP_WORDS_MS = 15 * MINUTE;
+/** Whoever has one heard says so this often, and one that nobody said it of for this long is heard again. Chosen. */
+export const APP_WORDS_BEAT_MS = 20 * SECOND;
+export const APP_WORDS_LEASE_MS = 90 * SECOND;
+/** After every engine was away, none is asked about the same recording for this long. Chosen. */
+export const APP_WORDS_AGAIN_MS = MINUTE;
+
 /*
  * An app's files on its page (ADR 0415 §5): what one person sees of them, and adds.
  */

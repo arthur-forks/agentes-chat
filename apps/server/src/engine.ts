@@ -24,6 +24,7 @@ import {
   AntigravityBrain,
   APP_FAULT_HINT,
   type AppDatabases,
+  type AppSpeech,
   type ArtifactDeps,
   agentInCall,
   agentScopeFromDb,
@@ -587,6 +588,16 @@ export function buildEngine(o: EngineOptions) {
   const appOutbound = o.appSandbox
     ? createAppOutbound({ db, rateLimiter: adapters.rateLimiter, accounts: appAccounts, log: o.log })
     : null;
+  // Fair use of voice is for what we pay for: a self-hosted server has no limit.
+  const voiceLimits = isAgentesCloud(config.PUBLIC_URL)
+    ? {
+        personMinutesPerDay: config.VOICE_LIMIT_PERSON_MINUTES_PER_DAY,
+        orgMinutesPerMember: config.VOICE_LIMIT_ORG_MINUTES_PER_MEMBER,
+        orgMinMinutesPerDay: config.VOICE_LIMIT_ORG_MIN_MINUTES_PER_DAY,
+      }
+    : null;
+  // What is said in their recordings (ADR 0415 §4), by the engines made below.
+  const appSpeech: AppSpeech = { engines: () => speech.chain(), limits: voiceLimits };
   // What of the workspace they read (ADR 0409 §6).
   const appPlaces = o.appSandbox
     ? {
@@ -611,6 +622,7 @@ export function buildEngine(o: EngineOptions) {
         outbound: appOutbound,
         accounts: appAccounts,
         places: appPlaces,
+        speech: appSpeech,
         webhooks: appHooks,
         listeners: appListenerDoor,
         wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
@@ -624,6 +636,7 @@ export function buildEngine(o: EngineOptions) {
           ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
           ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, keyWrappers },
           places: appPlaces,
+          speech: appSpeech,
           webhooks: appHooks,
           rateLimiter: adapters.rateLimiter,
           wake: appExecutions.deps.wake,
@@ -636,7 +649,7 @@ export function buildEngine(o: EngineOptions) {
       ? createAppSchedules({
           ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
           ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
-          ...{ places: appPlaces, wake: appExecutions.deps.wake, log: o.log },
+          ...{ places: appPlaces, speech: appSpeech, wake: appExecutions.deps.wake, log: o.log },
         })
       : null;
   // What they are told was answered to their posts (ADR 0406 §6).
@@ -649,7 +662,7 @@ export function buildEngine(o: EngineOptions) {
       ? createAppListeners({
           ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
           ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
-          ...{ places: appPlaces, listeners: appListenerDoor, log: o.log },
+          ...{ places: appPlaces, speech: appSpeech, listeners: appListenerDoor, log: o.log },
         })
       : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
@@ -838,6 +851,7 @@ export function buildEngine(o: EngineOptions) {
               outbound: appOutbound,
               accounts: appAccounts,
               places: appPlaces,
+              speech: appSpeech,
               webhooks: appHooks,
             }),
           ]
@@ -1211,14 +1225,7 @@ export function buildEngine(o: EngineOptions) {
     engines: speech.chain,
     judge: context.judge,
     retentionDays: config.VOICE_RETENTION_DAYS,
-    // Fair use is for what we pay for: a self-hosted server has no limit.
-    limits: isAgentesCloud(config.PUBLIC_URL)
-      ? {
-          personMinutesPerDay: config.VOICE_LIMIT_PERSON_MINUTES_PER_DAY,
-          orgMinutesPerMember: config.VOICE_LIMIT_ORG_MINUTES_PER_MEMBER,
-          orgMinMinutesPerDay: config.VOICE_LIMIT_ORG_MIN_MINUTES_PER_DAY,
-        }
-      : null,
+    limits: voiceLimits,
   };
   /** A model on the endpoint `VOICE_REPLY_*` names, at its own prices. */
   const callModel = (model: string | undefined, prices: Config["VOICE_REPLY_PRICES"]): ServerModel | undefined => {

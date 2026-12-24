@@ -165,8 +165,6 @@ export function filesWith(nthOf?: (what: string) => number): AppFiles {
         { url: String(url), method, headers: [...new Headers(headers)], body },
         { signal, redirect: "manual" },
       ),
-    async words() {
-      throw new Error("ctx.files.words is not served by this server yet");
-    },
+    words: (path) => ask("words", { path }),
   });
 }

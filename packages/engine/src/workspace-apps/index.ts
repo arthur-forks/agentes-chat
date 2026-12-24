@@ -25,6 +25,7 @@ export * from "./activity";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export { type AppFileDeps, type AppFileValue, filesKept, sweepStoredFiles } from "./app-files";
 export { type AppFileRefs, createAppFileRefs } from "./app-files/refs";
+export type { AppSpeech } from "./app-files/words";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
 export { pruneBuilds } from "./builds";

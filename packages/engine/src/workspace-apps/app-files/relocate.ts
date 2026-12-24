@@ -50,7 +50,8 @@ export async function relocateAppFile(
     storeUploadId: null,
   };
   await db.insert(files).values({ ...its, state: "writing", beatAt: new Date() });
-  const drop = () => db.update(files).set({ state: "dropped", dropAfter: new Date() }).where(eq(files.id, id));
+  const drop = () =>
+    db.update(files).set({ state: "dropped", dropAfter: new Date(), words: null }).where(eq(files.id, id));
   try {
     await copy(its.blobKey, (storeUploadId) =>
       db.update(files).set({ beatAt: new Date(), storeUploadId }).where(eq(files.id, id)),
@@ -66,13 +67,13 @@ export async function relocateAppFile(
       file.storageConfigId === null
         ? await tx
             .update(files)
-            .set({ state: "dropped", dropAfter: new Date(Date.now() + APP_FILE_OLD_BYTES_MS) })
+            .set({ state: "dropped", dropAfter: new Date(Date.now() + APP_FILE_OLD_BYTES_MS), words: null })
             .where(isStill)
             .returning()
         : // A workspace's own bucket is theirs, and what was in it stays there.
           await tx.delete(files).where(isStill).returning();
     if (!old) {
-      await tx.update(files).set({ state: "dropped", dropAfter: new Date() }).where(eq(files.id, id));
+      await tx.update(files).set({ state: "dropped", dropAfter: new Date(), words: null }).where(eq(files.id, id));
       return;
     }
     const [made] = await tx

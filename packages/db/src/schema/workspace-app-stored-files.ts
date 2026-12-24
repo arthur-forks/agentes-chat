@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   customType,
   foreignKey,
   index,
@@ -50,6 +51,14 @@ export const workspaceAppStoredFiles = pgTable(
     sha256: text().notNull(),
     /** Its CRC-32, which a zip says of it before its bytes. */
     crc: bigint({ mode: "number" }).notNull(),
+    /** How long a recording is, once somebody asked: read from its bytes. 0: they don't say. */
+    durationMs: integer(),
+    /** What is said in it, once the app asked (ADR 0415 §4). Empty: nothing is. It goes as soon as the file does. */
+    words: text(),
+    /** It was heard and no engine could make it out: for good, or until `words_until`. */
+    wordsFailed: boolean().notNull().default(false),
+    /** Until when it is being heard, or isn't to be tried again. */
+    wordsUntil: timestamp({ withTimezone: true }),
     /** Null: platform storage, as on `artifact_versions`. */
     storageConfigId: uuid(),
     blobKey: text().notNull(),
@@ -138,5 +147,40 @@ export const workspaceAppStoredHours = pgTable(
       foreignColumns: [organizations.id],
     }).onDelete("cascade"),
     index("workspace_app_stored_hours_org").on(t.orgId, t.hour),
+  ],
+);
+
+/**
+ * A recording that an app had turned into words. It stays when the file goes, for what was heard was paid: it counts in the
+ * workspace's voice minutes (ADR 0100), and in no person's.
+ */
+export const workspaceAppVoiceUses = pgTable(
+  "workspace_app_voice_uses",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    /** Null: the app was deleted. */
+    appId: uuid(),
+    durationMs: integer().notNull(),
+    /** Which engine made the words, and what that cost the server. Never shown. Null: none did, or not yet. */
+    engine: text(),
+    costNanoUsd: bigint({ mode: "number" }).notNull().default(0),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      name: "workspace_app_voice_uses_org_fk",
+      columns: [t.orgId],
+      foreignColumns: [organizations.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_voice_uses_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("set null"),
+    index("workspace_app_voice_uses_org").on(t.orgId, t.createdAt),
+    index("workspace_app_voice_uses_app").on(t.appId),
   ],
 );

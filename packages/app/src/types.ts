@@ -681,6 +681,10 @@ export interface SentFile {
   start?: number;
   end?: number;
 }
+/** What is said in a recording. `text`: empty where nothing is, and null where nobody can tell. */
+export type Words =
+  | { text: string }
+  | { text: null; why: "no_engine" | "no_minutes" | "too_large" | "not_made_out" | "not_asked" };
 /**
  * The app's own files, by path. What needs a file that isn't there throws an `Error` whose `code` is `"ENOENT"`, but for
  * `stat`, which answers null, and the deletes, which are then done.
@@ -724,8 +728,11 @@ export interface AppFiles {
       signal?: AbortSignal;
     },
   ): Promise<Response>;
-  /** What is said in a recording. */
-  words(path: string): Promise<string>;
+  /**
+   * What is said in a recording, or why nobody can tell. It is heard once, by the workspace's voice minutes, and may take
+   * minutes: ask in a Step. What only reads gets the words that were heard before, or `not_asked`.
+   */
+  words(path: string): Promise<Words>;
 }
 export interface Notifications {
   /** The same key again updates it. */
