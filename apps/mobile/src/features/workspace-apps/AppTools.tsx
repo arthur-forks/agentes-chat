@@ -15,6 +15,7 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  ROW_TILE,
   SkeletonList,
   useToast,
 } from "@/ui";
@@ -26,8 +27,6 @@ import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { WhoCanUse } from "./AppAccess";
 
-const MARK = 30;
-
 /** The workspace's own apps, in Settings › Apps, each opening its tools, as the web's. */
 export function AppsMadeHere({ apps }: { apps: readonly WorkspaceAppWithTools[] }) {
   const { t } = useTranslation();
@@ -38,7 +37,7 @@ export function AppsMadeHere({ apps }: { apps: readonly WorkspaceAppWithTools[] 
         {apps.map(({ id, name, ownerName, offered, tools: total }) => (
           <GroupedRow
             key={id}
-            leading={<AppMark color={workspaceAppColor(id)} name={name} size={MARK} />}
+            leading={<AppMark color={workspaceAppColor(id)} name={name} size={ROW_TILE} />}
             label={name}
             labelLines={0}
             sub={[ownerName, total > 0 ? t("workspaceApps.tools.offeredOf", { offered, total }) : null]

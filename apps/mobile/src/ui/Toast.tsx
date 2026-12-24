@@ -122,7 +122,7 @@ const SWIPE_FLING = 50;
 const SWIPE_FADE_FROM = 0.1;
 const SWIPE_FADE_TO = 0.6;
 /** Toward the end of a line: the right, or the left in a right-to-left language. */
-const TO_END = I18nManager.isRTL ? -1 : 1;
+export const TO_END = I18nManager.isRTL ? -1 : 1;
 /** The pressed action's state layer: its own color at 10% (StateLayerTokens' PressedOpacity). */
 const PRESSED_LAYER = 0.1;
 

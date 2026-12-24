@@ -6,6 +6,10 @@ export const APP_PLACES: readonly WorkspaceAppPlace[] = ["shown", "more", "hidde
 export const appsAt = (apps: readonly WorkspaceAppEntry[], place: WorkspaceAppPlace) =>
   apps.filter((app) => app.place === place);
 
+/** What waits on me in all of them. */
+export const appsWaiting = (apps: readonly WorkspaceAppEntry[]) =>
+  apps.reduce((sum, app) => sum + (app.waiting ?? 0), 0);
+
 /** One app in another place, still where it was in the order. */
 export const placeApp = (apps: readonly WorkspaceAppEntry[], id: string, place: WorkspaceAppPlace) =>
   apps.map((app) => (app.id === id ? { ...app, place } : app));

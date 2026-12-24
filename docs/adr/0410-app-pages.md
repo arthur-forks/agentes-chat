@@ -24,13 +24,15 @@
   `packages/engine/src/workspace-apps/watchers.ts`, on the person's own connection
   (`apps/server/src/realtime/app-pages.ts`, `packages/client/src/realtime/app-pages.ts`). The web draws it in
   `apps/web/src/components/workspace-app/` at `/org/<org>/apps/<app>/<path>`, the phone in
-  `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page that looks for a way out of the frame, in a real
+  `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11: the keyboard, the strip, back and the bar under a
+  dialog are there, what a step back does in `routes.ts` beside it). A page that looks for a way out of the frame, in a real
   browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
 - Not built yet: of §2, everything around the frame but the app's name, sharing it, the strip with what it asks or that a
   Draft may be shared, the line about a new Version, and the two notices of a workspace on hold or being deleted; of §3,
   `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have nothing to open yet, so
-  the host drops them; the parts for files and for workspace things by id (§6); majors (§9); of §11, the keyboard, the
-  strip along the iPhone's left edge and a real device.
+  the host drops them; the parts for files and for workspace things by id (§6); majors (§9). Of §11, only the parts for
+  files, which come with those of §6, and the feel of the strip along the iPhone's edge is still to be judged on a real
+  one.
 
 ## Context
 
@@ -472,13 +474,19 @@ The font is 38,496. So the core's script has about 3 KB left: what comes next ha
   - **On the iPhone** the system's swipe closes the app's page whatever the route. So while a route is under the open
     one that swipe is off, and a strip of 24 points along the left edge goes back one route, as the bar's back button
     does. At the first route the system's swipe leaves the app, as anywhere.
+  - The strip is a view of the phone app's over the page, on the side the phone app's own layout starts from, whichever
+    way the page reads. It takes every touch that lands on it, so for as long as a route is under, nothing of the page
+    is pressed there. It decides as the finger lifts: 40 points away from the edge, or a flick, is a step back.
+  - A page that did not open, and an app closed to the person while its page is open, hold nobody: the swipe is the
+    system's again and the next step back leaves.
   - A page can move by itself in answer to a step back. That move takes the place of the route it was on, so a page
     cannot keep a person from leaving.
   - What the strip does not do: the page does not follow the finger, and a swipe from the middle does nothing while a
     route is under. It is taken for the first version, and its feel is judged on a real iPhone when it is built.
 - **A page's dialog** asks the host to dim, and the phone app dims its bar to match. The page starts below the bar. On
   the iPhone the host lays a scrim over the bar, which dims its button and the status icons too, and a press on it
-  closes the dialog. On both phones a step back closes the dialog before it goes back a route.
+  closes the dialog. In a section's sheet, which starts lower than the window, the bar's own colours dim instead, as on
+  Android. The lines between the bar and the page (what the app asks, a new Version) are under the same tone. On both phones a step back closes the dialog before it goes back a route.
 - **The theme.** The system going dark reaches the page through `theme`.
 
 ### 12. Native mode

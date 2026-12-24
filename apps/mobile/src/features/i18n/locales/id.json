@@ -1019,6 +1019,11 @@
       "feedback": "bug, masalah, ide, saran, laporkan"
     }
   },
+  "workspaceApps": {
+    "show": "Tampilkan di atas",
+    "hide": "Sembunyikan",
+    "hidden": "Disembunyikan"
+  },
   "homeLayout": {
     "title": "Sesuaikan Obrolan",
     "top": "Di atas",

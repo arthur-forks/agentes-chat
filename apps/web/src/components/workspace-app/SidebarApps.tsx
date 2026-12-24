@@ -3,7 +3,15 @@ import { useArrangeWorkspaceApps, useWorkspaceApps } from "@agenteschat/client";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
 import { badgeCount } from "@agenteschat/client/lib/unread";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { APP_PLACES, appBeside, appsAt, moveApp, placeApp, putApp } from "@agenteschat/client/lib/workspace-apps";
+import {
+  APP_PLACES,
+  appBeside,
+  appsAt,
+  appsWaiting,
+  moveApp,
+  placeApp,
+  putApp,
+} from "@agenteschat/client/lib/workspace-apps";
 import {
   AppMark,
   CountBadge,
@@ -282,8 +290,7 @@ function AppCount({ app: { waiting = 0, unread = 0 } }: { app: Pick<WorkspaceApp
 
 /** On the closed section's heading: what waits on me in its apps, all of them but the hidden ones. */
 export function AppsWaiting({ apps }: { apps: MyApps }) {
-  const waiting = [...apps.shown, ...apps.more].reduce((sum, app) => sum + (app.waiting ?? 0), 0);
-  return <AppCount app={{ waiting }} />;
+  return <AppCount app={{ waiting: appsWaiting([...apps.shown, ...apps.more]) }} />;
 }
 
 /** What an app is beside its name, in words. */

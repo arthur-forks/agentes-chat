@@ -5,7 +5,7 @@
  */
 
 /** The parts that change places, in their order by default. Recentes (or Seções) is the list of conversations itself. */
-export const HOME_PARTS = ["continue", "widgets", "pinned", "recent"] as const;
+export const HOME_PARTS = ["continue", "widgets", "apps", "pinned", "recent"] as const;
 export type HomePart = (typeof HOME_PARTS)[number];
 /** A part that may be hidden but always stands last: the channels an administrator isn't in (ADR 0151). */
 export const LAST_PART = "otherChannels";
@@ -71,11 +71,16 @@ export function setShown(layout: HomeLayout, part: HidablePart, on: boolean): Ho
   return { ...layout, hidden: on ? hidden : [...hidden, part] };
 }
 
-/** The layout with the part at `from` moved to `to` (indexes in `order`). */
-export function movePart(layout: HomeLayout, from: number, to: number): HomeLayout {
-  const order = [...layout.order];
-  const [moved] = order.splice(from, 1);
-  if (!moved || to < 0 || to > order.length) return layout;
-  order.splice(to, 0, moved);
+/** The layout with the part at `from` moved to `to`, indexes in `listed`: the parts the person was shown to arrange. */
+export function movePart(
+  layout: HomeLayout,
+  from: number,
+  to: number,
+  listed: readonly HomePart[] = layout.order,
+): HomeLayout {
+  const [moved, target] = [listed[from], listed[to]];
+  if (!moved || !target || moved === target) return layout;
+  const order = layout.order.filter((part) => part !== moved);
+  order.splice(order.indexOf(target) + (to > from ? 1 : 0), 0, moved);
   return { ...layout, order };
 }

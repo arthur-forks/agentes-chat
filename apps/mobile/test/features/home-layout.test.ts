@@ -30,11 +30,17 @@ describe("Conversas as the person arranged it (Você › Personalizar Conversas)
   });
 
   test("a part moves to its new place; a move out of range changes nothing", () => {
-    const moved = movePart(DEFAULT_LAYOUT, 2, 0);
-    expect(moved.order).toEqual(["pinned", "continue", "widgets", "recent"]);
-    expect(movePart(moved, 0, 2).order).toEqual(["continue", "widgets", "pinned", "recent"]);
+    const moved = movePart(DEFAULT_LAYOUT, 3, 0);
+    expect(moved.order).toEqual(["pinned", "continue", "widgets", "apps", "recent"]);
+    expect(movePart(moved, 0, 3).order).toEqual(["continue", "widgets", "apps", "pinned", "recent"]);
     expect(movePart(DEFAULT_LAYOUT, 9, 0)).toBe(DEFAULT_LAYOUT);
     expect(movePart(DEFAULT_LAYOUT, 0, 9)).toBe(DEFAULT_LAYOUT);
+  });
+
+  test("a part moves among the ones listed, and one that isn't keeps its place", () => {
+    const listed = ["continue", "widgets", "pinned", "recent"] as const;
+    expect(movePart(DEFAULT_LAYOUT, 2, 1, listed).order).toEqual(["continue", "pinned", "widgets", "apps", "recent"]);
+    expect(movePart(DEFAULT_LAYOUT, 1, 2, listed).order).toEqual(["continue", "apps", "pinned", "widgets", "recent"]);
   });
 
   test("the field turned off is remembered", () => {
@@ -46,12 +52,14 @@ describe("Conversas as the person arranged it (Você › Personalizar Conversas)
     expect(parseLayout(JSON.stringify({ order: ["recent", "pinned"] })).order).toEqual([
       "continue",
       "widgets",
+      "apps",
       "recent",
       "pinned",
     ]);
     expect(parseLayout(JSON.stringify({ order: ["pinned", "x", "pinned", "recent"] })).order).toEqual([
       "continue",
       "widgets",
+      "apps",
       "pinned",
       "recent",
     ]);

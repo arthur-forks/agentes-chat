@@ -29070,7 +29070,11 @@ export const ptBR = {
     states: {
       off: { line: "Ninguém abre um app até eles serem ligados." },
       gone: { title: "Este app não está aqui", line: "Ele foi apagado, ou o endereço está errado." },
-      notOpen: { title: "{{name}} não está aberto para você", line: "Peça a {{owner}} para compartilhar com você." },
+      notOpen: {
+        title: "{{name}} não está aberto para você",
+        line: "Peça a {{owner}} para compartilhar com você.",
+        noOwner: "Peça a alguém que gerencia apps para compartilhar com você.",
+      },
       nothingLive: {
         title: "{{name}} ainda não tem nada para abrir",
         line: "Ele abre aqui quando uma Versão dele estiver no ar.",

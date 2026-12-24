@@ -4,6 +4,7 @@ import { en } from "@agenteschat/i18n";
 import { loadStrings } from "@agenteschat/i18n/load";
 import { LOCALES, localeInfo } from "@agenteschat/i18n/locale";
 import i18next from "i18next";
+import { ApiError } from "../src/api/http";
 import type { WorkspaceAppPage } from "../src/api/types";
 import {
   appAddress,
@@ -12,6 +13,7 @@ import {
   appPageStart,
   appRefusalText,
   appRoute,
+  appWithoutPage,
 } from "../src/lib/workspace-app-page";
 
 const OPENED: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> } = {
@@ -178,4 +180,15 @@ test("a refusal is a sentence in the person's words, and the app's own words whe
   // A code a newer server answers: never the code itself.
   expect(say("brand_new")).toBe("The app's code failed.");
   expect(say("toString")).toBe("The app's code failed.");
+});
+
+test("someone it isn't open to is told whom to ask, also once its owner's account is gone", async () => {
+  const i18n = i18next.createInstance();
+  await i18n.init({ lng: "en", resources: { en: { translation: en } }, interpolation: { escapeValue: false } });
+  const told = (owner: string | null) =>
+    appWithoutPage(i18n.t, {
+      error: new ApiError(403, "workspace_app.not_open", "Not open", { app: "Orders", owner }),
+    })?.line;
+  expect(told("Ana")).toBe("Ask Ana to share it with you.");
+  expect(told(null)).toBe("Ask someone who manages apps to share it with you.");
 });

@@ -30111,7 +30111,11 @@ export const en = {
       /** Under `errors.workspaceApps.off`. */
       off: { line: "Nobody can open an app until they are turned on." },
       gone: { title: "This app isn't here", line: "It was deleted, or the address is wrong." },
-      notOpen: { title: "{{name}} isn't open to you", line: "Ask {{owner}} to share it with you." },
+      notOpen: {
+        title: "{{name}} isn't open to you",
+        line: "Ask {{owner}} to share it with you.",
+        noOwner: "Ask someone who manages apps to share it with you.",
+      },
       nothingLive: { title: "{{name}} has nothing to open yet", line: "It opens here once a Version of it is live." },
       noPage: { title: "{{name}} has no page", line: "It is used through its tools." },
       needsUpdate: {

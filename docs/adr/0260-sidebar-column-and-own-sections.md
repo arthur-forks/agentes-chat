@@ -235,8 +235,9 @@ Code: `apps/web/src/calls/VoicePanel.tsx`, kit `VoicePanel.tsx` (`VoiceToggle`, 
 ## Addendum (2026-12-21): a Workspace apps section in the list
 
 Proposed with ADR 0401. Built on the web (`apps/web/src/components/workspace-app/SidebarApps.tsx`, the places in
-`packages/engine/src/workspace-apps/list.ts`), but for the counts of point 2, which nothing gives yet, and the phone's
-row of point 5. A workspace's agents can build Workspace apps, each with pages of its own. The sidebar had no place for
+`packages/engine/src/workspace-apps/list.ts`) and on the phone (point 5: `features/chats/HomeApps.tsx`, `apps` in
+`home-layout.ts`, and the list `features/workspace-apps/AppsScreen.tsx`), but for the counts of point 2, which nothing
+gives yet. A workspace's agents can build Workspace apps, each with pages of its own. The sidebar had no place for
 them: the column's tools are a fixed list in code.
 
 1. **A section, not a tool.** Apps are rows under a "Workspace apps" heading in the list, after the inbox row. The
@@ -252,7 +253,8 @@ them: the column's tools are a fixed list in code.
 4. **Who sees it.** A person sees the apps whose audience takes them, and a Draft only its owner. With no app,
    whoever may build one (`build_apps`) sees one row that offers to ask an agent, and anyone else sees no section.
 5. **The phone.** The home gets one row, hidden and reordered like its other parts, that pushes a screen listing the
-   apps.
+   apps. The places and the order are the same as the sidebar's: the row names the apps in sight, and the list has those
+   first, then "More apps", then the hidden ones, each moved from its own menu.
 
 6. **A personal workspace** (ADR 0159) has the section after "Group conversations" and before "More".
 7. **Shrunk**, the column shows the apps in sight as their marks with their counts, after the inbox, as it shows the

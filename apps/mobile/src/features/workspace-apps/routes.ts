@@ -33,3 +33,14 @@ export function moveTo(routes: AppRoutes, to: string, now: number): AppRoutes {
 export function stepBack(routes: AppRoutes, fallback = "/"): AppRoutes {
   return { ...routes, touched: false, stack: routes.stack.length > 1 ? routes.stack.slice(0, -1) : [fallback] };
 }
+
+/** Points along the edge's strip that are a step back, and the speed (points a second) that makes a short one enough. */
+const STRIP_BACK = 40;
+const STRIP_FLICK = 400;
+
+/**
+ * Whether a finger that started on the strip along the iPhone's edge goes back, as it lifts: `moved` and `speed` are
+ * away from that edge. One that came back, or was on its way there, goes nowhere.
+ */
+export const stripGoesBack = (moved: number, speed: number) =>
+  moved > 0 && speed > -STRIP_FLICK && (moved >= STRIP_BACK || speed >= STRIP_FLICK);

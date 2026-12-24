@@ -29218,7 +29218,8 @@
       },
       "notOpen": {
         "title": "Aplikacja {{name}} nie jest dla Ciebie otwarta",
-        "line": "Poproś o udostępnienie: {{owner}}."
+        "line": "Poproś o udostępnienie: {{owner}}.",
+        "noOwner": "Poproś o udostępnienie osobę, która zarządza aplikacjami."
       },
       "nothingLive": {
         "title": "{{name}} nie ma jeszcze czego otworzyć",

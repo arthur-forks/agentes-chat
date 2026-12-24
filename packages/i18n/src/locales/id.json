@@ -26909,7 +26909,8 @@
       },
       "notOpen": {
         "title": "{{name}} tidak dibuka untukmu",
-        "line": "Minta {{owner}} membagikannya kepadamu."
+        "line": "Minta {{owner}} membagikannya kepadamu.",
+        "noOwner": "Minta seseorang yang mengelola aplikasi untuk membagikannya kepadamu."
       },
       "nothingLive": {
         "title": "{{name}} belum punya apa pun untuk dibuka",

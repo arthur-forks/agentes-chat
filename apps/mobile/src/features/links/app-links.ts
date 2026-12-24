@@ -139,6 +139,7 @@ function workspaceScreen(
     case "search":
       return "/search";
     case "apps": {
+      if (id === undefined) return "/apps";
       // A Workspace app, on the route after its name, which the app reads as it was written (ADR 0410 §1).
       if (!id || id.length > 200) return null;
       const route = appRoute(/^\/org\/[^/]+\/apps\/[^/?]+(\/.*)$/.exec(raw)?.[1]);

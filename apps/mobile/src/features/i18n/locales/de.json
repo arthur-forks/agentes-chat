@@ -1102,6 +1102,11 @@
       "feedback": "Fehler, Problem, Idee, Vorschlag, melden"
     }
   },
+  "workspaceApps": {
+    "show": "Oben zeigen",
+    "hide": "Ausblenden",
+    "hidden": "Ausgeblendet"
+  },
   "homeLayout": {
     "title": "Chats anpassen",
     "top": "Oben",

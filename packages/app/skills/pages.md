@@ -77,6 +77,10 @@ export default function BillPage() {
   open, so that the back button, a reload and a link to one record all work. Keep it out of state of your own.
 - `go("/orders/42")` moves forward. `back("/orders")` goes one step back, or to that route when the page was opened
   straight on this one. Give `back` to the button that leaves a record, never `go`.
+- On the phone, a step back (the bar's button, a swipe from the edge) closes an open dialog first, then goes back one
+  route, and leaves the app from the first one. So whatever a person opens to look at has a route of its own.
+- While there is a route to go back to, the iPhone keeps the 24 pixels along the left edge for that swipe. Put nothing
+  there that has to be pressed.
 - A route is written as in an address. Put `encodeURIComponent` around anything of the app's data that goes into one,
   and `decodeURIComponent` around what you take out.
 

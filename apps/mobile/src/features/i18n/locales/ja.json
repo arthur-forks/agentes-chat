@@ -1019,6 +1019,11 @@
       "feedback": "バグ, 問題, アイデア, 提案, 報告"
     }
   },
+  "workspaceApps": {
+    "show": "いちばん上に表示",
+    "hide": "隠す",
+    "hidden": "非表示"
+  },
   "homeLayout": {
     "title": "チャットをカスタマイズ",
     "top": "上部",

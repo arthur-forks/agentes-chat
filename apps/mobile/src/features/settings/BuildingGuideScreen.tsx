@@ -9,6 +9,7 @@ import { router } from "@/ui/navigation";
 import { MessageText } from "../chat/MessageText";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory } from "../shared/hooks";
+import { unwrapLines } from "./logic";
 import { Gap, SettingsPage } from "./parts";
 
 /**
@@ -44,7 +45,7 @@ export function BuildingGuideScreen({ topic }: { topic?: string }) {
           {topic ? <Gap /> : null}
           <GroupedList>
             <View style={styles.page}>
-              <MessageText body={skillBodyToRead(text, title)} />
+              <MessageText body={unwrapLines(skillBodyToRead(text, title))} />
             </View>
           </GroupedList>
         </>

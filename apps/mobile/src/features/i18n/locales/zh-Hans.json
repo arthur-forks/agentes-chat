@@ -1019,6 +1019,11 @@
       "feedback": "错误, 问题, 想法, 建议, 反馈"
     }
   },
+  "workspaceApps": {
+    "show": "在顶部显示",
+    "hide": "隐藏",
+    "hidden": "已隐藏"
+  },
   "homeLayout": {
     "title": "自定义聊天",
     "top": "顶部",

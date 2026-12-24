@@ -1268,6 +1268,11 @@
       "feedback": "błąd, problem, pomysł, sugestia, zgłoś"
     }
   },
+  "workspaceApps": {
+    "show": "Pokaż na górze",
+    "hide": "Ukryj",
+    "hidden": "Ukryte"
+  },
   "homeLayout": {
     "title": "Dostosuj Czaty",
     "top": "Na górze",
