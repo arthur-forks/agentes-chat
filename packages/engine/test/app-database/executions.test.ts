@@ -1,7 +1,7 @@
 /**
  * Durable executions on a real PostgreSQL (ADR 0405): a server that ends between a Step's write and its recorded result,
- * several servers at once, an app that goes for the receipts, and a burst beside other people's work. Run by
- * `scripts/app-database-test.sh`; skipped without its server.
+ * several servers at once, a workspace stopped under two of them (ADR 0414), an app that goes for the receipts, and a
+ * burst beside other people's work. Run by `scripts/app-database-test.sh`; skipped without its server.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
@@ -25,6 +25,7 @@ import {
   type JobHandlers,
   processOutbox,
   setAppsOn,
+  setOrgStanding,
   startExecutions,
   submitAppVersion,
 } from "../../src/index";
@@ -169,6 +170,54 @@ describe.if(SERVER !== undefined)("a server that ends in the middle", () => {
         .where(eq(executions.parentId, begun?.id as string));
       expect(children.map(({ id }) => id)).toEqual([ids[3]]);
       expect(await handle.db.$count(receipts)).toBe(0);
+    }, 60_000);
+});
+
+describe.if(SERVER !== undefined)("a workspace stopped while two servers carry its apps' work (ADR 0414)", () => {
+  for (const state of ["hold", "suspended"] as const)
+    test(`${state}: nothing goes on until it lifts, and then each Step is done once`, async () => {
+      const [org] = await handle.db.insert(schema.organizations).values({ name: "Stopped" }).returning();
+      const app = await appOf(org?.id);
+      const servers = await Promise.all([1, 2].map(() => carry(handle, url)));
+      const ids = (await start(app, "slow", 20)).map(({ id }) => id);
+      const wrote = async () => (await notesOf(app)).map(([id, what, times]) => `${id} ${what} ${times}`).sort();
+      const has = async (what: string) => (await notesOf(app)).filter((note) => note[1] === what).length;
+      let isOver = false;
+      const serve = async (mine: Carried, workerId: string) => {
+        const handlers: JobHandlers = { [EXECUTION_JOB]: (job) => mine.executions.run(job) };
+        while (!isOver) {
+          await mine.appSandbox.tick();
+          await mine.executions.tick();
+          if ((await processOutbox(handle.db, handlers, { workerId, batchSize: 5 })) === 0) await Bun.sleep(5);
+        }
+      };
+      const serving = servers.map((server, i) => serve(server, String(i)));
+      // The first server is the one that is asked. The other one has to see it by itself.
+      const stands = (to: "active" | typeof state) =>
+        setOrgStanding({ db: handle.db, appSandbox: servers[0]?.appSandbox }, app.orgId, {
+          ...{ state: to, reason: null, notice: "silent" },
+        });
+      // Every place of the app's is taken, on both servers, by a Step of two seconds.
+      while ((await has("a began")) < APP_STEPS_AT_ONCE) await Bun.sleep(5);
+      expect(await has("a ended")).toBe(0);
+      await stands(state);
+      await Bun.sleep(2500);
+      const still = await wrote();
+      expect(await has("a began")).toBe(APP_STEPS_AT_ONCE);
+      expect(await has("a ended")).toBe(state === "hold" ? APP_STEPS_AT_ONCE : 0);
+      await Bun.sleep(1000);
+      expect(await wrote()).toEqual(still);
+      expect(await openOf(app)).toBe(ids.length);
+      await stands("active");
+      while ((await openOf(app)) > 0) await Bun.sleep(20);
+      isOver = true;
+      await Promise.all(serving);
+      expect(await wrote()).toEqual(
+        ids.flatMap((id) => ["a began", "a ended", "b"].map((what) => `${id} ${what} 1`)).sort(),
+      );
+      const ended = await handle.db.select().from(executions).where(eq(executions.appId, app.id));
+      expect(new Set(ended.map(({ state }) => state))).toEqual(new Set(["done"]));
+      await Promise.all(servers.map((server) => server.close()));
     }, 60_000);
 });
 

@@ -3,7 +3,7 @@
 import { createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import type { DatabaseHandle } from "@agenteschat/db";
-import { type AppExecutionDeps, createAppExecutions, openAppDatabases } from "../../src/index";
+import { type AppExecutionDeps, createAppExecutions, openAppDatabases, standingSandbox } from "../../src/index";
 
 export const LASTING = {
   "migrations/0001_notes.sql":
@@ -53,6 +53,15 @@ export default defineApp({
         });
     }),
     stuck: durable({ input: any }, (step) => step.do("asks", { retries: { limit: 0 } }, () => { throw new Error("closed"); })),
+    /** A Step that takes a while and says when it began and ended, and one after it. */
+    slow: durable({ input: any }, async (step) => {
+      await step.do("a", async (ctx) => {
+        await note(ctx, "a began");
+        await new Promise((done) => setTimeout(done, 2000));
+        await note(ctx, "a ended");
+      });
+      await step.do("b", (ctx) => note(ctx, "b"));
+    }),
     small: durable({ input: any }, (step, n) => step.do("small", (ctx) => note(ctx, "small").then(() => n))),
   },
 });
@@ -66,11 +75,12 @@ export async function carry(handle: DatabaseHandle, url: string, more: Partial<A
   const databases = await openAppDatabases({ db: handle.db, masterSecret: SECRET, url, size: 10 });
   if ((await databases.start()).state !== "on") throw new Error(JSON.stringify(databases.status()));
   const sandbox = createFakeAppSandbox();
+  const appSandbox = standingSandbox(handle.db, sandbox);
   const blobs = singleStoreResolver(createPostgresBlobStore(handle.db));
   const executions = createAppExecutions({
     db: handle.db,
     blobs,
-    appSandbox: sandbox,
+    appSandbox,
     appDatabases: databases,
     ...more,
   });
@@ -78,5 +88,5 @@ export async function carry(handle: DatabaseHandle, url: string, more: Partial<A
     await sandbox.close();
     await databases.close();
   };
-  return { databases, sandbox, blobs, executions, close };
+  return { databases, sandbox, appSandbox, blobs, executions, close };
 }

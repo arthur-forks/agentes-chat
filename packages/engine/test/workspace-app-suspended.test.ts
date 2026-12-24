@@ -5,7 +5,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { APP_SUSPENDED_TOLD_EVERY_MS } from "@agenteschat/adapters";
 import { toolCall } from "../../adapters/test/app-sandbox-contract";
-import { setOrgStanding, standingSandbox } from "../src/index";
+import { appExecutionStep, setOrgStanding, standingSandbox } from "../src/index";
 import { executionsSandbox, MINUTE } from "./executions-app";
 import { declares, type WebhooksApp, webhooksApp } from "./webhooks-app";
 
@@ -109,6 +109,13 @@ describe("work in flight as its workspace is suspended", () => {
     expect(await a.states([id, waits, sleeps])).toEqual(["done", "waiting", "done"]);
     // Its first write was kept with its receipt, so the Step that runs again doesn't make it again.
     expect(await wrote()).toEqual(["first", "step began", "open", "step ended", "last"]);
+    // Whoever looks after the app reads that it was cut off, which counts for nothing.
+    const long = (await a.stepRows(id)).find(({ name }) => name === "long")?.id as string;
+    const step = await appExecutionStep(a.deps, a.asking, { execution: id, step: long });
+    expect(step.calls.map(({ ended, failure, counted }) => [ended !== null, failure, counted])).toEqual([
+      [true, null, false],
+      [false, null, false],
+    ]);
   });
 
   test("on another server it is cut off within a second, though nobody told it", async () => {

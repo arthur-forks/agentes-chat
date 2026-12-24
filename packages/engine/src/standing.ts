@@ -371,8 +371,9 @@ export interface StandingDeps {
  * Sets a workspace's standing (the operator API): at once in this process, within 5 s in the others. When
  * what the workspace sees changes (the state, or the reason it is told), its members hear `org.standing`;
  * with the notice `shown` the change goes into its audit log, and a new state notifies its owners and
- * admins. Suspending it also stops its runs and tasks now, and ends the code of its Workspace apps. A workspace held or suspended waits for no computer:
- * what its provisioner last said goes, and the apps ask again on `org.standing`. Null when there is no such workspace.
+ * admins. Suspending it also stops its runs and tasks now, and ends the code of its Workspace apps. A workspace held or
+ * suspended waits for no computer: what its provisioner last said goes, and the apps ask again on `org.standing`. Null when
+ * there is no such workspace.
  */
 export async function setOrgStanding(
   deps: StandingDeps,
