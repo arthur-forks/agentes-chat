@@ -29176,6 +29176,14 @@
       "atMost_many": "Scegli al massimo {{count}} file.",
       "atMost_other": "Scegli al massimo {{count}} file."
     },
+    "recorder": {
+      "title": "Registra per {{name}}",
+      "who": "{{name}} riceve la registrazione solo quando la aggiungi.",
+      "add": "Aggiungi registrazione",
+      "longest": "La registrazione ha raggiunto la durata massima. Ascoltala e poi aggiungila.",
+      "lost": "Il microfono si è fermato. Quello che hai detto fino a quel momento è stato conservato.",
+      "inCall": "Sei in chiamata. Potrai registrare quando finisce."
+    },
     "refusals": {
       "unknownTool": "Questa app non ha questo strumento.",
       "invalidInput": "Quello che è stato inviato non è ciò che questo strumento accetta.",
@@ -29947,6 +29955,7 @@
       "event": "Risposte ai suoi post",
       "outside": "Chiamate esterne",
       "executions": "Esecuzioni avviate",
+      "recordings": "Registrazioni trascritte",
       "builds": "Compilazioni",
       "starts": "Avvii del suo codice",
       "refused": "Rifiutato o interrotto",

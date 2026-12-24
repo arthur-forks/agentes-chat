@@ -27629,6 +27629,14 @@
       "thisTooLarge": "这个文件超过 {{max}}。",
       "atMost_other": "最多选择 {{count}} 个文件。"
     },
+    "recorder": {
+      "title": "为 {{name}} 录音",
+      "who": "只有在你添加之后，{{name}} 才会收到录音。",
+      "add": "添加录音",
+      "longest": "录音已达到最大时长。听一遍，然后添加。",
+      "lost": "麦克风已停止。在此之前说的内容已保留。",
+      "inCall": "你正在通话中。通话结束后即可录音。"
+    },
     "refusals": {
       "unknownTool": "此应用没有这个工具。",
       "invalidInput": "发送的内容不是此工具接受的内容。",
@@ -28328,6 +28336,7 @@
       "event": "对其帖子的回复",
       "outside": "外部调用",
       "executions": "已开始的执行",
+      "recordings": "转为文字的录音",
       "builds": "构建",
       "starts": "其代码的启动次数",
       "refused": "被拒绝或中止",

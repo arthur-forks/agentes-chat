@@ -78,6 +78,14 @@ export async function fileNow(db: Executor, app: AppRef, id: string): Promise<St
   return row ?? null;
 }
 
+/** Keeps how long a sound is, once its bytes were read for it. Its row is of those bytes alone, so it never changes. */
+export async function keepLength(db: Executor, id: string, ms: number | null): Promise<void> {
+  await db
+    .update(files)
+    .set({ durationMs: ms ?? 0 })
+    .where(eq(files.id, id));
+}
+
 /** What a page's Watch over an app's files reads: no table has a name like it. */
 export const FILES_WATCH = "files kept";
 const changed = ({ appDatabases }: AppFileDeps, app: AppRef) => appDatabases?.changed?.(app, [FILES_WATCH]);
@@ -271,7 +279,7 @@ export async function doneBefore(deps: AppFileDeps, once: StepWrite | undefined)
 async function dropAt(tx: Transaction, app: AppRef, path: string, now: Date) {
   const [old] = await tx
     .update(files)
-    .set({ state: "dropped", dropAfter: new Date(now.getTime() + APP_FILE_OLD_BYTES_MS) })
+    .set({ state: "dropped", dropAfter: new Date(now.getTime() + APP_FILE_OLD_BYTES_MS), words: null })
     .where(and(eq(files.appId, app.id), eq(files.path, path), isLive))
     .returning({ size: files.size, storageConfigId: files.storageConfigId });
   if (!old) return false;
@@ -446,7 +454,7 @@ export async function deleteUnder(deps: AppFileDeps, app: AppRef, prefix: string
       const [sum] = rowsOf<{ files: number; platform: string; own: string }>(
         await tx.execute(sql`
           with gone as (
-            update ${files} set state = 'dropped', drop_after = ${dropAfter}::timestamptz
+            update ${files} set state = 'dropped', drop_after = ${dropAfter}::timestamptz, words = null
             where id in (select ${files.id} from ${files}
               where ${under(app, prefix)} and ${files.createdAt} <= ${began.toISOString()}::timestamptz
               limit ${DROPPED_AT_ONCE})

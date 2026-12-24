@@ -14,7 +14,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { type HostEvent, type Look, type PageHost, reportOf, type Standing, type Viewer } from "./host";
+import { type HostEvent, type Look, type PageHost, reportOf, type SoundNow, type Standing, type Viewer } from "./host";
 import { Crashed, Notices } from "./notices";
 import { apart, type Say, sayIn } from "./text";
 import { Watches } from "./watches";
@@ -25,6 +25,8 @@ interface Live {
   standing: Standing;
   viewer: Viewer;
   inset: number;
+  /** None until the page asked for one. */
+  sound?: SoundNow;
 }
 
 /** What the host said last, and what is open over the page. */

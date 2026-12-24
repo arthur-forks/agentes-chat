@@ -1,6 +1,6 @@
 import type { WorkspaceAppAddedFile } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import type { AppBridgeHost, AppPick } from "@agenteschat/client/lib/workspace-app-bridge";
+import type { AppBridgeHost, AppPick, AppRecorded } from "@agenteschat/client/lib/workspace-app-bridge";
 import { dragsFiles } from "@agenteschat/ui";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,12 +11,14 @@ import { useToast } from "@/lib/toast";
 import { AddFiles } from "./AddFiles";
 import type { AppFile } from "./AppFileView";
 import { AppFileView } from "./dialogs";
+import { RecordSound } from "./RecordSound";
 
 type Picking = { ask: AppPick; done: (files: WorkspaceAppAddedFile[] | null) => void };
+type Recording = { to: string; done: (files: AppRecorded[] | null) => void };
 
 /**
  * What the product does with an app's files as its page asks (ADR 0415 §5): opens one, downloads one, and takes the ones
- * a person adds, each in a dialog of the product's that the page can't see into.
+ * a person adds or records, each in a dialog of the product's that the page can't see into.
  */
 export function usePageFiles(app: { id: string; name: string }, pressedInside: () => boolean) {
   const { t, i18n } = useTranslation();
@@ -25,6 +27,7 @@ export function usePageFiles(app: { id: string; name: string }, pressedInside: (
   const toast = useToast();
   const [viewing, setViewing] = useState<AppFile | null>(null);
   const [picking, setPicking] = useState<Picking | null>(null);
+  const [recording, setRecording] = useState<Recording | null>(null);
   /** A page that makes files up and drops them itself gets one dialog, and no other once the person sent it away. */
   const unasked = useRef(false);
   const allow = useCallback(() => {
@@ -59,6 +62,12 @@ export function usePageFiles(app: { id: string; name: string }, pressedInside: (
       setPicking({ ask, done });
     });
 
+  const record: AppBridgeHost["record"] = (to) =>
+    new Promise((done) => {
+      if (pressedInside()) setRecording({ to, done });
+      else done(null);
+    });
+
   const dialogs = (
     <>
       {viewing && (
@@ -82,7 +91,17 @@ export function usePageFiles(app: { id: string; name: string }, pressedInside: (
           }}
         />
       )}
+      {recording && (
+        <RecordSound
+          app={app}
+          to={recording.to}
+          onDone={(files) => {
+            setRecording(null);
+            recording.done(files);
+          }}
+        />
+      )}
     </>
   );
-  return { file, pick, dialogs };
+  return { file, pick, record, dialogs };
 }

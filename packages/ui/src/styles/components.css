@@ -10573,7 +10573,7 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   flex: 1 1 100%;
   min-width: 0;
   /* Its own row, holding the kit's small buttons (Apagar). */
-  height: max(var(--composer-row), var(--control-h-sm));
+  height: max(var(--composer-row, 0px), var(--control-h-sm));
   display: flex;
   align-items: center;
   gap: 10px;
@@ -10624,7 +10624,7 @@ html:not([data-pointer]) .ac-composer__send:focus-visible {
   --voice-on: var(--ink);
   --voice-off: var(--line-strong);
 }
-.ac-composer[data-voice="paused"] .ac-composer__wave {
+.ac-composer__voice[data-paused] .ac-composer__wave {
   cursor: pointer;
   touch-action: none;
 }

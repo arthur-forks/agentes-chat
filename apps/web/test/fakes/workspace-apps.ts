@@ -68,7 +68,7 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   /** The Version that went live after the page was opened. */
   newer?: number;
   /** Its files, by what stands for each on its page. Any other reference is over. */
-  files?: Record<string, WorkspaceAppFileAbout & { url?: string }>;
+  files?: Record<string, WorkspaceAppFileAbout & { url?: string; durationMs?: number }>;
   /** What becomes of a file a person adds. Unset: it is added at once. */
   takes?: (file: File, options: PartUploadOptions) => Promise<WorkspaceAppAddedFile>;
 }
@@ -725,6 +725,10 @@ export function createFakeWorkspaceApps(
     picture: async (orgId, app, ref, width) => {
       log("workspaceApps.picture", orgId, app, ref, width);
       return null;
+    },
+    soundLength: async (orgId, app, ref) => {
+      log("workspaceApps.soundLength", orgId, app, ref);
+      return fileOf(app, ref).durationMs ?? null;
     },
     addFile: async (orgId, app, to, file, options = {}) => {
       log("workspaceApps.addFile", orgId, app, to, file.name);

@@ -1,6 +1,6 @@
 /** A host that answers from memory: what stands behind the page in tests and in the catalog's stories. */
 import { en } from "@agenteschat/i18n/en";
-import type { Answer, HostEvent, PageHost, PageStart, RefusalData } from "../src/host";
+import type { Answer, HostEvent, PageHost, PageStart, RefusalData, SoundAsk, SoundNow } from "../src/host";
 import { kitText } from "../src/text";
 import type { FileAsk } from "../src/wire";
 
@@ -32,10 +32,12 @@ export interface FakeStart extends Partial<Omit<PageStart, "text">> {
   tools?: Record<string, FakeTool>;
   /** What stands behind the page's files: a small picture in base64 by its `ref`, and what the person adds. */
   files?: (ask: FileAsk, dropped: File[]) => unknown;
+  /** How a sound that the page asks for goes, said right away. */
+  sounds?: (ask: SoundAsk) => SoundNow;
   text?: PageStart["text"];
 }
 
-export function fakeHost({ tools = {}, files = () => null, ...start }: FakeStart = {}): FakeHost {
+export function fakeHost({ tools = {}, files = () => null, sounds, ...start }: FakeStart = {}): FakeHost {
   const answers: Record<string, FakeTool> = { ...tools };
   const asked: FakeHost["asked"] = [];
   const hearing = new Set<(event: HostEvent) => void>();
@@ -113,6 +115,10 @@ export function fakeHost({ tools = {}, files = () => null, ...start }: FakeStart
     connect: note("connect"),
     review: note("review"),
     file: note("file"),
+    sound: (ask) => {
+      asked.push(["sound", ask]);
+      if (sounds) say({ type: "sound", sound: sounds(ask) });
+    },
     files: async (ask, dropped = []) => {
       const { type, ...rest } = ask;
       asked.push([type, rest, ...(dropped.length > 0 ? [dropped.map(({ name }) => name)] : [])]);

@@ -79,3 +79,45 @@ export interface FilePickerProps {
  * they chose and sends it, each up to 256 MB. Locked while the app is Paused.
  */
 export declare function FilePicker(props: FilePickerProps): ReactNode;
+
+export interface SoundProps {
+  /** Null for one that isn't there. */
+  file: ShownFile | null;
+  /** What it is, read aloud: "Ana's message". Left out, its name is. */
+  label?: string;
+  /** For the outer box's size and margin alone. */
+  className?: string;
+}
+/**
+ * Plays a recording in its place on the page: play, pause, where it is and how long it takes. The product plays it, one
+ * at a time with everything else that sounds there. One that this browser or phone can't play offers "Download", and a
+ * file that is no sound is shown as a `File`.
+ */
+export declare function Sound(props: SoundProps): ReactNode;
+
+/** A recording the person made and kept, as it is now among the app's files. */
+export interface RecordedFile extends AddedFile {
+  /** How long it is, as counted while they recorded: "4.2". */
+  seconds: number;
+}
+
+export interface RecorderProps {
+  /** The folder of the app's it goes to: what `ctx.files.folder("cases/42/")` answers in a tool. Null until it is known. */
+  to: string | null;
+  /** The button's words. Left out, "Record audio" in the viewer's language. */
+  title?: string;
+  disabled?: boolean;
+  /**
+   * The recording is the app's now: hand its path to a tool, which keeps what it is for. It is called again for a second
+   * one where a phone couldn't make one file of what was said.
+   */
+  onAdd: (file: RecordedFile) => void;
+  /** For the outer box's size and margin alone. */
+  className?: string;
+}
+/**
+ * Lets the person record what they say, up to 5 minutes. The product asks for the microphone, records, and lets them
+ * listen before they keep it: the page never hears the microphone. What comes is as the browser or the phone makes it:
+ * `.m4a`, `.ogg` or `.webm`. Locked while the app is Paused.
+ */
+export declare function Recorder(props: RecorderProps): ReactNode;

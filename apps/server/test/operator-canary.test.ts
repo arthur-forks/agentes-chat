@@ -945,7 +945,7 @@ beforeAll(async () => {
   await db.insert(schema.workspaceAppStoredFiles).values({
     ...{ orgId, appId, path: "tripwire/kept.txt", state: "live", size: 12, contentType: "text/tripwire" },
     ...{ sha256: "tripwire-kept-digest", crc: 1, blobKey: "tripwire-kept-blob", storeUploadId: "tripwire-kept-parts" },
-    partSize: 1,
+    ...{ partSize: 1, words: "tripwire-kept-words" },
   });
   await db.insert(schema.workspaceAppStoredTotals).values({ appId, orgId, files: 1, platformBytes: 12 });
   const use = { orgId, appId, day: new Date().toISOString().slice(0, 10), amount: 1 };

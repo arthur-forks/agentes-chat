@@ -297,7 +297,7 @@ export {
   MessageTimeUnder,
   MessageVia,
 } from "./components/Message";
-export { stopPlayback } from "./components/media-playback";
+export { claimPlayback, joinSound, soundElement, soundFailed, stopPlayback } from "./components/media-playback";
 export { NightGround } from "./components/NightGround";
 export {
   type OptionLinkItem,
@@ -485,8 +485,10 @@ export {
   type VoicePlayerLabels,
   type VoicePlayerProps,
 } from "./components/VoicePlayer";
+export { type VoiceTakeLabels, VoiceTakeRow } from "./components/VoiceTakeRow";
 export {
   recordingVoice,
+  useVoiceRecorder,
   type VoiceNotice,
   type VoiceTake,
   voiceRecordingSupported,

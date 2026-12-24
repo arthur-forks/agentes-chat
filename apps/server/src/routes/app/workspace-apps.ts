@@ -174,9 +174,10 @@ export function pageDeps(deps: AppDeps): AppPageDeps {
     throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
   const { rateLimiter } = deps.adapters;
   const executions = appExecutions?.deps;
-  const { webhooks, places } = executions ?? {};
+  const { webhooks, places, speech } = executions ?? {};
   return {
     ...{ db: deps.db, blobs, appSandbox, appDatabases, executions, outbound, accounts, places, webhooks, watchers },
+    speech,
     rateLimiter,
     fileRefs,
   };

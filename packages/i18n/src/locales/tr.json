@@ -28197,6 +28197,14 @@
       "atMost_one": "Yalnızca bir dosya seçin.",
       "atMost_other": "En fazla {{count}} dosya seçin."
     },
+    "recorder": {
+      "title": "{{name}} için kaydet",
+      "who": "{{name}} kaydı yalnızca siz eklediğinizde alır.",
+      "add": "Kaydı ekle",
+      "longest": "Bir kayıt en fazla bu kadar uzun olabilir. Dinleyin, sonra ekleyin.",
+      "lost": "Mikrofon durdu. O ana kadar söyledikleriniz saklandı.",
+      "inCall": "Bir aramadasınız. Arama bitince kayıt yapabilirsiniz."
+    },
     "refusals": {
       "unknownTool": "Bu uygulamada böyle bir araç yok.",
       "invalidInput": "Gönderilen, bu aracın kabul ettiği şey değil.",
@@ -28932,6 +28940,7 @@
       "event": "Paylaşımlarına gelen yanıtlar",
       "outside": "Dış çağrılar",
       "executions": "Başlatılan yürütmeler",
+      "recordings": "Metne dönüştürülen kayıtlar",
       "builds": "Derlemeler",
       "starts": "Kodunun başlatılma sayısı",
       "refused": "Reddedilen veya durdurulan",

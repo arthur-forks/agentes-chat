@@ -8,7 +8,7 @@ import { useRef } from "react";
 import { useVoiceRecorder } from "../src/components/voice-recorder";
 import { fakeMicrophone } from "../testing/microphone";
 
-let restore = () => {};
+let restore: () => void = () => {};
 afterEach(() => {
   cleanup();
   restore();
@@ -59,3 +59,52 @@ test("“gravando áudio…”: told when it starts and each second it records, 
   await wait(50);
   expect(told).toBeGreaterThan(paused);
 }, 10_000);
+
+/** A take that its caller keeps as it stops (`keepsAt`). */
+function Kept({ keepsAt, onTake }: { keepsAt: number; onTake: () => void }) {
+  const wave = useRef<HTMLCanvasElement | null>(null);
+  const rec = useVoiceRecorder({ onTake, onNotice: () => {}, keepsAt }, wave);
+  return (
+    <>
+      <button type="button" onClick={rec.start}>
+        Gravar
+      </button>
+      <button type="button" onClick={rec.togglePause}>
+        Continuar
+      </button>
+      <button type="button" onClick={() => void rec.send()}>
+        Enviar
+      </button>
+      <output>{`${rec.phase} ${rec.isOver}`}</output>
+    </>
+  );
+}
+const click = (name: string) => act(async () => void fireEvent.click(screen.getByRole("button", { name })));
+const state = () => screen.getByRole("status").textContent;
+
+test("a take that is kept stops at its longest, sends nothing by itself and doesn't go on", async () => {
+  restore = fakeMicrophone();
+  let taken = 0;
+  render(<Kept keepsAt={900} onTake={() => taken++} />);
+  await click("Gravar");
+  await wait(100);
+  expect(state()).toBe("rec false");
+  await wait(1000);
+  await click("Continuar");
+  expect([state(), taken]).toEqual(["paused true", 0]);
+  await click("Enviar");
+  expect([state(), taken]).toEqual(["idle false", 1]);
+});
+
+test("a microphone that goes away leaves what was said, to be sent", async () => {
+  const microphone = fakeMicrophone();
+  restore = microphone;
+  let taken = 0;
+  render(<Kept keepsAt={60_000} onTake={() => taken++} />);
+  await click("Gravar");
+  await wait(800);
+  await act(async () => microphone.lose());
+  expect(state()).toBe("paused true");
+  await click("Enviar");
+  expect(taken).toBe(1);
+});

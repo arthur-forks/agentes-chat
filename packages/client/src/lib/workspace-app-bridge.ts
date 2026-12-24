@@ -13,7 +13,7 @@ import {
   APP_PAGE_WATCHES,
   APP_PICKED_FILES,
 } from "@agenteschat/adapters/app-guards";
-import type { Look, Standing } from "@agenteschat/app-kit-runtime/host";
+import type { Look, SoundAsk, SoundNow, Standing } from "@agenteschat/app-kit-runtime/host";
 import type { PageErrorKind, ToPage } from "@agenteschat/app-kit-runtime/wire";
 import type {
   AppPageAnswer,
@@ -71,6 +71,22 @@ export interface AppBridgeHost {
   file(ref: string, to: "open" | "download"): void;
   /** Has the person add files in the product's own dialog. Null: they added none. */
   pick(ask: AppPick): Promise<WorkspaceAppAddedFile[] | null>;
+  /** How long a sound plays, in milliseconds. Throws where the server can't be reached. */
+  length(ref: string): Promise<AppPageAnswer>;
+  /** Plays or pauses a sound, one at a time: `AppBridge.sound` says how it goes. */
+  sound(ask: Required<SoundAsk>): void;
+  /**
+   * Has the person record something for the folder `to` stands for, in the product's own recorder. Null: nothing was
+   * kept. More than one where the phone could not make one file of it.
+   */
+  record(to: string): Promise<AppRecorded[] | null>;
+}
+/** Where the page's sound stands, as its host says it. */
+export type { SoundNow };
+/** A recording as the page hears of it. */
+export interface AppRecorded extends WorkspaceAppAddedFile {
+  /** As counted while it was recorded. */
+  seconds: number;
 }
 
 /** `first`: somebody waits for it, and not only for what others changed. */
@@ -105,7 +121,7 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 /** Refused before any code of the app's ran, so nothing it keeps can have changed. */
 const NEVER_RAN = new Set(["unknown_tool", "invalid_input", "message_too_large", "rate_limited", "paused"]);
 /** The kit writes a message's id right after its type, so it is known of one too large to read. */
-const HEAD = /^\{"agentes":1,"type":"(call|watch|picture|pick)","id":(\d{1,15}),/;
+const HEAD = /^\{"agentes":1,"type":"(call|watch|picture|pick|length|record)","id":(\d{1,15}),/;
 /** An id, or a wiki page's name in its folders. */
 const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
 /** What an app may call an account of its own: a name in code. */
@@ -148,7 +164,8 @@ export class AppBridge {
   private visible = true;
   /** Calls of the page's that may change something and aren't answered yet. */
   private acting = 0;
-  private readonly pictures: { id: number; ref: string; width: AppPictureWidth; tries: number }[] = [];
+  /** Small pictures the page waits for, and with no `width`, the lengths of sounds. */
+  private readonly pictures: { id: number; ref: string; width?: AppPictureWidth; tries: number }[] = [];
   private drawing = 0;
   private picking = false;
 
@@ -246,10 +263,11 @@ export class AppBridge {
       case "review":
         host.review(typeof m.what === "string" && ACCOUNT.test(m.what) ? m.what : undefined);
         break;
-      case "picture": {
+      case "picture":
+      case "length": {
         if (typeof m.id !== "number") return;
-        const width = WIDTHS.find((one) => one === m.width);
-        if (typeof m.ref !== "string" || !REF.test(m.ref) || !width)
+        const width = m.type === "picture" ? WIDTHS.find((one) => one === m.width) : undefined;
+        if (typeof m.ref !== "string" || !REF.test(m.ref) || (m.type === "picture" && !width))
           return void this.send({ type: "reply", id: m.id, ok: true, value: null });
         if (this.pictures.length >= APP_FILES_SHOWN)
           return void this.answer("reply", m.id, { code: "rate_limited", seconds: 1, retryable: true });
@@ -259,6 +277,13 @@ export class AppBridge {
       }
       case "file":
         if (typeof m.ref === "string" && REF.test(m.ref)) host.file(m.ref, m.to === "download" ? "download" : "open");
+        break;
+      case "sound":
+        if (typeof m.ref === "string" && REF.test(m.ref) && (m.to === "play" || m.to === "pause"))
+          host.sound({ ref: m.ref, to: m.to, at: Number.isFinite(m.at) ? Math.max(0, m.at as number) : 0 });
+        break;
+      case "record":
+        this.dialog(m, (to) => host.record(to));
         break;
       case "pick":
         this.pick(m, []);
@@ -299,9 +324,10 @@ export class AppBridge {
     }
   }
   private async picture(one: (typeof this.pictures)[number]): Promise<void> {
-    const answer = await this.host
-      .picture(one.ref, one.width)
-      .catch((): AppPageAnswer => ({ ok: false, error: { code: "unreachable", retryable: true } }));
+    const { ref, width } = one;
+    const answer = await (width ? this.host.picture(ref, width) : this.host.length(ref)).catch(
+      (): AppPageAnswer => ({ ok: false, error: { code: "unreachable", retryable: true } }),
+    );
     if (!answer.ok && answer.error.retryable && one.tries < AGAIN_S.length) {
       const seconds = answer.error.seconds ?? AGAIN_S[one.tries++] ?? 1;
       this.wait.picture = Math.max(this.wait.picture, Date.now() + seconds * SECOND);
@@ -312,23 +338,30 @@ export class AppBridge {
     this.send({ type: "reply", id: one.id, ok: true, value: answer.ok ? (answer.value ?? null) : null });
   }
 
-  /** One dialog at a time, whatever the page asks. */
   private pick(m: Record<string, unknown>, files: File[]): void {
+    const most = Number.isInteger(m.most)
+      ? Math.min(APP_PICKED_FILES, Math.max(1, m.most as number))
+      : APP_PICKED_FILES;
+    this.dialog(m, (to) => this.host.pick({ to, most, files }));
+  }
+  /** One dialog at a time, whatever the page asks. */
+  private dialog(m: Record<string, unknown>, open: (to: string) => Promise<WorkspaceAppAddedFile[] | null>): void {
     const { id, to } = m;
     if (typeof id !== "number") return;
     const done = (value: WorkspaceAppAddedFile[] | null) => this.send({ type: "reply", id, ok: true, value });
     if (typeof to !== "string" || !REF.test(to) || this.picking) return void done(null);
-    const most = Number.isInteger(m.most)
-      ? Math.min(APP_PICKED_FILES, Math.max(1, m.most as number))
-      : APP_PICKED_FILES;
     this.picking = true;
-    void this.host
-      .pick({ to, most, files })
+    void open(to)
       .catch(() => null)
       .then((added) => {
         this.picking = false;
         done(added);
       });
+  }
+
+  /** Where the sound the page asked for stands. */
+  sound(sound: SoundNow): void {
+    this.send({ type: "sound", sound });
   }
 
   private send(message: ToPage): void {

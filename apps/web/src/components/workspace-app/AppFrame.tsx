@@ -2,7 +2,7 @@ import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { type AppPages, useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
 import type { AppOpenKind, AppPageParts, AppWithPage } from "@agenteschat/client/lib/workspace-app-page";
 import { Button, EmptyState } from "@agenteschat/ui";
-import { type Ref, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type Ref, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
@@ -13,6 +13,7 @@ import { DEFAULT_LOCALE } from "@/i18n";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 import { usePageFiles } from "./page-files";
+import { usePageSound } from "./page-sound";
 
 /**
  * An app's page in the sealed frame (ADR 0410 §1): a sandbox with no origin, whose document the server answers cut off
@@ -50,6 +51,11 @@ export function AppFrame({
 
   const files = useKitTexts(opened.page.kit);
   const added = usePageFiles(opened.app, () => pressedInside());
+  const player = usePageSound(
+    opened.app,
+    () => pressedInside(),
+    (sound) => frame.sound(sound),
+  );
   const frame = useAppFrame(opened, files.kit, {
     orgId: org.id,
     t,
@@ -70,6 +76,8 @@ export function AppFrame({
     review: (what) => pressedInside() && onReview(what),
     file: added.file,
     pick: added.pick,
+    record: added.record,
+    sound: player.sound,
     copy: (text) => {
       // A page that copies by itself would swap what the person copied elsewhere.
       if (!pressedInside()) return;
@@ -80,6 +88,10 @@ export function AppFrame({
     },
   });
   const { document: page, hear, left, pressed, stage, dimmed, undim } = frame;
+
+  // What an earlier document of the page played ends with it: the new one shows none of it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `page` and `stage` are why it runs
+  useEffect(() => player.stop, [page, stage === "failed", player.stop]);
 
   // Before the page's first message: a frame speaks as soon as it is in the document.
   const heard = useRef(hear);

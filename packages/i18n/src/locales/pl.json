@@ -29944,6 +29944,14 @@
       "atMost_many": "Wybierz najwyżej {{count}} plików.",
       "atMost_other": "Wybierz najwyżej {{count}} pliku."
     },
+    "recorder": {
+      "title": "Nagraj dla {{name}}",
+      "who": "{{name}} dostanie nagranie dopiero wtedy, gdy je dodasz.",
+      "add": "Dodaj nagranie",
+      "longest": "Nagranie nie może być dłuższe. Odsłuchaj je, a potem dodaj.",
+      "lost": "Mikrofon przestał działać. To, co udało się nagrać do tej chwili, zostało zachowane.",
+      "inCall": "Trwa rozmowa. Możesz nagrywać, gdy się skończy."
+    },
     "refusals": {
       "unknownTool": "Ta aplikacja nie ma takiego narzędzia.",
       "invalidInput": "Wysłane dane nie są tym, co przyjmuje to narzędzie.",
@@ -30751,6 +30759,7 @@
       "event": "Odpowiedzi na jej posty",
       "outside": "Wywołania na zewnątrz",
       "executions": "Rozpoczęte wykonania",
+      "recordings": "Nagrania zamienione na tekst",
       "builds": "Kompilacje",
       "starts": "Uruchomienia jej kodu",
       "refused": "Odrzucone lub przerwane",

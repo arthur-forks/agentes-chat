@@ -355,6 +355,7 @@ export const RESET_ERASES = [
   "workspace_app_stored_files",
   "workspace_app_stored_hours",
   "workspace_app_stored_totals",
+  "workspace_app_voice_uses",
   "workspace_kpis",
 ] as const;
 

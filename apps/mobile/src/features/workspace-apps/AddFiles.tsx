@@ -1,13 +1,10 @@
-import { type PickedItem, useAppPicks } from "@agenteschat/client/lib/app-picker";
-import { errorText } from "@agenteschat/client/lib/errors";
-import { fileIcon, formatBytes } from "@agenteschat/client/lib/files";
-import { numberFormat } from "@agenteschat/client/lib/format";
+import { useAppPicks } from "@agenteschat/client/lib/app-picker";
+import { formatBytes } from "@agenteschat/client/lib/files";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Button, EmptyState, GroupedList, GroupedRow, Notice, useToast } from "@/ui";
-import { iconOf } from "../files/file-row";
 import type { LocalFile } from "../files/local-files";
 import { chooseFiles, choosePhotos } from "../files/pick";
 import { pastedOrSaid, photoOrSaid } from "../files/pick-said";
@@ -15,6 +12,7 @@ import { uploadPart } from "../files/upload-part";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
+import { PickedRow } from "./PickedRow";
 import { type HeldPick, heldPick, letGo } from "./page-files";
 
 /**
@@ -77,13 +75,6 @@ function Picking({ id, held: { app, ask, done } }: { id: string; held: HeldPick 
       : []),
   ] as const;
 
-  const percent = numberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 });
-  const said = ({ file, status, progress, error }: PickedItem) => {
-    if (status === "failed") return errorText(t, error, i18n.language);
-    if (isChoosing) return formatBytes(i18n.language, file.size);
-    if (status === "chosen") return t("drive.uploadWaiting");
-    return status === "sending" ? percent.format(Math.floor(progress * 100) / 100) : t("drive.uploadDone");
-  };
   const limits = [
     ...refused.larger.map((name) =>
       t("workspaceApps.files.tooLarge", { name, max: formatBytes(i18n.language, picks.maxBytes) }),
@@ -122,21 +113,11 @@ function Picking({ id, held: { app, ask, done } }: { id: string; held: HeldPick 
           <Gap />
           <GroupedList>
             {items.map((item) => (
-              <GroupedRow
+              <PickedRow
                 key={item.id}
-                icon={iconOf(fileIcon(item.file.name, item.file.type))}
-                label={item.file.name}
-                labelLines={0}
-                sub={said(item)}
-                subLines={0}
-                {...(item.status === "chosen" || item.status === "failed"
-                  ? {
-                      remove: {
-                        label: t("common.removeName", { name: item.file.name }),
-                        onPress: () => picks.remove(item.id),
-                      },
-                    }
-                  : {})}
+                item={item}
+                says={isChoosing ? formatBytes(i18n.language, item.file.size) : undefined}
+                onRemove={() => picks.remove(item.id)}
               />
             ))}
           </GroupedList>

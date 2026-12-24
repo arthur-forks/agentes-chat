@@ -3,6 +3,7 @@ import {
   openPageFile,
   PART_LINKS_MAX,
   pagePicture,
+  pageSoundLength,
   pageUpload,
   startPageUpload,
   THUMB_WIDTHS,
@@ -127,6 +128,34 @@ export function workspaceAppPageFileRoutes(deps: AppDeps) {
       const small = await pagePicture(page(), { ...its, userId: c.get("user").id }, ref, width);
       const webp = small && Buffer.from(small.buffer, small.byteOffset, small.byteLength).toString("base64");
       return c.json({ webp }, 200, { "cache-control": "private, no-store" });
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/page/files/{ref}/length",
+      tags,
+      summary: "How long a sound that an app showed you plays",
+      security,
+      request: { params: RefParams },
+      responses: {
+        200: json(
+          z.object({
+            durationMs: z
+              .number()
+              .int()
+              .nullable()
+              .openapi({ description: "`null`: its bytes don't say, or it is no sound" }),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { ref, ...its } = c.req.valid("param");
+      const durationMs = await pageSoundLength(page(), { ...its, userId: c.get("user").id }, ref);
+      return c.json({ durationMs }, 200, { "cache-control": "private, no-store" });
     },
   );
 

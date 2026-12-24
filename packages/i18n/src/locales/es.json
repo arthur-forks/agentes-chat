@@ -29007,6 +29007,14 @@
       "atMost_many": "Elige como máximo {{count}} archivos.",
       "atMost_other": "Elige como máximo {{count}} archivos."
     },
+    "recorder": {
+      "title": "Grabar para {{name}}",
+      "who": "{{name}} recibe la grabación solo cuando la agregas.",
+      "add": "Agregar grabación",
+      "longest": "La grabación llegó a su duración máxima. Escúchala y agrégala.",
+      "lost": "El micrófono se detuvo. Se guardó lo que dijiste hasta ese momento.",
+      "inCall": "Estás en una llamada. Podrás grabar cuando termine."
+    },
     "refusals": {
       "unknownTool": "Esta app no tiene esa herramienta.",
       "invalidInput": "Lo que se envió no es lo que acepta esta herramienta.",
@@ -29778,6 +29786,7 @@
       "event": "Respuestas a sus publicaciones",
       "outside": "Llamadas externas",
       "executions": "Ejecuciones iniciadas",
+      "recordings": "Grabaciones pasadas a texto",
       "builds": "Compilaciones",
       "starts": "Veces que se inició su código",
       "refused": "Rechazado o interrumpido",

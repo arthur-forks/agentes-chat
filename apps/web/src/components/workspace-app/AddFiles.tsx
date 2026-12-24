@@ -1,19 +1,16 @@
 import type { WorkspaceAppAddedFile } from "@agenteschat/client";
-import { type PickedItem, useAppPicks } from "@agenteschat/client/lib/app-picker";
-import { errorText } from "@agenteschat/client/lib/errors";
+import { useAppPicks } from "@agenteschat/client/lib/app-picker";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import type { AppPick } from "@agenteschat/client/lib/workspace-app-bridge";
 import { Button, Dialog, DialogBody, DialogFooter, Notice, onScreenKeyboard, pastedFiles } from "@agenteschat/ui";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useFilePicker } from "@/components/artifacts/Upload";
-import { UploadRow } from "@/components/drive/DriveUploads";
 import { useOrg } from "@/components/org-context";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { useLeaveGuard } from "@/lib/leave-guard";
+import { PickedRow } from "./PickedRow";
 import "./add-files.css";
-
-const STATUS = { chosen: "waiting", sending: "sending", sent: "done", added: "done", failed: "failed" } as const;
 
 /**
  * The files a person gives an app from its page (ADR 0415 §5): chosen, dropped or pasted here, or already dropped on the
@@ -72,12 +69,6 @@ export function AddFiles({
     return () => document.removeEventListener("paste", onPaste);
   }, [isChoosing]);
 
-  const about = ({ file, status, error, progress }: PickedItem) => ({
-    name: file.name,
-    status: STATUS[status],
-    progress,
-    why: error === undefined ? undefined : errorText(t, error, i18n.language),
-  });
   return (
     <Dialog
       open
@@ -93,18 +84,11 @@ export function AddFiles({
           {items.length > 0 && (
             <ul className="drive-uploads__list">
               {items.map((item) => (
-                <UploadRow
+                <PickedRow
                   key={item.id}
-                  item={{ id: item.id, ...about(item) }}
+                  item={item}
                   says={isChoosing ? formatBytes(i18n.language, item.file.size) : undefined}
-                  onRemove={
-                    item.status === "chosen" || item.status === "failed"
-                      ? {
-                          label: t("common.removeName", { name: item.file.name }),
-                          run: () => picks.remove(item.id),
-                        }
-                      : undefined
-                  }
+                  onRemove={() => picks.remove(item.id)}
                 />
               ))}
             </ul>

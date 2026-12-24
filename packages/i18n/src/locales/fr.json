@@ -29157,6 +29157,14 @@
       "atMost_many": "Choisissez au plus {{count}} fichiers.",
       "atMost_other": "Choisissez au plus {{count}} fichiers."
     },
+    "recorder": {
+      "title": "Enregistrer pour {{name}}",
+      "who": "{{name}} ne reçoit l'enregistrement que lorsque vous l'ajoutez.",
+      "add": "Ajouter l'enregistrement",
+      "longest": "L'enregistrement a atteint sa durée maximale. Écoutez-le, puis ajoutez-le.",
+      "lost": "Le micro s'est arrêté. Ce que vous avez dit jusque-là est conservé.",
+      "inCall": "Vous êtes en appel. Vous pourrez enregistrer quand il sera terminé."
+    },
     "refusals": {
       "unknownTool": "Cette app n'a pas cet outil.",
       "invalidInput": "Ce qui a été envoyé n'est pas ce que cet outil accepte.",
@@ -29928,6 +29936,7 @@
       "event": "Réponses à ses publications",
       "outside": "Appels externes",
       "executions": "Exécutions démarrées",
+      "recordings": "Enregistrements mis en texte",
       "builds": "Compilations",
       "starts": "Démarrages de son code",
       "refused": "Refusé ou interrompu",

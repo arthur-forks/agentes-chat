@@ -5,7 +5,7 @@
 export type { ErrorCode } from "@agenteschat/app-kit";
 
 import type { OpenKind } from "@agenteschat/app-kit";
-import type { Answer, Look, PageStart, Standing, Viewer } from "./host";
+import type { Answer, Look, PageStart, SoundAsk, SoundNow, Standing, Viewer } from "./host";
 
 /** The wire this kit speaks, said in `ready`: the phone keeps kits on disk, so the two ends can be of different ages. */
 export const WIRE = 1;
@@ -21,7 +21,11 @@ export type PictureWidth = 96 | 480 | 960;
 /** What the page asks of the files its app showed it (ADR 0415 §5). `ref` and `to` are the server's own words for them. */
 export type FileAsk =
   | { type: "picture"; ref: string; width: PictureWidth }
-  | { type: "pick"; to: string; most: number };
+  | { type: "pick"; to: string; most: number }
+  /** How long a sound plays, in milliseconds, or null. */
+  | { type: "length"; ref: string }
+  /** Has the person record something, in the product's own recorder. */
+  | { type: "record"; to: string };
 
 export type ToHost =
   | { type: "ready"; wire: number }
@@ -39,6 +43,7 @@ export type ToHost =
   | { type: "copy"; text: string }
   | { type: "connect"; account: string }
   | { type: "file"; ref: string; to: "open" | "download" }
+  | ({ type: "sound" } & SoundAsk)
   /** Files the person dropped or pasted go as they are beside it, and it is then no text. */
   | ({ id: number } & FileAsk);
 
@@ -50,7 +55,9 @@ export type ToPage =
   | { type: "inset"; bottom: number }
   | ({ type: "standing" } & Standing)
   | { type: "level"; level: Viewer["level"] }
-  | { type: "undim" };
+  | { type: "undim" }
+  /** Where the sound the page asked for stands, a few times a second while it plays. */
+  | { type: "sound"; sound: SoundNow };
 
 /** What the host writes into the page's document for `agentesKit.open`. */
 export type { PageStart };

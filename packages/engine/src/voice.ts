@@ -6,6 +6,7 @@ import {
   count,
   type Database,
   desc,
+  type Executor,
   eq,
   gt,
   gte,
@@ -37,6 +38,7 @@ import { billingHold } from "./standing";
 import { tellSurfaceVoiceDropped } from "./surfaces/deliveries";
 
 const { voiceClips, agentRuns, agents, channels, messages, organizationMembers, organizationSettings, users } = schema;
+const { workspaceAppVoiceUses } = schema;
 
 /**
  * Voice messages (ADR 0100). To people a voice message is its audio: the app never shows the words. To agents it is
@@ -63,6 +65,8 @@ export const VOICE_NO_ENGINE_BODY =
 /** What the apps record, and all that is ever served back from our own address. */
 /** Bun names a multipart file's type after its extension: `.webm` and `.mp4` arrive as video, and these only hold audio. */
 const VOICE_ARRIVES_AS: Record<string, string> = { "video/webm": "audio/webm", "video/mp4": "audio/mp4" };
+/** What an engine is told a recording is. */
+export const heardAs = (contentType: string) => VOICE_ARRIVES_AS[contentType] ?? contentType;
 const VOICE_TYPES = [
   "audio/mp4",
   "audio/m4a",
@@ -107,7 +111,7 @@ export function cleanPeaks(peaks: unknown): number[] {
   });
 }
 
-const minutesSince = async (db: Database, where: ReturnType<typeof eq>, since: Date) => {
+const minutesSince = async (db: Executor, where: ReturnType<typeof eq>, since: Date) => {
   const [row] = await db
     .select({ ms: sql<string>`coalesce(sum(${voiceClips.durationMs}), 0)` })
     .from(voiceClips)
@@ -129,13 +133,23 @@ export async function voiceAllowed(deps: Pick<VoiceDeps, "db" | "limits">, userI
   ) {
     return false;
   }
-  if (limits.orgMinutesPerMember <= 0) return true;
-  const [members] = await db
-    .select({ n: count() })
-    .from(organizationMembers)
-    .where(eq(organizationMembers.orgId, orgId));
+  return (await orgVoiceMsLeft(db, limits, orgId)) > 0;
+}
+
+/** Of a workspace's fair use today, its people's voice messages and what its apps had heard (ADR 0415 §4) taken off. */
+export async function orgVoiceMsLeft(db: Executor, limits: VoiceLimits | null, orgId: string): Promise<number> {
+  if (!limits || limits.orgMinutesPerMember <= 0) return Number.POSITIVE_INFINITY;
+  const since = new Date(Date.now() - DAY_MS);
+  const [[members], clips, [apps]] = await Promise.all([
+    db.select({ n: count() }).from(organizationMembers).where(eq(organizationMembers.orgId, orgId)),
+    minutesSince(db, eq(voiceClips.orgId, orgId), since),
+    db
+      .select({ ms: sql<string>`coalesce(sum(${workspaceAppVoiceUses.durationMs}), 0)` })
+      .from(workspaceAppVoiceUses)
+      .where(and(eq(workspaceAppVoiceUses.orgId, orgId), gte(workspaceAppVoiceUses.createdAt, since))),
+  ]);
   const cap = Math.max(limits.orgMinMinutesPerDay, (members?.n ?? 0) * limits.orgMinutesPerMember);
-  return (await minutesSince(db, eq(voiceClips.orgId, orgId), since)) < cap;
+  return (cap - clips) * 60_000 - Number(apps?.ms ?? 0);
 }
 
 /**
@@ -224,7 +238,7 @@ export async function acceptVoiceClip(
     liveRef = { artifactId: ref.artifactId, ...(ref.selection ? { selection: ref.selection } : {}) };
   }
   const declared = input.contentType.split(";")[0]?.trim().toLowerCase() || "audio/mp4";
-  const contentType = VOICE_ARRIVES_AS[declared] ?? declared;
+  const contentType = heardAs(declared);
   if (!VOICE_TYPES.includes(contentType)) throw new ValidationError("Not a voice recording", "voice.bad_type");
   const id = crypto.randomUUID();
   const place = await deps.blobs.forOrg(orgId);
@@ -371,7 +385,7 @@ function keepRecording(
   };
 }
 
-const costOf = (engine: SpeechEngine, durationMs: number) =>
+export const speechCost = (engine: SpeechEngine, durationMs: number) =>
   Math.round((Math.max(durationMs / 1000, engine.minBilledSeconds) / 3600) * engine.nanoUsdPerHour);
 
 /**
@@ -444,7 +458,7 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
         status: "sent",
         messageId: message.id,
         engine: words?.engine.id ?? null,
-        costNanoUsd: words ? costOf(words.engine, clip.durationMs) : 0,
+        costNanoUsd: words ? speechCost(words.engine, clip.durationMs) : 0,
       })
       .where(eq(voiceClips.id, clip.id));
   } catch (error) {

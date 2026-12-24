@@ -51,22 +51,26 @@ export async function filmSize(store: BlobStore, key: string, size: number) {
   return { width: pixels?.width ?? null, height: pixels?.height ?? null };
 }
 
-/** How many of an app's parts are held now, and who waits for a place. */
-const places = new Map<string, { held: number; line: (() => void)[] }>();
-export async function withPlace<T>(appId: string, work: () => Promise<T>): Promise<T> {
-  const its = places.get(appId) ?? { held: 0, line: [] };
-  places.set(appId, its);
-  if (its.held >= APP_FILE_PARTS_AT_ONCE) await new Promise<void>((go) => its.line.push(go));
-  else its.held++;
-  try {
-    return await work();
-  } finally {
-    const next = its.line.shift();
-    // Its place goes to the next in line, or away.
-    if (next) next();
-    else if (--its.held === 0) places.delete(appId);
-  }
+/** So many places for each app, and a line for whoever finds none free. */
+export function places(most: number) {
+  const byApp = new Map<string, { held: number; line: (() => void)[] }>();
+  return async <T>(appId: string, work: () => Promise<T>): Promise<T> => {
+    const its = byApp.get(appId) ?? { held: 0, line: [] };
+    byApp.set(appId, its);
+    if (its.held >= most) await new Promise<void>((go) => its.line.push(go));
+    else its.held++;
+    try {
+      return await work();
+    } finally {
+      const next = its.line.shift();
+      // Its place goes to the next in line, or away.
+      if (next) next();
+      else if (--its.held === 0) byApp.delete(appId);
+    }
+  };
 }
+/** For the parts of an app's files that are held now. */
+export const withPlace = places(APP_FILE_PARTS_AT_ONCE);
 
 /** The bytes of one part, gathered from pieces of any size. */
 class Part {

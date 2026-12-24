@@ -19,6 +19,7 @@ import {
   type Transaction,
 } from "@agenteschat/db";
 import type { AppAccounts } from "../accounts/service";
+import type { AppSpeech } from "../app-files/words";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
 import type { AppListenerDoor } from "../listeners/door";
@@ -49,6 +50,8 @@ export interface AppExecutionDeps {
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
   accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
+  /** Null, or left out: nothing on this server turns speech into text. */
+  speech?: AppSpeech | null;
   /** Null, or left out: an app reads nothing of the workspace here. */
   places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */

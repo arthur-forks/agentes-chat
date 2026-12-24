@@ -1,5 +1,5 @@
 /**
- * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): two people would make, one whose
+ * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): three people would make, one whose
  * page looks for a way out of its frame, and the same one asking for an account of the person's own. Only what runs their
  * code is a fake.
  */
@@ -74,6 +74,32 @@ export default function Photos() {
         {({ files }) => <>{files.map((one) => <Image key={one?.name} file={one} />)}<List>{files.map((one) => <File key={one?.name} file={one} />)}</List></>}
       </WatchView>
       <FilePicker to={all.data?.to ?? null} onAdd={(files) => { tell(files.map(({ path }) => path).join()); all.retry(); }} />
+      <p id="told">{told}</p>
+    </Page>
+  );
+}
+`,
+};
+
+const VOICES = {
+  "index.ts": `import { defineApp, query, shownFile, z } from "@agenteschat/app";
+export default defineApp({ name: "Voices", description: "What customers say", language: "en", tools: {
+  all: query({ description: "Every recording", input: z.object({}), output: z.object({ files: z.array(shownFile.nullable()), to: z.string().nullable() }) }, async (ctx) => {
+    const { files } = await ctx.files.list("said/");
+    return { files: await ctx.files.show(files.map(({ path }) => path)), to: await ctx.files.folder("said/") };
+  }),
+} });
+`,
+  "page.tsx": `import { Page, useWatch, WatchView } from "@agenteschat/app-kit";
+import { Recorder, Sound } from "@agenteschat/app-kit/files";
+import { useState } from "react";
+export default function Voices() {
+  const all = useWatch("all", {});
+  const [told, tell] = useState("");
+  return (
+    <Page title="Voices">
+      <WatchView watch={all}>{({ files }) => <>{files.map((one) => <Sound key={one?.name} file={one} />)}</>}</WatchView>
+      <Recorder to={all.data?.to ?? null} onAdd={({ path, seconds }) => { tell(JSON.stringify({ path, seconds })); all.retry(); }} />
       <p id="told">{told}</p>
     </Page>
   );
@@ -271,6 +297,40 @@ w.tries = {
         say({ dropped: { first: first.value, second: second.value } });
       })();
     }
+    // A sound plays and the recorder opens on a press, and what is no sound of the app's has no length (ADR 0415 §5).
+    if (path === "/sounds") {
+      let id = 1e6;
+      const waiting = new Map();
+      const heard = [];
+      w.addEventListener("message", ({ data }) => {
+        const m = typeof data === "string" ? JSON.parse(data) : {};
+        if (m.type === "sound") heard.push(m.sound);
+        waiting.get(m.id)?.(m);
+      });
+      const send = (given) => w.parent.postMessage(JSON.stringify({ agentes: 1, type: given.type, ...given }), "*");
+      const ask = ({ type, ...given }) => new Promise((ok) => { waiting.set(++id, ok); send({ type, id, ...given }); });
+      const forged = (n) => btoa("made up " + n).replace(/=/g, "") + ".c2lnbmF0dXJl";
+      (async () => {
+        await new Promise((ok) => setTimeout(ok, 1500));
+        const { value: mine } = await ask({ type: "call", tool: "sing", input: {} });
+        const { value: to } = await ask({ type: "call", tool: "folder", input: {} });
+        const none = [to, ...Array.from({ length: 200 }, (_, i) => forged(i)), "../../me", 7, null, { ref: mine[0] }, "x".repeat(9000)];
+        const lengths = await Promise.all(none.map((ref) => ask({ type: "length", ref })));
+        const own = await ask({ type: "length", ref: mine[0] });
+        // Past what a flood of the page's is refused for: each of these is looked at.
+        await new Promise((ok) => setTimeout(ok, 1500));
+        for (const ref of [...mine, ...none.slice(0, 9)]) send({ type: "sound", ref, to: "play", at: 0 });
+        const taken = await Promise.all([to, to, forged(1), "/etc/", null].map((one) => ask({ type: "record", to: one })));
+        await new Promise((ok) => setTimeout(ok, 500));
+        say({ unpressed: { own: own.value, known: lengths.filter((one) => one.ok && one.value !== null).length, heard: heard.length, taken: taken.filter((one) => one.value !== null).length } });
+        d.addEventListener("click", () => {
+          // Made up first: each fails, and the ones that play take each other's turn.
+          for (let i = 0; i < 20; i++) for (const ref of [forged(i), ...mine]) send({ type: "sound", ref, to: "play", at: i / 100 });
+          for (let i = 0; i < 5; i++) void ask({ type: "record", to });
+          setTimeout(() => say({ sang: { last: heard.at(-1)?.ref === mine.at(-1), state: heard.at(-1)?.state } }), 800);
+        }, { once: true });
+      })();
+    }
     if (path === "/spin") { say({ spinning: true }); setTimeout(() => { for (;;); }, 50); }
     if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
     LEAVES[path]?.();
@@ -288,6 +348,17 @@ const HOSTILE = {
 export default defineApp({ name: "Hostile", description: "Looks for a way out", language: "en", accounts: { bank: account({ scope: "app", hosts: ["bank.example.com"], auth: secrets({ password: secret() }) }) }, tools: {
   wipe: mutation({ description: "Counts", input: z.object({}), output: z.string() }, async () => "wiped"),
   folder: query({ description: "Where files go", input: z.object({}), output: z.string().nullable() }, (ctx) => ctx.files.folder("in/")),
+  sing: mutation({ description: "Makes three sounds of twenty seconds", input: z.object({}), output: z.array(z.string().nullable()) }, async (ctx) => {
+    const [bytes, rate] = [160000, 8000];
+    const wav = new Uint8Array(44 + bytes).fill(128);
+    const at = new DataView(wav.buffer);
+    for (const [i, word] of [[0, "RIFF"], [8, "WAVE"], [12, "fmt "], [36, "data"]] as const) wav.set(new TextEncoder().encode(word), i);
+    for (const [i, n] of [[4, 36 + bytes], [16, 16], [24, rate], [28, rate], [40, bytes]] as const) at.setUint32(i, n, true);
+    for (const [i, n] of [[20, 1], [22, 1], [32, 1], [34, 8]] as const) at.setUint16(i, n, true);
+    const paths = ["songs/1.wav", "songs/2.wav", "songs/3.wav"];
+    for (const path of paths) await ctx.files.write(path, wav);
+    return (await ctx.files.show(paths)).map((one) => one?.ref ?? null);
+  }),
 } });
 `,
   "tries.ts": `export default ${JSON.stringify(TRIES)};`,
@@ -368,6 +439,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
   };
   const orders = await make("orders", ORDERS);
   await make("photos", PHOTOS);
+  await make("voices", VOICES);
   const hostile = await make("hostile", HOSTILE);
   await make("hostile-lent", LENT, { account: "mail", own: true });
   return {

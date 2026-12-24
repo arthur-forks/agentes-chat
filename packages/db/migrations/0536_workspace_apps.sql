@@ -420,6 +420,10 @@ CREATE TABLE "workspace_app_stored_files" (
 	"height" integer,
 	"sha256" text NOT NULL,
 	"crc" bigint NOT NULL,
+	"duration_ms" integer,
+	"words" text,
+	"words_failed" boolean DEFAULT false NOT NULL,
+	"words_until" timestamp with time zone,
 	"storage_config_id" uuid,
 	"blob_key" text NOT NULL,
 	"picked_by_user_id" text,
@@ -445,6 +449,16 @@ CREATE TABLE "workspace_app_stored_totals" (
 	"files" integer DEFAULT 0 NOT NULL,
 	"platform_bytes" bigint DEFAULT 0 NOT NULL,
 	"own_bytes" bigint DEFAULT 0 NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "workspace_app_voice_uses" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"app_id" uuid,
+	"duration_ms" integer NOT NULL,
+	"engine" text,
+	"cost_nano_usd" bigint DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "app_sandbox_batches" (
@@ -874,6 +888,8 @@ ALTER TABLE "workspace_app_stored_hours" ADD CONSTRAINT "workspace_app_stored_ho
 ALTER TABLE "workspace_app_stored_hours" ADD CONSTRAINT "workspace_app_stored_hours_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_stored_totals" ADD CONSTRAINT "workspace_app_stored_totals_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_stored_totals" ADD CONSTRAINT "workspace_app_stored_totals_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_voice_uses" ADD CONSTRAINT "workspace_app_voice_uses_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_voice_uses" ADD CONSTRAINT "workspace_app_voice_uses_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_usage_days" ADD CONSTRAINT "workspace_app_usage_days_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_bodies" ADD CONSTRAINT "workspace_app_webhook_bodies_call_fk" FOREIGN KEY ("call_id") REFERENCES "public"."workspace_app_webhook_calls"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_bodies" ADD CONSTRAINT "workspace_app_webhook_bodies_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -1057,6 +1073,8 @@ CREATE INDEX "workspace_app_stored_files_picked" ON "workspace_app_stored_files"
 CREATE INDEX "workspace_app_stored_files_org" ON "workspace_app_stored_files" USING btree ("org_id","storage_config_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_hours_org" ON "workspace_app_stored_hours" USING btree ("org_id","hour");--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_totals_org" ON "workspace_app_stored_totals" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_voice_uses_org" ON "workspace_app_voice_uses" USING btree ("org_id","created_at");--> statement-breakpoint
+CREATE INDEX "workspace_app_voice_uses_app" ON "workspace_app_voice_uses" USING btree ("app_id");--> statement-breakpoint
 CREATE INDEX "app_sandbox_batches_kept_at_index" ON "app_sandbox_batches" USING btree ("kept_at");--> statement-breakpoint
 CREATE INDEX "workspace_app_usage_days_org_id_day_measure_index" ON "workspace_app_usage_days" USING btree ("org_id","day","measure");--> statement-breakpoint
 CREATE INDEX "workspace_app_usage_days_day_index" ON "workspace_app_usage_days" USING btree ("day");--> statement-breakpoint

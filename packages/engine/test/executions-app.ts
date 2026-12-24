@@ -14,6 +14,7 @@ import { source } from "../../adapters/test/app-build-contract";
 import {
   type AppAccountDeps,
   type AppPageDeps,
+  type AppSpeech,
   type AppVersionDeps,
   appAccess,
   callFromPage,
@@ -72,6 +73,7 @@ export async function executionsApp(
     _,
     pieces,
   ) => pieces.map(({ id }) => ({ id })),
+  speech?: AppSpeech,
 ) {
   setAppsOn(true);
   const f = await setup();
@@ -102,6 +104,7 @@ export async function executionsApp(
     outbound,
     accounts,
     places: { db: f.db, blobs, rateLimiter, search: f.search, gateway: f.gateway },
+    speech,
     now: () => now,
   });
   const watchers = createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" });
@@ -113,6 +116,7 @@ export async function executionsApp(
     appDatabases: databases,
     executions: executions.deps,
     places: executions.deps.places,
+    speech,
     accounts,
     webhooks,
     keyWrapper,

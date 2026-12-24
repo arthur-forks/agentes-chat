@@ -3,7 +3,7 @@
  * the app as the server gives it, the App kit's files, and one opening of its page with the Bridge that answers it.
  */
 import { APP_PAGE_ERROR_CHARS, APP_PAGE_START_MS } from "@agenteschat/adapters/app-guards";
-import type { Look } from "@agenteschat/app-kit-runtime/host";
+import type { Look, SoundNow } from "@agenteschat/app-kit-runtime/host";
 import { kitText } from "@agenteschat/app-kit-runtime/text";
 import type { PageErrorKind } from "@agenteschat/app-kit-runtime/wire";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,7 @@ import { useApi } from "../api/context";
 import { ApiError } from "../api/http";
 import { keys } from "../api/keys";
 import { useMe, useWorkspaceApps } from "../api/queries";
-import type { WorkspaceAppPage } from "../api/types";
+import type { AppPageAnswer, WorkspaceAppPage } from "../api/types";
 import type { AppPages } from "../realtime/app-pages";
 import { can } from "./permissions";
 import { AppBridge, type AppBridgeHost } from "./workspace-app-bridge";
@@ -166,7 +166,10 @@ export function useKitTexts(
 
 /** Where the page is shown: what the host tells it, and what it does of the page's asking. */
 export interface AppPlace
-  extends Pick<AppBridgeHost, "post" | "go" | "back" | "copy" | "open" | "connect" | "review" | "file" | "pick"> {
+  extends Pick<
+    AppBridgeHost,
+    "post" | "go" | "back" | "copy" | "open" | "connect" | "review" | "file" | "pick" | "record" | "sound"
+  > {
   orgId: string;
   t: TFunction;
   language: string;
@@ -249,6 +252,18 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
       () => fail(`The page had not started after ${APP_PAGE_START_MS / 1000} seconds.`),
       APP_PAGE_START_MS,
     );
+    /** What the server says of a file: a wait it asks for, or that there is nothing to say. */
+    const ofFile = async (ask: () => Promise<unknown>): Promise<AppPageAnswer> => {
+      try {
+        return { ok: true, value: await ask() };
+      } catch (error) {
+        if (!(error instanceof ApiError)) throw error;
+        const { status, retryAfterMs, params } = error;
+        const wait = status === 429 || status >= 500;
+        const seconds = Number(params?.seconds) || Math.ceil((retryAfterMs ?? 0) / 1000) || undefined;
+        return { ok: false, error: { code: wait ? "rate_limited" : "failed", seconds, retryable: wait } };
+      }
+    };
     const mine = new AppBridge(
       {
         post: (text) => now.current.post(text),
@@ -260,17 +275,10 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         open: (kind, id) => now.current.open(kind, id),
         file: (ref, to) => now.current.file(ref, to),
         pick: (ask) => now.current.pick(ask),
-        picture: async (ref, width) => {
-          try {
-            return { ok: true, value: await api.workspaceApps.picture(now.current.orgId, app.id, ref, width) };
-          } catch (error) {
-            if (!(error instanceof ApiError)) throw error;
-            const { status, retryAfterMs, params } = error;
-            const wait = status === 429 || status >= 500;
-            const seconds = Number(params?.seconds) || Math.ceil((retryAfterMs ?? 0) / 1000) || undefined;
-            return { ok: false, error: { code: wait ? "rate_limited" : "failed", seconds, retryable: wait } };
-          }
-        },
+        record: (to) => now.current.record(to),
+        sound: (ask) => now.current.sound(ask),
+        picture: (ref, width) => ofFile(() => api.workspaceApps.picture(now.current.orgId, app.id, ref, width)),
+        length: (ref) => ofFile(() => api.workspaceApps.soundLength(now.current.orgId, app.id, ref)),
         call: async (ask) => {
           try {
             return await api.workspaceApps.call(now.current.orgId, app.id, ask);
@@ -322,6 +330,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
     stage,
     dimmed,
     hear: (raw: unknown) => bridge.current?.hear(raw),
+    /** Where the sound the page asked for stands. */
+    sound: (sound: SoundNow) => bridge.current?.sound(sound),
     /** The person pressed what the page dimmed: what is open over the page closes. */
     undim: () => {
       cleared.current = true;

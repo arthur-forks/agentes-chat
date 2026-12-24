@@ -2,7 +2,8 @@
  * A microphone for tests that record (happy-dom has none): `getUserMedia`, `AudioContext` and `MediaRecorder`, enough
  * for the kit's recorder to record, pause, go on and stop. On `window` and on the globals alike (the DOM's are copies
  * there, `testing/dom.ts`). `open` stands for the browser's answer to the microphone (a refusal throws a
- * `DOMException`, a question never answered never settles). Returns the way back to what was there.
+ * `DOMException`, a question never answered never settles). Returns the way back to what was there; `lose` on it has the
+ * microphone go away, as one that is unplugged does.
  */
 export function fakeMicrophone(open?: () => Promise<unknown>) {
   class Recorder {
@@ -38,7 +39,8 @@ export function fakeMicrophone(open?: () => Promise<unknown>) {
     createAnalyser = () => ({ fftSize: 1024, getFloatTimeDomainData: (buf: Float32Array) => buf.fill(0.2) });
     createMediaStreamSource = () => ({ connect: () => {} });
   }
-  const devices = { getUserMedia: open ?? (async () => ({ getTracks: () => [{ stop: () => {} }] })) };
+  const track = { stop: () => {}, onended: null as (() => void) | null };
+  const devices = { getUserMedia: open ?? (async () => ({ getTracks: () => [track] })) };
   const fakes: [object, string, unknown][] = [
     ...[window, globalThis].flatMap((on): [object, string, unknown][] => [
       [on, "MediaRecorder", Recorder],
@@ -48,10 +50,11 @@ export function fakeMicrophone(open?: () => Promise<unknown>) {
   ];
   const had = fakes.map(([on, name]) => Object.getOwnPropertyDescriptor(on, name));
   for (const [on, name, value] of fakes) Object.defineProperty(on, name, { configurable: true, value });
-  return () =>
+  const restore = () =>
     fakes.forEach(([on, name], i) => {
       const was = had[i];
       if (was) Object.defineProperty(on, name, was);
       else Reflect.deleteProperty(on, name);
     });
+  return Object.assign(restore, { lose: () => track.onended?.() });
 }

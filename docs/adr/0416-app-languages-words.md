@@ -290,6 +290,12 @@ The App kit's file parts and the manage page's files (ADR 0415).
 | --- | --- | --- |
 | The File part | Open, Download | Abrir, Baixar |
 | The picker's button | Choose files | Escolher arquivos |
+| The Sound part | Play, Pause, Audio position, Couldn't play the audio. | (as a voice message says it) |
+| The Recorder's button | Record audio | (as a voice message says it) |
+| The recorder | Record for {app}, {app} gets the recording only when you add it., Add recording | Gravar para {app}, {app} só recebe a gravação quando você adicionar., Adicionar gravação |
+| Its 5 minutes are over | This is as long as a recording can be. Listen to it, then add it. | A gravação chegou ao tamanho máximo. Ouça e adicione. |
+| The microphone went away | The microphone stopped. What you said until then is kept. | O microfone parou. O que você disse até ali foi mantido. |
+| In a call | You're in a call. You can record once it ends. | Você está em uma ligação. Dá para gravar quando ela terminar. |
 | A picked file too large | {name} is larger than 256 MB. | {name} é maior que 256 MB. |
 | Too many picked | Choose at most 10 files. | Escolha no máximo 10 arquivos. |
 | A file over the cap | This file is larger than 256 MB. | Este arquivo é maior que 256 MB. |
@@ -316,9 +322,8 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
   Version refused for text that looks like a secret.
 - **Accounts and Sign-in clients** (ADR 0408): a certificate's refusals and its labels, "Add several" with the reasons a
   row fails, the Sign-in client's form, list and confirmation, and the phone's "add it on the web".
-- **Files** (ADR 0415): the labels of the Sound and the Recorder, and why a recording's words are unavailable.
 - **Activity** (ADR 0406, 0408): a socket's closings and who closed it, and the pause of an app's message deliveries.
-- **Limits and usage** (ADR 0413): the labels of what is counted of a Visit and of a recording.
+- **Limits and usage** (ADR 0413): the labels of what is counted of a Visit.
 - **Notifications and the audit log** (ADR 0405 to 0409, ADR 0414): a line for each kind of notification and a
   sentence for each kind of audit entry.
 

@@ -28,7 +28,7 @@
   day and `read.ts` is what every reader asks, in the tables `workspace_app_usage_days` and `app_sandbox_batches`. The
   two Workspace limits stand beside the others (`packages/engine/src/limits.ts`, `apps/server/src/operator/limits.ts`),
   and people read them in Settings › Apps and on an app's Usage tab (`packages/client/src/lib/workspace-app-usage.ts`).
-  Visits, browser minutes and recordings have their place in the counts and nothing that counts them yet. Those of
+  Visits and browser minutes have their place in the counts and nothing that counts them yet. Those of
   outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by
   `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of accounts (`APP_ACCOUNT*`,
@@ -577,6 +577,10 @@ typing's own today. Chosen and not yet measured: the Visit's time, the idle time
 | The file picker, pasted and dropped files included | 10 files, 256 MiB each |
 | One recording made with the recorder | 5 minutes |
 | A recording whose words an app asks for | 25 MiB, and the workspace's voice minutes |
+| Recordings of one app heard at once, on one server | 2, the rest wait in line. One is waited for 15 minutes at most |
+| After every speech engine was away | 1 minute before the same recording is asked about again |
+| A sound whose length a page shows before it plays | 25 MiB |
+| Sounds whose length a person's pages of one app ask for | 300 a minute |
 | A post | 10 files, 256 MiB each |
 | An Assignment's brief | 10 files, 50 MiB each |
 | A path | 512 bytes |
@@ -597,7 +601,7 @@ them; and a write that got nothing, 1 hour before it is swept.
 Measured: files of 256 MiB were written and read with the server's memory growing by at most 53 MB, on a folder and on a
 bucket, and a pack near 1 GiB took 2 to 8 s. `bytes()` of a file that large took the process past its limit, and one of
 50 MiB did not. One of 8 MiB in PostgreSQL took 166 ms and 106 MB. Chosen and not yet measured: the 20 GiB, the million
-files, the page of 1,000, the 7 days, and what a page shows and takes in a minute. The 5 minutes and the 25 MiB are a voice message's own (ADR 0100). A download
+files, the page of 1,000, the 7 days, and what a page shows and takes in a minute. So are the 2 recordings at once, their 15 minutes, the minute after, and the 300 lengths. The 5 minutes and the 25 MiB are a voice message's own (ADR 0100). A download
 of 100 MB from a connected computer took 1.2 s as a stream, with the sender near 50 MB of memory.
 
 #### Source, builds and what an agent is told (ADR 0403, ADR 0409)

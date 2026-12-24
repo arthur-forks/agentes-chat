@@ -58,7 +58,7 @@ const REFUSED = {
 } as const;
 const WAYS = ["page", "agent", "schedule", "webhook", "execution", "listener", "event"] as const;
 /** The counts with no word, in the order they are read in after the ways in. */
-const PLAIN = ["outside", "executions", "builds", "starts"] as const;
+const PLAIN = ["outside", "executions", "recordings", "builds", "starts"] as const;
 
 /** Computing as people say it: "0 s", "1.5 s", "22 min", "8.5 h". */
 export const computingText = (locale: string, seconds: number): string =>

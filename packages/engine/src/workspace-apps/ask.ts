@@ -15,6 +15,7 @@ import { answerAccounts } from "./accounts/ask";
 import type { AccountsAsking, AppAccounts } from "./accounts/service";
 import { answerFiles } from "./app-files/ask";
 import type { AppFileRefs, RefOf } from "./app-files/refs";
+import type { AppSpeech } from "./app-files/words";
 import type { AppDatabases, AppRef, TableChanges } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
@@ -43,6 +44,8 @@ export interface AppAskDeps {
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
   accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
+  /** Null, or left out: nothing on this server turns speech into text. */
+  speech?: AppSpeech | null;
   /** Null, or left out: an app reads nothing of the workspace here. */
   places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */
@@ -86,7 +89,7 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     if (deps.outbound) return deps.outbound.answer(app, { ...asking, isBodyAFile }, request);
     throw new AppRefusal({ code: "host_not_approved", what: new URL(request.url).hostname, retryable: false });
   };
-  const { db, blobs, appDatabases, fileRefs } = deps;
+  const { db, blobs, appDatabases, fileRefs, speech } = deps;
   const { via, person } = asking.caller;
   /** Only for the person whose page asks: an agent, or work nobody waits for, shows no file to anyone. */
   const refTo = (of: RefOf) => {
@@ -96,7 +99,7 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
   };
   const files =
     db && blobs
-      ? answerFiles({ db, blobs, appDatabases }, app, {
+      ? answerFiles({ db, blobs, appDatabases, speech }, app, {
           ...asking,
           refTo,
           outside: (request) => outside(request, true),

@@ -28280,6 +28280,14 @@
       "atMost_one": "Wähle nur eine Datei.",
       "atMost_other": "Wähle höchstens {{count}} Dateien."
     },
+    "recorder": {
+      "title": "Für {{name}} aufnehmen",
+      "who": "{{name}} bekommt die Aufnahme erst, wenn du sie hinzufügst.",
+      "add": "Aufnahme hinzufügen",
+      "longest": "Länger kann eine Aufnahme nicht sein. Hör sie dir an und füge sie dann hinzu.",
+      "lost": "Das Mikrofon hat aufgehört. Was du bis dahin gesagt hast, bleibt erhalten.",
+      "inCall": "Du bist in einem Anruf. Du kannst aufnehmen, sobald er zu Ende ist."
+    },
     "refusals": {
       "unknownTool": "Diese App hat kein solches Tool.",
       "invalidInput": "Was gesendet wurde, passt nicht zu dem, was dieses Tool annimmt.",
@@ -29015,6 +29023,7 @@
       "event": "Antworten auf ihre Posts",
       "outside": "Aufrufe nach außen",
       "executions": "Gestartete Ausführungen",
+      "recordings": "In Text umgewandelte Aufnahmen",
       "builds": "Gebaute Versionen",
       "starts": "Starts ihres Codes",
       "refused": "Abgelehnt oder gestoppt",

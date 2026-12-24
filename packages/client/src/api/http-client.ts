@@ -1956,6 +1956,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             query: { width },
           })
         ).webp,
+      soundLength: async (orgId, app, ref) =>
+        (await request<{ durationMs: number | null }>(`${pagePath(orgId, app)}/files/${enc(ref)}/length`)).durationMs,
       addFile: async (orgId, app, to, file, options) => {
         const added = await inParts<WorkspaceAppAddedFile>(`${pagePath(orgId, app)}/uploads`, file, { to }, options);
         // Only a server from before apps took files answers so, and no page of one asks.
