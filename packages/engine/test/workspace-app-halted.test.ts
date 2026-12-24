@@ -4,11 +4,14 @@ import { and, eq, inArray, isNull, schema } from "@agenteschat/db";
 import {
   APP_HALTED_JOB,
   appChanged,
+  appNoticeCounts,
   changeAppState,
   decideExecutions,
   drainOutbox,
   EXECUTION_JOB,
   markNotificationDone,
+  muteApp,
+  registerPushDevice,
   tellOfHaltedNow,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
@@ -117,6 +120,26 @@ describe("the notice", () => {
     await starts(1);
     await settle();
     expect(await open()).toMatchObject([{ latest: { halted: 3 } }]);
+  });
+
+  test("it counts in red beside the app until it is decided, and muting the app silences none of it", async () => {
+    // Somebody whose phone hears of what waits.
+    await registerPushDevice(a.f.db, a.f.owner.id, {
+      token: "ExponentPushToken[made-up]",
+      platform: "ios",
+      locale: "en",
+    });
+    const red = async () => (await appNoticeCounts(inbox(), a.app.orgId, a.f.owner.id))?.[a.app.id]?.waiting ?? 0;
+    const pushes = () => a.f.db.$count(schema.outbox, eq(schema.outbox.kind, "push.send"));
+    await muteApp(inbox(), a.asking, true);
+    expect(await red()).toBe(0);
+    await starts(3);
+    await settle();
+    expect(await red()).toBe(1);
+    expect(await pushes()).toBe(1);
+    await decide("cancel", ASKS);
+    await settle();
+    expect(await red()).toBe(0);
   });
 
   test("it follows the app: to its next owner, away as it is archived, and back as it is restored", async () => {

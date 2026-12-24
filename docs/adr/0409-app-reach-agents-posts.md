@@ -369,7 +369,8 @@ directly. The promise has to be made when the Reach is approved.
   - only a notification that waits pushes to devices
   - several open ones from one app show as one row in the inbox, which opens to the list
   - each person can mute any app, which stops its pushes and banners and hides its quiet count, while the inbox
-    keeps everything and the red count stays
+    keeps everything and the red count stays. The platform's own notices about the app, as the one of Halted
+    executions, are not the app's and go on as they are
   - past 20 a day that only inform, for one app and person, the rest merge into one row and the owner is told once
   - those that wait on the person have a count of their own, 200 a day, and do the same past it, so a person on duty
     hears of each conversation that waits
