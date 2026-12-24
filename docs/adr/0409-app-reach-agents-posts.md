@@ -354,6 +354,8 @@ directly. The promise has to be made when the Reach is approved.
   never notifies an agent. No email is sent in the first version.
 - **The app gives each notification a key of its own.** Raising the same key again updates it
   (`ctx.notifications.raise`). Resolving the key clears it for everyone it went to (`resolve`).
+  That ends it for whoever had marked it done too: raised after that, it is news to them again. While it isn't
+  resolved, raising the same words again brings nothing back to them.
 - **When one clears.** One that only informs also clears when the person reads it in the inbox or opens the page it
   links to. One that waits clears only when the app resolves it or the person marks it done in the inbox.
 - **In the inbox's summary of the day** (ADR 0218) an app's notifications stand like any other.

@@ -40,6 +40,7 @@ import {
   EXECUTION_JOB,
   listAudit,
   listNotifications,
+  listWaiting,
   listWorkspaceApps,
   markAllNotificationsDone,
   markAllNotificationsRead,
@@ -477,6 +478,8 @@ describe("against noise", () => {
       ["k0 waits", 1, true],
       ["more", 2, true],
     ]);
+    const { items } = await listWaiting({ db: f.db }, ada, app.orgId);
+    expect(items.map(({ question }) => question).sort()).toEqual(["Support", "k0 waits"]);
   });
 
   test("only what waits pushes, one a minute, and the next says how many wait", async () => {
