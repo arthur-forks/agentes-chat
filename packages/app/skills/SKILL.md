@@ -39,6 +39,8 @@ The types show the whole product. This server serves a part of it so far:
   (`accounts.md`).
 - `ctx.notifications` tells people in their inbox that something waits on them, or that something happened
   (`notifications.md`).
+- An app with only tools and an account, and no page, is a connector: agents use a service through it that nothing else
+  connects (`connector.md`).
 - An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,
   keeps the call and has the app handle it (`webhooks.md`).
 - Anything else on `ctx` (`files`, `needs`, `listeners`, `workspace`, `openSocket`) passes the type check and throws when

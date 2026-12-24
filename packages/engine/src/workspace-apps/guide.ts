@@ -4,6 +4,7 @@
  */
 import { type AuthoringFile, buildingGuideFiles } from "@agenteschat/adapters/app-sandbox/authoring";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, type SQL, schema, sql } from "@agenteschat/db";
+import { audienceSql } from "../audience";
 import { requirePermission } from "../organizations";
 import { parseSkillMarkdown } from "../skills";
 import {
@@ -54,7 +55,7 @@ const mayBuild = async (db: Executor, orgId: string, agentId: string): Promise<b
 export async function agentsThatBuild(db: Executor, orgId: string, tool: BuildingTool, only?: SQL) {
   const { agents, agentScopes } = schema;
   const rows = await db
-    .select({ id: agents.id, scopes: sql<string[]>`array_agg(${agentScopes.scope})` })
+    .select({ id: agents.id, name: agents.name, handle: agents.handle, scopes: sql<string[]>`array_agg(${agentScopes.scope})` })
     .from(agents)
     .innerJoin(agentScopes, and(eq(agentScopes.orgId, agents.orgId), eq(agentScopes.agentId, agents.id)))
     .where(
@@ -72,6 +73,10 @@ export async function agentsThatBuild(db: Executor, orgId: string, tool: Buildin
     .orderBy(asc(agents.name), asc(agents.id));
   return rows.filter(({ scopes }) => buildsWith(new Set(scopes.map((scope) => grantKey(null, scope))), tool));
 }
+
+/** Those that make a new app for the person: the ones that have `create_app` and that they may talk to. */
+export const buildersFor = (db: Executor, orgId: string, userId: string) =>
+  agentsThatBuild(db, orgId, "create_app", audienceSql("agents", sql`${userId}::text`, { plan: false }));
 
 /** The guide for an agent that may build apps (ADR 0401 §2), and for no other. */
 export async function guideForAgent(db: Executor, orgId: string, agentId: string): Promise<BuildingGuide | null> {

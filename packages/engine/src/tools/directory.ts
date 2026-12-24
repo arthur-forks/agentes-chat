@@ -4,7 +4,7 @@ import { oneLine } from "../mail/text";
 import { place } from "../places";
 import { findPlugins } from "../plugins/context";
 import { PASS_TOOL } from "../reply-policy";
-import { appSkillLines, appsAmong } from "../workspace-apps/told";
+import { appSkillLines, appsAmong, MADE_CONNECTOR } from "../workspace-apps/told";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
 
@@ -849,9 +849,11 @@ function findTools(
   const toGet = connectorsToGet(query, blocked.connectors);
   // No dedicated tool, or only weak matches (the best one has under half the query's words): the general means.
   const weak = !matches[0] || coverage(matches[0], prefix, query) < 0.5;
+  // Where something connects the service already, none is made for it.
+  const ways = toGet || plugins ? means.filter((m) => m !== makesConnector()) : means;
   const general =
-    weak && means.length > 0
-      ? `General means you have for "${query}", whatever the words:\n${means.map((m) => `- ${m}`).join("\n")}`
+    weak && ways.length > 0
+      ? `General means you have for "${query}", whatever the words:\n${ways.map((m) => `- ${m}`).join("\n")}`
       : "";
   if (matches.length === 0 && notAllowed.length === 0 && !plugins) {
     return `No ${label} tool matches "${query}". Try other words (${areas.slice(0, 12).join(", ")}).${general ? `\n\n${general}` : ""}${toGet ? `\n\n${toGet}` : ""}`;
@@ -985,6 +987,10 @@ export function handOverStep(names?: ReadonlySet<string>): string {
 /** `handOverStep` with every request: the prompt's rule, read beside the run's own tool list. */
 export const HAND_OVER_STEP = handOverStep();
 
+/** What an agent that builds apps can do for a service nothing connects yet (ADR 0401 §1). */
+const makesConnector = () =>
+  `a connector you make (\`create_app\`), once the person says yes: ${MADE_CONNECTOR}, for a service that has an API and that no app of the store and no MCP server connects`;
+
 /** The run's general means; `personal`: a personal workspace's words (ADR 0159), its other agents not "teammates". */
 export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], personal = false): string[] {
   const out: string[] = [];
@@ -1009,6 +1015,7 @@ export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], 
   if (names.has("find_tools")) out.push("the tool directory (`find_tools`): tools for apps and services");
   if (names.has("search_context"))
     out.push("the workspace (`search_context`): memory, past messages and steps, who holds which login");
+  if (names.has("create_app")) out.push(makesConnector());
   const handOver = HAND_OVER_TOOLS.filter((t) => names.has(t));
   if (handOver.length > 0)
     out.push(

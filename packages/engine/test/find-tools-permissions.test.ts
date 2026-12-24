@@ -7,6 +7,7 @@ import {
   CONNECTOR_ALL,
   type ConnectorDeps,
   createApiKeyConnection,
+  createAppToolSource,
   createBrowserToolSource,
   createConnectorToolSource,
   createDesktopToolSource,
@@ -19,6 +20,7 @@ import {
   localizePlaces,
   postPersonMessage,
   rankTools,
+  setAppsOn,
   storeCustomConnection,
   type ToolContext,
   type ToolDefinition,
@@ -341,6 +343,24 @@ test("a search for an app the workspace hasn't connected says it exists and how 
     `- GitHub: Repositories, pull requests, issues and Actions. Not connected in this workspace: an admin connects it in [Loja de apps](/org/${f.org.id}/settings/connectors?apps=store), under GitHub.`,
   );
   expect(await findTools(ctx, "create an issue")).not.toContain(TO_GET);
+});
+
+test("an agent that builds apps can make a connector where nothing connects the service, and never beside a real one", async () => {
+  setAppsOn(true);
+  try {
+    f = await setup({
+      artifactTools: true,
+      catalog: { oauthApps: {} },
+      toolSources: [createAppToolSource({ blobs: undefined as never, appSandbox: null, rateLimiter: undefined as never })],
+    });
+    const made = "- a connector you make (`create_app`)";
+    expect(await findTools(await nothingLoaded(), "acme helpdesk")).not.toContain(made);
+    await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "apps:build" }]);
+    expect(await findTools(await nothingLoaded(), "acme helpdesk")).toContain(made);
+    expect(await findTools(await nothingLoaded(), "sentry")).not.toContain(made);
+  } finally {
+    setAppsOn(false);
+  }
 });
 
 test("an app connected in the workspace but not given to the agent says an admin gives it on the agent's page; once given, its tools", async () => {

@@ -5,6 +5,9 @@ import type { ToolDefinition } from "../tools/types";
 
 type AppMark = NonNullable<ToolDefinition["workspaceApp"]>;
 
+/** What a Connector an agent makes is (ADR 0401 §1), wherever an agent is told that it could. */
+export const MADE_CONNECTOR = "a Workspace app with only tools and an account";
+
 /** The apps among a run's tools, each once. */
 export function appsAmong(tools: readonly Pick<ToolDefinition, "connectionId" | "workspaceApp">[]): AppMark[] {
   const byId = new Map(tools.flatMap((t) => (t.workspaceApp ? [[t.connectionId, t.workspaceApp] as const] : [])));

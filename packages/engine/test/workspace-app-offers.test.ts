@@ -28,6 +28,7 @@ import {
   setConnectionLevel,
   setMemberRoles,
   submitAppVersion,
+  usableConnectors,
 } from "../src/index";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -146,6 +147,34 @@ describe("offering an app's tools to agents", () => {
     setAppsOn(false);
     expect(await seen(bia.id)).toEqual([]);
     await expect(appTools(f.db, asking(bia.id))).rejects.toMatchObject({ code: "workspace_app.not_found" });
+  });
+
+  test("a Connector made here is listed to who may use it: what it is, its counts and whose it is", async () => {
+    const [ana, bia] = [
+      await addMember(f.db, f.org.id, "member", "Ana"),
+      await addMember(f.db, f.org.id, "member", "Bia"),
+    ];
+    await f.db
+      .insert(schema.workspaceAppAudience)
+      .values({ orgId: f.org.id, appId: app.id, userId: ana.id, level: "use" });
+    await offer("list");
+    await offer("add");
+    await grant("tool:orders_orders_list");
+    const seen = (userId: string) => usableConnectors(f.db, { orgId: f.org.id, userId });
+    const row = { description: "Keeps orders", owner: { id: f.owner.id }, tools: 5, offered: 2, agents: 1 };
+    expect(await seen(ana.id)).toEqual([
+      {
+        ...{ id: app.id, handle: "orders", name: "Orders", paused: false },
+        ...{ ...row, owner: { id: f.owner.id, name: f.owner.name } },
+      },
+    ]);
+    // Bia can't use it, and its owner has it among the ones they look after.
+    expect(await seen(bia.id)).toEqual([]);
+    expect(await seen(f.owner.id)).toEqual([]);
+    expect(await managedApps(f.db, { orgId: f.org.id, userId: f.owner.id })).toMatchObject([row]);
+
+    await f.db.update(schema.workspaceApps).set({ archivedAt: new Date() }).where(eq(schema.workspaceApps.id, app.id));
+    expect(await seen(ana.id)).toEqual([]);
   });
 
   test("each decision is in the audit log, and one that changes nothing isn't", async () => {
