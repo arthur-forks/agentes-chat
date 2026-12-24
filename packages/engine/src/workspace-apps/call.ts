@@ -26,9 +26,10 @@ export function valueNestsPast(value: unknown, most: number): boolean {
 
 /**
  * What a Paused app answers (ADR 0401 §7): a read, called from a page with a person behind it. Everything else is refused,
- * whatever calls: a page, an agent, and later a schedule, an App webhook or a Listener.
+ * whatever calls: a page, an agent, and later a schedule, an App webhook or a Listener. An Archived one answers nothing.
  */
-const answersPaused = (kind: AppCallKind, { via, person }: AppCaller) => kind === "read" && via === "page" && !!person;
+const answersStill = ({ state }: AppStanding, kind: AppCallKind, { via, person }: AppCaller) =>
+  state === "paused" && kind === "read" && via === "page" && !!person;
 
 /**
  * `version` was read from the database, and `tool` is one of its own: whoever calls has checked that the caller may. With
@@ -50,7 +51,7 @@ export async function callAppTool(
 ): Promise<AppAnswer> {
   const { kind, input, caller, signal, reads } = call;
   const pause = pauseReason(standing);
-  if (pause && !answersPaused(kind, caller))
+  if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
   return deps.appSandbox.call({

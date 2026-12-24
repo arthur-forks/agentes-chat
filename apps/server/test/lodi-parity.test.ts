@@ -646,6 +646,7 @@ const LODI: Record<string, string> = {
   "PUT /channels/:channelId/permissions": `${ACTION}set_channel_permissions`,
   "DELETE /channels/:channelId": `${ACTION}archive_channel`,
   "POST /channels/:channelId/unarchive": `${ACTION}archive_channel`,
+  "POST /workspace-apps/:app/state": `${ACTION}app_state`,
   "POST /channels/:channelId/delete": `${ACTION}delete_channel`,
   "POST /channels/:channelId/duplicate": `${ACTION}duplicate_channel`,
   "POST /channels/:channelId/members": `${ACTION}channel_people`,

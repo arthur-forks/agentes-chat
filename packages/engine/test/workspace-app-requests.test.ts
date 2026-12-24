@@ -10,7 +10,6 @@ import {
   type AppVersionDeps,
   type AudienceChange,
   appAccess,
-  appsWithTools,
   appTools,
   callFromPage,
   changeAppAccess,
@@ -21,6 +20,7 @@ import {
   decideReachRequest,
   editableApp,
   listWorkspaceApps,
+  managedApps,
   openAppPage,
   type ReachSubject,
   reachRequest,
@@ -503,5 +503,5 @@ describe("a later Version", () => {
 
 test("whoever manages apps finds an app with a page alone among those made here, to take back who uses it", async () => {
   await version({}, 1);
-  expect(await appsWithTools(f.db, { orgId: f.org.id, userId: bia })).toMatchObject([{ handle: "orders", tools: 0 }]);
+  expect(await managedApps(f.db, { orgId: f.org.id, userId: bia })).toMatchObject([{ handle: "orders", tools: 0 }]);
 });

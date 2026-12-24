@@ -104,6 +104,8 @@ export interface AppStanding {
 export interface AppState extends AppStanding {
   /** Every reason it is Paused for. */
   reasons: AppPauseReason[];
+  /** Whether a person's resume ends one of them. */
+  resumable: boolean;
   /** Who paused it, or who archived it, and when. Null `name`: their account is gone. */
   by: { name: string | null; at: Date } | null;
 }
@@ -124,11 +126,15 @@ interface StateRow {
   stateBy: string | null;
 }
 
+/** What a person's resume ends. Everything else ends with its own cause. */
+export const RESUME_ENDS: readonly AppPauseReason[] = ["person", "killed", "owner_left"];
+
 export function stateOf({ pauses, pausedAt, archivedAt, stateBy: name }: StateRow): AppState {
-  if (archivedAt) return { state: "archived", reasons: [], by: { name, at: archivedAt } };
+  if (archivedAt) return { state: "archived", reasons: [], resumable: false, by: { name, at: archivedAt } };
   const [reason] = pauses;
-  if (!reason) return { state: "live", reasons: [], by: null };
-  return { state: "paused", reason, reasons: pauses, by: pausedAt && { name, at: pausedAt } };
+  if (!reason) return { state: "live", reasons: [], resumable: false, by: null };
+  const resumable = pauses.some((one) => RESUME_ENDS.includes(one));
+  return { state: "paused", reason, reasons: pauses, resumable, by: pausedAt && { name, at: pausedAt } };
 }
 
 /** The word a refusal carries (`paused` + `reason`), or null while the app acts. */

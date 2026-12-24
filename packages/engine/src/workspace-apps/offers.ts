@@ -26,7 +26,6 @@ const {
   approvalRules,
   approvals,
   routines,
-  users,
   workspaceApps,
   workspaceAppTools,
   workspaceAppVersions,
@@ -344,17 +343,6 @@ export async function dropAppGrants(
   await tx.delete(approvalRules).where(and(eq(approvalRules.orgId, orgId), eq(approvalRules.connectionId, id)));
 }
 
-/** An app made in the workspace, in the list of whoever looks after it. */
-export interface AppWithTools {
-  id: string;
-  handle: string;
-  name: string;
-  ownerName: string | null;
-  /** How many of its tools agents could be given, and how many are offered to them. */
-  tools: number;
-  offered: number;
-}
-
 /** A tool of an app as its row shows it (ADR 0409 §2). */
 export interface AppToolRow {
   /** As the app's code names it: `orders.list`. */
@@ -380,29 +368,6 @@ export interface AppTools {
   tools: AppToolRow[];
   /** The ones the app keeps for its page (`agents: false`). */
   pageOnly: { tool: string; title: string }[];
-}
-
-/** The apps whose tools and audience a person looks after: their own, and every one for whoever manages the workspace's apps. */
-export async function appsWithTools(
-  db: Database,
-  { orgId, userId }: { orgId: string; userId: string },
-): Promise<AppWithTools[]> {
-  const membership = await requireActiveMembership(db, userId, orgId);
-  if (!areAppsOn()) return [];
-  const rows = await db
-    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name })
-    .from(workspaceApps)
-    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
-    .where(eq(workspaceApps.orgId, orgId))
-    .orderBy(asc(workspaceApps.name), asc(workspaceApps.handle));
-  const offered = new Map((await appOfferings(db, orgId)).map(({ app, tools }) => [app.id, tools.length]));
-  return rows.flatMap(({ app, version, ownerName }) => {
-    const tools = versionOf(version).declaration.tools.length;
-    if (!managesApp(membership, userId, app.ownerUserId)) return [];
-    const { id, handle, name } = app;
-    return [{ id, handle, name, ownerName, tools, offered: offered.get(id) ?? 0 }];
-  });
 }
 
 /** An app's live Version for whoever may look at its tools. Any other person gets the answer of an app that isn't there. */

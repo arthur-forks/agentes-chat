@@ -4601,6 +4601,7 @@ export const WORKSPACE_ACTION_IDS = [
   "dashboard",
   "delete_issue",
   "calendar_event",
+  "app_state",
 ] as const;
 
 /** What the change was made to (link it: issue → Issues, wiki_page → Wiki, routine → Rotinas…). */

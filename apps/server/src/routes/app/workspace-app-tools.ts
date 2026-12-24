@@ -1,4 +1,4 @@
-import { type AppTools, appsWithTools, appTools, decideAppTool, tellOfRequests } from "@agenteschat/engine";
+import { type AppTools, appTools, decideAppTool, tellOfRequests } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
@@ -10,21 +10,6 @@ export const AppToolApproval = z.enum(["ask", "app", "never"]).openapi({
   description:
     "Whether an agent's call asks a person first: every time, as the app's own code says at each call, or never. `never` lifts neither the app's own refusal nor the workspace's protections.",
 });
-
-const Apps = z
-  .object({
-    apps: z.array(
-      z.object({
-        id: z.uuid(),
-        handle: z.string(),
-        name: z.string(),
-        ownerName: z.string().nullable(),
-        tools: z.number().int().openapi({ description: "How many tools its live Version has." }),
-        offered: z.number().int().openapi({ description: "How many of them agents may be given." }),
-      }),
-    ),
-  })
-  .openapi("WorkspaceAppsWithTools");
 
 const Tools = z
   .object({
@@ -75,24 +60,6 @@ export function workspaceAppToolsRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
   const tags = ["Workspace apps"];
-
-  app.openapi(
-    createRoute({
-      method: "get",
-      path: "/organizations/{orgId}/workspace-app-tools",
-      tags,
-      security,
-      summary: "The apps made here that I look after",
-      description: "Those with a live Version: my own, and every one of the workspace for whoever manages its apps.",
-      request: { params: OrgParams },
-      responses: { 200: json(Apps), ...errors },
-    }),
-    async (c) =>
-      c.json(
-        { apps: await appsWithTools(deps.db, { orgId: c.req.valid("param").orgId, userId: c.get("user").id }) },
-        200,
-      ),
-  );
 
   app.openapi(
     createRoute({

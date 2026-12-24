@@ -36,7 +36,7 @@ import { lockHandles } from "./handles";
 import { forgetAppGrants } from "./offers";
 import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
 import { isDraftSql } from "./seen";
-import { type AppPlatformPause, type AppState, notePauses, stateColumns, stateOf } from "./standing";
+import { type AppPlatformPause, type AppState, notePauses, RESUME_ENDS, stateColumns, stateOf } from "./standing";
 
 const { notifications, organizationMembers, organizations, workspaceAppAudience, workspaceApps } = schema;
 
@@ -93,7 +93,7 @@ export async function changeAppState(
   const { id, handle, name } = app;
   const [now] = await deps.db.select(stateColumns()).from(workspaceApps).where(eq(workspaceApps.id, id));
   // Deleted since: it does nothing any more.
-  const state: AppState = now ? stateOf(now) : { state: "archived", reasons: [], by: null };
+  const state: AppState = now ? stateOf(now) : { state: "archived", reasons: [], resumable: false, by: null };
   return { ...state, app: { id, handle, name } };
 }
 const DONE: Record<AppStateAct, string> = {
@@ -113,7 +113,6 @@ async function whatChanges(tx: Transaction, app: App, act: AppStateAct, userId: 
       return app.pausedAt ? null : { pausedAt: now, pausedByUserId: userId };
     case "resume": {
       if (!app.pausedAt && !app.killedAt && !app.ownerLeftAt) return null;
-      const lifted: string[] = ["killed", "owner_left"] satisfies AppPlatformPause[];
       return {
         pausedAt: null,
         pausedByUserId: null,
@@ -121,7 +120,7 @@ async function whatChanges(tx: Transaction, app: App, act: AppStateAct, userId: 
         ownerLeftAt: null,
         resumedAt: now,
         // The person's own entry says it.
-        notedPauses: app.notedPauses.filter((reason) => !lifted.includes(reason)),
+        notedPauses: app.notedPauses.filter((reason) => !(RESUME_ENDS as readonly string[]).includes(reason)),
       };
     }
     case "archive":

@@ -8,6 +8,7 @@ export * from "./executions";
 export { type BuildingGuide, buildingGuide, readBuildingGuide } from "./guide";
 export * from "./list";
 export type { AppHeldBack } from "./live";
+export * from "./managed";
 export * from "./offers";
 export * from "./page";
 export * from "./requests";

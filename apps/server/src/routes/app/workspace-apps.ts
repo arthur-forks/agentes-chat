@@ -18,6 +18,7 @@ import { type AppKit, kitOf } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { SEEN_CHARS } from "../../realtime/app-pages";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppStanding } from "./workspace-app-states";
 
 const WorkspaceApps = z
   .object({
@@ -50,16 +51,14 @@ const AppList = z
         name: z.string(),
         draft: z.boolean().openapi({ description: "Nobody but its owner may use it" }),
         level: z.enum(["use", "edit"]).openapi({ description: "What I may do with it" }),
-        state: z.enum(["live", "paused"]),
+        state: z
+          .enum(["live", "paused", "archived"])
+          .openapi({ description: "Never `archived`: it is on no such list" }),
         place: AppPlace,
       }),
     ),
   })
   .openapi("WorkspaceAppList");
-const Standing = z.object({
-  state: z.enum(["live", "paused"]),
-  reason: z.enum(["workspace_hold", "deleting"]).optional(),
-});
 const Seen = z.string().openapi({
   description:
     "What it was read from, sealed for this server alone. Held on the realtime socket (`app.watch`), it says when that has changed.",
@@ -71,7 +70,8 @@ const around = {
   viewer: z.object({ id: z.string(), name: z.string(), level: z.enum(["use", "edit"]) }),
   manages: z.boolean().openapi({ description: "Whether I share it and take that back (`…/access`)" }),
   asks: z.boolean().openapi({ description: "Whether it asks to reach something now, where I manage it" }),
-  standing: Standing,
+  standing: AppStanding,
+  owner: z.string().nullable().openapi({ description: "Its owner's name. `null`: nobody's" }),
   seen: Seen,
 };
 const AppPage = z
@@ -93,7 +93,7 @@ const AppPage = z
           .openapi({ description: "Addresses on this server, in the order they are written into the document" }),
       })
       .nullable(),
-    without: z.enum(["nothing_live", "no_page", "needs_update"]).nullable().openapi({
+    without: z.enum(["archived", "nothing_live", "no_page", "needs_update"]).nullable().openapi({
       description: "Why there is no page. `needs_update`: it was built for an App kit this server no longer has.",
     }),
   })
