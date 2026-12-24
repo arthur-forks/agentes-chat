@@ -47,7 +47,7 @@ import {
   settleShape,
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
-import type { ReachActor } from "./reach";
+import { auditedAs, type ReachActor } from "./reach";
 import { askForNewTools, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
 import { isDraftSql } from "./seen";
@@ -386,12 +386,7 @@ export async function putLive(
     : [];
   await recordAudit(tx, {
     orgId,
-    actor: by.agentId
-      ? { type: "agent", id: by.agentId }
-      : by.userId
-        ? { type: "person", id: by.userId }
-        : { type: "system", id: null },
-    onBehalfOfUserId: by.agentId ? by.userId : null,
+    ...auditedAs(by),
     action: "workspace_app.version_live",
     target: { type: "workspace_app", id: appId },
     details: {

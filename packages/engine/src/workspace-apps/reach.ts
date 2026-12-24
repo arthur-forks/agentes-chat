@@ -184,6 +184,16 @@ async function nameOf(db: Executor, piece: ReachPiece): Promise<{ name?: string 
   return found ?? {};
 }
 
+/** Whose entry in the audit log it is: an agent's on behalf of whoever it did it for, a person's, or the server's own. */
+export const auditedAs = ({ userId, agentId }: ReachActor) => ({
+  actor: agentId
+    ? { type: "agent" as const, id: agentId }
+    : userId
+      ? { type: "person" as const, id: userId }
+      : { type: "system" as const, id: null },
+  onBehalfOfUserId: agentId ? userId : null,
+});
+
 /** An entry for one piece asked, approved, declined or taken back (ADR 0414 §12). */
 export async function auditReach(
   tx: Executor,
@@ -196,8 +206,7 @@ export async function auditReach(
   const { id: _, ...asked } = piece;
   await recordAudit(tx, {
     orgId: app.orgId,
-    actor: by.agentId ? { type: "agent", id: by.agentId } : { type: "person", id: by.userId },
-    onBehalfOfUserId: by.agentId ? by.userId : null,
+    ...auditedAs(by),
     action: `workspace_app.reach_${what}`,
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, ...asked, ...(await nameOf(tx, piece)), ...more },

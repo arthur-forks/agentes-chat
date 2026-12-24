@@ -14,7 +14,7 @@ import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenySco
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
-import { type ReachApp, toolPieceId } from "./reach";
+import { auditedAs, type ReachApp, toolPieceId } from "./reach";
 import { dropAsked } from "./requests";
 import { appNamed, managesApp } from "./seen";
 import { type AppVersion, versionOf } from "./versions";
@@ -257,8 +257,7 @@ export async function settleAppOffers(
     for (const tool of ended)
       await recordAudit(tx, {
         orgId: app.orgId,
-        actor: by.agentId ? { type: "agent", id: by.agentId } : { type: "person", id: by.userId },
-        onBehalfOfUserId: by.agentId ? by.userId : null,
+        ...auditedAs(by),
         action: "workspace_app.tool_withdrawn",
         target: { type: "workspace_app", id: app.id },
         details: { app: app.name, handle: app.handle, tool, reason: "version" },
