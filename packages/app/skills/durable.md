@@ -58,6 +58,8 @@ The function's body runs again from the top after every Step, sleep and wait. Wh
 was recorded. So the body has to go the same way every time, and everything it does goes in a Step.
 
 - In the body: its input, what its Steps answered, and plain code over them.
+- In a Step nobody is behind the call. Of accounts that are each person's own, `ctx.accounts.mail.get({ person })` names
+  whose, and answers `not_lent` for whoever lends it only while they use the app (`accounts.md`).
 - In a Step: `ctx.sql`, `ctx.tools`, `ctx.durable`, the clock, a random number, a new id. What the body needs of them,
   the Step returns: `const today = await step.do("today", () => new Date().toISOString())`.
 - `Date.now()`, `new Date()` with nothing in it, `Temporal.Now`, `performance.now()`, `Math.random()`,
