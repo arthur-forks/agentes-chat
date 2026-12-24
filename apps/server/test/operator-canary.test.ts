@@ -944,20 +944,7 @@ beforeAll(async () => {
     storeUploadId: "tripwire-app-download-upload",
   });
   // An execution of one of its Durable functions (ADR 0405), and all an app's code puts in it.
-  const [appVersionId, executionId] = [crypto.randomUUID(), crypto.randomUUID()];
-  await db.insert(schema.workspaceAppVersions).values({
-    id: appVersionId,
-    orgId,
-    appId,
-    number: 1,
-    message: "tripwire version message",
-    declaration: { name: "tripwire declared name" },
-    pieces: [],
-    protocol: 1,
-    appPackage: "1.0.0",
-    compatibilityDate: "2026-01-01",
-    compatibilityFlags: [],
-  });
+  const executionId = crypto.randomUUID();
   await db.insert(schema.workspaceAppExecutions).values({
     id: executionId,
     orgId,

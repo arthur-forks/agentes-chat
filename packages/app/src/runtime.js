@@ -89,6 +89,9 @@ function closeInBody(holder, name, what) {
 const RuntimeDate = globalThis.Date;
 closeInBody(RuntimeDate, "now", "the clock");
 closeInBody(globalThis.performance, "now", "the clock");
+const temporal = globalThis.Temporal?.Now;
+for (const now of ["instant", "plainDateISO", "plainDateTimeISO", "plainTimeISO", "zonedDateTimeISO"])
+  closeInBody(temporal, now, "the clock");
 closeInBody(Math, "random", "chance");
 closeInBody(globalThis.crypto, "randomUUID", "chance");
 closeInBody(globalThis.crypto, "getRandomValues", "chance");

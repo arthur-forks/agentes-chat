@@ -56,11 +56,11 @@ says what was measured.
 - **The body only decides, and only Steps act.** The body is handed the Steps and its input and nothing else.
   Outside its Steps it reaches nothing: no App database, no App accounts, no network and no clock of its own. The
   server refuses anything a body asks outside a Step, which is how the body is closed (ADR 0402).
-- **The clock and chance are closed as far as a global gives them.** `Date`, `performance.now`, `Math.random`, the two
-  random calls of `crypto` and the timers are refused in the body by the runtime part, inside the app's process, so
-  that a mistake is told where it is made. Node's own modules, `process.hrtime`, `Intl` over the present moment and a
-  variable outside the function can't be closed there. The Building guide says so. A body they lead another way is
-  Halted, as any other.
+- **The clock and chance are closed as far as a global gives them.** `Date`, `Temporal.Now`, `performance.now`,
+  `Math.random`, the two random calls of `crypto` and the timers are refused in the body by the runtime part, inside the
+  app's process, so that a mistake is told where it is made. In workerd that closes `node:crypto` and `process.hrtime`
+  too. `node:timers`, `Intl` over the present moment and a variable outside the function stay open, and the Building
+  guide says so. A body they lead another way is Halted, as any other.
 - A body that takes a different path on a later pass than the one recorded is Halted (§6).
 - One pass of the body has a time limit of 30 s.
 - An execution's input, a Step's result and the execution's result are small JSON, at most 1 MiB each. Anything

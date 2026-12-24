@@ -60,10 +60,11 @@ was recorded. So the body has to go the same way every time, and everything it d
 - In the body: its input, what its Steps answered, and plain code over them.
 - In a Step: `ctx.sql`, `ctx.tools`, `ctx.durable`, the clock, a random number, a new id. What the body needs of them,
   the Step returns: `const today = await step.do("today", () => new Date().toISOString())`.
-- `Date.now()`, `new Date()` with nothing in it, `performance.now()`, `Math.random()`, `crypto.randomUUID()`,
-  `crypto.getRandomValues()`, timers, `fetch` and all of `ctx` are refused in the body, with `outside_step`.
-- The same through one of Node's modules (`node:crypto`, `node:timers`), `process.hrtime()`, `Intl` formatting the
-  present moment, and a variable outside the function are not caught, and lead the body astray all the same.
+- `Date.now()`, `new Date()` with nothing in it, `Temporal.Now`, `performance.now()`, `Math.random()`,
+  `crypto.randomUUID()`, `crypto.getRandomValues()`, timers and `fetch` are refused in the body, with `outside_step`. It
+  has no `ctx`.
+- `node:timers`, `Intl` formatting the present moment, and a variable outside the function are not caught, and lead the
+  body astray all the same.
 - A body that comes to other Steps than the ones recorded is Halted: it stops, and a person has to decide.
 - Name Steps by what they do. In a loop the same name may repeat: the server counts them, in the order you call them.
   Several at once with `Promise.all` are fine, in an order that is always the same.

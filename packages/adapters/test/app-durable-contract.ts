@@ -19,6 +19,7 @@ const NEW: Record<string, () => unknown> = {
   "new Date": () => new Date(),
   "Date": () => Date(),
   "performance.now": () => performance.now(),
+  "Temporal.Now": () => (globalThis as any).Temporal.Now.instant(),
   "Math.random": () => Math.random(),
   "crypto.randomUUID": () => crypto.randomUUID(),
   "crypto.getRandomValues": () => crypto.getRandomValues(new Uint8Array(4)),
