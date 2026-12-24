@@ -1,6 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { buildingGuideFiles } from "@agenteschat/adapters/app-sandbox/authoring";
 import { parseMarkdown } from "@agenteschat/ui/markdown";
 import { unwrapLines } from "../../src/features/settings/logic";
 
@@ -47,11 +46,12 @@ the end`;
   });
 
   test("the Building guide keeps no break but those the web shows", () => {
-    const guide = join(import.meta.dir, "../../../../packages/app/skills");
-    for (const file of readdirSync(guide)) {
+    const guide = buildingGuideFiles();
+    expect(guide).not.toEqual([]);
+    for (const { text } of guide) {
       // Without its head, which the server reads and keeps.
-      const text = readFileSync(join(guide, file), "utf8").replace(/^---\n[\s\S]*?\n---\n/, "");
-      expect(parseMarkdown(unwrapLines(text), { breaks: true })).toEqual(parseMarkdown(text));
+      const body = text.replace(/^---\n[\s\S]*?\n---\n/, "");
+      expect(parseMarkdown(unwrapLines(body), { breaks: true })).toEqual(parseMarkdown(body));
     }
   });
 });
