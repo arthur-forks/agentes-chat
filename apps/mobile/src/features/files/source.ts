@@ -325,15 +325,31 @@ export async function pdfCopy(api: ApiClient, orgId: string, a: ArtifactDetail):
   return done.uri;
 }
 
-type LocalCopy = Awaited<ReturnType<typeof localCopy>>;
+/** A copy on the phone under its real name, for the system to save or send. */
+type NamedCopy = { uri: string; source: Pick<ShareSource, "name" | "mime"> };
 
 /** Save a copy under its real name. The system asks where to put it and handles any name conflict. */
-export async function downloadFile(copy: LocalCopy): Promise<boolean> {
+export async function downloadFile(copy: NamedCopy): Promise<boolean> {
   const picker = requireOptionalNativeModule<{ save(uri: string, mime: string): Promise<boolean> }>("FileExport");
   if (picker) return picker.save(copy.uri, copy.source.mime);
   // Older native builds can still save via the system share sheet. It doesn't report whether a file was saved.
   await sendCopy(copy);
   return false;
+}
+
+/**
+ * A copy of a file that a Workspace app showed (ADR 0415 §5), its bytes from `url` with the session. One at a time: what
+ * the app showed before leaves the phone with the next.
+ */
+export async function appFileCopy(url: string, { name, size, type }: { name: string; size: number; type: string }) {
+  const dir = new Directory(Paths.cache, "app-files");
+  if (dir.exists) dir.delete();
+  dir.create({ intermediates: true, idempotent: true });
+  const named = safeFileName(name);
+  const headers = appHeaders(await readCookie());
+  const file = await File.downloadFileAsync(url, new File(dir, named), { headers, idempotent: true });
+  if (file.size !== size) throw new Error("incomplete file");
+  return { uri: file.uri, source: { name: named, mime: type } };
 }
 
 /** What the app made (a call's transcript, a picture of the usage) as a file under its own name. */
@@ -356,7 +372,7 @@ export async function shareFile(api: ApiClient, orgId: string, a: ArtifactDetail
   return sendCopy(await localCopy(api, orgId, a));
 }
 
-async function sendCopy({ uri, source }: { uri: string; source: Pick<LocalCopy["source"], "name" | "mime"> }) {
+async function sendCopy({ uri, source }: NamedCopy) {
   if (!(await Sharing.isAvailableAsync())) throw new Error("sharing unavailable");
   // On iOS the name already carries the extension; a MIME type there would add a second one.
   await Sharing.shareAsync(

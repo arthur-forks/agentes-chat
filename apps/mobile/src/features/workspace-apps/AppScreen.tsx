@@ -66,6 +66,7 @@ import { copyText, PushedHeader } from "../shared/parts";
 import { useAppActs } from "./AppState";
 import { keptKitFile } from "./kit-files";
 import { Lending } from "./Lending";
+import { usePageFiles } from "./page-files";
 import { moveTo, shownRoute, startRoutes, stepBack, stripGoesBack } from "./routes";
 
 const IOS = Platform.OS === "ios";
@@ -373,6 +374,7 @@ function AppFrame({
   // A screen reader presses inside the web view, where no touch is seen from here.
   const asked = () => onTop && (reader || performance.now() - touchedAt.current < APP_PAGE_PRESS_MS);
 
+  const { file, pick } = usePageFiles(opened.app, asked);
   const files = useKitTexts(
     opened.page.kit,
     useCallback((path: string) => keptKitFile(api, path), [api]),
@@ -415,6 +417,8 @@ function AppFrame({
     review: (what) => {
       if (asked()) router.push(appLendHref(opened.app.id, what));
     },
+    file,
+    pick,
   });
   const { document, stage, hear, left, undim, retry } = frame;
   const showing = !files.failed && stage !== "failed";

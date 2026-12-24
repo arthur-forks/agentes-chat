@@ -118,6 +118,8 @@ export const phone = {
   noSheets: false,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
+  /** The size of what each address downloads. */
+  downloads: {} as Record<string, number>,
   /** The window's width: a phone's held upright; a large screen's shows two panes. */
   width: 390,
   /** The system's text size, 1 at its default. */
@@ -219,6 +221,7 @@ export function resetPhone() {
     flicks: true,
     noSheets: false,
     picks: [],
+    downloads: {},
     width: 390,
     fontScale: 1,
     bottom: 0,
@@ -1583,9 +1586,15 @@ class Directory {
     this.uri = addressOf(parts);
   }
   create = noop;
+  delete = noop;
 }
 class File {
   uri: string;
+  /** What an address answers: as many bytes as `phone.downloads` says of it. */
+  static downloadFileAsync = async (url: string, to: File) => {
+    to.write("x".repeat(phone.downloads[url] ?? 0));
+    return to;
+  };
   constructor(...parts: unknown[]) {
     this.uri = addressOf(parts);
   }
