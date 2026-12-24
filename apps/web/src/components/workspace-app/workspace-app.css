@@ -45,6 +45,11 @@
 .app-page__name:has(~ .app-page__acts) {
   flex-grow: 1;
 }
+/* On the narrowest phone the next one goes under, never past the edge. */
+.app-page__acts {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
 .app-page__strip {
   flex: none;
   margin: 0;
