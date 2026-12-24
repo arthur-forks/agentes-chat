@@ -97,7 +97,7 @@ const whole = fakeVersion(8, {
       name: "orders.list",
       title: "List the orders",
       description: "The orders of the shop, the newest first.",
-      does: "read",
+      does: "internal",
       asks: "never",
       agents: true,
     },
