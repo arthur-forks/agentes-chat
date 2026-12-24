@@ -293,8 +293,8 @@ export const readWhole = async (store: BlobStore, key: string, start: number, en
  * them slowly keeps no connection of its open for the whole file.
  */
 export async function* bytesOf(
-  deps: AppFileDeps,
-  row: StoredFile,
+  deps: Pick<AppFileDeps, "blobs">,
+  row: Pick<StoredFile, "orgId" | "storageConfigId" | "blobKey" | "size">,
   { start = 0, end = row.size }: { start?: number; end?: number } = {},
 ): AsyncGenerator<Uint8Array> {
   if (start === end) return;

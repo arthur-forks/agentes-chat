@@ -39,7 +39,7 @@ type Offer = typeof workspaceAppTools.$inferSelect;
 
 /** Whether anything the app does can leave the workspace: it holds an App account, calls an outside host or posts to a channel. */
 const reachesOutside = ({ accounts, hosts, needs }: Declaration) =>
-  Object.keys(accounts).length > 0 || hosts.length > 0 || Object.values(needs).some(({ need }) => need === "channel");
+  Object.keys(accounts).length > 0 || hosts.length > 0 || Object.values(needs).some((one) => one.need === "channel" && one.post);
 
 /** What a tool may do. The one place that says so: whatever comes to widen an app's Reach outside is asked for here. */
 export function appToolKind(tool: Pick<AppTool, "kind">, declaration: Declaration): AppToolKind {

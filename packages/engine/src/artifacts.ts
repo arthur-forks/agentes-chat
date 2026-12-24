@@ -2491,6 +2491,36 @@ export async function storedFileById(
 }
 
 /**
+ * A file as an app reads it, by its id alone: only for what weighed who reads it before (`workspace-apps/places`). Where
+ * its bytes are, or, for a live file, the bytes made of it now: a document's as Markdown. Null when it is gone.
+ */
+export async function fileForApp(
+  deps: ArtifactDeps,
+  orgId: string,
+  artifactId: string,
+): Promise<{ type: string } & ({ stored: StoredObject } | { body: Uint8Array }) | null> {
+  const [a] = await deps.db
+    .select()
+    .from(artifacts)
+    .where(and(eq(artifacts.orgId, orgId), eq(artifacts.id, artifactId), isNull(artifacts.deletedAt)));
+  if (!a) return null;
+  const v = await versionRow(deps.db, a);
+  if (isLiveArtifactKind(a.kind)) {
+    const { body, contentType } = await liveFile(deps, a, a.kind, v, a.kind === "document" ? { format: "md" } : {});
+    return { type: contentType, body };
+  }
+  const { storageConfigId, blobKey, size, contentType } = v;
+  return { type: contentType, stored: { orgId, storageConfigId, blobKey, size } };
+}
+/** Where an object of a workspace's is kept. */
+export interface StoredObject {
+  orgId: string;
+  storageConfigId: string | null;
+  blobKey: string;
+  size: number;
+}
+
+/**
  * A picture, a video or a PDF the actor reads (ADR 0208), with what it is: not in the trash, its current version's
  * type one the apps show (`mediaOfType`). Null for anything else, a refusal included (it reads as not found).
  */

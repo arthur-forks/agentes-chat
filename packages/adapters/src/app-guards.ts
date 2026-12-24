@@ -565,3 +565,21 @@ export const APP_FILE_PARTS_AT_ONCE = 4;
 export const APP_FILE_OLD_BYTES_MS = 60 * MINUTE;
 /** A write that got nothing for this long was left by a server that ended: longer than any call but a Listener's. Chosen. */
 export const APP_FILE_WRITING_MS = 60 * MINUTE;
+
+/*
+ * The places of the workspace an app reads (ADR 0409 §6).
+ */
+
+/** Places one app may hold. Chosen, not yet measured. */
+export const APP_PLACES = 50;
+/** Reads of one app: a page of a list, of what changed or of a search, one file, one page of the wiki. Chosen. */
+export const APP_READS_A_MINUTE = 600;
+export const APP_READS_A_DAY = 50_000;
+/** Messages, files, wiki pages or tasks that one read answers with. Chosen, not yet measured. */
+export const APP_READ_ITEMS = 100;
+/** For how long an app may ask what changed since it last did. After that it reads the place anew. Chosen. */
+export const APP_CHANGED_DAYS = 30;
+/** What `search` finds at once. Chosen. */
+export const APP_SEARCH_FOUND = 30;
+/** Days of counts of an app's reads that are kept: what its Reach tab draws, and one more. */
+export const APP_READ_DAYS_KEPT = 15;

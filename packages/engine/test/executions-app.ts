@@ -14,6 +14,8 @@ import {
   type AppAccountDeps,
   type AppPageDeps,
   type AppVersionDeps,
+  type ReachApproval,
+  type ReachPieceView,
   appAccess,
   callFromPage,
   createAppAccounts,
@@ -58,6 +60,9 @@ export async function executionsApp(
   files: Record<string, string>,
   outside?: Outside,
   blobsOf: (f: Fixture) => BlobStoreResolver = () => singleStoreResolver(createMemoryBlobStore()),
+  /** What a person says of what it asks for before it goes live. Null: nobody has decided yet. */
+  approves: ((f: Fixture, pieces: ReachPieceView[]) => ReachApproval[] | Promise<ReachApproval[]>) | null = (_, pieces) =>
+    pieces.map(({ id }) => ({ id })),
 ) {
   setAppsOn(true);
   const f = await setup();
@@ -84,6 +89,7 @@ export async function executionsApp(
     appDatabases: databases,
     outbound,
     accounts,
+    places: { db: f.db, blobs, rateLimiter, search: f.search, gateway: f.gateway },
     now: () => now,
   });
   const watchers = createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" });
@@ -93,6 +99,7 @@ export async function executionsApp(
     appSandbox: sandbox,
     appDatabases: databases,
     executions: executions.deps,
+    places: executions.deps.places,
     accounts,
     webhooks,
     keyWrapper,
@@ -119,11 +126,10 @@ export async function executionsApp(
   const kept = await submit(files, null);
   if (!kept.ok) throw new Error(JSON.stringify(kept));
   // What it asks for before it goes live, a person gives.
-  if (!kept.live) {
+  if (!kept.live && approves) {
     const { request } = await appAccess(f.db, asking);
     if (!request) throw new Error("it waits for nothing that can be asked");
-    const all = request.pieces.map(({ id }) => ({ id }));
-    await decideReachRequest(deps, { ...asking, request: request.id }, all);
+    await decideReachRequest(deps, { ...asking, request: request.id }, await approves(f, request.pieces));
   }
 
   // biome-ignore lint/suspicious/noExplicitAny: what an app's own tool answers.

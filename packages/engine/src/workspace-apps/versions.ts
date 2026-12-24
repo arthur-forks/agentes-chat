@@ -56,6 +56,7 @@ import { auditedAs, type ReachActor } from "./reach";
 import { appArchived, askForNewTools, askForWaiting, askToGoLive, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
 import { isDraftSql } from "./seen";
+import { placeOf, placesToApprove } from "./places/approved";
 import { type AppSkill, appSkills } from "./skills";
 import { notePauses } from "./standing";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
@@ -157,13 +158,13 @@ export interface WaitsForPiece {
   postReads?: true;
   /** Of an App webhook: calls to it with no signature the platform checks. */
   unsigned?: true;
-  /** Of an account: this server can't connect one of its kind yet, so it can't be asked for. */
+  /** Of an account or a Need: this server can't give one of its kind yet, so it can't be asked for. */
   unserved?: true;
 }
 
 /**
  * What holds a Version back until a person approves it (ADR 0401 §3): of what its Declaration reaches, whatever isn't
- * among the `approved` accounts, hosts and webhooks. The one rule for it, asked anew each time, for either may be taken back at any
+ * among the `approved` accounts, hosts, places and webhooks. The one rule for it, asked anew each time, for either may be taken back at any
  * time. Its tools are none, since the agent that builds for the owner needs no approval to call them, and nor is an account
  * that nobody connected yet: that comes after (ADR 0408 §7).
  */
@@ -182,11 +183,12 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
       name: host === ANY_SITE ? null : host,
       ...(postReads ? { postReads } : {}),
     })),
-    ...Object.entries(needs).map(([name, { need: is, label }]) => ({
-      kind: "need" as const,
-      name,
-      need: { is, label },
-    })),
+    ...Object.entries(needs).flatMap(([name, { need: is, label }]) => {
+      const one = { kind: "need" as const, name, need: { is, label } };
+      const place = placeOf(declaration, name);
+      if (!place) return [{ ...one, unserved: true as const }];
+      return placesToApprove([place], approved.places).length > 0 ? [one] : [];
+    }),
     ...webhooksToApprove(declaredWebhooks(declaration), approved.webhooks).map(({ webhook, unsigned }) => ({
       kind: "webhook" as const,
       name: webhook,
@@ -202,7 +204,7 @@ export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVer
 /** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
 export const notAskable = (waits: readonly WaitsForPiece[]) =>
   waits.filter(({ kind, unserved }) => unserved || !ASKABLE.has(kind));
-const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook"]);
+const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need"]);
 
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>

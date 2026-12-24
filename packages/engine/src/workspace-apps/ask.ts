@@ -20,6 +20,8 @@ import type { AppExecutionDeps } from "./executions/state";
 import type { AppHost } from "./hosts";
 import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
+import type { PlaceNeed } from "./places/approved";
+import { type AppPlacesDeps, answerPlaces } from "./places/ask";
 import { addressForCode, type WebhookAddresses } from "./webhooks/address";
 
 export interface AppAskDeps {
@@ -34,6 +36,8 @@ export interface AppAskDeps {
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
   accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean"> | null;
+  /** Null, or left out: an app reads nothing of the workspace here. */
+  places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */
   webhooks?: WebhookAddresses | null;
 }
@@ -50,6 +54,8 @@ export interface AppAsking extends AccountsAsking {
   readOnly: boolean;
   /** The outside hosts that the Version whose code asks declares. */
   hosts: readonly AppHost[];
+  /** The places of the workspace that it declares. */
+  places: readonly PlaceNeed[];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
   /** The call to an App webhook whose handler asks: how what it starts ends says how the call did. */
@@ -76,9 +82,17 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     db && blobs
       ? answerFiles({ db, blobs, appDatabases }, app, { ...asking, outside: (request) => outside(request, true) })
       : null;
+  const places =
+    db && blobs && deps.places ? answerPlaces(deps.places, { db, blobs, appDatabases }, app, asking) : null;
   return async (request, whole) => {
     const { origin, pathname } = new URL(request.url);
     if (origin !== PLATFORM_URL) return outside(request);
+    const [, place = ""] = /^\/places\/([\w-]+)$/.exec(pathname) ?? [];
+    if (request.method === "POST" && place) {
+      if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
+      if (!places) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+      return (await places(place, request, whole)) ?? new Response(null, { status: 404 });
+    }
     const [, file = ""] = /^\/files\/([\w-]+)$/.exec(pathname) ?? [];
     if (file) {
       if (!files) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });

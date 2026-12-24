@@ -5,6 +5,7 @@
 import { hostOf, hostTakesIn } from "@agenteschat/adapters";
 import { asc, type Executor, eq, schema } from "@agenteschat/db";
 import { type AppHost, approvedHosts } from "../hosts";
+import { type ApprovedPlace, approvedPlaces } from "../places/approved";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import type { AppVersion } from "../versions";
 import { approvedWebhooks, type WebhookReach } from "../webhooks/approved";
@@ -83,19 +84,22 @@ export const approvedAccounts = (db: Executor, appId: string): Promise<ApprovedA
     .where(eq(workspaceAppAccountReach.appId, appId))
     .orderBy(asc(workspaceAppAccountReach.account), asc(workspaceAppAccountReach.own));
 
-/** What an app was approved to reach outside, and to be reached by. */
+/** What an app was approved to reach, outside and in the workspace, and to be reached by. */
 export interface ApprovedReach {
   hosts: AppHost[];
   accounts: ApprovedAccount[];
   webhooks: WebhookReach[];
+  /** The places of the workspace it was given to read. */
+  places: ApprovedPlace[];
 }
 export async function approvedReach(db: Executor, appId: string): Promise<ApprovedReach> {
-  const [hosts, accounts, webhooks] = await Promise.all([
+  const [hosts, accounts, webhooks, places] = await Promise.all([
     approvedHosts(db, appId),
     approvedAccounts(db, appId),
     approvedWebhooks(db, appId),
+    approvedPlaces(db, appId),
   ]);
-  return { hosts, accounts, webhooks };
+  return { hosts, accounts, webhooks, places };
 }
 
 /** An account nobody approved as it is declared. `adds`: what is new of one that was approved for less. */

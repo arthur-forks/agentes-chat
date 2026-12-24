@@ -4,6 +4,7 @@ import { declarationOf, toolsOf } from "./declaration";
 import { type DurableRuntime, describe, durableHandle, runDurable } from "./durable";
 import { filesWith } from "./files";
 import { notificationsWith } from "./notifications";
+import { needsOf, workspace } from "./places";
 import { sqlWith } from "./sql";
 import type { App, ApprovalAnswer, Caller, Ctx, StepCtx, Tool } from "./types";
 import { runWebhook, type SentCall, webhooksOf } from "./webhooks";
@@ -46,7 +47,7 @@ async function approvalOf({ approval }: Tool, ctx: Ctx, given: unknown): Promise
 }
 
 /** What `ctx` holds that this protocol number has no way to ask the server for. */
-const NOT_YET = ["needs", "listeners", "workspace", "openSocket"] as const;
+const NOT_YET = ["listeners", "openSocket"] as const;
 
 /** The calls that name a tool. `approval`: only whether the call would ask a person, and nothing of the tool runs. */
 const RUNS_A_TOOL = new Set(["tool", "read", "action", "approval"]);
@@ -88,6 +89,8 @@ export function serve(app: App | undefined) {
       accounts,
       webhooks,
       notifications,
+      needs: needsOf(app?.app?.needs, nthOf),
+      workspace,
       ...more,
     };
     for (const { path, tool } of tools.values()) {

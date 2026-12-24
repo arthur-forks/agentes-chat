@@ -41,6 +41,7 @@ export * from "./notices";
 export * from "./offers";
 export { type AppOutbound, createAppOutbound } from "./outbound";
 export * from "./page";
+export * from "./places";
 export * from "./publish";
 export * from "./requests";
 export {
