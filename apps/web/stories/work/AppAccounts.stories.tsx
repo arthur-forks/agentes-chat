@@ -222,6 +222,8 @@ export const ReconnectingWorstCase = at([worst], {
   access: { check: () => ({ why: "failed", said: worst.said }) },
   play: async () => {
     await opens();
+    // The one that holds nothing yet is open, and nothing connects before it is filled in.
+    await type(0, "not a real key");
     await connects();
     await found('[role="dialog"] .wa-account__said');
     await press('[role="dialog"] .ac-setrow .ac-btn', -1);
