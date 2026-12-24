@@ -19,7 +19,9 @@ const ChannelApps = z
       z.object({
         ...Here,
         opens: z.boolean().openapi({ description: "Whether I may use it" }),
+        messages: z.boolean().openapi({ description: "It reads what is said there, and does not only post" }),
         history: z.boolean().openapi({ description: "It reads what was said before it was approved too" }),
+        posts: z.boolean().openapi({ description: "It posts there" }),
         paused: z.boolean(),
       }),
     ),

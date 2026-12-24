@@ -369,8 +369,13 @@ export async function changeAppAccess(
       return auditReach(tx, app, what, placePiece({ need, is, label: "" }), by, said);
     };
     const placesOut = await takePlacesBack(tx, app, change.placesOut ?? []);
-    for (const { need, kind, withHistory } of placesOut)
-      await auditPlace("taken_back", need, kind, kind === "channel" ? { history: withHistory } : {});
+    for (const { need, kind, withHistory, postsFrom } of placesOut)
+      await auditPlace(
+        "taken_back",
+        need,
+        kind,
+        kind === "channel" ? { history: withHistory, posts: !!postsFrom } : {},
+      );
     if (change.placesOn?.length) {
       if (!can(membership, "manage_apps")) throw notManager();
       await assertCanWork(tx, orgId);
@@ -807,7 +812,7 @@ export interface WorkspaceAppAccess {
   /** What its live Version has of webhooks and nobody approves any more, or not all of. */
   webhooksMissing: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
   /**
-   * The places of the workspace it was given to read, and how often it read each of the last fourteen days (UTC), today
+   * The places of the workspace it was given to read or to post in, and how often it read each of the last fourteen days (UTC), today
    * last. `used`: its live Version has it. `again`: the reader may let it read there again, now that its channel is private.
    */
   places: (HeldPlace & { label: string | null; used: boolean; again: boolean; reads: number[] })[];

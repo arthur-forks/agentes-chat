@@ -78,4 +78,5 @@ const bindAs = ({ id }: ReachPieceView, made: Record<string, string>): ReachAppr
   const channel = made[id.replace(/^place:/, "")];
   return { id, ...(channel ? { place: { channel, ...(id === "place:desk" ? { history: true } : {}) } } : {}) };
 };
+
 export type { Fixture };

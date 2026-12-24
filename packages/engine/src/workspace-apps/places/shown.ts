@@ -1,5 +1,5 @@
 /**
- * What people read, where they are, of the apps that read there (ADR 0409 §6): the "Apps here" of a channel, and the apps
+ * What people read, where they are, of the apps that read or post there (ADR 0409 §6): the "Apps here" of a channel, and the apps
  * one file of the Drive is shared with, which whoever may share it changes.
  */
 import { and, type Database, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
@@ -24,13 +24,17 @@ export interface AppHere {
   owner: string | null;
   /** The person asking may use it. */
   opens: boolean;
+  /** It reads what is said there. False where it only posts, and hears the answers to that. */
+  messages: boolean;
   /** It reads what was said before it was approved too. */
   history: boolean;
-  /** It is paused, and reads nothing until it is resumed. */
+  /** It posts there. */
+  posts: boolean;
+  /** It is paused, and neither reads nor posts until it is resumed. */
   paused: boolean;
 }
 
-/** The apps that read a channel, for whoever reads it: also the ones they may not use. */
+/** The apps that read a channel or post in it, for whoever reads it: also the ones they may not use. */
 export async function appsInChannel(
   db: Database,
   orgId: string,
@@ -41,7 +45,8 @@ export async function appsInChannel(
   return rowsOf<AppHere>(
     await db.execute(sql`select workspace_apps.id, workspace_apps.handle, workspace_apps.name,
         (select u.name from ${users} u where u.id = workspace_apps.owner_user_id) as owner,
-        ${seesAppSql(userId)} as opens, bool_or(p.with_history) as history, not ${actsSql()} as paused
+        ${seesAppSql(userId)} as opens, bool_or(p.with_history) as history,
+        bool_or(p.with_history or p.reads_from < 'infinity') as messages, bool_or(p.posts_from is not null) as posts, not ${actsSql()} as paused
       from ${workspaceApps} join ${places} p on p.app_id = workspace_apps.id
       where p.org_id = ${orgId}::uuid and p.channel_id = ${channelId}::uuid and workspace_apps.archived_at is null
         and ${standsSql}

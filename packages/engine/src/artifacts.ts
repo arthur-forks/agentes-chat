@@ -88,6 +88,7 @@ import {
   taskReaderSql,
 } from "./task-access";
 import { hasScope } from "./tools/scopes";
+import { postedFileApps } from "./workspace-apps/posts/author";
 
 const { artifacts, artifactVersions, channels, channelMembers } = schema;
 
@@ -241,6 +242,8 @@ export interface ArtifactAuthor {
   /** `app`: a Workspace app, that copied it on a post of its own (ADR 0415 §7). */
   type: "agent" | "person" | "app";
   id: string;
+  /** An app's, which is in no list of the workspace's people and agents, and may be gone. */
+  name?: string;
 }
 
 /** An artifact as the app lists it. */
@@ -1751,20 +1754,30 @@ async function insertRows(
  */
 export async function insertAppFile(
   tx: Executor,
-  input: { id: string; orgId: string; appId: string; name: string; channelId: string; threadId: string | null },
+  input: { id: string; orgId: string; app: ArtifactAuthor; name: string; channelId: string; threadId: string | null },
   blob: WrittenBlob,
 ): Promise<{ view: ArtifactView; ref: { id: string; version: number; title: string } & ReturnType<typeof fileFacts> }> {
-  const { orgId, appId, name, ...where } = input;
-  const author: ArtifactAuthor = { type: "app", id: appId };
+  const { orgId, app: author, name, ...where } = input;
   const title = name.slice(0, ARTIFACT_LIMITS.titleChars);
   const row = await insertRows(
     tx,
     orgId,
-    { ...where, kind: "file", title, untrusted: true, excerpt: name, sharing: CONVERSATION_ALONE, stored: { fileName: name } },
+    {
+      ...where,
+      kind: "file",
+      title,
+      untrusted: true,
+      excerpt: name,
+      sharing: CONVERSATION_ALONE,
+      stored: { fileName: name },
+    },
     blob,
     { author, by: author, runId: null },
   );
-  return { view: view(row, true), ref: { id: row.id, version: 1, title, ...fileFacts({ ...blob, fileName: name }) } };
+  return {
+    view: { ...view(row, true), createdBy: author },
+    ref: { id: row.id, version: 1, title, ...fileFacts({ ...blob, fileName: name }) },
+  };
 }
 /** Tells the people of a channel of the files a Workspace app put there, and of the ones it took back to the trash. */
 export async function publishAppFiles(
@@ -1775,7 +1788,8 @@ export async function publishAppFiles(
 ) {
   if (made.length + dropped.length === 0) return;
   for (const artifact of made) await publishChannelEvent(pubsub, { type: "artifact.created", channelId, artifact });
-  for (const artifactId of dropped) await publishChannelEvent(pubsub, { type: "artifact.deleted", channelId, artifactId });
+  for (const artifactId of dropped)
+    await publishChannelEvent(pubsub, { type: "artifact.deleted", channelId, artifactId });
   await publishListChanged(pubsub, orgId, "artifacts");
 }
 /**
@@ -3540,6 +3554,17 @@ async function deletableIds(db: Database, userId: string, orgId: string, list: O
   const membership = await requireActiveMembership(db, userId, orgId);
   if (can(membership, "configure")) return new Set(list.map((a) => a.id));
   const out = new Set(list.filter((a) => a.createdByType === "person" && a.createdById === userId).map((a) => a.id));
+  // What an app posted is its owner's to clean up, as an agent's is.
+  const byApp = list.filter((a) => a.createdByType === "app");
+  if (byApp.length > 0) {
+    const { workspaceApps: apps } = schema;
+    const its = [...new Set(byApp.map((a) => a.createdById))];
+    const mine = await db
+      .select({ id: apps.id })
+      .from(apps)
+      .where(and(eq(apps.orgId, orgId), eq(apps.ownerUserId, userId), inArray(apps.id, its)));
+    for (const a of byApp) if (mine.some(({ id }) => id === a.createdById)) out.add(a.id);
+  }
   const byAgent = list.filter((a) => a.createdByType === "agent");
   if (byAgent.length === 0) return out;
   const [owned, asked] = await Promise.all([
@@ -3677,7 +3702,7 @@ export async function withPersonFacts<
 >(db: Database, userId: string, orgId: string, list: T[]): Promise<(T & PersonArtifactFacts)[]> {
   if (list.length === 0) return [];
   const channelIds = [...new Set(list.flatMap((a) => (a.channelId ? [a.channelId] : [])))];
-  const [deletable, chans, conversations] = await Promise.all([
+  const [deletable, chans, conversations, posted] = await Promise.all([
     deletableIds(
       db,
       userId,
@@ -3695,6 +3720,7 @@ export async function withPersonFacts<
       orgId,
       list.map((a) => a.id),
     ),
+    namesOfApps(db, orgId, list),
   ]);
   const dmIds = chans.filter((c) => c.kind === "dm").map((c) => c.id);
   const dmMembers = dmIds.length
@@ -3794,6 +3820,7 @@ export async function withPersonFacts<
   );
   return list.map((a) => ({
     ...a,
+    createdBy: posted.get(a.id) ?? a.createdBy,
     // What lives in its conversation was never in the Drive, so it has no trash to go to (ADR 0113).
     canDelete: a.inDrive && deletable.has(a.id),
     audience: a.channelId ? (audience.get(a.channelId) ?? { kind: "dm", with: null }) : { kind: "workspace" },
@@ -3802,6 +3829,17 @@ export async function withPersonFacts<
     myAccess: edits(a) ? ("edit" as const) : ("view" as const),
     conversation: conversations.get(a.id) ?? null,
   }));
+}
+
+/** Of the files that an app posted, by file: the app with its name. */
+async function namesOfApps(db: Database, orgId: string, list: readonly Pick<ArtifactView, "id" | "createdBy">[]) {
+  const theirs = list.filter((a) => a.createdBy.type === "app");
+  const names = await postedFileApps(
+    db,
+    orgId,
+    theirs.map((a) => a.id),
+  );
+  return new Map(theirs.map(({ id, createdBy }) => [id, { ...createdBy, name: names.get(id) }]));
 }
 
 /** The people (active members of this workspace) and roles (its own, never `everyone`) a list may hold. */
@@ -4267,14 +4305,20 @@ export async function listDeletedArtifacts(
     (a.channelId ? readable.has(a.channelId) : admin || madeByPerson(a, userId)) || sharedIds.has(a.id);
   const deletable = await deletableIds(db, userId, orgId, rows.filter(reads));
   const out: TrashedArtifactView[] = [];
+  const posted = await postedFileApps(
+    db,
+    orgId,
+    rows.flatMap((a) => (a.createdByType === "app" && deletable.has(a.id) ? [a.id] : [])),
+  );
   for (const a of rows) {
     if (!deletable.has(a.id)) continue;
+    const name = posted.get(a.id);
     out.push({
       id: a.id,
       title: a.title,
       kind: a.kind,
       channelId: a.channelId,
-      createdBy: { type: a.createdByType as ArtifactAuthor["type"], id: a.createdById },
+      createdBy: { type: a.createdByType as ArtifactAuthor["type"], id: a.createdById, ...(name ? { name } : {}) },
       deletedAt: (a.deletedAt as Date).toISOString(),
       purgeAt: purgeAt(a.deletedAt as Date).toISOString(),
     });

@@ -5,12 +5,7 @@
  */
 import { APP_POSTS_A_DAY, APP_POSTS_A_MINUTE, retryInSeconds } from "@agenteschat/adapters";
 import { and, eq, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
-import {
-  type ArtifactView,
-  insertAppFile,
-  publishAppFiles,
-  trashAppFiles,
-} from "../../artifacts";
+import { type ArtifactView, insertAppFile, publishAppFiles, trashAppFiles } from "../../artifacts";
 import { recordAudit } from "../../audit";
 import { publishChannelEvent, publishMessageCreated } from "../../events";
 import { isThreadArchived, type Message, withMessageDetails } from "../../messages";
@@ -88,7 +83,11 @@ async function assertRate(tx: Transaction, app: AppRef, now: Date): Promise<void
  * The channel, held as what the app may post in until the transaction ends: whoever takes it back, archives it or turns it
  * private waits for that, or was first.
  */
-async function placeToPost(tx: Transaction, app: AppRef, declared: PlaceNeed): Promise<BoundPlace & { channelId: string }> {
+async function placeToPost(
+  tx: Transaction,
+  app: AppRef,
+  declared: PlaceNeed,
+): Promise<BoundPlace & { channelId: string }> {
   await tx
     .select({ id: places.id })
     .from(places)
@@ -169,14 +168,18 @@ async function begin(tx: Transaction, app: AppRef) {
 /** Puts the files a post was copied in place, within its transaction. In the order they were named. */
 async function putFiles(
   tx: Transaction,
-  app: AppRef,
+  app: AppRef & { name: string },
   copies: readonly Copy[],
   { messageId, channelId, threadId }: { messageId: string; channelId: string; threadId: string | null },
 ) {
   const made: { path: string; view: ArtifactView; ref: { id: string } }[] = [];
   for (const { id, path, name, blob } of copies) {
     const { orgId } = app;
-    made.push({ path, ...(await insertAppFile(tx, { id, orgId, appId: app.id, name, channelId, threadId }, blob)) });
+    const author = { type: "app" as const, id: app.id, name: app.name };
+    made.push({
+      path,
+      ...(await insertAppFile(tx, { ...{ id, orgId, name, channelId, threadId }, app: author }, blob)),
+    });
     await tx.insert(postedFiles).values({ artifactId: id, orgId, messageId, path, sha256: blob.sha });
   }
   await keepCopies(tx, copies);
@@ -237,7 +240,7 @@ export async function makePost(
       await tx
         .insert(posts)
         .values({ messageId: id, orgId, appId: app.id, appName: its.name, channelId, threadId, createdAt });
-      const files = await putFiles(tx, app, copies, { messageId: id, channelId, threadId });
+      const files = await putFiles(tx, its, copies, { messageId: id, channelId, threadId });
       const refs = files.map(({ ref }) => ref);
       const [message] = await tx
         .insert(messages)
@@ -247,7 +250,10 @@ export async function makePost(
         })
         .returning();
       await enqueueIndex(tx, { orgId, kind: "message", sourceId: id });
-      const more = { ...(files.length > 0 ? { files: files.length } : {}), ...(threadId ? { reply: true as const } : {}) };
+      const more = {
+        ...(files.length > 0 ? { files: files.length } : {}),
+        ...(threadId ? { reply: true as const } : {}),
+      };
       await auditPost(tx, its, "posted", { id, channelId, ...more });
       const answer = JSON.stringify({ id });
       if (once) await keepReceipt(tx, orgId, once, answer);
@@ -284,7 +290,7 @@ export async function editPost(
       const { channelId } = await placeToPost(tx, app, declared);
       const { threadId } = await livePost(tx, app, channelId, id);
       const has = await filesOn(tx, id);
-      const files = await putFiles(tx, app, copies, { messageId: id, channelId, threadId });
+      const files = await putFiles(tx, its, copies, { messageId: id, channelId, threadId });
       const [message] = await tx.select().from(messages).where(eq(messages.id, id));
       if (!message) throw new NoSuchPost(id);
       const was = Array.isArray(message.meta.artifacts) ? (message.meta.artifacts as { id: string }[]) : [];

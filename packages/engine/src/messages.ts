@@ -2855,30 +2855,42 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
     const id = (m.meta.longWork as { id?: unknown } | undefined)?.id;
     return typeof id === "string" ? [id] : [];
   });
-  const [receipts, usage, reactions, memories, pinned, actions, works, handed, wikiLinked, deletedArts, aliveQuotes, apps] =
-    await Promise.all([
-      // A person's message, and an agent's that mentions agents (whom it handed work to, ADR 0089).
-      receiptsFor(
-        db,
-        orgId,
-        list.filter((m) => m.authorType === "person" || m.mentionedAgentIds.length > 0),
-      ),
-      usageFor(db, orgId, list),
-      reactionsFor(
-        db,
-        orgId,
-        list.map((m) => m.id),
-      ),
-      memoriesFor(db, orgId, list),
-      pinnedOf(db, orgId, list),
-      actionsFor(db, orgId, agentMessageIds),
-      workIds.length ? workViews(db, orgId, workIds) : Promise.resolve(new Map<string, WorkView>()),
-      handedWorksOf(db, orgId, list, root),
-      withWikiLinks(db, orgId, list),
-      withDeletedArtifacts(db, orgId, list),
-      aliveQuotedIds(db, orgId, list),
-      postedBy(db, orgId, list),
-    ]);
+  const [
+    receipts,
+    usage,
+    reactions,
+    memories,
+    pinned,
+    actions,
+    works,
+    handed,
+    wikiLinked,
+    deletedArts,
+    aliveQuotes,
+    apps,
+  ] = await Promise.all([
+    // A person's message, and an agent's that mentions agents (whom it handed work to, ADR 0089).
+    receiptsFor(
+      db,
+      orgId,
+      list.filter((m) => m.authorType === "person" || m.mentionedAgentIds.length > 0),
+    ),
+    usageFor(db, orgId, list),
+    reactionsFor(
+      db,
+      orgId,
+      list.map((m) => m.id),
+    ),
+    memoriesFor(db, orgId, list),
+    pinnedOf(db, orgId, list),
+    actionsFor(db, orgId, agentMessageIds),
+    workIds.length ? workViews(db, orgId, workIds) : Promise.resolve(new Map<string, WorkView>()),
+    handedWorksOf(db, orgId, list, root),
+    withWikiLinks(db, orgId, list),
+    withDeletedArtifacts(db, orgId, list),
+    aliveQuotedIds(db, orgId, list),
+    postedBy(db, orgId, list),
+  ]);
   return list.map((m, i) => {
     const view = messageView(m);
     const wikiItem = wikiLinked[i];

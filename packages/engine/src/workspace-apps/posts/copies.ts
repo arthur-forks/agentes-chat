@@ -3,7 +3,6 @@
  * written and with its room taken first, as a file on its way (ADR 0328). What a server that ended leaves of one is swept
  * with those.
  */
-import type { AppRef } from "../database";
 import { type Database, eq, inArray, schema, type Transaction } from "@agenteschat/db";
 import { cleanFileName, type WrittenBlob } from "../../artifacts";
 import { FILE_UPLOAD_TTL_MS } from "../../file-uploads";
@@ -11,6 +10,7 @@ import { lockStorageRoom } from "../../limits";
 import { copyOut } from "../app-files/bytes";
 import { nameOf } from "../app-files/path";
 import { type AppFileDeps, type StoredFile, takeRoomForCopy } from "../app-files/records";
+import type { AppRef } from "../database";
 
 const { fileUploads } = schema;
 
@@ -81,7 +81,11 @@ export const keepCopies = async (tx: Transaction, copies: readonly Copy[]) => {
 };
 
 /** Nothing of them is kept. What can't go now is swept once it is past its time. */
-export async function dropCopies(deps: { db: Database } & Pick<AppFileDeps, "blobs">, app: AppRef, copies: readonly Copy[]) {
+export async function dropCopies(
+  deps: { db: Database } & Pick<AppFileDeps, "blobs">,
+  app: AppRef,
+  copies: readonly Copy[],
+) {
   for (const { upload, blob } of copies)
     try {
       const store = await deps.blobs.forConfig(app.orgId, blob.storageConfigId);

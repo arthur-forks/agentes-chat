@@ -130,8 +130,16 @@ const Piece = z
         .literal(true)
         .optional()
         .openapi({ description: "Of a channel: it asks for what was said before too" }),
-      adds: z.literal("history").optional().openapi({ description: "It reads the place already, but not its history" }),
-      now: z.string().optional().openapi({ description: "The channel it reads for this already" }),
+      posts: z
+        .literal(true)
+        .optional()
+        .openapi({ description: "Of a channel: it posts there, and hears the answers to its posts" }),
+      reads: z.literal(false).optional().openapi({ description: "Of a channel: it reads nothing else of it" }),
+      adds: z
+        .array(z.enum(["read", "history", "post"]))
+        .optional()
+        .openapi({ description: "It was given a channel for this already, and asks for these too" }),
+      now: z.string().optional().openapi({ description: "The channel it was given for this already" }),
     }),
   ])
   .openapi("WorkspaceAppReachPiece");
@@ -215,7 +223,9 @@ const Access = z
           label: z.string().nullable().openapi({ description: "What the app says it is for" }),
           place: Named.nullable().openapi({ description: "`null`: gone, or a private channel you may not know of" }),
           everywhere: z.boolean().openapi({ description: "Of the Drive: every file shared with everyone" }),
+          messages: z.boolean().openapi({ description: "Of a channel: it reads it, and does not only post there" }),
           history: z.boolean().openapi({ description: "Of a channel: what was said before it was approved too" }),
+          posts: z.boolean().openapi({ description: "Of a channel: it posts there" }),
           private: z.boolean(),
           member: z.boolean().openapi({ description: "You are a member of that channel" }),
           stopped: z.enum(["private", "gone"]).nullable().openapi({

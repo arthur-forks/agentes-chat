@@ -128,6 +128,11 @@ const Change = z
       name: z.string(),
       is: AppPlaceKind,
       history: z.literal(true).optional().openapi({ description: "Of a channel: what was said before too" }),
+      posts: z.literal(true).optional().openapi({ description: "Of a channel: it posts there" }),
+      reads: z
+        .literal(false)
+        .optional()
+        .openapi({ description: "Of a channel it posts in: it reads nothing else of it" }),
     }),
   ])
   .openapi("WorkspaceAppVersionChange");

@@ -80,7 +80,11 @@ const Kind = z.enum([
   "slides",
   "canvas",
 ]);
-const Author = z.object({ type: z.enum(["agent", "person"]), id: z.string() });
+const Author = z.object({
+  type: z.enum(["agent", "person", "app"]).openapi({ description: "`app`: a Workspace app, on a post of its own" }),
+  id: z.string(),
+  name: z.string().optional().openapi({ description: "An app's" }),
+});
 
 /** A comma-separated list in a query string, each item read by `item` (at most 50). */
 const csv = <T>(description: string, item: z.ZodType<T, string>) =>
@@ -1152,7 +1156,7 @@ export function artifactRoutes(deps: AppDeps) {
                 title: z.string(),
                 kind: z.string(),
                 channelId: z.uuid().nullable(),
-                createdBy: z.object({ type: z.enum(["person", "agent"]), id: z.string() }),
+                createdBy: Author,
                 deletedAt: z.string(),
                 purgeAt: z.string().openapi({ description: "When its contents go for good." }),
               }),

@@ -159,6 +159,8 @@ export async function placesNow(
 ): Promise<BoundPlace[]> {
   const rows = await boundRows(db, app);
   return rows.flatMap(({ stopped: _, stands, ...place }) =>
-    stands && place.reads && declared.some(({ need, is }) => need === place.need && is === place.kind) ? [{ ...place, as }] : [],
+    stands && place.reads && declared.some(({ need, is }) => need === place.need && is === place.kind)
+      ? [{ ...place, as }]
+      : [],
   );
 }

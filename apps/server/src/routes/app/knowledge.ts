@@ -219,7 +219,9 @@ export function knowledgeRoutes(deps: AppDeps) {
                 threadTitle: z.string().nullable().openapi({
                   description: "Message hits in a thread: its title, else its root message's first line.",
                 }),
-                author: z.object({ type: z.enum(["person", "agent"]), id: z.string(), name: z.string() }).nullable(),
+                author: z
+                  .object({ type: z.enum(["person", "agent", "app"]), id: z.string(), name: z.string() })
+                  .nullable(),
                 mediaKind: z.enum(["voice", "gif", "sticker"]).optional().openapi({
                   description: "Message hits: a voice message (its snippet is empty), a GIF or a sticker.",
                 }),
