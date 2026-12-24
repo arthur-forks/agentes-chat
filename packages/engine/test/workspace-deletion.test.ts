@@ -1218,7 +1218,7 @@ describe("one closed predicate", () => {
     for (const dir of ["packages/engine/src", "apps/server/src"]) {
       for await (const file of new Glob("**/*.ts").scan(join(REPO, dir))) {
         const path = `${dir}/${file}`;
-        if (path === "packages/engine/src/standing.ts") continue;
+        if (/^packages\/engine\/src\/standing(-open)?\.ts$/.test(path)) continue;
         const lines = (await Bun.file(join(REPO, path)).text()).split("\n");
         lines.forEach((line, i) => {
           if (COMPARES.some((pattern) => pattern.test(line))) found.push(`${path}:${i + 1}`);

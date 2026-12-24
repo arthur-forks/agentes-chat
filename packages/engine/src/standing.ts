@@ -240,10 +240,8 @@ export function workRefusal(standing: WorkspaceStanding | undefined): OrgPausedE
 /** `closedRefusal` in SQL, for queries over `organizations`: suspended, or being deleted. */
 export const closedOrg = sql<boolean>`(${organizations.standing} = 'suspended'
   or ${organizations.deletionDueAt} is not null)`;
-/** `workRefusal` in SQL, for queries over `organizations`: active, and not being deleted. */
+/** `workRefusal` in SQL, for queries over `organizations`: active, and not being deleted. As text in `standing-open.ts`. */
 export const openOrg = sql<boolean>`(${organizations.standing} = 'active' and ${organizations.deletionDueAt} is null)`;
-/** The same as text, for a function kept in the database: `row` is what its query calls a row of `organizations`. */
-export const openOrgText = (row: string) => `${row}.standing = 'active' and ${row}.deletion_due_at is null`;
 /**
  * Why the workspace's own apps are all Paused (ADR 0414), over a row of `organizations`, or null: its people may still
  * read their pages, and nothing changes in one. Being deleted comes first, for the workspace says that itself. In a

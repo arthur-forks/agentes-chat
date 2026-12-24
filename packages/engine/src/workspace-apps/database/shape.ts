@@ -7,7 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { type Executor, rowsOf, type SQL, sql, type Transaction } from "@agenteschat/db";
-import { openOrgText } from "../../standing";
+import { openOrgText } from "../../standing-open";
 
 /** The schema of every app's functions. The apps' login role may use it, and no app's role. */
 export const FUNCTIONS_SCHEMA = "agentes_apps_run";
@@ -162,17 +162,14 @@ const STILL = {
   params: "a_app uuid, a_over uuid",
   args: "uuid, uuid",
   pins: [["search_path", "pg_catalog, pg_temp"]],
-  // Read as it is asked for: `standing.ts` may still be loading where this is.
-  get source() {
-    return `
+  source: `
 begin
   return (
     select 'yes' from public.workspace_apps a join public.organizations o on o.id = a.org_id
     where a.id = a_app and a.live_version_id is not distinct from a_over
       and ${openOrgText("o")});
 end
-`;
-  },
+`,
 } as const;
 
 /** The server's own functions among the apps', beside the ones each app has. */
