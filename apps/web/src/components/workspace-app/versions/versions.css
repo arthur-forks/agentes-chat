@@ -77,6 +77,10 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+/* The search gives way, never the words of what stands beside it. */
+.app-ver__bar > :not(:first-child) {
+  flex: none;
+}
 .app-ver__packages {
   display: flex;
   flex-wrap: wrap;
