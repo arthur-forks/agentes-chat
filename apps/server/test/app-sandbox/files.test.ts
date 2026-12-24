@@ -144,10 +144,11 @@ describe.skipIf(!LIMITS_URL)("files far larger than what moves them", () => {
         on = false;
         clearInterval(look);
         await looks;
-        const [a, b, c] = [server, its, supervisor].map((bytes) => Math.round(bytes / MB));
+        const most = [server, its, supervisor].map((bytes) => Math.round(bytes / MB));
+        const [a, b, c] = most;
         console.log(`${name}, ${tool}: ${seconds} s; grew by at most: server ${a} MB, app ${b} MB, supervisor ${c} MB`);
         if (!answer.ok) throw new Error(JSON.stringify(answer));
-        grew.push(Math.max(a, b, c));
+        grew.push(...most);
         return answer.value;
       };
 
