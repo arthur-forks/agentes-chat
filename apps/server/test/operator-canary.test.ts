@@ -1074,6 +1074,7 @@ beforeAll(async () => {
     orgId,
     appId,
     userId: ownerId,
+    ...{ what: "files", folder: "tripwire/folder/" },
     blobKey: `orgs/${orgId}/workspace-app-downloads/tripwire-app-download`,
     storeUploadId: "tripwire-app-download-upload",
   });
