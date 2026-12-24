@@ -1,13 +1,11 @@
-import { keys, useApi } from "@agenteschat/client";
-import { VOICE_MAX_MS, voiceClock } from "@agenteschat/client/lib/voice";
+import { type ArtifactRef, keys, type LiveRef, newClientId, useApi } from "@agenteschat/client";
+import { playSound } from "@agenteschat/client/lib/sounds";
 import { gradientOf, mixHex } from "@agenteschat/ui/agent/engine";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, View, type ViewStyle } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from "react-native-gesture-handler";
 import Animated, {
-  type CSSTransitionProperties,
-  cubicBezier,
   useAnimatedStyle,
   useSharedValue,
   type WithSpringConfig,
@@ -15,30 +13,16 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
-import {
-  CHROME_MAX_SCALE,
-  CLICK_IN,
-  FADE_IN,
-  FADE_OUT,
-  Glass,
-  haptics,
-  Icon,
-  PressScale,
-  RISE_IN,
-  Text,
-  TOUCH,
-  useTheme,
-  useToast,
-} from "@/ui";
+import { CLICK_IN, FADE_IN, FADE_OUT, Glass, haptics, Icon, RISE_IN, Text, TOUCH, useTheme, useToast } from "@/ui";
 import { COMPOSER_FIELD, FIELD_COLUMNS } from "@/ui/Composer";
 import { voiceSurface } from "@/ui/field-surface";
-import { withOpacity } from "../chat/turn";
 import { Face } from "../shared/Face";
 import { useColors, useDirectory } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import { CANCEL_X, HOLD_MS, LOCK_Y, secondsLeft, slideIntent, waveAt } from "./logic";
-import { FOLD_MS, LIVE_WAVE, useVoiceTake, type VoiceTarget } from "./useVoiceTake";
-import { PixelWave } from "./VoiceBars";
+import { CANCEL_X, HOLD_MS, LOCK_Y, peaksOf, slideIntent } from "./logic";
+import { queueVoice } from "./outbox";
+import { useSayVoiceRefusal, useVoiceTake, type VoiceTakeOptions } from "./useVoiceTake";
+import { GLYPH, INSET, MIC, TakeWave, takeShown, useTakeClock, VoiceTakeBar } from "./VoiceTakeBar";
 
 /*
  * The ruler of a take in the composer (the field's own numbers, `Composer`'s `COMPOSER_FIELD` and `FIELD_COLUMNS`):
@@ -55,17 +39,8 @@ import { PixelWave } from "./VoiceBars";
  * edges, the clock still 14 from its left edge.
  * Holding the mic keeps the field (the gesture lives on its mic) with the live wave drawn over it.
  */
-const ANDROID = Platform.OS === "android";
-/** The mic and the take's controls: the field's round buttons. */
-const MIC = FIELD_COLUMNS.button;
-/** The controls' glyph: Material's 24dp icon on Android (IconButtonSmallTokens). */
-const GLYPH = ANDROID ? 24 : 20;
 /** The field's one-line height: the take's bar is as tall. */
 const LEAD = COMPOSER_FIELD;
-/** Each control's room inside the capsule: centered in its height, which its slop reaches. */
-const INSET = FIELD_COLUMNS.inset;
-/** Between a time and a control, and between two controls, which share it as their slop: each keeps `TOUCH` its own. */
-const GAP = 8;
 /** The microphone under the finger grows to 44 (the ruler's next size up), in its fill. */
 const HELD = 44 / MIC;
 /** The microphone takes a finger's target (`TOUCH`) from the start, before it grows. */
@@ -74,23 +49,6 @@ const MIC_SLOP = (TOUCH - MIC) / 2;
 const OVERSHOOT = 80;
 /** A flick toward a line, from past half way, counts as crossing it (points per second). */
 const FLICK = 900;
-
-/** A thrown-away take's wave folds into where the trash is (its left end), as long as `FOLD_MS`. */
-type Fold = Pick<ViewStyle, "opacity" | "transform"> & CSSTransitionProperties<ViewStyle>;
-const FOLD_EASE = cubicBezier(0.23, 1, 0.32, 1);
-const OPEN: Fold = {
-  opacity: 1,
-  transform: [{ scaleX: 1 }],
-  transitionProperty: ["opacity", "transform"],
-  transitionDuration: 0,
-};
-const FOLDED: Fold = {
-  opacity: 0,
-  transform: [{ scaleX: 0.04 }],
-  transitionProperty: ["opacity", "transform"],
-  transitionDuration: FOLD_MS,
-  transitionTimingFunction: FOLD_EASE,
-};
 
 /** How far the finger is along the way to the cancel line, 0 to 1: the clock gives way to the trash. */
 function towardTrash(x: number): number {
@@ -116,6 +74,54 @@ export interface ComposerVoice {
   active: boolean;
   /** Goes up each time a take was too short: the field shakes. */
   nope: number;
+}
+
+/** Where a take goes, and what goes with it. */
+export interface VoiceTarget extends Pick<VoiceTakeOptions, "ask" | "onRecording"> {
+  orgId: string;
+  channelId: string;
+  threadId: string | null;
+  /** The message this take answers (`meta.replyTo`). */
+  replyTo?: string | null;
+  authorId: string;
+  afterSend: () => void;
+  /**
+   * Right before a take goes: what goes with it, the text typed beside it and the files waiting above the field, once
+   * they are uploaded. Null when they can't go now: the take stays, paused, and nothing is sent.
+   */
+  prepare?: (text: string) => Promise<{ text: string; artifacts: ArtifactRef[]; liveRef?: LiveRef } | null>;
+}
+
+/** Puts a take in the line of what the conversation sends (`outbox.ts`), with what goes with it. */
+function useDeliverVoice(target: VoiceTarget): VoiceTakeOptions["deliver"] {
+  const { i18n } = useTranslation();
+  const qc = useQueryClient();
+  const sayRefusal = useSayVoiceRefusal();
+  return async (typed, pieces) => {
+    const { orgId, channelId, threadId, replyTo = null, authorId, prepare } = target;
+    const extra = prepare ? await prepare(typed) : { text: typed, artifacts: [] };
+    if (!extra) return false;
+    for (const [i, { uri, durationMs, levels }] of (await pieces()).entries())
+      queueVoice(
+        qc,
+        uri,
+        {
+          clientId: newClientId(),
+          ...{ orgId, channelId, threadId, replyTo, authorId, durationMs },
+          peaks: peaksOf(levels),
+          language: i18n.language?.slice(0, 2) ?? null,
+          // A take that could not be joined goes in pieces: what goes with it, with the first.
+          ...(i === 0 && extra.text ? { text: extra.text } : {}),
+          ...(i === 0 && extra.artifacts.length > 0 ? { artifacts: extra.artifacts } : {}),
+          ...(i === 0 && "liveRef" in extra && extra.liveRef ? { liveRef: extra.liveRef } : {}),
+        },
+        (reason) => {
+          haptics.warning();
+          sayRefusal(reason);
+        },
+      );
+    return true;
+  };
 }
 
 /** Whether this person may record now, known before the press so holding the button never waits on the network. */
@@ -156,7 +162,7 @@ function follow(t: number, limit: number): number {
  * finger's own speed. Everything that moves per frame lives on the UI thread; React hears only of the phases.
  */
 export function useVoiceComposer(
-  input: Omit<VoiceTarget, "allowed" | "needsPlan"> & {
+  input: VoiceTarget & {
     enabled: boolean;
     /** The agent this conversation is with, if one: its face listens in the field and its tones color the wave. */
     agentId?: string | null;
@@ -171,7 +177,18 @@ export function useVoiceComposer(
   const toast = useToast();
   const dir = useDirectory();
   const allowed = useVoiceAllowed(rest.orgId, enabled);
-  const take = useVoiceTake({ ...rest, allowed: allowed?.allowed ?? null, needsPlan: allowed?.reason === "plan" });
+  const take = useVoiceTake({
+    allowed: allowed?.allowed ?? null,
+    needsPlan: allowed?.reason === "plan",
+    ask: rest.ask,
+    onRecording: rest.onRecording,
+    deliver: useDeliverVoice(rest),
+    afterSend: (settled) => {
+      rest.afterSend();
+      // The same sound as a message of words, once the app's sounds have the session back (silent in silent mode).
+      void settled.then(() => playSound("send"));
+    },
+  });
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -282,35 +299,12 @@ export function useVoiceComposer(
   const clockStyle = useAnimatedStyle(() => ({ opacity: 1 - Math.max(towardTrash(x.value), binned.value) }));
   const trashStyle = useAnimatedStyle(() => ({ opacity: Math.max(towardTrash(x.value), binned.value) }));
 
-  const scrubStart = useSharedValue(0);
-  const scrubWidth = useSharedValue(0);
-  const scrub = usePanGesture({
-    enabled: take.phase === "paused",
-    activeOffsetX: [-2, 2],
-    onBegin: (e) => {
-      "worklet";
-      if (scrubWidth.value > 0) scrubStart.value = waveAt(e.x, scrubWidth.value);
-      take.progress.value = scrubStart.value;
-    },
-    onUpdate: (e) => {
-      "worklet";
-      if (scrubWidth.value > 0) take.progress.value = waveAt(e.x, scrubWidth.value);
-    },
-    onFinalize: () => {
-      "worklet";
-      scheduleOnRN(take.scrub, take.progress.value);
-    },
-  });
-
+  const shown = takeShown(take);
+  const { clock, isEnding } = useTakeClock(take);
   if (!enabled) return null;
   const { phase } = take;
-  // Thrown away: what showed the take stays while its wave folds (the held field, or the bar as it was).
-  const folding = phase === "discarding";
-  const holding = phase === "hold" || (folding && take.foldFrom === "hold");
-  const locked = phase === "locked" || (folding && take.foldFrom === "locked");
-  const paused = phase === "paused" || (folding && take.foldFrom === "paused");
-  const left = secondsLeft(take.seconds * 1000);
-  const clock = left !== null && !paused ? t("voice.left", { seconds: left }) : voiceClock(take.seconds * 1000);
+  const { isFolding: folding, isHeld: holding, isLocked: locked, isPaused: paused } = shown;
+  const looks = { take, tones, surface };
 
   const mic =
     locked || paused ? null : (
@@ -331,59 +325,6 @@ export function useVoiceComposer(
         </Animated.View>
       </GestureDetector>
     );
-
-  const wave = (handle: boolean) => (
-    <PixelWave
-      inner={take.inner}
-      edge={take.edge}
-      progress={take.progress}
-      tones={tones}
-      off={withOpacity(c.faint, 0.45)}
-      onWidth={take.setWidth}
-      height={LIVE_WAVE}
-      handle={handle}
-      {...(handle ? {} : { fade: surface })}
-    />
-  );
-  // The wave and the scrub on it, one piece for the held field and the bar; thrown away, it folds into the trash.
-  const waveBox = (
-    <GestureDetector gesture={scrub}>
-      <Animated.View
-        style={[styles.wave, styles.foldOrigin, folding && !reducedMotion ? FOLDED : OPEN]}
-        onLayout={(e) => {
-          scrubWidth.value = e.nativeEvent.layout.width;
-        }}
-      >
-        {wave(paused)}
-      </Animated.View>
-    </GestureDetector>
-  );
-  // One control the mic's size, the glyph alone; its slop fills the capsule's height. The trash is the row's last.
-  const control = (icon: "pause" | "play" | "mic" | "trash", label: string, onPress: () => void) => (
-    <PressScale
-      to={0.9}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={{
-        top: INSET,
-        bottom: INSET,
-        left: icon === "trash" ? GAP / 2 : INSET,
-        right: icon === "trash" ? INSET : GAP / 2,
-      }}
-      style={styles.button}
-    >
-      <View style={styles.center}>
-        <Icon name={icon} size={GLYPH} color={icon === "trash" ? c.danger : icon === "pause" ? c.muted : c.ink2} />
-      </View>
-    </PressScale>
-  );
-  const trash = control("trash", t("voice.delete"), () => void take.cancel(true));
-  // Paused and not listened to yet, the whole length alone; once played or scrubbed, where it is of the whole.
-  const started = take.listening || take.seconds !== take.total;
-  const pausedTime = started
-    ? `${voiceClock(take.seconds * 1000)} / ${voiceClock(take.total * 1000)}`
-    : voiceClock(take.total * 1000);
 
   const lockHint =
     holding && !folding ? (
@@ -424,12 +365,7 @@ export function useVoiceComposer(
       ) : null}
       <View style={styles.clockBox}>
         <Animated.View style={clockStyle}>
-          <Text
-            variant="subhead"
-            tone="muted"
-            numberOfLines={1}
-            style={[styles.time, left !== null && { color: c.danger }]}
-          >
+          <Text variant="subhead" tone="muted" numberOfLines={1} style={[styles.time, isEnding && { color: c.danger }]}>
             {clock}
           </Text>
         </Animated.View>
@@ -437,57 +373,12 @@ export function useVoiceComposer(
           <Icon name="trash" size={20} color={c.danger} />
         </Animated.View>
       </View>
-      {waveBox}
+      <TakeWave {...looks} />
     </Animated.View>
   ) : null;
 
   // Hands free or paused: the bar in the field's capsule, on the ruler above.
-  const bar = locked ? (
-    <>
-      <Text
-        variant="subhead"
-        tone="muted"
-        numberOfLines={1}
-        style={[styles.time, styles.timeLead, left !== null && { color: c.danger }]}
-      >
-        {clock}
-      </Text>
-      <View style={styles.gapWide} />
-      {waveBox}
-      <View style={styles.gapWide} />
-      {control("pause", t("voice.pause"), () => void take.pause())}
-      <View style={styles.gap} />
-      {trash}
-    </>
-  ) : paused ? (
-    <>
-      {control(
-        take.listening ? "pause" : "play",
-        take.listening ? t("voice.stop") : t("voice.listen"),
-        () => void take.listen(),
-      )}
-      <View style={styles.gapWide} />
-      {waveBox}
-      <View style={styles.gapWide} />
-      <Text
-        variant="subhead"
-        tone="muted"
-        numberOfLines={1}
-        maxFontSizeMultiplier={CHROME_MAX_SCALE}
-        style={styles.time}
-      >
-        {pausedTime}
-      </Text>
-      <View style={styles.gap} />
-      {take.total * 1000 < VOICE_MAX_MS ? (
-        <>
-          {control("mic", t("voice.resume"), () => void take.resume())}
-          <View style={styles.gap} />
-        </>
-      ) : null}
-      {trash}
-    </>
-  ) : null;
+  const bar = locked || paused ? <VoiceTakeBar {...looks} /> : null;
 
   const above = folding ? null : holding ? (
     <Animated.View
@@ -571,12 +462,6 @@ const styles = StyleSheet.create({
   // The clock and the trash that takes its place on the way to the cancel line, at its start.
   clockBox: { flexShrink: 0, justifyContent: "center" },
   trash: { position: "absolute", left: 0 },
-  foldOrigin: { transformOrigin: "left center" },
-  // In the bar, the clock starts 14 from the capsule's edge, as the field's words: its inset and the rest.
-  timeLead: { marginLeft: 14 - INSET },
-  gap: { width: GAP },
-  gapWide: { width: 12 },
-  wave: { flex: 1, minWidth: 0, height: LIVE_WAVE, flexDirection: "row", alignItems: "center" },
   // Above the field's right end, over the microphone.
   lock: { position: "absolute", right: 0, bottom: LEAD + 16 },
   capsule: {
