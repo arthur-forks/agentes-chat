@@ -18,7 +18,7 @@ import {
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { Computing, type ThreadTime } from "./computing";
 import { type Confinement, WORKERD } from "./confine";
-import { kernelKills, ProcessReader } from "./kernel";
+import { computedBy, kernelKills, ProcessReader } from "./kernel";
 import type { MemoryHolder } from "./memory";
 import { type OutboundCall, serveOutbound } from "./outbound";
 import type { Sharer } from "./sharing";
@@ -108,6 +108,8 @@ export class AppProcess implements MemoryHolder, Sharer {
   private asking = false;
   private stoppedAt: number | null = null;
   private stoppedMs = 0;
+  /** What of its processor time was told already. */
+  private toldMs = 0;
   private stderr = "";
   private heapFull = false;
   /** It answered once, so its program loads: an end that comes before is the app's fault, and told in its call. */
@@ -180,6 +182,14 @@ export class AppProcess implements MemoryHolder, Sharer {
     const computed = this.computing.read(letRun, read.thread);
     if (this.loaded && !this.asking && this.computing.due(letRun)) void this.smallCall();
     return computed;
+  }
+
+  /** The processor time it took since this was last asked, all its threads together. Once it is gone, the rest of it. */
+  computedMs(): number {
+    const all = this.exited ? computedBy(this.child) : (this.reader.computedMs() ?? this.toldMs);
+    const more = Math.max(0, all - this.toldMs);
+    this.toldMs += more;
+    return more;
   }
 
   /** Runs one call and gives its reply as the process wrote it. */

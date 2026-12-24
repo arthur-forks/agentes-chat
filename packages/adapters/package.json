@@ -15,6 +15,7 @@
     "./app-sandbox/authoring": "./src/app-sandbox/authoring.ts",
     "./app-sandbox/build/*": "./src/app-sandbox/build/*.ts",
     "./app-sandbox/in-flight": "./src/app-sandbox/in-flight.ts",
+    "./app-sandbox/used": "./src/app-sandbox/used.ts",
     "./app-sandbox/protocol": "./src/app-sandbox/protocol.ts",
     "./cron": "./src/cron.ts",
     "./read-capped": "./src/read-capped.ts",

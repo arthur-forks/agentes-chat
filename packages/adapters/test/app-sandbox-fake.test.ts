@@ -1,6 +1,6 @@
 import { afterAll, expect, test } from "bun:test";
 import { createFakeAppSandbox } from "../src/app-sandbox-fake";
-import { appSandboxContract, toolCall } from "./app-sandbox-contract";
+import { appSandboxContract, toolCall, usedUntilNow } from "./app-sandbox-contract";
 
 const fake = createFakeAppSandbox();
 afterAll(() => fake.close());
@@ -16,4 +16,19 @@ test("down, a call answers unreachable, those in flight too, and it works again 
   expect(await fake.status()).toEqual({ state: "unreachable" });
   fake.up();
   expect(await fake.call(toolCall("count"))).toMatchObject({ ok: true, value: 1 });
+});
+
+test("another start of it counts anew: under another name, from its first batch", async () => {
+  const { appId, orgId } = toolCall("count").version;
+  const before = await usedUntilNow(fake);
+  fake.compute({ appId, orgId }, 1500.4);
+  fake.compute({ appId, orgId }, 0.7);
+  expect(await fake.used(before)).toMatchObject({ apps: [{ appId, orgId, cpuMs: 1501, starts: 0, kills: {} }] });
+  fake.down();
+  expect(await fake.used(before)).toBeNull();
+  fake.up();
+  fake.compute({ appId, orgId }, 20);
+  const after = await fake.used(before);
+  expect(after).toMatchObject({ batch: 1, apps: [{ appId, cpuMs: 20 }] });
+  expect(after?.boot).not.toBe(before.boot);
 });

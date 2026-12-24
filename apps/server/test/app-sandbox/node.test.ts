@@ -58,7 +58,7 @@ describe.skipIf(!url)("what Node answers, an app's code gets", () => {
   const input = { service: `http://agentes:${service.port}` };
   const build = async (file: string) => {
     const files = { "index.ts": readFileSync(new URL(file, import.meta.url), "utf8") };
-    return built(await sandbox.build({ orgId: "org-1", files: source(files) })).program;
+    return built(await sandbox.build({ orgId: "org-1", appId: "app-1", files: source(files) })).program;
   };
   const answered = <T>(answer: AppAnswer) => {
     if (!answer.ok) throw new Error(JSON.stringify(answer));

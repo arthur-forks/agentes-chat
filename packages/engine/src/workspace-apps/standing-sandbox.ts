@@ -93,6 +93,7 @@ export function standingSandbox(
     build: (build) =>
       whileOpen(build.orgId, build.signal, suspendedBuild, (signal) => sandbox.build({ ...build, signal })),
     retire: (appId, keep) => sandbox.retire(appId, keep),
+    used: (kept) => sandbox.used(kept),
     status: () => sandbox.status(),
     suspend,
     async tick() {

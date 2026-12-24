@@ -277,7 +277,7 @@ export default defineApp({ name: "Types", description: "Every type there and bac
   let app: App;
   beforeAll(async () => {
     const files = [{ path: "index.ts", data: new TextEncoder().encode(INDEX) }];
-    const answer = await sandbox.build({ orgId: "org", files });
+    const answer = await sandbox.build({ orgId: "org", appId: "app-1", files });
     if (!answer.ok) throw new Error(JSON.stringify(answer));
     program = answer.built.program;
   });

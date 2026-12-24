@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AppBuildAnswer, AppCall, AppCaller, AppSandbox, BuiltApp } from "../src/app-sandbox";
 import { AppRefusal } from "../src/app-sandbox";
+import { usedUntilNow } from "./app-sandbox-contract";
 import type { StandInPackage } from "./npm-registry";
 
 const MiB = 1024 * 1024;
@@ -165,7 +166,8 @@ export const refused = (answer: AppBuildAnswer) => {
 
 let versions = 0;
 export function appBuildContract(name: string, sandbox: () => AppSandbox) {
-  const build = (files: Record<string, string>, orgId = "org-1") => sandbox().build({ orgId, files: source(files) });
+  const build = (files: Record<string, string>, orgId = "org-1") =>
+    sandbox().build({ orgId, appId: "app-1", files: source(files) });
   const nobody = (): never => {
     throw new AppRefusal({ code: "host_not_approved", retryable: false });
   };
@@ -700,9 +702,25 @@ export default defineApp({ name: "One", description: "Hears", language: "en", to
       });
     }, 120_000);
 
+    test("a build's computing is its app's, but for a rebuild that the platform began", async () => {
+      const [asked, itself] = [crypto.randomUUID(), crypto.randomUUID()];
+      const files = source(APP);
+      const kept = await usedUntilNow(sandbox());
+      built(await sandbox().build({ orgId: "org-1", appId: itself, byPlatform: true, files }));
+      built(await sandbox().build({ orgId: "org-1", appId: asked, files }));
+      const used = await sandbox().used(kept);
+      const its = used?.apps.find(({ appId }) => appId === asked);
+      // A type check alone takes that long. Nothing of a build is a start of the app.
+      expect(its).toMatchObject({ orgId: "org-1", starts: 0, kills: {} });
+      expect(its?.cpuMs).toBeGreaterThan(100);
+      expect(used?.apps.some(({ appId }) => appId === itself)).toBe(false);
+    }, 120_000);
+
     test("a build given up throws its reason", async () => {
       const signal = AbortSignal.timeout(50);
-      expect(sandbox().build({ orgId: "org-1", files: source(APP), signal })).rejects.toThrow("timed out");
+      expect(sandbox().build({ orgId: "org-1", appId: "app-1", files: source(APP), signal })).rejects.toThrow(
+        "timed out",
+      );
     });
   });
 }

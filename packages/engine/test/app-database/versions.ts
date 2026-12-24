@@ -20,7 +20,7 @@ type Tools = AppDeclaration["tools"];
  */
 export function builtOnce() {
   const sandbox = createFakeAppSandbox();
-  const built = sandbox.build({ orgId: "org", files: source(CODE) });
+  const built = sandbox.build({ orgId: "org", appId: "app-1", files: source(CODE) });
   const seen = { builds: 0, hosts: [] as string[], tools: (tools: Tools) => tools };
   const build: AppSandbox["build"] = async () => {
     seen.builds++;

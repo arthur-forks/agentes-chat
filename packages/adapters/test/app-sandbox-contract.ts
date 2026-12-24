@@ -4,7 +4,15 @@
  */
 import { describe, expect, test } from "bun:test";
 import { APP_STEP_STOP_MS } from "../src/app-guards";
-import { type AppCall, AppRefusal, type AppSandbox, AppUnanswered, appProgram } from "../src/app-sandbox";
+import {
+  type AppCall,
+  AppRefusal,
+  type AppSandbox,
+  AppUnanswered,
+  appProgram,
+  type UsedBatch,
+  type UsedKept,
+} from "../src/app-sandbox";
 
 /** A small app: a tool per thing the tests ask. */
 export const SMALL_APP = `
@@ -54,6 +62,16 @@ export function toolCall(name: string, input?: unknown, more: Partial<AppCall> &
     },
     ...rest,
   };
+}
+
+/** Everything apps used until now, each batch said to be kept as it is read. */
+export async function usedUntilNow(sandbox: AppSandbox, kept: UsedKept | null = null): Promise<UsedBatch> {
+  for (let last = kept; ; ) {
+    const batch = await sandbox.used(last);
+    if (!batch) throw new Error("the App sandbox is gone");
+    if (batch.apps.length === 0) return batch;
+    last = batch;
+  }
 }
 
 const until = async (what: () => boolean) => {
@@ -128,6 +146,29 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
         vanished: before.vanished,
         killed: before.killed,
       });
+    });
+
+    test("what apps used comes in batches, each the same until it is kept, and nothing of it comes twice", async () => {
+      const [one, other] = [toolCall("count").version, toolCall("count").version];
+      const kept = await usedUntilNow(sandbox());
+      await call("count", {}, { version: one });
+      const first = await sandbox().used(kept);
+      expect(first).toMatchObject({ boot: kept.boot, batch: kept.batch + 1 });
+      expect(first?.apps.find(({ appId }) => appId === one.appId)).toMatchObject({
+        orgId: "org-1",
+        starts: 1,
+        kills: {},
+      });
+      await call("count", {}, { version: other });
+      // Whoever asks and hasn't kept it gets the same, whatever came since.
+      for (const said of [null, kept, { boot: "another start of it", batch: 1000 }])
+        expect(await sandbox().used(said)).toEqual(first);
+      const second = await sandbox().used(first);
+      expect(second?.batch).toBe(kept.batch + 2);
+      expect(second?.apps.find(({ appId }) => appId === other.appId)).toMatchObject({ starts: 1 });
+      expect(second?.apps.find(({ appId }) => appId === one.appId)?.starts ?? 0).toBe(0);
+      // A server that is late says again what another said already.
+      expect(await sandbox().used(first)).toEqual(second);
     });
 
     test("a suspension ends a process that is only starting too", async () => {

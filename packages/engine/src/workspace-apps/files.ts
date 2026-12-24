@@ -212,7 +212,7 @@ export async function checkAppFiles(deps: AppFilesDeps, app: AppRef): Promise<vo
 /** Answers whether the Version can't be built any more. One the workspace has no room for now is tried with the next look. */
 async function buildAgain(deps: AppFilesDeps, version: typeof workspaceAppVersions.$inferSelect): Promise<boolean> {
   try {
-    await ensureBuilt(deps, versionOf(version));
+    await ensureBuilt(deps, versionOf(version), { byPlatform: true });
     return false;
   } catch (error) {
     if (error instanceof UnavailableError) throw new BusyJobError(error.message, BUILDS_AWAY_MS);

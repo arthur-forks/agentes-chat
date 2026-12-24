@@ -48,6 +48,7 @@ import {
   type AppProgram,
   type AppRequest,
   type AppStopReason,
+  type AppUsed,
   type AppVersionRef,
   type BuildMessage,
   type CallMessage,
@@ -67,6 +68,8 @@ import {
   stopMs,
   TICKET_HEADER,
   UNANSWERED_HEADER,
+  type UsedBatch,
+  type UsedKept,
 } from "./app-sandbox/protocol";
 import { readCapped } from "./read-capped";
 
@@ -94,10 +97,13 @@ export type {
   AppRequest,
   AppSourceFile,
   AppStopReason,
+  AppUsed,
   AppVersionRef,
   BuiltApp,
   ReplacedPackage,
   SandboxFacts,
+  UsedBatch,
+  UsedKept,
 };
 export { APP_COPY_STOPS, APP_KILL_REASONS };
 
@@ -185,6 +191,11 @@ export interface AppSandbox {
    * makes none (`standingSandbox` of the engine). False: the App sandbox couldn't be told.
    */
   suspend(orgIds: readonly string[]): Promise<boolean>;
+  /**
+   * What apps used since the last batch that was kept (ADR 0413 §3). The same batch again until `kept` names it, so
+   * keep each once, by its `boot` and number, and only then say so. Null: the App sandbox couldn't be asked.
+   */
+  used(kept: UsedKept | null): Promise<UsedBatch | null>;
   /** Asked now, answered within seconds whatever the App sandbox does. */
   status(): Promise<AppSandboxStatus>;
   close(): Promise<void>;
@@ -587,11 +598,11 @@ export function createAppSandbox({
     return { ...appFailed("stopping", true, { reason: stopped }), logs: reply.logs };
   };
 
-  const postBuild = async ({ orgId, files }: AppBuild, ticket: string, signal: AbortSignal) => {
+  const postBuild = async ({ orgId, appId, byPlatform, files }: AppBuild, ticket: string, signal: AbortSignal) => {
     const listed = files.map(({ path, data }) => ({ name: path, size: data.byteLength }));
     const res = await fetch(new URL("/build", url).href, {
       method: "POST",
-      body: written({ orgId, ticket, callback, files: listed } satisfies BuildMessage, files),
+      body: written({ orgId, appId, byPlatform, ticket, callback, files: listed } satisfies BuildMessage, files),
       signal,
       keepalive: false,
       timeout: false,
@@ -687,6 +698,23 @@ export function createAppSandbox({
         failed(causeOf(error));
         return false;
       }
+    },
+
+    async used(kept) {
+      try {
+        const res = await fetch(new URL("/used", url).href, {
+          method: "POST",
+          body: JSON.stringify(kept),
+          signal: AbortSignal.timeout(STATUS_MS),
+          keepalive: false,
+        } as BunFetchRequestInit);
+        // One of an earlier release of this server's keeps no such count.
+        if (res.status === 200) return (await res.json()) as UsedBatch;
+        failed(`used_${res.status}`);
+      } catch (error) {
+        failed(causeOf(error));
+      }
+      return null;
     },
 
     async status() {
