@@ -121,8 +121,8 @@ export interface WorkspaceAppEntry {
   name: string;
   draft: boolean;
   level: WorkspaceAppLevel;
-  /** Never `archived`: an Archived app is on no such list. */
-  state: WorkspaceAppStanding["state"];
+  /** An Archived app is on no such list. */
+  state: Exclude<WorkspaceAppStanding["state"], "archived">;
   place: WorkspaceAppPlace;
   /** How many things in it wait for me. Absent while the server counts none. */
   waiting?: number;
@@ -9240,7 +9240,7 @@ export type NotificationKind =
    * `latest.reason` why. Waits where a person can end it.
    */
   | "workspace_app_paused"
-  /** ADR 0401 §7: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
+  /** ADR 0401 §9: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
   | "workspace_app_passed"
   /**
    * An update of a skill from its link: `latest.statusTo` `updated`, `waiting` (it changes files that run: who manages

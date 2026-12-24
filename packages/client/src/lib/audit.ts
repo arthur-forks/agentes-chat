@@ -131,7 +131,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
   }
-  // What stopped an app, let it go on or passed it to its next owner (ADR 0401 §7).
+  // What stopped an app, let it go on or passed it to its next owner (ADR 0401 §7, §9).
   if (area === "workspace_app") {
     const app = auditStr(row.details.app) ?? "";
     const reason = APP_PAUSES.find((why) => why === row.details.reason);

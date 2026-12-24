@@ -51,9 +51,7 @@ const AppList = z
         name: z.string(),
         draft: z.boolean().openapi({ description: "Nobody but its owner may use it" }),
         level: z.enum(["use", "edit"]).openapi({ description: "What I may do with it" }),
-        state: z
-          .enum(["live", "paused", "archived"])
-          .openapi({ description: "Never `archived`: it is on no such list" }),
+        state: z.enum(["live", "paused"]).openapi({ description: "An Archived app is on no such list" }),
         place: AppPlace,
       }),
     ),

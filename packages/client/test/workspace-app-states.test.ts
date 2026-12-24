@@ -94,14 +94,14 @@ describe("what whoever looks after it may do", () => {
 });
 
 describe("an app in the list of all of them", () => {
-  test("its owner, who can use it and what agents may be given", () => {
+  test("its owner, its live Version, who can use it and what agents may be given", () => {
     const shared = app({ audience: { everyone: false, roles: 1, people: 3 }, tools: 5, offered: 2 });
-    expect(managedAppLine(t, shared)).toBe("Ana Souza · 1 role and 3 people · Offered to agents: 2 of 5");
-    expect(managedAppLine(t, app())).toBe("Ana Souza · Only its owner");
+    expect(managedAppLine(t, shared)).toBe("Ana Souza · Version 3 · 1 role and 3 people · Offered to agents: 2 of 5");
+    expect(managedAppLine(t, app())).toBe("Ana Souza · Version 3 · Only its owner");
   });
 
   test("nobody's, or with nothing live", () => {
-    expect(managedAppLine(t, app({ owner: null }))).toBe("No owner");
+    expect(managedAppLine(t, app({ owner: null }))).toBe("No owner · Version 3");
     expect(managedAppLine(t, app({ owner: { id: "u", name: "" } }))).toStartWith("No owner · ");
     expect(managedAppLine(t, app({ version: null, draft: true }))).toBe("Ana Souza · Nothing live yet");
   });

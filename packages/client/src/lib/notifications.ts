@@ -455,7 +455,7 @@ const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "o
   owner_left: "ownerLeft",
   computing: "computing",
 };
-/** What became of an app without its owner's hand (ADR 0401 §7): paused by agentes.chat, or theirs now. */
+/** What became of an app without its owner's hand (ADR 0401 §7, §9): paused by agentes.chat, or theirs now. */
 export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
   kind === "workspace_app_paused" || kind === "workspace_app_passed";
 

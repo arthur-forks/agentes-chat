@@ -7,6 +7,7 @@ import { ApiError } from "../api/http";
 import type { ManagedWorkspaceApp, WorkspaceAppStanding, WorkspaceAppStateAct } from "../api/types";
 import { errorText } from "./errors";
 import { formatShortDate, namesText } from "./format";
+import { appsNamed } from "./workspace-apps";
 
 /** Its page among the workspace's apps, in Settings › Apps: `?service=app:<id>`. */
 const OPENS = "app:";
@@ -65,7 +66,44 @@ export function appActError(t: TFunction, error: unknown, { owner }: Pick<Manage
   return errorText(t, error);
 }
 
-/** The app in the list of all of them: whose it is, who can use it, and what of it agents may be given. */
+/** How it runs, on its page in Settings: `appStandingLine`, or the plain state where nothing more is said of it. */
+export function appRunsLine(
+  t: TFunction,
+  app: Pick<ManagedWorkspaceApp, "standing" | "owner" | "version">,
+  at: { workspace: string; locale: string },
+): string {
+  const { state } = app.standing;
+  return appStandingLine(t, app, at) ?? t(PLAIN[state === "live" && app.version === null ? "none" : state]);
+}
+const PLAIN = {
+  live: "workspaceApps.live",
+  none: "workspaceApps.nothingLive",
+  paused: "workspaceApps.paused",
+  archived: "workspaceApps.archived",
+} as const;
+
+/** More than these are found by their name, or listed on a press. */
+const INLINE = 10;
+
+/** What the list of every app shows for `query`, or for a press on "See all" (`all`): the Archived ones apart. */
+export function managedAppList(apps: readonly ManagedWorkspaceApp[], { query, all }: { query: string; all: boolean }) {
+  const long = apps.length > INLINE;
+  const asked = long ? query.trim() : "";
+  const found = asked ? appsNamed(apps, asked) : [...apps];
+  const shown = long && !asked && !all ? found.slice(0, INLINE) : found;
+  const isArchived = ({ standing }: ManagedWorkspaceApp) => standing.state === "archived";
+  return {
+    asked,
+    /** Whether the list has a search. */
+    long,
+    /** Whether it can be cut, and shown whole. */
+    folds: long && !asked,
+    acting: shown.filter((app) => !isArchived(app)),
+    archived: shown.filter(isArchived),
+  };
+}
+
+/** The app in the list of all of them: whose it is, what is live, who can use it, and what of it agents may be given. */
 export function managedAppLine(t: TFunction, app: ManagedWorkspaceApp): string {
   const { owner, audience, version, tools, offered } = app;
   const { everyone, roles, people } = audience;
@@ -79,7 +117,8 @@ export function managedAppLine(t: TFunction, app: ManagedWorkspaceApp): string {
         ]);
   return [
     owner?.name || t("workspaceApps.noOwner"),
-    version === null ? t("workspaceApps.nothingLive") : who,
+    version === null ? t("workspaceApps.nothingLive") : t("workspaceApps.reach.version", { version }),
+    version !== null && who,
     tools > 0 && t("workspaceApps.tools.offeredOf", { offered, total: tools }),
   ]
     .filter(Boolean)
