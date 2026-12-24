@@ -29100,6 +29100,7 @@ export const ptBR = {
       failed: "O código do app falhou.",
       hostNotApproved: "O app não tem aprovação para chamar {{host}}.",
       stopping: "O app está parando e não aceita nada novo.",
+      notRunning: "Quem deveria receber isto não está rodando.",
       readOnly: "Esta chamada só pode ler.",
       sqlRefused: "Os dados do app recusaram um comando: {{what}}.",
       sqlError: "Um comando nos dados do app falhou.",

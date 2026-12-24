@@ -100,7 +100,7 @@ export async function tellEnds(deps: AppExecutionDeps, of?: { ended?: string; wa
   const waits = await deps.db
     .select({ id: steps.id, executionId: steps.executionId, state: executions.state, result: executions.result })
     .from(steps)
-    .innerJoin(executions, eq(executions.id, steps.waitsFor))
+    .innerJoin(executions, and(eq(executions.id, steps.waitsFor), eq(executions.orgId, steps.orgId)))
     .where(
       and(
         eq(steps.state, "open"),

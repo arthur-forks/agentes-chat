@@ -112,6 +112,12 @@ export async function endOps(tx: Transaction, ex: Execution, ended: EndedOp[], n
   if (ex.state === "running") await passDue(tx, ex, now);
 }
 
+/** Rows for one statement: PostgreSQL takes 65,535 parameters. */
+const ROWS_AT_ONCE = 1000;
+export async function inBatches<R>(rows: R[], write: (some: R[]) => PromiseLike<unknown>): Promise<void> {
+  for (let i = 0; i < rows.length; i += ROWS_AT_ONCE) await write(rows.slice(i, i + ROWS_AT_ONCE));
+}
+
 /** Another pass of its body, unless one is due: the one under way sees by itself that more has ended (`run.ts`). */
 export const passDue = (tx: Transaction, ex: Pick<Execution, "id" | "orgId" | "appId">, now: Date) =>
   tx
@@ -194,3 +200,15 @@ export async function beginTurns(tx: Transaction, app: AppRef, name: string, now
 /** What a wait for an execution is told of its end, as JSON. */
 export const endOf = ({ state, result }: Pick<Execution, "state" | "result">) =>
   state === "done" ? `{"state":"done","result":${result ?? "null"}}` : `{"state":"cancelled"}`;
+
+/** Gives a function's free turns, unless the app is paused, and tells what watches it. Answers how many began. */
+export async function giveTurns(deps: AppExecutionDeps, app: AppRef, name: string): Promise<number> {
+  const begun = await deps.db.transaction(async (tx) => {
+    const held = await holdApp(tx, app);
+    if (!held || held.pause) return 0;
+    await lockStarts(tx, app.id);
+    return beginTurns(tx, app, name, deps.now?.() ?? new Date());
+  });
+  if (begun > 0) deps.appDatabases?.changed(app, [watchName(name)]);
+  return begun;
+}

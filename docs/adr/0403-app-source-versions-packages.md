@@ -217,7 +217,7 @@ export default defineApp({
   | Reach | `not_bound`, `host_not_approved`, `needs_reconnect`, `read_only` | ADR 0408, ADR 0409 |
   | Data | `sql_refused` with `what`, `sql_error`, `ambiguous_columns`, `store_full` | ADR 0404 |
   | Durable | `step_failed`, which the body can catch | ADR 0405 |
-  | Listeners | `not_running`, `stopping` | ADR 0407 |
+  | Listeners | `not_running`, which an event sent to an execution that ended meets too (ADR 0405), and `stopping` | ADR 0407 |
   | Sockets | `too_many_sockets`, `redirected`, `handshake_failed` | ADR 0408 |
   | Certificate | `scheme_refused` | ADR 0408 |
   | A Visit's page | `navigation_stalled`, `insecure_address`, `element_not_found`, `field_masked` | ADR 0411 |

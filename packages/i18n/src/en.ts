@@ -30142,6 +30142,8 @@ export const en = {
       /** `host`: an address on the internet, such as api.example.com. */
       hostNotApproved: "The app is not approved to call {{host}}.",
       stopping: "The app is stopping and takes nothing new.",
+      /** An app sent something to work of its own that has ended, or to a connection it holds that is down. */
+      notRunning: "What this was sent to isn't running.",
       readOnly: "This call may only read.",
       /** `what`: the part of the statement that isn't allowed, always in English: it is for whoever builds the app. */
       sqlRefused: "The app's data refused a statement: {{what}}.",

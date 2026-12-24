@@ -144,9 +144,9 @@ This is what a person reads when a call is refused. The list of codes is closed 
 `{…}` is filled in.
 
 The codes that a page can meet today have their sentences in all fourteen languages, and
-`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 16 belong to parts that aren't built,
+`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 15 belong to parts that aren't built,
 and get theirs with the part: `not_lent`, `needs_approval`, `not_bound`, `needs_reconnect`, `redirected`,
-`scheme_refused`, `handshake_failed`, `step_failed`, `not_running`, `too_many_sockets`, `navigation_stalled`,
+`scheme_refused`, `handshake_failed`, `step_failed`, `too_many_sockets`, `navigation_stalled`,
 `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
 read as `failed`.
 
@@ -176,7 +176,7 @@ read as `failed`.
 | `store_full`, with `what` the workspace's storage | The workspace's storage is full. | O armazenamento do workspace encheu. |
 | `store_full`, with `what` the app's own limit | This app's data is full. | Os dados deste app encheram. |
 | `step_failed` | The step {name} failed. | A etapa {name} falhou. |
-| `not_running` | Its Listener is not running. | O Listener dele não está rodando. |
+| `not_running`, of a Listener or of an execution that ended | What this was sent to isn't running. | Quem deveria receber isto não está rodando. |
 | `stopping` | The app is stopping and takes nothing new. | O app está parando e não aceita nada novo. |
 | `too_many_sockets` | The app has too many connections open. | O app tem conexões abertas demais. |
 | `redirected` | {host} sent the call elsewhere ({status}), and it was not followed. | {host} mandou a chamada para outro lugar ({status}), e ela não foi seguida. |

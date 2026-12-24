@@ -159,6 +159,7 @@ const REFUSAL_SENTENCES = {
   ambiguous_columns: "ambiguousColumns",
   store_full: "appFull",
   stopping: "stopping",
+  not_running: "notRunning",
   rate_limited: "rateLimited",
   limit_reached: "limitReached",
 } as const;

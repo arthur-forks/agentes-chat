@@ -27,17 +27,17 @@ export const jobDone = (tx: Transaction, id: string) => tx.delete(outbox).where(
 
 /** The filling of an app's places that runs in this process, and the one that starts as it ends. */
 const running = new Map<string, Promise<number>>();
-const next = new Map<string, Promise<number>>();
+const upNext = new Map<string, Promise<number>>();
 
 /**
  * Fills the app's places in the outbox from its line, with all that was written before the call. Those who ask while it
  * is being done share the next time: one for each would hold a connection each, waiting for the same lock.
  */
 export function fillPlaces(deps: AppExecutionDeps, app: AppRef): Promise<number> {
-  const shared = next.get(app.id);
+  const shared = upNext.get(app.id);
   if (shared) return shared;
   const run = () => {
-    next.delete(app.id);
+    upNext.delete(app.id);
     const mine = fill(deps, app).finally(() => running.delete(app.id));
     running.set(app.id, mine);
     return mine;
@@ -45,7 +45,7 @@ export function fillPlaces(deps: AppExecutionDeps, app: AppRef): Promise<number>
   const before = running.get(app.id);
   if (!before) return run();
   const after = before.then(run, run);
-  next.set(app.id, after);
+  upNext.set(app.id, after);
   return after;
 }
 

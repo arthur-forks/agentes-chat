@@ -16,8 +16,8 @@
   `workspace-app-executions.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
   yet: what a person or the app decides on an execution (§6, §7: an execution is Halted and stays so, with all it had),
-  §8 but for staying on the Version it started on, §9 but for the hold and the suspension of a workspace, the log (§10)
-  and the views (§11). For those the inbox's grouped rows are in `packages/engine/src/notifications.ts` and the Activity
+  §8 but for staying on the Version it started on, §9 but for the hold and the suspension of a workspace, the count of
+  starts per day (§4), the log (§10) and the views (§11). For those the inbox's grouped rows are in `packages/engine/src/notifications.ts` and the Activity
   tab on an app's manage page (ADR 0401).
 
 ## Context
@@ -80,7 +80,9 @@ says what was measured.
   all or nothing uses a batch (ADR 0404).
 - **A write's position is its own text and its number among the same text**, not its number among all writes: two
   writes sent at once may arrive in either order, and a retry may take another branch. Its values don't count, so a write
-  whose values hold the time of the try is the same write. A start and an event sent in a Step have a receipt too.
+  whose values hold the time of the try is the same write. The cost is a Step that picks its rows and writes them one by
+  one: on another try it may pick others, and the first of those is taken for a write that was made. The Building guide
+  has one Step pick and another write. A start and an event sent in a Step have a receipt too.
 - **A receipt also proves who writes.** It is made by a function of the server's in the write's own transaction, which
   first checks that the try still holds its Step. A try that another one took the place of keeps nothing from then on.
   The receipts of a Step go once it succeeded or its execution ended. Those of a Step that failed for good stay with it,

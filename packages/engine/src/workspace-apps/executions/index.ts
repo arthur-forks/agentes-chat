@@ -9,18 +9,7 @@ import { openOrg } from "../../standing";
 import { tellEnds, withExecution } from "./events";
 import { appsInLine, feedLine, freePlaces } from "./line";
 import { runWork } from "./run";
-import {
-  type AppExecutionDeps,
-  beginTurns,
-  endOps,
-  executions,
-  haltExecution,
-  holdApp,
-  lockStarts,
-  organizations,
-  steps,
-  watchName,
-} from "./state";
+import { type AppExecutionDeps, endOps, executions, giveTurns, haltExecution, organizations, steps } from "./state";
 
 export { type AppEvent, sendEvent } from "./events";
 export { type AppStart, type AppStarted, type AppStarts, startExecutions } from "./start";
@@ -86,15 +75,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
         ),
       );
     for (const { name, ...app } of waiting) {
-      const begun = await db.transaction(async (tx) => {
-        const held = await holdApp(tx, app);
-        if (!held || held.pause) return 0;
-        await lockStarts(tx, app.id);
-        return beginTurns(tx, app, name, now);
-      });
-      if (begun === 0) continue;
-      deps.appDatabases?.changed(app, [watchName(name)]);
-      await feedLine(deps, app);
+      if ((await giveTurns(deps, app, name)) > 0) await feedLine(deps, app);
     }
   };
 

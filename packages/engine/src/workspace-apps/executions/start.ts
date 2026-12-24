@@ -18,6 +18,7 @@ import {
   beginTurns,
   executions,
   holdApp,
+  inBatches,
   keepReceipt,
   lockStarts,
   receiptOf,
@@ -55,9 +56,6 @@ export interface AppStarted {
   id: string;
   started: boolean;
 }
-
-/** Room for a statement's parameters: PostgreSQL takes 65,535. */
-const ROWS_AT_ONCE = 1000;
 
 /** Starts all of them or none, on the app's live Version. Throws the `AppRefusal` the app's code meets. */
 export async function startExecutions(
@@ -159,15 +157,13 @@ async function make(
       beganAt: later || waits ? null : now,
     };
   });
-  for (let i = 0; i < rows.length; i += ROWS_AT_ONCE) {
-    const some = rows.slice(i, i + ROWS_AT_ONCE);
-    await tx.insert(executions).values(some);
-    const begun = some.filter(({ beganAt }) => beganAt);
-    if (begun.length > 0)
-      await tx
-        .insert(work)
-        .values(begun.map(({ id }) => ({ id, orgId: app.orgId, appId: app.id, executionId: id, dueAt: now })));
-  }
+  await inBatches(rows, (some) => tx.insert(executions).values(some));
+  const begun = rows.filter(({ beganAt }) => beganAt);
+  await inBatches(begun, (some) =>
+    tx
+      .insert(work)
+      .values(some.map(({ id }) => ({ id, orgId: app.orgId, appId: app.id, executionId: id, dueAt: now }))),
+  );
   if (inLine) await beginTurns(tx, app, name, now);
 }
 

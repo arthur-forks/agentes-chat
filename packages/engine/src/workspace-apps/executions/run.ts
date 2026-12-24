@@ -21,12 +21,13 @@ import {
   type AppCall,
   type AppCaller,
   type AppFailure,
+  type AppLimitInFlight,
   AppRefusal,
 } from "@agenteschat/adapters";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
-import { and, eq, isNotNull, type schema, sql, type Transaction } from "@agenteschat/db";
+import { and, eq, gt, inArray, isNotNull, or, type schema, sql, type Transaction } from "@agenteschat/db";
 import { z } from "zod";
-import { cutText } from "../../format";
+import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
 import { openOrg } from "../../standing";
 import { answerApp } from "../ask";
@@ -38,17 +39,17 @@ import { fillPlaces, jobDone } from "./line";
 import { historyPage } from "./read";
 import {
   type AppExecutionDeps,
-  beginTurns,
   type Execution,
   type ExecutionStep,
   type ExecutionWork,
   endExecution,
   endOps,
   executions,
+  giveTurns,
   haltExecution,
   holdApp,
+  inBatches,
   lockExecution,
-  lockStarts,
   opOf,
   organizations,
   passDue,
@@ -60,6 +61,9 @@ import {
   workspaceApps,
   workspaceAppVersions,
 } from "./state";
+
+/** What a piece of work is back in the line with: no place, and no try that holds it. */
+const NO_PLACE = { queuedAt: null, claim: null, claimedAt: null };
 
 /** While an app's tables are being changed its Steps wait, a moment most often. */
 const UPDATING_MS = 1000;
@@ -88,7 +92,7 @@ async function take({ db, appDatabases, now }: AppExecutionDeps, workId: string,
   if (!found) return null;
   if (!found.open || found.state === "halted") {
     await db.transaction(async (tx) => {
-      await tx.update(work).set({ queuedAt: null, claim: null, claimedAt: null }).where(eq(work.id, workId));
+      await tx.update(work).set(NO_PLACE).where(eq(work.id, workId));
       await jobDone(tx, jobId);
     });
     return null;
@@ -122,9 +126,9 @@ export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<v
   const taken = await take(deps, workId, job.id);
   if (taken) {
     const { answer, begun } = await call(deps, taken);
-    const fault = answer.ok ? null : await faultOf(deps, answer.error, begun.refused);
+    const fault = answer.ok ? null : await faultOf(deps, answer.error, begun);
     if (fault === "away") {
-      await deps.db.update(work).set({ claim: null, claimedAt: null }).where(mine(taken));
+      await deps.db.update(work).set({ claim: null, claimedAt: null }).where(isHeld(taken));
       throw new BusyJobError("the App sandbox takes no work now", APP_SANDBOX_AWAY_MS);
     }
     // It may have been another one's fault that ended the process, unless it ran alone.
@@ -135,7 +139,8 @@ export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<v
   await fillPlaces(deps, { id: appId, orgId: job.orgId ?? "" });
 }
 
-const mine = ({ work: { id, claim } }: Taken) => and(eq(work.id, id), eq(work.claim, claim));
+/** The work, for as long as this try holds it. */
+const isHeld = ({ work: { id, claim } }: Taken) => and(eq(work.id, id), eq(work.claim, claim));
 
 /** What the platform refused in the call and whether its Step began, as the call went. */
 interface Begun {
@@ -195,6 +200,8 @@ async function call(deps: AppExecutionDeps, taken: Taken): Promise<{ answer: App
   return { answer, begun };
 }
 
+const IN_FLIGHT: AppLimitInFlight[] = ["calls_in_flight", "bytes_in_flight"];
+
 /**
  * Whether it was the platform that failed and not what ran. `ended`: the app's process ended under it. `away`: there is
  * no App sandbox, or no room in it. Null: the app's code failed, a refusal of the platform's it let through included.
@@ -202,11 +209,12 @@ async function call(deps: AppExecutionDeps, taken: Taken): Promise<{ answer: App
 async function faultOf(
   { appSandbox }: AppExecutionDeps,
   { code, reason, what }: AppFailure,
-  refused: AppFailure[],
+  begun: Begun,
 ): Promise<"ended" | "away" | null> {
-  if (refused.some((one) => one.code === code && one.reason === reason)) return null;
+  // The app's other calls take all an app may have in flight, and it did nothing of its own yet that could be at fault.
+  if (code === "limit_reached" && !begun.step && (IN_FLIGHT as readonly unknown[]).includes(what)) return "away";
+  if (begun.refused.some((one) => one.code === code && one.reason === reason)) return null;
   if (code === "rate_limited" || code === "stopping") return "away";
-  if (code === "limit_reached" && what === "calls_in_flight") return "away";
   if (code !== "unreachable") return null;
   if (reason === "server_memory") return "away";
   if ((APP_KILL_REASONS as readonly unknown[]).includes(reason)) return "ended";
@@ -218,25 +226,26 @@ async function again({ db, now }: AppExecutionDeps, taken: Taken) {
   await db.transaction(async (tx) => {
     const [back] = await tx
       .update(work)
-      .set({ solo: true, queuedAt: null, claim: null, claimedAt: null, dueAt: now?.() ?? new Date() })
-      .where(mine(taken))
+      .set({ ...NO_PLACE, solo: true, dueAt: now?.() ?? new Date() })
+      .where(isHeld(taken))
       .returning({ id: work.id });
     if (back) await jobDone(tx, taken.jobId);
   });
 }
 
-const errorOf = ({ code, what, reason, appCode, message }: AppFailure, logs: AppAnswer["logs"]): StepError => ({
-  code,
-  what,
-  reason,
-  appCode,
+/** As words of the app's own, all of it is made fit to be kept: what can't be would have the Step run for ever. */
+function errorOf({ code, what, reason, appCode, message }: AppFailure, logs: AppAnswer["logs"]): StepError {
+  const said = (text: string | undefined) => (text ? pgSafeText(cutText(text, APP_STEP_ERROR_CHARS)) : undefined);
   // What else it threw goes to its log alone: the last line there says it.
-  message:
-    message ??
-    (code === "failed"
-      ? cutText(logs.filter(({ level }) => level === "error").at(-1)?.text ?? "", APP_STEP_ERROR_CHARS) || undefined
-      : undefined),
-});
+  const thrown = code === "failed" ? logs.filter(({ level }) => level === "error").at(-1)?.text : undefined;
+  return {
+    code,
+    what: said(what),
+    reason: said(reason),
+    appCode: said(appCode),
+    message: said(message ?? thrown),
+  };
+}
 
 /** It ran out of time or its process ended, which says nothing of what the code decided. */
 const hadBadLuck = ({ code }: StepError) => code === "timed_out" || code === "unreachable";
@@ -260,7 +269,7 @@ async function settle(
     if (!(await holdApp(tx, app))) return null;
     const ex = await lockExecution(tx, taken.ex.id);
     if (!ex || ex.endedAt) return null;
-    const [held] = await tx.select({ id: work.id }).from(work).where(mine(taken)).for("update");
+    const [held] = await tx.select({ id: work.id }).from(work).where(isHeld(taken)).for("update");
     if (!held) return null;
     await jobDone(tx, taken.jobId);
     await write(tx, ex, now);
@@ -282,7 +291,7 @@ async function stepEnded(
     const error = answer.ok ? undefined : errorOf(answer.error, answer.logs);
     if ((!begun && !(error && hadBadLuck(error))) || (result && !result.success)) {
       // The body never came to its Step: it went another way, or threw on it.
-      await tx.update(work).set({ queuedAt: null, claim: null, claimedAt: null }).where(eq(work.id, step.id));
+      await tx.update(work).set(NO_PLACE).where(eq(work.id, step.id));
       await haltExecution(tx, ex, { why: error ? "body_failed" : "another_path", op: step.name, error });
       return;
     }
@@ -305,8 +314,10 @@ async function stepEnded(
     const failures = taken.work.failures + 1;
     const at = error.code === "app_error" ? null : retryAt(step.options?.retries ?? RETRIES, failures, now);
     if (at) {
-      const back = { failures, dueAt: at, queuedAt: null, claim: null, claimedAt: null };
-      await tx.update(work).set(back).where(eq(work.id, step.id));
+      await tx
+        .update(work)
+        .set({ ...NO_PLACE, failures, dueAt: at })
+        .where(eq(work.id, step.id));
       return;
     }
     // Its receipts stay: whoever has it tried again must not have its writes made twice.
@@ -317,7 +328,11 @@ async function stepEnded(
 
 const opRef = z.tuple([
   z.enum(["do", "sleep", "wait"]),
-  z.string().min(1).max(APP_STEP_NAME_CHARS),
+  z
+    .string()
+    .min(1)
+    .max(APP_STEP_NAME_CHARS)
+    .refine((name) => pgSafeText(name) === name),
   z.number().int().min(0),
 ]);
 const ms = z.number().min(0);
@@ -365,9 +380,6 @@ function overAt({ ms, timeoutMs, until }: Reached, now: Date): Date | null {
   return length === undefined ? null : new Date(Math.min(now.getTime() + length, latest));
 }
 
-/** Room for a statement's parameters: PostgreSQL takes 65,535. */
-const ROWS_AT_ONCE = 1000;
-
 async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer) {
   const app = { id: taken.ex.appId, orgId: taken.ex.orgId };
   const came = answer.ok ? passAnswer.safeParse(answer.value) : null;
@@ -380,8 +392,10 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
       // A body that throws throws again. One that ran out of time, or whose process ended, may have had bad luck.
       const at = hadBadLuck(error) ? retryAt(RETRIES, failures, now) : null;
       if (!at) return failed(error);
-      const back = { failures, dueAt: at, queuedAt: null, claim: null, claimedAt: null };
-      await tx.update(work).set(back).where(eq(work.id, ex.id));
+      await tx
+        .update(work)
+        .set({ ...NO_PLACE, failures, dueAt: at })
+        .where(eq(work.id, ex.id));
       return;
     }
     if (!came?.success) return failed({ code: "failed", reason: "no_such_answer" });
@@ -396,8 +410,20 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
         .where(and(eq(steps.executionId, ex.id), eq(steps.kind, kind), eq(steps.name, name), eq(steps.nth, nth)));
       return haltExecution(tx, ex, { why: "step_failed", op: name, error: step?.error ?? undefined });
     }
-    if (ex.steps + pass.reached.length > APP_EXECUTION_STEPS + (await openOnes(tx, ex)))
+    // Among what it came to is what an earlier pass did: still open, or ended since this one was told.
+    const known = await tx.$count(
+      steps,
+      and(eq(steps.executionId, ex.id), or(eq(steps.state, "open"), gt(steps.seq, taken.ex.seq))),
+    );
+    if (ex.steps + pass.reached.length - known > APP_EXECUTION_STEPS)
       return haltExecution(tx, ex, { why: "too_many_steps" });
+    // An app hears of its own executions alone, and nothing would ever end the wait for one that isn't there.
+    const others = [...new Set(pass.reached.flatMap(({ execution }) => execution ?? []))];
+    let its = 0;
+    await inBatches(others, async (some) => {
+      its += await tx.$count(executions, and(eq(executions.appId, ex.appId), inArray(executions.id, some)));
+    });
+    if (its < others.length) return failed({ code: "failed", reason: "no_such_execution" });
 
     const rows = pass.reached.map((one) => {
       const [kind, name, nth] = one.op;
@@ -413,24 +439,19 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
         waitsFor: kind === "wait" ? one.execution : undefined,
       };
     });
-    const made: { id: string; kind: string; name: string; waitsFor: string | null }[] = [];
-    for (let i = 0; i < rows.length; i += ROWS_AT_ONCE)
-      made.push(
-        ...(await tx
-          .insert(steps)
-          .values(rows.slice(i, i + ROWS_AT_ONCE))
-          .onConflictDoNothing()
-          .returning({ id: steps.id, kind: steps.kind, name: steps.name, waitsFor: steps.waitsFor })),
-      );
+    const made: Pick<ExecutionStep, "id" | "kind" | "name" | "waitsFor">[] = [];
+    await inBatches(rows, async (some) => {
+      const shown = { id: steps.id, kind: steps.kind, name: steps.name, waitsFor: steps.waitsFor };
+      made.push(...(await tx.insert(steps).values(some).onConflictDoNothing().returning(shown)));
+    });
     const toRun = made.filter(({ kind }) => kind === "do");
-    for (let i = 0; i < toRun.length; i += ROWS_AT_ONCE)
-      await tx
+    await inBatches(toRun, (some) =>
+      tx
         .insert(work)
         .values(
-          toRun
-            .slice(i, i + ROWS_AT_ONCE)
-            .map(({ id }) => ({ id, orgId: ex.orgId, appId: ex.appId, executionId: ex.id, stepId: id, dueAt: now })),
-        );
+          some.map(({ id }) => ({ id, orgId: ex.orgId, appId: ex.appId, executionId: ex.id, stepId: id, dueAt: now })),
+        ),
+    );
     await tx.delete(work).where(eq(work.id, ex.id));
     ex.steps += made.length;
     ex.state = await standingStill(tx, ex);
@@ -453,13 +474,5 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
   // Its turn is free, whether it ended or was Halted.
   if (ex.state !== "done" && ex.state !== "halted") return;
   if (ex.state === "done") await tellEnds(deps, { ended: ex.id });
-  if (ex.atOnce !== null || ex.per !== null)
-    await deps.db.transaction(async (tx) => {
-      if (!(await holdApp(tx, app))) return;
-      await lockStarts(tx, app.id);
-      await beginTurns(tx, app, ex.name, deps.now?.() ?? new Date());
-    });
+  if (ex.atOnce !== null || ex.per !== null) await giveTurns(deps, app, ex.name);
 }
-
-const openOnes = (tx: Transaction, ex: Execution) =>
-  tx.$count(steps, and(eq(steps.executionId, ex.id), eq(steps.state, "open")));

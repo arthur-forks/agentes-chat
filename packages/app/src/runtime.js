@@ -159,8 +159,6 @@ const durableOf = (call) => ({
   PlatformError,
   /** Runs a body: it reaches nothing. */
   closed: (run) => calls.run({ ...call, closed: true }, run),
-  /** Runs what a body handed to `step.do`, or our own part, as the call itself. */
-  open: (run) => calls.run(call, run),
   /** Resolves once everything that could go on by itself has. */
   turn: (ms = 0) => new Promise((resolve) => runtimeTimeout(resolve, ms)),
 });

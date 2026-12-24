@@ -28498,6 +28498,7 @@
       "failed": "Le code de l'app a échoué.",
       "hostNotApproved": "L'app n'est pas autorisée à appeler {{host}}.",
       "stopping": "L'app est en train de s'arrêter et n'accepte plus rien.",
+      "notRunning": "Ce qui devait recevoir ceci n'est pas en cours.",
       "readOnly": "Cet appel ne peut que lire.",
       "sqlRefused": "Les données de l'app ont refusé une instruction : {{what}}.",
       "sqlError": "Une instruction sur les données de l'app a échoué.",

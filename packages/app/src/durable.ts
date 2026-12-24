@@ -10,7 +10,6 @@ import type { Durable, Duration, StepCtx, StepOptions } from "./types";
 export interface DurableRuntime {
   PlatformError: new (about: { code: string; what?: string; reason?: string; retryable?: boolean }) => Error;
   closed<T>(run: () => T): T;
-  open<T>(run: () => T): T;
   turn(ms?: number): Promise<void>;
 }
 

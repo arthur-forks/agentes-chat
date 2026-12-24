@@ -78,6 +78,9 @@ was recorded. So the body has to go the same way every time, and everything it d
 - **What it writes with `ctx.sql` is kept once.** On another try, a write that was kept isn't made again and answers what
   it answered the first time, and so is what the Step started or sent. For that the Step has to ask for the same: the
   same statement text, in the same order among its equals. Its values may differ, and the first ones stay.
+- **So never pick rows and write them in the same Step.** A second try picks others, since some are written by then, and
+  its first write is taken for the one already made: that row is left out. Let one Step return the ids and another write
+  them, or do both in one statement.
 - What it reads is read again. Writes that belong together go in one `ctx.sql.batch`.
 - `ctx.step.key` is the same on every try, for an outside service that ignores a repeat by it.
 - What a Step returns, the input and the result are JSON of at most 1 MiB. Return ids, not whole tables.

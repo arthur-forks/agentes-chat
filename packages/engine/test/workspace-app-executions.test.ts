@@ -11,6 +11,7 @@ import {
 } from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
@@ -121,19 +122,10 @@ const functions = {
     const all = await Promise.all(Array.from({ length: 30 }, (_, i) => step.do("part", () => i)));
     return all.reduce((a, b) => a + b, 0);
   }),
-  reaches: durable({ input: any }, async (step, input) => {
-    const ways: Any = {
-      clock: () => Date.now(),
-      date: () => new Date(),
-      random: () => Math.random(),
-      uuid: () => crypto.randomUUID(),
-      timer: () => new Promise((resolve) => setTimeout(resolve, 1)),
-      network: () => fetch("https://example.com/"),
-      platform: () => fetch("http://platform.invalid/sql", { method: "POST", body: JSON.stringify({ statements: [["insert into notes (what) values ('from the body')"]] }) }),
-    };
-    try { await ways[input.how](); } catch (error: Any) { return { code: error.code, reason: error.reason }; }
-    return "reached";
-  }),
+  waitsFor: durable({ input: any }, (step, id) => step.waitFor({ id, started: true })),
+  odd: durable({ input: any }, (step, app) => step.do("odd", { retries: { limit: 0 } }, () => {
+    throw app ? new AppError("a\\0b", "half a letter \\ud83d") : new Error("a\\0b");
+  })),
   turns: durable({ input: any }, async (step) => {
     // What no code should do, and what a build can't see: a path that hangs on something no Step says.
     path = path === "" ? "left" : "right";
@@ -330,13 +322,59 @@ describe("a body and its Steps", () => {
     ]);
   });
 
-  test("a body reaches nothing outside its Steps, the platform and the clock included", async () => {
-    for (const how of ["clock", "date", "random", "uuid", "timer", "network", "platform"]) {
-      const id = await start("reaches", { how });
-      await settle();
-      expect([how, (await row(id)).result]).toEqual([how, { code: "failed", reason: "outside_step" }]);
-    }
+  test("a body's call is answered with its history alone, whatever the code in the process asks", async () => {
+    const refused: unknown[] = [];
+    const id = await start("steps", { n: 1 });
+    const hostile = createAppExecutions({
+      ...executions.deps,
+      appSandbox: {
+        status: sandbox.status,
+        call: async ({ ask }) => {
+          const asks = { sql: { statements: [["insert into notes (what) values ('mine')"]], nth: 0 } };
+          for (const [path, body] of Object.entries({ ...asks, "durable/begin": {}, "durable/start": {} })) {
+            const request = new Request(`${PLATFORM_URL}/${path}`, { method: "POST", body: JSON.stringify(body) });
+            const answer = (async () => ask(request, async (run) => new Response(await run())))();
+            refused.push(await answer.then(() => path).catch((error) => error.failure?.reason));
+          }
+          return { ok: true, value: { ended: null }, logs: [] };
+        },
+      },
+    });
+    await drainOutbox(f.db, { [EXECUTION_JOB]: hostile.run }, { now });
+    expect(refused).toEqual(["outside_step", "outside_step", "outside_step"]);
+    expect((await row(id)).state).toBe("done");
     expect(await notes()).toEqual([]);
+  });
+
+  test("a body waits for its own app's executions alone", async () => {
+    const theirs = crypto.randomUUID();
+    const mine = await row(await start("steps", { n: 1 }));
+    const [other] = await f.db
+      .insert(schema.workspaceApps)
+      .values({ orgId: f.org.id, handle: "other", name: "Other" })
+      .returning();
+    await f.db.insert(workspaceAppExecutions).values({
+      ...mine,
+      id: theirs,
+      appId: other?.id as string,
+      state: "done",
+      result: '"theirs"',
+      endedAt: now,
+    });
+    const ids = [await start("waitsFor", theirs), await start("waitsFor", crypto.randomUUID())];
+    await settle();
+    for (const id of ids)
+      expect(await row(id)).toMatchObject({ state: "halted", halt: { error: { reason: "no_such_execution" } } });
+  });
+
+  test("what a Step says as it fails is kept, also where the database takes no such text", async () => {
+    const ids = [await start("odd", false), await start("odd", true)];
+    await settle();
+    const halts = await Promise.all(ids.map(async (id) => (await row(id)).halt?.error));
+    expect(halts).toMatchObject([
+      { code: "failed", message: expect.stringContaining("ab") },
+      { code: "app_error", appCode: "ab", message: "half a letter " },
+    ]);
   });
 
   test("a body that goes another way than it did is Halted and does nothing more", async () => {
@@ -344,7 +382,9 @@ describe("a body and its Steps", () => {
     await settle();
     const halted = await row(id);
     expect(halted).toMatchObject({ state: "halted", halt: { why: "another_path" } });
-    expect(halted.versionId).toBeTruthy();
+    later(DAY);
+    await settle();
+    expect(await row(id)).toEqual(halted);
   });
 
   test("a parent waits for the executions it started", async () => {
@@ -626,6 +666,18 @@ describe("what goes wrong around it", () => {
     expect((await row(id)).state).toBe("done");
   });
 
+  test("while the app's other calls take all it may have in flight its work waits, and nothing is counted", async () => {
+    const id = await start("steps", { n: 1 });
+    const error = { code: "limit_reached", what: "bytes_in_flight", retryable: true } as const;
+    const full = { status: sandbox.status, call: async () => ({ ok: false, error, logs: [] }) as const };
+    const { run } = createAppExecutions({ ...executions.deps, appSandbox: full });
+    await drainOutbox(f.db, { [EXECUTION_JOB]: run }, { now });
+    expect((await row(id)).state).toBe("running");
+    later(MINUTE);
+    await settle();
+    expect((await row(id)).state).toBe("done");
+  });
+
   test("two servers that take one pass record it once", async () => {
     const id = await start("steps", { n: 1 });
     const [job] = await queued();
@@ -670,7 +722,7 @@ describe("what goes wrong around it", () => {
     ]);
   });
 
-  test("many Steps at once run ten at a time and all count", async () => {
+  test("many Steps at once all count", async () => {
     const id = await start("wide");
     await settle();
     expect(await row(id)).toMatchObject({ state: "done", result: 435, steps: 30 });

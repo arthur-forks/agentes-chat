@@ -27647,6 +27647,7 @@
       "failed": "Der Code der App ist fehlgeschlagen.",
       "hostNotApproved": "Die App darf {{host}} nicht aufrufen, weil das nicht genehmigt ist.",
       "stopping": "Die App wird gerade beendet und nimmt nichts Neues an.",
+      "notRunning": "Wofür das bestimmt war, läuft gerade nicht.",
       "readOnly": "Dieser Aufruf darf nur lesen.",
       "sqlRefused": "Die Daten der App haben eine Anweisung abgelehnt: {{what}}.",
       "sqlError": "Eine Anweisung an die Daten der App ist fehlgeschlagen.",

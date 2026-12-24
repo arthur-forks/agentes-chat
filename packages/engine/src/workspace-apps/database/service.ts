@@ -586,9 +586,9 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
       const answer = await trip(app, limits, { readOnly, signal, kept }, (query) =>
         whole(async () => {
           // Reads change nothing, and a Step that runs again reads afresh.
-          const kept = once && ready.some((statement) => statement.writes.length > 0) ? once : null;
+          const write = once && ready.some((statement) => statement.writes.length > 0) ? once : null;
           const receipt = async (answer: string | null) =>
-            kept && (await query(TAKE_RECEIPT, [kept.step, kept.claim, kept.what, answer]))[0]?.[0];
+            write && (await query(TAKE_RECEIPT, [write.step, write.claim, write.what, answer]))[0]?.[0];
           const before = await receipt(null);
           if (typeof before === "string") {
             // The try that wrote it may have ended before anybody was told.
