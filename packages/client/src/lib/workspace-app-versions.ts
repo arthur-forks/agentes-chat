@@ -5,7 +5,9 @@
  */
 import { type DiffFold, type DiffLine, diffLines, foldDiff } from "@agenteschat/ui/diff";
 import type { TFunction } from "i18next";
+import { useState } from "react";
 import { ApiError } from "../api/http";
+import { useMakeVersionLive, useWorkspaceAppVersion } from "../api/queries";
 import type {
   WorkspaceAppFileChange,
   WorkspaceAppFileSide,
@@ -14,6 +16,7 @@ import type {
   WorkspaceAppVersionLine,
   WorkspaceAppWentLive,
 } from "../api/types";
+import { errorText } from "./errors";
 import { appToolKindWords } from "./workspace-app-tools";
 
 /** One thing said of a Version, and what more there is to say of it. */
@@ -129,7 +132,7 @@ export function dataPart(t: TFunction, version: WorkspaceAppVersion): VersionPar
 }
 
 /** What the dialog says before a Version goes live: a sentence over it, and its parts. */
-export function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion) {
+function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion) {
   const { live, app, changes, files, built } = version;
   const declared = changeParts(t, locale, changes);
   const same = files.every(({ change }) => change === null) ? "nothing" : "same";
@@ -167,17 +170,61 @@ export function goLiveLabel(t: TFunction, version: WorkspaceAppVersion): string 
 }
 
 /** Why a Version didn't go live though nobody did anything wrong by asking. */
-export function notLiveText(t: TFunction, problem: NonNullable<WorkspaceAppWentLive["problem"]>): string {
+function notLiveText(t: TFunction, problem: NonNullable<WorkspaceAppWentLive["problem"]>): string {
   const { why, file } = problem;
   if (why === "source" && file) return t("workspaceApps.versions.failed.file", { file });
   return t(`workspaceApps.versions.failed.${why}`);
 }
 
-/** Which Version is live by now, where a click was refused since that isn't the one its person looked at. */
-export function liveChangedTo(error: unknown): { live: number | null } | null {
-  if (!(error instanceof ApiError) || error.code !== "workspace_app.live_changed") return null;
-  const live = (error.params as { live?: unknown } | undefined)?.live;
-  return { live: typeof live === "number" ? live : null };
+/** Why a click was refused. Where another Version went live meanwhile, which one it is by now. */
+function refusedText(t: TFunction, error: unknown): string {
+  const live = error instanceof ApiError && error.code === "workspace_app.live_changed" && error.params?.live;
+  return typeof live === "number" ? t("workspaceApps.versions.changedMeanwhile", { live }) : errorText(t, error);
+}
+
+/** What stands in place of the question, where there is nothing to ask this person. */
+function insteadOf(t: TFunction, { version, standing, manages }: WorkspaceAppVersion): string | null {
+  if (version.state === "live") return t("workspaceApps.versions.alreadyLive", { version: version.number });
+  if (standing.state !== "live") return t("workspaceApps.refusals.paused");
+  return manages ? null : t("workspaceApps.versions.ownerDoes");
+}
+
+/**
+ * A person's hand on a Version that may go live: what it says first (`lead`, `parts`, `note`), its button, and the click,
+ * which names the Version it showed as live (ADR 0403 §6). If another went live meanwhile nothing happens, and it says
+ * what changes by now.
+ */
+export function useGoLive(t: TFunction, locale: string, { orgId, app, number }: { orgId: string; app: string; number: number }) {
+  const { data, error, refetch, isFetching } = useWorkspaceAppVersion(orgId, app, number);
+  const make = useMakeVersionLive(orgId, app);
+  // While it goes live it says what it said when the person asked.
+  const [asked, setAsked] = useState<WorkspaceAppVersion | null>(null);
+  const version = asked ?? data;
+  const instead = version ? insteadOf(t, version) : null;
+  const says = version && instead === null ? goLiveParts(t, locale, version) : { lead: instead, parts: [], note: null };
+  const problem = make.data?.problem;
+  return {
+    version,
+    error,
+    refetch,
+    ...says,
+    title: t(`workspaceApps.versions.${instead === null ? "confirm" : "one"}`, { version: number }),
+    label: version ? goLiveLabel(t, version) : null,
+    busy: asked !== null,
+    /** What it says is being read again, so nothing can be said yes to. */
+    reading: isFetching && asked === null,
+    /** Why the last click came to nothing. */
+    refused: asked ? null : problem ? notLiveText(t, problem) : make.error ? refusedText(t, make.error) : null,
+    /** What to tell the person once it is done. Null: it isn't, for `refused`. */
+    press: async (): Promise<string | null> => {
+      if (!version) return null;
+      setAsked(version);
+      const went = await make.mutateAsync({ version: number, live: version.live }).catch(() => null);
+      setAsked(null);
+      if (!went || went.state === "not_live") return null;
+      return t(`workspaceApps.versions.${went.state === "live" ? "done" : "going"}`, { version: number });
+    },
+  };
 }
 
 /** Who made a Version: "By Dev for Ana". */

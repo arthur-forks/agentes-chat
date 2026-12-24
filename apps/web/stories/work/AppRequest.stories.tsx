@@ -216,7 +216,7 @@ export const ShareByAsking: StoryObj = managed(
     request: fakeReachRequest({ ...NOT_MINE, sent: true, pieces: [JOAO] }),
   },
   async () => {
-    await press(".app-page__share");
+    await press(".app-page__acts button");
     await found('[role="dialog"] textarea');
   },
 );

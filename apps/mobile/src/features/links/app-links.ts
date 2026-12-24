@@ -4,7 +4,7 @@ import { isSurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
 import { appRoute } from "@agenteschat/client/lib/workspace-app-page";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
-import { chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
+import { appVersionHref, chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
 import { workspaceOnScreen } from "./on-screen";
 
 /**
@@ -144,6 +144,13 @@ function workspaceScreen(
       if (!id || id.length > 200) return null;
       const route = appRoute(/^\/org\/[^/]+\/apps\/[^/?]+(\/.*)$/.exec(raw)?.[1]);
       return `/apps/${encodeURIComponent(id)}${route ? `?route=${encodeURIComponent(route)}` : ""}`;
+    }
+    // An app's Versions, one of them, or a file of one, compared as the address says (ADR 0403 §13).
+    case "app-versions": {
+      if (!id || id.length > 200) return null;
+      if (sub === undefined) return appVersionHref(id);
+      const against = /^\d{1,9}$/.test(q.against ?? "") ? Number(q.against) : undefined;
+      return /^\d{1,9}$/.test(sub) ? appVersionHref(id, Number(sub), { file: q.file, against }) : null;
     }
     case "drive":
       // A file's link (`filePath`): the file itself, at its version when named.

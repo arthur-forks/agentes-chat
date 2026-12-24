@@ -69,6 +69,12 @@ setTimeout(() => parent.postMessage('{"agentes":1,"type":"call","id":1,"tool":"a
 };
 export const NewVersion: StoryObj = screen(at, { ...app(outdated), play: says("Open new Version") });
 
+/** Others use the app, and a newer Version of it waits for its owner to make it live. */
+const waiting = { app: { ...fakeWorkspaceApp().app, draft: false }, ready: 8, manages: true };
+export const VersionReady: StoryObj = screen(at, { ...app(waiting), play: drawn });
+/** For someone who may have it changed and makes nothing live. */
+export const VersionReadyToRead: StoryObj = screen(at, { ...app({ ...waiting, manages: false }), play: drawn });
+
 /** Its script broke before it drew. */
 export const DidNotOpen: StoryObj = screen(at, {
   ...app({

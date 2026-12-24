@@ -1,4 +1,4 @@
-import { type DiffKind, type DiffLine, diffBlocks } from "@agenteschat/ui/diff";
+import { type DiffFold, type DiffKind, type DiffLine, diffBlocks } from "@agenteschat/ui/diff";
 import type { ReactNode } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { withAlpha } from "./palette";
@@ -9,7 +9,8 @@ import { fonts, useTheme } from "./theme";
  * A line diff drawn as the web's, as GitHub shows a change: added lines on green, removed ones on red, struck through
  * (the tint alone says which). `prose`: words, not code, so no mono (a proposed change to a text). With `render` and `folded`,
  * words in Markdown: each run of lines drawn as one block by `render` (told which kind, so a removed one reads muted),
- * long unchanged runs folded to the line beside each change, `folded` saying how many.
+ * long unchanged runs folded to the line beside each change, `folded` saying how many. Code folds its own before it
+ * comes here (`foldDiff`).
  */
 export function DiffView({
   lines,
@@ -17,7 +18,7 @@ export function DiffView({
   render,
   folded,
 }: {
-  lines: DiffLine[];
+  lines: readonly (DiffLine | DiffFold)[];
   prose?: boolean;
   render?: (text: string, kind: DiffKind) => ReactNode;
   folded?: (count: number) => string;
@@ -34,7 +35,7 @@ export function DiffView({
   if (render && folded) {
     return (
       <View style={[styles.diff, { borderColor: colors.line }]}>
-        {diffBlocks(lines).map((b, i) =>
+        {diffBlocks(lines.filter((line): line is DiffLine => line.kind !== "fold")).map((b, i) =>
           b.kind === "fold" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
             <RNText key={i} style={[words, styles.fold, { color: colors.muted, backgroundColor: colors.sunken }]}>
@@ -53,6 +54,13 @@ export function DiffView({
   return (
     <View style={[styles.diff, styles.lines, { borderColor: colors.line }]}>
       {lines.map((l, i) => {
+        if (l.kind === "fold")
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+            <RNText key={i} style={[words, styles.fold, { color: colors.muted, backgroundColor: colors.sunken }]}>
+              {folded?.(l.count)}
+            </RNText>
+          );
         const look = [prose ? words : styles.line, { color: l.kind === "del" ? colors.muted : colors.ink2 }];
         return (
           // The sign in a column of its own: a line that wraps goes on under its words, not under the sign. A screen
