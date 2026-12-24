@@ -204,6 +204,8 @@ export async function setGoesLiveAlone(
   const { orgId, userId } = asking;
   await deps.db.transaction(async (tx) => {
     const { app } = await managed(tx, asking);
+    // Under a hold people take away and do not add (ADR 0414 §2).
+    if (on) await assertCanWork(tx, orgId);
     const [changed] = await tx
       .update(workspaceApps)
       .set({ goesLiveAlone: on })

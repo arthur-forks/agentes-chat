@@ -10,6 +10,7 @@ import { recordAudit } from "../audit";
 import { caches } from "../cache";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { can, type Membership, requireActiveMembership } from "../organizations";
+import { assertCanWork } from "../standing";
 import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenyScope } from "../tools/scopes";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
@@ -683,6 +684,9 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
     }
     if (!declaration) throw toolChanged();
     if (app.archivedAt) throw appArchived();
+    // Under a hold people take away and do not add (ADR 0414 §2): one that is offered may be made to ask each time.
+    const tightens = decision.approval === "ask" && (await offeredIn(tx, app, declaration)).has(decision.tool);
+    if (!tightens) await assertCanWork(tx, orgId);
     await offerTool(tx, app, declaration, decision, userId);
     await dropAsked(tx, app.id, toolPieceId(decision.tool));
   });

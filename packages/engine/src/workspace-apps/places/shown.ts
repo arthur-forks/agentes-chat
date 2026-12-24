@@ -9,6 +9,7 @@ import { UUID } from "../../authority";
 import { requireChannelAccess } from "../../channels";
 import { NotFoundError, ValidationError } from "../../errors";
 import { requirePermission } from "../../organizations";
+import { assertCanWork } from "../../standing";
 import { seesAppSql } from "../seen";
 import { actsSql } from "../standing";
 import { postsHereSql, readsHereSql } from "./approved";
@@ -106,6 +107,8 @@ export async function shareFileWithApps(
       "workspace_app.not_in_drive",
     );
   await db.transaction(async (tx) => {
+    // Under a hold people take away and do not add (ADR 0414 §2).
+    if (known.some(({ id, shared }) => !shared && wanted.has(id))) await assertCanWork(tx, orgId);
     const added: string[] = [];
     if (wanted.size > 0) {
       const [ok] = rowsOf<{ ok: boolean }>(

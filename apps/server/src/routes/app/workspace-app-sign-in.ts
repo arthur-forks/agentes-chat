@@ -11,6 +11,7 @@ import {
   listSignInClients,
   NotFoundError,
   removeSignInClient,
+  requireActiveMembership,
   SIGN_IN_ENDS,
   type SignInOutcome,
   saveSignInClient,
@@ -234,6 +235,7 @@ export function workspaceAppSignInRoutes(deps: AppDeps) {
       const { orgId } = c.req.valid("param");
       const userId = c.get("user").id;
       await limited(userId);
+      await requireActiveMembership(deps.db, userId, orgId);
       const signal = c.req.raw.signal;
       const outcome = await finishAppSignIn(signingIn(), { orgId, userId }, c.req.valid("json"), { signal });
       if (!outcome) throw signInOver();
@@ -254,7 +256,9 @@ export function workspaceAppSignInRoutes(deps: AppDeps) {
       responses: { 200: json(Outcome), ...errors },
     }),
     async (c) => {
-      const outcome = await appSignInOutcome(deps, { ...c.req.valid("param"), userId: c.get("user").id });
+      const asked = { ...c.req.valid("param"), userId: c.get("user").id };
+      await requireActiveMembership(deps.db, asked.userId, asked.orgId);
+      const outcome = await appSignInOutcome(deps, asked);
       if (!outcome) throw new NotFoundError("This sign-in is over. Sign in again.", "workspace_app.sign_in_over");
       return c.json(outcomeJson(outcome), 200);
     },

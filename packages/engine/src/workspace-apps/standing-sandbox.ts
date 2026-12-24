@@ -39,12 +39,7 @@ export function standingSandbox(
   let dueAt = 0;
 
   const suspendedOf = async (which: SQL | undefined): Promise<string[]> =>
-    (
-      await db
-        .select({ id: organizations.id })
-        .from(organizations)
-        .where(and(suspendedOrg, which))
-    ).map(({ id }) => id);
+    (await db.select({ id: organizations.id }).from(organizations).where(and(suspendedOrg, which))).map(({ id }) => id);
 
   /** What runs here first: that needs nobody. */
   async function suspend(orgIds: readonly string[]): Promise<boolean> {
