@@ -114,10 +114,11 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     if (stopped instanceof AgentHeldError)
       return { content: stopped.message, isError: true, data: { code: stopped.code } };
     // Looked at before anything goes down into it: writing what nests too deep can hold the server.
-    if (valueNestsPast(input, APP_INPUT_DEPTH))
-      return platformRefuses(app.name, "message_too_large", { reason: "depth" });
-    if (Buffer.byteLength(JSON.stringify(input)) > APP_INPUT_BYTES)
-      return platformRefuses(app.name, "message_too_large");
+    const isTooDeep = valueNestsPast(input, APP_INPUT_DEPTH);
+    if (isTooDeep || Buffer.byteLength(JSON.stringify(input)) > APP_INPUT_BYTES) {
+      deps.appSandbox.meter?.refused({ id: app.id, orgId: ctx.orgId }, { code: "message_too_large" });
+      return platformRefuses(app.name, "message_too_large", isTooDeep ? { reason: "depth" } : {});
+    }
     const { offering, updating } = await onceUpdated(() => appOfferingNow(ctx.db, app), ctx.signal);
     if (updating) return platformRefuses(app.name, "updating", { retryable: true });
     const now = offering?.tools.find(({ tool }) => appToolName(tool) === appToolName(listed.tool));

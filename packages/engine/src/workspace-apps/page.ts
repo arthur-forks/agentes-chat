@@ -242,8 +242,13 @@ export async function callFromPage(
     : ["app-page", APP_PAGE_CALLS_A_MINUTE];
   const rule = { limit, windowMs: 60_000 };
   const { allowed, resetAt } = await deps.rateLimiter.consume(`${counted}:${app.id}:${asking.userId}`, rule);
+  /** Refused before its code is asked, where the App sandbox's own count doesn't see it. */
+  const counts = (answer: AppPageAnswer) => {
+    if (!answer.ok) deps.appSandbox.meter?.refused(app, answer.error);
+    return answer;
+  };
   if (!allowed) {
-    return refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true });
+    return counts(refused("rate_limited", { seconds: retryInSeconds(resetAt), retryable: true }));
   }
   if (!call.watch) {
     const { answer, ran } = await runFromPage(deps, asking, open, call);
@@ -261,7 +266,10 @@ export async function callFromPage(
   };
   const { answer, revision } = (await deps.watchers.inLine(app.id, call, async (waited) =>
     runFromPage(deps, asking, waited ? await openAppTo(deps.db, asking) : open, call, { reads, shows }),
-  )) ?? { answer: refused("limit_reached", { what: "calls_in_flight", retryable: true }), revision: open.revision };
+  )) ?? {
+    answer: counts(refused("limit_reached", { what: "calls_in_flight", retryable: true })),
+    revision: open.revision,
+  };
   // One that failed, or read no table, may have another answer after any change.
   const known = answer.ok && tables.size > 0;
   return { ...answer, again, seen: deps.watchers.seal(reader, { revision, tables: known ? [...tables] : null }) };
@@ -277,7 +285,10 @@ async function runFromPage(
   const { version, updating, viewer, revision, standing } = opened.updating
     ? await onceUpdated(() => openAppTo(deps.db, asking), call.signal)
     : opened;
-  const not = (code: string, more?: Partial<AppFailure>) => ({ answer: refused(code, more), ran: false, revision });
+  const not = (code: string, more?: Partial<AppFailure>) => {
+    deps.appSandbox.meter?.refused(opened.app, { code });
+    return { answer: refused(code, more), ran: false, revision };
+  };
   if (updating) return not("updating", { retryable: true });
   const tool = version?.declaration.tools.find((one) => appToolName(one) === call.tool);
   if (!version || !tool) return not("unknown_tool");

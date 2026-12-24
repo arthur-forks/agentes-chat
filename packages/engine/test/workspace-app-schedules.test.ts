@@ -9,6 +9,7 @@ import {
   appSchedulePage,
   appVersionPage,
   changeAppState,
+  pauseForComputing,
   setOrgStanding,
 } from "../src/index";
 import { slotAfter, slotsIn } from "../src/workspace-apps/schedules/timing";
@@ -141,21 +142,33 @@ describe("an interval", () => {
     expect(await lines()).toMatchObject([{ skipped: 0 }, { skipped: 2, outcome: "done" }]);
   });
 
-  test("a stopped app fires once as it is back, for the last slot and told how many it missed", async () => {
-    await changeAppState(s.deps as never, s.asking, "pause");
-    await s.run(65 * MINUTE, 5 * MINUTE);
-    expect(await given(s)).toEqual([]);
-    expect(await page()).toMatchObject({ missed: 6, nextAt: null });
-    expect((await appActivity({ db: s.f.db }, s.asking)).schedules).toMatchObject([{ nextAt: null }]);
-    await changeAppState(s.deps as never, s.asking, "resume");
-    await s.settle();
-    expect(await slots()).toEqual([["06-01T13:00", 5]]);
-    await s.run(10 * MINUTE);
-    expect(await slots()).toEqual([
-      ["06-01T13:00", 5],
-      ["06-01T13:10", 0],
-    ]);
-  });
+  for (const [stopped, stop, goOn] of [
+    [
+      "a stopped app",
+      () => changeAppState(s.deps as never, s.asking, "pause"),
+      () => changeAppState(s.deps as never, s.asking, "resume"),
+    ],
+    [
+      "an app whose workspace used up the day's computing",
+      () => pauseForComputing(s.deps, s.f.org.id, () => new Date(Date.now() + 60 * MINUTE)),
+      () => pauseForComputing(s.deps, s.f.org.id, () => null),
+    ],
+  ] as const)
+    test(`${stopped} fires once as it is back, for the last slot and told how many it missed`, async () => {
+      await stop();
+      await s.run(65 * MINUTE, 5 * MINUTE);
+      expect(await given(s)).toEqual([]);
+      expect(await page()).toMatchObject({ missed: 6, nextAt: null });
+      expect((await appActivity({ db: s.f.db }, s.asking)).schedules).toMatchObject([{ nextAt: null }]);
+      await goOn();
+      await s.settle();
+      expect(await slots()).toEqual([["06-01T13:00", 5]]);
+      await s.run(10 * MINUTE);
+      expect(await slots()).toEqual([
+        ["06-01T13:00", 5],
+        ["06-01T13:10", 0],
+      ]);
+    });
 
   test("so it does after a workspace's hold, which tells nobody that it ends", async () => {
     const stands = (state: "hold" | "active") =>

@@ -97,6 +97,13 @@ interface Listening {
   declared: DeclaredWebhook;
 }
 
+/** What of it is one of the app's limits. The rest is about the call, or about what this server has room to read. */
+const LIMITS_MET: Partial<Record<AppCallRefusedWhy, string>> = {
+  too_large: "message_too_large",
+  rate: "rate_limited",
+  full: "limit_reached",
+};
+
 const later = (status: 429 | 503) => inert(status, { "retry-after": String(APP_WEBHOOK_RETRY_AFTER_S) });
 
 class NoRoom extends Error {}
@@ -224,6 +231,8 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
   }
   const refused = (one: Listening, method: string, why: AppCallRefusedWhy, answer: CallAnswer): CallAnswer => {
     count(one, method, why, answer.status);
+    const met = LIMITS_MET[why];
+    if (met) deps.appSandbox.meter?.refused(one.app, { code: met });
     return answer;
   };
 

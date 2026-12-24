@@ -235,6 +235,8 @@ import { APP_NOTICE_JOB } from "./workspace-apps/notices/ask";
 import { deliverAppNotice } from "./workspace-apps/notices/deliver";
 import type { AppSchedules } from "./workspace-apps/schedules";
 import { appChanged } from "./workspace-apps/states";
+import { APP_LIMIT_JOB } from "./workspace-apps/usage/store";
+import { tellOfLimit } from "./workspace-apps/usage/told";
 import type { AppWebhooks } from "./workspace-apps/webhooks";
 import {
   ACCOUNT_DELETE_JOB,
@@ -1262,6 +1264,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       ),
     [APP_NOTICE_JOB]: ({ payload, orgId }) =>
       deliverAppNotice(deps, { id: String(payload.appId), orgId: String(orgId) }, String(payload.key)),
+    [APP_LIMIT_JOB]: ({ payload, orgId }) =>
+      tellOfLimit(deps, { id: String(payload.appId), orgId: String(orgId) }, payload),
     [APP_HALTED_JOB]: ({ payload, orgId }) =>
       tellOfHaltedNow(deps, { id: String(payload.appId), orgId: String(orgId) }, payload),
     [APP_DOWNLOAD_JOB]: async (job, ctx) => {

@@ -12,6 +12,7 @@ import { and, eq, inArray, sql, type Transaction } from "@agenteschat/db";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import type { HandlerRef } from "../handlers";
+import { addUse, dayOf } from "../usage/store";
 import { versionOf } from "../versions";
 import { feedLine } from "./line";
 import {
@@ -105,6 +106,8 @@ export async function startExecutions(
     if (fresh.length > 0) {
       await requireRoom(tx, app, fresh.length, now);
       await make(tx, app, { name, by, handling, from }, fresh, now);
+      const { id: appId, orgId } = app;
+      await addUse(tx, [{ appId, orgId, day: dayOf(now), measure: "executions", amount: fresh.length }]);
     }
     if (from) await keepReceipt(tx, app.orgId, from.once, JSON.stringify(answers));
     return { answers, made: fresh.length };

@@ -575,6 +575,7 @@ async function boot(
           onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
           npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
         }),
+        { log },
       )
     : null;
   // Where they keep their data (ADR 0404), on connections of their own.
@@ -803,6 +804,7 @@ async function boot(
     appMessages: engine.appMessages,
     appListeners: engine.appListeners,
     appOutbound: engine.appOutbound,
+    appUsage: engine.appUsage,
     siteIcons,
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
     mail: { deps: engine.mail, pollSeconds: config.MAIL_POLL_SECONDS },

@@ -24,6 +24,7 @@ import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handl
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
 import { appArchived, tellOfRequests } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
+import { countedApps } from "./usage/sums";
 import {
   type AppSubmissionAnswer,
   type AppVersion,
@@ -37,6 +38,7 @@ import {
 const {
   connectorConnections,
   organizationMembers,
+  organizations,
   workspaceAppDownloads,
   workspaceAppFiles,
   workspaceApps,
@@ -140,6 +142,18 @@ export async function requireAppRoom(
   orgId: string,
   app: { id: string | null; ownerUserId: string | null },
 ): Promise<void> {
+  const [org] = await tx
+    .select({ limit: organizations.limitApps })
+    .from(organizations)
+    .where(eq(organizations.id, orgId));
+  const limit = org?.limit ?? null;
+  const apps = limit === null ? 0 : await countedApps(tx, orgId);
+  if (limit !== null && apps >= limit)
+    throw new ConflictError(
+      `This workspace has ${apps} of ${limit} apps. Archive or delete one to make another. Nothing was changed.`,
+      "workspace_app.apps_limit",
+      { count: apps, limit },
+    );
   if (!app.ownerUserId || (app.id && !(await isDraft(tx, { id: app.id, orgId })))) return;
   if ((await tx.$count(workspaceApps, draftsOf(orgId, app.ownerUserId))) >= APP_DRAFTS)
     throw new ConflictError(

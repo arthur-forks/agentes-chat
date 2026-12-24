@@ -23,6 +23,7 @@ import { PLATFORM_CAP, PlatformCapRefusedError } from "./platform-cap";
 import { RouterSkip, type RouterStrategy } from "./router";
 import { storedBytes, usesOwnBucket } from "./storage";
 import { monthStartUtc } from "./usage";
+import { computedMs, countedApps } from "./workspace-apps/usage/sums";
 
 /**
  * A workspace's limits (ADR 0079): plain numbers a billing service sets through the operator API, enforced here
@@ -44,6 +45,9 @@ import { monthStartUtc } from "./usage";
  *   null: none to offer.
  * - `mcpCallsPer10Min`: calls one connection of an AI app may make to `/mcp` in 10 minutes; null: the server's
  *   `APPS_MCP_CALLS_PER_10_MIN`.
+ * - `apps`: Workspace apps, Drafts and Paused ones included and Archived ones not (ADR 0413).
+ * - `appSecondsPerDay`: seconds of processor time that its apps may take of the App sandbox in a UTC day, their builds
+ *   included. Past it they are paused until the day turns (`workspace-apps/usage/computing.ts`).
  */
 export interface OrgLimits {
   members: number | null;
@@ -56,6 +60,8 @@ export interface OrgLimits {
   biggerComputer: BiggerComputer | null;
   biggerDisk: { gb: number } | null;
   mcpCallsPer10Min: number | null;
+  apps: number | null;
+  appSecondsPerDay: number | null;
 }
 
 export interface BiggerComputer {
@@ -92,6 +98,8 @@ const LIMIT_COLUMNS = {
   biggerComputer: organizations.limitBiggerComputer,
   biggerDisk: organizations.limitBiggerDisk,
   mcpCallsPer10Min: organizations.limitMcpCallsPer10Min,
+  apps: organizations.limitApps,
+  appSecondsPerDay: organizations.limitAppSecondsPerDay,
   updatedAt: organizations.limitsUpdatedAt,
 };
 
@@ -106,6 +114,8 @@ const limitsOf = (row: {
   biggerComputer: BiggerComputer | null;
   biggerDisk: { gb: number } | null;
   mcpCallsPer10Min: number | null;
+  apps: number | null;
+  appSecondsPerDay: number | null;
   updatedAt: Date | null;
 }) => ({
   members: row.members,
@@ -118,6 +128,8 @@ const limitsOf = (row: {
   biggerComputer: row.biggerComputer,
   biggerDisk: row.biggerDisk,
   mcpCallsPer10Min: row.mcpCallsPer10Min,
+  apps: row.apps,
+  appSecondsPerDay: row.appSecondsPerDay,
   updatedAt: row.updatedAt,
 });
 
@@ -137,6 +149,8 @@ export async function getOrgLimits(db: Executor, orgId: string): Promise<OrgLimi
         biggerComputer: null,
         biggerDisk: null,
         mcpCallsPer10Min: null,
+        apps: null,
+        appSecondsPerDay: null,
         updatedAt: null,
       };
 }
@@ -149,11 +163,16 @@ export async function getOrgLimits(db: Executor, orgId: string): Promise<OrgLimi
 export async function setOrgLimits(
   db: Database,
   orgId: string,
-  limits: Omit<OrgLimits, "connectorUsdPerMonth" | "biggerComputer" | "biggerDisk" | "mcpCallsPer10Min"> & {
+  limits: Omit<
+    OrgLimits,
+    "connectorUsdPerMonth" | "biggerComputer" | "biggerDisk" | "mcpCallsPer10Min" | "apps" | "appSecondsPerDay"
+  > & {
     connectorUsdPerMonth?: number | null;
     biggerComputer?: BiggerComputer | null;
     biggerDisk?: { gb: number } | null;
     mcpCallsPer10Min?: number | null;
+    apps?: number | null;
+    appSecondsPerDay?: number | null;
   },
 ): Promise<(OrgLimits & { updatedAt: Date | null }) | null> {
   const nanoOf = (usd: number | null | undefined) => (usd == null ? null : Math.round(usd * NANO_PER_USD));
@@ -162,6 +181,7 @@ export async function setOrgLimits(
   const bigger = limits.biggerComputer ?? null;
   const biggerDisk = limits.biggerDisk ?? null;
   const mcpCalls = limits.mcpCallsPer10Min ?? null;
+  const [apps, appSeconds] = [limits.apps ?? null, limits.appSecondsPerDay ?? null];
   const row = await db.transaction(async (tx) => {
     // The lock a join takes: a member joining meanwhile is either among those synced here or reads the new payer.
     await lockOrgMembers(tx, orgId);
@@ -183,15 +203,19 @@ export async function setOrgLimits(
         limitBiggerComputer: bigger,
         limitBiggerDisk: biggerDisk,
         limitMcpCallsPer10Min: mcpCalls,
+        limitApps: apps,
+        limitAppSecondsPerDay: appSeconds,
         // The right side of SET reads the row as it was.
         limitsUpdatedAt: sql`case when (${organizations.limitMembers}, ${organizations.limitMembersMax},
         ${organizations.payerUserId}, ${organizations.limitStorageBytes}, ${organizations.limitUploadBytesPerDay},
         ${organizations.limitPlatformNanoUsd}, ${organizations.limitConnectorNanoUsd},
-        ${organizations.limitBiggerComputer}, ${organizations.limitBiggerDisk}, ${organizations.limitMcpCallsPer10Min})
+        ${organizations.limitBiggerComputer}, ${organizations.limitBiggerDisk}, ${organizations.limitMcpCallsPer10Min},
+        ${organizations.limitApps}, ${organizations.limitAppSecondsPerDay})
         is not distinct from (${limits.members}::integer, ${limits.membersMax}::integer, ${limits.payerUserId}::text,
         ${limits.storageBytes}::bigint, ${limits.uploadBytesPerDay}::bigint, ${nanoUsd}::bigint,
         ${connectorNano}::bigint, ${bigger === null ? null : JSON.stringify(bigger)}::jsonb,
-        ${biggerDisk === null ? null : JSON.stringify(biggerDisk)}::jsonb, ${mcpCalls}::integer)
+        ${biggerDisk === null ? null : JSON.stringify(biggerDisk)}::jsonb, ${mcpCalls}::integer,
+        ${apps}::integer, ${appSeconds}::integer)
         then ${organizations.limitsUpdatedAt} else now() end`,
       })
       .where(eq(organizations.id, orgId))
@@ -591,11 +615,13 @@ export async function connectorBudgetLeft(
 
 /** What the operator reads of a workspace's use against its limits (`GET /orgs/{orgId}`). */
 export async function orgMeters(db: Database, orgId: string) {
-  const [usage, ownStorage, platformUsdThisMonth, connectorUsdThisMonth] = await Promise.all([
+  const [usage, ownStorage, platformUsdThisMonth, connectorUsdThisMonth, apps, appMs] = await Promise.all([
     storageUsage(db, orgId),
     usesOwnBucket(db, orgId),
     platformSpendThisMonth(db, orgId),
     connectorSpendThisMonth(db, orgId),
+    countedApps(db, orgId),
+    computedMs(db, orgId, new Date().toISOString().slice(0, 10)),
   ]);
   return {
     storageBytes: usage.usedBytes,
@@ -603,6 +629,8 @@ export async function orgMeters(db: Database, orgId: string) {
     ownStorage,
     platformUsdThisMonth,
     connectorUsdThisMonth,
+    apps,
+    appSecondsToday: Math.round(appMs / 1000),
   };
 }
 

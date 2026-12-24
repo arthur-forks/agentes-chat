@@ -1,5 +1,5 @@
 import type { ErrorReporter, PubSub, PushSender } from "@agenteschat/adapters";
-import { APP_LISTENER_RENEW_MS } from "@agenteschat/adapters/app-guards";
+import { APP_LISTENER_RENEW_MS, APP_USAGE_WRITTEN_MS } from "@agenteschat/adapters/app-guards";
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type AppExecutions,
@@ -7,6 +7,7 @@ import {
   type AppMessages,
   type AppOutbound,
   type AppSchedules,
+  type AppUsageKeeper,
   type AppWebhooks,
   type ArtifactDeps,
   analyzeDatabase,
@@ -200,6 +201,8 @@ export interface WorkerDeps {
   appListeners?: Pick<AppListeners, "renew" | "tick" | "prune"> | null;
   /** What was written down of their outside calls goes after its days. */
   appOutbound?: Pick<AppOutbound, "sweep"> | null;
+  /** What they use, counted (ADR 0413); null or absent where apps are off. */
+  appUsage?: AppUsageKeeper | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
   siteIcons?: SiteIcons;
   /** Approval reminder emails. */
@@ -403,6 +406,10 @@ export const WORKER_INTERVALS_MS = {
   appListenerLeases: APP_LISTENER_RENEW_MS,
   appListenerRecords: 60 * 60_000,
   appOutsideCalls: 60 * 60_000,
+  /** What the App sandbox counted since, and the limits of the workspaces it is of (ADR 0413). */
+  appUsage: APP_USAGE_WRITTEN_MS,
+  /** What each app keeps, and the days that are too old. */
+  appUsageSweep: 60 * 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
   /** Apps' accounts whose Vault item was lost in a way that says nothing to them (ADR 0408 §7), as when a role goes. */
@@ -703,9 +710,21 @@ export function startWorkers(deps: WorkerDeps) {
       if (dropped + failed > 0) log.info("dropped apps' old files", { dropped, failed });
     });
   const channelSenders = deps.liveActivityChannels;
-  const { appExecutions, appListeners, appMessages, appOutbound, appSandbox, appSchedules, appWebhooks } = deps;
+  const { appExecutions, appListeners, appMessages, appOutbound, appSandbox, appSchedules, appUsage, appWebhooks } =
+    deps;
   if (appSandbox) every("appSandbox", WORKER_INTERVALS_MS.appSandbox, () => appSandbox.tick());
   if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
+  if (appUsage) {
+    every("appUsage", WORKER_INTERVALS_MS.appUsage, () => appUsage.tick());
+    every(
+      "appUsageSweep",
+      WORKER_INTERVALS_MS.appUsageSweep,
+      async () => {
+        if (await sweepsHere(db, deps.role)) await appUsage.sweep();
+      },
+      bootDelay,
+    );
+  }
   if (appWebhooks) {
     every("appWebhooks", WORKER_INTERVALS_MS.appWebhooks, () => appWebhooks.tick());
     every("appWebhooksSweep", WORKER_INTERVALS_MS.appWebhooksSweep, () => appWebhooks.sweep());
