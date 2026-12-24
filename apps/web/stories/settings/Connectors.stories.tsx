@@ -17,7 +17,11 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/settings/$section",
-      files: ["components/workspace-app/AppsMadeHere.tsx", "components/workspace-app/AppChips.tsx"],
+      files: [
+        "components/workspace-app/AppsMadeHere.tsx",
+        "components/workspace-app/AppChips.tsx",
+        "components/workspace-app/AppsUsage.tsx",
+      ],
     },
   },
 } satisfies Meta;
