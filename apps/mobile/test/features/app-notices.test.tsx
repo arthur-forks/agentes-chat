@@ -90,7 +90,7 @@ describe("what a Workspace app tells people, on the phone (ADR 0409 §11)", () =
   });
 });
 
-test("Halted work of an app is one row that says how much and why, and opens where the app is managed", async () => {
+test("Halted work of an app is one row that says how much and why, and opens where it is decided", async () => {
   const halted = notification({
     id: "h",
     kind: "workspace_app_halted",
@@ -103,9 +103,11 @@ test("Halted work of an app is one row that says how much and why, and opens whe
   const said = "40 halted executions of Orders wait for your decision: the step “ask the portal” failed";
   expect(words()).toContain(said);
   await press(new RegExp(`^${said}`));
-  expect(phone.opened.at(-1)).toBe(`/app-manage/${APP}`);
+  expect(phone.opened.at(-1)).toBe(
+    `/app-manage/${APP}/executions?function=renew&why=step_failed&step=ask%20the%20portal`,
+  );
   const push = readPushData({ orgId: "o", kind: "workspace_app_halted", workspaceAppId: APP });
-  expect(hrefForPush(push)).toBe(`/app-manage/${APP}`);
+  expect(hrefForPush(push)).toBe(`/app-manage/${APP}/activity`);
 });
 
 test("a webhook paused by itself is named, apart from the app it is of", async () => {
