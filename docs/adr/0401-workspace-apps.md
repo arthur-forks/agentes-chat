@@ -199,7 +199,8 @@ A new Version's tier comes from comparing its Declaration with the app's approve
 - **Archived.** The app is stopped and hidden with its data kept, until someone restores or deletes it. The same
   people who pause it archive and restore it. It keeps its handle, its audience, what agents were given of it and a
   person's pause, so a restored app is as it was, but for its executions (ADR 0405 §9). Its link says that it is
-  Archived to whoever could open it. Restoring a Draft needs room among its owner's Drafts.
+  Archived to whoever could open it. A change that was still being built as the app was archived isn't kept, and App
+  migrations that had not begun don't run. Restoring a Draft needs room among its owner's Drafts.
 - **Deleting** is a separate act of the owner or of someone who holds `manage_apps`, at once and for good (ADR 0414).
 - **App hold.** The operator's stop on one app, which nobody in the workspace can lift. Nothing of the app runs or
   shows, and people read it as "Paused by agentes.chat" (ADR 0414).
