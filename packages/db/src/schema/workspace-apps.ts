@@ -580,7 +580,12 @@ export const workspaceAppOutsideCalls = pgTable(
     ms: integer().notNull(),
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index().on(t.appId, t.id), index().on(t.orgId), index().on(t.at)],
+  (t) => [
+    index().on(t.appId, t.id),
+    index("workspace_app_outside_calls_step").on(t.stepId, t.id).where(sql`${t.stepId} is not null`),
+    index().on(t.orgId),
+    index().on(t.at),
+  ],
 );
 
 /**

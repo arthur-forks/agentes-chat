@@ -9,7 +9,7 @@ import type { Durable, Duration, StepCtx, StepOptions } from "./types";
 /** What the runtime part lends (`runtime.js`), for no app's code to hold. */
 export interface DurableRuntime {
   PlatformError: new (about: { code: string; what?: string; reason?: string; retryable?: boolean }) => Error;
-  closed<T>(run: () => T): T;
+  closed<T>(run: () => T, how: { quiet: boolean }): T;
   turn(ms?: number): Promise<void>;
 }
 
@@ -198,7 +198,7 @@ export async function runDurable(
   const body = durable.body as (step: ReturnType<typeof stepOf>, input: unknown) => unknown;
   let over: { value: unknown } | { error: unknown } | undefined;
   runtime
-    .closed(async () => body(stepOf(reached), await durable.input.parseAsync(input)))
+    .closed(async () => body(stepOf(reached), await durable.input.parseAsync(input)), { quiet: step !== undefined })
     .then(
       (value) => {
         over = { value };

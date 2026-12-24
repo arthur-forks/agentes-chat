@@ -42,6 +42,7 @@ import { windDown } from "./cancel";
 import { takeEvent, tellEnds, withExecution } from "./events";
 import { tellOfHalted } from "./halted";
 import { fillPlaces, jobDone } from "./line";
+import { addChanges, type ExecutionLogs, type TableChanges } from "./logs";
 import { historyPage } from "./read";
 import {
   type AppExecutionDeps,
@@ -160,11 +161,15 @@ async function stopped(deps: AppExecutionDeps, executionId: string, workId: stri
 }
 
 /** One job of the outbox. Throws only to be tried again as it is, with nothing counted. */
-export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<void> {
+export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: OutboxJob): Promise<void> {
   const { workId, appId } = job.payload as { workId: string; appId: string };
   const taken = await take(deps, workId, job.id);
   if (taken) {
-    const { answer, begun, wasTold } = await call(deps, taken);
+    const { answer, begun, wasTold, changes } = await call(deps, taken);
+    const { ex, step, work: mine } = taken;
+    const app = { id: ex.appId, orgId: ex.orgId };
+    const at = mine.claimedAt ?? new Date();
+    logs.note({ app, executionId: ex.id, stepId: step?.id ?? null, at, lines: answer.logs, changes });
     // One that was told to stop has ended, whatever it was that ended it.
     const fault = answer.ok || wasTold ? null : await faultOf(deps, answer.error, begun);
     if (fault === "away") {
@@ -204,10 +209,11 @@ function whenCancelled({ db }: AppExecutionDeps, { id }: Execution): { signal: A
 async function call(
   deps: AppExecutionDeps,
   taken: Taken,
-): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean }> {
+): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean; changes: TableChanges }> {
   const { ex, step, version, work, accounts } = taken;
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
+  const changes: TableChanges = {};
   const caller: AppCaller = { via: "execution", person: ex.startedBy.person, agent: ex.startedBy.agent };
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
@@ -215,6 +221,7 @@ async function call(
     ...accounts,
     hosts: declaredHosts(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
+    wrote: (more) => addChanges(changes, more),
   });
   const ask: AppCall["ask"] = async (request, whole) => {
     try {
@@ -263,6 +270,7 @@ async function call(
     answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
     begun,
     wasTold: cancelled?.signal.aborted === true,
+    changes,
   };
 }
 

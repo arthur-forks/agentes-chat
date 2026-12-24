@@ -81,7 +81,8 @@ export const workspaceAppExecutions = pgTable(
     title: text(),
     /** A path inside the app. */
     link: text(),
-    input: text().notNull(),
+    /** Null: it ended 30 days ago, and its detail was dropped (ADR 0405 §10). */
+    input: text(),
     startedBy: jsonb().$type<WorkspaceAppExecutionStarter>().notNull(),
     /** The execution one of whose Steps started it. */
     parentId: uuid().references((): AnyPgColumn => workspaceAppExecutions.id, { onDelete: "set null" }),
@@ -127,6 +128,12 @@ export const workspaceAppExecutions = pgTable(
     unique("workspace_app_executions_key").on(t.appId, t.name, t.key),
     index("workspace_app_executions_started").on(t.appId, t.createdAt),
     index("workspace_app_executions_listed").on(t.appId, t.name, t.id),
+    index("workspace_app_executions_newest").on(t.appId, t.id),
+    index("workspace_app_executions_by_state").on(t.appId, t.state, t.id),
+    index("workspace_app_executions_org_by_state").on(t.orgId, t.state, t.id),
+    // What is forgotten next: first their detail, then the rows.
+    index("workspace_app_executions_detailed").on(t.endedAt).where(sql`${t.endedAt} is not null and ${t.input} is not null`),
+    index("workspace_app_executions_ended").on(t.endedAt).where(sql`${t.endedAt} is not null`),
     index("workspace_app_executions_in_flight").on(t.appId).where(sql`${t.endedAt} is null`),
     // The two sides of a turn: who holds one, and who stands in line for it or for its time.
     index("workspace_app_executions_begun")
@@ -150,7 +157,7 @@ export const workspaceAppExecutions = pgTable(
       .where(sql`${t.state} = 'halted' and ${t.endedAt} is null`),
     index("workspace_app_executions_parent").on(t.parentId),
     index("workspace_app_executions_webhook_call").on(t.webhookCallId).where(sql`${t.webhookCallId} is not null`),
-    index("workspace_app_executions_org").on(t.orgId),
+    index("workspace_app_executions_org").on(t.orgId, t.id),
   ],
 );
 
@@ -228,11 +235,73 @@ export const workspaceAppExecutionSteps = pgTable(
     }).onDelete("cascade"),
     unique("workspace_app_execution_steps_which").on(t.executionId, t.kind, t.name, t.nth),
     index("workspace_app_execution_steps_seq").on(t.executionId, t.seq),
+    index("workspace_app_execution_steps_listed").on(t.executionId, t.id),
     index("workspace_app_execution_steps_due").on(t.dueAt).where(sql`${t.state} = 'open' and ${t.dueAt} is not null`),
     index("workspace_app_execution_steps_waits_for")
       .on(t.waitsFor)
       .where(sql`${t.state} = 'open' and ${t.waitsFor} is not null`),
     index("workspace_app_execution_steps_org").on(t.orgId),
+  ],
+);
+
+/** A line that an app's code logged, with its app's secrets taken out. */
+export interface WorkspaceAppLogLine {
+  level: string;
+  text: string;
+  at: string;
+}
+
+/**
+ * What one call of an execution logged and changed (ADR 0405 §10): a try of a Step, or the newest pass of the body, which
+ * says again all that the ones before it did. It is written beside the work and never holds it up, so a server that ends
+ * may leave one out.
+ */
+export const workspaceAppExecutionLogs = pgTable(
+  "workspace_app_execution_logs",
+  {
+    /** The body's is its execution's: there is one. */
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    appId: uuid().notNull(),
+    executionId: uuid().notNull(),
+    /** Null: the body. */
+    stepId: uuid(),
+    /** When the call began: the `at` of a Step's try. */
+    at: timestamp({ withTimezone: true }).notNull(),
+    lines: jsonb().$type<WorkspaceAppLogLine[]>().notNull(),
+    /** How many rows it changed in each table of the App database. Null: it changed some, and nothing counted them. */
+    changes: jsonb().$type<Record<string, number | null>>().notNull(),
+    /** What it takes, for an app to keep no more than its share. */
+    bytes: integer().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      name: "workspace_app_execution_logs_org_fk",
+      columns: [t.orgId],
+      foreignColumns: [organizations.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_execution_logs_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_execution_logs_execution_fk",
+      columns: [t.executionId],
+      foreignColumns: [workspaceAppExecutions.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_execution_logs_step_fk",
+      columns: [t.stepId],
+      foreignColumns: [workspaceAppExecutionSteps.id],
+    }).onDelete("cascade"),
+    index("workspace_app_execution_logs_step").on(t.stepId, t.at),
+    index("workspace_app_execution_logs_execution").on(t.executionId),
+    // With what each takes, to find from where on an app has more than its share.
+    index("workspace_app_execution_logs_share").on(t.appId, t.at, t.bytes),
+    index("workspace_app_execution_logs_org").on(t.orgId),
   ],
 );
 

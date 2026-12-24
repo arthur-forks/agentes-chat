@@ -30,12 +30,14 @@ import {
 import { and, type Database, eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../../errors";
 import { assertStorageRoom } from "../../limits";
+import { addChanges } from "../executions/logs";
 import { checkFilesOfAll } from "../files";
 import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, versionMigrations } from "../migrations";
 import { notePauses } from "../standing";
 import {
   away,
   countAnswer,
+  countedIn,
   databaseRefusal,
   isOfServer,
   isOwnFault,
@@ -171,6 +173,11 @@ export interface AppStatementsCall<T> {
   whole?: (run: () => Promise<string>) => Promise<T>;
   /** Hears the tables and views the statements name to read, before they run. */
   reads?: (tables: string[]) => void;
+  /**
+   * Hears how many rows they changed in each table, once that is kept: null where nothing counted them. What a try before
+   * wrote isn't told again.
+   */
+  wrote?: (changes: Record<string, number | null>) => void;
   /** A try of a Step asks: what they write is kept once, whichever try gets there, and answers the same after. */
   once?: StepWrite;
 }
@@ -617,7 +624,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     async run<T = string>(
       app: AppRef,
       statements: AskedStatement[],
-      { readOnly, signal, whole = (run) => run() as Promise<T>, reads, once }: AppStatementsCall<T>,
+      { readOnly, signal, whole = (run) => run() as Promise<T>, reads, wrote, once }: AppStatementsCall<T>,
     ) {
       const of = statements.length;
       if (of > APP_SQL_BATCH)
@@ -634,7 +641,9 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
       reads?.(ready.flatMap((statement) => statement.reads));
       const limits = { statementMs: APP_SQL_STATEMENT_MS, lockMs: APP_SQL_LOCK_MS, tripMs: APP_SQL_TRIP_MS };
       const writes: TableWrite[] = [];
+      const counts: Record<string, number | null> = {};
       const kept = () => {
+        if (Object.keys(counts).length > 0) wrote?.(counts);
         if (writes.length > 0) changes.changed(app, { schemaName: namesOf(database.record.id).schema, writes });
       };
       const answer = await trip(app, limits, { readOnly, signal, kept }, (query) =>
@@ -653,7 +662,12 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
           const answers: string[] = [];
           for (const [at, statement] of ready.entries()) {
             const answer = await ask(query, database, statement, left, { at, of, readOnly });
-            if (!(statement.counted && answer.endsWith(NONE_COUNTED))) writes.push(...statement.writes);
+            if (!(statement.counted && answer.endsWith(NONE_COUNTED))) {
+              writes.push(...statement.writes);
+              const rows = statement.counted ? countedIn(answer) : null;
+              // An upsert's two are the same rows.
+              for (const table of new Set(statement.writes.map(({ table }) => table))) addChanges(counts, { [table]: rows });
+            }
             answers.push(answer);
           }
           const all = `[${answers.join(",")}]`;

@@ -44,6 +44,10 @@ export default defineApp({
       const inside = await step.do("inside", () => tried(NEW));
       return { outside, inside };
     }),
+    says: durable({ input: any }, async (step) => {
+      console.log("the body's");
+      await step.do("says", () => console.log("the Step's"));
+    }),
     many: durable({ input: any }, async (step, n) => {
       let sum = 0;
       for (let i = 0; i < n; i++) sum += await step.do("one", () => 1);
@@ -78,7 +82,7 @@ export function durableContract(name: string, sandbox: () => AppSandbox) {
         ask,
       });
       if (!answer.ok) throw new Error(JSON.stringify(answer));
-      return { value: answer.value as Record<string, never>, asked };
+      return { value: answer.value as Record<string, never>, asked, logs: answer.logs };
     };
 
     test("a body has no clock, no chance, no timer and no network, and its Steps have them all", async () => {
@@ -95,6 +99,14 @@ export function durableContract(name: string, sandbox: () => AppSandbox) {
         ...Object.fromEntries(Object.keys(result).map((name) => [name, "outside_step"])),
         ...Object.fromEntries(same.map((name) => [name, "answered"])),
       });
+    }, 120_000);
+
+    test("what a body logs is its pass's, and none of it a Step's that it leads to", async () => {
+      const said = async (kind: "body" | "step", told: object) =>
+        (await call(kind, "says", { records: [], input: null, ...told })).logs.map(({ text }) => text);
+      expect(await said("body", {})).toEqual(["the body's"]);
+      const step = { op: ["do", "says", 0], key: "k", attempt: 1 };
+      expect(await said("step", { step })).toEqual(["the Step's"]);
     }, 120_000);
 
     test("a clean-up runs as a Step does, and nothing of the body with it", async () => {

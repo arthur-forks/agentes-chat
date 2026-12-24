@@ -10,8 +10,10 @@ import { actsSql } from "../standing";
 import { endCancelled } from "./cancel";
 import { afterwards } from "./decide";
 import { tellEnds, withExecution } from "./events";
+import { forgetExecutions } from "./forget";
 import { cancelForgotten, sweepHalted, tellOfHalted } from "./halted";
 import { appsInLine, feedLine, freePlaces } from "./line";
+import { createExecutionLogs } from "./logs";
 import { runWork } from "./run";
 import {
   type AppExecutionDeps,
@@ -53,10 +55,15 @@ export interface AppExecutions {
   tick(): Promise<void>;
   /** Every minute: what a server that ended left halfway, the executions past their longest life, and the Halted. */
   sweep(): Promise<void>;
+  /** Every hour: what is too old of the executions that ended. */
+  forget(): Promise<void>;
+  /** Once all that they logged so far is written down. */
+  settled(): Promise<void>;
 }
 
 export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
   const { db } = deps;
+  const logs = createExecutionLogs(deps);
   const clock = () => deps.now?.() ?? new Date();
   const at = (now: Date) => sql`${now.toISOString()}::timestamptz`;
   /** Of an app that acts: what comes due of any other waits until it does again. */
@@ -130,7 +137,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
 
   return {
     deps,
-    run: (job) => runWork(deps, job),
+    run: (job) => runWork(deps, logs, job),
     async goOn(app) {
       await begin(clock(), ["sleeping", "waiting"], app);
       await feedLine(deps, app);
@@ -157,5 +164,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       await sweepHalted(deps, now);
       await begin(now, ["sleeping", "waiting"]);
     },
+    forget: () => forgetExecutions(db, clock()),
+    settled: () => logs.settled(),
   };
 }
