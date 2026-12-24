@@ -54,6 +54,7 @@
   line-height: 20px;
   color: var(--ink2);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 .app-page__news {
   flex: none;

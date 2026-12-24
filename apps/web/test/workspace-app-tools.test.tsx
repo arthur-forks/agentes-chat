@@ -99,7 +99,7 @@ describe("the tools of an app made here (ADR 0409)", () => {
     await open(
       fakeAppTools({
         app: { id: "app-orders", handle: "orders", name: "Orders and invoices of the shops of the whole south region" },
-        ownerName: "Maria Fernanda Albuquerque de Vasconcelos",
+        listed: { owner: { id: "u-walter", name: "Maria Fernanda Albuquerque de Vasconcelos" } },
         tools: [
           fakeAppTool({ title: long, kind: "internal", offered: true, choice: "app", decides: true }),
           fakeAppTool({

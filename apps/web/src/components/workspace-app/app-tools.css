@@ -35,8 +35,3 @@
   color: var(--ink2);
   text-wrap: pretty;
 }
-.app-running__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}

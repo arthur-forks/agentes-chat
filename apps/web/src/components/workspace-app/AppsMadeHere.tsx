@@ -126,24 +126,25 @@ export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: Manage
   );
 }
 
+/** Where nothing more is said of how it stands. A workspace being deleted says it across the window. */
+const NO_REASON = {
+  live: "workspaceApps.live",
+  none: "workspaceApps.nothingLive",
+  paused: "workspaceApps.paused",
+  archived: "workspaceApps.archived",
+} as const;
+
 /** Whether it acts and why not, with what may be done about it. */
 function Running({ app }: { app: ManagedWorkspaceApp }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
-  const { standing, draft } = app;
+  const { standing } = app;
   const said = appStandingLine(t, app, { workspace: org.name, locale: i18n.language });
   return (
     <Section title={t("workspaceApps.running")}>
       <Card className="app-running">
-        {(draft || standing.state !== "live") && (
-          <div className="app-running__chips">
-            <AppChips app={{ draft, state: standing.state }} />
-          </div>
-        )}
-        {(said || standing.state === "live") && (
-          <p>{said ?? t(app.version === null ? "workspaceApps.nothingLive" : "workspaceApps.live")}</p>
-        )}
+        <p>{said ?? t(NO_REASON[standing.state === "live" && app.version === null ? "none" : standing.state])}</p>
         <div className="ac-acts">
           {app.hasPage && app.level && standing.state !== "archived" && (
             <Button
