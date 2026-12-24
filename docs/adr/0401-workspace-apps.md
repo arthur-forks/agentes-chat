@@ -13,14 +13,15 @@
   is written, but one that asks for a kind of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
   0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
   `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
-  two kinds that exist, the audience and the tools offered to agents (§3 to §5): each kind is an entry of `KINDS` in
+  kinds that exist, the audience, the tools offered to agents, the outside hosts and any public site (ADR 0408 §4) (§3 to §5): each kind is an entry of `KINDS` in
   `reach.ts`, and what a request does with them is `requests.ts` (tables `workspace_app_audience` and
   `workspace_app_requests`; `changeAppAccess`, `decideReachRequest`), behind
   `apps/server/src/routes/app/workspace-app-reach.ts`. An agent prepares one with `share_app` (ADR 0412). What a person
   ticks and reads is `packages/client/src/lib/workspace-app-reach.ts`, drawn on the web by
   `components/workspace-app/ReachRequest.tsx` and `ShareApp.tsx`, on the phone by `features/workspace-apps/AppRequest.tsx`
   and `AppAccess.tsx`, and it is reached from the conversation, the inbox, the app's page and Settings › Apps. A mark on a
-  piece, `anywhere`, starts it unticked: no kind sets it yet. The section of §8 is written on the web: each person's places (table
+  piece, `anywhere`, starts it unticked, as any public site is. A Version that waits for outside hosts asks for them as
+  it is built, and goes live once they are approved. The section of §8 is written on the web: each person's places (table
   `workspace_app_places`, `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with
   every app in `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an
   app's name. On the phone it is one row of the home, `apps/mobile/src/features/chats/HomeApps.tsx`, over the list in

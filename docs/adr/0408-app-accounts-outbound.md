@@ -7,8 +7,16 @@
   renewal lease), ADR 0144 (the Vault), ADR 0019 and ADR 0210 (the outbound guard and the operator's allow-lists),
   ADR 0237 (the lent-internet relay, whose two marks the socket relay starts from), ADR 0194 (registered hosts),
   ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: the outbound guard in
-  `packages/engine/src/net-guard.ts` (`publicHttpsFetch`, `publicHostAddress`), the envelope encryption in
+- Code: §4 is written, with the first two rows of §12, for calls that carry no credential of the platform's. How a host
+  is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
+  `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
+  of `hosts.ts` beside it (table `workspace_app_hosts`; `letOut`: declared by the Version that runs and approved, both)
+  and `publicHttpsFetch`. What was called is kept in `workspace_app_outside_calls`: the host, the method, the status, the
+  bytes, the time and the Step, never the rest of the address, a header or a body. A host and "any public site" are the
+  kinds `host` and `web` of `reach.ts` (ADR 0401). The Building guide's topic is `packages/app/skills/outside.md`. Tests:
+  engine `workspace-app-outbound.test.ts` and `net-guard.test.ts`. Not written: `needs_reconnect`, Stand-ins and the
+  echoed secret that is masked, sockets, and everything of the other sections. Where the decision already names a
+  place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the renewal lease in `packages/engine/src/connectors/connections.ts`, the Vault's
   access and uses in `packages/engine/src/vault/` (`vault_uses`), the credential masking (`redactCredentials`), the
   two marks of `packages/engine/src/egress-share.ts`, `openssl` and `openssl-provider-legacy` in the `Dockerfile`,
@@ -124,9 +132,11 @@ account also has `list()` and `remove(key)`.
   passed on in pieces as it comes, never held whole. Raw TCP is refused.
 - **Every host an app calls is declared and approved**, with or without a credential. This is stricter than binding
   only credentials to hosts.
-- **What a host is**: an exact name, `name:port`, or `*.name` for one level. The port is 443 unless named.
+- **What a host is**: an exact name, `name:port`, or `*.name` for one level. The port is 443 unless named. An IP
+  address, and a `*.name` over a suffix that anyone can register a name under (`*.com`, `*.github.io`), don't build.
 - **"Any public site"** can be declared, for an app that fetches links. It is approved in loud words, starts
-  unticked on the request (ADR 0401), and no credential ever goes with it.
+  unticked on the request (ADR 0401), and no credential ever goes with it. It never reaches a private host, whatever the
+  operator's allow-lists open, and a host the app also names is still asked for by its name.
 - **The guard always applies.** A call goes through `publicHttpsFetch` as it is today: https only, no user or
   password in the address, private, loopback, link-local and metadata addresses refused, and the socket pinned to
   the address that was checked. On a self-hosted server the operator's allow-lists (`OUTBOUND_ALLOW_HOSTS` and
@@ -137,7 +147,10 @@ account also has `list()` and `remove(key)`.
 - **From a read.** While a tool declared a read runs, the server lets out only `GET` and `HEAD`. A host can be
   declared as one whose `POST` only reads (a search or GraphQL endpoint), which shows at approval. This holds honest
   code to its word. It does not stop a service that changes things on a `GET`.
-- **A refused call** throws `host_not_approved`, `needs_reconnect`, `read_only` or `paused`. The server marks its own
+- **A host taken back** ends the calls that are open to it within about a second. A pause ends none that is open.
+- **A refused call** throws `host_not_approved`, `needs_reconnect`, `read_only` or `paused`. An address that isn't
+  `https:` and one that leads to a private address are `host_not_approved` too, with why in `reason` (`not_https`,
+  `private`). The server marks its own
   refusals, and takes that mark off a service's answers, so no service can forge one.
 - **A service that does not answer** reads as it does in Node: `TypeError: fetch failed`, with the system's code in
   `cause`, which is what libraries look for.
