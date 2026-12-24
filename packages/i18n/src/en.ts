@@ -4109,6 +4109,11 @@ export const en = {
       set_member_roles: "Change the roles of <b>{{name}}</b>: {{change}}",
       set_channel_permissions: "Change what {{who}} may do in <b>#{{channel}}</b>",
       set_my_status: "Set your status: <b>{{what}}</b>",
+      /** A Workspace app's state. Paused, people can still read it. Archived, nobody sees it and its data is kept. */
+      app_state_pause: "Pause the app <b>{{app}}</b>",
+      app_state_resume: "Resume the app <b>{{app}}</b>",
+      app_state_archive: "Archive the app <b>{{app}}</b>",
+      app_state_restore: "Restore the app <b>{{app}}</b>",
       set_notifications_on: "Turn on your notifications for <b>{{category}}</b>",
       set_notifications_off: "Turn off your notifications for <b>{{category}}</b>",
       set_my_timezone: "Set your time zone to <b>{{timezone}}</b>",
@@ -5342,6 +5347,12 @@ export const en = {
       changed_set_member_roles: "Changed the roles of <b>{{name}}</b>: {{change}}",
       changed_set_channel_permissions: "Changed what {{who}} may do in <b>#{{channel}}</b>",
       changed_set_my_status: "Set your status: <b>{{what}}</b>",
+      changed_app_state_pause: "Paused the app <b>{{app}}</b>",
+      changed_app_state_resume: "Resumed the app <b>{{app}}</b>",
+      /** The person's pause ended, and what agentes.chat pauses it for goes on by itself. */
+      changed_app_state_resume_waits: "Resumed the app <b>{{app}}</b>, still paused by agentes.chat for now",
+      changed_app_state_archive: "Archived the app <b>{{app}}</b>",
+      changed_app_state_restore: "Restored the app <b>{{app}}</b>",
       changed_set_notifications_on: "Turned on your notifications for <b>{{category}}</b>",
       changed_set_notifications_off: "Turned off your notifications for <b>{{category}}</b>",
       changed_set_my_timezone: "Set your time zone to <b>{{timezone}}</b>",
@@ -19950,6 +19961,7 @@ export const en = {
       subjectGone: "Someone or a role you picked isn't in the workspace any more.",
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
+      archived: "This app is archived. Restore it first.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -21789,6 +21801,26 @@ export const en = {
         ask: "Set {{tool}} of the Workspace app {{app}} to ask every time",
         app: "Let the Workspace app {{app}} decide when {{tool}} asks",
         never: "Set {{tool}} of the Workspace app {{app}} to never ask",
+      },
+      /** A person's hand on an app's state, and an app that passed on. */
+      workspaceAppState: {
+        paused: "Paused the Workspace app {{app}}",
+        resumed: "Resumed the Workspace app {{app}}",
+        archived: "Archived the Workspace app {{app}}",
+        restored: "Restored the Workspace app {{app}}",
+        passed: "Passed on the Workspace app {{app}}, whose owner left",
+        /** A pause of agentes.chat's own that is over: its cause ended. */
+        over: "Ended agentes.chat's pause of the Workspace app {{app}}",
+        computingReached: "Paused the Workspace apps until tomorrow: they reached the day's computing limit",
+        computingOver: "Let the Workspace apps go on: they are within the day's computing limit again",
+      },
+      /** agentes.chat paused an app by itself, and why. */
+      workspaceAppPaused: {
+        killed: "Paused the Workspace app {{app}}: its code kept being ended",
+        outdated: "Paused the Workspace app {{app}}: it needs an update",
+        database: "Paused the Workspace app {{app}}: its data did not pass a safety check",
+        owner_left: "Paused the Workspace app {{app}}: its owner left the workspace",
+        owner_away: "Paused the Workspace app {{app}}: its owner cannot use the workspace",
       },
       /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
       workspaceAppReach: {
@@ -30076,6 +30108,45 @@ export const en = {
     onHold: "{{workspace}} is on hold, so every app is paused. People can read this one. Nothing can be changed.",
     /** Beside its name, in the sidebar and in lists. */
     paused: "Paused",
+    archived: "Archived",
+    /**
+     * Over an app's page and on its own page in Settings: why it is Paused, or that it is Archived. "Paused by
+     * agentes.chat": the product did it, no person. `name`: a person's.
+     */
+    standing: {
+      person: "Paused by {{name}}. People can read it. Nothing can be changed and it does nothing by itself.",
+      /** The account of whoever paused it is gone. */
+      personGone: "Paused. People can read it. Nothing can be changed and it does nothing by itself.",
+      computing: "Paused by agentes.chat until tomorrow. The workspace's apps used today's computing limit.",
+      killed: "Paused by agentes.chat. Its code kept being ended for using too much memory or computing.",
+      outdated:
+        "Paused by agentes.chat. It needs an update. It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it.",
+      ownerLeft:
+        "Paused by agentes.chat. The person who owned it left the workspace. It is now {{name}}'s, who can resume it.",
+      ownerLeftNobody: "Paused by agentes.chat. The person who owned it left the workspace.",
+      ownerAway: "Paused by agentes.chat. Its owner cannot use this workspace right now.",
+      database: "Paused by agentes.chat. Its data did not pass a safety check. It comes back by itself when it does.",
+      archived: "Archived by {{name}} on {{date}}. Nothing runs and nobody sees it. Its data is kept.",
+      archivedGone: "Archived on {{date}}. Nothing runs and nobody sees it. Its data is kept.",
+    },
+    /** What its owner and whoever manages apps do to one, as buttons and in its menu. */
+    act: { pause: "Pause", resume: "Resume", archive: "Archive", restore: "Restore" },
+    /** The dialog before one is archived, whose button is `act.archive`. */
+    archiving: {
+      title: "Archive {{name}}?",
+      line: "It stops for everyone, agents too. Its data is kept, and you can restore it.",
+    },
+    /** In the inbox and in a push. `name`: the app's. */
+    pausedNotice: {
+      killed: "{{name}} was paused because its code kept being ended",
+      outdated: "{{name}} is paused until it is rebuilt",
+      database: "{{name}} was paused because its data did not pass a safety check",
+      ownerLeft: "{{name}} was paused because its owner left",
+      computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
+      other: "{{name}} was paused",
+    },
+    /** Its owner left the workspace, and the app is the reader's now. */
+    passedNotice: "{{name}} is now yours to look after",
     /** What a result of Go to… is. */
     one: "Workspace app",
     /** Under the apps in sight in the sidebar: the rest of them. */
@@ -30111,6 +30182,8 @@ export const en = {
       /** Under `errors.workspaceApps.off`. */
       off: { line: "Nobody can open an app until they are turned on." },
       gone: { title: "This app isn't here", line: "It was deleted, or the address is wrong." },
+      /** Over `standing.archived`. */
+      archived: { title: "{{name}} is archived" },
       notOpen: { title: "{{name}} isn't open to you", line: "Ask {{owner}} to share it with you." },
       nothingLive: { title: "{{name}} has nothing to open yet", line: "It opens here once a Version of it is live." },
       noPage: { title: "{{name}} has no page", line: "It is used through its tools." },
@@ -30166,6 +30239,14 @@ export const en = {
     oneOf: "Workspace app",
     /** Heads the list of them in Settings › Apps. */
     made: "Made in this workspace",
+    /** On an app of that list: nobody owns it, or no Version of it is live yet. */
+    noOwner: "No owner",
+    nothingLive: "Nothing live yet",
+    /** On its own page there: a button that opens the app itself. */
+    openApp: "Open the app",
+    /** Heads whether it runs, with its buttons. */
+    running: "State",
+    live: "It runs for whoever can use it.",
     tools: {
       /** The list of an app's tools, for whoever says which of them agents may be given. */
       title: "Tools for agents",

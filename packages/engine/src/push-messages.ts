@@ -216,6 +216,11 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(s.appRequestTitle(what), text || s.appRequestBody);
     case "workspace_app_decided":
       return out(s.appDecidedTitle(what), s.appDecidedBody);
+    case "workspace_app_paused":
+      if (input.reason === "computing") return out(s.appsComputingTitle, s.appsComputingBody);
+      return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
+    case "workspace_app_passed":
+      return out(s.appPassedTitle(what), s.appPausedBody);
     case "join_request": {
       // The name the person typed, never their note: approving happens in the app, never from the notification.
       const who = input.title?.trim() || s.someone;

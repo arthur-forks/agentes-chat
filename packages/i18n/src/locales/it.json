@@ -3700,6 +3700,10 @@
       "set_member_roles": "Cambia i ruoli di <b>{{name}}</b>: {{change}}",
       "set_channel_permissions": "Cambia cosa può fare {{who}} in <b>#{{channel}}</b>",
       "set_my_status": "Imposta il tuo stato: <b>{{what}}</b>",
+      "app_state_pause": "Mettere in pausa l'app <b>{{app}}</b>",
+      "app_state_resume": "Riprendere l'app <b>{{app}}</b>",
+      "app_state_archive": "Archiviare l'app <b>{{app}}</b>",
+      "app_state_restore": "Ripristinare l'app <b>{{app}}</b>",
       "set_notifications_on": "Attiva le tue notifiche per <b>{{category}}</b>",
       "set_notifications_off": "Disattiva le tue notifiche per <b>{{category}}</b>",
       "set_my_timezone": "Imposta il tuo fuso orario su <b>{{timezone}}</b>",
@@ -4794,6 +4798,11 @@
       "changed_set_member_roles": "Ho cambiato i ruoli di <b>{{name}}</b>: {{change}}",
       "changed_set_channel_permissions": "Ho cambiato cosa può fare {{who}} in <b>#{{channel}}</b>",
       "changed_set_my_status": "Ho impostato il tuo stato: <b>{{what}}</b>",
+      "changed_app_state_pause": "Ho messo in pausa l'app <b>{{app}}</b>",
+      "changed_app_state_resume": "Ho ripreso l'app <b>{{app}}</b>",
+      "changed_app_state_resume_waits": "Ho ripreso l'app <b>{{app}}</b>, per ora ancora in pausa per agentes.chat",
+      "changed_app_state_archive": "Ho archiviato l'app <b>{{app}}</b>",
+      "changed_app_state_restore": "Ho ripristinato l'app <b>{{app}}</b>",
       "changed_set_notifications_on": "Ho attivato le tue notifiche per <b>{{category}}</b>",
       "changed_set_notifications_off": "Ho disattivato le tue notifiche per <b>{{category}}</b>",
       "changed_set_my_timezone": "Ho impostato il tuo fuso orario su <b>{{timezone}}</b>",
@@ -19234,7 +19243,8 @@
       "noVersion": "L'app non ha ancora nulla da condividere. Prima va compilata la sua prima Versione.",
       "subjectGone": "Una persona o un ruolo che hai scelto non è più nello spazio di lavoro.",
       "audienceFull": "Un'app può indicare al massimo {{max}} persone e ruoli. Un ruolo può avere quante persone vuoi.",
-      "off": "Le app dello spazio di lavoro sono disattivate"
+      "off": "Le app dello spazio di lavoro sono disattivate",
+      "archived": "Questa app è archiviata. Prima ripristinala."
     }
   },
   "agentProxy": {
@@ -20866,6 +20876,23 @@
         "ask": "Ha impostato {{tool}} dell'app dello spazio di lavoro {{app}} perché chieda ogni volta",
         "app": "Ha lasciato decidere all'app dello spazio di lavoro {{app}} quando {{tool}} chiede",
         "never": "Ha impostato {{tool}} dell'app dello spazio di lavoro {{app}} perché non chieda mai"
+      },
+      "workspaceAppState": {
+        "paused": "Ha messo in pausa l'app dello spazio di lavoro {{app}}",
+        "resumed": "Ha ripreso l'app dello spazio di lavoro {{app}}",
+        "archived": "Ha archiviato l'app dello spazio di lavoro {{app}}",
+        "restored": "Ha ripristinato l'app dello spazio di lavoro {{app}}",
+        "passed": "Ha affidato ad altri l'app dello spazio di lavoro {{app}}, perché chi la possedeva se n'è andato",
+        "over": "Ha terminato la pausa di agentes.chat sull'app dello spazio di lavoro {{app}}",
+        "computingReached": "Ha messo in pausa le app dello spazio di lavoro fino a domani: hanno raggiunto il limite di calcolo del giorno",
+        "computingOver": "Ha fatto ripartire le app dello spazio di lavoro: sono di nuovo entro il limite di calcolo del giorno"
+      },
+      "workspaceAppPaused": {
+        "killed": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: il suo codice veniva sempre interrotto",
+        "outdated": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: ha bisogno di un aggiornamento",
+        "database": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: i suoi dati non hanno superato un controllo di sicurezza",
+        "owner_left": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: chi la possedeva ha lasciato lo spazio di lavoro",
+        "owner_away": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: chi la possiede non può usare lo spazio di lavoro"
       },
       "workspaceAppReach": {
         "everyone": "tutti nello spazio di lavoro",
@@ -28452,6 +28479,39 @@
     "draftLine": "Solo tu puoi usare questa app finché è una Bozza.",
     "onHold": "{{workspace}} è in attesa, quindi tutte le app sono in pausa. Questa si può leggere. Non si può modificare nulla.",
     "paused": "In pausa",
+    "archived": "Archiviata",
+    "standing": {
+      "person": "Messa in pausa da {{name}}. Si può leggere. Nulla può essere modificato e non fa nulla da sola.",
+      "personGone": "In pausa. Si può leggere. Nulla può essere modificato e non fa nulla da sola.",
+      "computing": "Messa in pausa da agentes.chat fino a domani. Le app dello spazio di lavoro hanno usato il limite di calcolo di oggi.",
+      "killed": "Messa in pausa da agentes.chat. Il suo codice veniva sempre interrotto perché usava troppa memoria o troppo calcolo.",
+      "outdated": "Messa in pausa da agentes.chat. Ha bisogno di un aggiornamento. È stata costruita per una versione di agentes.chat che non viene più mantenuta. Chiedi a chi l'ha costruita di rifarla.",
+      "ownerLeft": "Messa in pausa da agentes.chat. La persona che la possedeva ha lasciato lo spazio di lavoro. Ora è di {{name}}, che può riprenderla.",
+      "ownerLeftNobody": "Messa in pausa da agentes.chat. La persona che la possedeva ha lasciato lo spazio di lavoro.",
+      "ownerAway": "Messa in pausa da agentes.chat. Chi la possiede non può usare questo spazio di lavoro in questo momento.",
+      "database": "Messa in pausa da agentes.chat. I suoi dati non hanno superato un controllo di sicurezza. Torna da sola quando lo superano.",
+      "archived": "Archiviata da {{name}} il {{date}}. Nulla è in esecuzione e nessuno la vede. I suoi dati sono conservati.",
+      "archivedGone": "Archiviata il {{date}}. Nulla è in esecuzione e nessuno la vede. I suoi dati sono conservati."
+    },
+    "act": {
+      "pause": "Metti in pausa",
+      "resume": "Riprendi",
+      "archive": "Archivia",
+      "restore": "Ripristina"
+    },
+    "archiving": {
+      "title": "Archiviare {{name}}?",
+      "line": "Si ferma per tutti, agenti compresi. I suoi dati sono conservati e puoi ripristinarla."
+    },
+    "pausedNotice": {
+      "killed": "{{name}} è stata messa in pausa perché il suo codice veniva sempre interrotto",
+      "outdated": "{{name}} è in pausa finché non viene rifatta",
+      "database": "{{name}} è stata messa in pausa perché i suoi dati non hanno superato un controllo di sicurezza",
+      "ownerLeft": "{{name}} è stata messa in pausa perché chi la possedeva se n'è andato",
+      "computing": "Le app dello spazio di lavoro hanno raggiunto il limite di calcolo di oggi e sono in pausa fino a domani",
+      "other": "{{name}} è stata messa in pausa"
+    },
+    "passedNotice": "Ora ti occupi tu di {{name}}",
     "one": "App dello spazio di lavoro",
     "more": "Altre app",
     "all": "Tutte le app",
@@ -28481,6 +28541,9 @@
       "gone": {
         "title": "Questa app non è qui",
         "line": "È stata eliminata, o l'indirizzo è sbagliato."
+      },
+      "archived": {
+        "title": "{{name}} è archiviata"
       },
       "notOpen": {
         "title": "{{name}} non è aperta a te",
@@ -28535,6 +28598,11 @@
     },
     "oneOf": "App dello spazio di lavoro",
     "made": "Create in questo spazio di lavoro",
+    "noOwner": "Di nessuno",
+    "nothingLive": "Ancora nulla di pubblicato",
+    "openApp": "Apri l'app",
+    "running": "Stato",
+    "live": "Funziona per chi può usarla.",
     "tools": {
       "title": "Strumenti per gli agenti",
       "hint": "Chi gestisce un agente può dargli gli strumenti offerti qui.",

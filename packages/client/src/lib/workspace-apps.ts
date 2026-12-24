@@ -40,7 +40,7 @@ export function moveApp(apps: readonly WorkspaceAppEntry[], id: string, by: -1 |
 }
 
 /** The apps a search finds: every word of it is in the name, whatever its case and accents. None for an empty one. */
-export function appsNamed(apps: readonly WorkspaceAppEntry[], query: string): WorkspaceAppEntry[] {
+export function appsNamed<App extends { name: string }>(apps: readonly App[], query: string): App[] {
   const words = plain(query).split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
   return apps.filter(({ name }) => words.every((word) => plain(name).includes(word)));

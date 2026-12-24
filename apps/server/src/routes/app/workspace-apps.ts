@@ -71,7 +71,7 @@ const around = {
   manages: z.boolean().openapi({ description: "Whether I share it and take that back (`…/access`)" }),
   asks: z.boolean().openapi({ description: "Whether it asks to reach something now, where I manage it" }),
   standing: AppStanding,
-  owner: z.string().nullable().openapi({ description: "Its owner's name. `null`: nobody's" }),
+  owner: z.object({ id: z.string(), name: z.string() }).nullable().openapi({ description: "`null`: nobody's" }),
   seen: Seen,
 };
 const AppPage = z

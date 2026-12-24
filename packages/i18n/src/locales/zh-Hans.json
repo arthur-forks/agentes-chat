@@ -3412,6 +3412,10 @@
       "set_member_roles": "更改 <b>{{name}}</b> 的角色：{{change}}",
       "set_channel_permissions": "更改 {{who}} 在 <b>#{{channel}}</b> 中能做的事",
       "set_my_status": "设置你的状态：<b>{{what}}</b>",
+      "app_state_pause": "暂停应用 <b>{{app}}</b>",
+      "app_state_resume": "恢复运行应用 <b>{{app}}</b>",
+      "app_state_archive": "归档应用 <b>{{app}}</b>",
+      "app_state_restore": "还原应用 <b>{{app}}</b>",
       "set_notifications_on": "开启你的 <b>{{category}}</b> 通知",
       "set_notifications_off": "关闭你的 <b>{{category}}</b> 通知",
       "set_my_timezone": "把你的时区设为 <b>{{timezone}}</b>",
@@ -4430,6 +4434,11 @@
       "changed_set_member_roles": "更改了 <b>{{name}}</b> 的角色：{{change}}",
       "changed_set_channel_permissions": "更改了 {{who}} 在 <b>#{{channel}}</b> 中能做的事",
       "changed_set_my_status": "设置了你的状态：<b>{{what}}</b>",
+      "changed_app_state_pause": "暂停了应用 <b>{{app}}</b>",
+      "changed_app_state_resume": "恢复运行了应用 <b>{{app}}</b>",
+      "changed_app_state_resume_waits": "恢复运行了应用 <b>{{app}}</b>，但目前仍被 agentes.chat 暂停",
+      "changed_app_state_archive": "归档了应用 <b>{{app}}</b>",
+      "changed_app_state_restore": "还原了应用 <b>{{app}}</b>",
       "changed_set_notifications_on": "开启了你的 <b>{{category}}</b> 通知",
       "changed_set_notifications_off": "关闭了你的 <b>{{category}}</b> 通知",
       "changed_set_my_timezone": "把你的时区设为 <b>{{timezone}}</b>",
@@ -18015,7 +18024,8 @@
       "noVersion": "该应用还没有可共享的内容。需要先构建它的第一个版本。",
       "subjectGone": "你选择的某个人或角色已不在工作区中。",
       "audienceFull": "一个应用最多可指定 {{max}} 个人和角色。一个角色可以包含任意多的人。",
-      "off": "工作区应用已关闭"
+      "off": "工作区应用已关闭",
+      "archived": "此应用已归档。请先还原它。"
     }
   },
   "agentProxy": {
@@ -19599,6 +19609,23 @@
         "ask": "将工作区应用 {{app}} 的 {{tool}} 设为每次询问",
         "app": "让工作区应用 {{app}} 决定 {{tool}} 何时询问",
         "never": "将工作区应用 {{app}} 的 {{tool}} 设为从不询问"
+      },
+      "workspaceAppState": {
+        "paused": "暂停了工作区应用 {{app}}",
+        "resumed": "恢复运行了工作区应用 {{app}}",
+        "archived": "归档了工作区应用 {{app}}",
+        "restored": "还原了工作区应用 {{app}}",
+        "passed": "移交了工作区应用 {{app}}，其所有者已离开",
+        "over": "结束了 agentes.chat 对工作区应用 {{app}} 的暂停",
+        "computingReached": "将工作区应用暂停到明天：它们已达到当天的计算上限",
+        "computingOver": "让工作区应用继续运行：它们已回到当天的计算上限之内"
+      },
+      "workspaceAppPaused": {
+        "killed": "暂停了工作区应用 {{app}}：其代码多次被终止",
+        "outdated": "暂停了工作区应用 {{app}}：它需要更新",
+        "database": "暂停了工作区应用 {{app}}：其数据未通过安全检查",
+        "owner_left": "暂停了工作区应用 {{app}}：其所有者已离开工作区",
+        "owner_away": "暂停了工作区应用 {{app}}：其所有者无法使用工作区"
       },
       "workspaceAppReach": {
         "everyone": "工作区所有成员",
@@ -26958,6 +26985,39 @@
     "draftLine": "在它还是草稿时，只有你可以使用此应用。",
     "onHold": "{{workspace}} 已被暂缓，因此所有应用都已暂停。此应用仍可阅读，但不能更改任何内容。",
     "paused": "已暂停",
+    "archived": "已归档",
+    "standing": {
+      "person": "已由{{name}}暂停。可以查看，但无法更改任何内容，它也不会自行执行任何操作。",
+      "personGone": "已暂停。可以查看，但无法更改任何内容，它也不会自行执行任何操作。",
+      "computing": "已被 agentes.chat 暂停到明天。工作区的应用用完了今天的计算上限。",
+      "killed": "已被 agentes.chat 暂停。其代码因占用过多内存或计算而多次被终止。",
+      "outdated": "已被 agentes.chat 暂停。它需要更新。它是为一个不再保留的 agentes.chat 版本构建的。请让构建它的人重新构建。",
+      "ownerLeft": "已被 agentes.chat 暂停。原所有者已离开工作区。它现在归{{name}}所有，可由其恢复运行。",
+      "ownerLeftNobody": "已被 agentes.chat 暂停。原所有者已离开工作区。",
+      "ownerAway": "已被 agentes.chat 暂停。其所有者目前无法使用此工作区。",
+      "database": "已被 agentes.chat 暂停。其数据未通过安全检查。通过后会自动恢复。",
+      "archived": "已由{{name}}于 {{date}} 归档。它不再运行，也没有人能看到。数据会保留。",
+      "archivedGone": "已于 {{date}} 归档。它不再运行，也没有人能看到。数据会保留。"
+    },
+    "act": {
+      "pause": "暂停",
+      "resume": "恢复运行",
+      "archive": "归档",
+      "restore": "还原"
+    },
+    "archiving": {
+      "title": "要归档 {{name}} 吗？",
+      "line": "它将对所有人停止，包括智能体。数据会保留，你可以还原它。"
+    },
+    "pausedNotice": {
+      "killed": "{{name}} 的代码多次被终止，因此已暂停",
+      "outdated": "{{name}} 已暂停，需重新构建",
+      "database": "{{name}} 的数据未通过安全检查，因此已暂停",
+      "ownerLeft": "{{name}} 的所有者已离开，因此已暂停",
+      "computing": "工作区的应用已达到今天的计算上限，暂停到明天",
+      "other": "{{name}} 已暂停"
+    },
+    "passedNotice": "{{name}} 现在由你负责",
     "one": "工作区应用",
     "more": "更多应用",
     "all": "所有应用",
@@ -26987,6 +27047,9 @@
       "gone": {
         "title": "此应用不在这里",
         "line": "它已被删除，或地址有误。"
+      },
+      "archived": {
+        "title": "{{name}} 已归档"
       },
       "notOpen": {
         "title": "{{name}} 没有向你开放",
@@ -27041,6 +27104,11 @@
     },
     "oneOf": "工作区应用",
     "made": "在此工作区制作",
+    "noOwner": "没有所有者",
+    "nothingLive": "还没有上线的内容",
+    "openApp": "打开应用",
+    "running": "状态",
+    "live": "它正在为可以使用它的人运行。",
     "tools": {
       "title": "供智能体使用的工具",
       "hint": "管理智能体的人可以把这里提供的工具给它。",

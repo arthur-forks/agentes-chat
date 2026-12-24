@@ -131,6 +131,14 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
   }
+  // What stopped an app, let it go on or passed it to its next owner (ADR 0401 §7).
+  if (area === "workspace_app") {
+    const app = auditStr(row.details.app) ?? "";
+    const reason = APP_PAUSES.find((why) => why === row.details.reason);
+    if (rest === "paused" && reason) return t(`audit.change.workspaceAppPaused.${reason}`, { app });
+    const what = rest === "resumed" && reason ? "over" : APP_STATES[rest];
+    if (what) return t(`audit.change.workspaceAppState.${what}`, { app });
+  }
   const appTool = appToolChange(row);
   if (appTool) {
     const { app, tool } = row.details;
@@ -249,6 +257,20 @@ function appReachChange({ action, details }: AuditRow) {
   if (action === "workspace_app.reach_taken_back") return details.keeps ? "lowered" : "takenBack";
   return null;
 }
+
+/** agentes.chat's own reasons for pausing one app, as the entry says them. */
+const APP_PAUSES = ["killed", "outdated", "database", "owner_left", "owner_away"] as const;
+const APP_STATES: Partial<
+  Record<string, "paused" | "resumed" | "archived" | "restored" | "passed" | "computingReached" | "computingOver">
+> = {
+  paused: "paused",
+  resumed: "resumed",
+  archived: "archived",
+  restored: "restored",
+  passed: "passed",
+  computing_reached: "computingReached",
+  computing_over: "computingOver",
+};
 
 /** What changed of a tool an app offers to agents (ADR 0409): one a new Version changed was taken back by itself. */
 function appToolChange({ action, details }: AuditRow) {

@@ -63,6 +63,11 @@ export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages 
         return true;
       }
       const { version, ...news } = await api.workspaceApps.now(orgId, app);
+      // Nobody sees an Archived app's page: asked for again, it says so in its place.
+      if (news.standing.state === "archived") {
+        await cache.resetQueries({ queryKey, exact: true });
+        return true;
+      }
       cache.setQueryData<typeof opened>(queryKey, (now) => now && { ...now, ...news, live: version });
       return true;
     } catch (error) {
@@ -178,7 +183,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
   const [attempt, setAttempt] = useState(0);
   const [stage, setStage] = useState<"opening" | "open" | "failed">("opening");
   const [dimmed, setDimmed] = useState(false);
-  const { app, page, standing } = opened;
+  const { app, page } = opened;
+  const { state, reason } = opened.standing;
   const { level } = opened.viewer;
   /** A page opened again on a newer Version starts as any other, on the route it was on. */
   const [version, setVersion] = useState(page.version);
@@ -261,7 +267,7 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
           fail();
         },
       },
-      { ...started.current, standing, level },
+      { ...started.current, standing: { state, reason }, level },
       new Set(page.reads),
     );
     bridge.current = mine;
@@ -276,8 +282,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
   const { theme, accent } = look;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the look by what is in it
   useEffect(() => {
-    bridge.current?.update({ route, look: { theme, accent }, inset, standing, level });
-  }, [route, theme, accent, inset, standing, level, document]);
+    bridge.current?.update({ route, look: { theme, accent }, inset, standing: { state, reason }, level });
+  }, [route, theme, accent, inset, state, reason, level, document]);
 
   const { pages, visible } = place;
   // biome-ignore lint/correctness/useExhaustiveDependencies: again for each document's Bridge

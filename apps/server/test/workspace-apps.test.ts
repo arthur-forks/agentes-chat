@@ -385,7 +385,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect(await (await owner(path)).json()).toMatchObject({
       page: { version: 1 },
       standing: paused,
-      owner: user.name,
+      owner: { id: user.id, name: user.name },
     });
     expect(await call({ tool: "list", input: {}, watch: true })).toMatchObject({ ok: true });
     expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({

@@ -1,0 +1,141 @@
+import { describe, expect, test } from "bun:test";
+import { en as strings } from "@agenteschat/i18n";
+import i18next, { type TFunction } from "i18next";
+import { ApiError } from "../src/api/http";
+import type { AppNotification, AuditRow, ManagedWorkspaceApp, WorkspaceAppStanding } from "../src/index";
+import { auditPhrase } from "../src/lib/audit";
+import { openTarget, targetPath, workspaceHeadline } from "../src/lib/notifications";
+import { appActError, appActs, appStandingLine, managedAppLine } from "../src/lib/workspace-app-states";
+
+const i18n = i18next.createInstance();
+await i18n.init({ lng: "en", resources: { en: { translation: strings } }, interpolation: { escapeValue: false } });
+const t = i18n.t as unknown as TFunction;
+
+const paused = (reason: WorkspaceAppStanding["reason"], over: Partial<WorkspaceAppStanding> = {}) =>
+  ({
+    state: "paused",
+    reason,
+    reasons: reason ? [reason] : [],
+    resumable: false,
+    by: null,
+    ...over,
+  }) as WorkspaceAppStanding;
+const LIVE: WorkspaceAppStanding = { state: "live", reasons: [], resumable: false, by: null };
+const by = (name: string | null) => ({ name, at: "2025-03-09T12:00:00.000Z" });
+const line = (standing: WorkspaceAppStanding, owner: string | null = "Ana Souza") =>
+  appStandingLine(
+    t,
+    { standing, owner: owner === null ? null : { id: "u-ana", name: owner } },
+    { workspace: "Northwind", locale: "en" },
+  );
+
+const app = (over: Partial<ManagedWorkspaceApp> = {}): ManagedWorkspaceApp => ({
+  id: "app-1",
+  handle: "orders",
+  name: "Orders",
+  draft: false,
+  owner: { id: "u-ana", name: "Ana Souza" },
+  standing: LIVE,
+  version: 3,
+  hasPage: true,
+  level: "use",
+  audience: { everyone: false, roles: 0, people: 0 },
+  tools: 0,
+  offered: 0,
+  asks: false,
+  ...over,
+});
+
+describe("why an app doesn't act", () => {
+  test("a person's pause names them, and still reads once their account is gone", () => {
+    expect(line(paused("person", { by: by("Bruno") }))).toStartWith("Paused by Bruno. People can read it.");
+    expect(line(paused("person", { by: by(null) }))).toStartWith("Paused. People can read it.");
+  });
+
+  test("a Draft whose owner left names who has it now, where somebody does", () => {
+    expect(line(paused("owner_left"), "Ana Souza")).toEndWith("It is now Ana Souza's, who can resume it.");
+    expect(line(paused("owner_left"), null)).toEndWith("The person who owned it left the workspace.");
+  });
+
+  test("the workspace on hold names the workspace, and one being deleted says it itself", () => {
+    expect(line(paused("workspace_hold"))).toStartWith("Northwind is on hold");
+    expect(line(paused("deleting"))).toBeNull();
+    expect(line(LIVE)).toBeNull();
+  });
+
+  test("an Archived app says by whom and when, with the year of another one", () => {
+    expect(line({ ...LIVE, state: "archived", by: by("Bruno") })).toStartWith("Archived by Bruno on Mar 9, 2025.");
+    expect(line({ ...LIVE, state: "archived", by: by(null) })).toStartWith("Archived on Mar 9, 2025.");
+  });
+});
+
+describe("what whoever looks after it may do", () => {
+  test("a pause a person ends is resumed; one of the platform's own can only be added to", () => {
+    expect(appActs(LIVE)).toEqual(["pause", "archive"]);
+    expect(appActs(paused("killed", { resumable: true }))).toEqual(["resume", "archive"]);
+    expect(appActs(paused("database"))).toEqual(["pause", "archive"]);
+    expect(appActs({ ...LIVE, state: "archived" })).toEqual(["restore"]);
+  });
+
+  test("a person's pause under a platform one is still theirs to end", () => {
+    expect(appActs(paused("computing", { reasons: ["computing", "person"], resumable: true }))[0]).toBe("resume");
+  });
+
+  test("nothing resumes while the whole workspace waits", () => {
+    const held = paused("workspace_hold", { reasons: ["workspace_hold", "person"], resumable: true });
+    expect(appActs(held)).toEqual(["archive"]);
+  });
+
+  test("a restore the owner's Drafts leave no room for says whose they are", () => {
+    const full = new ApiError(409, "workspace_app.drafts_limit", "Too many", { max: 5 });
+    expect(appActError(t, full, app(), "u-bruno")).toStartWith("Ana Souza has 5 Drafts");
+    expect(appActError(t, full, app(), "u-ana")).toStartWith("You have 5 Drafts");
+  });
+});
+
+describe("an app in the list of all of them", () => {
+  test("its owner, who can use it and what agents may be given", () => {
+    const shared = app({ audience: { everyone: false, roles: 1, people: 3 }, tools: 5, offered: 2 });
+    expect(managedAppLine(t, shared)).toBe("Ana Souza · 1 role and 3 people · Offered to agents: 2 of 5");
+    expect(managedAppLine(t, app())).toBe("Ana Souza · Only its owner");
+  });
+
+  test("nobody's, or with nothing live", () => {
+    expect(managedAppLine(t, app({ owner: null }))).toStartWith("No owner · ");
+    expect(managedAppLine(t, app({ owner: { id: "u", name: "" } }))).toStartWith("No owner · ");
+    expect(managedAppLine(t, app({ version: null, draft: true }))).toBe("Ana Souza · Nothing live yet");
+  });
+});
+
+const notice = (kind: AppNotification["kind"], reason?: string, workspaceAppId?: string) =>
+  ({ kind, latest: { reason }, source: { workspaceAppId, label: "Orders" }, actors: [] }) as unknown as AppNotification;
+
+test("a notice says what happened, a reason of a newer server's too, and opens the app among the workspace's", () => {
+  const says = (n: AppNotification) => t(workspaceHeadline(n) as never, { name: "Orders" }) as string;
+  expect(says(notice("workspace_app_paused", "owner_left"))).toBe("Orders was paused because its owner left");
+  expect(says(notice("workspace_app_paused", "something_new"))).toBe("Orders was paused");
+  expect(says(notice("workspace_app_passed"))).toBe("Orders is now yours to look after");
+  const path = (n: AppNotification) => {
+    const target = openTarget(n);
+    return target && targetPath("o1", target);
+  };
+  expect(path(notice("workspace_app_paused", "killed", "app-1"))).toBe(
+    "/org/o1/settings/connectors?service=app%3Aapp-1",
+  );
+  expect(path(notice("workspace_app_paused", "computing"))).toBe("/org/o1/settings/connectors");
+});
+
+test("the audit log says who stopped an app, and why where agentes.chat did", () => {
+  const says = (action: string, reason?: string) =>
+    auditPhrase(t, {
+      action: `workspace_app.${action}`,
+      details: { app: "Orders", ...(reason ? { reason } : {}) },
+      target: { type: "workspace_app", id: "app-1" },
+      actor: { type: reason ? "system" : "person", id: null, name: null },
+    } as unknown as AuditRow);
+  expect(says("paused")).toBe("Paused the Workspace app Orders");
+  expect(says("paused", "killed")).toBe("Paused the Workspace app Orders: its code kept being ended");
+  expect(says("resumed")).toBe("Resumed the Workspace app Orders");
+  expect(says("resumed", "database")).toBe("Ended agentes.chat's pause of the Workspace app Orders");
+  expect(says("computing_reached")).toStartWith("Paused the Workspace apps until tomorrow");
+});

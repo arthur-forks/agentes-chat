@@ -16,6 +16,7 @@ import type {
 import { billingHoldOf } from "./billing";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
+import { appService } from "./workspace-app-states";
 
 /** The inbox's filters, each counted ("Concluídas" is apart: `done`). */
 export const NOTIFICATION_FILTERS = ["all", "mentions", "waiting", "unread", "reactions"] as const satisfies Exclude<
@@ -260,6 +261,9 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   // What an app asks to reach (ADR 0401): the app's name as `name`.
   if (n.kind === "workspace_app_request") return "workspaceApps.reach.notice" as const;
   if (n.kind === "workspace_app_decided") return "workspaceApps.reach.noticeDecided" as const;
+  if (n.kind === "workspace_app_passed") return "workspaceApps.passedNotice" as const;
+  if (n.kind === "workspace_app_paused")
+    return `workspaceApps.pausedNotice.${APP_PAUSED[n.latest.reason ?? ""] ?? "other"}` as const;
   if (n.kind !== "org_standing") return null;
   const to = n.latest.statusTo;
   const billing = billingHoldOf({ state: "hold", reason: n.latest.billingHold ?? null });
@@ -443,6 +447,18 @@ export function quickReply(n: AppNotification, deleting: boolean) {
 export const isAppRequestNotice = (kind: NotificationKind | string): boolean =>
   kind === "workspace_app_request" || kind === "workspace_app_decided";
 
+/** Why agentes.chat paused an app, as its notice says it. */
+const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "ownerLeft" | "computing">> = {
+  killed: "killed",
+  outdated: "outdated",
+  database: "database",
+  owner_left: "ownerLeft",
+  computing: "computing",
+};
+/** What became of an app without its owner's hand (ADR 0401 §7): paused by agentes.chat, or theirs now. */
+export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
+  kind === "workspace_app_paused" || kind === "workspace_app_passed";
+
 /** Where "Abrir" goes (the app's routes). */
 export type OpenTarget =
   | { to: "/org/$orgId/threads/$threadId"; params: { threadId: string }; search?: { m: string } }
@@ -487,7 +503,8 @@ export type OpenTarget =
       /** IA e uso's tab: the accounts, what was used (budgets too), or the people's months, one person's open. */
       search: { tab: "accounts" | "usage" | "people" } | { person: string };
     }
-  | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } };
+  | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } }
+  | { to: "/org/$orgId/settings/$section"; params: { section: "connectors" }; search: { service: string } };
 
 type AiAndUsage = Extract<OpenTarget, { params: { section: "usage" } }>;
 const aiAndUsage = (search: AiAndUsage["search"]): AiAndUsage => ({
@@ -527,6 +544,8 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (n.kind === "change_request") return null;
   // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
+  // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
+  if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId);
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
@@ -809,6 +828,8 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   // What a Workspace app asks to reach (ADR 0401): decided on its card. The headline names the app.
   if (n.kind === "workspace_app_request")
     return { kind: "question", title: l.text ?? "", expiresAt: null, action: "review" };
+  // An app agentes.chat paused until a person resumes or rebuilds it: its page, whose headline says why.
+  if (n.kind === "workspace_app_paused") return { kind: "question", title: "", expiresAt: null, action: "open" };
   // A person at their limit asks for more (ADR 0141): raised or refused on the card itself.
   if (n.kind === "usage_limit") return { kind: "limit", title: "", expiresAt: null, action: "review" };
   // What the right hand found has nobody to answer: it opens where it is fixed.
@@ -816,6 +837,13 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
     return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   return { kind: "question", title: l.text ?? l.title ?? "", expiresAt: null, action: "answer" };
 }
+
+/** Settings › Apps, with that app open. */
+export const appStateTarget = (app: string | undefined): OpenTarget => ({
+  to: "/org/$orgId/settings/$section",
+  params: { section: "connectors" },
+  ...(app ? { search: { service: appService(app) } } : {}),
+});
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;

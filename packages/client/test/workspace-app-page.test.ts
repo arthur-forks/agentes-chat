@@ -19,7 +19,8 @@ const OPENED: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> }
   viewer: { id: "u1", name: "Ana </script><script>alert(1)</script>", level: "edit" },
   manages: false,
   asks: false,
-  standing: { state: "live" },
+  standing: { state: "live", reasons: [], resumable: false, by: null },
+  owner: null,
   seen: "",
   page: {
     version: 3,

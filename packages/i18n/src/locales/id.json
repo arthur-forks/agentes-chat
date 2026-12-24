@@ -3413,6 +3413,10 @@
       "set_member_roles": "Ubah peran yang dimiliki <b>{{name}}</b>: {{change}}",
       "set_channel_permissions": "Ubah apa yang boleh dilakukan {{who}} di <b>#{{channel}}</b>",
       "set_my_status": "Atur statusmu: <b>{{what}}</b>",
+      "app_state_pause": "Jeda aplikasi <b>{{app}}</b>",
+      "app_state_resume": "Lanjutkan aplikasi <b>{{app}}</b>",
+      "app_state_archive": "Arsipkan aplikasi <b>{{app}}</b>",
+      "app_state_restore": "Pulihkan aplikasi <b>{{app}}</b>",
       "set_notifications_on": "Nyalakan notifikasimu untuk <b>{{category}}</b>",
       "set_notifications_off": "Matikan notifikasimu untuk <b>{{category}}</b>",
       "set_my_timezone": "Atur zona waktumu ke <b>{{timezone}}</b>",
@@ -4448,6 +4452,11 @@
       "changed_set_member_roles": "Mengubah peran yang dimiliki <b>{{name}}</b>: {{change}}",
       "changed_set_channel_permissions": "Mengubah apa yang boleh dilakukan {{who}} di <b>#{{channel}}</b>",
       "changed_set_my_status": "Mengatur statusmu: <b>{{what}}</b>",
+      "changed_app_state_pause": "Menjeda aplikasi <b>{{app}}</b>",
+      "changed_app_state_resume": "Melanjutkan aplikasi <b>{{app}}</b>",
+      "changed_app_state_resume_waits": "Melanjutkan aplikasi <b>{{app}}</b>, untuk sekarang masih dijeda oleh agentes.chat",
+      "changed_app_state_archive": "Mengarsipkan aplikasi <b>{{app}}</b>",
+      "changed_app_state_restore": "Memulihkan aplikasi <b>{{app}}</b>",
       "changed_set_notifications_on": "Menyalakan notifikasimu untuk <b>{{category}}</b>",
       "changed_set_notifications_off": "Mematikan notifikasimu untuk <b>{{category}}</b>",
       "changed_set_my_timezone": "Mengatur zona waktumu ke <b>{{timezone}}</b>",
@@ -18003,7 +18012,8 @@
       "noVersion": "Aplikasi ini belum punya apa pun untuk dibagikan. Versi pertamanya harus dibangun dulu.",
       "subjectGone": "Orang atau peran yang kamu pilih sudah tidak ada di ruang kerja.",
       "audienceFull": "Satu aplikasi bisa menyebut paling banyak {{max}} orang dan peran. Satu peran bisa berisi orang sebanyak yang kamu mau.",
-      "off": "Aplikasi ruang kerja mati"
+      "off": "Aplikasi ruang kerja mati",
+      "archived": "Aplikasi ini diarsipkan. Pulihkan dulu."
     }
   },
   "agentProxy": {
@@ -19587,6 +19597,23 @@
         "ask": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar bertanya setiap kali",
         "app": "Membiarkan aplikasi ruang kerja {{app}} memutuskan kapan {{tool}} bertanya",
         "never": "Mengatur {{tool}} dari aplikasi ruang kerja {{app}} agar tidak pernah bertanya"
+      },
+      "workspaceAppState": {
+        "paused": "Menjeda aplikasi ruang kerja {{app}}",
+        "resumed": "Melanjutkan aplikasi ruang kerja {{app}}",
+        "archived": "Mengarsipkan aplikasi ruang kerja {{app}}",
+        "restored": "Memulihkan aplikasi ruang kerja {{app}}",
+        "passed": "Mengalihkan aplikasi ruang kerja {{app}}, yang pemiliknya keluar",
+        "over": "Mengakhiri jeda agentes.chat atas aplikasi ruang kerja {{app}}",
+        "computingReached": "Menjeda aplikasi ruang kerja sampai besok: batas komputasi hari itu tercapai",
+        "computingOver": "Membiarkan aplikasi ruang kerja berjalan lagi: sudah kembali di bawah batas komputasi hari itu"
+      },
+      "workspaceAppPaused": {
+        "killed": "Menjeda aplikasi ruang kerja {{app}}: kodenya terus dihentikan",
+        "outdated": "Menjeda aplikasi ruang kerja {{app}}: perlu pembaruan",
+        "database": "Menjeda aplikasi ruang kerja {{app}}: datanya tidak lolos pemeriksaan keamanan",
+        "owner_left": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya keluar dari ruang kerja",
+        "owner_away": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya tidak bisa memakai ruang kerja"
       },
       "workspaceAppReach": {
         "everyone": "semua orang di ruang kerja",
@@ -26877,6 +26904,39 @@
     "draftLine": "Hanya kamu yang bisa memakai aplikasi ini selama masih berupa Draf.",
     "onHold": "{{workspace}} sedang ditahan, jadi semua aplikasi dijeda. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah.",
     "paused": "Dijeda",
+    "archived": "Diarsipkan",
+    "standing": {
+      "person": "Dijeda oleh {{name}}. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah dan aplikasi ini tidak melakukan apa pun sendiri.",
+      "personGone": "Dijeda. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah dan aplikasi ini tidak melakukan apa pun sendiri.",
+      "computing": "Dijeda oleh agentes.chat sampai besok. Aplikasi di ruang kerja sudah memakai batas komputasi hari ini.",
+      "killed": "Dijeda oleh agentes.chat. Kodenya terus dihentikan karena memakai terlalu banyak memori atau komputasi.",
+      "outdated": "Dijeda oleh agentes.chat. Aplikasi ini perlu pembaruan. Aplikasi ini dibuat untuk versi agentes.chat yang sudah tidak disimpan. Minta pembuatnya membangunnya ulang.",
+      "ownerLeft": "Dijeda oleh agentes.chat. Orang yang memilikinya keluar dari ruang kerja. Sekarang aplikasi ini milik {{name}}, yang bisa melanjutkannya.",
+      "ownerLeftNobody": "Dijeda oleh agentes.chat. Orang yang memilikinya keluar dari ruang kerja.",
+      "ownerAway": "Dijeda oleh agentes.chat. Pemiliknya sedang tidak bisa memakai ruang kerja ini.",
+      "database": "Dijeda oleh agentes.chat. Datanya tidak lolos pemeriksaan keamanan. Aplikasi ini kembali sendiri setelah lolos.",
+      "archived": "Diarsipkan oleh {{name}} pada {{date}}. Tidak ada yang berjalan dan tidak ada yang melihatnya. Datanya disimpan.",
+      "archivedGone": "Diarsipkan pada {{date}}. Tidak ada yang berjalan dan tidak ada yang melihatnya. Datanya disimpan."
+    },
+    "act": {
+      "pause": "Jeda",
+      "resume": "Lanjutkan",
+      "archive": "Arsipkan",
+      "restore": "Pulihkan"
+    },
+    "archiving": {
+      "title": "Arsipkan {{name}}?",
+      "line": "Aplikasi ini berhenti untuk semua orang, termasuk agen. Datanya disimpan, dan kamu bisa memulihkannya."
+    },
+    "pausedNotice": {
+      "killed": "{{name}} dijeda karena kodenya terus dihentikan",
+      "outdated": "{{name}} dijeda sampai dibangun ulang",
+      "database": "{{name}} dijeda karena datanya tidak lolos pemeriksaan keamanan",
+      "ownerLeft": "{{name}} dijeda karena pemiliknya keluar",
+      "computing": "Aplikasi di ruang kerja mencapai batas komputasi hari ini dan dijeda sampai besok",
+      "other": "{{name}} dijeda"
+    },
+    "passedNotice": "{{name}} sekarang kamu yang mengurus",
     "one": "Aplikasi ruang kerja",
     "more": "Aplikasi lainnya",
     "all": "Semua aplikasi",
@@ -26906,6 +26966,9 @@
       "gone": {
         "title": "Aplikasi ini tidak ada di sini",
         "line": "Aplikasinya sudah dihapus, atau alamatnya salah."
+      },
+      "archived": {
+        "title": "{{name}} diarsipkan"
       },
       "notOpen": {
         "title": "{{name}} tidak dibuka untukmu",
@@ -26960,6 +27023,11 @@
     },
     "oneOf": "Aplikasi ruang kerja",
     "made": "Dibuat di ruang kerja ini",
+    "noOwner": "Tanpa pemilik",
+    "nothingLive": "Belum ada yang aktif",
+    "openApp": "Buka aplikasi",
+    "running": "Status",
+    "live": "Aplikasi ini berjalan untuk siapa pun yang bisa memakainya.",
     "tools": {
       "title": "Alat untuk agen",
       "hint": "Siapa pun yang mengelola agen dapat memberinya alat yang ditawarkan di sini.",

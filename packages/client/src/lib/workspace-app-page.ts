@@ -13,6 +13,7 @@ import type { AppPageAnswer, WorkspaceAppPage } from "../api/types";
 import { BLOCK_VIEWPORT } from "./blocks";
 import { errorCode, isGone } from "./errors";
 import { appPageText } from "./page-text";
+import { appStandingLine } from "./workspace-app-states";
 
 /** An app that has a page to open. */
 export type AppWithPage = WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> };
@@ -44,23 +45,30 @@ export const appPageDocument = (parts: AppPageParts): string =>
 
 /** What the document starts the page with, out of what the server answered and what the host is. */
 export const appPageStart = (
-  { page, viewer, standing }: AppWithPage,
+  { page, viewer, standing: { state, reason } }: AppWithPage,
   here: Pick<PageStart, "language" | "route" | "look" | "inset"> & { text: KitText },
-): PageStart => ({ viewer, standing, appLanguage: page.language, reads: page.reads, ...here });
+): PageStart => ({ viewer, standing: { state, reason }, appLanguage: page.language, reads: page.reads, ...here });
 
-const WITHOUT = { nothing_live: "nothingLive", no_page: "noPage", needs_update: "needsUpdate" } as const;
+const WITHOUT = {
+  archived: "archived",
+  nothing_live: "nothingLive",
+  no_page: "noPage",
+  needs_update: "needsUpdate",
+} as const;
 
 /** Why an app has no page to show, in the product's words. Null for a failure like any other, which can be tried again. */
 export function appWithoutPage(
   t: TFunction,
-  why: { opened: Pick<WorkspaceAppPage, "app" | "without"> } | { error: unknown },
+  why:
+    | { opened: Pick<WorkspaceAppPage, "app" | "without" | "standing" | "owner">; workspace: string; locale: string }
+    | { error: unknown },
 ): { title: string; line: string; lock?: true } | null {
   if ("opened" in why) {
-    const state = WITHOUT[why.opened.without ?? "no_page"];
-    return {
-      title: t(`workspaceApps.states.${state}.title`, { name: why.opened.app.name }),
-      line: t(`workspaceApps.states.${state}.line`),
-    };
+    const { opened } = why;
+    const state = WITHOUT[opened.without ?? "no_page"];
+    const title = t(`workspaceApps.states.${state}.title`, { name: opened.app.name });
+    if (state === "archived") return { title, line: appStandingLine(t, opened, why) ?? "" };
+    return { title, line: t(`workspaceApps.states.${state}.line`) };
   }
   const code = errorCode(why.error);
   if (code === "workspace_app.not_open") {

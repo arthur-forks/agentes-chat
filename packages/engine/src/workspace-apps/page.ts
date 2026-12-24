@@ -55,8 +55,8 @@ export interface OpenedApp {
   /** Whether it asks to reach something now, for whoever manages it. */
   asks: boolean;
   standing: AppState;
-  /** Whose it is, for a notice that names them. Null: nobody's, once their account is gone. */
-  owner: string | null;
+  /** Null: nobody's, once their account is gone. */
+  owner: { id: string; name: string } | null;
   /** For its host to hold beside the page's Watches: out of date once `appPageNow` may say something else. */
   seen: string;
   /** Null: there is none to open, for `without`'s reason. */
@@ -81,6 +81,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     .select({
       app: workspaceApps,
       version: workspaceAppVersions,
+      ownerId: users.id,
       ownerName: users.name,
       viewerName: sql<string>`(select viewer.name from ${users} viewer where viewer.id = ${userId})`,
       updating: isUpdating,
@@ -111,7 +112,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     updating: found.updating,
     revision: found.revision ?? 0,
     standing: stateOf(found),
-    owner: found.ownerName,
+    owner: found.ownerId === null ? null : { id: found.ownerId, name: found.ownerName ?? "" },
   };
 }
 
