@@ -79,13 +79,20 @@ export function WhoCanUse({ access, archived }: { access: WorkspaceAppAccess; ar
   );
 }
 
+/** As wide as a face, so that every name starts at the same place. */
+const Mark = ({ icon }: { icon: "audienceEveryone" | "audiencePeople" }) => (
+  <span className="app-tools__mark">
+    <Icon name={icon} size={20} />
+  </span>
+);
+
 function Lead({ who, name }: { who: AudienceRow["who"]; name: string }) {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
   const roles = useRoles(org.id).data?.roles;
-  if (who.type === "everyone") return <Icon name="audienceEveryone" size={24} />;
+  if (who.type === "everyone") return <Mark icon="audienceEveryone" />;
   if (who.type === "person")
     return <Avatar kind="person" size="sm" name={name} imageUrl={dir.memberById.get(who.id)?.image} />;
   const role = roles?.find(({ id }) => id === who.id);
-  return role ? <RoleMark color={role.color} icon={role.icon} size={24} /> : <Icon name="audiencePeople" size={24} />;
+  return role ? <RoleMark color={role.color} icon={role.icon} size={24} /> : <Mark icon="audiencePeople" />;
 }

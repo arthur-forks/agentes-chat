@@ -11,7 +11,8 @@
   `apps/server/app-sandbox/memory.ts`. The words of `limit_reached` and of a kill there are `AppLimitInFlight` and
   `APP_KILL_REASONS` in `packages/adapters/src/app-sandbox/protocol.ts`. The 5 Drafts of one person are `APP_DRAFTS`
   beside the Guards, held by `createWorkspaceApp` (`packages/engine/src/workspace-apps/apps.ts`). So are the 200 people and roles an app's audience names (`APP_AUDIENCE`) and the
-  500 characters of why it asks (`APP_REACH_WHY_CHARS`), held by `requests.ts`. The App database's (ADR 0404), `APP_SQL_*` and those beside them, are held by `packages/engine/src/workspace-apps/database/` and
+  500 characters of why it asks (`APP_REACH_WHY_CHARS`), held by `requests.ts`. What the manage page counts of an app's tables
+  (`APP_TABLE_ROWS_COUNTED`, `APP_TABLES_LOOK_MS`) is held by `tables.ts`. The App database's (ADR 0404), `APP_SQL_*` and those beside them, are held by `packages/engine/src/workspace-apps/database/` and
   `packages/adapters/src/app-database.ts`, and its tables count in the workspace's stored bytes
   (`packages/engine/src/storage.ts`). A page's Guards (`APP_PAGE_*`) are held by the host around it,
   `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
@@ -23,7 +24,8 @@
   (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`, and the pause until the day
   turns is written (`pauseForComputing` in `packages/engine/src/workspace-apps/states.ts`), with nothing that counts the
   computing and calls it yet. Those of outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
-  `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the count of hosts by the build. None
+  `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by `while-allowed.ts` for
+  a page's and an agent's calls, the count of hosts by the build. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.
