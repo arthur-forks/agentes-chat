@@ -485,8 +485,10 @@ export {
   type VoicePlayerLabels,
   type VoicePlayerProps,
 } from "./components/VoicePlayer";
+export { type VoiceTakeLabels, VoiceTakeRow } from "./components/VoiceTakeRow";
 export {
   recordingVoice,
+  useVoiceRecorder,
   type VoiceNotice,
   type VoiceTake,
   voiceRecordingSupported,

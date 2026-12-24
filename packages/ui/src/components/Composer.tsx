@@ -39,6 +39,7 @@ import { useAutoGrow, useLocked, useStillDefaultText } from "./Field";
 import { Kbd, modKey } from "./Kbd";
 import { Menu, MenuItem } from "./Menu";
 import { PixelStop } from "./PixelMarks";
+import { VoiceTakeRow } from "./VoiceTakeRow";
 import { useVoiceRecorder, type VoiceNotice, type VoiceTake, voiceRecordingSupported } from "./voice-recorder";
 
 /** Names of the formatting buttons (also their tooltips, with the shortcut). */
@@ -1073,24 +1074,7 @@ export function Composer({
         </span>
       </div>
     ) : (
-      // biome-ignore lint/a11y/useSemanticElements: a recording's controls, named as one
-      <div className="ac-composer__voice" role="group" aria-label={voice.labels.recording}>
-        {rec.phase === "paused" ? (
-          <button
-            type="button"
-            className="ac-voice__play ac-composer__listen"
-            aria-label={rec.listening ? voice.labels.stopListening : voice.labels.listen}
-            onClick={() => void rec.toggleListening()}
-          >
-            <Icon name={rec.listening ? "pause" : "play"} size={14} />
-          </button>
-        ) : (
-          <span className="ac-composer__voice-dot" aria-hidden="true" />
-        )}
-        <span ref={rec.timer} className="ac-composer__voice-time">
-          0:00
-        </span>
-        <canvas ref={wave} className="ac-composer__wave" onPointerDown={rec.onWavePointerDown} />
+      <VoiceTakeRow rec={rec} wave={wave} labels={voice.labels}>
         {(counting || !(inField && typed)) && (
           <span className="ac-composer__voice-hint" data-left={counting || undefined} aria-live="off">
             {voiceHint}
@@ -1105,7 +1089,7 @@ export function Composer({
           aria-label={voice.labels.discard}
           onClick={() => rec.discard()}
         />
-      </div>
+      </VoiceTakeRow>
     );
 
   const optionId = (i: number) => `${listId}-${i}`;

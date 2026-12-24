@@ -30,8 +30,17 @@ const SILENCE = 0.05;
 const LEVEL_MS = 45;
 /** The browser takes this long to open the microphone only when it is asking the person: then the app says so. */
 const ASKING_MS = 1200;
-/** Prefers what also plays on an iPhone. */
-const TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+/**
+ * Prefers what plays in the most places: AAC, then Opus in Ogg. Firefox makes both Ogg and WebM, and Chrome can't play
+ * Firefox's WebM.
+ */
+const TYPES = [
+  "audio/mp4;codecs=mp4a.40.2",
+  "audio/ogg;codecs=opus",
+  "audio/mp4",
+  "audio/webm;codecs=opus",
+  "audio/webm",
+];
 
 export const voiceRecordingSupported = () =>
   typeof window !== "undefined" &&
@@ -121,6 +130,11 @@ class Recording {
     const level = Math.min(1, Math.sqrt(sum / this.buf.length) * 7);
     this.smooth = this.smooth * 0.45 + level * 0.55;
     this.levels.push(this.smooth);
+  }
+
+  /** The microphone went away: unplugged, or taken by a phone call. */
+  onLost(hear: () => void) {
+    for (const track of this.stream.getTracks()) track.onended = hear;
   }
 
   pause() {
@@ -257,6 +271,11 @@ export interface VoiceRecorderOptions {
   onNotice: (notice: VoiceNotice) => void;
   /** Each second it records, never while starting or paused: the others see "gravando áudio…". */
   onRecording?: () => void;
+  /**
+   * The longest take, in milliseconds. It stops there, or as the microphone goes away, and is kept paused for the person
+   * to hear and send, with no going on (`isOver`). Left out: the longest there is, sent as it stops.
+   */
+  keepsAt?: number;
   /** Sees each key first while there is a recording: true keeps it from the recorder's own (Space, Enter, Esc). */
   onKey?: (e: KeyboardEvent) => boolean;
 }
@@ -267,6 +286,7 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
   const [hold, setHold] = useState(false);
   const [listening, setListening] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [isOver, setOver] = useState(false);
   const current = useRef<Recording | null>(null);
   const opening = useRef(false);
   const released = useRef(false);
@@ -282,6 +302,14 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
     setHold(false);
     setListening(false);
     setSeconds(0);
+    setOver(false);
+  }, []);
+
+  /** Ends what is recorded, and keeps it. */
+  const endHere = useCallback(() => {
+    current.current?.pause();
+    setOver(true);
+    setPhase("paused");
   }, []);
 
   const send = useCallback(async () => {
@@ -340,6 +368,9 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
           return;
         }
         current.current = rec;
+        rec.onLost(() => {
+          if (current.current === rec && latest.current?.keepsAt) endHere();
+        });
         setPhase("rec");
       } catch (error) {
         idle();
@@ -355,12 +386,12 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
         opening.current = false;
       }
     },
-    [idle],
+    [idle, endHere],
   );
 
   const togglePause = useCallback(() => {
     const rec = current.current;
-    if (!rec) return;
+    if (!rec || isOver) return;
     if (rec.paused) {
       rec.resume();
       setListening(false);
@@ -369,7 +400,7 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
       rec.pause();
       setPhase("paused");
     }
-  }, []);
+  }, [isOver]);
 
   const ended = useCallback(() => setListening(false), []);
   const toggleListening = useCallback(async () => {
@@ -402,8 +433,10 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
       const whole = Math.round(shown / 1000);
       if (timer.current) timer.current.textContent = `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
       setSeconds((was) => (was === Math.ceil(elapsed / 1000) ? was : Math.ceil(elapsed / 1000)));
+      const { keepsAt } = latest.current ?? {};
+      if (keepsAt && elapsed >= keepsAt && !rec.paused) endHere();
       // The limit stops it and sends it: nothing recorded is lost.
-      if (elapsed >= MAX_MS) {
+      if (!keepsAt && elapsed >= MAX_MS) {
         void send();
         return;
       }
@@ -411,7 +444,7 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [active, paint, send]);
+  }, [active, paint, send, endHere]);
 
   // Each second recorded (`onRecording`), none while starting or paused.
   const recordingSecond = phase === "rec" ? seconds : -1;
@@ -519,11 +552,15 @@ export function useVoiceRecorder(options: VoiceRecorderOptions | undefined, wave
   return {
     phase,
     hold,
+    /** It can't go on: it is as long as it may be, or the microphone went away (`keepsAt`). */
+    isOver,
     listening,
     seconds,
     active,
     timer,
     micProps,
+    /** Records hands free, from a button of its own. */
+    start: () => void start(false),
     send,
     discard,
     togglePause,
