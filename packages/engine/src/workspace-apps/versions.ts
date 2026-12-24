@@ -490,12 +490,12 @@ async function keep(
         .set({ ...(by.agentId ? { builderAgentId: by.agentId } : {}), updatedAt: new Date() })
         .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
         .returning();
-      // Archived while this was built.
-      if (live?.archivedAt) throw appArchived();
       const version = versionOf(row);
       const { against } = await standsAgainst(tx, version, "built");
       const ready = shape !== null && (await holdShape(tx, app, shape));
       const stands = against ?? (ready ? await putLive(tx, version, "built") : ("migrations" as const));
+      // Archived while this was built: nothing is kept.
+      if (stands === "archived") throw appArchived();
       // Its people read on its page that there is one.
       if (stands !== null && live) await enqueueAppChanged(tx, live);
       return { row, stands: stands === "live" ? null : stands };
