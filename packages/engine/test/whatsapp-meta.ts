@@ -52,7 +52,10 @@ export function standInForMeta() {
   let ids = 0;
   const wamid = () => `wamid.made-up-${++ids}`;
   const refuse = (status: number, code: number, details = "Details of the error") =>
-    Response.json({ error: { message: `(#${code}) An error`, type: "OAuthException", code, error_data: { details } } }, { status });
+    Response.json(
+      { error: { message: `(#${code}) An error`, type: "OAuthException", code, error_data: { details } } },
+      { status },
+    );
 
   const service = Bun.serve({
     port: 0,
@@ -82,7 +85,12 @@ export function standInForMeta() {
       if (pathname !== `/v27.0/${NUMBER_ID}/messages`) return refuse(404, 100, "There is no such thing");
       const how = next.shift();
       if (typeof how === "object") return refuse(how.status, how.code, how.details);
-      const one = { wamid: wamid(), to: body.to ?? body.recipient, text: body.text.body, tag: body.biz_opaque_callback_data };
+      const one = {
+        wamid: wamid(),
+        to: body.to ?? body.recipient,
+        text: body.text.body,
+        tag: body.biz_opaque_callback_data,
+      };
       taken.push(one);
       if (how === "takes it and says nothing") {
         server.timeout(req, 0);
@@ -118,7 +126,10 @@ export function standInForMeta() {
   return {
     ...{ taken, next, asked, number, outside, value },
     /** A message of a person's, as it stands in a call. Text, unless `more` says otherwise. */
-    message(text: string, { from = ada, at = new Date(), ...more }: { from?: Person; at?: Date; [field: string]: unknown } = {}) {
+    message(
+      text: string,
+      { from = ada, at = new Date(), ...more }: { from?: Person; at?: Date; [field: string]: unknown } = {},
+    ) {
       return {
         contacts: [{ profile: { name: from.name }, wa_id: from.number, user_id: userOf(from) }],
         messages: [

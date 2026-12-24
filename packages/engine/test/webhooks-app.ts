@@ -17,7 +17,14 @@ import {
   webhookAddress,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
-import { type ExecutionsApp, executionsApp, type executionsSandbox, type Outside, PRELUDE, TABLES } from "./executions-app";
+import {
+  type ExecutionsApp,
+  executionsApp,
+  type executionsSandbox,
+  type Outside,
+  PRELUDE,
+  TABLES,
+} from "./executions-app";
 
 /** A service's call. `query` goes as it is written after the `?`. */
 export interface Sent {

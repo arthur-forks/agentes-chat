@@ -108,12 +108,18 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
       }),
   );
   for (const batch of some(messages, 50)) await keepMessages(ctx, batch);
-  for (const batch of some(values.flatMap(({ statuses }) => statuses.flatMap((one) => read(Status, one))), 500))
+  for (const batch of some(
+    values.flatMap(({ statuses }) => statuses.flatMap((one) => read(Status, one))),
+    500,
+  ))
     await keepStatuses(ctx, batch);
 
   // Last, so that the rest of the call is kept. It is tried again and then stays with the webhook, for a person to see.
   if (odd > 0)
-    throw new AppError("not_understood", `${odd} things in this call have a shape this app doesn't know. The rest of it was kept.`);
+    throw new AppError(
+      "not_understood",
+      `${odd} things in this call have a shape this app doesn't know. The rest of it was kept.`,
+    );
 }
 
 type NewMessage = { person: string | undefined; wamid: string; at: string };

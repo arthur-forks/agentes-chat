@@ -75,7 +75,9 @@ async function put(
   const [made] = rows;
   if (!made) return null;
   // Kept already: should this fail, `leftBehind` sets it off, and nobody is told to write it again.
-  await start(ctx, made.id, conversation, made.to).catch((error) => console.warn("an answer waits to be set off", error));
+  await start(ctx, made.id, conversation, made.to).catch((error) =>
+    console.warn("an answer waits to be set off", error),
+  );
   return { id: made.id };
 }
 
@@ -147,7 +149,11 @@ export const inbox = {
     },
     async (ctx, { conversation, before }) => {
       const [its, found] = await ctx.sql.batch([
-        ["select id, name, number, waiting, wrote_at + $2::interval as until from conversations where id = $1", conversation, WINDOW],
+        [
+          "select id, name, number, waiting, wrote_at + $2::interval as until from conversations where id = $1",
+          conversation,
+          WINDOW,
+        ],
         [
           `select id, incoming, body as text, at, case when came_at > at + interval '5 minutes' and incoming then came_at end as late,
             state, problem, by_name as by, sent_again as "sentAgain", weight
@@ -162,7 +168,13 @@ export const inbox = {
           ...[conversation, before ?? null],
         ],
       ]);
-      const [one] = (its?.rows ?? []) as { id: string; name: string; number: string; waiting: boolean; until: string }[];
+      const [one] = (its?.rows ?? []) as {
+        id: string;
+        name: string;
+        number: string;
+        waiting: boolean;
+        until: string;
+      }[];
       if (!one) throw nobody();
       const rows = (found?.rows ?? []) as (z.infer<typeof Message> & { weight: string })[];
       const kept = rows.slice(0, PAGE).filter(({ weight }, at) => at === 0 || Number(weight) < PAGE_BYTES);

@@ -3,14 +3,9 @@
  * what the team reads as Meta repeats itself, comes in another order, or never answers.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { Glob } from "bun";
 import { schema } from "@agenteschat/db";
-import {
-  connectAppAccount,
-  createAppSchedules,
-  drainOutbox,
-  FIRING_JOB,
-} from "../src/index";
+import { Glob } from "bun";
+import { connectAppAccount, createAppSchedules, drainOutbox, FIRING_JOB } from "../src/index";
 import { executionsSandbox } from "./executions-app";
 import { type WebhooksApp, webhooksApp } from "./webhooks-app";
 import { FIELDS, standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
@@ -150,7 +145,10 @@ describe("what Meta's calls may do", () => {
   test("a call that failed for the platform's fault goes through on the next try", async () => {
     const run = a.databases.run;
     let isDown = true;
-    a.deps.appDatabases = { ...a.databases, run: (...asked) => (isDown ? Promise.reject(new Error("down")) : run(...asked)) } as never;
+    a.deps.appDatabases = {
+      ...a.databases,
+      run: (...asked) => (isDown ? Promise.reject(new Error("down")) : run(...asked)),
+    } as never;
     await a.send("whatsapp", meta.call(meta.message("Are you there?")));
     await a.settle();
     isDown = false;
@@ -168,7 +166,10 @@ describe("an answer", () => {
     // Its jobs are due by the database's own clock, which the test's stands behind.
     a.later(MINUTE);
     await a.settle();
-    return (await a.f.db.select().from(schema.notifications)).map(({ userId, latest }) => ({ userId, title: latest.title }));
+    return (await a.f.db.select().from(schema.notifications)).map(({ userId, latest }) => ({
+      userId,
+      title: latest.title,
+    }));
   };
   beforeEach(() => hears(meta.message("Hi")));
 
@@ -263,9 +264,16 @@ describe("an answer", () => {
     await a.settle();
     expect(meta.taken).toEqual([]);
     // The app's database has the real clock.
-    const its = await a.f.pglite?.query<{ of: string }>("select nspname as of from pg_namespace where nspname ~ '^app_'");
+    const its = await a.f.pglite?.query<{ of: string }>(
+      "select nspname as of from pg_namespace where nspname ~ '^app_'",
+    );
     await a.f.pglite?.exec(`update ${its?.rows[0]?.of}.messages set came_at = came_at - interval '2 minutes'`);
-    const schedules = createAppSchedules({ ...a.deps, appSandbox: sandbox, appDatabases: a.databases, now: a.now } as never);
+    const schedules = createAppSchedules({
+      ...a.deps,
+      appSandbox: sandbox,
+      appDatabases: a.databases,
+      now: a.now,
+    } as never);
     a.later(6 * MINUTE);
     await schedules.tick();
     await drainOutbox(a.f.db, { [FIRING_JOB]: schedules.run }, { now: a.now() });
@@ -316,7 +324,11 @@ describe("setting the number up", () => {
   });
 
   test("turning it on registers the number once, and a Watch reads it from then on", async () => {
-    expect(await a.call("setup.state")).toEqual({ ...{ account: "connected", number: null, name: null }, on: false, heard: false });
+    expect(await a.call("setup.state")).toEqual({
+      ...{ account: "connected", number: null, name: null },
+      on: false,
+      heard: false,
+    });
     for (let i = 0; i < 2; i++) await a.call("setup.turnOn");
     expect(meta.asked.filter((one) => one.endsWith("/register"))).toHaveLength(1);
     expect(meta.number).toMatchObject({ status: "CONNECTED", subscribed: true, pin: FIELDS.pin.value });
@@ -326,7 +338,10 @@ describe("setting the number up", () => {
 
   test("what is of another number, or of a group, stays out", async () => {
     const other = { field: "messages", value: meta.value(meta.message("For somebody else"), "123456123") };
-    await a.send("whatsapp", meta.signed({ entry: [{ id: "1", changes: [other, { field: "account_update", value: {} }] }] }));
+    await a.send(
+      "whatsapp",
+      meta.signed({ entry: [{ id: "1", changes: [other, { field: "account_update", value: {} }] }] }),
+    );
     await hears(meta.message("In a group", { group_id: "a-group" }));
     expect(await list()).toMatchObject({ conversations: [] });
     expect((await a.rows("whatsapp")).map(({ state }) => state)).toEqual(["handled", "handled"]);
