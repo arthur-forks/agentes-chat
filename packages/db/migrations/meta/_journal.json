@@ -3456,15 +3456,22 @@
     {
       "idx": 534,
       "version": "7",
-      "when": 1798127246738,
-      "tag": "0534_workspace_apps",
+      "when": 1798114036509,
+      "tag": "0534_coding_sessions",
       "breakpoints": true
     },
     {
       "idx": 535,
       "version": "7",
-      "when": 1798127266185,
-      "tag": "0535_workspace_app_put_away_index",
+      "when": 1798128185595,
+      "tag": "0535_workspace_apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 536,
+      "version": "7",
+      "when": 1798128199830,
+      "tag": "0536_workspace_app_put_away_index",
       "breakpoints": true
     }
   ]

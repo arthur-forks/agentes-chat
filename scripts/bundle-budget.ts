@@ -73,9 +73,11 @@ export const BUDGET = {
    * 418: the agents' own email, its page, settings, notices and a domain's records with each way they can fail, ADR 0333;
    * 420: what a Workspace app does, each execution and its Steps in words, and the list across every app, ADR 0405 §10
    * and §11;
-   * 421: what an app's connection, a long read and a file say when they stop.
+   * 421: what an app's connection, a long read and a file say when they stop; 422: a coding
+   * session in the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320, beside an app's
+   * schedules, their page and what becomes of a time they missed, ADR 0406 §10.
    */
-  locale: 421,
+  locale: 422,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

@@ -205,6 +205,8 @@ export const RESET_ERASES = [
   "channel_reads",
   "code_sessions",
   "coding_destinations",
+  "coding_steps",
+  "coding_links",
   "coding_tasks",
   "messages",
   "channels",

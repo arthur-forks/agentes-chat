@@ -525,7 +525,7 @@ import {
 import { SANDBOX_FILES_SCOPE, SANDBOX_SCOPE, truncateOutput } from "./sandbox";
 import { isSayNow, linesSaid, SAY_NOW_TOOL, type SaidNow, sayNowApplies, sayNowText, withoutSaidNow } from "./say-now";
 import { RUN_QUERY_CHARS, runQueryText, sharedQueryEmbedding, thinTrigger } from "./search";
-import { secretResult } from "./secrets";
+import { savedKeyNames, secretResult } from "./secrets";
 import type { SiteIcons } from "./site-icons";
 import { FOR_APPS_ALONE } from "./skill-tools";
 import { enabledSkills } from "./skills";
@@ -3328,7 +3328,7 @@ async function executeRunInner(
     // Act with undo (ADR 0037 round 2): the changes the run made so far become this message's receipts.
     if ((await linkRunActions(tx, run.orgId, run.id, m.id)) > 0) withReceipts.push(m.id);
     if (!note && transcript) {
-      transcript.lastPosted = body.trim();
+      if (!shown.pauseLead) transcript.lastPosted = body.trim();
       // Its words went out, the held reply with them or in their place (`heldWords`), or before them (`closeWith`).
       delete transcript.held;
       delete transcript.heldBlind;
@@ -3376,6 +3376,11 @@ async function executeRunInner(
     // A blind give-up (`heldBlind`) is never joined to what the retry got: only kept when the retry adds nothing.
     if (transcript?.heldBlind && transcript.executedCalls) return r === "held" ? held : words;
     return r === "held" ? held : r === "reply" && !transcript?.heldMeanwhile ? words : `${held}\n\n${words}`;
+  };
+  const pauseWords = async (lead: string, asksQuestion: boolean) => {
+    const said = await heldWords(lead);
+    const forTeam = said && said === lead && !asksQuestion && fromApp(await authority());
+    return { said, mark: forTeam ? { pauseLead: true } : {} };
   };
 
   const saveTranscript = (tx: Executor, t: Transcript) =>
@@ -3497,6 +3502,7 @@ async function executeRunInner(
               liveFiles: {
                 images: granted.some((t) => t.name === "generate_image" && !t.connectionId),
                 videos: granted.some((t) => t.name === "generate_video" && !t.connectionId),
+                writes: granted.some((t) => t.scope === "drive:write" && !t.connectionId),
               },
             }
           : {}),
@@ -3979,7 +3985,7 @@ async function executeRunInner(
         result =
           request?.status === "canceled" && mootText
             ? { isError: false, content: mootText }
-            : { isError: false, ...secretResult(request) };
+            : { isError: false, ...secretResult(request, await savedKeyNames(db, request)) };
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,
@@ -6064,12 +6070,15 @@ async function executeRunInner(
     }
     // A background run never posts by itself (ADR 0053 §5): its cards speak for it.
     if (run.background || repeatsLastPost(text)) text = "";
-    text = await heldWords(text);
+    const { said: words, mark } = await pauseWords(text, asked !== null);
+    text = words;
     // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
     delete t.heldWording;
     delete t.workDraft;
     // The bridge posted its cards when it asked: what it says goes with them.
-    const message = text ? await post(db, replyThreadId, text, withFallback(t, takeMemoryUpdates(t)), at) : null;
+    const message = text
+      ? await post(db, replyThreadId, text, withFallback(t, { ...takeMemoryUpdates(t), ...mark }), at)
+      : null;
     if (message) t.postedCount++;
     t.postedUpTo = t.messages.length;
     await db
@@ -8296,12 +8305,14 @@ async function executeRunInner(
         // posts by itself (ADR 0053 §5): its cards speak for it.
         const text = withoutSaidNow(stripSentinel(turnText), t.saidNow);
         const spoken = run.background ? "" : asks.length > 0 ? text : pauseLead(text);
-        const said = await heldWords(repeatsLastPost(spoken) ? "" : spoken);
+        const { said, mark } = await pauseWords(repeatsLastPost(spoken) ? "" : spoken, asks.length > 0);
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
         delete t.heldWording;
         delete t.workDraft;
         const posted = await db.transaction(async (tx) => {
-          const lead = said ? await post(tx, replyThreadId, said, withFallback(t, takeMemoryUpdates(t))) : null;
+          const lead = said
+            ? await post(tx, replyThreadId, said, withFallback(t, { ...takeMemoryUpdates(t), ...mark }))
+            : null;
           // The cards, the same way a computer brain's bridged call posts them (`postPauseCards`).
           const pause = await postPauseCards(tx, run, {
             approvals: waiting,

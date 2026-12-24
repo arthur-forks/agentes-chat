@@ -4871,13 +4871,13 @@
     "value": "Let it join"
   },
   "devices.join.deny": {
-    "value": "Deny"
+    "value": "Refuse"
   },
   "devices.join.joined": {
     "value": "{{name}} joined"
   },
   "devices.join.denied": {
-    "value": "{{name}} was denied"
+    "value": "{{name}} was refused"
   },
   "devices.connect.title": {
     "value": "Connect a device"
@@ -5283,9 +5283,6 @@
   },
   "connectors.seeAll": {
     "value": "See all"
-  },
-  "connectors.soon": {
-    "value": "Soon"
   },
   "connectors.adminsOnly": {
     "value": "Only an admin of {{org}} connects apps. Ask one of them."

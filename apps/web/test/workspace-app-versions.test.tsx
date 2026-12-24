@@ -90,7 +90,7 @@ describe("making a Version live (ADR 0403 §6)", () => {
     });
     await press("Colocar no ar");
     await press("Colocar no ar", dialog());
-    await press("Cancelar", dialog());
+    await press("Fechar", dialog());
     expect(screen().queryByRole("dialog")).toBeNull();
     answer({ state: "not_live", problem: { why: "server", text: "busy" } });
     await settle(8);

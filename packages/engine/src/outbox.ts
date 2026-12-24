@@ -206,9 +206,10 @@ const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);
 
 /**
  * Kinds only a process serving the app runs (`SERVER_ROLE=all`), never a worker: a push waits while its person has the
- * app open, and in core only the process holding their socket knows that (`Presence`, in memory).
+ * app open, and in core only the process holding their socket knows that (`Presence`, in memory); a look at the agents'
+ * AI in a call reads what their answers found, and opens what those use (`calls/voice-ai.ts`, in memory too).
  */
-export const APP_JOB_KINDS = ["push.send"];
+export const APP_JOB_KINDS = ["push.send", "call.ai"];
 
 /** The id under `key` in a job's payload (null for a malformed payload). */
 const payloadId = (key: "runId" | "routineRunId") => {
@@ -604,6 +605,8 @@ export interface OutboxPump {
   pump(): Promise<number>;
   /** Jobs running now. */
   inFlight(): number;
+  /** The agent runs whose job runs now. */
+  runs(): string[];
   /** Resolves when every running job has finished. */
   idle(): Promise<void>;
   /**
@@ -898,7 +901,7 @@ export function createOutboxPump(
     long: capOf(s.long),
     background: capOf(backgroundSlotsOf(s.long)),
   });
-  const running = new Set<Promise<void>>();
+  const running = new Map<Promise<void>, OutboxJob>();
   let backgroundRunning = 0;
   const noWaits = (): Record<Lane, number[]> => ({ quick: [], long: [], background: [] });
   let waits = noWaits();
@@ -937,15 +940,19 @@ export function createOutboxPump(
           if (job.background) backgroundRunning--;
           options.onSlotFree?.();
         });
-        running.add(p);
+        running.set(p, job);
       }
       peak.quick = Math.max(peak.quick, running.size - longRunning);
       peak.long = Math.max(peak.long, longRunning);
       return jobs.length;
     },
     inFlight: () => running.size,
+    runs: () =>
+      [...running.values()].flatMap(({ kind, payload }) =>
+        kind === RUN_JOB && typeof payload.runId === "string" ? [payload.runId] : [],
+      ),
     async idle() {
-      while (running.size > 0) await Promise.all(running);
+      while (running.size > 0) await Promise.all(running.keys());
     },
     async tune({ now = new Date(), lateBeats = 0, rssBytes = process.memoryUsage().rss } = {}) {
       const [due, dbMs] = [

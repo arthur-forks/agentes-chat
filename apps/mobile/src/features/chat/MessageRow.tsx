@@ -120,6 +120,8 @@ import { UsagePauseCard, UsageWaitCancel } from "../ai/UsagePauseCard";
 import { HandoffCard } from "../browser/HandoffCard";
 import { TrailCard } from "../browser/TrailCard";
 import { CodeSuggestionCard } from "../coding/SuggestionCard";
+import { SessionCard } from "../coding/session/SessionCard";
+import { MentionedSessions } from "../coding/session/SessionMention";
 import { iconUri } from "../connectors/logic";
 import { ReplyWidgets } from "../dashboards/ReplyWidgets";
 import { DeviceWait } from "../devices/DeviceWait";
@@ -152,7 +154,7 @@ import { useBubbleCap } from "./bubble-cap";
 import { ChatMedia } from "./ChatMedia";
 import { ClippedMessage, OpenedMessagesContext, useRowGrows } from "./ClippedMessage";
 import { ConsultPairRow, useRunConsults } from "./ConsultGroup";
-import { ApprovalInline, CodingThreadLink, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
+import { ApprovalInline, QuestionCard, ThreadLink, ThreadReplyingLink } from "./cards";
 import { ContactOfferRow, FeedbackOfferRow } from "./FeedbackOffer";
 import { useHoldParts } from "./hold/store";
 import { HandedTaskChips, IssueWorkCard, ViewChips } from "./issue-work";
@@ -715,15 +717,11 @@ function RowBody({
     <>
       {resolved ? <ResolvedLine resolved={resolved} end={onRight} /> : null}
       {coding ? (
-        <CodingThreadLink
+        <SessionCard
           id={coding}
           channelId={m.channelId}
           rootId={m.threadId ?? m.id}
-          thread={thread}
-          agent={agent?.name ?? ""}
-          nameShown={!grouped && (!bubbled || look.names)}
           inThread={inThread}
-          acknowledged={acknowledged}
           readOnly={readOnly || !canReply || (!!thread && thread.state !== "open")}
         />
       ) : thread && !meta?.missionStart && (!inWorkThread(m.longWork) || workOver) ? (
@@ -844,7 +842,7 @@ function RowBody({
       <Text
         variant="caption"
         tone="muted"
-        style={ink ? [styles.stampInk, { color: ink }] : undefined}
+        style={ink ? { color: ink } : undefined}
         {...(spoken
           ? {}
           : { accessibilityElementsHidden: true, importantForAccessibility: "no-hide-descendants" as const })}
@@ -908,15 +906,17 @@ function RowBody({
         {quote ? <QuotePlate reply={quote} onJump={onQuote} {...(solidInk ? { ink: solidInk } : {})} /> : null}
         {body ? (
           <ClippedMessage id={m.id} behind={[myFill]} ink={solidInk} stamp={stampOf(true, solidInk)} lift={stampLift}>
-            <MessageText
-              body={body}
-              selectable={false}
-              accent={accent}
-              channelRefs={channelRefsOf(m.meta)}
-              everyone={m.meta?.mentionsEveryone === true}
-              {...(solidInk ? { ink: solidInk } : {})}
-              {...(stampWords ? { stamp: stampWords } : {})}
-            />
+            <MentionedSessions meta={m.meta} readOnly={readOnly}>
+              <MessageText
+                body={body}
+                selectable={false}
+                accent={accent}
+                channelRefs={channelRefsOf(m.meta)}
+                everyone={m.meta?.mentionsEveryone === true}
+                {...(solidInk ? { ink: solidInk } : {})}
+                {...(stampWords ? { stamp: stampWords } : {})}
+              />
+            </MentionedSessions>
           </ClippedMessage>
         ) : null}
         {player}
@@ -1142,15 +1142,17 @@ function RowBody({
   const channelRefs = body ? channelRefsOf(m.meta) : undefined;
   const everyone = m.meta?.mentionsEveryone === true;
   const saying = (text: string, stamp?: { time: string; marks: boolean }) => (
-    <MessageText
-      body={text}
-      muted={workOver}
-      selectable={false}
-      {...(stamp ? { stamp } : {})}
-      accent={accent}
-      channelRefs={channelRefs}
-      everyone={everyone}
-    />
+    <MentionedSessions meta={m.meta} readOnly={readOnly}>
+      <MessageText
+        body={text}
+        muted={workOver}
+        selectable={false}
+        {...(stamp ? { stamp } : {})}
+        accent={accent}
+        channelRefs={channelRefs}
+        everyone={everyone}
+      />
+    </MentionedSessions>
   );
   const waitFallback = () =>
     body ? (
@@ -2204,7 +2206,6 @@ const styles = StyleSheet.create({
   stamp: { flexDirection: "row", alignItems: "flex-end", alignSelf: "flex-end", gap: 4, marginLeft: 8 },
   // Under a picture or a file with no bubble to hold it, where they start, nearer to it than to the turn's next row.
   stampAlone: { alignSelf: "flex-start", marginLeft: 0, marginVertical: SPACE[1] },
-  stampInk: { opacity: 0.75 },
   meTime: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 4, minHeight: 16 },
   mePressed: { opacity: 0.7 },
   meEnd: { alignSelf: "flex-end" },

@@ -110,7 +110,7 @@ describe("the home's row of Workspace apps", () => {
       ]),
     );
     expect(controls().filter((name) => name.startsWith("Workspace apps"))).toEqual([
-      "Workspace apps, Orders, 3 things waiting on you",
+      "Workspace apps, Orders, 3 things waiting for you",
     ]);
   });
 
