@@ -47,7 +47,10 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
     onPress: () =>
       confirmAction({
         title: t("workspaceApps.reads.againAsk", { name, place: title }),
-        text: `${t("workspaceApps.reach.privateLine")} ${t("workspaceApps.reads.againLine")}`,
+        text: t("common.joinSentences", {
+          a: t("workspaceApps.reach.privateLine"),
+          b: t("workspaceApps.reads.againLine"),
+        }),
         action: again,
         cancel: t("common.cancel"),
         onConfirm: () => change({ placesOn: [need] }),

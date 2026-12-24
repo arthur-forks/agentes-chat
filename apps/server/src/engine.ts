@@ -582,7 +582,14 @@ export function buildEngine(o: EngineOptions) {
     : null;
   // What of the workspace they read (ADR 0409 §6).
   const appPlaces = o.appSandbox
-    ? { db, search: context.search, gateway, blobs: artifacts.blobs, pubsub: adapters.pubsub, rateLimiter: adapters.rateLimiter }
+    ? {
+        db,
+        search: context.search,
+        gateway,
+        blobs: artifacts.blobs,
+        pubsub: adapters.pubsub,
+        rateLimiter: adapters.rateLimiter,
+      }
     : null;
   const appHooks = { db, publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET };
   // Work of theirs that lasts days (ADR 0405).

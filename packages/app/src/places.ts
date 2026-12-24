@@ -46,8 +46,7 @@ const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = 
   agent: (need) => ({ assign: notServed(`ctx.needs.${need}.assign`) }),
   browser: (need) => ({ visit: notServed(`ctx.needs.${need}.visit`) }),
   directory: (need) => ({ list: notServed(`ctx.needs.${need}.list`) }),
-  person: (need) =>
-    Object.defineProperty({}, "id", { get: notServed(`ctx.needs.${need}.id`), enumerable: false }),
+  person: (need) => Object.defineProperty({}, "id", { get: notServed(`ctx.needs.${need}.id`), enumerable: false }),
 };
 
 /** `nthOf`: counts what a Step writes, so that asking again on a retry copies nothing twice. */

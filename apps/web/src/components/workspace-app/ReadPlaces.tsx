@@ -121,7 +121,10 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
           title={t(`workspaceApps.reads.${asking.again ? "againAsk" : "asking"}`, { name, place: asking.row.title })}
           line={
             asking.again
-              ? `${t("workspaceApps.reach.privateLine")} ${t("workspaceApps.reads.againLine")}`
+              ? t("common.joinSentences", {
+                  a: t("workspaceApps.reach.privateLine"),
+                  b: t("workspaceApps.reads.againLine"),
+                })
               : t("workspaceApps.reads.askingLine")
           }
           action={t(asking.again ? "workspaceApps.reads.again" : "workspaceApps.outside.takeBack")}

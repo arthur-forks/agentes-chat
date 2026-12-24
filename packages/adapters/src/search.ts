@@ -361,7 +361,9 @@ export function createPostgresSearchResolver(
           const files = q.visibleFileScopes?.length
             ? [sql`(${t.kind} = 'file' and ${t.sourceId} = any(${uuids(q.visibleFileScopes)}))`]
             : [];
-          const visible = q.only ?? sql`(${sql.join([sql`${t.channelIds} <@ ${uuids(q.visibleChannelIds)}`, ...issues, ...files], sql` or `)})`;
+          const visible =
+            q.only ??
+            sql`(${sql.join([sql`${t.channelIds} <@ ${uuids(q.visibleChannelIds)}`, ...issues, ...files], sql` or `)})`;
           const kinds = q.messages
             ? eq(t.kind, "message")
             : q.kinds && q.kinds.length > 0

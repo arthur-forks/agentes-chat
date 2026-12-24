@@ -14,8 +14,6 @@ import {
   type AppAccountDeps,
   type AppPageDeps,
   type AppVersionDeps,
-  type ReachApproval,
-  type ReachPieceView,
   appAccess,
   callFromPage,
   createAppAccounts,
@@ -27,6 +25,8 @@ import {
   decideReachRequest,
   drainOutbox,
   EXECUTION_JOB,
+  type ReachApproval,
+  type ReachPieceView,
   setAppsOn,
   submitAppVersion,
 } from "../src/index";
@@ -61,8 +61,10 @@ export async function executionsApp(
   outside?: Outside,
   blobsOf: (f: Fixture) => BlobStoreResolver = () => singleStoreResolver(createMemoryBlobStore()),
   /** What a person says of what it asks for before it goes live. Null: nobody has decided yet. */
-  approves: ((f: Fixture, pieces: ReachPieceView[]) => ReachApproval[] | Promise<ReachApproval[]>) | null = (_, pieces) =>
-    pieces.map(({ id }) => ({ id })),
+  approves: ((f: Fixture, pieces: ReachPieceView[]) => ReachApproval[] | Promise<ReachApproval[]>) | null = (
+    _,
+    pieces,
+  ) => pieces.map(({ id }) => ({ id })),
 ) {
   setAppsOn(true);
   const f = await setup();

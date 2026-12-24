@@ -173,7 +173,8 @@ const Version = z
             description: "Of a webhook: the platform checks nobody who calls it.",
           }),
           unserved: z.literal(true).optional().openapi({
-            description: "Of an account or a need: this server gives none of its kind yet, so nobody can be asked for it.",
+            description:
+              "Of an account or a need: this server gives none of its kind yet, so nobody can be asked for it.",
           }),
         }),
       )

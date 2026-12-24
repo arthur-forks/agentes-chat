@@ -36,11 +36,17 @@ export type PlacesApp = Awaited<ReturnType<typeof placesApp>>;
 
 export async function placesApp(sandbox: ReturnType<typeof executionsSandbox>, needs = EVERY_NEED) {
   const made: { room?: string; papers?: string } = {};
-  const a = await executionsApp(sandbox, placesSource(needs), undefined, (f) => f.artifactDeps.blobs, async (f, pieces) => {
-    made.room = (await channel(f, { name: "requests" })).id;
-    made.papers = (await folder(f, "Invoices")).id;
-    return pieces.map((piece) => bindAs(f, piece, made));
-  });
+  const a = await executionsApp(
+    sandbox,
+    placesSource(needs),
+    undefined,
+    (f) => f.artifactDeps.blobs,
+    async (f, pieces) => {
+      made.room = (await channel(f, { name: "requests" })).id;
+      made.papers = (await folder(f, "Invoices")).id;
+      return pieces.map((piece) => bindAs(f, piece, made));
+    },
+  );
   const { f } = a;
   const { room, papers } = made as { room: string; papers: string };
   const said = (over: Partial<typeof schema.messages.$inferInsert> & { body: string }) => message(f, over);
@@ -126,7 +132,10 @@ export const task = (f: Fixture, over: Partial<typeof schema.issues.$inferInsert
 
 type FileOver = Partial<typeof schema.artifacts.$inferInsert> & { bytes?: Uint8Array; type?: string };
 /** A file as it is, open to everyone unless it says otherwise. */
-export async function file(f: Fixture, { bytes = new TextEncoder().encode("bytes"), type = "text/plain", ...over }: FileOver) {
+export async function file(
+  f: Fixture,
+  { bytes = new TextEncoder().encode("bytes"), type = "text/plain", ...over }: FileOver,
+) {
   const made = await one(
     f.db
       .insert(schema.artifacts)

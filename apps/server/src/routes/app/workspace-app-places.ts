@@ -3,7 +3,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 export const AppPlaceKind = z.enum(["channel", "folder", "wiki"]).openapi({
-  description: "`channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the open pages.",
+  description:
+    "`channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the open pages.",
 });
 
 const Here = {
