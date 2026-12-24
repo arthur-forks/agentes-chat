@@ -133,7 +133,14 @@ test("its owner reads it, decides on what Halted and lets it go on. A member isn
   await t.drain();
   const waits = await read<{ calls: object[] }>(`${HOOK}/calls`);
   expect(waits).toMatchObject({
-    calls: [{ state: "kept", attempts: 1, dueAt: expect.any(String), error: { message: expect.stringContaining("no such order") } }],
+    calls: [
+      {
+        state: "kept",
+        attempts: 1,
+        dueAt: expect.any(String),
+        error: { message: expect.stringContaining("no such order") },
+      },
+    ],
     next: null,
   });
   const { workspaceAppWebhookCalls: calls, workspaceAppWebhooks: webhooks } = schema;
