@@ -126,7 +126,7 @@ test("one that failed says why, and goes again with the others kept", async () =
   expect(heard).toEqual([]);
   isFull = false;
   await click("Tentar de novo");
-  expect((heard[0]?.value as { path: string }[]).map(({ path }) => path)).toEqual(["in/a.txt", "in/b.txt"]);
+  expect((heard[0]?.value as { path: string }[] | undefined)?.map(({ path }) => path)).toEqual(["in/a.txt", "in/b.txt"]);
 });
 
 test("a page opens no picker without a press, and only one dialog for files it says were dropped", async () => {
