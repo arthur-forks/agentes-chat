@@ -36,6 +36,6 @@ const styles = StyleSheet.create({
     marginTop: SPACE[2],
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  month: { width: "100%", gap: 2 },
+  month: { width: "100%" },
   day: { flex: 1, borderRadius: 1 },
 });
