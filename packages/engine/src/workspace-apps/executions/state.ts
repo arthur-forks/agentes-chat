@@ -8,6 +8,7 @@ import type { AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import {
   and,
   type Database,
+  type Executor,
   eq,
   inArray,
   isNull,
@@ -17,11 +18,12 @@ import {
   sql,
   type Transaction,
 } from "@agenteschat/db";
-import type { AppAccounts } from "../accounts/service";
+import { type AccountsAsking, type AppAccounts, accountsAsked } from "../accounts/service";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
 import type { AppOutbound } from "../outbound";
 import { pauseReason, stateColumns, stateOf } from "../standing";
+import type { AppVersion } from "../versions";
 import type { WebhookAddresses } from "../webhooks/address";
 
 export const {
@@ -59,6 +61,12 @@ export type ExecutionWork = typeof work.$inferSelect;
 export type OpRef = [kind: schema.WorkspaceAppStepKind, name: string, nth: number];
 export const opOf = ({ kind, name, nth }: Pick<ExecutionStep, "kind" | "name" | "nth">): OpRef => [kind, name, nth];
 
+/** Nobody is behind one, whoever started it: of a person's own accounts it uses the ones lent for when they are away. */
+export const executionAccounts = (
+  { declaration }: Pick<AppVersion, "declaration">,
+  { startedBy: { person, agent } }: Pick<Execution, "startedBy">,
+): AccountsAsking => accountsAsked(declaration, { via: "execution", person, agent });
+
 /** What a page's Watch over the executions of a Durable function reads: no table has a name like it (ADR 0410). */
 export const watchName = (name: string) => `durable ${name}`;
 
@@ -80,7 +88,7 @@ export async function holdApp(tx: Transaction, { id, orgId }: AppRef) {
  * The app's live Version. Read once its starts are held (`lockStarts`), it is the live one until the transaction ends: one
  * that goes live meanwhile waits for them.
  */
-export async function liveVersion(tx: Transaction, { id }: AppRef) {
+export async function liveVersion(tx: Executor, { id }: Pick<AppRef, "id">) {
   const [row] = await tx
     .select({ version: workspaceAppVersions })
     .from(workspaceApps)

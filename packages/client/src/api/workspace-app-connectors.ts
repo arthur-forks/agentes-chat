@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { MadeHere } from "../lib/workspace-app-states";
 import { useApi } from "./context";
 import { keys } from "./keys";
-import { useManagedApps } from "./queries";
+import { useManagedApps } from "./workspace-app-manage";
 
 /** The Connectors made here that are open to me and somebody else looks after (ADR 0408 §11). */
 export const useAppConnectors = (orgId: string) => {

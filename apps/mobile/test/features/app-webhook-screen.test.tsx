@@ -45,7 +45,7 @@ describe("a webhook's screen", () => {
   });
 
   test("Halted calls are tried again by group, and all dropped once a person says so", async () => {
-    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", error: null })];
+    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", failure: null })];
     const state = await open({ halted: { count: 9, groups } });
     await pressAction(row("The order 3"), "Try again: The order 3 has no customer");
     expect(calls(state, "decideCalls").at(-1)?.at(3)).toEqual({ act: "retry", what: "failed 3" });
@@ -53,6 +53,13 @@ describe("a webhook's screen", () => {
     expect(calls(state, "decideCalls")).toHaveLength(1);
     await press("Discard");
     expect(calls(state, "decideCalls").at(-1)?.at(3)).toEqual({ act: "discard", what: undefined });
+  });
+
+  test("whoever manages it outside the app's audience is told what is left out, and lets themselves in", async () => {
+    const groups = [fakeHaltedCalls(3, { failure: { cause: "threw", error: null } })];
+    const state = await open({ readsAll: false, halted: { count: 1, groups } });
+    await press("Add me to its audience");
+    expect(calls(state, "joinAudience")).toHaveLength(1);
   });
 
   test("one paused for its failures goes on from a tap", async () => {

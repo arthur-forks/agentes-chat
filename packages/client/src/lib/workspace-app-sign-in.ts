@@ -5,8 +5,13 @@
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { ApiError } from "../api/http";
-import { type AppSignInBack, useConnectAppAccount, useStartAppSignIn, useWorkspaceAppAccounts } from "../api/queries";
 import type { WorkspaceAppAccount, WorkspaceAppSignInClient, WorkspaceAppSignInOutcome } from "../api/types";
+import {
+  type AppSignInBack,
+  useConnectAppAccount,
+  useStartAppSignIn,
+  useWorkspaceAppAccounts,
+} from "../api/workspace-app-accounts";
 import { errorText } from "./errors";
 import { joinNames, joinSentences, relativeTime } from "./format";
 import { checkText, lendsOf } from "./workspace-app-accounts";

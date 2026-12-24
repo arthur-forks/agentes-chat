@@ -354,10 +354,13 @@ import type {
   WorkspaceAppAccount,
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
+  WorkspaceAppActivity,
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
+  WorkspaceAppExecution,
+  WorkspaceAppExecutions,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppPage,
@@ -366,6 +369,8 @@ import type {
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
   WorkspaceAppStanding,
+  WorkspaceAppStep,
+  WorkspaceAppSteps,
   WorkspaceAppTables,
   WorkspaceAppTools,
   WorkspaceAppVersion,
@@ -394,6 +399,8 @@ const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to)
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
 const webhookPath = (orgId: string, app: string, webhook: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
+const executionPath = (orgId: string, app: string, id: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/executions/${enc(id)}`;
 /** A view page's secret on its request: the page has no session cookie to send. */
 const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${session}` } });
 /** `?others=1`: a list that also holds everyone else's personal connections (who manages connectors gets them). */
@@ -1991,6 +1998,28 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ),
       accountItems: async (orgId) =>
         (await request<{ items: WorkspaceAppAccountItem[] }>(`${org(orgId)}/workspace-app-account-items`)).items,
+      activity: (orgId, app) => request<WorkspaceAppActivity>(`${org(orgId)}/workspace-apps/${enc(app)}/activity`),
+      joinAudience: async (orgId, app) => {
+        await request(`${org(orgId)}/workspace-apps/${enc(app)}/audience/me`, { json: {} });
+      },
+      executions: (orgId, { app, state, title, on }, before) =>
+        request<WorkspaceAppExecutions>(`${org(orgId)}/workspace-app-executions`, {
+          query: { app, state, title, function: on?.function, why: on?.why, step: on?.step ?? undefined, before },
+        }),
+      execution: (orgId, app, id) => request<WorkspaceAppExecution>(executionPath(orgId, app, id)),
+      executionSteps: (orgId, app, id, { notDone, after }) =>
+        request<WorkspaceAppSteps>(`${executionPath(orgId, app, id)}/steps`, {
+          query: { notDone: notDone ? "1" : undefined, after },
+        }),
+      executionStep: (orgId, app, id, step) =>
+        request<WorkspaceAppStep>(`${executionPath(orgId, app, id)}/steps/${enc(step)}`),
+      decideExecutions: (orgId, app, { act, which, on }) =>
+        request<{ count: number }>(`${org(orgId)}/workspace-apps/${enc(app)}/executions/decide`, {
+          json: {
+            ...{ act, on },
+            which: "id" in which ? which : { name: which.function, why: which.why, op: which.step },
+          },
+        }),
       webhook: (orgId, app, webhook) => request<WorkspaceAppWebhook>(webhookPath(orgId, app, webhook)),
       webhookCalls: (orgId, app, webhook, before) =>
         request<WorkspaceAppWebhookCalls>(`${webhookPath(orgId, app, webhook)}/calls`, { query: { before } }),

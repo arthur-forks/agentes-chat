@@ -11,8 +11,10 @@ import {
 } from "@agenteschat/adapters";
 import { eq } from "@agenteschat/db";
 import { z } from "zod";
+import type { AccountsAsking } from "../accounts/service";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
+import { fitWords } from "../said";
 import { decideOwn } from "./decide";
 import { sendEvent, withExecution } from "./events";
 import { listExecutions, readExecution } from "./read";
@@ -89,7 +91,7 @@ export const isDurableAsk = (what: string): what is DurableAsk => Object.hasOwn(
 export const askBytes = (what: DurableAsk) =>
   what === "start" ? 2 * APP_STARTS_BYTES : what === "send" ? 2 * APP_EVENT_BYTES : 64 * 1024;
 
-export interface DurableAsking {
+export interface DurableAsking extends AccountsAsking {
   readOnly: boolean;
   caller: AppCaller;
   step?: AskingStep;
@@ -103,10 +105,11 @@ const json = (value: unknown) => JSON.stringify(value ?? null);
 export async function answerDurable(
   deps: AppExecutionDeps,
   app: AppRef,
-  { readOnly, caller, step, webhookCall, reads }: DurableAsking,
+  asking: DurableAsking,
   what: DurableAsk,
   body: unknown,
 ): Promise<string | null> {
+  const { readOnly, caller, step, webhookCall, reads } = asking;
   /** Null: a Step asks without saying which time it is, so it couldn't be told from the same one on a later try. */
   const onceFor = (texts: unknown[], nth: number | undefined) =>
     step ? (nth === undefined ? null : writeOf(step, texts, nth)) : undefined;
@@ -126,9 +129,12 @@ export async function answerDurable(
   if (what === "describe") {
     const asked = DURABLE_ASKS.describe.safeParse(body);
     if (!asked.success || !step) return null;
+    const { title: said, link: led } = asked.data;
+    const [fitTitle, fitLink] = await fitWords(deps, app, asking, [said, led]);
     await withExecution(deps, step.execution, async (tx, ex) => {
       await receiptOf(tx, writeOf(step, "describe", 0));
-      const { title = ex.title, link = ex.link } = asked.data;
+      const title = said === undefined ? ex.title : (fitTitle ?? null);
+      const link = led === undefined ? ex.link : (fitLink ?? null);
       await tx.update(executions).set({ title, link }).where(eq(executions.id, ex.id));
     });
     return "null";
@@ -157,11 +163,19 @@ export async function answerDurable(
   const { name, starts, nth } = asked.data;
   const once = onceFor(["start", name, starts.map(({ key }) => key ?? null)], nth);
   if (once === null) return null;
+  const words = await fitWords(
+    deps,
+    app,
+    asking,
+    starts.flatMap(({ title, link }) => [title, link]),
+  );
   return json(
     await startExecutions(deps, app, {
       name,
-      starts: starts.map(({ input, at, ...start }) => ({
+      starts: starts.map(({ input, at, ...start }, i) => ({
         ...start,
+        title: words[2 * i],
+        link: words[2 * i + 1],
         input: json(input),
         at: at === undefined ? undefined : new Date(at),
       })),

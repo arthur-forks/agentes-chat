@@ -488,6 +488,8 @@ export interface WorkspaceAppWebhook {
   webhook: string;
   /** Whether I may give it another address. */
   manages: boolean;
+  /** False: I manage the workspace's apps and am not in this one's audience, so what its code said is left out. */
+  readsAll: boolean;
   /** Null: taken back. Its address answers nobody. */
   approvedAt: string | null;
   /** As the live Version has it. Null: it has none of the name. */
@@ -508,11 +510,28 @@ export interface WorkspaceAppWebhook {
   halted: { count: number; groups: WorkspaceAppHaltedCalls[] };
   lastCallAt: string | null;
 }
+/** Why something failed, in the platform's words, from a list in the server's code. */
+export type WorkspaceAppFailureCause =
+  | "threw"
+  | "refused"
+  | "outside_call"
+  | "account"
+  | "not_allowed"
+  | "database"
+  | "limit"
+  | "timed_out"
+  | "ended"
+  | "platform";
+/** `error`: what the app's code said of it. Null for whoever isn't in the app's audience. */
+export interface WorkspaceAppFailure {
+  cause: WorkspaceAppFailureCause | (string & {});
+  error: WorkspaceAppCallError | null;
+}
 /** Halted calls that failed alike. `what`: of this group, for a decision on it. */
 export interface WorkspaceAppHaltedCalls {
   what: string;
   why: "failed" | "not_declared" | "restored" | "taken_back" | (string & {});
-  error: WorkspaceAppCallError | null;
+  failure: WorkspaceAppFailure | null;
   count: number;
   first: string;
   last: string;
@@ -548,7 +567,7 @@ export interface WorkspaceAppWebhookCall {
   /** Tries of its handler that failed. */
   attempts: number;
   why: string | null;
-  error: WorkspaceAppCallError | null;
+  failure: WorkspaceAppFailure | null;
   receivedAt: string;
   endedAt: string | null;
   /** When it is tried next. */
@@ -559,6 +578,176 @@ export interface WorkspaceAppWebhookCalls {
   calls: WorkspaceAppWebhookCall[];
   next: string | null;
 }
+/* What an app does and did (ADR 0405 §11): its executions, their Steps, and what waits for a person. */
+
+export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";
+/** Why an execution Halted, as its notice's `reason` says it. */
+export type WorkspaceAppHaltedWhy =
+  | "step_failed"
+  | "another_path"
+  | "body_failed"
+  | "too_many_steps"
+  | "too_old"
+  | "restored"
+  | "files_lost";
+/** Executions of one function that Halted on one Step, or for one reason: what one notice tells of. */
+export interface WorkspaceAppHaltedOn {
+  function: string;
+  why: WorkspaceAppHaltedWhy;
+  step: string | null;
+}
+export interface WorkspaceAppExecutionLine {
+  id: string;
+  /** Its Durable function. */
+  function: string;
+  /** What the app's code calls it. Null: nothing, or I am not in the app's audience. */
+  title: string | null;
+  state: WorkspaceAppExecutionState;
+  /** The Version it is on. */
+  version: number;
+  halted: { why: WorkspaceAppHaltedWhy; step: string | null } | null;
+  startedAt: string;
+  endedAt: string | null;
+}
+/** What of an app waits for a person's decision. `since`: when the first of it began to. */
+export type WorkspaceAppNeed =
+  | (WorkspaceAppHaltedOn & {
+      kind: "executions";
+      count: number;
+      since: string;
+      /** The one execution it is, where it is one. */
+      only: string | null;
+    })
+  | { kind: "webhook"; webhook: string; halted: number; pausedAt: string | null; since: string };
+/** An app's Activity tab (`GET …/workspace-apps/{app}/activity`). */
+export interface WorkspaceAppActivity {
+  app: { id: string; handle: string; name: string };
+  /** False: I manage the workspace's apps and am not in this one's audience, so whatever its code wrote is left out. */
+  readsAll: boolean;
+  /** One past 10,000 stands for all there are. */
+  counts: Record<WorkspaceAppExecutionState, number>;
+  needs: { rows: WorkspaceAppNeed[]; count: number };
+  newest: WorkspaceAppExecutionLine[];
+  webhooks: { webhook: string; approvedAt: string | null; pausedAt: string | null; lastCallAt: string | null }[];
+}
+/** Which executions (`GET …/workspace-app-executions`). `app` left out: every app's. `on`: with an app, what Halted together. */
+export interface WorkspaceAppExecutionsAsked {
+  app?: string;
+  state?: WorkspaceAppExecutionState;
+  title?: string;
+  on?: WorkspaceAppHaltedOn;
+}
+export interface WorkspaceAppExecutions {
+  executions: (WorkspaceAppExecutionLine & { app: { id: string; handle: string; name: string } })[];
+  /** Of the page after this one. A search may answer none and still have more to look through. */
+  next: string | null;
+  readsAll: boolean;
+  /** Asked for by what they Halted on: all of them, however many are listed. */
+  together: WorkspaceAppHaltedTogether | null;
+}
+/** What may be decided at once on all that Halted together. */
+export interface WorkspaceAppHaltedTogether {
+  count: number;
+  cancel: boolean;
+  /** `same`: some can go on with the Version they are on. `current`: the live one's number, where some are on another. */
+  retry: { same: boolean; current: number | null };
+}
+
+/** What the app's code handed over or answered, as JSON. `cut`: there is more of it than the server gives. */
+export interface WorkspaceAppText {
+  text: string;
+  cut: boolean;
+}
+export interface WorkspaceAppLog {
+  lines: { level: string; text: string; at: string }[];
+  cut: boolean;
+}
+type OtherExecution = { id: string; function: string; title: string | null } | null;
+/** One execution (`GET …/workspace-apps/{app}/executions/{id}`). */
+export interface WorkspaceAppExecution extends Omit<WorkspaceAppExecutionLine, "halted"> {
+  app: { id: string; handle: string; name: string };
+  readsAll: boolean;
+  /** A path in the app's own page. */
+  link: string | null;
+  halted: {
+    why: WorkspaceAppHaltedWhy;
+    step: string | null;
+    stepId: string | null;
+    at: string | null;
+    failure: WorkspaceAppFailure | null;
+  } | null;
+  startedBy: {
+    via: string;
+    person: string | null;
+    agent: string | null;
+    webhook: string | null;
+    execution: OtherExecution;
+  };
+  /** The Version it goes on with from its next pass. */
+  movesTo: number | null;
+  startsAt: string;
+  beganAt: string | null;
+  /** False: it ended over 30 days ago, and its input, result, Steps and log are gone. */
+  detailed: boolean;
+  input: WorkspaceAppText | null;
+  result: WorkspaceAppText | null;
+  log: WorkspaceAppLog | null;
+  steps: { count: number; notDone: number };
+  /** What I can decide on it now. `retry`: the Versions it can go on with. */
+  acts: { cancel: boolean; retry: { same: number | null; current: number | null; before: number | null } };
+}
+/** A Step, a sleep or a wait. `again`: it failed and is tried once more. `left`: the execution ended without it. */
+export interface WorkspaceAppStepLine {
+  id: string;
+  kind: "do" | "sleep" | "wait" | "cleanup";
+  /** Null: a wait for another execution to end. */
+  name: string | null;
+  /** How many of its name came before it. */
+  nth: number;
+  state: "running" | "queued" | "again" | "sleeping" | "waiting" | "done" | "failed" | "left";
+  /** A retry took back what brought the execution to it. */
+  aside: boolean;
+  tries: number;
+  dueAt: string | null;
+  startedAt: string;
+  endedAt: string | null;
+}
+export interface WorkspaceAppSteps {
+  steps: WorkspaceAppStepLine[];
+  next: string | null;
+}
+/** One try of a Step. `ended` null: cut off, by no fault of its own. `changes`: rows of each table, null for uncounted ones. */
+export interface WorkspaceAppStepTry {
+  at: string;
+  ended: string | null;
+  failure: WorkspaceAppFailure | null;
+  counted: boolean;
+  log: WorkspaceAppLog | null;
+  changes: Record<string, number | null>;
+}
+export interface WorkspaceAppStep extends WorkspaceAppStepLine {
+  readsAll: boolean;
+  failure: WorkspaceAppFailure | null;
+  result: WorkspaceAppText | null;
+  options: {
+    retries: { limit: number; delayMs: number; backoff: "constant" | "linear" | "exponential" };
+    timeoutMs: number;
+  } | null;
+  waitsFor: OtherExecution;
+  /** The newest first. */
+  calls: WorkspaceAppStepTry[];
+  outside: {
+    calls: { host: string; method: string; status: number | null; error: string | null; ms: number; at: string }[];
+    more: boolean;
+  };
+}
+/** What is decided on executions. `on`: with `retry`, the Version it goes on with, else its own. */
+export interface WorkspaceAppExecutionsDecision {
+  act: "retry" | "cancel";
+  which: { id: string } | WorkspaceAppHaltedOn;
+  on?: "current" | "before";
+}
+
 /** What is decided on Halted calls: those of one group, or all of them. */
 export interface WorkspaceAppCallsDecision {
   act: "retry" | "discard";
@@ -10176,6 +10365,8 @@ export interface NotificationLatest {
   day?: string;
   /** `workspace_app_halted`: how many executions of which Durable function, and the Step they Halted on. */
   halted?: number;
+  /** The one execution it is, whose page it opens. */
+  execution?: string;
   function?: string;
   step?: string;
   /** Of an app: which of its webhooks is paused, or whose calls are Halted. Empty: several of them. */

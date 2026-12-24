@@ -449,6 +449,8 @@ const APP_ONLY: Record<string, string> = {
     "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
   "POST /workspace-apps/:app/versions/:version/live":
     "where others use an app its owner's own click makes a Version live, and an agent prepares it with publish_app (ADR 0401 §6)",
+  "POST /workspace-apps/:app/audience/me":
+    "whoever manages the apps lets themself read what an app's code writes, by their own hand (ADR 0405 §10)",
   "POST /workspace-apps/:app/executions/decide":
     "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
   "POST /workspace-apps/:app/webhooks/:webhook/address":

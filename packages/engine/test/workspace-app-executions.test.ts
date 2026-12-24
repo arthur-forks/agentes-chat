@@ -448,6 +448,7 @@ describe("time and events", () => {
     await call("send", { name: "waits", to: { key: "w" }, event: "answer", payload: { n: 1 } });
     await settle();
     expect((await row(id)).state).toBe("waiting");
+    expect(await call("peek", { name: "waits", id })).toMatchObject({ state: "waiting", step: "answer" });
     await call("send", { name: "waits", to: { id }, event: "something else", payload: 0 });
     await call("send", { name: "waits", to: { id }, event: "answer", payload: { n: 2 } });
     await settle();

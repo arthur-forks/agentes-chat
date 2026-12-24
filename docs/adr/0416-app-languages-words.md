@@ -20,8 +20,9 @@
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
   and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
   live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),
-  its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), a person's own account
-  for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
+  what it does and did, with the platform's words for why something failed (`workspaceApps.activity`, ADR 0405 §10 and
+  §11), its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), a person's own
+  account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
   `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), and `skills.guide`, the
   Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
@@ -309,7 +310,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 - **Accounts and Sign-in clients** (ADR 0408): a certificate's refusals and its labels, "Add several" with the reasons a
   row fails, the Sign-in client's form, list and confirmation, and the phone's "add it on the web".
 - **Files** (ADR 0415): the labels of the Sound and the Recorder, and why a recording's words are unavailable.
-- **Activity** (ADR 0405, 0406, 0407, 0408): the full list of words for why a Step failed, a Listener's start and
+- **Activity** (ADR 0406, 0407, 0408): a Listener's start and
   stop reasons, a socket's closings and who closed it, and the pause of an app's message deliveries.
 - **Limits and usage** (ADR 0413): the owner's notice once per limit and day, the workspace's notice on the limits
   screen, the notice of Halted Listeners that names the limit, and the labels of what is counted.

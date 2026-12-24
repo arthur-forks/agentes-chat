@@ -86,7 +86,7 @@ describe("a webhook's page", () => {
   });
 
   test("Halted calls are tried again or dropped by group, and all at once", async () => {
-    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", error: null })];
+    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", failure: null })];
     const { state } = await open(PAGE, [fakeWebhook("orders", { halted: { count: 9, groups } })]);
     // More are Halted than the groups name, which it says.
     expect(words()).toContain("As outras entram quando você tenta ou descarta todas");
@@ -98,6 +98,22 @@ describe("a webhook's page", () => {
     await press("Descartar", dialog());
     expect(asked(state, "decideCalls").at(-1)?.at(3)).toEqual({ act: "discard" });
     expect(words()).not.toContain("Esperando uma decisão");
+  });
+
+  test("whoever manages it outside the app's audience is told what is left out, and lets themselves in", async () => {
+    const groups = [fakeHaltedCalls(3, { failure: { cause: "threw", error: null } })];
+    const { state } = await open(PAGE, [fakeWebhook("orders", { readsAll: false, halted: { count: 1, groups } })]);
+    await press("Me adicionar a quem pode usar");
+    expect(asked(state, "joinAudience")).toHaveLength(1);
+  });
+
+  test("so are they told of a call in the record that failed, and of nothing where none did", async () => {
+    const failed = fakeWebhookCall({ state: "unanswered", failure: { cause: "threw", error: null } });
+    await open(PAGE, [fakeWebhook("orders", { readsAll: false, calls: [failed] })]);
+    expect(screen().getByRole("button", { name: "Me adicionar a quem pode usar" })).toBeTruthy();
+    cleanup();
+    await open(PAGE, [fakeWebhook("orders", { readsAll: false, calls: [fakeWebhookCall()] })]);
+    expect(screen().queryByRole("button", { name: "Me adicionar a quem pode usar" })).toBeNull();
   });
 
   test("one paused for its failures says so and goes on from a press", async () => {
@@ -140,7 +156,7 @@ describe("a webhook's page", () => {
   test("the record says what became of each call, and loads older ones on a press", async () => {
     const calls = [
       fakeWebhookCall({ state: "refused", why: "signature", status: 401 }),
-      fakeWebhookCall({ state: "kept", attempts: 2, error: { code: "timed_out" } }),
+      fakeWebhookCall({ state: "kept", attempts: 2, failure: { cause: "timed_out", error: { code: "timed_out" } } }),
       ...Array.from({ length: 40 }, () => fakeWebhookCall()),
     ];
     await open(PAGE, [fakeWebhook("orders", { calls })]);

@@ -188,6 +188,7 @@ import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
 import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
+import type { FakeAppActivity } from "./fakes/workspace-app-executions";
 import type { FakeAppVersions } from "./fakes/workspace-app-versions";
 import {
   appOffers,
@@ -603,6 +604,8 @@ export interface FakeState {
   appAccesses?: FakeAppAccess[];
   /** The Versions of the Workspace apps whose source I may read (default none). */
   appVersions?: FakeAppVersions[];
+  /** What the Workspace apps I manage do and did (default nothing). */
+  appActivity?: FakeAppActivity;
   /** The Vault items I may have an app's account use. */
   accountItems?: WorkspaceAppAccountItem[];
   /** Signing in at the services of their accounts (ADR 0408 §6): the workspace's clients there, and how each ended. */
@@ -5827,6 +5830,10 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       () => {
         state.appSignIn ??= {};
         return state.appSignIn;
+      },
+      () => {
+        state.appActivity ??= {};
+        return state.appActivity;
       },
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),

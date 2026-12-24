@@ -146,7 +146,7 @@ test("a notice says what happened, a reason of a newer server's too, and opens w
   expect(path(notice("workspace_app_account", "refused", "app-1"))).toBe("/org/o1/app-manage/app-1");
 });
 
-test("Halted work of an app says how much waits for me and why, and opens where the app is managed", () => {
+test("Halted work of an app says how much waits for me and why, and opens the app's activity", () => {
   const halted = (latest: object, kind: AppNotification["kind"] = "workspace_app_halted") => {
     const n = notice(kind, undefined, "app-1");
     return { ...n, latest: { function: "renew", ...latest } } as AppNotification;
@@ -166,7 +166,7 @@ test("Halted work of an app says how much waits for me and why, and opens where 
     "2 halted executions of Orders were cancelled, for nobody decided on them in 30 days",
   );
   const target = openTarget(halted({ halted: 1 }));
-  expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1");
+  expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1?tab=activity");
 });
 
 test("a webhook's notices name it, say how many calls wait for me and why, and open its own page", () => {

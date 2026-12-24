@@ -28,6 +28,7 @@ import {
   type WorkspaceAppTools,
 } from "@agenteschat/client";
 import { createFakeAppSignIn, type FakeAppSignIn } from "./app-sign-in";
+import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-executions";
 import { createFakeAppVersions, type FakeAppVersions } from "./workspace-app-versions";
 import { changeWebhooks, createFakeWebhooks, type FakeWebhook } from "./workspace-app-webhooks";
 
@@ -536,9 +537,15 @@ export function createFakeWorkspaceApps(
   versions: () => FakeAppVersions[] = () => [],
   items: () => WorkspaceAppAccountItem[] = () => [],
   signIn: () => FakeAppSignIn = () => ({}),
+  activity: () => FakeAppActivity = () => ({}),
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
     const found = managed().find(({ app }) => app.id === id || app.handle === id);
+    if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
+    return found;
+  };
+  const managedOf = (app: string) => {
+    const found = [...managed(), ...accesses(), ...apps()].find((one) => one.app.id === app || one.app.handle === app);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };
@@ -565,6 +572,16 @@ export function createFakeWorkspaceApps(
     ...createFakeReach(log, () => [...accesses(), ...untold()], refusal, items),
     ...createFakeAppSignIn(log, signIn, accesses),
     ...createFakeAppVersions(log, versions),
+    ...createFakeExecutions(
+      log,
+      activity,
+      (app) => {
+        const { id, handle, name } = managedOf(app).app;
+        return { id, handle, name };
+      },
+      (app) => accesses().find((one) => one.app.id === app || one.app.handle === app)?.hooks ?? [],
+      refusal,
+    ),
     list: async () => list(),
     arrange: async (orgId, places) => {
       log("workspaceApps.arrange", orgId, places);

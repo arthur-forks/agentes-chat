@@ -19,7 +19,8 @@
   also by `packages/engine/src/workspace-apps/page.ts`. Those of a Watch and of telling it (`APP_WATCH*`, `APP_CHANGE*`)
   are held by `packages/engine/src/workspace-apps/watchers.ts`, `database/changes.ts` and
   `apps/server/src/realtime/app-pages.ts`. Those of Durable executions (`APP_STEP*`, `APP_EXECUTION*`, `APP_START*`, `APP_HALTED*`)
-  are held by `packages/engine/src/workspace-apps/executions/`. What an agent is told of an app is cut at
+  are held by `packages/engine/src/workspace-apps/executions/`, and what a person is shown of them at once by
+  `packages/engine/src/workspace-apps/activity/`. What an agent is told of an app is cut at
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
   (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`, and the pause until the day
   turns is written (`pauseForComputing` in `packages/engine/src/workspace-apps/states.ts`), with nothing that counts the
@@ -372,6 +373,13 @@ the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1
 | A Step that runs as its execution is cancelled | 10 s from the signal until it is cut off |
 | A Halted Durable execution | reminded after a day, cancelled after 30 days |
 | The log | detail 30 days, the bare row one year |
+| The lines executions logged and the counts of what they changed, per app | 256 MiB, the newest |
+| Shown at once: executions, Steps, a Step's outside calls | 50, 200, 100 |
+| Shown of an input or a result | 20,000 characters |
+| Shown of the lines logged, on one page | 200,000 characters |
+| Shown of what needs a person, rows of each kind | 50 |
+| Executions of one state are counted up to | 10,000, then "10,000+" |
+| Executions one search by title looks through | the newest 100,000, then further back on a press |
 
 Measured: a history sync of an unofficial WhatsApp client delivered 5,658 messages, and such a sync arrives in the first
 30 s after pairing. The start numbers are sized for it, as about 5,000 starts at once. A Step's write costs 190 bytes of

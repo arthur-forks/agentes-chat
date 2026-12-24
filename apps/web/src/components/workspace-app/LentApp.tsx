@@ -169,7 +169,7 @@ function Accounts({ app }: { app: WorkspaceAppLent["app"] }) {
           title={softBreaks(t("workspaceApps.lending.taking", { account: open.account.account, app: app.name }), "._")}
           line={takingLine(t, app.name, open.account)}
           action={t("workspaceApps.lending.takeBack")}
-          keep={t("workspaceApps.lending.keep")}
+          leave={t("workspaceApps.lending.keep")}
           pending={takeBack.isPending}
           onConfirm={() =>
             takeBack.mutate(open.account.account, {

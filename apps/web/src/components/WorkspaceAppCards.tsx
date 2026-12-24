@@ -12,13 +12,12 @@ import {
 } from "@agenteschat/client/lib/workspace-app-cards";
 import { AppMark, Button, Chip, type ChipTone, type IconName } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
-import { Fragment, useState } from "react";
+import { Fragment, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { AskFor } from "@/components/workspace-app/AskFor";
-import { ConnectAccount } from "@/components/workspace-app/ConnectAccount";
+import { ConnectAccount, GoLive } from "@/components/workspace-app/dialogs";
 import { ReachRequest } from "@/components/workspace-app/ReachRequest";
-import { GoLive } from "@/components/workspace-app/versions/GoLive";
 import { useDirectory } from "@/hooks/useDirectory";
 import { softBreaks } from "@/lib/soft-breaks";
 import "./workspace-app-cards.css";
@@ -116,7 +115,7 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
   return (
     <>
       {drawn}
-      {making && <GoLive {...making} onClose={() => setMaking(null)} />}
+      <Suspense fallback={null}>{making && <GoLive {...making} onClose={() => setMaking(null)} />}</Suspense>
     </>
   );
 }
@@ -159,7 +158,9 @@ function CardAccounts({ app, names }: { app: { id: string; name: string }; names
           </li>
         );
       })}
-      {connecting && <ConnectAccount app={app} account={connecting} onClose={() => setConnecting(null)} />}
+      <Suspense fallback={null}>
+        {connecting && <ConnectAccount app={app} account={connecting} onClose={() => setConnecting(null)} />}
+      </Suspense>
     </ul>
   );
 }

@@ -125,12 +125,27 @@ was recorded. So the body has to go the same way every time, and everything it d
   them. Say in the app's own words what they mean for the person.
 - `ctx.execution.describe({ title, link })` in a Step changes how the execution is called and where it leads.
 
+## What its people see of it
+
+- The app's manage page has an Activity tab, for its owner and whoever manages the workspace's apps: what waits for a
+  person, every execution with its Steps and tries, what your code logged, how many rows a try changed in each table, and
+  its outside calls, with no body and no header. You don't build any of that.
+- So give a `title` a person knows the thing by ("Order 48213 of Ana"), and name Steps as they would say them
+  ("charge the card"). The title is what the list is searched by.
+- `console.log` in a Step and in the body goes there, `console.warn` and `console.error` with their level. An execution's
+  log is for whoever mends the app. The secrets of accounts are taken out of it, and nothing else is: log an id, not a
+  person's data.
+- An error's message is read there too. Say what was wrong and what to do: `throw new AppError("card_refused", "The card was refused")`.
+- **30 days after it ended** its input, result, Steps and log are gone, and `.get(id)` answers a `result` of `null`. A year
+  after, so is the rest. Its `key` can be used again then. What the app needs for longer goes in its own tables.
+- The lines are kept up to 256 MiB for each app, the newest. Don't log in a loop over thousands of rows.
+
 ## When one is Halted
 
 - It stopped where nothing in your code said what to do: a Step failed for good and the body didn't catch it, the body came
   to other Steps than the ones recorded or failed itself, it had 10,000 Steps or a year, or the app was Archived meanwhile.
 - **A person decides**: try it again, or cancel it. There is no skip. The app's owner finds it in their inbox, one notice for
-  all that Halted on the same Step, with a reminder after a day. After 30 days it is cancelled.
+  all that Halted on the same Step, which opens the page where that is decided, with a reminder after a day. After 30 days it is cancelled.
 - Your tools can do the same: `ctx.durable.review.retry(id)` and `.cancel(id)`. So a page can offer both in the app's words:
   `list({ state: "halted" })` has them. One that is past its Steps or its year can only be cancelled, and `retry` is
   refused with `not_running`.

@@ -96,6 +96,10 @@ const inZone = (timeZone?: string) => (timeZone ? { timeZone } : {});
 export const formatTime = (locale: string, iso: string, timeZone?: string) =>
   dateFormat(locale, { hour: clockHour(locale), minute: "2-digit", ...inZone(timeZone) }).format(new Date(iso));
 
+/** "10:42:07", "8:39:07 PM": a line of a log. */
+export const formatTimeToSecond = (locale: string, iso: string) =>
+  dateFormat(locale, { hour: clockHour(locale), minute: "2-digit", second: "2-digit" }).format(new Date(iso));
+
 /** A wall-clock "HH:MM" (a routine's time, in its own zone) as the language writes a time: "8:00 AM", "08:00". */
 export function formatWallTime(locale: string, hhmm: string) {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);

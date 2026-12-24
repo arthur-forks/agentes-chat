@@ -179,7 +179,7 @@ export interface WorkerDeps {
   /** Calls with agents (ADR 0298): their idle end's sweep is queued every minute. */
   calls?: CallsEngine;
   /** Workspace apps' Durable executions; null or absent where apps are off. */
-  appExecutions?: Pick<AppExecutions, "tick" | "sweep"> | null;
+  appExecutions?: Pick<AppExecutions, "tick" | "sweep" | "forget"> | null;
   /** The calls outside services make to them; null or absent where apps are off. */
   appWebhooks?: Pick<AppWebhooks, "tick" | "sweep" | "prune"> | null;
   /** What was written down of their outside calls goes after its days. */
@@ -372,6 +372,7 @@ export const WORKER_INTERVALS_MS = {
   /** Apps' Durable executions (ADR 0405): what came due, and what a server that ended left halfway. */
   appExecutions: 1_000,
   appExecutionsSweep: 60_000,
+  appExecutionsForget: 60 * 60_000,
   appWebhooks: 1_000,
   appWebhooksSweep: 60_000,
   appWebhookCalls: 60 * 60_000,
@@ -673,6 +674,9 @@ export function startWorkers(deps: WorkerDeps) {
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
     every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());
+    every("appExecutionsForget", WORKER_INTERVALS_MS.appExecutionsForget, async () => {
+      if (await sweepsHere(db, deps.role)) await appExecutions.forget();
+    });
     every("appAccounts", WORKER_INTERVALS_MS.appAccounts, () => sweepAppAccounts({ db }));
     every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
     every("appFiles", WORKER_INTERVALS_MS.appFiles, async () => {

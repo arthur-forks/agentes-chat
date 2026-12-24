@@ -1,4 +1,10 @@
-import { keys, type ManagedWorkspaceApp, useManagedApps, useWorkspaceAppAccess } from "@agenteschat/client";
+import {
+  keys,
+  type ManagedWorkspaceApp,
+  useManagedApps,
+  useWorkspaceAppAccess,
+  useWorkspaceAppActivity,
+} from "@agenteschat/client";
 import { APP_TABS, type AppTab, appTabLabel, managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,6 +16,7 @@ import { appManageHref, appRequestHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { AppActivity } from "./AppActivity";
 import { AppData } from "./AppData";
 import { AppReach } from "./AppReach";
 import { Running } from "./AppState";
@@ -36,6 +43,7 @@ export function AppManageScreen({ app }: { app: string }) {
 
 function Sides({ app }: { app: ManagedWorkspaceApp }) {
   const { t } = useTranslation();
+  const waiting = useWorkspaceAppActivity(useOrgId(), app.handle).data?.needs.count;
   const said: Partial<Record<AppTab, string>> = {
     ...(app.tools > 0 ? { tools: t("workspaceApps.tools.offeredOf", { offered: app.offered, total: app.tools }) } : {}),
     ...(app.version === null ? {} : { versions: t("workspaceApps.reach.version", { version: app.version }) }),
@@ -47,6 +55,9 @@ function Sides({ app }: { app: ManagedWorkspaceApp }) {
           key={tab}
           label={appTabLabel(t, tab)}
           {...(said[tab] ? { sub: said[tab], subLines: 0 } : {})}
+          {...(tab === "activity" && waiting
+            ? { value: String(waiting), figure: true, valueTone: "amber" as const }
+            : {})}
           chevron
           onPress={() => router.push(appManageHref(app.handle, tab))}
         />
@@ -85,6 +96,7 @@ export function AppManageTabScreen({ app, tab }: { app: string; tab: Exclude<App
       {(made) => {
         const archived = made.standing.state === "archived";
         if (tab === "tools") return <AppTools app={made.id} archived={archived} />;
+        if (tab === "activity") return <AppActivity app={made.handle} />;
         return tab === "data" ? <AppData app={made.id} /> : <AppReach app={made} archived={archived} />;
       }}
     </Looked>
@@ -116,6 +128,7 @@ function Looked({
           keys.workspaceAppAccess(orgId, made.id),
           keys.workspaceAppTools(orgId, made.id),
           keys.workspaceAppTables(orgId, made.id),
+          keys.workspaceAppActivity(orgId),
         ]
       : [];
     return Promise.all([refetch(), ...shown.map((queryKey) => qc.refetchQueries({ queryKey, type: "active" }))]);

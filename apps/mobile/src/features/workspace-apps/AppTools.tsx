@@ -5,6 +5,7 @@ import {
   type WorkspaceAppTool,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { can } from "@agenteschat/client/lib/permissions";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   isManaged,
@@ -17,6 +18,7 @@ import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/c
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { useOrg } from "@/providers/org";
 import {
   AppMark,
   EmptyState,
@@ -32,6 +34,7 @@ import {
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { appManageHref } from "../links/logic";
+import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -46,6 +49,7 @@ export function AppsMadeHere({ apps }: { apps: MadeHere[] }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
+  const { org } = useOrg();
   const { asked, long, folds, acting, archived } = madeHereList(apps, { query, all });
   return (
     <>
@@ -81,6 +85,18 @@ export function AppsMadeHere({ apps }: { apps: MadeHere[] }) {
         </>
       ) : null}
       {folds && !all ? <SeeAll count={apps.length} onPress={() => setAll(true)} /> : null}
+      {can(org, "manage_apps") ? (
+        <>
+          <Gap />
+          <GroupedList>
+            <GroupedRow
+              label={t("workspaceApps.activity.everyApp")}
+              chevron
+              onPress={() => router.push("/app-executions")}
+            />
+          </GroupedList>
+        </>
+      ) : null}
     </>
   );
 }

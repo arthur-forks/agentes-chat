@@ -7,6 +7,18 @@ CREATE TABLE "workspace_app_execution_events" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "workspace_app_execution_logs" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"execution_id" uuid NOT NULL,
+	"step_id" uuid,
+	"at" timestamp with time zone NOT NULL,
+	"lines" jsonb NOT NULL,
+	"changes" jsonb NOT NULL,
+	"bytes" integer NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "workspace_app_execution_steps" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -55,7 +67,7 @@ CREATE TABLE "workspace_app_executions" (
 	"key" text,
 	"title" text,
 	"link" text,
-	"input" text NOT NULL,
+	"input" text,
 	"started_by" jsonb NOT NULL,
 	"parent_id" uuid,
 	"webhook_call_id" uuid,
@@ -513,6 +525,10 @@ ALTER TABLE "organizations" ADD COLUMN "apps_paused_until" timestamp with time z
 ALTER TABLE "vault_uses" ADD COLUMN "workspace_app_id" uuid;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_events" ADD CONSTRAINT "workspace_app_execution_events_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_events" ADD CONSTRAINT "workspace_app_execution_events_execution_fk" FOREIGN KEY ("execution_id") REFERENCES "public"."workspace_app_executions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_execution_logs" ADD CONSTRAINT "workspace_app_execution_logs_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_execution_logs" ADD CONSTRAINT "workspace_app_execution_logs_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_execution_logs" ADD CONSTRAINT "workspace_app_execution_logs_execution_fk" FOREIGN KEY ("execution_id") REFERENCES "public"."workspace_app_executions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_execution_logs" ADD CONSTRAINT "workspace_app_execution_logs_step_fk" FOREIGN KEY ("step_id") REFERENCES "public"."workspace_app_execution_steps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_steps" ADD CONSTRAINT "workspace_app_execution_steps_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_steps" ADD CONSTRAINT "workspace_app_execution_steps_execution_fk" FOREIGN KEY ("execution_id") REFERENCES "public"."workspace_app_executions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_work" ADD CONSTRAINT "workspace_app_execution_work_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -618,7 +634,12 @@ ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_paused_by_user_id_us
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_archived_by_user_id_users_id_fk" FOREIGN KEY ("archived_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_events_name" ON "workspace_app_execution_events" USING btree ("execution_id","name","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_events_org" ON "workspace_app_execution_events" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_logs_step" ON "workspace_app_execution_logs" USING btree ("step_id","at");--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_logs_execution" ON "workspace_app_execution_logs" USING btree ("execution_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_logs_share" ON "workspace_app_execution_logs" USING btree ("app_id","at","bytes");--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_logs_org" ON "workspace_app_execution_logs" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_steps_seq" ON "workspace_app_execution_steps" USING btree ("execution_id","seq");--> statement-breakpoint
+CREATE INDEX "workspace_app_execution_steps_listed" ON "workspace_app_execution_steps" USING btree ("execution_id","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_steps_due" ON "workspace_app_execution_steps" USING btree ("due_at") WHERE "workspace_app_execution_steps"."state" = 'open' and "workspace_app_execution_steps"."due_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_steps_waits_for" ON "workspace_app_execution_steps" USING btree ("waits_for") WHERE "workspace_app_execution_steps"."state" = 'open' and "workspace_app_execution_steps"."waits_for" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_steps_org" ON "workspace_app_execution_steps" USING btree ("org_id");--> statement-breakpoint
@@ -631,6 +652,11 @@ CREATE INDEX "workspace_app_execution_work_step" ON "workspace_app_execution_wor
 CREATE INDEX "workspace_app_execution_work_org" ON "workspace_app_execution_work" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_started" ON "workspace_app_executions" USING btree ("app_id","created_at");--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_listed" ON "workspace_app_executions" USING btree ("app_id","name","id");--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_newest" ON "workspace_app_executions" USING btree ("app_id","id");--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_by_state" ON "workspace_app_executions" USING btree ("app_id","state","id");--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_org_by_state" ON "workspace_app_executions" USING btree ("org_id","state","id");--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_detailed" ON "workspace_app_executions" USING btree ("ended_at") WHERE "workspace_app_executions"."ended_at" is not null and "workspace_app_executions"."input" is not null;--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_ended" ON "workspace_app_executions" USING btree ("ended_at") WHERE "workspace_app_executions"."ended_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_in_flight" ON "workspace_app_executions" USING btree ("app_id") WHERE "workspace_app_executions"."ended_at" is null;--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_begun" ON "workspace_app_executions" USING btree ("app_id","name","per") WHERE "workspace_app_executions"."began_at" is not null and "workspace_app_executions"."ended_at" is null and "workspace_app_executions"."state" <> 'halted';--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_to_begin" ON "workspace_app_executions" USING btree ("starts_at","id") WHERE "workspace_app_executions"."began_at" is null and "workspace_app_executions"."ended_at" is null;--> statement-breakpoint
@@ -643,7 +669,7 @@ CREATE INDEX "workspace_app_executions_halted" ON "workspace_app_executions" USI
 CREATE INDEX "workspace_app_executions_halted_since" ON "workspace_app_executions" USING btree ("halted_at") WHERE "workspace_app_executions"."state" = 'halted' and "workspace_app_executions"."ended_at" is null;--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_parent" ON "workspace_app_executions" USING btree ("parent_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_webhook_call" ON "workspace_app_executions" USING btree ("webhook_call_id") WHERE "workspace_app_executions"."webhook_call_id" is not null;--> statement-breakpoint
-CREATE INDEX "workspace_app_executions_org" ON "workspace_app_executions" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_org" ON "workspace_app_executions" USING btree ("org_id","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_step_receipts_org" ON "workspace_app_step_receipts" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_notice_more_app_id_key_index" ON "workspace_app_notice_more" USING btree ("app_id","key");--> statement-breakpoint
 CREATE INDEX "workspace_app_notice_more_org_id_index" ON "workspace_app_notice_more" USING btree ("org_id");--> statement-breakpoint
@@ -686,6 +712,7 @@ CREATE INDEX "workspace_app_files_org_id_index" ON "workspace_app_files" USING b
 CREATE INDEX "workspace_app_hosts_org_id_index" ON "workspace_app_hosts" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_lending_org_id_user_id_index" ON "workspace_app_lending" USING btree ("org_id","user_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_app_id_id_index" ON "workspace_app_outside_calls" USING btree ("app_id","id");--> statement-breakpoint
+CREATE INDEX "workspace_app_outside_calls_step" ON "workspace_app_outside_calls" USING btree ("step_id","id") WHERE "workspace_app_outside_calls"."step_id" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_org_id_index" ON "workspace_app_outside_calls" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_at_index" ON "workspace_app_outside_calls" USING btree ("at");--> statement-breakpoint
 CREATE INDEX "workspace_app_page_errors_app_id_last_at_index" ON "workspace_app_page_errors" USING btree ("app_id","last_at");--> statement-breakpoint

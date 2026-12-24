@@ -1,13 +1,23 @@
-import type { AiStatus, AppNotification, NotificationKind, NotificationSource, RecentPlace } from "@agenteschat/client";
+import type {
+  AiStatus,
+  AppNotification,
+  NotificationKind,
+  NotificationSource,
+  RecentPlace,
+  WorkspaceAppHaltedOn,
+} from "@agenteschat/client";
 import { appGroupOf, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { APP_PAGES } from "@agenteschat/client/lib/app-pages";
 import {
+  appStateTarget,
   isAppRequestNotice,
   isAppStateNotice,
+  type OpenTarget,
   openTarget,
   ROUTINE_TROUBLE,
   targetPath,
 } from "@agenteschat/client/lib/notifications";
+import { haltedOnOf } from "@agenteschat/client/lib/workspace-app-activity";
 import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import type { AppTab } from "@agenteschat/client/lib/workspace-app-manage";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
@@ -32,6 +42,8 @@ export type AppHref =
   | `/app-notices/${string}`
   | `/apps/${string}`
   | `/app-manage/${string}`
+  | "/app-executions"
+  | `/app-executions?state=${string}`
   | `/chat/${string}?thread=${string}`
   | `/chat/${string}?m=${string}`
   | `/chat/${string}?thread=${string}&m=${string}`
@@ -172,6 +184,8 @@ export interface PushPayload {
   /** One of its webhooks (ADR 0406 §8), by its name in the app. */
   webhook?: unknown;
   own?: unknown;
+  /** The one execution of it that Halted (ADR 0405 §6). */
+  execution?: unknown;
   topicId?: unknown;
   issueNumber?: unknown;
   dashboardId?: unknown;
@@ -222,7 +236,10 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
     kind: (typeof p.kind === "string" ? p.kind : "") as NotificationKind,
     source,
     actors: [],
-    latest: isSafeId(p.webhook) ? { webhook: p.webhook } : {},
+    latest: {
+      ...(isSafeId(p.webhook) ? { webhook: p.webhook } : {}),
+      ...(isSafeId(p.execution) ? { execution: p.execution } : {}),
+    },
   };
 }
 
@@ -254,6 +271,34 @@ export const appManageHref = (app: string, tab?: AppTab): AppHref =>
 /** One of an app's webhooks (ADR 0406 §10). `app`: its handle or its id. */
 export const appWebhookHref = (app: string, webhook: string): AppHref =>
   `${appManageHref(app)}/webhooks/${encodeURIComponent(webhook)}` as AppHref;
+/** An app's executions (ADR 0405 §11), those of a state or all that Halted on the same thing. `app`: its handle or its id. */
+export function appExecutionsHref(
+  app: string,
+  { state, on }: { state?: string; on?: WorkspaceAppHaltedOn } = {},
+): AppHref {
+  const query = Object.entries({ state, function: on?.function, why: on?.why, step: on?.step })
+    .flatMap(([key, value]) => (value ? [`${key}=${encodeURIComponent(value)}`] : []))
+    .join("&");
+  return `${appManageHref(app)}/executions${query ? `?${query}` : ""}` as AppHref;
+}
+/** One of them, or one of its Steps. */
+export const appExecutionHref = (app: string, execution: string, step?: string): AppHref =>
+  `${appManageHref(app)}/executions/${encodeURIComponent(execution)}${step ? `/${encodeURIComponent(step)}` : ""}` as AppHref;
+/** Where an address of the web's about an app opens here (`appStateTarget`). */
+function appTargetHref(target: OpenTarget): AppHref {
+  switch (target.to) {
+    case "/org/$orgId/app-manage/$app/webhooks/$webhook":
+      return appWebhookHref(target.params.app, target.params.webhook);
+    case "/org/$orgId/app-manage/$app/executions/$execution":
+      return appExecutionHref(target.params.app, target.params.execution);
+    case "/org/$orgId/app-manage/$app/executions":
+      return appExecutionsHref(target.params.app, { on: haltedOnOf(target.search) ?? undefined });
+    case "/org/$orgId/app-manage/$app":
+      return appManageHref(target.params.app, target.search?.tab);
+    default:
+      return "/connectors";
+  }
+}
 /** Who may use a Workspace app, by its id. */
 export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
 const namesOf = (names: string[]) => names.map(encodeURIComponent).join(",");
@@ -440,12 +485,9 @@ export function notificationHref(
   // Another one the app asks for: on the card before its page.
   if (n.kind === "workspace_app_account" && s.appHandle) return appPageHref(s.appHandle);
   // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
-  // About one of its webhooks: that one.
-  if (isAppStateNotice(n.kind)) {
-    if (!isSafeId(s.workspaceAppId)) return "/connectors";
-    const webhook = n.latest?.webhook;
-    return webhook ? appWebhookHref(s.workspaceAppId, webhook) : appManageHref(s.workspaceAppId);
-  }
+  // About one of its webhooks, or executions that Halted: those.
+  if (isAppStateNotice(n.kind))
+    return appTargetHref(appStateTarget(isSafeId(s.workspaceAppId) ? s.workspaceAppId : undefined, n.latest, n.kind));
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";

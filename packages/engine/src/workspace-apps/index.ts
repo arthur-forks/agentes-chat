@@ -21,6 +21,7 @@ export { type LentApp, listLentApps } from "./accounts/lent";
 export type { AppLendingAsk } from "./accounts/own";
 export { type AppAccounts, accountsAsked, createAppAccounts } from "./accounts/service";
 export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
+export * from "./activity";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";

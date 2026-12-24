@@ -6,7 +6,6 @@
 import type { TFunction } from "i18next";
 import type {
   WorkspaceAppAccess,
-  WorkspaceAppCallError,
   WorkspaceAppHaltedCalls,
   WorkspaceAppReachPiece,
   WorkspaceAppWebhook,
@@ -14,7 +13,7 @@ import type {
 } from "../api/types";
 import { formatBytes } from "./files";
 import { formatFullDate, formatInt, joinNames, upcomingAt, whenAt } from "./format";
-import { appRefusalText } from "./workspace-app-page";
+import { failureLine } from "./workspace-app-activity";
 
 type WebhookPiece = Extract<WorkspaceAppReachPiece, { kind: "webhook" }>;
 
@@ -162,14 +161,10 @@ export function madeSecret(t: TFunction, locale: string, { declared }: Pick<Work
     : { text: t("workspaceApps.webhooks.check.notMade"), act: t("workspaceApps.webhooks.check.make"), asks: false };
 }
 
-/** What the app's code failed with, in words. */
-const failureText = (t: TFunction, error: WorkspaceAppCallError | null) =>
-  error ? appRefusalText(t, error) : t("workspaceApps.webhooks.waits.why.failed");
-
 const HALTED = ["failed", "not_declared", "restored", "taken_back"] as const;
-function haltedText(t: TFunction, { why, error }: Pick<WorkspaceAppHaltedCalls, "why" | "error">) {
+function haltedText(t: TFunction, { why, failure }: Pick<WorkspaceAppHaltedCalls, "why" | "failure">) {
   const known = HALTED.find((one) => one === why) ?? "failed";
-  return known === "failed" ? failureText(t, error) : t(`workspaceApps.webhooks.waits.why.${known}`);
+  return known === "failed" ? failureLine(t, failure) : t(`workspaceApps.webhooks.waits.why.${known}`);
 }
 
 /** Its Halted calls, those that failed alike in one row: what went wrong, how many, and when they came. */
@@ -205,14 +200,20 @@ const STATES = {
 type CallTone = (typeof STATES)[keyof typeof STATES];
 const REFUSED = ["method", "too_large", "rate", "signature", "no_secret", "full", "busy", "paused", "away"] as const;
 
+/** Whether errors of its calls are left out of what is on its page, for they are for whoever is in the app's audience. */
+export const callErrorsLeftOut = (
+  { readsAll, halted }: Pick<WorkspaceAppWebhook, "readsAll" | "halted">,
+  calls: readonly WorkspaceAppWebhookCall[] = [],
+) => !readsAll && (halted.count > 0 || calls.some(({ failure }) => failure !== null));
+
 /** Why a call came to what it did. Null: nothing went wrong. */
-function callWhy(t: TFunction, { state, why, error, attempts }: WorkspaceAppWebhookCall): string | null {
+function callWhy(t: TFunction, { state, why, failure, attempts }: WorkspaceAppWebhookCall): string | null {
   if (state === "refused") {
     const known = REFUSED.find((one) => one === why);
     return known ? t(`workspaceApps.webhooks.calls.why.${known}`) : null;
   }
-  if (state === "halted" || state === "discarded") return why ? haltedText(t, { why, error }) : null;
-  return error && (state === "unanswered" || (state === "kept" && attempts > 0)) ? failureText(t, error) : null;
+  if (state === "halted" || state === "discarded") return why ? haltedText(t, { why, failure }) : null;
+  return failure && (state === "unanswered" || (state === "kept" && attempts > 0)) ? failureLine(t, failure) : null;
 }
 
 /** A line of the record: when and how it came, what became of it, and one line of why. Never what it brought. */

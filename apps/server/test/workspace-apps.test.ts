@@ -892,6 +892,64 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       await close();
     });
 
+    test("its activity is read by its owner whole, and by who manages apps without its code's words until they join it", async () => {
+      const { t, people, at, app, orgId, close } = await managed();
+      const its = { orgId, appId: app.id };
+      // Open to nobody else, so who manages apps isn't in its audience.
+      await t.db.delete(schema.workspaceAppAudience);
+      const [row] = await t.db.select().from(schema.workspaceApps);
+      const [halted] = await t.db
+        .insert(schema.workspaceAppExecutions)
+        .values({
+          ...{ ...its, versionId: row?.liveVersionId as string, name: "renews", title: "The Lima contract" },
+          ...{ input: '"Lima input"', startedBy: { via: "page" }, state: "halted", haltedAt: new Date() },
+          halt: { why: "step_failed", op: "asks", error: { code: "failed", message: "Lima error" } },
+        })
+        .returning();
+      const execution = halted?.id as string;
+      const [step] = await t.db
+        .insert(schema.workspaceAppExecutionSteps)
+        .values({
+          ...{ orgId, executionId: execution, kind: "do", name: "asks", nth: 0, state: "failed", endedAt: new Date() },
+          error: { code: "failed", message: "Lima error" },
+        })
+        .returning();
+      const listed = `/api/app/organizations/${orgId}/workspace-app-executions`;
+      const one = `${at}/executions/${execution}`;
+      const reads = [`${at}/activity`, `${listed}?app=front-desk`, one, `${one}/steps`, `${one}/steps/${step?.id}`];
+      const read = async ({ b }: { b: Browser }, path: string) => {
+        const answer = await b(path);
+        return { status: answer.status, text: await answer.text() };
+      };
+
+      for (const path of [...reads, listed]) expect((await read(people.user, path)).status).toBeOneOf([403, 404]);
+      expect((await people.user.b(`${at}/audience/me`, { json: {} })).status).toBe(404);
+      expect((await people.owner.b(`${at}/audience/me`, { json: {} })).status).toBe(403);
+      expect((await read(people.owner, listed)).status).toBe(403);
+
+      const [mine, theirs] = [
+        await Promise.all(reads.map((path) => read(people.owner, path))),
+        await Promise.all([...reads, listed].map((path) => read(people.manager, path))),
+      ];
+      expect([...mine, ...theirs].map(({ status }) => status)).toEqual(Array(11).fill(200));
+      expect(JSON.parse(mine[2]?.text ?? "")).toMatchObject({
+        title: "The Lima contract",
+        input: { text: '"Lima input"' },
+        halted: { stepId: null, failure: { cause: "threw", error: { message: "Lima error" } } },
+        acts: { cancel: true },
+      });
+      expect(theirs.map(({ text }) => text).join()).not.toContain("Lima");
+      expect(JSON.parse(theirs[4]?.text ?? "")).toMatchObject({ readsAll: false, failure: { cause: "threw" } });
+      expect(JSON.parse(theirs[0]?.text ?? "")).toMatchObject({
+        counts: { halted: 1, done: 0 },
+        needs: { rows: [{ kind: "executions", function: "renews", step: "asks", only: execution }] },
+      });
+
+      expect((await people.manager.b(`${at}/audience/me`, { json: {} })).status).toBe(200);
+      expect((await read(people.manager, `${listed}?title=lima`)).text).toContain("The Lima contract");
+      await close();
+    });
+
     test("its account is connected by its owner or who manages apps, others read whom to ask, and no answer holds what was filled in", async () => {
       const { t, people, at, app, orgId, close } = await managed();
       const account = {

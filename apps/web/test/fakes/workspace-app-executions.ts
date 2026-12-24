@@ -1,0 +1,335 @@
+/** Test fake — what a Workspace app does and did (ADR 0405 §11), same shapes as the server's `…/activity` and `…/executions`. */
+import {
+  type ApiClient,
+  ApiError,
+  type WorkspaceAppExecution,
+  type WorkspaceAppExecutionLine,
+  type WorkspaceAppExecutionState,
+  type WorkspaceAppFailure,
+  type WorkspaceAppNeed,
+  type WorkspaceAppStep,
+  type WorkspaceAppStepLine,
+  type WorkspaceAppStepTry,
+} from "@agenteschat/client";
+import type { FakeWebhook } from "./workspace-app-webhooks";
+
+type App = WorkspaceAppExecution["app"];
+/** One execution as its page has it, with its Steps in the order it came to them. */
+export interface FakeExecution {
+  execution: WorkspaceAppExecution;
+  steps: WorkspaceAppStep[];
+}
+export interface FakeAppActivity {
+  /** The newest first, of any of the apps. */
+  executions?: FakeExecution[];
+  /** Handles of the apps whose audience I am not in, though I manage them. */
+  outside?: string[];
+}
+
+const ORDERS: App = { id: "app-orders", handle: "orders", name: "Orders" };
+const AT = "2026-12-23T12:00:00.000Z";
+const PAGE = 20;
+
+export const fakeFailure = (message: string, over: Partial<WorkspaceAppFailure> = {}): WorkspaceAppFailure => ({
+  cause: "threw",
+  error: { code: "app_error", message },
+  ...over,
+});
+export const fakeTry = (over: Partial<WorkspaceAppStepTry> = {}): WorkspaceAppStepTry => ({
+  at: AT,
+  ended: "2026-12-23T12:00:01.200Z",
+  failure: null,
+  counted: true,
+  log: null,
+  changes: {},
+  ...over,
+});
+export const fakeStep = (name: string, over: Partial<WorkspaceAppStep> = {}): WorkspaceAppStep => ({
+  id: `step-${name}`,
+  kind: "do",
+  name,
+  nth: 0,
+  state: "done",
+  aside: false,
+  tries: 1,
+  dueAt: null,
+  startedAt: AT,
+  endedAt: "2026-12-23T12:00:01.200Z",
+  readsAll: true,
+  failure: null,
+  result: null,
+  options: { retries: { limit: 5, delayMs: 10_000, backoff: "exponential" }, timeoutMs: 600_000 },
+  waitsFor: null,
+  calls: [fakeTry()],
+  outside: { calls: [], more: false },
+  ...over,
+});
+/** A Step that failed on every try, with what its code said. */
+export const fakeFailedStep = (name: string, message: string, over: Partial<WorkspaceAppStep> = {}): WorkspaceAppStep =>
+  fakeStep(name, {
+    state: "failed",
+    tries: 2,
+    failure: fakeFailure(message),
+    calls: [fakeTry({ failure: fakeFailure(message) }), fakeTry({ failure: fakeFailure(message) })],
+    ...over,
+  });
+
+const ENDED = ["done", "cancelled"];
+/** One execution. A Halted one Halted on the first of its Steps that failed. */
+export function fakeExecution(
+  id: string,
+  { steps = [], ...over }: Partial<Omit<WorkspaceAppExecution, "steps">> & { steps?: WorkspaceAppStep[] } = {},
+): FakeExecution {
+  const { state = "done", version = 1 } = over;
+  const failed = steps.find((step) => step.state === "failed");
+  return {
+    steps,
+    execution: {
+      id,
+      app: ORDERS,
+      function: "fulfil",
+      title: `Order ${id}`,
+      state,
+      version,
+      startedAt: AT,
+      endedAt: ENDED.includes(state) ? "2026-12-23T12:03:00.000Z" : null,
+      readsAll: true,
+      link: null,
+      halted:
+        state === "halted"
+          ? {
+              why: failed ? "step_failed" : "body_failed",
+              step: failed?.name ?? null,
+              stepId: failed?.id ?? null,
+              at: AT,
+              failure: failed?.failure ?? fakeFailure("No stock left"),
+            }
+          : null,
+      startedBy: { via: "page", person: "Joana Prado", agent: null, webhook: null, execution: null },
+      movesTo: null,
+      startsAt: AT,
+      beganAt: AT,
+      detailed: true,
+      input: null,
+      result: null,
+      log: null,
+      acts: {
+        cancel: !ENDED.includes(state),
+        retry: { same: state === "halted" ? version : null, current: null, before: null },
+      },
+      ...over,
+      steps: { count: steps.length, notDone: steps.filter((step) => step.state !== "done").length },
+    },
+  };
+}
+
+const lineOf = ({ execution: one }: FakeExecution): WorkspaceAppExecutionLine => ({
+  id: one.id,
+  function: one.function,
+  title: one.title,
+  state: one.state,
+  version: one.version,
+  halted: one.halted && { why: one.halted.why, step: one.halted.step },
+  startedAt: one.startedAt,
+  endedAt: one.endedAt,
+});
+const stepLineOf = (step: WorkspaceAppStep): WorkspaceAppStepLine => ({
+  id: step.id,
+  kind: step.kind,
+  name: step.name,
+  nth: step.nth,
+  state: step.state,
+  aside: step.aside,
+  tries: step.tries,
+  dueAt: step.dueAt,
+  startedAt: step.startedAt,
+  endedAt: step.endedAt,
+});
+const bare = (failure: WorkspaceAppFailure | null) => failure && { ...failure, error: null };
+/** What is left of one for whoever manages the app and isn't in its audience: nothing its code wrote. */
+const facts = ({ execution: one, steps }: FakeExecution): FakeExecution => ({
+  execution: {
+    ...one,
+    title: null,
+    link: null,
+    input: null,
+    result: null,
+    log: null,
+    readsAll: false,
+    halted: one.halted && { ...one.halted, failure: bare(one.halted.failure) },
+  },
+  steps: steps.map((step) => ({
+    ...step,
+    readsAll: false,
+    result: null,
+    failure: bare(step.failure),
+    calls: step.calls.map((call) => ({ ...call, log: null, failure: bare(call.failure) })),
+  })),
+});
+
+function needsOf(executions: FakeExecution[], hooks: FakeWebhook[]): WorkspaceAppNeed[] {
+  const groups = new Map<string, Extract<WorkspaceAppNeed, { kind: "executions" }>>();
+  for (const { execution: one } of executions) {
+    if (one.state !== "halted" || !one.halted) continue;
+    const { why, step } = one.halted;
+    const key = JSON.stringify([one.function, why, step]);
+    const group = groups.get(key);
+    if (group) Object.assign(group, { count: group.count + 1, only: null });
+    else
+      groups.set(key, {
+        kind: "executions",
+        function: one.function,
+        why,
+        step,
+        count: 1,
+        since: one.halted.at ?? one.startedAt,
+        only: one.id,
+      });
+  }
+  return [
+    ...groups.values(),
+    ...hooks
+      .filter((hook) => hook.pausedAt || hook.halted.count > 0)
+      .map((hook) => ({
+        kind: "webhook" as const,
+        webhook: hook.webhook,
+        halted: hook.halted.count,
+        pausedAt: hook.pausedAt,
+        since: hook.pausedAt ?? hook.halted.groups[0]?.first ?? AT,
+      })),
+  ];
+}
+
+export function createFakeExecutions(
+  log: (method: string, ...args: unknown[]) => void,
+  activity: () => FakeAppActivity,
+  /** An app I look after, by its handle or its id. */
+  appOf: (app: string) => App,
+  hooksOf: (app: string) => FakeWebhook[],
+  refusal: () => ApiError | undefined,
+): Pick<
+  ApiClient["workspaceApps"],
+  "activity" | "joinAudience" | "executions" | "execution" | "executionSteps" | "executionStep" | "decideExecutions"
+> {
+  const isOutside = ({ handle }: App) => activity().outside?.includes(handle) ?? false;
+  const kept = () => activity().executions ?? [];
+  const seen = () => kept().map((one) => (isOutside(one.execution.app) ? facts(one) : one));
+  const of = (app: App) => seen().filter((one) => one.execution.app.id === app.id);
+  const find = (app: string, id: string) => {
+    const found = of(appOf(app)).find((one) => one.execution.id === id);
+    if (!found) throw new ApiError(404, "workspace_app.no_execution", "No such execution");
+    return found;
+  };
+  const written = () => {
+    const refused = refusal();
+    if (refused) throw refused;
+  };
+  return {
+    activity: async (orgId, which) => {
+      log("workspaceApps.activity", orgId, which);
+      const app = appOf(which);
+      const hooks = hooksOf(which);
+      const all = of(app);
+      const needs = needsOf(all, hooks);
+      const count = (state: WorkspaceAppExecutionState) => all.filter((one) => one.execution.state === state).length;
+      return structuredClone({
+        app,
+        readsAll: !isOutside(app),
+        counts: {
+          running: count("running"),
+          sleeping: count("sleeping"),
+          waiting: count("waiting"),
+          halted: count("halted"),
+          done: count("done"),
+          cancelled: count("cancelled"),
+        },
+        needs: { rows: needs.slice(0, 50), count: needs.length },
+        newest: all.slice(0, 5).map(lineOf),
+        webhooks: hooks.map(({ webhook, approvedAt, pausedAt, lastCallAt }) => ({
+          webhook,
+          approvedAt,
+          pausedAt,
+          lastCallAt,
+        })),
+      });
+    },
+    joinAudience: async (orgId, which) => {
+      log("workspaceApps.joinAudience", orgId, which);
+      written();
+      const { handle } = appOf(which);
+      const now = activity();
+      now.outside = now.outside?.filter((one) => one !== handle);
+    },
+    executions: async (orgId, asked, before) => {
+      log("workspaceApps.executions", orgId, asked, before);
+      const { app, state, title, on } = asked;
+      const all = app === undefined ? seen() : of(appOf(app));
+      const found = all.filter(
+        ({ execution: one }) =>
+          (!state || one.state === state) &&
+          (!title || one.title?.toLowerCase().includes(title.toLowerCase())) &&
+          (!on || (one.function === on.function && one.halted?.why === on.why && one.halted.step === on.step)),
+      );
+      const from = before ? found.findIndex((one) => one.execution.id === before) + 1 : 0;
+      const page = found.slice(from, from + PAGE);
+      return structuredClone({
+        executions: page.map((one) => ({ ...lineOf(one), app: one.execution.app })),
+        next: found.length > from + PAGE ? (page.at(-1)?.execution.id ?? null) : null,
+        readsAll: app === undefined ? !activity().outside?.length : !isOutside(appOf(app)),
+        together: on
+          ? {
+              count: found.length,
+              cancel: found.length > 0,
+              retry: {
+                same: found.some(({ execution: { acts } }) => acts.retry.same !== null),
+                current:
+                  found.find(({ execution: { acts } }) => acts.retry.current !== null)?.execution.acts.retry.current ??
+                  null,
+              },
+            }
+          : null,
+      });
+    },
+    execution: async (orgId, app, id) => {
+      log("workspaceApps.execution", orgId, app, id);
+      return structuredClone(find(app, id).execution);
+    },
+    executionSteps: async (orgId, app, id, { notDone, after }) => {
+      log("workspaceApps.executionSteps", orgId, app, id, { notDone, after });
+      const all = find(app, id).steps.filter((step) => !notDone || step.state !== "done" || step.tries > 1);
+      const from = after ? all.findIndex((step) => step.id === after) + 1 : 0;
+      const steps = all.slice(from, from + PAGE);
+      return structuredClone({
+        steps: steps.map(stepLineOf),
+        next: all.length > from + PAGE ? (steps.at(-1)?.id ?? null) : null,
+      });
+    },
+    executionStep: async (orgId, app, id, step) => {
+      log("workspaceApps.executionStep", orgId, app, id, step);
+      const found = find(app, id).steps.find((one) => one.id === step);
+      if (!found) throw new ApiError(404, "workspace_app.no_step", "No such Step");
+      return structuredClone(found);
+    },
+    decideExecutions: async (orgId, app, decision) => {
+      log("workspaceApps.decideExecutions", orgId, app, decision);
+      written();
+      const { act, which } = decision;
+      const { id: owner } = appOf(app);
+      const decided = kept().filter(({ execution: { app: its, id, function: name, halted } }) =>
+        its.id !== owner
+          ? false
+          : "id" in which
+            ? id === which.id
+            : halted && name === which.function && halted.why === which.why && halted.step === which.step,
+      );
+      for (const { execution } of decided)
+        Object.assign(execution, {
+          state: act === "retry" ? "running" : "cancelled",
+          halted: null,
+          endedAt: act === "retry" ? null : AT,
+          acts: { cancel: act === "retry", retry: { same: null, current: null, before: null } },
+        });
+      return { count: decided.length };
+    },
+  };
+}

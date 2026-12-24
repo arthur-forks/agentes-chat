@@ -609,6 +609,7 @@ p {
 @container scroll-column style(--scroll-thumb: transparent) {
   :is(
     .ap-exact__rows dd,
+    .app-act__steps,
     .artifact-diagram,
     .artifact-table,
     .artifact-viewer__versions,

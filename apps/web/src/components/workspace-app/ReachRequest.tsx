@@ -39,7 +39,7 @@ import {
   Locked,
   Select,
 } from "@agenteschat/ui";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import { type ReactNode, Suspense, useId, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingLine, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -47,7 +47,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { Markdown } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
-import { ConnectAccount } from "./ConnectAccount";
+import { ConnectAccount } from "./dialogs";
 import "./reach-request.css";
 
 /** Who is who in what an app asks. */
@@ -92,13 +92,15 @@ export function ReachRequest({ id, wide, gone = null }: { id: string; wide?: boo
         <Over request={request} wide={wide} onNext={(to) => setNext({ of: id, id: to })} />
       )}
       {account !== undefined && (
-        <ConnectAccount
-          key={account}
-          app={request.app}
-          account={account}
-          onClose={() => setConnecting([])}
-          onDone={() => setConnecting(connecting.slice(1))}
-        />
+        <Suspense fallback={null}>
+          <ConnectAccount
+            key={account}
+            app={request.app}
+            account={account}
+            onClose={() => setConnecting([])}
+            onDone={() => setConnecting(connecting.slice(1))}
+          />
+        </Suspense>
       )}
     </>
   );

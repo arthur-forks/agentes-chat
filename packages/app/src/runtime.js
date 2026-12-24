@@ -162,8 +162,8 @@ function logLines(limit, lineBytes) {
 /** What a Durable function's body and its Steps need of the runtime (`durable.ts`), which an app's code never holds. */
 const durableOf = (call) => ({
   PlatformError,
-  /** Runs a body: it reaches nothing. */
-  closed: (run) => calls.run({ ...call, closed: true }, run),
+  /** Runs a body: it reaches nothing. `quiet`: it only leads to a Step, and what it logs was logged as its pass ran. */
+  closed: (run, { quiet }) => calls.run({ ...call, closed: true, ...(quiet && { log() {} }) }, run),
   /** Resolves once everything that could go on by itself has. */
   turn: (ms = 0) => new Promise((resolve) => runtimeTimeout(resolve, ms)),
 });

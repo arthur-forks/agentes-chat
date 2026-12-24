@@ -40,6 +40,8 @@ export interface PushOpenData {
   webhook?: string;
   /** What it says is of an account of the reader's own in that app (ADR 0409 §8). */
   own?: boolean;
+  /** The one execution of it that Halted (ADR 0405 §6). */
+  execution?: string;
   /** The one thing that waits in a Workspace app (ADR 0409 §11): the app, open to the person, and its page. */
   appHandle?: string;
   appRoute?: string;
@@ -60,6 +62,7 @@ const PLACE_KEYS = [
   "workspaceAppId",
   "appHandle",
   "webhook",
+  "execution",
 ] as const;
 
 /** An id that can go in a path as it is: what the server makes (UUIDs), never a slash, a dot or a query. */
@@ -192,7 +195,7 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
   if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle);
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
-  if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data.webhook);
+  if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data, kind);
   // What waited in an app is gone from the inbox: its page still says how that stands.
   if (kind === "workspace_app_notice") return data.appHandle ? appPageTarget(data.appHandle, data.appRoute) : null;
   // A board's notice (ADR 0135): its board with the widget open when the push names them, else the boards.

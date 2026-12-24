@@ -1,0 +1,163 @@
+import { useWorkspaceAppActivity, type WorkspaceAppActivity } from "@agenteschat/client";
+import { whenAt } from "@agenteschat/client/lib/format";
+import { type NeedRow, needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
+import { Button, Chip, CountChip, EmptyState, List, Section, SettingNote } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingList } from "@/components/Loading";
+import { useOrg } from "@/components/org-context";
+import { ExecutionRow, named, Outsider } from "./ActivityParts";
+import "../app-tools.css";
+
+/**
+ * What an app does and did (ADR 0405 §11, ADR 0406 §10): how many executions are in each state, what waits for a person,
+ * the newest executions, and its webhooks. What each kind of work that is written later has to say gets its section here,
+ * and what of it waits for a person its row in "Needs a person" (`activity/needs.ts` in the engine).
+ */
+export function ActivityTab({ app }: { app: string }) {
+  const { org } = useOrg();
+  const { data, error, refetch } = useWorkspaceAppActivity(org.id, app);
+  if (!data) return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingList count={6} />;
+  return (
+    <div className="app-tools">
+      {!data.readsAll && <Outsider app={data.app.id} />}
+      <Activity activity={data} />
+    </div>
+  );
+}
+
+function Activity({ activity }: { activity: WorkspaceAppActivity }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const { app, counts, needs, newest, webhooks } = activity;
+  const states = stateCounts(t, i18n.language, counts).filter(({ count }) => count > 0);
+  if (states.length === 0 && needs.count === 0 && webhooks.length === 0)
+    return <EmptyState size="page" title={t("workspaceApps.activity.none")} />;
+  const title = t("workspaceApps.activity.needs.title");
+  const list = { to: "/org/$orgId/app-manage/$app/executions", params: { orgId: org.id, app: app.handle } } as const;
+  return (
+    <>
+      {states.length > 0 && (
+        <ul className="app-act__counts">
+          {states.map(({ state, label, text }) => (
+            <li key={state}>
+              <Button size="sm" asChild>
+                <Link {...list} search={{ state }}>
+                  {label}
+                  <CountChip size="sm">{text}</CountChip>
+                </Link>
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Section
+        title={title}
+        info={{ name: t("common.about", { label: title }), text: t("workspaceApps.activity.needs.hint") }}
+      >
+        {needs.rows.length === 0 ? (
+          <EmptyState size="inline" title={t("workspaceApps.activity.needs.none")} />
+        ) : (
+          <List role="list">
+            {needs.rows.map((need) => {
+              const row = needRow(t, i18n.language, need);
+              return <Need key={row.key} app={app.handle} row={row} />;
+            })}
+          </List>
+        )}
+        {needs.count > needs.rows.length && (
+          <SettingNote icon="info" quiet>
+            {t("workspaceApps.activity.needs.more")}
+          </SettingNote>
+        )}
+      </Section>
+      {states.length > 0 && (
+        <Section title={t("workspaceApps.activity.executions")}>
+          <List role="list">
+            {newest.map((line) => (
+              <ExecutionRow key={line.id} app={app} line={line} />
+            ))}
+          </List>
+          <Button variant="link" className="app-act__more" asChild>
+            <Link {...list}>{t("workspaceApps.activity.all")}</Link>
+          </Button>
+        </Section>
+      )}
+      {webhooks.length > 0 && (
+        <Section title={t("workspaceApps.reach.groups.webhook")}>
+          <List role="list">
+            {webhooks.map(({ webhook, approvedAt, pausedAt, lastCallAt }) => (
+              <Row
+                key={webhook}
+                name={
+                  <Link
+                    to="/org/$orgId/app-manage/$app/webhooks/$webhook"
+                    params={{ orgId: org.id, app: app.handle, webhook }}
+                    className="app-listed__name"
+                  >
+                    {named(webhook)}
+                  </Link>
+                }
+                chip={approvedAt && pausedAt && <Chip icon="pause">{t("workspaceApps.webhooks.paused")}</Chip>}
+                why={approvedAt ? undefined : t("workspaceApps.webhooks.gone")}
+                quiet={
+                  lastCallAt
+                    ? t("workspaceApps.activity.lastCall", { when: whenAt(t, i18n.language, lastCallAt) })
+                    : t("workspaceApps.activity.noCall")
+                }
+              />
+            ))}
+          </List>
+        </Section>
+      )}
+    </>
+  );
+}
+
+function Need({ app, row: { title, why, line, opens } }: { app: string; row: NeedRow }) {
+  const { org } = useOrg();
+  const at = { orgId: org.id, app };
+  const link = { className: "app-listed__name", children: named(title) };
+  return (
+    <Row
+      name={
+        "webhook" in opens ? (
+          <Link
+            to="/org/$orgId/app-manage/$app/webhooks/$webhook"
+            params={{ ...at, webhook: opens.webhook }}
+            {...link}
+          />
+        ) : "execution" in opens ? (
+          <Link
+            to="/org/$orgId/app-manage/$app/executions/$execution"
+            params={{ ...at, execution: opens.execution }}
+            {...link}
+          />
+        ) : (
+          <Link
+            to="/org/$orgId/app-manage/$app/executions"
+            params={at}
+            search={{ ...opens.on, step: opens.on.step ?? undefined }}
+            {...link}
+          />
+        )
+      }
+      why={why.join(" · ")}
+      quiet={line}
+    />
+  );
+}
+
+function Row({ name, chip, why, quiet }: { name: ReactNode; chip?: ReactNode; why?: string; quiet: string }) {
+  return (
+    <li className="ac-list__row app-listed app-ver__row">
+      <span className="app-ver__name">
+        {name}
+        {chip}
+      </span>
+      {why && <span className="app-ver__message">{why}</span>}
+      <span className="app-ver__quiet">{quiet}</span>
+    </li>
+  );
+}

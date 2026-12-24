@@ -1,0 +1,366 @@
+import {
+  APP_EXECUTION_STATES,
+  APP_FAILURE_CAUSES,
+  APP_HALTED_WHY,
+  appActivity,
+  appExecution,
+  appExecutionStep,
+  appExecutionSteps,
+  appExecutions,
+  joinAppAudience,
+  NotFoundError,
+} from "@agenteschat/engine";
+import { createRoute, z } from "@hono/zod-openapi";
+import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+
+/** What something failed with, as the page of an execution, a Step or a webhook's call says it. */
+export const AppFailure = z
+  .object({
+    cause: z.enum(APP_FAILURE_CAUSES).openapi({ description: "In the platform's words" }),
+    error: z
+      .object({
+        code: z.string(),
+        what: z.string().optional(),
+        reason: z.string().optional(),
+        appCode: z.string().optional(),
+        message: z.string().optional(),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "What the app's code said of it. `null` for whoever manages the workspace's apps and isn't in this one's audience.",
+      }),
+  })
+  .openapi("WorkspaceAppFailure");
+
+const App = z.object({ id: z.uuid(), handle: z.string(), name: z.string() });
+const ReadsAll = z.boolean().openapi({
+  description:
+    "`false`: I manage the workspace's apps and am not in the app's audience, so whatever its code wrote is left out: titles, inputs, results, log lines and errors.",
+});
+const State = z.enum(APP_EXECUTION_STATES);
+const Why = z.enum(APP_HALTED_WHY);
+const Title = z.string().nullable().openapi({ description: "What the app's code calls it" });
+
+const Line = {
+  id: z.uuid(),
+  function: z.string().openapi({ description: "Its Durable function" }),
+  title: Title,
+  state: State,
+  version: z.number().int().openapi({ description: "The Version it is on" }),
+  halted: z
+    .object({ why: Why, step: z.string().nullable().openapi({ description: "The Step it Halted on" }) })
+    .nullable(),
+  startedAt: z.date(),
+  endedAt: z.date().nullable(),
+};
+
+const Activity = z
+  .object({
+    app: App,
+    readsAll: ReadsAll,
+    counts: z.record(State, z.number().int()).openapi({
+      description: "Executions by state. One past 10,000 stands for all there are.",
+    }),
+    needs: z
+      .object({
+        rows: z.array(
+          z.discriminatedUnion("kind", [
+            z.object({
+              kind: z.literal("executions"),
+              function: z.string(),
+              why: Why,
+              step: z.string().nullable(),
+              count: z.number().int(),
+              since: z.date(),
+              only: z.uuid().nullable().openapi({ description: "The one execution it is, where it is one" }),
+            }),
+            z.object({
+              kind: z.literal("webhook"),
+              webhook: z.string(),
+              halted: z.number().int(),
+              pausedAt: z.date().nullable(),
+              since: z.date(),
+            }),
+          ]),
+        ),
+        count: z.number().int().openapi({ description: "All there are, where `rows` leaves some out" }),
+      })
+      .openapi({ description: "What waits for a person to decide, the one that has waited longest first" }),
+    newest: z.array(z.object(Line)),
+    webhooks: z.array(
+      z.object({
+        webhook: z.string(),
+        approvedAt: z.date().nullable().openapi({ description: "`null`: taken back" }),
+        pausedAt: z.date().nullable(),
+        lastCallAt: z.date().nullable(),
+      }),
+    ),
+  })
+  .openapi("WorkspaceAppActivity");
+
+const List = z
+  .object({
+    executions: z.array(z.object({ ...Line, app: App })),
+    next: z.string().nullable().openapi({
+      description:
+        "The `before` of the page after this one. A search may answer none and still have more to look through.",
+    }),
+    readsAll: ReadsAll,
+    together: z
+      .object({
+        count: z.number().int().openapi({ description: "All there are, however many are listed" }),
+        cancel: z.boolean(),
+        retry: z.object({
+          same: z.boolean().openapi({ description: "Some can go on with the Version they are on" }),
+          current: z.number().int().nullable().openapi({
+            description: "The live Version's number, where some are on another and can go on with it",
+          }),
+        }),
+      })
+      .nullable()
+      .openapi({ description: "Asked for by what they Halted on: what may be decided on all of them at once" }),
+  })
+  .openapi("WorkspaceAppExecutions");
+
+const Text = z
+  .object({ text: z.string(), cut: z.boolean().openapi({ description: "There is more of it than is given here" }) })
+  .nullable();
+const Log = z
+  .object({
+    lines: z.array(z.object({ level: z.string(), text: z.string(), at: z.string() })),
+    cut: z.boolean().openapi({ description: "It said more than is kept or given here" }),
+  })
+  .nullable();
+const Other = z.object({ id: z.uuid(), function: z.string(), title: Title }).nullable();
+const Version = z.number().int().nullable();
+
+const Execution = z
+  .object({
+    ...Line,
+    app: App,
+    readsAll: ReadsAll,
+    link: z.string().nullable().openapi({ description: "Where the app's own page shows it" }),
+    halted: z
+      .object({
+        why: Why,
+        step: z.string().nullable(),
+        stepId: z.string().nullable(),
+        at: z.date().nullable(),
+        failure: AppFailure.nullable(),
+      })
+      .nullable(),
+    startedBy: z.object({
+      via: z.string(),
+      person: z.string().nullable(),
+      agent: z.string().nullable(),
+      webhook: z.string().nullable(),
+      execution: Other.openapi({ description: "The one a Step of which started it" }),
+    }),
+    movesTo: Version.openapi({ description: "The Version it goes on with from its next pass" }),
+    startsAt: z.date(),
+    beganAt: z.date().nullable(),
+    detailed: z.boolean().openapi({
+      description: "`false`: it ended over 30 days ago, and its input, result, Steps and log are gone",
+    }),
+    input: Text,
+    result: Text,
+    log: Log.openapi({ description: "What its body logged. A Step's own is on the Step." }),
+    steps: z.object({
+      count: z.number().int(),
+      notDone: z.number().int().openapi({ description: "Those that aren't plainly done" }),
+    }),
+    acts: z
+      .object({
+        cancel: z.boolean(),
+        retry: z.object({ same: Version, current: Version, before: Version }),
+      })
+      .openapi({ description: "What can be decided on it now. `retry`: the Versions it can go on with" }),
+  })
+  .openapi("WorkspaceAppExecution");
+
+const StepLine = {
+  id: z.uuid(),
+  kind: z.enum(["do", "sleep", "wait", "cleanup"]),
+  name: z.string().nullable().openapi({ description: "`null`: a wait for another execution to end" }),
+  nth: z.number().int().openapi({ description: "How many of its name came before it" }),
+  state: z.enum(["running", "queued", "again", "sleeping", "waiting", "done", "failed", "left"]).openapi({
+    description: "`again`: it failed and is tried again from `dueAt` on. `left`: the execution ended without it.",
+  }),
+  aside: z.boolean().openapi({ description: "A retry took back what brought the execution to it" }),
+  tries: z.number().int(),
+  dueAt: z.date().nullable(),
+  startedAt: z.date(),
+  endedAt: z.date().nullable(),
+};
+const Steps = z
+  .object({ steps: z.array(z.object(StepLine)), next: z.string().nullable() })
+  .openapi("WorkspaceAppExecutionSteps");
+const Step = z
+  .object({
+    ...StepLine,
+    readsAll: ReadsAll,
+    failure: AppFailure.nullable(),
+    result: Text,
+    options: z
+      .object({
+        retries: z.object({
+          limit: z.number().int(),
+          delayMs: z.number(),
+          backoff: z.enum(["constant", "linear", "exponential"]),
+        }),
+        timeoutMs: z.number(),
+      })
+      .nullable(),
+    waitsFor: Other.openapi({ description: "The execution whose end it waits for" }),
+    calls: z
+      .array(
+        z.object({
+          at: z.string(),
+          ended: z.string().nullable().openapi({ description: "`null`: cut off, by no fault of its own" }),
+          failure: AppFailure.nullable(),
+          counted: z.boolean().openapi({ description: "Whether it is one of its retries" }),
+          log: Log,
+          changes: z.record(z.string(), z.number().int().nullable()).openapi({
+            description: "Rows changed in each table. `null`: some, and nothing counted them.",
+          }),
+        }),
+      )
+      .openapi({ description: "Its tries, the newest first" }),
+    outside: z.object({
+      calls: z.array(
+        z.object({
+          host: z.string(),
+          method: z.string(),
+          status: z.number().int().nullable(),
+          error: z.string().nullable(),
+          ms: z.number().int(),
+          at: z.date(),
+        }),
+      ),
+      more: z.boolean(),
+    }),
+  })
+  .openapi("WorkspaceAppExecutionStep");
+
+/**
+ * What an app does and did (ADR 0405 §10, §11): for its owner, and for whoever manages the workspace's apps. What the app's
+ * code wrote is read by whoever of them is in its audience, and is left out here for anyone else.
+ */
+export function workspaceAppActivityRoutes(deps: AppDeps) {
+  const app = createAppRouter(deps);
+  app.use("/organizations/*", requireSession(deps.auth));
+  const params = OrgParams.extend({ app: z.string().max(64).openapi({ description: "Its handle or its id" }) });
+  const one = params.extend({ execution: z.string().max(64) });
+  const path = "/organizations/{orgId}/workspace-apps/{app}";
+  const common = { tags: ["Workspace apps"], security };
+  const atWork = () => {
+    const at = deps.extras?.appExecutions?.deps;
+    if (!at) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+    return at;
+  };
+
+  app.openapi(
+    createRoute({
+      ...{ method: "get", path: `${path}/activity`, ...common, request: { params } },
+      summary: "What an app does: what needs a person first, its executions and its webhooks",
+      responses: { 200: json(Activity), ...errors },
+    }),
+    async (c) => c.json(await appActivity(atWork(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),
+  );
+
+  app.openapi(
+    createRoute({
+      ...{ method: "post", path: `${path}/audience/me`, ...common, request: { params } },
+      summary: "Add me to an app's audience",
+      description:
+        "For whoever holds `manage_apps`, who then reads all of its activity. Nothing where the app is open to them already. An audit entry.",
+      responses: { 200: json(z.object({ ok: z.literal(true) })), ...errors },
+    }),
+    async (c) => {
+      const { db, adapters } = deps;
+      await joinAppAudience({ db, pubsub: adapters.pubsub }, { ...c.req.valid("param"), userId: c.get("user").id });
+      return c.json({ ok: true as const }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      ...{ method: "get", path: "/organizations/{orgId}/workspace-app-executions", ...common },
+      summary: "Executions, the newest first: one app's, or every app's of the workspace",
+      description: "Every app's is for whoever holds `manage_apps`.",
+      request: {
+        params: OrgParams,
+        query: z.object({
+          app: z.string().max(64).optional().openapi({ description: "Its handle or its id. Left out: every app's" }),
+          state: State.optional(),
+          title: z.string().max(200).optional().openapi({ description: "Part of a title" }),
+          function: z.string().min(1).max(64).optional().openapi({
+            description: "With `app` and `why`: those of this function that Halted on the same thing",
+          }),
+          why: Why.optional(),
+          step: z.string().max(200).optional(),
+          before: z.uuid().optional(),
+        }),
+      },
+      responses: { 200: json(List), ...errors },
+    }),
+    async (c) => {
+      const { app, function: name, why, step, ...asked } = c.req.valid("query");
+      const asking = { orgId: c.req.valid("param").orgId, userId: c.get("user").id, app };
+      const on = name && why ? { name, why, op: step } : undefined;
+      return c.json(await appExecutions(atWork(), asking, { ...asked, on }), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      ...{ method: "get", path: `${path}/executions/{execution}`, ...common, request: { params: one } },
+      summary: "One execution of an app",
+      responses: { 200: json(Execution), ...errors },
+    }),
+    async (c) => {
+      const { execution, ...asking } = c.req.valid("param");
+      return c.json(await appExecution(atWork(), { ...asking, userId: c.get("user").id }, execution), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      ...{ method: "get", path: `${path}/executions/{execution}/steps`, ...common },
+      summary: "An execution's Steps, sleeps and waits, in the order it came to them",
+      request: {
+        params: one,
+        query: z.object({
+          notDone: z.enum(["1"]).optional().openapi({ description: "Only those that aren't plainly done" }),
+          after: z.uuid().optional(),
+        }),
+      },
+      responses: { 200: json(Steps), ...errors },
+    }),
+    async (c) => {
+      const { execution, ...asking } = c.req.valid("param");
+      const { notDone, after } = c.req.valid("query");
+      const asked = { notDone: notDone !== undefined, after };
+      return c.json(await appExecutionSteps(atWork(), { ...asking, userId: c.get("user").id }, execution, asked), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      ...{ method: "get", path: `${path}/executions/{execution}/steps/{step}`, ...common },
+      summary: "One Step: its tries, what they logged and changed, and the outside calls they made",
+      request: { params: one.extend({ step: z.string().max(64) }) },
+      responses: { 200: json(Step), ...errors },
+    }),
+    async (c) => {
+      const { execution, step, ...asking } = c.req.valid("param");
+      return c.json(
+        await appExecutionStep(atWork(), { ...asking, userId: c.get("user").id }, { execution, step }),
+        200,
+      );
+    },
+  );
+
+  return app;
+}

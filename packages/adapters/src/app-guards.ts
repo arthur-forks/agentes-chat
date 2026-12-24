@@ -447,6 +447,25 @@ export const APP_SANDBOX_AWAY_MS = 10 * SECOND;
 /** Tries kept of a Step, its last ones, and of what one said as it failed, in characters. Chosen, not yet measured. */
 export const APP_STEP_TRIES_KEPT = 30;
 export const APP_STEP_ERROR_CHARS = 2000;
+/**
+ * What an app keeps of the lines its executions logged and of the counts of what they changed: its newest. A call's own
+ * are held to `APP_LOG_BYTES`. Chosen, not yet measured.
+ */
+export const APP_EXECUTION_LOG_BYTES = 256 * MiB;
+/** The detail of an execution, and then its bare row, after it ended (ADR 0405 §10). */
+export const APP_EXECUTION_DETAIL_DAYS = 30;
+export const APP_EXECUTION_ROW_DAYS = 365;
+/** What a person is shown at once: executions, Steps, a Step's outside calls, and the characters of an input or a result. */
+export const APP_EXECUTIONS_SHOWN = 50;
+export const APP_STEPS_SHOWN = 200;
+export const APP_STEP_CALLS_SHOWN = 100;
+export const APP_EXECUTION_TEXT_CHARS = 20_000;
+/** Characters of log lines that one page holds, and rows of one kind that need a person. */
+export const APP_EXECUTION_LOG_CHARS = 200_000;
+export const APP_NEEDS_SHOWN = 50;
+/** Executions of one state are counted up to here, and one search by title looks through so many. */
+export const APP_EXECUTIONS_COUNTED = 10_000;
+export const APP_EXECUTIONS_SEARCHED = 100_000;
 
 /*
  * Notifications (ADR 0409 §11). Starting values, none measured yet.

@@ -21,6 +21,7 @@ import {
   seedDm,
   seedState,
 } from "./fake-api";
+import { fakeExecution } from "./fakes/workspace-app-executions";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
 import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
 import { fakeAppAccess, fakeAppTools, fakeWorkspaceApp } from "./fakes/workspace-apps";
@@ -38,6 +39,12 @@ afterEach(() => {
 });
 
 const at = (path: string) => `/org/${ORG_ID}/${path}`;
+const executions = () =>
+  seedState({
+    appTools: [fakeAppTools()],
+    appAccesses: [fakeAppAccess()],
+    appActivity: { executions: [fakeExecution("1")] },
+  });
 const signedOut = () => seedState({ me: null });
 
 interface Titled {
@@ -95,10 +102,25 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
       ),
     title: "Vendas do mês · Painéis · Acme",
   },
+  "/org/$orgId/app-executions": {
+    path: at("app-executions"),
+    state: executions,
+    title: "Execuções de todos os apps · Acme",
+  },
   "/org/$orgId/app-manage/$app": {
     path: at("app-manage/orders"),
     state: () => seedState({ appTools: [fakeAppTools()], appAccesses: [fakeAppAccess()] }),
     title: "Alcance · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/executions/": {
+    path: at("app-manage/orders/executions"),
+    state: executions,
+    title: "Execuções · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/executions/$execution": {
+    path: at("app-manage/orders/executions/1"),
+    state: executions,
+    title: "Order 1 · Orders · Acme",
   },
   "/org/$orgId/app-manage/$app_/webhooks/$webhook": {
     path: at("app-manage/orders/webhooks/orders"),

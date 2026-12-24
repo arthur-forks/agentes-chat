@@ -3,11 +3,12 @@ import {
   useDecideWebhook,
   useWorkspaceAppAccess,
   useWorkspaceAppWebhook,
+  useWorkspaceAppWebhookCalls,
   type WorkspaceAppWebhook,
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { sentTo } from "@agenteschat/client/lib/workspace-app-reach";
-import { missingWebhook, webhookStands } from "@agenteschat/client/lib/workspace-app-webhooks";
+import { callErrorsLeftOut, missingWebhook, webhookStands } from "@agenteschat/client/lib/workspace-app-webhooks";
 import { Button, Chip, EmptyState, Icon, Notice, PageHeader } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -17,6 +18,7 @@ import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { Outsider } from "../activity/ActivityParts";
 import { TakeBack } from "../manage/TakeBack";
 import { RequestDialog } from "../ReachRequest";
 import { HaltedCalls } from "./HaltedCalls";
@@ -70,6 +72,7 @@ function Webhook({ hook }: { hook: WorkspaceAppWebhook }) {
   const { app, webhook } = hook;
   const decide = useDecideWebhook(org.id, app.handle, webhook);
   const stands = webhookStands(t, hook);
+  const calls = useWorkspaceAppWebhookCalls(org.id, app.handle, webhook).data?.pages.flatMap((page) => page.calls);
   const failed = (error: unknown) => toast.show(errorText(t, error), "error");
   const resume = () =>
     decide.mutate("resume", {
@@ -98,6 +101,7 @@ function Webhook({ hook }: { hook: WorkspaceAppWebhook }) {
           {stands.text}
         </Notice>
       )}
+      {callErrorsLeftOut(hook, calls) && <Outsider app={app.id} />}
       <div className="app-tools">
         <HaltedCalls hook={hook} />
         <WebhookCheck hook={hook} />

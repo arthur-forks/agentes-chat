@@ -1083,6 +1083,12 @@ beforeAll(async () => {
     state: "failed",
     error: { code: "failed", message: "tripwire failure" },
   });
+  await db.insert(schema.workspaceAppExecutionLogs).values({
+    ...{ orgId, appId, executionId, at: new Date() },
+    lines: [{ level: "log", text: "tripwire log line", at: new Date().toISOString() }],
+    changes: { tripwire_table: 1 },
+    bytes: 17,
+  });
   await db
     .insert(schema.workspaceAppExecutionEvents)
     .values({ orgId, executionId, name: "tripwire event", payload: '"tripwire payload"' });

@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import {
+  callErrorsLeftOut,
   callRow,
   haltedRows,
   hasMoreHalted,
@@ -38,6 +39,7 @@ import { appRequestHref } from "../links/logic";
 import { CommandBlock, confirmAction, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { Outsider } from "./ActivityParts";
 import { useChange } from "./AppReach";
 
 /**
@@ -58,6 +60,12 @@ export function AppWebhookScreen({ app, webhook }: { app: string; webhook: strin
       {hook ? (
         <>
           <Stands hook={hook} />
+          {callErrorsLeftOut(
+            hook,
+            calls.data?.pages.flatMap((page) => page.calls),
+          ) ? (
+            <Outsider app={hook.app.id} />
+          ) : null}
           <HaltedCalls hook={hook} />
           <AddressAndCheck hook={hook} />
           <Calls hook={hook} />

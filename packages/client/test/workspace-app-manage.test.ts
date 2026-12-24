@@ -46,7 +46,7 @@ describe("an app's manage page (ADR 0401 §5)", () => {
   });
 
   test("an address opens the tab it names, else its Reach, of the app it names either way", () => {
-    expect([appTabOf("data"), appTabOf("activity"), appTabOf(undefined)]).toEqual(["data", "reach", "reach"]);
+    expect([appTabOf("data"), appTabOf("runs"), appTabOf(undefined)]).toEqual(["data", "reach", "reach"]);
     const apps = [{ id: "a1", handle: "orders" }] as unknown as Parameters<typeof managedAppNamed>[0];
     expect([managedAppNamed(apps, "a1"), managedAppNamed(apps, "orders")]).toEqual([apps[0], apps[0]]);
     expect(managedAppNamed(apps, "other")).toBeUndefined();

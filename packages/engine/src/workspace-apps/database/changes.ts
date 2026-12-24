@@ -11,6 +11,15 @@ import type { TableWrite } from "./statement";
 
 const { workspaceAppAudience, workspaceAppRevisions } = schema;
 
+/** Rows changed in each table. Null: some, and nothing counted them. */
+export type TableChanges = Record<string, number | null>;
+export const addChanges = (to: TableChanges, more: TableChanges): void => {
+  for (const [table, rows] of Object.entries(more)) {
+    const before = Object.hasOwn(to, table) ? to[table] : 0;
+    to[table] = typeof before === "number" && rows !== null ? before + rows : null;
+  }
+};
+
 /** How far an app's tables have changed. */
 export interface AppRevision {
   revision: number;

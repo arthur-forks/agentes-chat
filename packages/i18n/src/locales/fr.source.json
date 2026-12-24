@@ -68977,6 +68977,360 @@
   "workspaceApps.webhooks.calls.why.away": {
     "value": "Apps couldn't run"
   },
+  "workspaceApps.activity.outside": {
+    "value": "You aren't in this app's audience, so the titles, inputs, results, logs and errors its code wrote are hidden."
+  },
+  "workspaceApps.activity.outsideSome": {
+    "value": "Apps you aren't in the audience of show without the titles their code wrote."
+  },
+  "workspaceApps.activity.join": {
+    "value": "Add me to its audience"
+  },
+  "workspaceApps.activity.joined": {
+    "value": "You're in the app's audience now"
+  },
+  "workspaceApps.activity.none": {
+    "value": "Nothing yet. Work the app does by itself shows here."
+  },
+  "workspaceApps.activity.needs.title": {
+    "value": "Needs a person"
+  },
+  "workspaceApps.activity.needs.hint": {
+    "value": "Work that stopped. It never goes on by itself."
+  },
+  "workspaceApps.activity.needs.none": {
+    "value": "Nothing waits for a person"
+  },
+  "workspaceApps.activity.needs.since": {
+    "value": "since {{when}}"
+  },
+  "workspaceApps.activity.needs.halted": {
+    "value": {
+      "one": "{{count}} halted",
+      "other": "{{count}} halted"
+    }
+  },
+  "workspaceApps.activity.needs.paused": {
+    "value": "Paused, for its calls kept failing"
+  },
+  "workspaceApps.activity.needs.more": {
+    "value": "The rest shows once these are decided."
+  },
+  "workspaceApps.activity.executions": {
+    "value": "Executions"
+  },
+  "workspaceApps.activity.all": {
+    "value": "See all executions"
+  },
+  "workspaceApps.activity.allApps": {
+    "value": "See the executions of every app"
+  },
+  "workspaceApps.activity.everyApp": {
+    "value": "Executions of every app"
+  },
+  "workspaceApps.activity.noCall": {
+    "value": "No call yet"
+  },
+  "workspaceApps.activity.lastCall": {
+    "value": "Last call {{when}}"
+  },
+  "workspaceApps.activity.list.search": {
+    "value": "Search titles"
+  },
+  "workspaceApps.activity.list.state": {
+    "value": "State"
+  },
+  "workspaceApps.activity.list.anyState": {
+    "value": "Any state"
+  },
+  "workspaceApps.activity.list.app": {
+    "value": "App"
+  },
+  "workspaceApps.activity.list.anyApp": {
+    "value": "Any app"
+  },
+  "workspaceApps.activity.list.none": {
+    "value": "No execution yet"
+  },
+  "workspaceApps.activity.list.noneLike": {
+    "value": "No execution like this"
+  },
+  "workspaceApps.activity.list.noneYet": {
+    "value": "None among the newest ones"
+  },
+  "workspaceApps.activity.list.further": {
+    "value": "Look further back"
+  },
+  "workspaceApps.activity.list.older": {
+    "value": "Show older executions"
+  },
+  "workspaceApps.activity.list.started": {
+    "value": "Started {{when}}"
+  },
+  "workspaceApps.activity.list.took": {
+    "value": "Took {{time}}"
+  },
+  "workspaceApps.activity.execution.one": {
+    "value": "Execution"
+  },
+  "workspaceApps.activity.execution.of": {
+    "value": "Execution of {{app}}"
+  },
+  "workspaceApps.activity.execution.gone": {
+    "value": "This app has no such execution."
+  },
+  "workspaceApps.activity.execution.halted": {
+    "value": "Halted {{when}}. It never goes on by itself: someone tries it again or cancels it."
+  },
+  "workspaceApps.activity.execution.onlyCancel": {
+    "value": "Halted {{when}}. Trying again would halt it at once, so it can only be cancelled."
+  },
+  "workspaceApps.activity.execution.retry": {
+    "value": "Try again"
+  },
+  "workspaceApps.activity.execution.retryOn": {
+    "value": "Try again on Version {{version}}"
+  },
+  "workspaceApps.activity.execution.retryAll": {
+    "value": "Try all again"
+  },
+  "workspaceApps.activity.execution.retryAllOn": {
+    "value": "Try all again on Version {{version}}"
+  },
+  "workspaceApps.activity.execution.cancel": {
+    "value": "Cancel execution"
+  },
+  "workspaceApps.activity.execution.cancelAll": {
+    "value": "Cancel all"
+  },
+  "workspaceApps.activity.execution.asking": {
+    "value": {
+      "one": "Cancel {{count}} execution?",
+      "other": "Cancel {{count}} executions?"
+    }
+  },
+  "workspaceApps.activity.execution.askingLine": {
+    "value": "No other step starts, and one that runs now is told to stop. What was done stays done."
+  },
+  "workspaceApps.activity.execution.retried": {
+    "value": {
+      "one": "{{count}} execution goes on",
+      "other": "{{count}} executions go on"
+    }
+  },
+  "workspaceApps.activity.execution.cancelled": {
+    "value": {
+      "one": "{{count}} execution was cancelled",
+      "other": "{{count}} executions were cancelled"
+    }
+  },
+  "workspaceApps.activity.execution.decided": {
+    "value": "Nothing was left to decide"
+  },
+  "workspaceApps.activity.execution.startedBy": {
+    "value": "Started by"
+  },
+  "workspaceApps.activity.execution.via.page": {
+    "value": "The app's page"
+  },
+  "workspaceApps.activity.execution.via.agent": {
+    "value": "An agent"
+  },
+  "workspaceApps.activity.execution.via.webhook": {
+    "value": "The webhook {{name}}"
+  },
+  "workspaceApps.activity.execution.via.execution": {
+    "value": "Another execution"
+  },
+  "workspaceApps.activity.execution.via.other": {
+    "value": "The app"
+  },
+  "workspaceApps.activity.execution.started": {
+    "value": "Started"
+  },
+  "workspaceApps.activity.execution.starts": {
+    "value": "Starts"
+  },
+  "workspaceApps.activity.execution.ended": {
+    "value": "Ended"
+  },
+  "workspaceApps.activity.execution.version": {
+    "value": "Version"
+  },
+  "workspaceApps.activity.execution.movesTo": {
+    "value": "{{version}}, then {{next}} from its next step"
+  },
+  "workspaceApps.activity.execution.function": {
+    "value": "Function"
+  },
+  "workspaceApps.activity.execution.link": {
+    "value": "In the app"
+  },
+  "workspaceApps.activity.execution.input": {
+    "value": "Input"
+  },
+  "workspaceApps.activity.execution.result": {
+    "value": "Result"
+  },
+  "workspaceApps.activity.execution.log": {
+    "value": "What its code logged"
+  },
+  "workspaceApps.activity.execution.cut": {
+    "value": "There is more than is shown here."
+  },
+  "workspaceApps.activity.execution.gone30": {
+    "value": "It ended over 30 days ago, so its input, result, steps and log are gone."
+  },
+  "workspaceApps.activity.execution.seeRest": {
+    "value": "Show all of it"
+  },
+  "workspaceApps.activity.execution.seeLess": {
+    "value": "Show less"
+  },
+  "workspaceApps.activity.step.title": {
+    "value": "Steps"
+  },
+  "workspaceApps.activity.step.filter": {
+    "value": "Show steps"
+  },
+  "workspaceApps.activity.step.all": {
+    "value": "All"
+  },
+  "workspaceApps.activity.step.notDone": {
+    "value": "Worth a look"
+  },
+  "workspaceApps.activity.step.none": {
+    "value": "No step yet"
+  },
+  "workspaceApps.activity.step.noneLeft": {
+    "value": "Every step was done on its first try"
+  },
+  "workspaceApps.activity.step.more": {
+    "value": "Show more steps"
+  },
+  "workspaceApps.activity.step.gone": {
+    "value": "This execution has no such step."
+  },
+  "workspaceApps.activity.step.nth": {
+    "value": "{{name}} ({{nth}})"
+  },
+  "workspaceApps.activity.step.waitsFor": {
+    "value": "The end of another execution"
+  },
+  "workspaceApps.activity.step.cleanup": {
+    "value": "Clean-up"
+  },
+  "workspaceApps.activity.step.state.running": {
+    "value": "Running"
+  },
+  "workspaceApps.activity.step.state.queued": {
+    "value": "Waits its turn"
+  },
+  "workspaceApps.activity.step.state.again": {
+    "value": "Next try {{when}}"
+  },
+  "workspaceApps.activity.step.state.sleeping": {
+    "value": "Sleeping"
+  },
+  "workspaceApps.activity.step.state.sleepingUntil": {
+    "value": "Sleeping until {{when}}"
+  },
+  "workspaceApps.activity.step.state.waiting": {
+    "value": "Waiting"
+  },
+  "workspaceApps.activity.step.state.waitingUntil": {
+    "value": "Waiting until {{when}} at the latest"
+  },
+  "workspaceApps.activity.step.state.done": {
+    "value": "Done"
+  },
+  "workspaceApps.activity.step.state.failed": {
+    "value": "Failed"
+  },
+  "workspaceApps.activity.step.state.left": {
+    "value": "Not finished"
+  },
+  "workspaceApps.activity.step.state.aside": {
+    "value": "Set aside by a retry"
+  },
+  "workspaceApps.activity.step.tries": {
+    "value": {
+      "one": "{{count}} try",
+      "other": "{{count}} tries"
+    }
+  },
+  "workspaceApps.activity.step.tried": {
+    "value": "Tries"
+  },
+  "workspaceApps.activity.step.try": {
+    "value": "Try {{n}}"
+  },
+  "workspaceApps.activity.step.cutOff": {
+    "value": "Cut off, and doesn't count"
+  },
+  "workspaceApps.activity.step.going": {
+    "value": "Going on"
+  },
+  "workspaceApps.activity.step.limits": {
+    "value": {
+      "one": "Tried again up to {{count}} time, {{time}} each try",
+      "other": "Tried again up to {{count}} times, {{time}} each try"
+    }
+  },
+  "workspaceApps.activity.step.changed": {
+    "value": "Changed in its data"
+  },
+  "workspaceApps.activity.step.rows": {
+    "value": {
+      "one": "{{table}}: {{count}} row",
+      "other": "{{table}}: {{count}} rows"
+    }
+  },
+  "workspaceApps.activity.step.rowsUncounted": {
+    "value": "{{table}}: some rows"
+  },
+  "workspaceApps.activity.step.noLog": {
+    "value": "Its code logged nothing."
+  },
+  "workspaceApps.activity.step.outside": {
+    "value": "Outside calls"
+  },
+  "workspaceApps.activity.step.noAnswer": {
+    "value": "No answer"
+  },
+  "workspaceApps.activity.step.moreCalls": {
+    "value": "Only the newest calls are listed."
+  },
+  "workspaceApps.activity.cause.threw": {
+    "value": "The app's code failed"
+  },
+  "workspaceApps.activity.cause.refused": {
+    "value": "The app's code refused"
+  },
+  "workspaceApps.activity.cause.outside_call": {
+    "value": "An outside call failed"
+  },
+  "workspaceApps.activity.cause.account": {
+    "value": "An account isn't connected"
+  },
+  "workspaceApps.activity.cause.not_allowed": {
+    "value": "The app isn't allowed to do it"
+  },
+  "workspaceApps.activity.cause.database": {
+    "value": "The app's data refused a statement"
+  },
+  "workspaceApps.activity.cause.limit": {
+    "value": "The app reached a limit"
+  },
+  "workspaceApps.activity.cause.timed_out": {
+    "value": "It took too long"
+  },
+  "workspaceApps.activity.cause.ended": {
+    "value": "It was cut off"
+  },
+  "workspaceApps.activity.cause.platform": {
+    "value": "agentes.chat couldn't run it"
+  },
   "workspaceApps.accounts.disconnectingSignIn": {
     "value": "The service keeps the permission it gave until someone removes it at {{host}}."
   },
@@ -69273,6 +69627,9 @@
   },
   "workspaceApps.manage.tabs.tools": {
     "value": "Tools"
+  },
+  "workspaceApps.manage.tabs.activity": {
+    "value": "Activity"
   },
   "workspaceApps.manage.tabs.data": {
     "value": "Data"

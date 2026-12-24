@@ -5,7 +5,7 @@ import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { z } from "zod";
 import { answerAccounts } from "./accounts/ask";
 import type { AccountsAsking, AppAccounts } from "./accounts/service";
-import type { AppDatabases, AppRef } from "./database";
+import type { AppDatabases, AppRef, TableChanges } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
 import type { AppHost } from "./hosts";
@@ -46,6 +46,8 @@ export interface AppAsking extends AccountsAsking {
   pause?: string | null;
   /** Hears the tables and views its statements read, and the executions. */
   reads?: (tables: string[]) => void;
+  /** Hears how many rows its statements changed in each table (`AppStatementsCall.wrote`). */
+  wrote?: (changes: TableChanges) => void;
 }
 
 export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): AppCall["ask"] {
@@ -93,13 +95,13 @@ async function answerSql(
     // Written by the app's own code, in the place of `ctx.sql`.
     return new Response(null, { status: 400 });
   }
-  const { readOnly, reads, step } = asking;
+  const { readOnly, reads, wrote, step } = asking;
   const statements = asked.statements.map(([text, ...values]) => ({ text, values }));
   // Without it a write couldn't be told from the same one on a later try.
   if (step && asked.nth === undefined) return new Response(null, { status: 400 });
   const texts = statements.map(({ text }) => text);
   const once = step && writeOf(step, ["sql", ...texts], asked.nth ?? 0);
-  return appDatabases.run(app, statements, { readOnly, reads, once, signal: request.signal, whole });
+  return appDatabases.run(app, statements, { readOnly, reads, wrote, once, signal: request.signal, whole });
 }
 
 const urlRequest = z.object({ webhook: z.string().max(APP_NAME_CHARS) });

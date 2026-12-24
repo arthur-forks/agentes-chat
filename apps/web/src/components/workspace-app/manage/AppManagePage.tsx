@@ -1,4 +1,9 @@
-import { type ManagedWorkspaceApp, useManagedApps, useWorkspaceAppVersions } from "@agenteschat/client";
+import {
+  type ManagedWorkspaceApp,
+  useManagedApps,
+  useWorkspaceAppActivity,
+  useWorkspaceAppVersions,
+} from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { APP_TABS, type AppTab, appTabLabel, managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine, managedAppLine } from "@agenteschat/client/lib/workspace-app-states";
@@ -11,6 +16,7 @@ import { usePageTitle } from "@/lib/page-title";
 import { AppChips } from "../AppChips";
 import { AppActs } from "../AppState";
 import { AppTools } from "../AppTools";
+import { ActivityTab } from "../activity/ActivityTab";
 import { AppVersions } from "../versions/AppVersions";
 import { DataTab } from "./DataTab";
 import { ReachTab } from "./ReachTab";
@@ -53,6 +59,8 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
   const navigate = useNavigate();
   const { standing, draft, hasPage, level } = app;
   const archived = standing.state === "archived";
+  const { data: activity } = useWorkspaceAppActivity(org.id, app.handle);
+  const waiting = activity?.needs.count || undefined;
   const stands = appStandingLine(t, app, { workspace: org.name, locale: i18n.language });
   const go = (next: AppTab) =>
     void navigate({
@@ -91,7 +99,11 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
         label={app.name}
         value={tab}
         onValueChange={go}
-        items={APP_TABS.map((value) => ({ value, label: appTabLabel(t, value) }))}
+        items={APP_TABS.map((value) => ({
+          value,
+          label: appTabLabel(t, value),
+          count: value === "activity" ? waiting : undefined,
+        }))}
       >
         <TabPanel value={tab}>
           {tab === "reach" && <ReachTab app={app} onTab={go} />}
@@ -101,6 +113,7 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
             </div>
           )}
           {tab === "versions" && <VersionsTab app={app.handle} />}
+          {tab === "activity" && <ActivityTab app={app.handle} />}
           {tab === "data" && <DataTab app={app.id} />}
         </TabPanel>
       </Tabs>

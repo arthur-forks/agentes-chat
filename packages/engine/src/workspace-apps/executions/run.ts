@@ -28,8 +28,9 @@ import { and, eq, gt, inArray, isNotNull, or, type schema, sql, type Transaction
 import { z } from "zod";
 import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
-import { type AccountsAsking, accountsAsked } from "../accounts/service";
+import type { AccountsAsking } from "../accounts/service";
 import { answerApp } from "../ask";
+import { addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
 import { isUpdating } from "../migrations";
@@ -41,6 +42,7 @@ import { windDown } from "./cancel";
 import { takeEvent, tellEnds, withExecution } from "./events";
 import { tellOfHalted } from "./halted";
 import { fillPlaces, jobDone } from "./line";
+import type { ExecutionLogs } from "./logs";
 import { historyPage } from "./read";
 import {
   type AppExecutionDeps,
@@ -49,6 +51,7 @@ import {
   type ExecutionWork,
   endExecution,
   endOps,
+  executionAccounts,
   executions,
   giveTurns,
   goesOn,
@@ -145,9 +148,7 @@ async function take(deps: AppExecutionDeps, workId: string, jobId: string): Prom
     .where(eq(executions.id, mine.executionId));
   if (!row) return null;
   const version = versionOf(row.version);
-  const { person, agent } = row.ex.startedBy;
-  // Nobody is behind it, whoever started it: of a person's own accounts it uses the ones lent for when they are away.
-  const accounts = accountsAsked(version.declaration, { via: "execution", person, agent });
+  const accounts = executionAccounts(version, row.ex);
   return { ex: row.ex, step: row.step, jobId, version, accounts, work: { ...mine, claim: mine.claim } };
 }
 
@@ -161,11 +162,15 @@ async function stopped(deps: AppExecutionDeps, executionId: string, workId: stri
 }
 
 /** One job of the outbox. Throws only to be tried again as it is, with nothing counted. */
-export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<void> {
+export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: OutboxJob): Promise<void> {
   const { workId, appId } = job.payload as { workId: string; appId: string };
   const taken = await take(deps, workId, job.id);
   if (taken) {
-    const { answer, begun, wasTold } = await call(deps, taken);
+    const { answer, begun, wasTold, changes } = await call(deps, taken);
+    const { ex, step, work: mine } = taken;
+    const app = { id: ex.appId, orgId: ex.orgId };
+    const at = mine.claimedAt ?? new Date();
+    logs.note({ app, executionId: ex.id, stepId: step?.id ?? null, at, lines: answer.logs, changes });
     // One that was told to stop has ended, whatever it was that ended it.
     const fault = answer.ok || wasTold ? null : await faultOf(deps, answer.error, begun);
     if (fault === "away") {
@@ -205,16 +210,18 @@ function whenCancelled({ db }: AppExecutionDeps, { id }: Execution): { signal: A
 async function call(
   deps: AppExecutionDeps,
   taken: Taken,
-): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean }> {
+): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean; changes: TableChanges }> {
   const { ex, step, version, work, accounts } = taken;
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
   const { caller } = accounts;
+  const changes: TableChanges = {};
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     ...accounts,
     hosts: declaredHosts(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
+    wrote: (more) => addChanges(changes, more),
   });
   const ask: AppCall["ask"] = async (request, whole) => {
     try {
@@ -263,6 +270,7 @@ async function call(
     answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
     begun,
     wasTold: cancelled?.signal.aborted === true,
+    changes,
   };
 }
 

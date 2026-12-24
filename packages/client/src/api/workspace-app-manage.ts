@@ -1,0 +1,350 @@
+/**
+ * What the screens where Workspace apps are looked after ask the server with (ADR 0401 §5): an app's Reach, tools,
+ * Versions, webhooks, data, state, and what it does. Only those screens load it, so what every page needs of apps, such as
+ * my own list, stays in `queries.ts`.
+ */
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useApi } from "./context";
+import { keys } from "./keys";
+import type {
+  ManagedWorkspaceApp,
+  WorkspaceAppAccessChange,
+  WorkspaceAppCallsDecision,
+  WorkspaceAppData,
+  WorkspaceAppExecutionsAsked,
+  WorkspaceAppExecutionsDecision,
+  WorkspaceAppPage,
+  WorkspaceAppStateAct,
+  WorkspaceAppToolDecision,
+} from "./types";
+import { reachChanged } from "./workspace-app-requests";
+
+/** The apps I look after, whatever their state. None where the server runs no apps. */
+export const useManagedApps = (orgId: string) => {
+  const api = useApi();
+  return useQuery({ queryKey: keys.managedApps(orgId), queryFn: () => api.workspaceApps.managed(orgId) });
+};
+
+/** Pauses, resumes, archives or restores an app. Its row says so at once, and its page when it is open. */
+export const useChangeAppState = (orgId: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ app, act }: { app: { id: string }; act: WorkspaceAppStateAct }) =>
+      api.workspaceApps.changeState(orgId, app.id, act),
+    onSuccess: (standing, { app }) => {
+      qc.setQueryData<ManagedWorkspaceApp[]>(keys.managedApps(orgId), (apps) =>
+        apps?.map((one) => (one.id === app.id ? { ...one, standing } : one)),
+      );
+      // A page that is open stays, with what the person was doing in it. One that goes or comes back is asked for.
+      const pages = qc.getQueriesData<WorkspaceAppPage>({ queryKey: keys.workspaceAppPages(orgId) });
+      for (const [queryKey, opened] of pages) {
+        if (opened?.app?.id !== app.id) continue;
+        if (standing.state === "archived" || opened.without === "archived")
+          void qc.resetQueries({ queryKey, exact: true });
+        else qc.setQueryData<WorkspaceAppPage>(queryKey, { ...opened, standing });
+      }
+    },
+    onSettled: () => {
+      for (const queryKey of [keys.managedApps(orgId), keys.workspaceAppList(orgId), keys.agentAccesses(orgId)])
+        void qc.invalidateQueries({ queryKey });
+    },
+  });
+};
+
+export const useWorkspaceAppTools = (orgId: string, app: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppTools(orgId, app),
+    queryFn: () => api.workspaceApps.tools(orgId, app),
+  });
+};
+
+/** What an app keeps: its tables, counted when it is asked for, so again only on a visit. */
+export const useWorkspaceAppTables = (orgId: string, app: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppTables(orgId, app),
+    queryFn: () => api.workspaceApps.tables(orgId, app),
+    retry: false,
+  });
+};
+
+/** Offers one of an app's tools to agents or stops, or says whether it asks. */
+export const useDecideAppTool = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tool, ...decision }: WorkspaceAppToolDecision & { tool: string }) =>
+      api.workspaceApps.decideTool(orgId, app, tool, decision),
+    onSuccess: (tools) => {
+      void qc.invalidateQueries({ queryKey: keys.managedApps(orgId) });
+      qc.setQueryData(keys.workspaceAppTools(orgId, app), tools);
+      // What an agent can be given, and what one that had it lost.
+      void qc.invalidateQueries({ queryKey: keys.agentAccesses(orgId) });
+    },
+    // It isn't what it was when it was looked at: the row shows what it is now.
+    onError: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppTools(orgId, app) }),
+  });
+};
+
+/** Who may use an app and what it asks, for its owner and whoever manages the workspace's apps. */
+export const useWorkspaceAppAccess = (orgId: string, app: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppAccess(orgId, app),
+    queryFn: () => api.workspaceApps.access(orgId, app),
+    enabled,
+    retry: false,
+  });
+};
+
+/** One of an app's webhooks, for its owner and whoever manages the workspace's apps. */
+export const useWorkspaceAppWebhook = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppWebhook(orgId, app, webhook),
+    queryFn: () => api.workspaceApps.webhook(orgId, app, webhook),
+    refetchInterval: 15_000,
+    retry: false,
+  });
+};
+
+/** The record of a webhook's calls, the newest first. What comes meanwhile shows, unless I read further back. */
+export const useWorkspaceAppWebhookCalls = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppWebhook(orgId, app, webhook), "calls"],
+    queryFn: ({ pageParam }) => api.workspaceApps.webhookCalls(orgId, app, webhook, pageParam),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : 15_000),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/**
+ * A webhook's address, or a secret made for it: read or made on a press, in no cache, and forgotten once nobody looks.
+ * `renew`: another address in place of this one.
+ */
+export const useWebhookSecrets = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (what: "address" | "renew" | "secret") => {
+      if (what === "address") return (await api.workspaceApps.webhookAddress(orgId, app, webhook)).address;
+      if (what === "renew") return (await api.workspaceApps.newWebhookAddress(orgId, app, webhook)).address;
+      return (await api.workspaceApps.makeWebhookSecret(orgId, app, webhook)).secret;
+    },
+    gcTime: 0,
+    onSuccess: (_, what) => {
+      if (what === "secret") void qc.invalidateQueries({ queryKey: keys.workspaceAppWebhook(orgId, app, webhook) });
+    },
+  });
+};
+
+/** Has a webhook go on, or decides on its Halted calls. How many that was, of a decision. */
+export const useDecideWebhook = (orgId: string, app: string, webhook: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (what: "resume" | WorkspaceAppCallsDecision) => {
+      if (what !== "resume") return (await api.workspaceApps.decideCalls(orgId, app, webhook, what)).count;
+      await api.workspaceApps.resumeWebhook(orgId, app, webhook);
+      return 0;
+    },
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
+  });
+};
+
+/** Changes who may use an app: what narrows at once, what widens in the app's request. */
+export const useChangeAppAccess = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (change: WorkspaceAppAccessChange) => api.workspaceApps.changeAccess(orgId, app, change),
+    onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+/** An app's Versions, some at a time. They aren't there for whoever only uses the app. */
+export const useWorkspaceAppVersions = (orgId: string, app: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), "list"],
+    queryFn: ({ pageParam }) => api.workspaceApps.versions(orgId, app, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** One Version of an app, read against the live one or `against`. */
+export const useWorkspaceAppVersion = (
+  orgId: string,
+  app: string,
+  version: number,
+  { against }: { against?: number } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), version, against ?? "live"],
+    queryFn: () => api.workspaceApps.version(orgId, app, version, against),
+    retry: false,
+  });
+};
+
+export const useWorkspaceAppVersionFile = (
+  orgId: string,
+  app: string,
+  version: number,
+  file: { path: string; against?: number },
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), version, file.against ?? "live", "file", file.path],
+    queryFn: () => api.workspaceApps.versionFile(orgId, app, version, file),
+    retry: false,
+  });
+};
+
+/** Makes a Version live over the one I saw live. However it ends, everything about the app is read again. */
+export const useMakeVersionLive = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (to: { version: number; live: number | null; moving?: Record<string, boolean> }) =>
+      api.workspaceApps.makeLive(orgId, app, to.version, to.live, to.moving),
+    // Whoever clicked is told where they clicked, or once they closed it (`useGoLive`).
+    meta: { silent: true },
+    // Not waited for: who asked is told at once.
+    onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+/** Whether an app's new Versions go live by themselves. */
+export const useSetGoesLiveAlone = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (alone: boolean) => api.workspaceApps.setAlone(orgId, app, alone),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppVersions(orgId) }),
+  });
+};
+
+/** The apps whose data I may take out, read again while a file of one is being prepared. */
+export const useWorkspaceAppsData = (orgId: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppData(orgId),
+    queryFn: () => api.imports.apps(orgId),
+    refetchInterval: (q) => (q.state.data?.some(({ download }) => download?.state === "making") ? 3000 : false),
+  });
+};
+
+export const usePrepareAppData = (orgId: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (appId: string) => api.imports.prepareApp(orgId, appId),
+    onSuccess: (download, appId) =>
+      qc.setQueryData<WorkspaceAppData[]>(keys.workspaceAppData(orgId), (apps) =>
+        apps?.map((app) => (app.id === appId ? { ...app, download } : app)),
+      ),
+  });
+};
+
+/** How often what an app does is read again: while something of it goes on, and else. */
+const FLOWS_MS = 3000;
+const RESTS_MS = 15_000;
+const FURTHER_MS = 60_000;
+
+/** An app's Activity tab: what waits for a person, its executions and its webhooks. */
+export const useWorkspaceAppActivity = (orgId: string, app: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppActivity(orgId), "app", app],
+    queryFn: () => api.workspaceApps.activity(orgId, app),
+    refetchInterval: RESTS_MS,
+    enabled,
+    retry: false,
+  });
+};
+
+/** Executions, the newest first: one app's, or every app's. Further back all of them are read again, so less often. */
+export const useWorkspaceAppExecutions = (orgId: string, asked: WorkspaceAppExecutionsAsked) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppActivity(orgId), "list", asked],
+    queryFn: ({ pageParam }) => api.workspaceApps.executions(orgId, asked, pageParam),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? FURTHER_MS : RESTS_MS),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    // What was found stays until what is looked for now is there.
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+};
+
+const executionKey = (orgId: string, app: string, id: string) =>
+  [...keys.workspaceAppActivity(orgId), "execution", app, id] as const;
+
+/** One execution. Read often while it goes on, so what it comes to shows as it does. */
+export const useWorkspaceAppExecution = (orgId: string, app: string, id: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: executionKey(orgId, app, id),
+    queryFn: () => api.workspaceApps.execution(orgId, app, id),
+    refetchInterval: ({ state }) => (state.data?.state === "running" ? FLOWS_MS : RESTS_MS),
+    retry: false,
+  });
+};
+
+/** Its Steps, in the order it came to them. `live`: it goes on. More than a page of them are read again less often. */
+export const useWorkspaceAppSteps = (
+  orgId: string,
+  app: string,
+  id: string,
+  { notDone, live }: { notDone: boolean; live: boolean },
+) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...executionKey(orgId, app, id), "steps", notDone],
+    queryFn: ({ pageParam }) => api.workspaceApps.executionSteps(orgId, app, id, { notDone, after: pageParam }),
+    refetchInterval: ({ state }) => (live && (state.data?.pages.length ?? 0) <= 1 ? FLOWS_MS : RESTS_MS),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+export const useWorkspaceAppStep = (orgId: string, app: string, id: string, step: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...executionKey(orgId, app, id), "step", step],
+    queryFn: () => api.workspaceApps.executionStep(orgId, app, id, step),
+    refetchInterval: ({ state }) => (state.data?.endedAt === null ? FLOWS_MS : RESTS_MS),
+    retry: false,
+  });
+};
+
+/** Tries Halted executions again, or cancels some. How many that was. */
+export const useDecideExecutions = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (decision: WorkspaceAppExecutionsDecision) =>
+      (await api.workspaceApps.decideExecutions(orgId, app, decision)).count,
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppActivity(orgId) }),
+  });
+};
+
+/** Lets me, who manage the workspace's apps, use this one and read all it does. */
+export const useJoinAppAudience = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.workspaceApps.joinAudience(orgId, app),
+    onSettled: () => reachChanged(qc, orgId),
+  });
+};

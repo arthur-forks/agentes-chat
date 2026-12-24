@@ -4,9 +4,12 @@ import { and, desc, type Executor, eq, isNull, lt, rowsOf, type SQL, sql } from 
 import type { AppRef } from "../database";
 import { type Execution, type ExecutionStep, executions, type OpRef, opOf, steps } from "./state";
 
-/** Where it is: what it runs or waits for now, the first of them, or the Step it halted on. */
+/**
+ * Where it is: what it runs or waits for now, the first of them, or the Step it halted on. The table is named in full: a
+ * select from it alone writes its columns bare, and in there `id` is the Step's.
+ */
 const step = sql<string | null>`coalesce(${executions.halt}->>'op', (
-  select s.name from ${steps} s where s.execution_id = ${executions.id} and s.state = 'open'
+  select s.name from ${steps} s where s.execution_id = workspace_app_executions.id and s.state = 'open'
   order by s.aside, s.kind = 'do' desc, s.created_at, s.id limit 1))`;
 const LISTED = {
   id: executions.id,

@@ -79,7 +79,7 @@ const ASKS = { name: "asks", why: "step_failed", op: "asks" };
 describe("the notice", () => {
   test("forty on one Step are one, which says how many are left and goes with the last of them", async () => {
     const ids = await starts(40);
-    await starts(1, { step: "another" });
+    const [other] = await starts(1, { step: "another" });
     await settle();
     const [one, forty, ...rest] = await open();
     expect(rest).toEqual([]);
@@ -89,7 +89,9 @@ describe("the notice", () => {
       source: { workspaceAppId: a.app.id, label: "Long work" },
       latest: { function: "asks", reason: "step_failed", step: "asks", halted: 40 },
     });
-    expect(one).toMatchObject({ latest: { step: "another", halted: 1 } });
+    // Of one alone it names the execution, whose page it opens.
+    expect(one).toMatchObject({ latest: { step: "another", halted: 1, execution: other } });
+    expect(forty?.latest.execution).toBeUndefined();
 
     await decide("cancel", { id: ids[0] });
     await settle();

@@ -6,7 +6,6 @@
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { ApiError } from "../api/http";
-import { useConnectAppAccount, useWorkspaceAppAccountItems, useWorkspaceAppAccounts } from "../api/queries";
 import type {
   WorkspaceAppAccess,
   WorkspaceAppAccount,
@@ -14,6 +13,11 @@ import type {
   WorkspaceAppAccountField,
   WorkspaceAppAccountItem,
 } from "../api/types";
+import {
+  useConnectAppAccount,
+  useWorkspaceAppAccountItems,
+  useWorkspaceAppAccounts,
+} from "../api/workspace-app-accounts";
 import type { VaultItemApp } from "../vault/types";
 import { errorText } from "./errors";
 import { joinNames, joinSentences, relativeTime } from "./format";

@@ -38,6 +38,7 @@ import { Route as OrgOrgIdRouteImport } from './routes/org.$orgId'
 import { Route as VKindRouteImport } from './routes/v_.$kind'
 import { Route as WelcomeOrgIdRouteImport } from './routes/welcome.$orgId'
 import { Route as OrgOrgIdIndexRouteImport } from './routes/org.$orgId.index'
+import { Route as OrgOrgIdAppExecutionsRouteImport } from './routes/org.$orgId.app-executions'
 import { Route as OrgOrgIdApprovalsRouteImport } from './routes/org.$orgId.approvals'
 import { Route as OrgOrgIdCalendarRouteImport } from './routes/org.$orgId.calendar'
 import { Route as OrgOrgIdConnectorsRouteImport } from './routes/org.$orgId.connectors'
@@ -87,6 +88,8 @@ import { Route as OrgOrgIdSettingsDevicesBrowserSetupRouteImport } from './route
 import { Route as OrgOrgIdSettingsDevicesIphoneSetupRouteImport } from './routes/org.$orgId.settings_.devices.iphone-setup'
 import { Route as OrgOrgIdSettingsLentAppRouteImport } from './routes/org.$orgId.settings_.lent.$app'
 import { Route as OrgOrgIdSettingsRolesRoleIdRouteImport } from './routes/org.$orgId.settings_.roles.$roleId'
+import { Route as OrgOrgIdAppManageAppExecutionsIndexRouteImport } from './routes/org.$orgId.app-manage.$app_.executions.index'
+import { Route as OrgOrgIdAppManageAppExecutionsExecutionRouteImport } from './routes/org.$orgId.app-manage.$app_.executions.$execution'
 import { Route as OrgOrgIdAppManageAppWebhooksWebhookRouteImport } from './routes/org.$orgId.app-manage.$app_.webhooks.$webhook'
 import { Route as OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport } from './routes/org.$orgId.settings_.devices.phones.$phoneId'
 
@@ -233,6 +236,11 @@ const WelcomeOrgIdRoute = WelcomeOrgIdRouteImport.update({
 const OrgOrgIdIndexRoute = OrgOrgIdIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => OrgOrgIdRoute,
+} as any)
+const OrgOrgIdAppExecutionsRoute = OrgOrgIdAppExecutionsRouteImport.update({
+  id: '/app-executions',
+  path: '/app-executions',
   getParentRoute: () => OrgOrgIdRoute,
 } as any)
 const OrgOrgIdApprovalsRoute = OrgOrgIdApprovalsRouteImport.update({
@@ -491,6 +499,18 @@ const OrgOrgIdSettingsRolesRoleIdRoute =
     path: '/settings/roles/$roleId',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppManageAppExecutionsIndexRoute =
+  OrgOrgIdAppManageAppExecutionsIndexRouteImport.update({
+    id: '/app-manage/$app_/executions/',
+    path: '/app-manage/$app/executions/',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
+const OrgOrgIdAppManageAppExecutionsExecutionRoute =
+  OrgOrgIdAppManageAppExecutionsExecutionRouteImport.update({
+    id: '/app-manage/$app_/executions/$execution',
+    path: '/app-manage/$app/executions/$execution',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdAppManageAppWebhooksWebhookRoute =
   OrgOrgIdAppManageAppWebhooksWebhookRouteImport.update({
     id: '/app-manage/$app_/webhooks/$webhook',
@@ -533,6 +553,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId': typeof OrgOrgIdRouteWithChildren
   '/v/$kind': typeof VKindRoute
   '/welcome/$orgId': typeof WelcomeOrgIdRoute
+  '/org/$orgId/app-executions': typeof OrgOrgIdAppExecutionsRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
   '/org/$orgId/calendar': typeof OrgOrgIdCalendarRoute
   '/org/$orgId/connectors': typeof OrgOrgIdConnectorsRoute
@@ -583,8 +604,10 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  '/org/$orgId/app-manage/$app/executions/': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -614,6 +637,7 @@ export interface FileRoutesByTo {
   '/invite/$token': typeof InviteTokenRoute
   '/v/$kind': typeof VKindRoute
   '/welcome/$orgId': typeof WelcomeOrgIdRoute
+  '/org/$orgId/app-executions': typeof OrgOrgIdAppExecutionsRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
   '/org/$orgId/calendar': typeof OrgOrgIdCalendarRoute
   '/org/$orgId/connectors': typeof OrgOrgIdConnectorsRoute
@@ -664,8 +688,10 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  '/org/$orgId/app-manage/$app/executions': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -697,6 +723,7 @@ export interface FileRoutesById {
   '/org/$orgId': typeof OrgOrgIdRouteWithChildren
   '/v_/$kind': typeof VKindRoute
   '/welcome/$orgId': typeof WelcomeOrgIdRoute
+  '/org/$orgId/app-executions': typeof OrgOrgIdAppExecutionsRoute
   '/org/$orgId/approvals': typeof OrgOrgIdApprovalsRoute
   '/org/$orgId/calendar': typeof OrgOrgIdCalendarRoute
   '/org/$orgId/connectors': typeof OrgOrgIdConnectorsRoute
@@ -747,8 +774,10 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app_/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app_/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings_/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  '/org/$orgId/app-manage/$app_/executions/': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -781,6 +810,7 @@ export interface FileRouteTypes {
     | '/org/$orgId'
     | '/v/$kind'
     | '/welcome/$orgId'
+    | '/org/$orgId/app-executions'
     | '/org/$orgId/approvals'
     | '/org/$orgId/calendar'
     | '/org/$orgId/connectors'
@@ -831,8 +861,10 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
+    | '/org/$orgId/app-manage/$app/executions/$execution'
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/settings/devices/phones/$phoneId'
+    | '/org/$orgId/app-manage/$app/executions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -862,6 +894,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/v/$kind'
     | '/welcome/$orgId'
+    | '/org/$orgId/app-executions'
     | '/org/$orgId/approvals'
     | '/org/$orgId/calendar'
     | '/org/$orgId/connectors'
@@ -912,8 +945,10 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId'
     | '/org/$orgId/app-versions/$app'
+    | '/org/$orgId/app-manage/$app/executions/$execution'
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/settings/devices/phones/$phoneId'
+    | '/org/$orgId/app-manage/$app/executions'
   id:
     | '__root__'
     | '/'
@@ -944,6 +979,7 @@ export interface FileRouteTypes {
     | '/org/$orgId'
     | '/v_/$kind'
     | '/welcome/$orgId'
+    | '/org/$orgId/app-executions'
     | '/org/$orgId/approvals'
     | '/org/$orgId/calendar'
     | '/org/$orgId/connectors'
@@ -994,8 +1030,10 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
+    | '/org/$orgId/app-manage/$app_/executions/$execution'
     | '/org/$orgId/app-manage/$app_/webhooks/$webhook'
     | '/org/$orgId/settings_/devices/phones/$phoneId'
+    | '/org/$orgId/app-manage/$app_/executions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1232,6 +1270,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/org/$orgId/'
       preLoaderRoute: typeof OrgOrgIdIndexRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
+    '/org/$orgId/app-executions': {
+      id: '/org/$orgId/app-executions'
+      path: '/app-executions'
+      fullPath: '/org/$orgId/app-executions'
+      preLoaderRoute: typeof OrgOrgIdAppExecutionsRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
     '/org/$orgId/approvals': {
@@ -1577,6 +1622,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdSettingsRolesRoleIdRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-manage/$app_/executions/': {
+      id: '/org/$orgId/app-manage/$app_/executions/'
+      path: '/app-manage/$app/executions'
+      fullPath: '/org/$orgId/app-manage/$app/executions/'
+      preLoaderRoute: typeof OrgOrgIdAppManageAppExecutionsIndexRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
+    '/org/$orgId/app-manage/$app_/executions/$execution': {
+      id: '/org/$orgId/app-manage/$app_/executions/$execution'
+      path: '/app-manage/$app/executions/$execution'
+      fullPath: '/org/$orgId/app-manage/$app/executions/$execution'
+      preLoaderRoute: typeof OrgOrgIdAppManageAppExecutionsExecutionRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/app-manage/$app_/webhooks/$webhook': {
       id: '/org/$orgId/app-manage/$app_/webhooks/$webhook'
       path: '/app-manage/$app/webhooks/$webhook'
@@ -1595,6 +1654,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface OrgOrgIdRouteChildren {
+  OrgOrgIdAppExecutionsRoute: typeof OrgOrgIdAppExecutionsRoute
   OrgOrgIdApprovalsRoute: typeof OrgOrgIdApprovalsRoute
   OrgOrgIdCalendarRoute: typeof OrgOrgIdCalendarRoute
   OrgOrgIdConnectorsRoute: typeof OrgOrgIdConnectorsRoute
@@ -1645,11 +1705,14 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsRolesRoleIdRoute: typeof OrgOrgIdSettingsRolesRoleIdRoute
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
   OrgOrgIdAppVersionsAppIndexRoute: typeof OrgOrgIdAppVersionsAppIndexRoute
+  OrgOrgIdAppManageAppExecutionsExecutionRoute: typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   OrgOrgIdAppManageAppWebhooksWebhookRoute: typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute: typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  OrgOrgIdAppManageAppExecutionsIndexRoute: typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 
 const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
+  OrgOrgIdAppExecutionsRoute: OrgOrgIdAppExecutionsRoute,
   OrgOrgIdApprovalsRoute: OrgOrgIdApprovalsRoute,
   OrgOrgIdCalendarRoute: OrgOrgIdCalendarRoute,
   OrgOrgIdConnectorsRoute: OrgOrgIdConnectorsRoute,
@@ -1704,10 +1767,14 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSettingsRolesRoleIdRoute: OrgOrgIdSettingsRolesRoleIdRoute,
   OrgOrgIdAgentsAgentIdIndexRoute: OrgOrgIdAgentsAgentIdIndexRoute,
   OrgOrgIdAppVersionsAppIndexRoute: OrgOrgIdAppVersionsAppIndexRoute,
+  OrgOrgIdAppManageAppExecutionsExecutionRoute:
+    OrgOrgIdAppManageAppExecutionsExecutionRoute,
   OrgOrgIdAppManageAppWebhooksWebhookRoute:
     OrgOrgIdAppManageAppWebhooksWebhookRoute,
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute:
     OrgOrgIdSettingsDevicesPhonesPhoneIdRoute,
+  OrgOrgIdAppManageAppExecutionsIndexRoute:
+    OrgOrgIdAppManageAppExecutionsIndexRoute,
 }
 
 const OrgOrgIdRouteWithChildren = OrgOrgIdRoute._addFileChildren(

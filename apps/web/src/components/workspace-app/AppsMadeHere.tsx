@@ -1,3 +1,4 @@
+import { can } from "@agenteschat/client/lib/permissions";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   isManaged,
@@ -6,8 +7,8 @@ import {
   madeHereLine,
   madeHereList,
 } from "@agenteschat/client/lib/workspace-app-states";
-import { AppMark, Chip, EmptyState, GroupHeading, Icon, SearchField } from "@agenteschat/ui";
-import { useNavigate } from "@tanstack/react-router";
+import { AppMark, Button, Chip, EmptyState, GroupHeading, Icon, SearchField } from "@agenteschat/ui";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StoreItemOpen } from "@/components/ConnectorCatalog";
@@ -76,6 +77,13 @@ export function AppsMadeHere({ apps }: { apps: MadeHere[] }) {
         </>
       )}
       {folds && <SeeAll count={apps.length} all={all} onChange={setAll} />}
+      {can(org, "manage_apps") && (
+        <Button variant="link" className="app-made__all" asChild>
+          <Link to="/org/$orgId/app-executions" params={{ orgId: org.id }}>
+            {t("workspaceApps.activity.allApps")}
+          </Link>
+        </Button>
+      )}
     </section>
   );
 }
