@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, within } from "storybook/test";
 import { ARCHIVED, type FakeAppTools, fakeAppTool, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
 import { ORG_ID } from "../app";
 import { asMember, settingsScreen } from "./page";
@@ -103,6 +104,8 @@ export const ConnectorsOfOthers: StoryObj = {
         }),
       ],
     }),
+    // A member with nothing of their own starts on Personal: these are the team's, the first of the two.
+    play: async () => userEvent.click((await within(document.body).findAllByRole("radio"))[0] as HTMLElement),
   }),
   tags: ["long-text"],
 };

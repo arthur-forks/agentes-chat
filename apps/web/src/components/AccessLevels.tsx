@@ -94,7 +94,7 @@ export function ResourceIcon({
   name: string;
 }) {
   if (resource.connector === WORKSPACE_APP)
-    return <AppMark color={workspaceAppColor(resource.connectionId)} name={name} />;
+    return <AppMark color={workspaceAppColor(resource.connectionId)} name={name} size={32} />;
   if (resource.connectionId) {
     const item = items.get(resource.connectionId);
     return <ConnectorIcon def={item?.def ?? null} image={item?.image} label={name} />;

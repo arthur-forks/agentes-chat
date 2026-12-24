@@ -42,6 +42,18 @@
   `features/workspace-apps/{SignInAccount,SignInClients}.tsx`, where one is read and removed and none is pasted. Tests:
   `workspace-app-sign-in.test.ts` of the engine and of the server, against a stand-in service, and `.test.tsx` of the web
   and of the phone.
+- Code of the Connector an agent made (§11): it is an app like any other, so what is of its own is where it shows and how
+  an agent comes to make one. "Made in this workspace" lists what a person looks after (`managedApps` in
+  `packages/engine/src/workspace-apps/managed.ts`) and, to whoever may only use them, the apps without a page
+  (`usableConnectors`, behind `GET …/workspace-app-connectors`), on the web `components/workspace-app/AppsMadeHere.tsx` and
+  on the phone `features/workspace-apps/AppTools.tsx`. The whole row is the way to its manage page, and a row that opens
+  nothing is what the others read. An app with a page is on its people's own list, so somebody who may only use it isn't
+  told of it here a second time. A new agent's setup gives its tools with the control of a Connector
+  (`appsForAgents` in `packages/engine/src/access.ts`, behind `GET …/workspace-app-offers`), and gives none until a person says so.
+  An agent that looks for a service nobody connected reads so from `offer_connect_app` (`connector.ts`) and `find_tools`
+  (`tools/directory.ts`): a Connector first, then one it makes where it may build apps, else who to turn to.
+  The Building guide's topic is `packages/app/skills/connector.md`. Tests: engine `workspace-app-connector.test.ts`, the whole
+  way over the fakes, web and phone in the tests of the tools, the Reach request and a new agent.
 - As built, of §6: the authorization address is compared without its query and the token address letter by letter, and a
   source that names a discovery address finds no client saved with none. A pasted client's id is worked out from the
   workspace, the app where it is one app's alone, and the service. So the form shows its return address before anything

@@ -246,7 +246,7 @@ export const Archiving = at({
 });
 
 const TOOLS = [
-  fakeAppTool({ offered: true, agents: { count: 3, ids: [ADA_ID, ATLAS_ID] } }),
+  fakeAppTool({ offered: true, agents: { count: 2, ids: [ADA_ID, ATLAS_ID] } }),
   fakeAppTool({
     tool: "orders.cancel",
     title: "Cancel an order",
