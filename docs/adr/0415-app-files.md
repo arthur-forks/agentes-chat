@@ -4,14 +4,16 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (the file store and a workspace's own bucket), ADR 0079 (stored
   bytes and uploads a day), ADR 0111 (a trash outside the storage count), ADR 0060 (native mode)
-- Code: §1 to §4 without `words`, and §12 to §14 as far as they reach them, are written:
+- Code: §1 to §4 without `words`, §7, and §12 to §14 as far as they reach them, are written:
   `packages/engine/src/workspace-apps/app-files/`. `path.ts` weighs every path, `records.ts` says in the database which
   file is at a path and what the app keeps and wrote, `bytes.ts` moves the bytes, `ask.ts` answers what the code asks,
   `send.ts` puts one in a request, `type.ts` says what one is, `sweep.ts` drops the bytes nobody keeps and `relocate.ts`
   moves them between stores (called by `runMigration` in `packages/engine/src/storage.ts`). `ctx.files` itself is
   `packages/app/src/files.ts`, the tables are `packages/db/src/schema/workspace-app-stored-files.ts`, and the limits are
-  beside every other Guard (ADR 0413). Not written yet: what a page shows and takes (§5, §6), a post's, an Assignment's,
-  and a Visit's files (§7, §8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
+  beside every other Guard (ADR 0413). A post's files are copied by
+  `packages/engine/src/workspace-apps/posts/copies.ts`, each as a file on its way (`file_uploads`, ADR 0328) until the post
+  is written, so what a server that ended leaves is swept with those. Not written yet: what a page shows and takes (§5, §6),
+  an Assignment's and a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
   download (§11) and a Test run's own store (§12).
 
 ## Context
@@ -366,3 +368,5 @@ server's process got at the most with its garbage collected every 50 ms. The tim
 The app's process grew by 41 MB at the most and the supervisor by 31. Left alone, the server's process grew by up to
 244 MB in the same runs: Bun lets garbage lie while memory is free. That is the same for a zip of 512 MiB as for a
 file of 256, so it doesn't grow with the file.
+- **The copies of a post's files** take their room before a byte is copied: in the workspace's stored bytes, in its uploads
+  of the day and in the app's own 20 GiB. The bytes go from store to store and never through the app's code.

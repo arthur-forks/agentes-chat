@@ -26,7 +26,8 @@
   account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
   `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), the places of the
   workspace it reads and "Apps here" (`workspaceApps.reads`, `share.app` and `audit.change.workspaceAppFile`, ADR 0409 §6),
-  and `skills.guide`, the
+  its posts in a channel, on the post itself and on what asks to make them (`workspaceApps.posts`,
+  `audit.change.workspaceAppPost` and `.workspaceAppMessages`, ADR 0409 §10, ADR 0406 §6), and `skills.guide`, the
   Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
