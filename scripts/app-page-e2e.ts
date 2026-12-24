@@ -7,7 +7,8 @@
  *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222] [--only /hostile/sends] [--slow 6]
  *
  * `--slow`: the page and the app around it on a processor that many times slower.
- * `--cdp`: a Chrome that already runs, in a context of its own that is dropped at the end.
+ * `--cdp`: a Chrome that already runs, in a context of its own that is dropped at the end. Without the check that
+ * records: ours is started with a microphone that beeps.
  */
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -76,7 +77,7 @@ const running = cdp
       close: () => {},
       exited: Promise.resolve(0),
     }
-  : await launch(findChrome(), profile);
+  : await launch(findChrome(), profile, false, true, ["--use-fake-device-for-media-stream"]);
 const { send } = running;
 const { browserContextId } = await send<{ browserContextId: string }>("Target.createBrowserContext", {
   disposeOnDetach: true,
@@ -86,7 +87,14 @@ const { browserContextId } = await send<{ browserContextId: string }>("Target.cr
 const LISTEN = `
   window.__tried = {};
   addEventListener("message", ({ data }) => data && data.tried && Object.assign(window.__tried, data.tried));
-  if (window === top) { const c = new BroadcastChannel("out"); c.onmessage = () => c.postMessage("here"); }
+  if (window === top) {
+    const c = new BroadcastChannel("out"); c.onmessage = () => c.postMessage("here");
+    window.__audio = new Set(); window.__microphone = 0;
+    const { play } = HTMLMediaElement.prototype;
+    HTMLMediaElement.prototype.play = function () { window.__audio.add(this); return play.call(this); };
+    const { getUserMedia } = MediaDevices.prototype;
+    MediaDevices.prototype.getUserMedia = function (what) { window.__microphone++; return getUserMedia.call(this, what); };
+  }
   try { localStorage.setItem("agentes.locale", "en"); localStorage.setItem("agentes.theme", "light"); } catch {}
 `;
 
@@ -538,6 +546,52 @@ try {
       assert.deepEqual(await tab.tried("dropped"), { first: null, second: null });
       await Bun.sleep(300);
       assert.equal(await tab.run(`${dialog} !== null`), false, "It opened another");
+    },
+  );
+
+  /** How many sounds of the product's play now. */
+  const PLAYING = "[...window.__audio].filter((one) => !one.paused && !one.ended).length";
+  if (!cdp)
+    await check(
+      "a person records something in the product's own recorder, and hears it on the page",
+      "/voices",
+      async (tab) => {
+        await send("Browser.grantPermissions", { origin, browserContextId, permissions: ["audioCapture"] });
+        await tab.ready();
+        await tab.press(button("Record audio", "button:not(:disabled)"));
+        await tab.until("the recorder", `!!${dialog}?.innerText.includes("Voices")`);
+        assert.equal(await tab.run("window.__microphone"), 0, "The microphone opened before they pressed there");
+        await tab.shot("recorder");
+        const inDialog = (words: string) =>
+          `[...${dialog}.querySelectorAll("button")].find((el) => el.innerText === "${words}" && !el.disabled)`;
+        await tab.run(`${inDialog("Record audio")}.click()`);
+        await tab.until("two seconds of it", `/0:02/.test(${dialog}.innerText)`);
+        await tab.shot("recorder-recording");
+        assert.equal(await tab.inside("document.querySelector('#told').innerText"), "", "It knew before it was added");
+        await tab.run(`${inDialog("Add recording")}.click()`);
+        await tab.until("the recorder to go", `!${dialog}`);
+        await tab.shows(/0:0\d[\s\S]*"path":"said\/recording\.\w+","seconds":\d/);
+        await tab.press("document.querySelector('.app-sound button:not(:disabled)')");
+        await tab.until("the sound", `${PLAYING} === 1`);
+        await tab.shot("sound-playing");
+        await tab.until("its end", `${PLAYING} === 0`);
+      },
+    );
+  await check(
+    "one that asks for sounds and the recorder by itself gets none, and with a press one of each",
+    "/hostile/sounds",
+    async (tab) => {
+      await tab.ready();
+      assert.deepEqual(await tab.tried("unpressed"), { own: 20_000, known: 0, heard: 0, taken: 0 });
+      assert.deepEqual(await tab.run("[window.__audio.size, window.__microphone]"), [0, 0]);
+      assert.equal(await tab.run(`${dialog} !== null`), false, "It opened the recorder");
+      await tab.press("document.body");
+      assert.deepEqual(await tab.tried("sang"), { last: true, state: "playing" });
+      assert.equal(await tab.run(PLAYING), 1, "They play together");
+      await tab.until("the one recorder", `!!${dialog}?.innerText.includes("Hostile")`);
+      assert.equal(await tab.run("document.querySelectorAll('[role=dialog]').length"), 1);
+      assert.equal(await tab.run("window.__microphone"), 0, "The microphone opened by itself");
+      await tab.shot("hostile-sounds");
     },
   );
 

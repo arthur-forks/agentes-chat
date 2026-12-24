@@ -258,7 +258,7 @@ const POINTER = {
  * touch events and `navigator.maxTouchPoints`. `wholeFrames`: see its switch; only pictures compared pixel by pixel
  * need it.
  */
-export async function launch(bin: string, profile: string, touch = false, wholeFrames = true) {
+export async function launch(bin: string, profile: string, touch = false, wholeFrames = true, more: string[] = []) {
   const chrome = Bun.spawn(
     [
       bin,
@@ -283,6 +283,7 @@ export async function launch(bin: string, profile: string, touch = false, wholeF
       "--num-raster-threads=1",
       "--no-first-run",
       "--no-sandbox",
+      ...more,
       "about:blank",
     ],
     { stderr: "pipe", stdout: "ignore" },
