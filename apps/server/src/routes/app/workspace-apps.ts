@@ -133,6 +133,9 @@ const AppPageNow = z
 
 const news = {
   seen: Seen.optional(),
+  again: z.number().int().optional().openapi({
+    description: "With a Watch's that shows files: run it again in so many seconds, before what opens them ends",
+  }),
   stale: z.array(z.number()).optional().openapi({
     description: "With a call that ran: which of `watches` to run again. Left out of one that ran: all of them.",
   }),
@@ -156,6 +159,29 @@ const AppPageAnswer = z
   ])
   .openapi("WorkspaceAppPageAnswer");
 
+export const AppParams = z.object({
+  orgId: z.uuid(),
+  app: z.string().min(1).max(64).openapi({ description: "Its handle, or its id" }),
+});
+
+/** Everything an app's page is served with. */
+export function pageDeps(deps: AppDeps): AppPageDeps {
+  const { appSandbox, appDatabases, appExecutions, appOutbound: outbound, appWatchers: watchers } = deps.extras ?? {};
+  const fileRefs = deps.extras?.appFileRefs;
+  const accounts = deps.extras?.appAccounts;
+  const blobs = deps.extras?.artifacts?.blobs;
+  if (!appSandbox || !blobs || !watchers)
+    throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+  const { rateLimiter } = deps.adapters;
+  const executions = appExecutions?.deps;
+  const { webhooks, places } = executions ?? {};
+  return {
+    ...{ db: deps.db, blobs, appSandbox, appDatabases, executions, outbound, accounts, places, webhooks, watchers },
+    rateLimiter,
+    fileRefs,
+  };
+}
+
 /**
  * Workspace apps for the people who use them: an app's page and what it asks of the app (ADR 0410). And whether this
  * server runs Workspace apps, and why not (ADR 0402 §1, §14): for the installation's pinned owner, who can
@@ -166,24 +192,8 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
   app.use("/workspace-apps", requireSession(deps.auth));
   app.use("/organizations/*", requireSession(deps.auth));
 
-  const pages = (): AppPageDeps => {
-    const { appSandbox, appDatabases, appExecutions, appOutbound: outbound, appWatchers: watchers } = deps.extras ?? {};
-    const accounts = deps.extras?.appAccounts;
-    const blobs = deps.extras?.artifacts?.blobs;
-    if (!appSandbox || !blobs || !watchers)
-      throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
-    const { rateLimiter } = deps.adapters;
-    const executions = appExecutions?.deps;
-    const { webhooks, places } = executions ?? {};
-    return {
-      ...{ db: deps.db, blobs, appSandbox, appDatabases, executions, outbound, accounts, places, webhooks, watchers },
-      rateLimiter,
-    };
-  };
-  const params = z.object({
-    orgId: z.uuid(),
-    app: z.string().min(1).max(64).openapi({ description: "Its handle, or its id" }),
-  });
+  const pages = () => pageDeps(deps);
+  const params = AppParams;
   const tags = ["Workspace apps"];
 
   app.openapi(

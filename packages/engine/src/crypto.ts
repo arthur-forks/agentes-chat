@@ -35,6 +35,7 @@ export type KeyPurpose =
   | "apps-database-login-salt"
   | "app-watches"
   | "app-webhooks"
+  | "app-file-refs"
   | "notifications";
 
 function deriveKey(masterSecret: string, purpose: KeyPurpose): Buffer {
@@ -198,6 +199,10 @@ export function appWebhookKey(masterSecret: string, token: string): string | nul
   const keyId = bytes.toString("hex", 0, 16).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
   return timingSafeEqual(bytes.subarray(16), appWebhookMac(masterSecret, keyId)) ? keyId : null;
 }
+
+/** What only this server makes of a file that an app hands one person, or of a folder they may add to (ADR 0415 §5). */
+export const appFileRefMac = (masterSecret: string, what: string) =>
+  createHmac("sha256", deriveKey(masterSecret, "app-file-refs")).update(what).digest();
 
 /**
  * What stands for a tool call's input in the operator API (ADR 0056): an HMAC of a hash of the input, keyed by this

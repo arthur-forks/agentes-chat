@@ -40,3 +40,23 @@ export async function whileAllowed<T>(
     end();
   }
 }
+
+/** The same for bytes on their way: they end where the look finds why they may not go on. */
+export async function* piecesWhile(
+  refused: () => Promise<Error | null>,
+  pieces: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
+): AsyncGenerator<Uint8Array> {
+  let stops: Error | null = null;
+  const end = keepLooking(async () => {
+    stops ??= await refused();
+  });
+  try {
+    for await (const piece of pieces) {
+      if (stops) throw stops;
+      yield piece;
+    }
+    if (stops) throw stops;
+  } finally {
+    end();
+  }
+}

@@ -8,6 +8,7 @@ import {
   APP_FILES,
   APP_FILES_LISTED,
   APP_FILES_WRITTEN_A_DAY_BYTES,
+  APP_PICKED_OPEN,
   type BlobStoreResolver,
 } from "@agenteschat/adapters";
 import {
@@ -18,6 +19,7 @@ import {
   eq,
   gt,
   gte,
+  inArray,
   lt,
   rowsOf,
   schema,
@@ -25,7 +27,7 @@ import {
   type Transaction,
 } from "@agenteschat/db";
 import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
-import { ConflictError } from "../../errors";
+import { ConflictError, TooManyError, ValidationError } from "../../errors";
 import { formatBytes } from "../../format";
 import { assertStorageRoom, lockStorageRoom } from "../../limits";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
@@ -66,20 +68,32 @@ export const fileValue = (row: Omit<StoredFile, "state">): AppFileValue => ({
   sha256: row.sha256,
 });
 
+/** The file a reference is of, as long as it is the one at its path. */
+export async function fileNow(db: Executor, app: AppRef, id: string): Promise<StoredFile | null> {
+  const [row] = await db
+    .select()
+    .from(files)
+    .where(and(eq(files.id, id), eq(files.appId, app.id), isLive));
+  return row ?? null;
+}
+
 /** What a page's Watch over an app's files reads: no table has a name like it. */
 export const FILES_WATCH = "files kept";
 const changed = ({ appDatabases }: AppFileDeps, app: AppRef) => appDatabases?.changed?.(app, [FILES_WATCH]);
 
 /** Written into the query: PostgreSQL uses an index that holds only these where it sees the word. */
-const isLive = sql`${files.state} = 'live'`;
+export const isLive = sql`${files.state} = 'live'`;
 const isWriting = sql`${files.state} = 'writing'`;
 const nowOf = ({ now }: AppFileDeps) => now?.() ?? new Date();
 
 /** Small where the store is PostgreSQL, which takes a part as a text of its own. */
 const DATABASE_PART_BYTES = 1024 * 1024;
 
-const tooLarge = (what: string) => refusal("message_too_large", { what });
-export const oneFileIsAtMost = (most: number) => tooLarge(`a file is at most ${formatBytes(most)} here`);
+/** `cause`, here and below: the same for a person who sends the file, in words that are no code's. */
+export const oneFileIsAtMost = (most: number) =>
+  Object.assign(refusal("message_too_large", { what: `a file is at most ${formatBytes(most)} here` }), {
+    cause: new ValidationError("This file is too large", "workspace_app.file_too_large", { limitBytes: most }),
+  });
 /** A write that was given up meanwhile: by the call's end, or as one nobody was at any more. */
 export const givenUp = () => refusal("unreachable", { reason: "server", retryable: true });
 
@@ -151,8 +165,11 @@ async function assertRoom(tx: Transaction, app: AppRef, storageConfigId: string 
     await assertStorageRoom(tx, app.orgId, incoming, { recent: true });
   } catch (error) {
     if (!(error instanceof ConflictError)) throw error;
-    if (error.code === "storage.full") throw refusal("store_full", { what: "workspace" });
-    throw refusal("limit_reached", { what: "uploads_a_day" });
+    const refused =
+      error.code === "storage.full"
+        ? refusal("store_full", { what: "workspace" })
+        : refusal("limit_reached", { what: "uploads_a_day" });
+    throw Object.assign(refused, { cause: error });
   }
 }
 
@@ -167,12 +184,18 @@ export interface Reserved {
 
 /**
  * Keeps the room for a file before any byte of it is taken. `size`: null where nobody can say. `most`: what it may be
- * where the store takes files that large.
+ * where the store takes files that large. `pickedBy`: the person who sends it, and no code.
  */
 export async function reserve(
   deps: AppFileDeps,
   app: AppRef,
-  { path, size, type, most }: { path: string; size: number | null; type: string; most: number },
+  {
+    path,
+    size,
+    type,
+    most,
+    pickedBy,
+  }: { path: string; size: number | null; type: string; most: number; pickedBy?: string },
 ): Promise<Reserved> {
   const { store, prefix, storageConfigId } = await deps.blobs.forOrg(app.orgId);
   const inDatabase = store.kind === "postgres";
@@ -184,7 +207,12 @@ export async function reserve(
     // One at a time per workspace, so that no two take the last of its room.
     await lockStorageRoom(tx, app.orgId);
     const { files: many } = await lockTotals(tx, app);
-    if (many >= APP_FILES && !(await fileAt(tx, app, path))) throw refusal("store_full", { what: "app" });
+    if (many >= APP_FILES && (pickedBy || !(await fileAt(tx, app, path)))) throw refusal("store_full", { what: "app" });
+    if (pickedBy) {
+      const theirs = and(eq(files.appId, app.id), eq(files.pickedByUserId, pickedBy), isWriting);
+      if ((await tx.$count(files, theirs)) >= APP_PICKED_OPEN)
+        throw new TooManyError("Too many uploads at once", "upload.too_many");
+    }
     await assertRoom(tx, app, storageConfigId, size ?? 1, now);
     const [made] = await tx
       .insert(files)
@@ -192,6 +220,7 @@ export async function reserve(
         ...{ id, orgId: app.orgId, appId: app.id, path, state: "writing" as const, size: size ?? 0, contentType: type },
         ...{ sha256: "", crc: 0, storageConfigId, blobKey: keyOf(prefix, app, id) },
         ...{ partSize: inDatabase ? DATABASE_PART_BYTES : UPLOAD_PART_BYTES, createdAt: now, beatAt: now },
+        pickedByUserId: pickedBy ?? null,
       })
       .returning();
     if (!made) throw new Error("a file's insert returned nothing");
@@ -239,30 +268,46 @@ async function dropAt(tx: Transaction, app: AppRef, path: string, now: Date) {
   return true;
 }
 
+/** Under which of these names tried first a name is still free: more than that many of one name are told apart by letters. */
+const NAMES_TRIED = 100;
+/** The path, or, where a file is there already, the same with a number to its name: what is there stays. */
+async function freePath(tx: Transaction, app: AppRef, path: string, id: string): Promise<string> {
+  const dot = nameOf(path).lastIndexOf(".") > 0 ? path.lastIndexOf(".") : path.length;
+  const numbered = (mark: string | number) => `${path.slice(0, dot)} (${mark})${path.slice(dot)}`;
+  const names = [path, ...Array.from({ length: NAMES_TRIED }, (_, i) => numbered(i + 2))];
+  const taken = await tx
+    .select({ path: files.path })
+    .from(files)
+    .where(and(eq(files.appId, app.id), inArray(files.path, names), isLive));
+  const there = new Set(taken.map((one) => one.path));
+  return names.find((one) => !there.has(one)) ?? numbered(id.slice(-12));
+}
+
 /** Everything of a file that is known once all of it came. */
 export type Written = Pick<StoredFile, "size" | "sha256" | "crc" | "contentType" | "width" | "height">;
 
 /**
  * Puts a file that is kept whole at its path, in the place of the one there: the one moment in which anybody finds it. A
- * Step that already did so gets what it did then, and this one goes.
+ * Step that already did so gets what it did then, and this one goes. `isFresh`: it takes no file's place, but a free name.
  */
 export async function putInPlace(
   deps: AppFileDeps,
   app: AppRef,
   { row }: Reserved,
   written: Written,
-  once?: StepWrite,
+  { once, isFresh }: { once?: StepWrite; isFresh?: boolean } = {},
 ): Promise<AppFileValue | { before: string }> {
   const now = nowOf(deps);
   const kept = await deps.db.transaction(async (tx) => {
     const { files: many } = await lockTotals(tx, app);
     const before = once ? await receiptOf(tx, once) : null;
     if (before !== null) return { before };
-    const replaced = await dropAt(tx, app, row.path, now);
+    const path = isFresh ? await freePath(tx, app, row.path, row.id) : row.path;
+    const replaced = await dropAt(tx, app, path, now);
     if (!replaced && many >= APP_FILES) throw refusal("store_full", { what: "app" });
     const [live] = await tx
       .update(files)
-      .set({ ...written, state: "live", createdAt: now })
+      .set({ ...written, path, state: "live", createdAt: now })
       .where(and(eq(files.id, row.id), isWriting))
       .returning();
     if (!live) throw givenUp();
@@ -407,9 +452,9 @@ export async function deleteUnder(deps: AppFileDeps, app: AppRef, prefix: string
   changed(deps, app);
 }
 
-/** The files a pack is made of, in the order asked for. */
-export async function filesAt(db: Executor, app: AppRef, paths: readonly string[]): Promise<StoredFile[]> {
-  const found = await db
+/** Of these paths, the ones with a file, in no order. */
+export const filesThere = (db: Executor, app: AppRef, paths: readonly string[]): Promise<StoredFile[]> =>
+  db
     .select()
     .from(files)
     .where(
@@ -419,7 +464,10 @@ export async function filesAt(db: Executor, app: AppRef, paths: readonly string[
         sql`${files.path} in (select jsonb_array_elements_text(${JSON.stringify(paths)}::jsonb))`,
       ),
     );
-  const byPath = new Map(found.map((row) => [row.path, row]));
+
+/** The files a pack is made of, in the order asked for. */
+export async function filesAt(db: Executor, app: AppRef, paths: readonly string[]): Promise<StoredFile[]> {
+  const byPath = new Map((await filesThere(db, app, paths)).map((row) => [row.path, row]));
   return paths.map((path) => {
     const row = byPath.get(path);
     if (!row) throw new NoSuchFile(path);

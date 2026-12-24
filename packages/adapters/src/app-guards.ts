@@ -589,6 +589,29 @@ export const APP_FILE_OLD_BYTES_MS = 60 * MINUTE;
 export const APP_FILE_WRITING_MS = 60 * MINUTE;
 
 /*
+ * An app's files on its page (ADR 0415 §5): what one person sees of them, and adds.
+ */
+
+/** A reference to a file, or to a folder to add to: it lasts at most so long, and is the same for all made in one step of it. */
+export const APP_FILE_REF_MS = 60 * MINUTE;
+export const APP_FILE_REF_STEP_MS = 10 * MINUTE;
+/** How long after an answer with references its Watch is run again: before the first of them can end. */
+export const APP_FILE_REF_FRESH_MS = 40 * MINUTE;
+/** Files that one `show` answers for. Chosen, not yet measured. */
+export const APP_FILES_SHOWN = 500;
+/** Small pictures one person's pages of an app are handed: a gallery of hundreds, and no loop. Chosen, not yet measured. */
+export const APP_PAGE_PICTURES_A_MINUTE = 600;
+/** Reads of its files that one person's viewer and downloads make: a player asks for each stretch it jumps to. Chosen. */
+export const APP_PAGE_FILE_READS_A_MINUTE = 300;
+/** Files a person adds at once with a File picker. */
+export const APP_PICKED_FILES = 10;
+/** Files one person has on their way into one app, those a broken connection left among them, and begun in a minute. Chosen. */
+export const APP_PICKED_OPEN = 30;
+/** One a person sends that got nothing for so long is given up: a slow line's parts may go straight to a bucket. Chosen. */
+export const APP_PICKED_WRITING_MS = 6 * 60 * MINUTE;
+export const APP_PICKS_A_MINUTE = 60;
+
+/*
  * The places of the workspace an app reads (ADR 0409 §6).
  */
 

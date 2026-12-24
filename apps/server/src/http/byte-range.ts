@@ -70,6 +70,18 @@ export async function storedResponse(
   return partResponse(body, part, object.size, all);
 }
 
+/** The same for `size` bytes that `read` gives as they are taken, from `start` to before `end`. */
+export async function readResponse(
+  { size, read }: { size: number; read: (start: number, end: number) => Promise<ReadableStream<Uint8Array>> },
+  range: string | undefined,
+  headers: Record<string, string>,
+): Promise<Response> {
+  const all = { ...headers, "accept-ranges": "bytes" };
+  const part = rangeOf(range, size);
+  if (part === "bad") return unsatisfiable(all, size);
+  return partResponse(await (part ? read(part.start, part.end + 1) : read(0, size)), part, size, all);
+}
+
 /** Whether `If-None-Match` (one tag, a list, weak tags or `*`) names `etag`. */
 export const etagMatches = (header: string | undefined, etag: string) =>
   header?.split(",").some((tag) => {

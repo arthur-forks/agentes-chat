@@ -225,6 +225,35 @@ export const itemsNamed = <K extends ItemKind>(
   return ids.length === 0 ? Promise.resolve([]) : READ[kind](db, app, place, which);
 };
 
+/** What a page says of a file: null where its bytes are made as it is opened. */
+export interface ShownFacts {
+  name: string;
+  type: string;
+  size: number | null;
+  width?: number;
+  height?: number;
+}
+/** Of these files, the ones the app reads through this place, as its page shows them. */
+export async function shownIn(
+  db: Executor,
+  app: AppRef,
+  place: BoundPlace,
+  ids: readonly string[],
+): Promise<Map<string, ShownFacts>> {
+  if (ids.length === 0) return new Map();
+  type Row = FileRow & { file_name: string | null; width: number | null; height: number | null };
+  const which = { where: sql`a.id = any(${uuidsSql(ids)})`, order: sql`a.id`, limit: ids.length };
+  const columns = sql`${fileColumns}, v.file_name, v.width, v.height`;
+  const rows = await rowsFor<Row>(db, app, place, "file", columns, which);
+  return new Map(
+    rows.map((row) => {
+      const { name, type, size } = fileOf(row);
+      const pixels = row.width && row.height ? { width: row.width, height: row.height } : {};
+      return [row.id, { name: isMade(row.kind) ? name : (row.file_name ?? name), type, size, ...pixels }];
+    }),
+  );
+}
+
 /** Where a page of a list ended. The list's `since` goes along, so that every page answers the first one's. */
 const nextOf = z.tuple([
   z

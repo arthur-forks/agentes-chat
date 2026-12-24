@@ -52,6 +52,8 @@ export async function callAppTool(
     signal?: AbortSignal;
     /** Hears the tables and views it reads. */
     reads?: (tables: string[]) => void;
+    /** Hears that it showed files, whose references end by themselves. */
+    shows?: () => void;
   },
 ): Promise<AppAnswer> {
   const { kind } = call;
@@ -147,11 +149,12 @@ async function run(
     readOnly: boolean;
     trying?: Trying;
     reads?: (tables: string[]) => void;
+    shows?: () => void;
     handling?: HandlerRef;
     ask?: (own: AppCall["ask"]) => AppCall["ask"];
   },
 ): Promise<AppAnswer> {
-  const { kind, name, input, caller, signal, readOnly, trying, reads, handling } = call;
+  const { kind, name, input, caller, signal, readOnly, trying, reads, shows, handling } = call;
   const pause = pauseReason(standing);
   if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
@@ -167,6 +170,7 @@ async function run(
     hosts,
     places,
     reads,
+    shows,
     handling,
     pause,
     over: over.signal,

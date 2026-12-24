@@ -29,7 +29,7 @@ import {
 const tags = ["artifacts"];
 const UploadParams = OrgParams.extend({ uploadId: z.uuid().openapi({ param: { name: "uploadId", in: "path" } }) });
 
-const FileUpload = z
+export const FileUpload = z
   .object({
     id: z.uuid(),
     size: z.number().int(),
@@ -41,6 +41,13 @@ const FileUpload = z
     }),
   })
   .openapi("FileUpload");
+
+export const PartLinks = z.object({
+  links: z
+    .array(z.object({ number: z.number().int(), url: z.string() }))
+    .nullable()
+    .openapi({ description: "Null: this storage signs none, so the parts go to `…/parts/{number}`." }),
+});
 
 /**
  * Files over one part (8 MiB) go up in parts (ADR 0328): started here, each part sent straight to the bucket by a
@@ -118,14 +125,7 @@ export function fileUploadRoutes(deps: AppDeps) {
         body: body(z.object({ parts: z.array(z.number().int().min(1)).min(1).max(PART_LINKS_MAX) })),
       },
       responses: {
-        200: json(
-          z.object({
-            links: z
-              .array(z.object({ number: z.number().int(), url: z.string() }))
-              .nullable()
-              .openapi({ description: "Null: this storage signs none, so the parts go to `…/parts/{number}`." }),
-          }),
-        ),
+        200: json(PartLinks),
         ...errors,
       },
     }),

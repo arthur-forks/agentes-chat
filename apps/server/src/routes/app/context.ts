@@ -200,8 +200,11 @@ export const MULTIPART_PATHS = [
   /\/organizations\/[^/]+\/channels\/[^/]+\/voice$/,
   /\/feedback\/files$/,
 ];
-/** One part of a file uploaded in parts (ADR 0328): its bytes as they are, which no page of another site can send. */
-export const FILE_PART_PATH = /\/organizations\/[^/]+\/uploads\/[^/]+\/parts\/\d+$/;
+/**
+ * One part of a file uploaded in parts (ADR 0328), to the Drive or from an app's File picker (ADR 0415 §5): its bytes as
+ * they are, which no page of another site can send.
+ */
+export const FILE_PART_PATH = /\/organizations\/[^/]+(?:\/workspace-apps\/[^/]+\/page)?\/uploads\/[^/]+\/parts\/\d+$/;
 /** Multipart overhead allowed on top of an uploaded file itself. */
 export const MULTIPART_SLACK_BYTES = 64 * 1024;
 

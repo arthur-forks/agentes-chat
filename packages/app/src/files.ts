@@ -3,7 +3,7 @@
  * and is the file at its path only once `end` says that its source ended well: one that broke off never says so.
  */
 import { PLATFORM_URL } from "./sql";
-import type { AppFiles, FileBody, FileRef, FileStream } from "./types";
+import type { AppFiles, FileBody, FileRef, FileStream, ShownFile } from "./types";
 
 /** Says on an answer that it is the platform's word on what was asked, and no service's. */
 const WRONG = "x-file-error";
@@ -127,6 +127,13 @@ async function writeFrom(path: string, source: Source, nth: number | undefined):
   }
 }
 
+/** One file, or several, each shown or null. */
+export function showing(all: (which: string[]) => Promise<(ShownFile | null)[]>): AppFiles["show"] {
+  const show = async (which: string | readonly string[]) =>
+    typeof which === "string" ? ((await all([which]))[0] ?? null) : all([...which]);
+  return show as AppFiles["show"];
+}
+
 /** `nthOf`: counts what a Step asks for, by what it asks. Left out: no Step asks. */
 export function filesWith(nthOf?: (what: string) => number): AppFiles {
   const nth = (...what: string[]) => nthOf?.(JSON.stringify(["files", ...what]));
@@ -149,6 +156,8 @@ export function filesWith(nthOf?: (what: string) => number): AppFiles {
     deletePrefix: (prefix) => ask("delete-prefix", { prefix, nth: nth("delete-prefix", String(prefix)) }),
     move: (from, to) => ask("move", { from, to, nth: nth("move", String(from), String(to)) }),
     thumbnail: async (path, width) => fileStream((await post("thumbnail", { path, width })).body, async () => true),
+    show: showing((paths) => ask("show", { paths })),
+    folder: (folder) => ask("folder", { folder }),
     pack: ({ to, from }) => ask("pack", { to, from, nth: nth("pack", String(to)) }),
     send: (url, { method = "POST", headers, body, signal }) =>
       post(

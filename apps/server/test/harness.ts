@@ -29,6 +29,7 @@ import { eq, isNotNull, like, rowsOf, schema, sql, tracingLogger } from "@agente
 import { createTestDatabase } from "@agenteschat/db/testing";
 import {
   CHANNEL_JOINED_JOB,
+  createAppFileRefs,
   createAppWatchers,
   createFakeJudge,
   createFakeScheduleReader,
@@ -248,6 +249,7 @@ export async function createTestServer(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
+  const appFileRefs = options.appSandbox ? createAppFileRefs({ masterSecret: config.AGENTES_SECRET }) : null;
   const appWatchers = options.appSandbox
     ? createAppWatchers({ db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })
     : null;
@@ -270,6 +272,7 @@ export async function createTestServer(
       appSandbox: options.appSandbox,
       appDatabases: options.appDatabases,
       appWatchers,
+      appFileRefs,
       appExecutions: engine.appExecutions,
       appWebhooks: engine.appWebhooks,
       appSchedules: engine.appSchedules,

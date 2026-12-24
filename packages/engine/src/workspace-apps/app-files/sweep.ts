@@ -1,5 +1,5 @@
 /** What is left of an app's files that nobody finds any more: their bytes, and then their rows. */
-import { APP_FILE_WRITING_MS } from "@agenteschat/adapters";
+import { APP_FILE_WRITING_MS, APP_PICKED_WRITING_MS } from "@agenteschat/adapters";
 import { and, asc, eq, inArray, isNull, lt, lte, ne, or, schema, sql } from "@agenteschat/db";
 import { mapInBatches } from "../../batches";
 import type { AppFileDeps, StoredFile } from "./records";
@@ -26,11 +26,13 @@ export async function dropBytes({ db, blobs }: AppFileDeps, row: StoredFile): Pr
 export async function sweepStoredFiles(deps: AppFileDeps): Promise<{ dropped: number; failed: number }> {
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
-  // Left by a server that ended: every byte it said would come counts as written, for nobody knows how many did.
+  const before = (ms: number) => sql`${new Date(now.getTime() - ms).toISOString()}::timestamptz`;
+  // Left by a server that ended, or by a person who sends no more: every byte it said would come counts as written, for nobody knows how many did.
   await db.execute(sql`
     with gone as (
       update ${files} set state = 'dropped', drop_after = ${now.toISOString()}::timestamptz
-      where state = 'writing' and beat_at < ${new Date(now.getTime() - APP_FILE_WRITING_MS).toISOString()}::timestamptz
+      where state = 'writing' and beat_at < ${before(APP_FILE_WRITING_MS)}
+        and (picked_by_user_id is null or beat_at < ${before(APP_PICKED_WRITING_MS)})
       returning app_id, org_id, storage_config_id, size)
     insert into ${hours} as h (app_id, org_id, hour, bytes, platform_bytes)
     select app_id, org_id, date_trunc('hour', ${now.toISOString()}::timestamptz), sum(size),

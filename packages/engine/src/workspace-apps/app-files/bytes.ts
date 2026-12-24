@@ -26,13 +26,33 @@ import { dropBytes } from "./sweep";
 import { typeOf } from "./type";
 
 /** What says what a file is. */
-const HEAD_BYTES = 512 * 1024;
+export const HEAD_BYTES = 512 * 1024;
 /** A film's own table of contents, read for its size on a screen: that of an hour is under it. */
 const MOOV_BYTES = 1024 * 1024;
 
+interface Facts {
+  contentType: string;
+  width: number | null;
+  height: number | null;
+}
+/** What its first bytes say it is, and how large on a screen where it is a picture. */
+export function factsOf(name: string, said: string | null, head: Uint8Array): Facts {
+  const contentType = typeOf(name, said, head);
+  const pixels = contentType.startsWith("image/") ? imageSize(head) : null;
+  return { contentType, width: pixels?.width ?? null, height: pixels?.height ?? null };
+}
+export const isFilm = (contentType: string) => /^video\/(mp4|quicktime)$/.test(contentType);
+/** A film says how large it is anywhere in it. */
+export async function filmSize(store: BlobStore, key: string, size: number) {
+  const pixels = await videoSizeIn((start, end) => readWhole(store, key, start, end), size, MOOV_BYTES).catch(
+    () => null,
+  );
+  return { width: pixels?.width ?? null, height: pixels?.height ?? null };
+}
+
 /** How many of an app's parts are held now, and who waits for a place. */
 const places = new Map<string, { held: number; line: (() => void)[] }>();
-async function withPlace<T>(appId: string, work: () => Promise<T>): Promise<T> {
+export async function withPlace<T>(appId: string, work: () => Promise<T>): Promise<T> {
   const its = places.get(appId) ?? { held: 0, line: [] };
   places.set(appId, its);
   if (its.held >= APP_FILE_PARTS_AT_ONCE) await new Promise<void>((go) => its.line.push(go));
@@ -90,7 +110,7 @@ export class FileWrite {
   private upload: PartedUpload | null = null;
   private readonly sha256 = new Bun.CryptoHasher("sha256");
   private crc = 0;
-  private facts: { contentType: string; width: number | null; height: number | null } | null = null;
+  private facts: Facts | null = null;
   private isOver = false;
   private isCancelled = false;
   /** The part that comes now. */
@@ -189,10 +209,7 @@ export class FileWrite {
     const { row, isSized } = this.reserved;
     await grow(this.deps, this.app, this.reserved, bytes.byteLength);
     if (!this.facts) {
-      const head = bytes.subarray(0, HEAD_BYTES);
-      const contentType = typeOf(nameOf(row.path), this.said, head);
-      const pixels = contentType.startsWith("image/") ? imageSize(head) : null;
-      this.facts = { contentType, width: pixels?.width ?? null, height: pixels?.height ?? null };
+      this.facts = factsOf(nameOf(row.path), this.said, bytes.subarray(0, HEAD_BYTES));
     }
     const { contentType } = this.facts;
     if (isSized && row.size <= this.partSize) await this.store.put(row.blobKey, bytes, { contentType });
@@ -223,14 +240,10 @@ export class FileWrite {
       let { contentType, width, height } = this.facts ?? { contentType: row.contentType, width: null, height: null };
       if (this.came === 0) await this.store.put(row.blobKey, new Uint8Array(), { contentType });
       if (this.upload) await this.store.parts.complete(this.upload, await this.store.parts.list(this.upload));
-      if (/^video\/(mp4|quicktime)$/.test(contentType)) {
-        const read = (start: number, end: number) => readWhole(this.store, row.blobKey, start, end);
-        const pixels = await videoSizeIn(read, size, MOOV_BYTES).catch(() => null);
-        [width, height] = [pixels?.width ?? null, pixels?.height ?? null];
-      }
+      if (isFilm(contentType)) ({ width, height } = await filmSize(this.store, row.blobKey, size));
       if (this.isCancelled) throw givenUp();
       const written = { size, contentType, width, height, sha256: this.sha256.digest("hex"), crc: this.crc };
-      const kept = await putInPlace(this.deps, this.app, this.reserved, written, once);
+      const kept = await putInPlace(this.deps, this.app, this.reserved, written, { once });
       if ("before" in kept) await this.drop();
       return kept;
     } catch (error) {

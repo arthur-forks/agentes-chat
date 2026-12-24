@@ -1,0 +1,3 @@
+ALTER TABLE "workspace_app_stored_files" ADD COLUMN "picked_by_user_id" text;--> statement-breakpoint
+ALTER TABLE "workspace_app_stored_files" ADD CONSTRAINT "workspace_app_stored_files_picked_fk" FOREIGN KEY ("picked_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "workspace_app_stored_files_picked" ON "workspace_app_stored_files" USING btree ("picked_by_user_id") WHERE "workspace_app_stored_files"."picked_by_user_id" is not null;

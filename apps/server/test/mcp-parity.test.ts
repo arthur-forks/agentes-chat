@@ -11,6 +11,9 @@ import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./h
  * `/api/app/organizations/:orgId` and every other one in full.
  */
 
+/** What a person picks on an app's page (ADR 0415 §5). An agent hands an app files through the app's own tools. */
+const APP_UPLOAD = "a file on its way from the person's device into an app they have open, never an agent's (ADR 0415)";
+
 const ORG = "/api/app/organizations/:orgId";
 const WRITES = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -496,6 +499,11 @@ const APP_ONLY: Record<string, string> = {
     "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
   "POST /workspace-apps/:app/page/errors":
     "the page itself reports what broke in it, for whoever builds the app, who reads it with read_app (ADR 0410)",
+  "POST /workspace-apps/:app/page/uploads": APP_UPLOAD,
+  "POST /workspace-apps/:app/page/uploads/:uploadId/links": APP_UPLOAD,
+  "PUT /workspace-apps/:app/page/uploads/:uploadId/parts/:number": APP_UPLOAD,
+  "POST /workspace-apps/:app/page/uploads/:uploadId/finish": APP_UPLOAD,
+  "DELETE /workspace-apps/:app/page/uploads/:uploadId": APP_UPLOAD,
   "POST /workspace-apps/:app/page/opened":
     "the screen says which page of an app the person looks at, which reads what linked there (ADR 0409 §11)",
   "PUT /workspace-apps/:app/mute": "what reaches the person's own devices is theirs to quiet (ADR 0409 §11)",

@@ -16,15 +16,16 @@ import type { SearchDeps } from "../../search";
 import { bytesOf, streamOf, writeWhole } from "../app-files/bytes";
 import { NoSuchFile, NotTaken, weighPath } from "../app-files/path";
 import { type AppFileDeps, doneBefore } from "../app-files/records";
+import type { RefOf } from "../app-files/refs";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { type AskingStep, writeOf } from "../executions/ask";
-import { keepLooking } from "../while-allowed";
+import { piecesWhile } from "../while-allowed";
 import type { PlaceNeed } from "./approved";
 import { changesOf, sinceNow } from "./changes";
 import { countRead } from "./counts";
 import { canSee, peopleOf } from "./people";
-import { listItems, readPage, readsItem } from "./read";
+import { listItems, readPage, readsItem, shownIn } from "./read";
 import { AS_ITSELF, type BoundPlace, HOLDS, type ItemKind, placeFor, placesNow } from "./readable";
 import { searchPlaces } from "./search";
 
@@ -40,6 +41,8 @@ export interface PlacesAsking {
   places: readonly PlaceNeed[];
   readOnly: boolean;
   step?: AskingStep;
+  /** What stands for a file on the page that asks. Null: no person's page does. */
+  refTo?: (of: RefOf) => string | null;
   /** Fires once the call that asks is over. */
   over?: AbortSignal;
 }
@@ -62,6 +65,7 @@ const ASKS = {
   read: z.object({ need: needName, file: z.string() }),
   whole: z.object({ need: needName, file: z.string() }),
   copy: z.object({ need: needName, file: z.string(), to: z.string(), nth: z.number().int().min(0).optional() }),
+  show: z.object({ need: needName, files: z.array(z.string()).max(APP_READ_ITEMS) }),
   page: z.object({ need: needName, page: z.string() }),
   search: z.object({ text: z.string().max(1000), limit: z.number().int().min(1).max(APP_SEARCH_FOUND).optional() }),
   people: z.object({}),
@@ -108,21 +112,13 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRe
   };
   /** Its bytes, for as long as the app may read it and the call that asked goes on (ADR 0401 §3). */
   async function* bytesIn(place: BoundPlace, id: string, file: Awaited<ReturnType<typeof fileIn>>) {
-    let stops: Error | null = null;
-    const end = keepLooking(async () => {
-      if (!(await readsItem(db, app, place, "file", id))) stops = refusal("not_bound", { what: place.need });
-    });
-    try {
-      for await (const piece of "stored" in file ? bytesOf(deps, file.stored) : [file.body]) {
-        if (stops) throw stops;
-        asking.over?.throwIfAborted();
-        yield piece;
-      }
-      if (stops) throw stops;
+    const refused = async () =>
+      (await readsItem(db, app, place, "file", id)) ? null : refusal("not_bound", { what: place.need });
+    for await (const piece of piecesWhile(refused, "stored" in file ? bytesOf(deps, file.stored) : [file.body])) {
       asking.over?.throwIfAborted();
-    } finally {
-      end();
+      yield piece;
     }
+    asking.over?.throwIfAborted();
   }
 
   const answers: { [W in What]: (asked: z.infer<(typeof ASKS)[W]>, whole: AnswerWhole) => Promise<Response> } = {
@@ -166,6 +162,18 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRe
       const written = { path, size: file.size, type: file.type, most: APP_FILE_BYTES };
       const kept = await writeWhole(files, app, written, bytesIn(place, id, file), once);
       return new Response("before" in kept ? kept.before : JSON.stringify(kept));
+    },
+    async show({ need, files: ids }, whole) {
+      const place = await placed(need);
+      if (!HOLDS[place.kind].includes("file")) throw new NotTaken(`${need} has no files`);
+      return whole(async () => {
+        const there = await shownIn(db, app, place, ids.filter(isId));
+        const shown = ids.map((id) => {
+          const facts = there.get(id);
+          return facts ? { ref: asking.refTo?.({ need: place.need, file: id }) ?? null, ...facts } : null;
+        });
+        return JSON.stringify(shown);
+      });
     },
     async page({ need, page }, whole) {
       const place = await placed(need);

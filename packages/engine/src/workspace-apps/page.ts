@@ -4,6 +4,7 @@
  */
 import { createHash } from "node:crypto";
 import {
+  APP_FILE_REF_FRESH_MS,
   APP_INPUT_DEPTH,
   APP_PAGE_CALLS_A_MINUTE,
   APP_PAGE_ERROR_CHARS,
@@ -39,11 +40,11 @@ const { users, workspaceAppPageErrors, workspaceAppRevisions, workspaceApps, wor
 export interface AppPageDeps extends Omit<AppCallDeps, "db"> {
   db: Database;
   rateLimiter: RateLimiter;
-  appDatabases?: Pick<AppDatabases, "run" | "written"> | null;
+  appDatabases?: (Pick<AppDatabases, "run" | "written"> & Partial<Pick<AppDatabases, "changed">>) | null;
   watchers: Pick<AppWatchers, "seal" | "stale" | "inLine">;
 }
 
-interface Asking {
+export interface AppPageAsking {
   orgId: string;
   userId: string;
   /** Its handle, as its address has it, or its id. */
@@ -84,8 +85,8 @@ export interface OpenedApp {
   without: "archived" | "nothing_live" | "no_page" | "files_lost" | null;
 }
 
-/** The app and its live Version, for a person it is open to. */
-async function openTo(db: Database, { orgId, userId, app }: Asking) {
+/** The app and its live Version, for a person it is open to. Throws where it isn't, or is gone. */
+export async function openAppTo(db: Database, { orgId, userId, app }: AppPageAsking) {
   const membership = await requireActiveMembership(db, userId, orgId);
   const [found] = await db
     .select({
@@ -126,9 +127,19 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
   };
 }
 
+/** Why it isn't open to the person any more. Null: it is. */
+export const appClosedTo = (db: Database, asking: AppPageAsking): Promise<Error | null> =>
+  openAppTo(db, asking).then(
+    () => null,
+    (error) => {
+      if (error instanceof ForbiddenError || error instanceof NotFoundError) return error;
+      throw error;
+    },
+  );
+
 /** All that stands around its page, which may change while that is open. */
-async function around(deps: AppPageDeps, asking: Asking) {
-  const { app, version, viewer, draft, manages, asks, revision, standing, owner } = await openTo(deps.db, asking);
+async function around(deps: AppPageDeps, asking: AppPageAsking) {
+  const { app, version, viewer, draft, manages, asks, revision, standing, owner } = await openAppTo(deps.db, asking);
   const { id, handle, name } = app;
   const seen = sealPage(deps, app, viewer.id, revision);
   const ready = manages || viewer.level === "edit" ? await readyVersion(deps.db, app, version) : null;
@@ -143,7 +154,7 @@ async function around(deps: AppPageDeps, asking: Asking) {
 }
 
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
-export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
+export async function openAppPage(deps: AppPageDeps, asking: AppPageAsking): Promise<OpenedApp> {
   const { opened, version } = await around(deps, asking);
   if (opened.standing.state === "archived") return { ...opened, page: null, without: "archived" };
   if (!version) return { ...opened, page: null, without: "nothing_live" };
@@ -180,7 +191,7 @@ const sealPage = (
 /** What the host of an open page asks when it hears that something about the app itself may have changed. */
 export async function appPageNow(
   deps: AppPageDeps,
-  asking: Asking,
+  asking: AppPageAsking,
 ): Promise<Omit<OpenedApp, "page" | "without"> & { version: number | null }> {
   const { opened, version } = await around(deps, asking);
   return { ...opened, version: version?.number ?? null };
@@ -198,6 +209,8 @@ const refused = (code: string, more: Partial<AppFailure> = {}): AppPageAnswer =>
 export interface AppPageNews {
   /** With a Watch's: what it was read from, sealed, for the host to hold. */
   seen?: string;
+  /** With a Watch's that shows files: in how many seconds to run it again, for what stands for them ends (ADR 0415 §5). */
+  again?: number;
   /** With a call's that ran: the held Watches to run again. Left out: nobody can say, so all of them. */
   stale?: number[];
 }
@@ -209,7 +222,7 @@ export interface AppPageNews {
  */
 export async function callFromPage(
   deps: AppPageDeps,
-  asking: Asking,
+  asking: AppPageAsking,
   call: {
     tool: string;
     input: unknown;
@@ -219,7 +232,7 @@ export async function callFromPage(
     signal?: AbortSignal;
   },
 ): Promise<AppPageAnswer & AppPageNews> {
-  const open = await openTo(deps.db, asking);
+  const open = await openAppTo(deps.db, asking);
   const { app } = open;
   const reader = { orgId: app.orgId, appId: app.id, userId: asking.userId };
   // Counted before it waits: a page can ask far more often than it may, and a call that waits looks again and again.
@@ -242,23 +255,27 @@ export async function callFromPage(
   const reads = (names: string[]) => {
     for (const name of names) tables.add(name);
   };
+  let again: number | undefined;
+  const shows = () => {
+    again = APP_FILE_REF_FRESH_MS / 1000;
+  };
   const { answer, revision } = (await deps.watchers.inLine(app.id, call, async (waited) =>
-    runFromPage(deps, asking, waited ? await openTo(deps.db, asking) : open, call, reads),
+    runFromPage(deps, asking, waited ? await openAppTo(deps.db, asking) : open, call, { reads, shows }),
   )) ?? { answer: refused("limit_reached", { what: "calls_in_flight", retryable: true }), revision: open.revision };
   // One that failed, or read no table, may have another answer after any change.
   const known = answer.ok && tables.size > 0;
-  return { ...answer, seen: deps.watchers.seal(reader, { revision, tables: known ? [...tables] : null }) };
+  return { ...answer, again, seen: deps.watchers.seal(reader, { revision, tables: known ? [...tables] : null }) };
 }
 
 async function runFromPage(
   deps: AppPageDeps,
-  asking: Asking,
-  opened: Awaited<ReturnType<typeof openTo>>,
+  asking: AppPageAsking,
+  opened: Awaited<ReturnType<typeof openAppTo>>,
   call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
-  reads?: (tables: string[]) => void,
+  hears?: { reads: (tables: string[]) => void; shows: () => void },
 ): Promise<{ answer: AppPageAnswer; ran: boolean; revision: number }> {
   const { version, updating, viewer, revision, standing } = opened.updating
-    ? await onceUpdated(() => openTo(deps.db, asking), call.signal)
+    ? await onceUpdated(() => openAppTo(deps.db, asking), call.signal)
     : opened;
   const not = (code: string, more?: Partial<AppFailure>) => ({ answer: refused(code, more), ran: false, revision });
   if (updating) return not("updating", { retryable: true });
@@ -271,22 +288,17 @@ async function runFromPage(
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return not("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return not("invalid_input");
-  const closed = () =>
-    openTo(deps.db, asking).then(
-      () => null,
-      (error) => {
-        if (error instanceof ForbiddenError || error instanceof NotFoundError) return error;
-        throw error;
-      },
-    );
-  const called = await whileAllowed(closed, call.signal, (signal) =>
-    callAppTool(deps, version, tool, standing, {
-      kind: isRead ? "read" : "action",
-      input,
-      caller: { via: "page", person: viewer },
-      signal,
-      reads,
-    }),
+  const called = await whileAllowed(
+    () => appClosedTo(deps.db, asking),
+    call.signal,
+    (signal) =>
+      callAppTool(deps, version, tool, standing, {
+        kind: isRead ? "read" : "action",
+        input,
+        caller: { via: "page", person: viewer },
+        signal,
+        ...hears,
+      }),
   );
   const answer: AppPageAnswer = called.ok ? { ok: true, value: called.value } : { ok: false, error: called.error };
   return { answer, ran: !isRead, revision };
@@ -311,10 +323,10 @@ const clean = (text: string, most: number) => cut(Buffer.from(text.replaceAll("\
 /** Keeps what went wrong in a page for its builder. False: this person's pages of the app said enough for now. */
 export async function reportPageError(
   deps: Pick<AppPageDeps, "db" | "rateLimiter">,
-  asking: Asking,
+  asking: AppPageAsking,
   error: { version: number; kind: AppPageErrorKind; message: string; stack?: string; route: string },
 ): Promise<boolean> {
-  const { app } = await openTo(deps.db, asking);
+  const { app } = await openAppTo(deps.db, asking);
   const rule = { limit: APP_PAGE_REPORTS_A_MINUTE, windowMs: 60_000 };
   if (!(await deps.rateLimiter.consume(`app-page-error:${app.id}:${asking.userId}`, rule)).allowed) return false;
   const [version] = await deps.db

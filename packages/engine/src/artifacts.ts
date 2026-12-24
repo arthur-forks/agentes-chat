@@ -2537,7 +2537,7 @@ export async function fileForApp(
   deps: ArtifactDeps,
   orgId: string,
   artifactId: string,
-): Promise<({ type: string } & ({ stored: StoredObject } | { body: Uint8Array })) | null> {
+): Promise<({ name: string; type: string } & ({ stored: StoredObject } | { body: Uint8Array })) | null> {
   const [a] = await deps.db
     .select()
     .from(artifacts)
@@ -2545,11 +2545,11 @@ export async function fileForApp(
   if (!a) return null;
   const v = await versionRow(deps.db, a);
   if (isLiveArtifactKind(a.kind)) {
-    const { body, contentType } = await liveFile(deps, a, a.kind, v, a.kind === "document" ? { format: "md" } : {});
-    return { type: contentType, body };
+    const made = await liveFile(deps, a, a.kind, v, a.kind === "document" ? { format: "md" } : {});
+    return { name: made.filename, type: made.contentType, body: made.body };
   }
   const { storageConfigId, blobKey, size, contentType } = v;
-  return { type: contentType, stored: { orgId, storageConfigId, blobKey, size } };
+  return { name: v.fileName ?? a.title, type: contentType, stored: { orgId, storageConfigId, blobKey, size } };
 }
 /** Where an object of a workspace's is kept. */
 export interface StoredObject {

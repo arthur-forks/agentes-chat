@@ -19,6 +19,7 @@ import {
   createAppAccounts,
   createAppDatabases,
   createAppExecutions,
+  createAppFileRefs,
   createAppOutbound,
   createAppWatchers,
   createLocalKeyWrapper,
@@ -95,6 +96,7 @@ export async function executionsApp(
     now: () => now,
   });
   const watchers = createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" });
+  const fileRefs = createAppFileRefs({ masterSecret: "a stand-in for the server's key", now: () => now });
   const deps: AppPageDeps & AppVersionDeps & AppAccountDeps = {
     db: f.db,
     blobs,
@@ -109,6 +111,7 @@ export async function executionsApp(
     outbound,
     rateLimiter,
     watchers,
+    fileRefs,
   };
   const [made] = await f.db
     .insert(schema.workspaceApps)
