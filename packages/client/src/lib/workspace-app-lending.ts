@@ -37,6 +37,13 @@ export interface LendRow {
   away: boolean;
 }
 
+/** An account by its name, and whether it is lent also when they are away. */
+export interface Lent {
+  account: string;
+  away: boolean;
+}
+const lentAs = ({ account, away }: LendRow): Lent => ({ account: account.account, away });
+
 function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
   const { form, own } = account;
   const read = (form?.fields ?? []).filter(({ readable }) => readable).map(fieldLabel);
@@ -60,7 +67,8 @@ export const lendsAt = ({ hosts }: Pick<OwnAccount, "hosts">, away: boolean) => 
 /**
  * A person's hand on what an app asks of theirs. Everything starts ticked, at the level it has or "While I use it".
  * `allow` lends the ticked ones: one connected already at once, and each of the others through its own dialog, `connecting`,
- * one after another. `onDone` once nothing ticked is left to connect, or on `notNow`.
+ * one after another. It answers what there is to connect, for the phone, whose dialogs are screens: they take that list
+ * along, and the hand is told `left`. `onDone` once nothing ticked is left to connect, or on `notNow`.
  */
 export function useLendingHand(
   t: TFunction,
@@ -112,25 +120,27 @@ export function useLendingHand(
       setOff(now);
     },
     choose: (account: string, away: boolean) => setLevels((now) => ({ ...now, [account]: away })),
-    allow: async () => {
+    allow: async (): Promise<Lent[]> => {
       setFailed(null);
       try {
         for (const { account, away } of asked)
           if (account.state === "connected" && account.form?.over)
             await lend.mutateAsync({ account: account.account, over: account.form.over, ...lendsAt(account, away) });
       } catch (error) {
-        return setFailed(errorText(t, error));
+        setFailed(errorText(t, error));
+        return [];
       }
       answered(unlent.filter(({ on }) => !on).map(({ account }) => account.account));
       if (toConnect.length === 0) onDone();
       else setQueue(toConnect.map(({ account }) => account.account));
+      return toConnect.map(lentAs);
     },
     notNow: () => {
       answered(unlent.map(({ account }) => account.account));
       onDone();
     },
     /** The account whose dialog is open now, and the level it is lent at. */
-    connecting: next ? { account: next.account.account, away: next.away } : null,
+    connecting: next ? lentAs(next) : null,
     connected: () => {
       const rest = queue.slice(1);
       setQueue(rest);

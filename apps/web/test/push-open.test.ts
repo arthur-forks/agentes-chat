@@ -315,6 +315,12 @@ describe("a pushed notification that can't be read", () => {
       to: "/org/$orgId/c/$channelId",
       params: { channelId: "d1" },
     });
+    // An account the reader connected of their own in an app: their settings.
+    const own = { orgId: ORG, notificationId: ID, kind: "workspace_app_account", workspaceAppId: "a1", own: "true" };
+    expect(fallbackTarget(pushOpenDataOf(own) as PushOpenData)).toEqual({
+      to: "/org/$orgId/settings/lent/$app",
+      params: { app: "a1" },
+    });
     // At the message the push named, and the request itself.
     expect(fallbackTarget(data({ kind: "mention", channelId: "c1", messageId: "m1" }))).toEqual({
       to: "/org/$orgId/c/$channelId",

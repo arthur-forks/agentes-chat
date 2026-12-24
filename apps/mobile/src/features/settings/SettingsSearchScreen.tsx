@@ -1,4 +1,4 @@
-import { useAuthConfig, useSurfaceLinks } from "@agenteschat/client";
+import { useAuthConfig, useSurfaceLinks, useWorkspaceApps } from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { markTerms, searchTerms } from "@agenteschat/client/lib/search-filters";
 import { linksShown } from "@agenteschat/client/lib/surface-links";
@@ -22,7 +22,7 @@ export const PATH_SEPARATOR = " › ";
 /** The settings this person has here, found by `q` (`findSettings`), in their language. */
 export function useFoundSettings(q: string): FoundSetting[] {
   const { t } = useTranslation();
-  const { org } = useOrg();
+  const { org, orgId } = useOrg();
   const { others } = usePersonalView();
   const icon = useAppIcon();
   const server = useAuthConfig().data;
@@ -31,13 +31,16 @@ export function useFoundSettings(q: string): FoundSetting[] {
   const feedback = server?.feedback === true;
   const appIcon = icon.supported && icon.icon !== null;
   const links = linksShown(useSurfaceLinks().data);
+  const lent = useWorkspaceApps(orgId).data?.on === true;
   const active = Boolean(q.trim());
   const index = useMemo(
     () =>
       active
-        ? prepareSettings(settingsIndex({ org, others, appIcon, about, contact, feedback, links }), (key) => t(key))
+        ? prepareSettings(settingsIndex({ org, others, appIcon, about, contact, feedback, links, lent }), (key) =>
+            t(key),
+          )
         : [],
-    [active, org, others, appIcon, about, contact, feedback, links, t],
+    [active, org, others, appIcon, about, contact, feedback, links, lent, t],
   );
   return useMemo(() => findSettings(q, index), [q, index]);
 }

@@ -573,8 +573,7 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
   // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
   // An account of the reader's own: they alone lend it, in their settings.
-  if (n.kind === "workspace_app_account" && s.own && s.workspaceAppId)
-    return { to: "/org/$orgId/settings/lent/$app", params: { app: s.workspaceAppId } };
+  if (n.kind === "workspace_app_account" && s.own && s.workspaceAppId) return lentTarget(s.workspaceAppId);
   if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId);
   // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
   // and so does one of an app that isn't open to me: its words are all there is.
@@ -891,6 +890,9 @@ export const appStateTarget = (app: string | undefined): OpenTarget =>
   app
     ? { to: "/org/$orgId/app-manage/$app", params: { app } }
     : { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
+
+/** What that app holds of the reader's, in their own settings. */
+export const lentTarget = (app: string): OpenTarget => ({ to: "/org/$orgId/settings/lent/$app", params: { app } });
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;

@@ -3,7 +3,7 @@ import { ConnectAccountScreen } from "@/features/workspace-apps/ConnectAccount";
 
 /**
  * An account a Workspace app uses, to connect or to read how it stands (`/app-account/<app id>?account=<name>`, ADR 0408
- * §7). `?then=`: the ones that come after it, a comma between them. `?signedIn=`: a sign-in at its service that came back
+ * §7). `?then=`: the ones that come after it, a comma between them. `?away=`: of the person's own, which they lend also when they are away, once they said. `?signedIn=`: a sign-in at its service that came back
  * to the app after it was closed.
  */
 export default function AppAccountRoute() {
@@ -11,8 +11,10 @@ export default function AppAccountRoute() {
     app = "",
     account = "",
     then,
+    away,
     signedIn,
-  } = useLocalSearchParams<{ app: string; account?: string; then?: string; signedIn?: string }>();
+  } = useLocalSearchParams<{ app: string; account?: string; then?: string; away?: string; signedIn?: string }>();
+  const names = (list: string) => list.split(",").filter(Boolean);
   // Another account of the same route starts empty: what was typed is the first one's.
   return (
     <ConnectAccountScreen
@@ -20,7 +22,8 @@ export default function AppAccountRoute() {
       app={app}
       account={account}
       {...(signedIn ? { signedIn } : {})}
-      then={then ? then.split(",").filter(Boolean) : []}
+      then={names(then ?? "")}
+      away={away === undefined ? undefined : names(away)}
     />
   );
 }

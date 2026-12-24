@@ -11,6 +11,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { type IconName, type RowMenuItem, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { lentAppHref } from "../links/logic";
 import { useOpenDm } from "../new/useOpenDm";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
@@ -42,13 +43,19 @@ export function useMyApps() {
         onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
       },
     );
-  /** Its notifications quiet or not, where else it may stand, then one up or down among those beside it. */
+  /** Its notifications quiet or not, what it holds of mine, where else it may stand, then one up or down among those beside it. */
   const menu = (app: WorkspaceAppEntry): RowMenuItem[] => [
     {
       label: t(app.muted ? "workspaceApps.notices.unmute" : "workspaceApps.notices.mute"),
       icon: app.muted ? "sound" : "mute",
       section: "notices",
       onPress: () => setMuted(app, !app.muted),
+    },
+    {
+      label: t("workspaceApps.lending.open"),
+      icon: "key",
+      section: "notices",
+      onPress: () => router.push(lentAppHref(app.handle)),
     },
     ...APP_PLACES.filter((place) => place !== app.place).map((place) => ({
       label: t(PLACE_ACTIONS[place].label),

@@ -1,7 +1,5 @@
 import {
   useAppSignInOutcome,
-  useWorkspaceAppAccess,
-  useWorkspaceApps,
   type WorkspaceAppAccount,
   type WorkspaceAppAccountItem,
   type WorkspaceAppSignInOutcome,
@@ -20,6 +18,7 @@ import {
   useAccountForm,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
+import { isOwnAccount } from "@agenteschat/client/lib/workspace-app-lending";
 import { signsIn } from "@agenteschat/client/lib/workspace-app-sign-in";
 import { Fragment, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -41,21 +40,11 @@ import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/part
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { successHaptic } from "../shared/parts";
+import { goBack, successHaptic } from "../shared/parts";
 import { InputField } from "../vault/parts";
-import { Settled, useAskFor } from "./account-parts";
+import { Settled, useAppName, useAskFor } from "./account-parts";
+import { Lending } from "./Lending";
 import { SignInAccount } from "./SignInAccount";
-
-/** An app's name for whoever has it in their list or looks after it. Null: it is being read. */
-function useAppName(app: string) {
-  const { t } = useTranslation();
-  const orgId = useOrgId();
-  const list = useWorkspaceApps(orgId);
-  const mine = list.data?.apps.find(({ id }) => id === app);
-  const access = useWorkspaceAppAccess(orgId, app, !list.isPending && !mine);
-  const name = mine?.name ?? access.data?.app.name;
-  return name ?? (access.isError ? t("workspaceApps.one") : null);
-}
 
 /**
  * An account a Workspace app uses (ADR 0408 §7), the web's dialog as a screen: opened from the app's manage page, its card
@@ -65,11 +54,14 @@ export function ConnectAccountScreen({
   app,
   account: name,
   then = [],
+  away,
   signedIn,
 }: {
   app: string;
   account: string;
   then?: string[];
+  /** Of the person's own: which they lend also when they are away. Undefined: they weren't asked yet. */
+  away?: string[] | undefined;
   /** A sign-in at its service that came back to the app after it was closed. */
   signedIn?: string;
 }) {
@@ -80,8 +72,13 @@ export function ConnectAccountScreen({
   const back = useAppSignInOutcome(orgId, signedIn ?? "", signedIn !== undefined);
   // Just approved: what was read before says it can't be connected yet.
   const waits = appName === null || back.isLoading || (isFetching && !account?.mayConnect);
+  // One of their own that they don't lend is asked for first (ADR 0409 §8). As it was opened: the answer changes that.
+  const [asks, setAsks] = useState<boolean | null>(null);
+  if (!waits && account && asks === null)
+    setAsks(isOwnAccount(account) && account.state === "not_connected" && !away && signedIn === undefined);
+  if (!waits && account && asks) return <Lending app={{ id: app, name: appName }} only={name} onDone={goBack} />;
   if (!waits && account)
-    return <Opened app={{ id: app, name: appName }} account={account} then={then} outcome={back.data} />;
+    return <Opened app={{ id: app, name: appName }} account={account} then={then} away={away} outcome={back.data} />;
   return (
     <SettingsPage title={t("workspaceApps.reach.groups.account")}>
       {error && !isGone(error) ? (
@@ -95,21 +92,22 @@ export function ConnectAccountScreen({
   );
 }
 
+/** What comes after it, and how the person's own are lent. */
+interface Then {
+  then: string[];
+  away: string[] | undefined;
+}
 interface Shown {
   app: { id: string; name: string };
   account: WorkspaceAppAccount;
 }
 
-function Opened({
-  then,
-  outcome,
-  ...shown
-}: Shown & { then: string[]; outcome: WorkspaceAppSignInOutcome | undefined }) {
+function Opened({ outcome, ...on }: Shown & Then & { outcome: WorkspaceAppSignInOutcome | undefined }) {
   // As it was opened: one they fill in stays theirs to finish, whatever anyone else does meanwhile.
-  const [fills] = useState(shown.account.mayConnect);
-  const { app, account } = shown;
-  if (fills && signsIn(account)) return <SignInAccount app={app} account={account} then={then} outcome={outcome} />;
-  return fills ? <Fill {...shown} then={then} /> : <Look {...shown} />;
+  const [fills] = useState(on.account.mayConnect);
+  const { account } = on;
+  if (fills && signsIn(account)) return <SignInAccount {...on} account={account} outcome={outcome} />;
+  return fills ? <Fill {...on} /> : <Look app={on.app} account={account} />;
 }
 
 /** How an account stands, for whoever may not connect it. */
@@ -137,9 +135,9 @@ function Look({ app, account }: Shown) {
   );
 }
 
-function Fill({ app, account, then }: Shown & { then: string[] }) {
+function Fill({ app, account, then, away }: Shown & Then) {
   const { t } = useTranslation();
-  const hand = useAccountForm(t, useOrgId(), app.id, account);
+  const hand = useAccountForm(t, useOrgId(), app.id, account, away?.includes(account.account));
   const { form, done, failed, busy, count, total, asRows } = hand;
   // What it was opened for: it is connected by the time that worked.
   const [act] = useState(() => accountAct(account));
@@ -156,6 +154,7 @@ function Fill({ app, account, then }: Shown & { then: string[] }) {
         title={title}
         account={done ?? account}
         then={done ? then : []}
+        away={away}
         isDone={!!done}
         onLeave={leave}
       />

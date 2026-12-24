@@ -6,6 +6,7 @@ import {
   useKitTexts,
   useWorkspaceAppPage,
 } from "@agenteschat/client/lib/workspace-app-host";
+import { lendingStrip, useLendingCard } from "@agenteschat/client/lib/workspace-app-lending";
 import {
   type AppWithPage,
   appOpenPath,
@@ -17,7 +18,7 @@ import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
 import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
-import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
@@ -30,7 +31,19 @@ import { useScreenReaderOn } from "@/lib/screen-reader";
 import { serverUrl } from "@/lib/server";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { ACT_LINE, Button, EmptyState, Icon, Notice, SCREEN_X, Text, TO_END, useTheme, useToast } from "@/ui";
+import {
+  ACT_LINE,
+  Button,
+  EmptyState,
+  type HeaderAction,
+  Icon,
+  Notice,
+  SCREEN_X,
+  Text,
+  TO_END,
+  useTheme,
+  useToast,
+} from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { barTitleStyle, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
@@ -38,12 +51,21 @@ import { ISOLATED_WEB_VIEW } from "../blocks/logic";
 import { mixHex } from "../dashboards/logic";
 import { PageBones } from "../files/PageBones";
 import { ownLinkHref } from "../links/app-links";
-import { appAccessHref, appAccountHref, appManageHref, appRequestHref, appVersionHref } from "../links/logic";
+import {
+  appAccessHref,
+  appAccountHref,
+  appLendHref,
+  appManageHref,
+  appRequestHref,
+  appVersionHref,
+  lentAppHref,
+} from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useConnection } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
 import { useAppActs } from "./AppState";
 import { keptKitFile } from "./kit-files";
+import { Lending } from "./Lending";
 import { moveTo, shownRoute, startRoutes, stepBack, stripGoesBack } from "./routes";
 
 const IOS = Platform.OS === "ios";
@@ -65,7 +87,15 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const { orgId, org } = useOrg();
   const inSheet = useContext(InSectionSheet);
   const pages = useConnection()?.appPages;
-  const { data: opened, error, refetch, hasNew, refused, isFetching } = useWorkspaceAppPage(orgId, app, pages);
+  const { data: opened, error, refetch, hasNew, refused, changed, isFetching } = useWorkspaceAppPage(orgId, app, pages);
+  const card = useLendingCard(opened);
+  const onTop = useIsFocused();
+  const wasOnTop = useRef(onTop);
+  // Back from a screen over it, where they may have changed what the app uses of theirs.
+  useEffect(() => {
+    if (onTop && !wasOnTop.current) changed();
+    wasOnTop.current = onTop;
+  }, [onTop, changed]);
   const { act, isPending } = useAppActs();
   const here = { workspace: org?.name ?? "", locale: i18n.language };
   const why = opened?.page ? null : appWithoutPage(t, opened ? { opened, ...here } : { error });
@@ -91,50 +121,95 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   }, [held, tinted, c.bg, c.ink, c.scrim]);
   // Whoever may have it changed reads its source too (ADR 0401 §5).
   const reads = opened && (opened.manages || opened.viewer.level === "edit");
+  const actions: HeaderAction[] = !opened
+    ? []
+    : [
+        ...(opened.holds && !archived
+          ? [
+              {
+                icon: "key" as const,
+                sf: "key" as const,
+                label: t("workspaceApps.lending.open"),
+                disabled: tinted,
+                onPress: () => router.push(lentAppHref(opened.app.handle)),
+              },
+            ]
+          : []),
+        ...(opened.manages
+          ? [
+              {
+                icon: "filter" as const,
+                sf: "slider.horizontal.3" as const,
+                label: t("workspaceApps.manage.open"),
+                disabled: tinted,
+                onPress: () => router.push(appManageHref(opened.app.handle)),
+              },
+            ]
+          : reads && !archived
+            ? [
+                {
+                  icon: "clock" as const,
+                  sf: "clock.arrow.circlepath" as const,
+                  label: t("workspaceApps.versions.title"),
+                  disabled: tinted,
+                  onPress: () => router.push(appVersionHref(opened.app.handle)),
+                },
+              ]
+            : []),
+        ...(opened.manages && !archived && !opened.app.draft
+          ? [
+              {
+                icon: "share" as const,
+                sf: "square.and.arrow.up" as const,
+                label: t("workspaceApps.share.open"),
+                disabled: tinted,
+                onPress: () => router.push(appAccessHref(opened.app.id)),
+              },
+            ]
+          : []),
+      ];
+  // What it asks of the person's own comes before its page: no code of the app runs yet.
+  if (opened && card.shows)
+    return (
+      <Lending
+        key={opened.app.id}
+        app={opened.app}
+        before
+        actions={actions}
+        onDone={() => {
+          card.settle();
+          changed();
+        }}
+      />
+    );
+  const lends = opened?.page ? lendingStrip(t, opened.app.name, opened.lending) : null;
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
       <PushedHeader
         title={opened?.app.name ?? ""}
         subtitle={opened?.app.draft ? t("workspaceApps.draft") : undefined}
         {...(tinted ? { titleColor: under(c.scrim, c.ink), subtitleColor: under(c.scrim, c.muted) } : {})}
-        actions={
-          opened?.manages || (reads && !archived)
-            ? [
-                opened.manages
-                  ? {
-                      icon: "filter",
-                      sf: "slider.horizontal.3",
-                      label: t("workspaceApps.manage.open"),
-                      disabled: tinted,
-                      onPress: () => router.push(appManageHref(opened.app.handle)),
-                    }
-                  : {
-                      icon: "clock",
-                      sf: "clock.arrow.circlepath",
-                      label: t("workspaceApps.versions.title"),
-                      disabled: tinted,
-                      onPress: () => router.push(appVersionHref(opened.app.handle)),
-                    },
-                ...(opened.manages && !archived && !opened.app.draft
-                  ? [
-                      {
-                        icon: "share" as const,
-                        sf: "square.and.arrow.up" as const,
-                        label: t("workspaceApps.share.open"),
-                        disabled: tinted,
-                        onPress: () => router.push(appAccessHref(opened.app.id)),
-                      },
-                    ]
-                  : []),
-              ]
-            : undefined
-        }
+        {...(actions.length > 0 ? { actions } : {})}
       />
       <Stack.Screen options={bar} />
       <View
         accessibilityElementsHidden={Boolean(undim)}
         importantForAccessibility={undim ? "no-hide-descendants" : "auto"}
       >
+        {/* It is the person's own to settle, so it stands whatever the app says to whoever manages it. */}
+        {opened && lends ? (
+          <View style={[styles.asks, { backgroundColor: c.plate }]} accessibilityRole="alert">
+            <Text variant="footnote" tone="ink2" style={styles.fill}>
+              {lends}
+            </Text>
+            <Button
+              variant="text"
+              size="sm"
+              label={t("appKit.review")}
+              onPress={() => router.push(appLendHref(opened.app.id))}
+            />
+          </View>
+        ) : null}
         {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
         {!opened || archived || hasNew ? null : opened.ready && takesVersions(opened.standing) ? (
           <Ready app={opened.app.handle} version={opened.ready} manages={opened.manages} />
@@ -336,6 +411,9 @@ function AppFrame({
     },
     connect: (account) => {
       if (asked()) router.push(appAccountHref(opened.app.id, account));
+    },
+    review: (what) => {
+      if (asked()) router.push(appLendHref(opened.app.id, what));
     },
   });
   const { document, stage, hear, left, undim, retry } = frame;

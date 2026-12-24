@@ -6,7 +6,15 @@ import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import { appTabOf } from "@agenteschat/client/lib/workspace-app-manage";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
-import { appManageHref, appPageHref, appVersionHref, chatHref, IMPROVEMENTS_HREF, notificationHref } from "./logic";
+import {
+  appManageHref,
+  appPageHref,
+  appVersionHref,
+  chatHref,
+  IMPROVEMENTS_HREF,
+  lentAppHref,
+  notificationHref,
+} from "./logic";
 import { workspaceOnScreen } from "./on-screen";
 
 /**
@@ -28,6 +36,7 @@ export const SETTINGS_SCREENS: Record<string, string> = {
   account: "/me/account",
   notifications: "/me/notifications",
   links: "/me/linked-accounts",
+  lent: "/me/lent-apps",
   apps: "/settings/apps",
   general: "/settings/general",
   members: "/me/members",
@@ -194,6 +203,8 @@ function workspaceScreen(
         }
         return isSafeId(sub) ? `/settings/devices/${sub}` : null;
       }
+      // What one Workspace app holds of the person's (ADR 0409 §8).
+      if (id === "lent" && sub !== undefined) return sub && sub.length <= 200 ? lentAppHref(sub) : null;
       // An agent open on Agents and access: its own screen here.
       if (id === "access" && isSafeId(q.agent)) return `/settings/access/${q.agent}`;
       // The app store over Apps (ADR 0016, addendum of 2026-12-13): the phone's own store screen.

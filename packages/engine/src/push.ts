@@ -585,6 +585,8 @@ export const PUSH_PLACE_KEYS = [
   "requestId",
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's apps.
   "workspaceAppId",
+  // An account the reader connected of their own (ADR 0409 §8): their settings, not the app's page among the workspace's.
+  "own",
   // One of a Workspace app's own (ADR 0409 §11): the app, and the page in it.
   "appHandle",
   "appRoute",

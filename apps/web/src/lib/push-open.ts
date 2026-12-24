@@ -4,6 +4,7 @@ import {
   INBOX_FILTERS,
   type InboxFilter,
   isAppStateNotice,
+  lentTarget,
   type OpenTarget,
   ROUTINE_TROUBLE,
   WIDGET_NOTICES,
@@ -34,6 +35,8 @@ export interface PushOpenData {
   widgetId?: string;
   /** The Workspace app that was paused or passed on (ADR 0401). */
   workspaceAppId?: string;
+  /** What it says is of an account of the reader's own in that app (ADR 0409 §8). */
+  own?: boolean;
   /** The one thing that waits in a Workspace app (ADR 0409 §11): the app, open to the person, and its page. */
   appHandle?: string;
   appRoute?: string;
@@ -71,6 +74,7 @@ export function pushOpenDataOf(raw: unknown): PushOpenData | null {
   };
   for (const key of PLACE_KEYS) if (isId(data[key])) out[key] = data[key];
   if (isId(data.user)) out.user = data.user;
+  if (data.own === "true") out.own = true;
   const route = appRoute(data.appRoute);
   if (route) out.appRoute = route;
   return out;
@@ -179,6 +183,7 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind === "device.folder_request")
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
+  if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
   if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId);
   // What waited in an app is gone from the inbox: its page still says how that stands.

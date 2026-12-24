@@ -57,6 +57,8 @@ export interface SettingsReach {
   feedback?: boolean;
   /** Some outside surface the server bridges lets this account link it: Você's Linked accounts. */
   links?: boolean;
+  /** The server runs Workspace apps, which may hold something of the person's (ADR 0409 §8). */
+  lent?: boolean;
 }
 
 const ME = "mobile.me.title";
@@ -124,6 +126,14 @@ function mine(reach: SettingsReach): SettingEntry[] {
       label: "settings.section.links",
       path: pref,
       href: "/me/linked-accounts",
+    },
+    reach.lent === true && {
+      id: "lent",
+      scope: "me",
+      icon: "key",
+      label: "settings.section.lent",
+      path: pref,
+      href: "/me/lent-apps",
     },
     !!org && {
       id: "start",

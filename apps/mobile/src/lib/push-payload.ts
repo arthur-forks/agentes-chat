@@ -33,6 +33,8 @@ const FIELDS = [
   "requestId",
   // A Workspace app (ADR 0409 §11): the app, and where in it what waits is.
   "workspaceAppId",
+  // What it says is of an account of the reader's own in it (ADR 0409 §8).
+  "own",
   "appHandle",
   "appRoute",
   // A call that rings or was missed (ADR 0297): the ring opens its screen.
