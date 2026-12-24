@@ -304,7 +304,7 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
       }),
       // Each of a batch is under a statement's limit, and together they are one trip: none of it is kept.
       (async () => {
-        const some = { text: "insert into t select max(i) from (select generate_series(1, 4000000) i) s", values: [] };
+        const some = { text: "insert into t select max(i) from (select generate_series(1, 16000000) i) s", values: [] };
         const batch = Array.from({ length: 50 }, (_, i) => ({ ...some, text: `${some.text} having ${i} = ${i}` }));
         batch.unshift({ text: "insert into t values (0)", values: [] });
         batch.length = 50;
