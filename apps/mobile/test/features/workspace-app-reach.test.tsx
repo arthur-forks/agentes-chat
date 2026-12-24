@@ -51,6 +51,15 @@ describe("what a Workspace app asks to reach, on the phone (ADR 0401 §4)", () =
     return state;
   };
 
+  test("where agents never ask, it says that a tool set to ask every time asks nobody", async () => {
+    const pieces = [EVERYONE, fakeToolPiece("orders.pay", { title: "Send a payment", does: "external", choice: "ask" })];
+    const state = withAccess({ request: fakeReachRequest({ pieces }) }, { approvalsLevel: "never" });
+    await show(<AppRequestScreen id="ask-1" />, { state });
+    expect(words()).toContain("Agents act without asking you first");
+    await press(/^Agents can use/);
+    expect(words()).not.toContain("Agents act without asking you first");
+  });
+
   test("only the ticked things are approved, with what was chosen of a tool", async () => {
     const state = await open({ pieces: [EVERYONE, LIST] });
     const row = controls().find((name) => name.startsWith("Agents can use")) ?? "";

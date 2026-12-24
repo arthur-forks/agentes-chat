@@ -1,13 +1,13 @@
 import {
-  type ManagedWorkspaceApp,
   useDecideAppTool,
+  useWorkspaceApprovalsLevel,
   useWorkspaceAppTools,
   type WorkspaceAppTool,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { managedAppLine, managedAppList } from "@agenteschat/client/lib/workspace-app-states";
-import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
+import { isManaged, type MadeHere, madeHereLine, madeHereList } from "@agenteschat/client/lib/workspace-app-states";
+import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -32,14 +32,15 @@ import { pickOne } from "../shared/PickerSheet";
 import { SeeAll } from "./AppReach";
 
 /**
- * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5): every one for whoever manages them, else my
- * own, each opening its page. The Archived ones are apart, under the rest.
+ * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5, ADR 0408 §11): every one for whoever manages
+ * them, else my own, each opening its page, and the Connectors that others made and I may use, which open nothing. The
+ * Archived ones are apart, under the rest.
  */
-export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
+export function AppsMadeHere({ apps }: { apps: MadeHere[] }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const { asked, long, folds, acting, archived } = managedAppList(apps, { query, all });
+  const { asked, long, folds, acting, archived } = madeHereList(apps, { query, all });
   return (
     <>
       <GroupedHeader>{t("workspaceApps.made")}</GroupedHeader>
@@ -78,24 +79,26 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
   );
 }
 
-function MadeRow({ app }: { app: ManagedWorkspaceApp }) {
+function MadeRow({ app }: { app: MadeHere }) {
   const { t } = useTranslation();
-  const { id, handle, name, draft, asks, standing } = app;
-  const said = [
-    draft && t("workspaceApps.draft"),
-    standing.state === "paused" && t("workspaceApps.paused"),
-    asks && t("workspaceApps.share.waiting"),
-    managedAppLine(t, app),
-  ];
+  const { id, handle, name, description } = app;
+  const managed = isManaged(app);
+  const facts = [
+    managed && app.draft && t("workspaceApps.draft"),
+    (managed ? app.standing.state === "paused" : app.paused) && t("workspaceApps.paused"),
+    managed && app.asks && t("workspaceApps.share.waiting"),
+    madeHereLine(t, app),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <GroupedRow
       leading={<AppMark color={workspaceAppColor(id)} name={name} size={ROW_TILE} />}
       label={name}
       labelLines={0}
-      sub={said.filter(Boolean).join(" · ")}
       subLines={0}
-      chevron
-      onPress={() => router.push(appManageHref(handle))}
+      {...(description ? { sub: description, belowText: facts } : { sub: facts })}
+      {...(managed ? { chevron: true, onPress: () => router.push(appManageHref(handle)) } : {})}
     />
   );
 }
@@ -109,9 +112,15 @@ export function AppTools({ app, archived }: { app: string; archived: boolean }) 
   const { t } = useTranslation();
   const orgId = useOrgId();
   const { data, isError, refetch } = useWorkspaceAppTools(orgId, app);
+  const level = useWorkspaceApprovalsLevel(orgId);
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={3} />;
   if (data.tools.length + data.pageOnly.length === 0)
     return <EmptyState size="inline" title={t("workspaceApps.tools.none")} />;
+  const alone = asksNobodyLine(
+    t,
+    data.tools.flatMap(({ offered, choice }) => (offered ? [choice] : [])),
+    level,
+  );
   return (
     <>
       {data.tools.length > 0 ? (
@@ -122,6 +131,7 @@ export function AppTools({ app, archived }: { app: string; archived: boolean }) 
             ))}
           </GroupedList>
           <GroupedFooter>{t(data.manages ? "workspaceApps.tools.hint" : "workspaceApps.tools.ask")}</GroupedFooter>
+          {alone ? <GroupedFooter>{alone}</GroupedFooter> : null}
         </>
       ) : (
         <EmptyState size="inline" title={t("workspaceApps.tools.none")} />

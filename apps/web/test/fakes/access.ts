@@ -122,6 +122,8 @@ export function fakeAccessTree(
   input: AccessInput,
   connections: Connection[],
   servers: CustomServer[] = [],
+  /** The Workspace apps with tools on offer, which "all tools" never covers. */
+  made: AgentAccess["connectors"] = [],
 ): AgentAccess {
   const allowed = (c: string | null, name: string) =>
     input.tools.allow.some((t) => t.connectionId === c && t.name === name);
@@ -186,7 +188,24 @@ export function fakeAccessTree(
       })),
     })),
   }));
-  return { all: input.all, builtins, connectors };
+  const apps = made.map((c) => {
+    const whole = Boolean(input.connectors[c.connectionId]);
+    const scopes = c.scopes.map((s) => {
+      const given = whole || scopeGranted(c.connectionId, s.scope);
+      const stateOf = (name: string): AccessState =>
+        denied(c.connectionId, name)
+          ? "denied"
+          : allowed(c.connectionId, name)
+            ? "granted"
+            : given
+              ? "inherited"
+              : "off";
+      const tools = s.tools.map((one) => ({ ...one, state: stateOf(one.name) }));
+      return { ...s, state: (given ? "granted" : "off") as AccessState, tools };
+    });
+    return { ...c, state: (whole ? "granted" : "off") as AccessState, scopes };
+  });
+  return { all: input.all, builtins, connectors: [...connectors, ...apps] };
 }
 
 export function createFakeAccess(
@@ -196,6 +215,7 @@ export function createFakeAccess(
   servers: (orgId: string, options?: { others?: boolean }) => Promise<CustomServer[]> = async () => [],
   /** Who is asking: someone else's personal connection shows (bare) only with `others` and while the agent holds it. */
   meId: () => string | null = () => null,
+  made: () => AgentAccess["connectors"] = () => [],
 ): ApiClient["access"] & {
   /** A new connection, as the backend gives it (`grantInitialAccess`): every agent's, whole. */
   connected: (connectionId: string, agentIds: string[]) => void;
@@ -207,7 +227,7 @@ export function createFakeAccess(
   const inputs = new Map<string, AccessInput>();
   const of = (agentId: string) => inputs.get(agentId) ?? empty();
   const tree = async (orgId: string, input: AccessInput, others = false) => {
-    const full = fakeAccessTree(input, await connections(orgId, { others }), await servers(orgId, { others }));
+    const full = fakeAccessTree(input, await connections(orgId, { others }), await servers(orgId, { others }), made());
     const me = meId();
     const theirs = (c: AgentAccess["connectors"][number]) => Boolean(c.ownerUserId && c.ownerUserId !== me);
     return {

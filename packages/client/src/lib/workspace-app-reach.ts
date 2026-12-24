@@ -74,6 +74,11 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     ticks: now.ticks as Ticks,
     count: pieces.filter((piece) => now.ticks.has(piece.id)).length,
     choiceOf: (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice,
+    /** How the ticked tools ask. */
+    toolChoices: (): Choice[] =>
+      pieces.flatMap((piece) =>
+        piece.kind === "tool" && now.ticks.has(piece.id) ? [now.choices[piece.id] ?? piece.choice] : [],
+      ),
     tick: (piece: string, on: boolean) => {
       const ticks = new Set(now.ticks);
       if (on) ticks.add(piece);

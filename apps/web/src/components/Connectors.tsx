@@ -10,6 +10,7 @@ import {
   useMailAccounts,
   useMailAction,
   useMailProviders,
+  useAppConnectors,
   useManagedApps,
   useServerDatabases,
   useTakeConnectionOffAgent,
@@ -650,7 +651,7 @@ export function ConnectorsSection({
     }
   }
   // Nothing connected yet shows the empty state; this server's GitHub app still lists under it.
-  const made = useManagedApps(org.id).data ?? [];
+  const made = [...(useManagedApps(org.id).data ?? []), ...(useAppConnectors(org.id).data ?? [])];
   const noneYet =
     loaded &&
     !devices.isLoading &&

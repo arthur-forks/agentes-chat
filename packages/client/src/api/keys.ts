@@ -196,6 +196,9 @@ export const keys = {
   skill: (orgId: string, id: string) => ["org", orgId, "skills", "one", id] as const,
   /** The apps I look after, and under it each one's tools. */
   managedApps: (orgId: string) => ["org", orgId, "managed-apps"] as const,
+  /** Both under the list above: whatever changes an app reads them again too. */
+  appConnectors: (orgId: string) => ["org", orgId, "managed-apps", "connectors"] as const,
+  appOffers: (orgId: string) => ["org", orgId, "managed-apps", "offers"] as const,
   workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "tools"] as const,
   workspaceAppTables: (orgId: string, app: string) => ["org", orgId, "workspace-app-tables", app] as const,
   /** Who may use each app, and every request: what `workspace_apps.changed` may have changed. */

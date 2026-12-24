@@ -245,15 +245,28 @@ export type AppPageAnswer =
       };
     };
 
-/** An app I look after: my own, and every one for whoever manages the apps (`GET …/managed-workspace-apps`). */
-export interface ManagedWorkspaceApp {
+/** An app made here, as the list of them says it to anyone who has it there. */
+export interface MadeWorkspaceApp {
   id: string;
   handle: string;
   name: string;
-  /** Nobody but its owner may use it. */
-  draft: boolean;
+  /** What it is for, in its live Version's own words, never translated. Null: none is live yet. */
+  description: string | null;
   /** Null: nobody's, once their account is gone. */
   owner: { id: string; name: string } | null;
+  tools: number;
+  /** How many of them agents may be given, and how many agents have any. */
+  offered: number;
+  agents: number;
+}
+/** A Connector made here that is open to me and somebody else looks after (`GET …/workspace-app-connectors`). */
+export interface WorkspaceAppConnector extends MadeWorkspaceApp {
+  paused: boolean;
+}
+/** An app I look after: my own, and every one for whoever manages the apps (`GET …/managed-workspace-apps`). */
+export interface ManagedWorkspaceApp extends MadeWorkspaceApp {
+  /** Nobody but its owner may use it. */
+  draft: boolean;
   standing: WorkspaceAppStanding;
   /** Its live Version's number. Null: none is live yet. */
   version: number | null;
@@ -262,9 +275,6 @@ export interface ManagedWorkspaceApp {
   level: WorkspaceAppLevel | null;
   /** Whom it is open to beside its owner. */
   audience: { everyone: boolean; roles: number; people: number };
-  tools: number;
-  /** How many of them agents may be given. */
-  offered: number;
   /** It asks to reach something now. */
   asks: boolean;
 }

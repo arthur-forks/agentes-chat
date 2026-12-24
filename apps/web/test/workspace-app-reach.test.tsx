@@ -107,6 +107,14 @@ describe("what a Workspace app asks to reach, in the inbox of who decides (ADR 0
     expect(calls("decideRequest")).toEqual([["ask-1", []]]);
   });
 
+  test("where agents never ask, it says that a tool set to ask every time asks nobody", async () => {
+    await inbox({ pieces: [EVERYONE, PAY] }, { approvalsLevel: "never" });
+    const said = () => screen().queryByText(/Os agentes agem sem pedir sua aprovação/);
+    expect(said()).toBeTruthy();
+    await act(async () => fireEvent.click(boxes()[1] as HTMLElement));
+    expect(said()).toBeNull();
+  });
+
   test("someone decided it first: the card says so and shows what became of it", async () => {
     const { state } = await inbox({}, { workspaceAppRefusal: undefined });
     state.workspaceAppRefusal = new ApiError(409, "workspace_app.request_closed", "Closed", { status: "superseded" });

@@ -190,6 +190,7 @@ import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
 import type { FakeAppVersions } from "./fakes/workspace-app-versions";
 import {
+  appOffers,
   createFakeWorkspaceApps,
   type FakeAppAccess,
   type FakeAppTools,
@@ -5785,6 +5786,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     (method, ...args) => state.calls.push({ method, args }),
     (orgId, options) => customConnectors.list(orgId, options),
     () => state.me?.user.id ?? null,
+    () => appOffers(state.appTools ?? []),
   );
   const mail = createFakeMail(
     (method, ...args) => state.calls.push({ method, args }),

@@ -45,6 +45,29 @@ describe("the tools of an app made here (ADR 0409)", () => {
     expect(router.history.location.pathname).toBe(`/org/${ORG_ID}/app-manage/orders`);
   });
 
+  test("a Connector that somebody else made and I may use says what it is, and opens nothing", async () => {
+    const tools = [fakeAppTool({ offered: true, agents: { count: 1, ids: [ADA_ID] } }), fakeAppTool({ tool: "b" })];
+    const listed = { description: "Finds and answers the shop's tickets.", owner: { id: "u-bia", name: "Bia Lima" } };
+    await open(fakeAppTools({ app: { id: "app-help", handle: "help", name: "Helpdesk" }, others: true, listed, tools }), LIST);
+    const line = screen().getByText("Helpdesk").closest("li") as HTMLElement;
+    expect(line.textContent).toContain("Finds and answers the shop's tickets.");
+    expect(line.textContent).toContain("Bia Lima · Oferecidas a agentes: 1 de 2 · 1 agente");
+    expect(within(line).queryByRole("button")).toBeNull();
+  });
+
+  test("where the workspace's agents never ask, a tool set to ask every time says that it asks nobody", async () => {
+    const pay = fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask" });
+    const said = /Os agentes agem sem pedir sua aprovação/;
+    await open(fakeAppTools({ tools: [pay] }), TOOLS, { approvalsLevel: "never" });
+    // Not offered yet, it asks nothing of anybody.
+    expect(screen().queryByText(said)).toBeNull();
+    await flip("Send a payment");
+    expect(screen().getByText(said)).toBeTruthy();
+    cleanup();
+    await open(fakeAppTools({ tools: [{ ...pay, offered: true }] }));
+    expect(screen().queryByText(said)).toBeNull();
+  });
+
   test("a workspace with no app says nothing of them", async () => {
     await open(null, LIST);
     expect(screen().queryByRole("heading", { name: "Feitos neste workspace" })).toBeNull();

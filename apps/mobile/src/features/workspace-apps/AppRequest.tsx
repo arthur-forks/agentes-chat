@@ -2,6 +2,7 @@ import {
   useAnswerAppRequest,
   useRoles,
   useWorkspaceAppRequest,
+  useWorkspaceApprovalsLevel,
   useWorkspaceAppRequestSkill,
   type WorkspaceAppReachApproval,
   type WorkspaceAppReachPiece,
@@ -24,7 +25,7 @@ import {
   type ToolPiece,
   useReachTicks,
 } from "@agenteschat/client/lib/workspace-app-reach";
-import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
+import { appToolChoices, appToolKindWords, asksNobodyLine } from "@agenteschat/client/lib/workspace-app-tools";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -170,6 +171,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
   const hand = useReachTicks(request);
   const answer = useAnswerAppRequest(orgId, request.id);
   const { decides, sent } = request;
+  const alone = asksNobodyLine(t, hand.toolChoices(), useWorkspaceApprovalsLevel(orgId));
   const busy = answer.isPending;
   const asked = busy ? answer.variables : undefined;
   const approving = Array.isArray(asked) && asked.length > 0;
@@ -264,6 +266,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
           </View>
         );
       })}
+      {alone ? <GroupedFooter>{alone}</GroupedFooter> : null}
       {request.skills.length > 0 ? (
         <>
           <GroupedHeader>{t("workspaceApps.reach.skills")}</GroupedHeader>

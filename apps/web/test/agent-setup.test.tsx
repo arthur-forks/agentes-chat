@@ -5,6 +5,7 @@ setupDom();
 
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { fakeAppTool, fakeAppTools } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 /** A new agent's setup checklist (ADR 0155 §2): the top of its DM, in its voice, for whoever sets it up. */
@@ -85,6 +86,19 @@ describe("the setup checklist in a new agent's DM", () => {
     await click(within(dialog).getByRole("button", { name: "Salvar" }));
     expect(state.calls).toContainEqual({ method: "agents.confirmSetup", args: [ORG_ID, ADA_ID, "who"] });
     expect(card()?.textContent).toContain("Falo com todos de Acme");
+  });
+
+  test("its apps list one made here with the same choice as a connector, and nothing of it given yet", async () => {
+    const pay = fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask", offered: true });
+    const state = withSetup(seedState());
+    state.appTools = [fakeAppTools({ tools: [fakeAppTool({ offered: true }), pay] })];
+    await openDm(state);
+    await click(within(card() as HTMLElement).getByRole("button", { name: "Liberar" }));
+    const dialog = within(screen().getByRole("dialog"));
+    const level = within(dialog.getByRole("radiogroup", { name: "Nível em Orders" }));
+    expect(level.getByRole("radio", { name: "Sem acesso" }).getAttribute("aria-checked")).toBe("true");
+    await click(level.getByRole("radio", { name: "Ler e escrever" }));
+    expect(screen().getByRole("dialog").textContent).toContain("Pede aprovação: Send a payment");
   });
 
   test("with nothing left, its greeting asks for no help over a card that is all done", async () => {

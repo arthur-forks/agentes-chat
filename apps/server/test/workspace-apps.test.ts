@@ -567,6 +567,28 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       tools: [{ offered: false }, { tool: "add", offered: true, choice: "ask" }],
     });
 
+    // What a new agent could be given: an agent's own access lists it so, and nothing of it is given yet.
+    const offers = `${path}/workspace-app-offers`;
+    const tool = { name: "front-desk_add", label: expect.any(String), sensitive: true, readOnly: false, state: "off" };
+    expect(await (await owner(offers)).json()).toMatchObject({
+      connectors: [{ connectionId: app?.id, connector: "workspace_app", state: "off", scopes: [{ tools: [tool] }] }],
+    });
+
+    // One without a page is a Connector to whom it is open, and somebody who gives no agent anything learns of no offer.
+    const member = browser(t);
+    const { user: them } = (await (await signUp(member, "member@example.com")).json()) as { user: { id: string } };
+    await t.db.insert(schema.organizationMembers).values({ orgId: org.id, userId: them.id, role: "member" });
+    const connectors = async () => (await (await member(`${path}/workspace-app-connectors`)).json()) as object;
+    await t.db.update(schema.workspaceAppVersions).set({ kitMajor: null });
+    expect(await connectors()).toEqual({ apps: [] });
+    await t.db
+      .insert(schema.workspaceAppAudience)
+      .values({ orgId: org.id, appId: app?.id ?? "", userId: them.id, level: "use" });
+    expect(await connectors()).toMatchObject({
+      apps: [{ handle: "front-desk", owner: { name: user?.name }, tools: 2, offered: 1, agents: 0, paused: false }],
+    });
+    expect(await (await member(offers)).json()).toEqual({ connectors: [] });
+
     const stranger = browser(t);
     await signUp(stranger, "stranger@example.com");
     expect((await stranger(tools)).status).toBe(403);

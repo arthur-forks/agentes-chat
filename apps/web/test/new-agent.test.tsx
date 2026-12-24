@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { type AgentInput, ApiError, keys } from "@agenteschat/client";
+import { type AccessInput, type AgentInput, ApiError, keys } from "@agenteschat/client";
 import { en, ptBR } from "@agenteschat/i18n";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import {
@@ -29,6 +29,7 @@ import {
   ORG_ID,
   seedState,
 } from "./fake-api";
+import { fakeAppTool, fakeAppTools } from "./fakes/workspace-apps";
 import { hintOf } from "./hint";
 import {
   click,
@@ -548,6 +549,27 @@ describe("Criar agente: what gets created", () => {
     expect(puts).toHaveLength(1);
     const body = puts[0]?.args[2] as { connectors: Record<string, boolean> };
     expect(body.connectors).toEqual({ "conn-gh": true });
+  });
+
+  test("tools: an app made here is on the list as a connector is, off until the person gives it", async () => {
+    const pay = fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask", offered: true });
+    const appTools = [fakeAppTools({ tools: [fakeAppTool({ offered: true }), pay] })];
+    const state = await open({ ...seedState(), appTools });
+    await startAs("QA");
+    await proceed(2);
+    const list = screen().getByRole("list", { name: "Apps e níveis" });
+    const orders = within(within(list).getByRole("radiogroup", { name: "Nível em Orders" }));
+    expect(orders.getByRole("radio", { name: "Sem acesso" }).getAttribute("aria-checked")).toBe("true");
+    await click(orders.getByRole("radio", { name: "Ler e escrever" }));
+    expect(list.textContent).toContain("Pede aprovação: Send a payment");
+    await click(orders.getByRole("radio", { name: "Ler" }));
+    expect(list.textContent).not.toContain("Send a payment");
+    await proceed(3);
+    await click(screen().getByRole("button", { name: "Criar Iris" }));
+    await settle(8);
+    const body = state.calls.find((c) => c.method === "access.set")?.args[2] as AccessInput;
+    expect(body.scopes).toContainEqual({ connectionId: "app-orders", scope: "app:read" });
+    expect(body.connectors["app-orders"]).toBeUndefined();
   });
 
   test("model: a fixed model can replace Automático; it is what gets created and reviewed", async () => {

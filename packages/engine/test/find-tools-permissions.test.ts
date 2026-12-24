@@ -351,7 +351,7 @@ test("an agent that builds apps can make a connector where nothing connects the 
     f = await setup({
       artifactTools: true,
       catalog: { oauthApps: {} },
-      toolSources: [createAppToolSource({ blobs: undefined as never, appSandbox: null, rateLimiter: undefined as never })],
+      toolSources: [createAppToolSource({ blobs: undefined as never, appSandbox: undefined as never, rateLimiter: undefined as never })],
     });
     const made = "- a connector you make (`create_app`)";
     expect(await findTools(await nothingLoaded(), "acme helpdesk")).not.toContain(made);
