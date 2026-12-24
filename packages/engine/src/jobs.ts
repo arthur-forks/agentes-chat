@@ -158,6 +158,7 @@ import {
   FIRING_JOB,
   isHandback,
   type JobHandlers,
+  MESSAGE_JOB,
   type OutboxJob,
   PermanentJobError,
   WEBHOOK_CALL_JOB,
@@ -229,6 +230,7 @@ import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownl
 import type { AppExecutions } from "./workspace-apps/executions";
 import { APP_HALTED_JOB, tellOfHaltedNow } from "./workspace-apps/executions/halted";
 import { APP_FILES_JOB } from "./workspace-apps/files";
+import type { AppMessages } from "./workspace-apps/messages";
 import { APP_NOTICE_JOB } from "./workspace-apps/notices/ask";
 import { deliverAppNotice } from "./workspace-apps/notices/deliver";
 import type { AppSchedules } from "./workspace-apps/schedules";
@@ -270,6 +272,8 @@ export interface JobDeps extends RunExecutorDeps {
   appWebhooks?: Pick<AppWebhooks, "run" | "goOn"> | null;
   /** The firings of their schedules (job `FIRING_JOB`); null or absent where apps are off. */
   appSchedules?: Pick<AppSchedules, "run" | "goOn"> | null;
+  /** The messages their code is told of (job `MESSAGE_JOB`); null or absent where apps are off. */
+  appMessages?: Pick<AppMessages, "run" | "goOn"> | null;
   /** Looks at a Workspace app's files again, and builds what is lost (job `APP_FILES_JOB`); null or absent as above. */
   appFiles?: ((app: { id: string; orgId: string }) => Promise<void>) | null;
   /** Search index (jobs `search.index`, `search.reindex`). */
@@ -1284,6 +1288,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     ...(deps.appExecutions ? { [EXECUTION_JOB]: deps.appExecutions.run } : {}),
     ...(deps.appWebhooks ? { [WEBHOOK_CALL_JOB]: deps.appWebhooks.run } : {}),
     ...(deps.appSchedules ? { [FIRING_JOB]: deps.appSchedules.run } : {}),
+    ...(deps.appMessages ? { [MESSAGE_JOB]: deps.appMessages.run } : {}),
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");
       await runMigration(deps.storage, String(job.payload.migrationId));

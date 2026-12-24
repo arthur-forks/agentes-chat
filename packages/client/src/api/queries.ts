@@ -2777,6 +2777,45 @@ export function cacheMessage(qc: ReturnType<typeof useQueryClient>, orgId: strin
   });
 }
 
+/** The lists of a channel's messages that are loaded: the channel's own and its threads'. */
+const eachMessageList = (
+  qc: ReturnType<typeof useQueryClient>,
+  { orgId, channelId, messageId }: { orgId: string; channelId: string; messageId: string },
+  change: (list: Message[]) => Message[],
+) =>
+  qc.setQueriesData({ queryKey: ["org", orgId, "channel", channelId] }, (data: unknown) =>
+    Array.isArray(data) && (data as Message[]).some((m) => m?.id === messageId) ? change(data as Message[]) : data,
+  );
+
+/**
+ * A message that changed in place (`changed`): only where it is loaded, since one of long ago put in the newest page
+ * would stand beside messages it has nothing to do with. One too big for its event is read again there.
+ */
+export function cacheChangedMessage(
+  qc: ReturnType<typeof useQueryClient>,
+  orgId: string,
+  { channelId, messageId, message, threadId }: Extract<ChannelEvent, { type: "message.created" }>,
+) {
+  if (message)
+    return eachMessageList(qc, { orgId, channelId, messageId }, (list) =>
+      list.map((m) => (m.id === messageId ? { ...message, handedWorks: message.handedWorks ?? m.handedWorks } : m)),
+    );
+  void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
+  void qc.invalidateQueries({ queryKey: keys.thread(orgId, channelId, threadId ?? messageId) });
+}
+
+/** A message that was taken back (`message.deleted`) leaves every list, and what counted or quoted it reads again. */
+export function dropMessage(
+  qc: ReturnType<typeof useQueryClient>,
+  orgId: string,
+  { channelId, messageId, threadId }: Extract<ChannelEvent, { type: "message.deleted" }>,
+) {
+  eachMessageList(qc, { orgId, channelId, messageId }, (list) => list.filter((m) => m.id !== messageId));
+  void qc.invalidateQueries({ queryKey: keys.pins(orgId, channelId) });
+  readConversationListsOncePerBurst(qc, orgId);
+  if (threadId) refreshRepliedThread(qc, orgId, threadId);
+}
+
 /**
  * The thread whose count a `message.created` moves. One too big for its event still says it; an agent's sticker or
  * GIF after its reply (ADR 0091) moves none.

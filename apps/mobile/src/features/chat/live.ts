@@ -17,6 +17,7 @@ import {
   cacheApproval,
   cacheCallMeeting,
   cacheCardDelegate,
+  cacheChangedMessage,
   cacheCodeSuggestion,
   cacheContinued,
   cacheDmRead,
@@ -36,6 +37,7 @@ import {
   consultSeeds,
   consultsIn,
   dismissRun,
+  dropMessage,
   dropProvisional,
   emptyStreams,
   expectReply,
@@ -338,7 +340,14 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
       void qc.invalidateQueries({ queryKey: keys.consultations(orgId, channelId) });
       void qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all") });
       break;
+    case "message.deleted":
+      dropMessage(qc, orgId, event);
+      break;
     case "message.created": {
+      if (event.changed) {
+        cacheChangedMessage(qc, orgId, event);
+        break;
+      }
       if (event.message) cacheMessage(qc, orgId, event.message);
       // Too big for its event: the list it lands in reads again (its thread's, or the conversation's), not the
       // channel's members, roster, pins and the rest under its key.

@@ -23,9 +23,15 @@
   have in common is `handlers.ts` beside them. The route is
   `apps/server/src/routes/app/workspace-app-schedules.ts`, the tables
   `packages/db/src/schema/workspace-app-schedules.ts`, the words `packages/client/src/lib/workspace-app-schedules.ts`,
-  the screens `apps/web/src/components/workspace-app/schedules/` and, on the phone, `AppSchedule.tsx`. Messages (§6)
-  are not written yet, nor are the Test runs (§10: a firing out of its slot, a made-up call) and the operator's counts
-  by outcome. A paused webhook, one with Halted calls and a paused schedule are among what needs a person on the app's
+  the screens `apps/web/src/components/workspace-app/schedules/` and, on the phone, `AppSchedule.tsx`. Of messages
+  (§6, and their part of §7) what is answered under the app's own posts is written:
+  `packages/engine/src/workspace-apps/messages/`. The triggers of the migration `workspace_apps` note each answer, edit
+  and deletion as it is written (table `workspace_app_heard`), `state.ts` says through which place the app hears one
+  (`waysSql`: a new way to hear a message is another place there), `line.ts` gives them their places in the outbox (job
+  `workspace_app.message`), `run.ts` is one try, `judge.ts` the five in a row, `halted.ts` and `decide.ts` what the owner is
+  told and decides, `forget.ts` the 7 days. Not written of messages: every message of a channel the app reads, the ones of a
+  Lent view, and `on.takenBack`. Nor are the Test runs (§10: a firing out of its slot, a made-up
+  call) and the operator's counts by outcome. A paused webhook, one with Halted calls and a paused schedule are among what needs a person on the app's
   Activity tab, which lists the schedules and the webhooks too (ADR 0405 §11).
   What a call failed with is left out for whoever manages the app and is not in its audience, there and on the
   webhook's page (`readsAll`). Where the decision
@@ -322,8 +328,6 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
 
 ## Not decided here
 
-- Which of the outbox's two lanes (ADR 0053, addendum of 2026-11-09) a message delivery takes.
-- What happens to a place's last delivered message when the app is Archived, or the workspace is suspended.
 - How often `on.takenBack` is tried, and what happens when it keeps failing.
 
 ## Decided as App webhooks were built
@@ -401,3 +405,23 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
   schedule's own page, which the Activity tab, the Reach tab and the notices open.
 - **People read how often in words**: "Monday to Friday, at 9:00 (Brasília time)". A cron that a sentence would tell wrong,
   such as one with a day of the month and a day of the week, is shown as it is written.
+
+## Decided as messages were built
+
+- **What is answered under a post is noted by the transaction that writes it**, by triggers of the database, whichever part
+  of the server writes the message. So nothing is missed between a message and its delivery, and no part of the server
+  has to remember the apps. A message outside a thread costs nothing.
+- **A message is one row until it was told**, whatever happens to it meanwhile. One that was edited before it was told is
+  told once, as it is by then. One that was deleted before it was told is never told. One that changes while the code
+  takes it is told once more, marked `edited`.
+- **A deletion is told without the words.** The code gets the message's id and that it is gone.
+- **A message is work of the background lane**, ten of one app at a time, beside its executions, its firings and its calls.
+- **It has the tries of every handler**: five, after 10 seconds, 1 minute, 5 minutes and 15 minutes. Then it is skipped and
+  counted, and nobody can have it told again, for there is nothing left of it but the message itself. The owner is told in
+  the notice of what is Halted, which goes with the next message that goes well.
+- **Five skipped in a row pause the app's messages**, and nothing else of the app. "Resume" is on the Activity tab, under
+  "Needs a person", and what came meanwhile is told from there on.
+- **What waits, waits 7 days**, whether the app is Paused, its messages are, or the workspace is suspended. Past them it is
+  let go of, and the next message of that channel says `gap: true`.
+- **An Archived app is owed nothing.** Nothing is noted for it, and once it is restored the next message says `gap: true`.
+- **It hears from the moment the piece was approved.** An answer written before is never told, nor its edit or its deletion.

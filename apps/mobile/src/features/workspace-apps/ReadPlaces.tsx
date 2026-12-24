@@ -17,8 +17,8 @@ import { useColors } from "../shared/hooks";
 import { SeeAll, useChange } from "./AppReach";
 
 /**
- * The places of the workspace an app was given to read (ADR 0409 §6, §14), as the web's section: each with how often it
- * read there, taken back from its row. One whose channel turned private is read again once a member of it says so.
+ * The places of the workspace an app was given to read or post in (ADR 0409 §6, §10, §14), as the web's section: each with how often it
+ * read there, taken back from its row. One whose channel turned private is the app's again once a member of it says so.
  */
 export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; archived: boolean }) {
   const { t, i18n } = useTranslation();
@@ -30,12 +30,14 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
   const { shown, folds } = folded(rows, all);
   const searches = searchesRow(t, i18n.language, access);
   const ask = t("workspaceApps.versions.ask");
-  const takesBack = ({ need, title, said }: PlaceRow) => ({
+  const askingLine = t("workspaceApps.reads.askingLine");
+  const postsToo = t("common.joinSentences", { a: askingLine, b: t("workspaceApps.reads.askingPosts") });
+  const takesBack = ({ need, title, said, posts }: PlaceRow) => ({
     label: t("workspaceApps.outside.takeBack"),
     said: t("workspaceApps.outside.takeBackName", { host: title }),
     disabled: isPending,
     onPress: () =>
-      takeBack(t("workspaceApps.reads.asking", { name, place: said }), t("workspaceApps.reads.askingLine"), {
+      takeBack(t("workspaceApps.reads.asking", { name, place: said }), posts ? postsToo : askingLine, {
         placesOut: [need],
       }),
   });

@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
-import { type AppPrincipal, CONFIDENTIAL_STUB, createAppsMcpHandler } from "../src";
+import { CONFIDENTIAL_STUB } from "../src";
 import { closeWorlds } from "./autonomy/harness";
 import { CANARY, type VaultWorld, vaultWorld } from "./confidential-fixtures";
+import { mcpAppOf } from "./mcp-app";
 
 // ADR 0190: a person's connected AI app acts as the person, and what its tools answer is read by the app's model,
 // which is outside every thread. So a confidential message reaches it as the stub, with nothing attached.
@@ -18,52 +18,6 @@ const FILE = "ibexsheet";
 const ERROR = "okapifault";
 
 const READ = { name: "vault_read_record", input: { id: "r1" } };
-
-/** `/mcp` as one person's app calls it: each call's whole answer, as text and as data. */
-async function appOf(w: VaultWorld) {
-  const [grant] = await w.db
-    .insert(schema.appGrants)
-    .values({
-      orgId: w.org.id,
-      userId: w.owner.id,
-      kind: "token",
-      displayKind: "token",
-      displayName: "Test app",
-      scopes: ["read", "write", "manage"],
-    })
-    .returning({ id: schema.appGrants.id });
-  const principal: AppPrincipal = {
-    grantId: grant?.id ?? "",
-    orgId: w.org.id,
-    orgName: "Acme",
-    userId: w.owner.id,
-    personName: "Ana",
-    scopes: ["read", "write", "manage"],
-    app: { name: "Test app", brand: null, host: null, kind: "token" },
-    refusal: null,
-  };
-  const serve = createAppsMcpHandler(
-    { db: w.db, pubsub: w.f.pubsub, rateLimiter: createMemoryRateLimiter(), publicUrl: "https://chat.example.com" },
-    { version: "test", maxBodyBytes: 131_072 },
-  );
-  let id = 0;
-  return async (name: string, args: Record<string, unknown>) => {
-    const res = await serve(
-      new Request("https://chat.example.com/mcp", {
-        method: "POST",
-        headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method: "tools/call", params: { name, arguments: args } }),
-      }),
-      principal,
-    );
-    const text = await res.text();
-    const { result } = JSON.parse(text) as {
-      result?: { isError?: boolean; structuredContent?: Record<string, unknown> };
-    };
-    if (!result || result.isError) throw new Error(`${name}: ${text}`);
-    return { text, data: result.structuredContent ?? {} };
-  };
-}
 
 type Reply = { untrusted_text: string; attachments: unknown[] };
 
@@ -85,7 +39,7 @@ async function scenario() {
     .where(eq(schema.messages.id, reply.id));
   // The words are there for the people of the thread, so each test looks for something real.
   expect(reply.meta.sealedBody).toContain(CANARY);
-  return { w, asked, call: await appOf(w) };
+  return { w, asked, call: await mcpAppOf(w.f) };
 }
 
 const clean = (text: string) => {
@@ -161,7 +115,7 @@ test("a connected AI app reads any other conversation whole, files and a failed 
     .update(schema.messages)
     .set({ meta: sql`${schema.messages.meta} || ${JSON.stringify({ artifacts: [{ title: `${FILE}.csv` }] })}::jsonb` })
     .where(eq(schema.messages.id, reply?.id ?? ""));
-  const call = await appOf(w);
+  const call = await mcpAppOf(w.f);
   const read = await call("read_conversation", { channel_id: w.channelId });
   expect(read.text).toContain(CANARY);
   expect(read.text).toContain(FILE);

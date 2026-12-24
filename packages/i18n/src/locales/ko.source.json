@@ -50315,6 +50315,21 @@
       "other": "Notified {{count}} people"
     }
   },
+  "audit.change.workspaceAppPost.posted": {
+    "value": "Posted a message"
+  },
+  "audit.change.workspaceAppPost.post_edited": {
+    "value": "Edited a message of its own"
+  },
+  "audit.change.workspaceAppPost.post_deleted": {
+    "value": "Deleted a message of its own"
+  },
+  "audit.change.workspaceAppMessages.paused": {
+    "value": "Stopped telling the Workspace app {{app}} of the answers to its posts: it kept failing"
+  },
+  "audit.change.workspaceAppMessages.resumed": {
+    "value": "Had the Workspace app {{app}} hear the answers to its posts again"
+  },
   "audit.change.workspaceAppReach.everyone": {
     "value": "everyone in the workspace"
   },
@@ -50391,13 +50406,34 @@
     "value": "Let the Workspace app {{app}} read {{place}} with its history"
   },
   "audit.change.workspaceAppReach.placeAgain": {
-    "value": "Let the Workspace app {{app}} read {{place}} again, now that it is private"
+    "value": "Let the Workspace app {{app}} back into {{place}}, now that it is private"
   },
   "audit.change.workspaceAppReach.placeDeclined": {
     "value": "Did not let the Workspace app {{app}} read {{place}}"
   },
   "audit.change.workspaceAppReach.placeTakenBack": {
-    "value": "Stopped letting the Workspace app {{app}} read {{place}}"
+    "value": "Took {{place}} away from the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppReach.postRequested": {
+    "value": "Asked to let the Workspace app {{app}} post in {{place}}"
+  },
+  "audit.change.workspaceAppReach.postApproved": {
+    "value": "Let the Workspace app {{app}} post in {{place}}"
+  },
+  "audit.change.workspaceAppReach.postDeclined": {
+    "value": "Did not let the Workspace app {{app}} post in {{place}}"
+  },
+  "audit.change.workspaceAppReach.bothRequested": {
+    "value": "Asked to let the Workspace app {{app}} read {{place}} and post in it"
+  },
+  "audit.change.workspaceAppReach.bothApproved": {
+    "value": "Let the Workspace app {{app}} read {{place}} and post in it"
+  },
+  "audit.change.workspaceAppReach.bothHistory": {
+    "value": "Let the Workspace app {{app}} read {{place}} with its history and post in it"
+  },
+  "audit.change.workspaceAppReach.bothDeclined": {
+    "value": "Did not let the Workspace app {{app}} read {{place}} and post in it"
   },
   "audit.change.workspaceAppReach.places.channel": {
     "value": "a channel"
@@ -55353,6 +55389,9 @@
   },
   "chat.body.autonomy_proposal.long": {
     "value": "This is taking many steps, and nobody asked for it directly. May I keep going?"
+  },
+  "chat.body.post_deleted": {
+    "value": "This message was deleted."
   },
   "chat.body.autonomy_digest": {
     "value": {
@@ -68247,6 +68286,9 @@
   "workspaceApps.pausedNotice.schedule": {
     "value": "The schedule {{schedule}} of {{name}} was paused because it kept failing"
   },
+  "workspaceApps.pausedNotice.messages": {
+    "value": "{{name}} no longer hears the answers to its posts, because its code kept failing on them"
+  },
   "workspaceApps.pausedNotice.computing": {
     "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
   },
@@ -68320,6 +68362,12 @@
     "value": {
       "one": "The schedule {{schedule}} of {{app}} failed {{count}} time in a row",
       "other": "The schedule {{schedule}} of {{app}} failed {{count}} times in a row"
+    }
+  },
+  "workspaceApps.halted.messages": {
+    "value": {
+      "one": "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
+      "other": "{{app}} skipped {{count}} answers to its posts in a row, because its code failed on them"
     }
   },
   "workspaceApps.halted.over": {
@@ -69567,6 +69615,15 @@
   "workspaceApps.activity.needs.failing": {
     "value": "Paused, for it kept failing"
   },
+  "workspaceApps.activity.needs.messages": {
+    "value": "Answers to its posts"
+  },
+  "workspaceApps.activity.needs.skipped": {
+    "value": {
+      "one": "{{count}} skipped",
+      "other": "{{count}} skipped"
+    }
+  },
   "workspaceApps.activity.needs.more": {
     "value": "The rest shows once these are decided."
   },
@@ -69892,10 +69949,10 @@
     "value": "agentes.chat couldn't run it"
   },
   "workspaceApps.reads.hint": {
-    "value": "Places of the workspace that a person let this app read. It never reads direct conversations."
+    "value": "Places of the workspace that a person let this app read or post in. It never reads direct conversations."
   },
   "workspaceApps.reads.none": {
-    "value": "It reads no place of the workspace."
+    "value": "Nobody gave it a place of the workspace."
   },
   "workspaceApps.reads.wiki": {
     "value": "The wiki"
@@ -69910,7 +69967,7 @@
     "value": "For {{label}}"
   },
   "workspaceApps.reads.unused": {
-    "value": "The live Version doesn't read it"
+    "value": "The live Version doesn't use it"
   },
   "workspaceApps.reads.counts": {
     "value": "Reads today: {{today}}. Last 7 days: {{week}}."
@@ -69921,29 +69978,38 @@
   "workspaceApps.reads.searches": {
     "value": "Searches of these places"
   },
+  "workspaceApps.reads.posts": {
+    "value": "Posts"
+  },
+  "workspaceApps.reads.onlyPosts": {
+    "value": "Posts and reads the answers"
+  },
   "workspaceApps.reads.private": {
-    "value": "The channel turned private, so the app reads nothing there. A member who manages apps can let it read again."
+    "value": "The channel turned private, so the app is out of it. A member who manages apps can let it back in."
   },
   "workspaceApps.reads.goneLine": {
-    "value": "The app reads nothing there any more."
+    "value": "The app does nothing there any more."
   },
   "workspaceApps.reads.again": {
-    "value": "Let it read again"
+    "value": "Let it back in"
   },
   "workspaceApps.reads.againAsk": {
-    "value": "Let {{name}} read {{place}} again?"
+    "value": "Let {{name}} back into {{place}}?"
   },
   "workspaceApps.reads.againLine": {
-    "value": "It also reads what was said there while it couldn't read."
+    "value": "It also reads what it missed there meanwhile."
   },
   "workspaceApps.reads.asking": {
-    "value": "Stop {{name}} reading {{place}}?"
+    "value": "Take {{place}} away from {{name}}?"
   },
   "workspaceApps.reads.askingLine": {
-    "value": "It stops reading at once. Copies it already made may remain in its data."
+    "value": "That ends at once. Copies it already made may remain in its data."
+  },
+  "workspaceApps.reads.askingPosts": {
+    "value": "Its earlier posts stay, and it can no longer edit or delete them."
   },
   "workspaceApps.reads.missing": {
-    "value": "The live Version reads it and nobody lets it."
+    "value": "The live Version needs it and nobody lets it."
   },
   "workspaceApps.reads.here": {
     "value": "Apps here"
@@ -69953,6 +70019,24 @@
   },
   "workspaceApps.reads.hereHistory": {
     "value": "Reads the whole history"
+  },
+  "workspaceApps.posts.badge": {
+    "value": "App"
+  },
+  "workspaceApps.posts.tip": {
+    "value": "{{name}} is an app of this workspace. It posts as itself, never as a person."
+  },
+  "workspaceApps.posts.tipArchived": {
+    "value": "{{name}} is an app of this workspace that was archived."
+  },
+  "workspaceApps.posts.gone": {
+    "value": "{{name}}, a deleted app"
+  },
+  "workspaceApps.posts.open": {
+    "value": "Open {{name}}"
+  },
+  "workspaceApps.posts.openPage": {
+    "value": "Open in {{name}}"
   },
   "workspaceApps.manage.open": {
     "value": "Manage"
@@ -70179,6 +70263,18 @@
   "workspaceApps.reach.channelMore": {
     "value": "It can read what was said before too, for {{label}}"
   },
+  "workspaceApps.reach.channelPosts": {
+    "value": "It can post in a channel for {{label}}"
+  },
+  "workspaceApps.reach.channelBoth": {
+    "value": "It can read a channel and post in it for {{label}}"
+  },
+  "workspaceApps.reach.postMore": {
+    "value": "It can post in the channel too, for {{label}}"
+  },
+  "workspaceApps.reach.readMore": {
+    "value": "It can read the channel too, for {{label}}"
+  },
   "workspaceApps.reach.folder": {
     "value": "It can read files of the Drive for {{label}}"
   },
@@ -70187,6 +70283,9 @@
   },
   "workspaceApps.reach.channelLine": {
     "value": "Its messages, their files and its tasks."
+  },
+  "workspaceApps.reach.postLine": {
+    "value": "Its posts carry its own name and notify nobody. It reads the answers to them."
   },
   "workspaceApps.reach.folderLine": {
     "value": "The files everyone in the workspace can open, in its subfolders too."
@@ -70258,7 +70357,7 @@
     "value": "Webhooks"
   },
   "workspaceApps.reach.groups.place": {
-    "value": "Places it reads"
+    "value": "Places in the workspace"
   },
   "workspaceApps.reach.groups.audience": {
     "value": "In the workspace"

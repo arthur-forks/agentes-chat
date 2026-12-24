@@ -1,6 +1,7 @@
 import { everyoneWord, isEveryoneWord } from "@agenteschat/i18n/everyone";
 import { mentionsHandle } from "./markdown";
 import { can } from "./permissions";
+import { appAuthor } from "./via";
 
 export { everyoneWord, isEveryoneWord };
 
@@ -23,11 +24,12 @@ export const isEveryoneMention = (meta: Record<string, unknown> | null | undefin
 
 /**
  * Whether a message is a mention of its reader: their `@handle`, or a mention of everyone. Never an agent's note to
- * itself (`meta.notice`), whoever it names.
+ * itself (`meta.notice`) or a Workspace app's post (ADR 0409 §10), whoever they name.
  */
 export const mentionsReader = (
   message: { body: string; meta?: Record<string, unknown> | null },
   handle?: string | null,
 ) =>
   !message.meta?.notice &&
+  !appAuthor(message.meta)?.workspace &&
   (message.meta?.mentionsEveryone === true || (!!handle && mentionsHandle(message.body, handle)));

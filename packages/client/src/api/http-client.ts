@@ -2049,6 +2049,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       changeSchedule: async (orgId, app, schedule, act) => {
         await request(`${schedulePath(orgId, app, schedule)}/change`, { json: { act } });
       },
+      resumeMessages: async (orgId, app) => {
+        await request(`${org(orgId)}/workspace-apps/${enc(app)}/messages/resume`, { json: {} });
+      },
       webhook: (orgId, app, webhook) => request<WorkspaceAppWebhook>(webhookPath(orgId, app, webhook)),
       webhookCalls: (orgId, app, webhook, before) =>
         request<WorkspaceAppWebhookCalls>(`${webhookPath(orgId, app, webhook)}/calls`, { query: { before } }),

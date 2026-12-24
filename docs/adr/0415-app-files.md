@@ -4,7 +4,7 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (the file store and a workspace's own bucket), ADR 0079 (stored
   bytes and uploads a day), ADR 0111 (a trash outside the storage count), ADR 0060 (native mode)
-- Code: §1 to §4 without `words`, §5 but Sound and Recorder, §6, and §12 to §14 as far as they reach them, are written:
+- Code: §1 to §4 without `words`, §5 but Sound and Recorder, §6, §7, and §12 to §14 as far as they reach them, are written:
   `packages/engine/src/workspace-apps/app-files/`. `path.ts` weighs every path, `records.ts` says in the database which
   file is at a path and what the app keeps and wrote, `bytes.ts` moves the bytes, `ask.ts` answers what the code asks,
   `send.ts` puts one in a request, `type.ts` says what one is, `sweep.ts` drops the bytes nobody keeps and `relocate.ts`
@@ -15,8 +15,10 @@
   `apps/server/src/routes/app/workspace-app-page-files.ts`. The parts are `packages/app-kit-runtime/src/pieces/files.tsx`,
   what the host does with their messages `packages/client/src/lib/{workspace-app-bridge,app-picker}.ts`, its dialogs
   `apps/web/src/components/workspace-app/{page-files,AddFiles,AppFileView}.tsx`, and the phone's
-  `apps/mobile/src/features/workspace-apps/{page-files.ts,AddFiles.tsx,AppFile.tsx}`. Not written yet: Sound and
-  Recorder (§5), a post's, an Assignment's, and a Visit's files (§7, §8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
+  `apps/mobile/src/features/workspace-apps/{page-files.ts,AddFiles.tsx,AppFile.tsx}`. A post's files are copied by
+  `packages/engine/src/workspace-apps/posts/copies.ts`, each as a file on its way (`file_uploads`, ADR 0328) until the post
+  is written, so what a server that ended leaves is swept with those. Not written yet: Sound and
+  Recorder (§5), an Assignment's and a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
   download (§11) and a Test run's own store (§12).
 
 ## Context
@@ -355,6 +357,8 @@ are chosen values that nothing has tried.
   that it is done.
 - **A write in a Step has a receipt** like a write to the App database (ADR 0405). A second try answers what the first
   one was told, though the file was changed since. `send` has none.
+- **The copies of a post's files** take their room before a byte is copied: in the workspace's stored bytes, in its uploads
+  of the day and in the app's own 20 GiB. The bytes go from store to store and never through the app's code.
 
 What was measured as it was built, on the App sandbox's real service at 2 GB with the server's process held to 1 GB,
 by `scripts/app-sandbox-test.sh files 2g`: a file of 256 MiB, and a zip of two of them. "Held" is how much larger the

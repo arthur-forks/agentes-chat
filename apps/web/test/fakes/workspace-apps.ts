@@ -736,6 +736,12 @@ export function createFakeWorkspaceApps(
       if (opened) Object.assign(opened, { standing, seen: `v1.${act}` });
       return structuredClone(standing);
     },
+    resumeMessages: async (orgId, app) => {
+      log("workspaceApps.resumeMessages", orgId, app);
+      const refused = refusal();
+      if (refused) throw refused;
+      activity().messages = undefined;
+    },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);
       const { tables: _, files: _files, listed: __, others: ___, ...tools } = toolsOf(app);

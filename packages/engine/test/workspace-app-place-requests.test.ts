@@ -139,7 +139,7 @@ describe("the history", () => {
     await give(bia, { channel: f.general.id });
     expect(await a.submit(placesSource(PAST), 1)).toMatchObject({ live: false, waits: "approval" });
     const { request } = await access();
-    expect(request?.pieces).toMatchObject([{ id: "place:room", adds: "history", now: f.general.id }]);
+    expect(request?.pieces).toMatchObject([{ id: "place:room", adds: ["history"], now: f.general.id }]);
     // Until then the live one reads as it did.
     expect(await texts()).toEqual([]);
     await give(bia, { channel: f.general.id, history: true });

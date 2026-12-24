@@ -62,10 +62,17 @@
   `components/workspace-app/{PlacePick,ReadPlaces,AppsHere}.tsx`, phone `features/workspace-apps/{AppRequest,ReadPlaces,AppsHere}.tsx`,
   shared rules `packages/client/src/lib/workspace-app-places.ts`. The Building guide's topic is
   `packages/app/skills/places.md`. Not written of §6: the directory, the agents an app may give work to and the handler of
-  a new message (ADR 0406).
-- None of the rest is written. Where the decision already names a place: a new value of `messages.origin`
-  (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
-  kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
+  every new message of a channel it reads (ADR 0406).
+- Code of posts (§10): `packages/engine/src/workspace-apps/posts/`. `ask.ts` answers `ctx.needs.<channel>.post`, `reply`,
+  `edit` and `delete` (`packages/app/src/places.ts`), `post.ts` writes them, whole or not at all, `copies.ts` copies the files
+  (ADR 0415 §7) and `author.ts` says whose a post is now, for every list of messages. The tables are
+  `workspace_app_posts` and `workspace_app_posted_files` (`packages/db/src/schema/workspace-app-posts.ts`), the origin
+  `workspace_app` in `messages.origin`. A Need says `post: true`; what a person approved is in `places/approved.ts`. The
+  answers under a post reach the code through `packages/engine/src/workspace-apps/messages/` (ADR 0406 §6). A post is drawn
+  by the web's `components/workspace-app/PostedApp.tsx` and the phone's `features/chat/PostedApp.tsx`, inside the rows of
+  every message. The Building guide's topic is `packages/app/skills/posts.md`. Tests:
+  `packages/engine/test/workspace-app-{posts,messages}.test.ts` (their app: `posts-app.ts`).
+- None of the rest is written. Where the decision already names a place: a new kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
 
 ## Context
 
@@ -587,8 +594,6 @@ day that inform and 200 that wait are too many or too few. No Assignment has run
 
 ## Not decided here
 
-- The word for a post's origin in `messages.origin`, and whether a post is stored with the author type and `meta.app`
-  an Integration app's message has. Decided is only that the origin is its own and never a person's.
 - The word for "unattended, started by an app" in `authority.ts`. The reason `app` there is an Integration app's
   today.
 - How the Declaration names the pieces of Reach that have no Need in the first draft of the Authoring package:
@@ -599,3 +604,38 @@ day that inform and 200 that wait are too many or too few. No Assignment has run
 - How long the ids of what is gone can still be asked for (§6), and what an app that asks later is told.
 - The card that "Change" opens and the app's page after a view is taken back were not drawn. They are left to the
   build, with the words of every screen here (ADR 0416).
+
+## Decided as posts were built
+
+- **A post is a message of the author type `app`**, as an Integration app's, with the origin `workspace_app` and with
+  `meta.app.workspace` beside the app's id and name. The name people read, and whether it opens the app, is looked up
+  as the message is read, so a renamed app's posts have its new name and a deleted app's the last one it had.
+- **It is written by a path of its own**, not the one a person's message takes. That path starts one job, the one that puts
+  the post in the search, so there is no router, no mention, no push and no email to turn off one at a time.
+- **An edit says the whole post again.** A file or a link that is left out goes, and a file that is the same stays the same
+  file.
+- **A deleted post that somebody answered leaves its place**, with "This message was deleted.", so that the answers stay
+  where they are. One with no answer goes whole.
+- **A file that leaves a post goes to the Drive's trash**, for its 30 days, unless a person changed it, shared it or put it in
+  a folder. Then it is theirs and stays.
+- **An answer written in the same moment waits for that deletion**, or the deletion for it. When the deletion came first,
+  the post's place comes back empty, so no answer is left under nothing.
+- **A post that a person moved into a thread of theirs** is still the app's to edit and delete there. The app can't answer
+  it, because its answer would stand in a thread that isn't the app's.
+- **A thread a person archived takes no answer** from the app, and one that became confidential (ADR 0190) is closed to it:
+  it neither answers there, nor edits, nor deletes, nor hears what is said.
+- **A post may link to any web address**, in Markdown, as a person's message may. The server opens none of them, so none
+  has a preview. The post's own `link` is a page of the app and nothing else.
+- **Its words pass the check of the app's accounts first** (ADR 0408), as a notification's do: a secret is masked, and a
+  post that can't be checked isn't made.
+- **A file whose name holds such a secret isn't posted**: the post is refused, because a name with a part masked is another
+  file's.
+- **Edits and deletions together are held to 30 a minute too**, apart from the posts. A post that was deleted still counts
+  in its minute and its day.
+- **`reply` takes any post of the app's own**, an answer included: it goes to that post's thread.
+- **A memory can't rest on a post.** What an agent or the daily reflection learns from a conversation needs a person's or an
+  agent's words, or a tool's result. One that cites a post beside those is untrusted, and replaces nothing that is trusted.
+- **Whoever follows a thread has nothing new there** when the app answers. Only the channel's own unread mark says so.
+- **An agent reads a post as the app's outside text wherever it reads the conversation**, also in the short looks beside
+  its task: after a pause, as it answers quickly, as it reacts, and as the router decides who answers.
+- **Taking the approval back closes the channel both ways**: the app hears nothing more there either. What it posted stays.

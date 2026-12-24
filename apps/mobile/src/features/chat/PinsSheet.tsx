@@ -2,6 +2,7 @@ import { cachePinned, type MessagePin, usePinMessage, usePins } from "@agentesch
 import { textOrMedia } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
 import { pinsIn } from "@agenteschat/client/lib/pins";
+import { authorOf } from "@agenteschat/client/lib/via";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -70,7 +71,7 @@ export function PinnedLines({
           accessibilityRole="button"
           style={styles.peekRow}
         >
-          <Face who={pin.message.author} size={24} live={false} />
+          <Face who={authorOf(pin.message)} size={24} live={false} />
           <Text variant="subhead" tone="ink2" numberOfLines={1} style={styles.grow}>
             {previewOf(textOrMedia(t, pin.message.body, pin.message.meta)) || t("mobile.chat.approvalPreview")}
           </Text>
@@ -132,11 +133,11 @@ export function PinsSheet({
       ) : (
         <GroupedList>
           {list.map((p) => {
-            const name = dir.nameOf(p.message.author) || t("mobile.chat.someone");
+            const name = dir.nameOf(authorOf(p.message)) || t("mobile.chat.someone");
             return (
               <GroupedRow
                 key={p.messageId}
-                leading={<Face who={p.message.author} size={30} live={false} />}
+                leading={<Face who={authorOf(p.message)} size={30} live={false} />}
                 label={name}
                 // A pinned GIF or sticker says which (ADR 0091).
                 sub={previewOf(textOrMedia(t, p.message.body, p.message.meta)) || t("mobile.chat.approvalPreview")}

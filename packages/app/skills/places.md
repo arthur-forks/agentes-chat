@@ -85,6 +85,8 @@ create table read_until (one boolean primary key, since text not null);
 | `need.folder` | the files of a folder and its subfolders that everyone in the workspace sees, or every file shared with everyone |
 | `need.wiki` | the pages that everyone in the workspace reads |
 
+`post: true` on a channel asks to post there (`posts.md`), with or without reading it.
+
 - `label` is what the person reads to choose, in the app's language. Say what the app does with it: "The orders people
   write there", not "Channel".
 - A channel is read **from the moment it was approved**. Ask for `read: "history"` only when the app is of no use without
@@ -140,8 +142,9 @@ sentence for each in their language.
 
 ## What can't be done yet
 
-- An app can't write in the workspace: `post`, `reply`, `edit` and `delete` of a channel pass the type check and throw.
-- Nothing starts when a message arrives. `messages` and `takenBack` on a channel's Need are kept with the Version, which
-  never goes live. Read `changes` when somebody opens or calls the app.
+- Nothing starts when a message arrives in a channel the app reads. A Version with a `read` channel and a message handler
+  is kept and never goes live. Read `changes` when somebody opens or calls the app. What is answered under the app's own
+  posts is heard (`posts.md`).
+- `on.takenBack` is never called.
 - `need.agent`, `need.person`, `need.browser` and `need.directory` keep a Version from going live too.
 - `ctx.workspace.as` and `lent`, what one person sees, throw.

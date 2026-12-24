@@ -47,4 +47,9 @@ describe("@todos on the phone", () => {
     expect(mentionsReader({ body: "ask @ana", meta: { notice } }, "ana")).toBe(false);
     expect(mentionsReader({ body: "ask @ana", meta: {} }, "ana")).toBe(true);
   });
+
+  test("what a Workspace app posts calls nobody, whoever it names", () => {
+    const app = { workspace: true, id: "app-1", handle: "orders", name: "Orders" };
+    expect(mentionsReader({ body: "for @ana", meta: { app } }, "ana")).toBe(false);
+  });
 });

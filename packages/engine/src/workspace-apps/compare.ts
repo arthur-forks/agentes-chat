@@ -8,7 +8,7 @@ import { type DeclaredAccount, isOwn, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
-import { type AppPlaceKind, declaredPlaces, type PlaceNeed } from "./places/approved";
+import { declaredPlaces, type PlaceNeed } from "./places/approved";
 import { scheduleOf } from "./schedules/state";
 import { hostsOf } from "./sign-in/service";
 import type { AppVersion } from "./versions";
@@ -86,8 +86,11 @@ export type AppVersionChange =
     }
   | { what: "schedule"; change: "added" | "removed"; name: string; timing: AppTiming }
   | { what: "schedule"; change: "changed"; name: string; timing: Turned<AppTiming> }
-  /** Of a place it reads, `history`: what was said in the channel before too. */
-  | { what: "place"; change: "added" | "removed" | "changed"; name: string; is: AppPlaceKind; history?: true };
+  /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. */
+  | ({ what: "place"; change: "added" | "removed" | "changed"; name: string } & Pick<
+      PlaceNeed,
+      "is" | "history" | "posts" | "reads"
+    >);
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
 export interface Compared {
@@ -233,15 +236,14 @@ function scheduleChanges(from: Declaration, to: Declaration): AppVersionChange[]
 /** One bound to another kind of thing by the same name is another place. */
 function placeChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   const [before, now] = [declaredPlaces(from), declaredPlaces(to)];
-  const one = ({ need: name, is, history }: PlaceNeed) => ({
-    ...{ what: "place" as const, name, is, ...(history ? { history } : {}) },
-  });
+  const one = ({ need: name, label: _, ...place }: PlaceNeed) => ({ what: "place" as const, name, ...place });
   const same = (list: PlaceNeed[], { need, is }: PlaceNeed) => list.find((it) => it.need === need && it.is === is);
   return [
     ...now.flatMap((place): AppVersionChange[] => {
       const was = same(before, place);
       if (!was) return [{ ...one(place), change: "added" }];
-      return was.history === place.history ? [] : [{ ...one(place), change: "changed" }];
+      const isSame = was.history === place.history && was.posts === place.posts && was.reads === place.reads;
+      return isSame ? [] : [{ ...one(place), change: "changed" }];
     }),
     ...before.flatMap((place): AppVersionChange[] => (same(now, place) ? [] : [{ ...one(place), change: "removed" }])),
   ];

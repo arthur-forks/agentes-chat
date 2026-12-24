@@ -97,6 +97,9 @@ export const ptBR: PushStrings = {
     n === 1
       ? `O agendamento ${schedule} de ${app} falhou`
       : `O agendamento ${schedule} de ${app} falhou ${n} vezes seguidas`,
+  appMessagesPausedTitle: (app) => `${app} não ouve mais as respostas aos seus posts`,
+  appMessagesSkippedTitle: (app, n) =>
+    n === 1 ? `${app} pulou uma resposta aos seus posts` : `${app} pulou ${n} respostas seguidas aos seus posts`,
   appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
   appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
   appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,

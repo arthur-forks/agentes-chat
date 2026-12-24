@@ -72,6 +72,6 @@ export async function freeFiringPlaces({ db }: AppScheduleDeps, now: Date): Prom
     .update(firings)
     .set(NO_PLACE)
     .where(
-      and(sql`${firings.queuedAt} < ${before}::timestamptz`, hasNoJob(FIRING_JOB, "firingId", sql`${firings.id}`)),
+      and(sql`${firings.queuedAt} < ${before}::timestamptz`, hasNoJob(FIRING_JOB, { firingId: sql`${firings.id}` })),
     );
 }

@@ -134,6 +134,16 @@ export const useChangeSchedule = (orgId: string, app: string, schedule: string) 
   });
 };
 
+/** Has an app's code told of the answers to its posts again, which it kept failing on. */
+export const useResumeAppMessages = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.workspaceApps.resumeMessages(orgId, app),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
+  });
+};
+
 /** One of an app's webhooks, for its owner and whoever manages the workspace's apps. */
 export const useWorkspaceAppWebhook = (orgId: string, app: string, webhook: string) => {
   const api = useApi();

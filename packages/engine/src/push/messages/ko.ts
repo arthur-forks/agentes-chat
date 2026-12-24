@@ -94,6 +94,8 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `${app}의 스케줄 ${schedule}이(가) 실패했어요`
       : `${app}의 스케줄 ${schedule}이(가) ${n}번 연속 실패했어요`,
+  appMessagesPausedTitle: (app) => `${app}이(가) 이제 게시물 답글을 받지 않아요`,
+  appMessagesSkippedTitle: (app, n) => `${app}이(가) 게시물 답글 ${n}개를 건너뛰었어요`,
   appAccountTitle: (account, app) => `${app} 앱의 계정 ${account}을(를) 다시 연결해야 해요`,
   appAccountHostTitle: (account, app) => `${app} 앱이 내 계정 ${account}을(를) 새 주소에서 사용하려고 해요`,
   appAccountNewTitle: (account, app) => `${app} 앱이 내 계정 ${account}도 사용하려고 해요`,

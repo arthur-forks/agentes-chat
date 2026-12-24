@@ -25,6 +25,8 @@ export interface FakeAppActivity {
   executions?: FakeExecution[];
   /** Handles of the apps whose audience I am not in, though I manage them. */
   outside?: string[];
+  /** The apps' code kept failing on the answers to its posts: it hears them no more. */
+  messages?: Omit<Extract<WorkspaceAppNeed, { kind: "messages" }>, "kind"> | undefined;
 }
 
 const ORDERS: App = { id: "app-orders", handle: "orders", name: "Orders" };
@@ -235,7 +237,8 @@ export function createFakeExecutions(
       const app = appOf(which);
       const { timed = [], hooks = [] } = startsOf(which);
       const all = of(app);
-      const needs = needsOf(all, timed, hooks);
+      const { messages } = activity();
+      const needs = [...needsOf(all, timed, hooks), ...(messages ? [{ kind: "messages" as const, ...messages }] : [])];
       const count = (state: WorkspaceAppExecutionState) => all.filter((one) => one.execution.state === state).length;
       return structuredClone({
         app,

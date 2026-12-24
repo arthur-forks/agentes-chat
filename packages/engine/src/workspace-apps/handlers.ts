@@ -1,6 +1,6 @@
 /**
  * What starts an app's code with nobody behind it is tried and judged alike (ADR 0406 §1): a call kept for an App webhook,
- * and a schedule's firing. Each is a row with a place in the outbox and a claim its try holds it by, so that nothing of it
+ * a schedule's firing, and a message. Each is a row with a place in the outbox and a claim its try holds it by, so that nothing of it
  * lives in this process: a server that ends leaves it to be done again.
  */
 import { APP_SANDBOX_AWAY_MS, type AppAnswer, type AppCall, AppRefusal, type AppSandbox } from "@agenteschat/adapters";
@@ -28,7 +28,7 @@ class Gone extends Error {}
 
 export interface HandlerTry {
   /** What it is, for the log. */
-  names: HandlerRef;
+  names: HandlerRef | { appId: string; messageId: string };
   /** Whether this try still holds it, and it may still run. */
   isHeld: () => Promise<boolean>;
   /** Lets it go in its place: its job tries it again. */
@@ -105,7 +105,10 @@ export function executionsOf(handled: "webhook_call" | "firing") {
   };
 }
 
-/** Whether no job of the outbox has it any more: given up after its last try among them. `key` names it in the payload. */
-export const hasNoJob = (kind: string, key: string, id: SQL) =>
+/** Whether no job of the outbox has it any more: given up after its last try among them. `keys` name it in the payload. */
+export const hasNoJob = (kind: string, keys: Record<string, SQL>) =>
   sql`not exists (select 1 from outbox o where o.kind = ${kind} and o.status in ('pending', 'processing')
-    and o.payload->>${key} = ${id}::text)`;
+    and ${sql.join(
+      Object.entries(keys).map(([key, id]) => sql`o.payload->>${key} = ${id}::text`),
+      sql` and `,
+    )})`;

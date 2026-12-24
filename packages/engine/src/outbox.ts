@@ -140,6 +140,8 @@ export const EXECUTION_JOB = "workspace_app.execution";
 export const WEBHOOK_CALL_JOB = "workspace_app.webhook_call";
 /** One firing of an app's schedule (`workspace-apps/schedules/line.ts`), too. */
 export const FIRING_JOB = "workspace_app.firing";
+/** One message an app's code is told of (`workspace-apps/messages/line.ts`), too. */
+export const MESSAGE_JOB = "workspace_app.message";
 
 /**
  * Kinds that can hold a slot for minutes, or that sweeps queue by the hundred with nobody waiting on them
@@ -190,6 +192,7 @@ export const LONG_JOB_KINDS = [
   // An app's handler, which may take a minute.
   WEBHOOK_CALL_JOB,
   FIRING_JOB,
+  MESSAGE_JOB,
   // An agent's inbox at the email provider: a workspace renamed or purged queues one per agent (`agent-mail/`). And
   // its own domain: looked at there and in DNS, and all its agents moved onto it.
   "agent_mail.provision",
@@ -234,13 +237,13 @@ export const jobsOfRun = (runId: string) =>
 /**
  * Background work (ADR 0053 §10): a routine firing (`routine.run`), or the execution of a routine's
  * background run (`agent_run.execute` of a run with `agent_runs.background`), or what a Workspace app does by itself
- * (`EXECUTION_JOB`, ADR 0405 §5; `WEBHOOK_CALL_JOB` and `FIRING_JOB`, ADR 0406). A person's message never waits behind it: it holds at most half of a worker's long
+ * (`EXECUTION_JOB`, ADR 0405 §5; `WEBHOOK_CALL_JOB`, `FIRING_JOB` and `MESSAGE_JOB`, ADR 0406). A person's message never waits behind it: it holds at most half of a worker's long
  * slots. All of its kinds are in `LONG_JOB_KINDS`.
  * A widget's test before it is made (a draft, ADR 0135 §16) isn't: its creator watches the preview build, so its
  * routine's firing and its run take a person's slots.
  */
 const backgroundJobSql = sql`(${outbox.kind} in ('${sql.raw(EXECUTION_JOB)}', '${sql.raw(WEBHOOK_CALL_JOB)}',
-  '${sql.raw(FIRING_JOB)}')
+  '${sql.raw(FIRING_JOB)}', '${sql.raw(MESSAGE_JOB)}')
   or (${outbox.kind} = 'routine.run' and not exists (
     select 1 from ${schema.routineRuns} rr join ${schema.dashboardWidgets} w on w.routine_id = rr.routine_id and w.draft
     where rr.id = ${payloadId("routineRunId")}))

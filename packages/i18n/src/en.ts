@@ -22283,6 +22283,16 @@ export const en = {
       /** What a Workspace app did by itself, after its name. */
       workspaceAppNotified_one: "Notified {{count}} person",
       workspaceAppNotified_other: "Notified {{count}} people",
+      workspaceAppPost: {
+        posted: "Posted a message",
+        post_edited: "Edited a message of its own",
+        post_deleted: "Deleted a message of its own",
+      },
+      /** What people answer to an app's posts, which its code is told of. */
+      workspaceAppMessages: {
+        paused: "Stopped telling the Workspace app {{app}} of the answers to its posts: it kept failing",
+        resumed: "Had the Workspace app {{app}} hear the answers to its posts again",
+      },
       /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
       workspaceAppReach: {
         everyone: "everyone in the workspace",
@@ -22313,9 +22323,17 @@ export const en = {
         placeRequested: "Asked to let the Workspace app {{app}} read {{place}}",
         placeApproved: "Let the Workspace app {{app}} read {{place}}",
         placeHistory: "Let the Workspace app {{app}} read {{place}} with its history",
-        placeAgain: "Let the Workspace app {{app}} read {{place}} again, now that it is private",
+        placeAgain: "Let the Workspace app {{app}} back into {{place}}, now that it is private",
         placeDeclined: "Did not let the Workspace app {{app}} read {{place}}",
-        placeTakenBack: "Stopped letting the Workspace app {{app}} read {{place}}",
+        placeTakenBack: "Took {{place}} away from the Workspace app {{app}}",
+        /** The same where it posts: by itself, then beside reading. */
+        postRequested: "Asked to let the Workspace app {{app}} post in {{place}}",
+        postApproved: "Let the Workspace app {{app}} post in {{place}}",
+        postDeclined: "Did not let the Workspace app {{app}} post in {{place}}",
+        bothRequested: "Asked to let the Workspace app {{app}} read {{place}} and post in it",
+        bothApproved: "Let the Workspace app {{app}} read {{place}} and post in it",
+        bothHistory: "Let the Workspace app {{app}} read {{place}} with its history and post in it",
+        bothDeclined: "Did not let the Workspace app {{app}} read {{place}} and post in it",
         places: { channel: "a channel", folder: "files of the Drive", wiki: "the wiki" },
         notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
@@ -24505,6 +24523,8 @@ export const en = {
         install: "Nobody asked for this directly. May I install these packages?",
         long: "This is taking many steps, and nobody asked for it directly. May I keep going?",
       },
+      /** In place of a message that the app of the workspace that posted it took back, whose answers stay. */
+      post_deleted: "This message was deleted.",
       autonomy_digest_one: "{{count}} alert looked known or harmless, so I didn't work on it:",
       autonomy_digest_other: "{{count}} alerts looked known or harmless, so I didn't work on them:",
       team_week: "How the team's week went, {{from}} to {{to}}",
@@ -30702,6 +30722,8 @@ export const en = {
       webhook: "The webhook {{webhook}} of {{name}} was paused because its calls kept failing",
       /** One of its schedules (code of it that runs by itself at set times), not the whole app. */
       schedule: "The schedule {{schedule}} of {{name}} was paused because it kept failing",
+      /** People answered posts of the app in a channel, and its code failed on that. */
+      messages: "{{name}} no longer hears the answers to its posts, because its code kept failing on them",
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
       other: "{{name}} was paused",
     },
@@ -30737,6 +30759,9 @@ export const en = {
       scheduleOnce: "The schedule {{schedule}} of {{app}} failed",
       schedule_one: "The schedule {{schedule}} of {{app}} failed {{count}} time in a row",
       schedule_other: "The schedule {{schedule}} of {{app}} failed {{count}} times in a row",
+      /** Answers of people to posts of the app, which its code failed on. The app is never told of them again. */
+      messages_one: "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
+      messages_other: "{{app}} skipped {{count}} answers to its posts in a row, because its code failed on them",
       over_one: "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
       over_other: "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days",
     },
@@ -31385,6 +31410,10 @@ export const en = {
         paused: "Paused, for its calls kept failing",
         /** A schedule (code of the app that runs by itself at set times). */
         failing: "Paused, for it kept failing",
+        /** What people answered under the app's own posts, that its code is told of. `skipped`: what it never was. */
+        messages: "Answers to its posts",
+        skipped_one: "{{count}} skipped",
+        skipped_other: "{{count}} skipped",
         more: "The rest shows once these are decided.",
       },
       executions: "Executions",
@@ -31522,38 +31551,53 @@ export const en = {
      * the Drive or the wiki.
      */
     reads: {
-      hint: "Places of the workspace that a person let this app read. It never reads direct conversations.",
-      none: "It reads no place of the workspace.",
+      hint: "Places of the workspace that a person let this app read or post in. It never reads direct conversations.",
+      none: "Nobody gave it a place of the workspace.",
       wiki: "The wiki",
       /** In place of the name of a private channel the reader isn't in, and of a channel or folder that was deleted. */
       hidden: "A private channel you aren't in",
       gone: "A place that is gone",
       /** `label`: what the app reads it for, in its own words and in quotation marks. */
       for: "For {{label}}",
-      unused: "The live Version doesn't read it",
+      unused: "The live Version doesn't use it",
       /** Both are numbers written for the language: how often the app read there. */
       counts: "Reads today: {{today}}. Last 7 days: {{week}}.",
       /** The small bars beside that, for a screen reader: one a day. */
       days: "Reads a day in the last 14 days",
       /** Heads the count of its searches, which cover all of its places at once. */
       searches: "Searches of these places",
-      private:
-        "The channel turned private, so the app reads nothing there. A member who manages apps can let it read again.",
-      goneLine: "The app reads nothing there any more.",
-      again: "Let it read again",
+      /** Under a channel the app posts in: beside how much of it is read, and by itself where it reads nothing else. */
+      posts: "Posts",
+      onlyPosts: "Posts and reads the answers",
+      private: "The channel turned private, so the app is out of it. A member who manages apps can let it back in.",
+      goneLine: "The app does nothing there any more.",
+      again: "Let it back in",
       /** The dialog before that. `name`: the app's. */
-      againAsk: "Let {{name}} read {{place}} again?",
+      againAsk: "Let {{name}} back into {{place}}?",
       /** In that dialog, after `reach.privateLine`. */
-      againLine: "It also reads what was said there while it couldn't read.",
-      /** The dialog before a place is taken back, and what it says. */
-      asking: "Stop {{name}} reading {{place}}?",
-      askingLine: "It stops reading at once. Copies it already made may remain in its data.",
+      againLine: "It also reads what it missed there meanwhile.",
+      /** The dialog before a place is taken back, and what it says. `askingPosts` comes after it for a channel it posts in. */
+      asking: "Take {{place}} away from {{name}}?",
+      askingLine: "That ends at once. Copies it already made may remain in its data.",
+      askingPosts: "Its earlier posts stay, and it can no longer edit or delete them.",
       /** Under a place the app still needs, that nobody gave it or that was taken back. */
-      missing: "The live Version reads it and nobody lets it.",
-      /** In a channel's details, above its members: the apps that read the channel, and how much of it. */
+      missing: "The live Version needs it and nobody lets it.",
+      /** In a channel's details, above its members: the apps that read the channel or post in it, and how much of it. */
       here: "Apps here",
       hereNow: "Reads new messages",
       hereHistory: "Reads the whole history",
+    },
+    /** A message that an app of the workspace posted in a channel by itself. `name`: the app's. */
+    posts: {
+      /** The tag beside its name, and what stands on it: of an app, and of one that is archived. */
+      badge: "App",
+      tip: "{{name}} is an app of this workspace. It posts as itself, never as a person.",
+      tipArchived: "{{name}} is an app of this workspace that was archived.",
+      /** In place of its name and the tag, once the app was deleted. */
+      gone: "{{name}}, a deleted app",
+      open: "Open {{name}}",
+      /** A button under it, to a page of the app. */
+      openPage: "Open in {{name}}",
     },
     /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     manage: {
@@ -31669,9 +31713,15 @@ export const en = {
       channel: "It can read a channel for {{label}}",
       /** It reads the channel already, from when that was approved. */
       channelMore: "It can read what was said before too, for {{label}}",
+      /** It posts there, by itself or beside reading the channel. The last two: it has the channel already. */
+      channelPosts: "It can post in a channel for {{label}}",
+      channelBoth: "It can read a channel and post in it for {{label}}",
+      postMore: "It can post in the channel too, for {{label}}",
+      readMore: "It can read the channel too, for {{label}}",
       folder: "It can read files of the Drive for {{label}}",
       wiki: "It can read the wiki for {{label}}",
       channelLine: "Its messages, their files and its tasks.",
+      postLine: "Its posts carry its own name and notify nobody. It reads the answers to them.",
       folderLine: "The files everyone in the workspace can open, in its subfolders too.",
       wikiLine: "The pages everyone in the workspace can open.",
       pickChannel: "Pick a channel",
@@ -31710,7 +31760,7 @@ export const en = {
         account: "Accounts",
         outside: "Outside addresses",
         webhook: "Webhooks",
-        place: "Places it reads",
+        place: "Places in the workspace",
         audience: "In the workspace",
         tool: "For agents",
       },

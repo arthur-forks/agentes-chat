@@ -407,8 +407,11 @@ export type WorkspaceAppReachPiece = {
       label: string;
       /** Of a channel: it asks for what was said before too. */
       history?: true;
-      /** It reads the place already, `now` where I may know of it, and asks for its history since. */
-      adds?: "history";
+      /** Of a channel: it posts there, and reads the answers to its posts. `reads: false`: and nothing else of it. */
+      posts?: true;
+      reads?: false;
+      /** It has the place already, `now` where I may know of it, and asks for these too since. */
+      adds?: ("read" | "history" | "post")[];
       now?: string;
     }
 );
@@ -502,7 +505,7 @@ export interface WorkspaceAppAccess {
   /** What it asks now. */
   request: WorkspaceAppReachRequest | null;
 }
-/** A place of the workspace an app reads. */
+/** A place of the workspace an app reads, or a channel it posts in. */
 export interface WorkspaceAppReadPlace {
   /** Its name in the app. */
   need: string;
@@ -513,8 +516,12 @@ export interface WorkspaceAppReadPlace {
   place: { id: string; name: string } | null;
   /** Of the Drive: the files shared with everyone, wherever they are. */
   everywhere: boolean;
+  /** Of a channel: it reads what is said there, and does not only post. Absent from a server of before it could. */
+  messages?: boolean;
   /** Of a channel: what was said before it was approved too. */
   history: boolean;
+  /** Of a channel: it posts there, and reads the answers to that. */
+  posts?: boolean;
   private: boolean;
   member: boolean;
   /** Why it reads nothing there: the channel turned private since, or the place is gone. */
@@ -526,7 +533,7 @@ export interface WorkspaceAppReadPlace {
   /** How often it read there, each of the last fourteen days, today last. */
   reads: number[];
 }
-/** An app that reads a channel (`GET …/channels/{channel}/workspace-apps`). */
+/** An app that reads a channel or posts in it (`GET …/channels/{channel}/workspace-apps`). */
 export interface ChannelWorkspaceApp {
   id: string;
   handle: string;
@@ -535,8 +542,12 @@ export interface ChannelWorkspaceApp {
   owner: string | null;
   /** Whether I may use it. */
   opens: boolean;
+  /** It reads what is said there, and does not only post. Absent from a server of before it could. */
+  messages?: boolean;
   /** It reads what was said before it was approved too. */
   history: boolean;
+  /** It posts there, and reads the answers to that. */
+  posts?: boolean;
   paused: boolean;
 }
 /** An app a file is shared with, or one I could share it with (`GET …/artifacts/{file}/workspace-apps`). */
@@ -784,7 +795,9 @@ export type WorkspaceAppNeed =
       only: string | null;
     })
   | { kind: "webhook"; webhook: string; halted: number; pausedAt: string | null; since: string }
-  | { kind: "schedule"; schedule: string; since: string };
+  | { kind: "schedule"; schedule: string; since: string }
+  /** The answers to its posts, of which its code is told no more. `skipped`: all it was never told of. */
+  | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null };
 /** An app's Activity tab (`GET …/workspace-apps/{app}/activity`). */
 export interface WorkspaceAppActivity {
   app: { id: string; handle: string; name: string };
@@ -1200,6 +1213,8 @@ export type WorkspaceAppVersionChange =
       name: string;
       is: WorkspaceAppPlaceKind;
       history?: true;
+      posts?: true;
+      reads?: false;
     };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
@@ -3272,7 +3287,7 @@ export interface Message {
   id: string;
   channelId: string;
   threadId: string | null;
-  /** `app`: an integration app (ADR 0251); `appAuthor(meta)` reads its name, color and sender. */
+  /** `app`: an integration app (ADR 0251) or a Workspace app (ADR 0409 §10); `appAuthor(meta)` says which one. */
   author: { type: AuthorType | "app"; id: string | null };
   body: string;
   mentionedAgentIds: string[];
@@ -3624,7 +3639,8 @@ export type ChannelEvent =
        */
       goesOn?: true;
       /**
-       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back).
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back,
+       * a Workspace app's post it edited).
        * No answer and no end of its run: only the message redraws.
        */
       changed?: true;
@@ -3635,6 +3651,8 @@ export type ChannelEvent =
       channelId: string;
       member: { type: "person" | "agent"; id: string; autoReply?: boolean };
     }
+  /** A Workspace app took back a post of its own that nobody had answered (ADR 0409 §10): it leaves every list. */
+  | { type: "message.deleted"; channelId: string; messageId: string; threadId: string | null }
   /** Someone reacted or took it back: the message's reactions now (replace). */
   | { type: "message.reactions"; channelId: string; messageId: string; reactions: ReactionCount[] }
   /** A vote came in or the poll closed (ADR 0113). */
@@ -5307,7 +5325,7 @@ export interface SearchHit {
   score: number;
   createdAt: string;
   /** Message hits: who wrote it; action hits: the agent that did it. */
-  author?: { type: AuthorType; id: string; name: string } | null;
+  author?: { type: AuthorType | "app"; id: string; name: string } | null;
   /** Message hits: the message (open it there) and its thread (null = the main timeline). */
   messageId?: string | null;
   threadId?: string | null;
@@ -6123,8 +6141,11 @@ export interface FileWave {
 }
 
 export interface ArtifactAuthor {
-  type: "agent" | "person";
+  /** `app`: a Workspace app, on a post of its own. */
+  type: "agent" | "person" | "app";
   id: string;
+  /** An app's, which is no agent or person of the workspace, and may be gone. */
+  name?: string;
 }
 
 /** One file of a code change: a unified patch (`@@ -1,3 +1,4 @@` hunks). */
@@ -6513,7 +6534,10 @@ export type ArtifactEvent = {
 // ── Issues, routines and calendar ───────────────────────────────────────────
 
 /** A person or an agent (issues, routines, calendar). */
-export type Actor = ArtifactAuthor;
+export interface Actor {
+  type: "agent" | "person";
+  id: string;
+}
 
 export type IssueStatus = "todo" | "in_progress" | "in_review" | "done" | "canceled";
 export type IssuePriority = "low" | "normal" | "high";
@@ -10564,6 +10588,8 @@ export interface NotificationLatest {
   webhook?: string;
   /** Of an app: which of its schedules is paused, or failed `halted` times in a row. */
   schedule?: string;
+  /** Of an app: the answers to its posts, of which `halted` in a row were skipped, or that it is told of no more. */
+  messages?: boolean;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

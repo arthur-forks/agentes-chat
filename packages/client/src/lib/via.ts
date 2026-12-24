@@ -1,4 +1,6 @@
+import type { Message } from "../api/types";
 import { httpsUrl } from "./guards";
+import { workspaceAppColor } from "./workspace-app-cards";
 
 /** `message.meta.via` (ADR 0119, server-made): the person sent it through a connected AI app. */
 export interface AppVia {
@@ -41,22 +43,42 @@ export function surfaceVia(meta: Record<string, unknown> | null | undefined): Su
 }
 
 /**
- * An integration app's message (ADR 0251, server-made `meta.app`): the app that posted it as itself, and the outside
- * sender it passed. Mirrors `appAuthorOf` in packages/engine/src/integrations/author.ts.
+ * An app's message (server-made `meta.app`): an integration app that posted as itself, with the outside sender it passed
+ * (ADR 0251, `appAuthorOf` in packages/engine/src/integrations/author.ts), or a Workspace app (ADR 0409 §10,
+ * `workspace-apps/posts/author.ts` there).
  */
 export interface AppAuthor {
   id: string;
   name: string;
   color: string;
   sender: string | null;
+  /** Of a Workspace app: how it stands, and where it opens. */
+  workspace?: PostingApp;
 }
+/** `handle`: null once it was deleted. `link`: a page of it that the post leads to. */
+export interface PostingApp {
+  handle: string | null;
+  archived: boolean;
+  link: string | null;
+}
+
+/** Whoever wrote a message, with the name and the color an app's own carries: nothing else in the workspace names it. */
+export const authorOf = ({ author, meta }: Pick<Message, "author" | "meta">): NamedAuthor =>
+  author.type === "app" ? { ...author, ...pick(appAuthor(meta)) } : author;
+type NamedAuthor = Message["author"] & { name?: string; color?: string };
+const pick = (app: AppAuthor | null) => app && { name: app.name, color: app.color };
 
 /** The app behind an app's message, or null; read-only, the server writes it. */
 export function appAuthor(meta: Record<string, unknown> | null | undefined): AppAuthor | null {
   const app = meta?.app;
   if (!app || typeof app !== "object") return null;
-  const { id, name, color, sender } = app as Record<string, unknown>;
+  const { id, name, color, sender, workspace, handle, archived, link } = app as Record<string, unknown>;
   if (typeof id !== "string" || typeof name !== "string" || !name.trim()) return null;
+  if (workspace === true) {
+    const text = (value: unknown) => (typeof value === "string" && value ? value : null);
+    const posting = { handle: text(handle), archived: archived === true, link: text(link) };
+    return { id, name: name.trim(), color: workspaceAppColor(id), sender: null, workspace: posting };
+  }
   return {
     id,
     name: name.trim(),

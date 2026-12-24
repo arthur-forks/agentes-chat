@@ -199,6 +199,13 @@ describe("push text", () => {
     expect(renderPush("pt-BR", { ...ofApp, kind: "workspace_app_paused", reason: "webhook" }).title).toBe(
       "O webhook payments de Orders foi pausado",
     );
+    const answers = { waiting: false, actorName: null, label: "Orders", messages: true };
+    expect(renderPush("en", { ...answers, kind: "workspace_app_halted", halted: 3 }).title).toBe(
+      "Orders skipped 3 answers to its posts in a row",
+    );
+    expect(renderPush("pt-BR", { ...answers, kind: "workspace_app_paused", reason: "messages" }).title).toBe(
+      "Orders não ouve mais as respostas aos seus posts",
+    );
     const risky = renderPush("pt-BR", {
       kind: "approval",
       waiting: true,

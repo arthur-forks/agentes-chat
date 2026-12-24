@@ -93,7 +93,7 @@ export async function liveVersion(tx: Executor, { id }: Pick<AppRef, "id">) {
   return row?.version ?? null;
 }
 
-const lock = (tx: Transaction, what: "starts" | "line" | "calls" | "firings", appId: string) =>
+const lock = (tx: Transaction, what: "starts" | "line" | "calls" | "firings" | "messages", appId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`workspace_app.${what}:${appId}`}, 0))`);
 /** One at a time per app: its starts, which are counted, and the turns its executions take (`atOnce`). */
 export const lockStarts = (tx: Transaction, appId: string) => lock(tx, "starts", appId);
@@ -103,6 +103,9 @@ export const lockLine = (tx: Transaction, appId: string) => lock(tx, "line", app
 export const lockFirings = (tx: Transaction, appId: string) => lock(tx, "firings", appId);
 /** The same for the calls to its App webhooks. */
 export const lockCalls = (tx: Transaction, appId: string) => lock(tx, "calls", appId);
+
+/** The same for the messages it is told of. */
+export const lockMessages = (tx: Transaction, appId: string) => lock(tx, "messages", appId);
 
 /** Not against rows that point at it: a start made in one of its Steps may be under way as that Step is ended. */
 export async function lockExecution(tx: Transaction, id: string): Promise<Execution | null> {

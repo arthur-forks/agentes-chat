@@ -74,8 +74,8 @@ export interface WebhookPiece extends Omit<WebhookToApprove, "unsigned"> {
   unsigned?: true;
 }
 /**
- * The app may read a channel, a folder or the wiki of the workspace, as itself (ADR 0409 §6): which one, whoever approves
- * it chooses. `adds`: it reads one already, and asks for its history since.
+ * The app may read a channel, a folder or the wiki of the workspace, as itself (ADR 0409 §6), or post in a channel (§10):
+ * which one, whoever approves it chooses. `adds`: it was given one already, and asks for these too since.
  */
 export interface PlacePiece extends PlaceToApprove {
   id: string;
@@ -138,7 +138,7 @@ export interface AudiencePieceView extends AudiencePiece {
    */
   privately?: { places: (string | null)[]; more: number; member: boolean };
 }
-/** What of a place its row shows. `now`: the one it reads already, which a person may know of. */
+/** What of a place its row shows. `now`: the one it was given already, which a person may know of. */
 export interface PlacePieceView extends PlacePiece {
   now?: string;
 }
@@ -291,7 +291,10 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
         by,
         knowsPrivate: choice.knowsPrivate === true,
       });
-      return { ...(name ? { place: name } : {}), ...(piece.is === "channel" ? { history } : {}) };
+      return {
+        ...(name ? { place: name } : {}),
+        ...(piece.is === "channel" ? { history, posts: piece.posts === true } : {}),
+      };
     },
   },
   webhook: {

@@ -24,6 +24,7 @@ import { requireChannelAccess } from "./channels";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishOrgEvent } from "./events";
 import { cutText } from "./format";
+import { appAuthorOf } from "./integrations/author";
 import { getMessage } from "./messages";
 import { can, type Membership, requireActiveMembership } from "./organizations";
 import { maySql } from "./permissions";
@@ -2817,7 +2818,7 @@ async function sourceBlock(deps: WikiDeps, userId: string, orgId: string, source
   const where = channel?.kind === "dm" ? "a DM" : `#${channel?.name ?? "channel"}`;
   const date = m.createdAt.toISOString().slice(0, 10);
   return {
-    text: `${m.body.trim()}\n\n_Saved from a message by ${author?.name ?? "someone"} in ${where} (${date})._`,
+    text: `${m.body.trim()}\n\n_Saved from a message by ${author?.name ?? appAuthorOf(m.meta)?.name ?? "someone"} in ${where} (${date})._`,
     source: { type: "message", id: m.id, channelId: m.channelId },
     title:
       m.body

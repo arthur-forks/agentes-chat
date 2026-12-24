@@ -1,6 +1,7 @@
 /**
- * The places of the workspace an app reads, as people pick and read them (ADR 0409 §6, §14): what a channel or a folder is
- * picked among, and each one the app was given, with how often it read there. One for the web and the phone.
+ * The places of the workspace an app reads or posts in, as people pick and read them (ADR 0409 §6, §14): what a channel
+ * or a folder is picked among, and each one the app was given, with how often it read there. One for the web and the
+ * phone.
  */
 import type { TFunction } from "i18next";
 import type { Channel, DriveFolder, WorkspaceAppAccess, WorkspaceAppReadPlace } from "../api/types";
@@ -68,6 +69,16 @@ export function dayBars(days: readonly number[]): number[] | null {
   return most === 0 ? null : days.map((count) => (count > 0 ? Math.max(8, (count / most) * 100) : 0));
 }
 
+/** Of a channel, how much of it an app reads and whether it posts there. */
+export function channelUse(
+  t: TFunction,
+  { messages = true, history, posts = false }: { messages?: boolean; history: boolean; posts?: boolean },
+  said: { now: string; history: string },
+): string[] {
+  if (!messages) return posts ? [t("workspaceApps.reads.onlyPosts")] : [];
+  return [history ? said.history : said.now, ...(posts ? [t("workspaceApps.reads.posts")] : [])];
+}
+
 export type PlaceRow = ReturnType<typeof placeRows>[number];
 /** The places it was given, as rows: the ones it reads nothing of any more first. */
 export function placeRows(t: TFunction, locale: string, { places = [] }: Given) {
@@ -81,13 +92,15 @@ export function placeRows(t: TFunction, locale: string, { places = [] }: Given) 
         ...(one.label ? [t("workspaceApps.reads.for", { label: fieldsSaid(t, [one.label]) })] : []),
         ...(one.stopped ? [t(`workspaceApps.reads.${one.stopped === "private" ? "private" : "goneLine"}`)] : []),
         ...(one.is === "channel" && !one.stopped
-          ? [t(`workspaceApps.reach.${one.history ? "history" : "fromNow"}`)]
+          ? channelUse(t, one, { now: t("workspaceApps.reach.fromNow"), history: t("workspaceApps.reach.history") })
           : []),
         ...(one.used ? [] : [t("workspaceApps.reads.unused")]),
-        readsLine(t, locale, one.reads),
+        // Where it only posts it reads nothing by itself.
+        ...(one.messages === false ? [] : [readsLine(t, locale, one.reads)]),
       ],
       days: one.reads,
       stopped: one.stopped !== null,
+      posts: one.posts === true,
       /** I may let it read there again. */
       again: one.again,
     }))

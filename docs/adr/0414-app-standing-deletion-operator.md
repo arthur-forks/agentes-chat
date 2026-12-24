@@ -22,7 +22,9 @@
   (`listening` in `packages/engine/src/workspace-apps/webhooks/receive.ts`, where the App hold is asked for once it is
   written). An app's states are entries of the audit log (§12), a person's act by its name and a
   pause of the platform's with its reason. An app is an actor of the
-  log (`app` in `packages/engine/src/audit.ts`), so far for what it notified: how many people, never the words. A Sign-in
+  log (`app` in `packages/engine/src/audit.ts`), so far for what it notified (how many people, never the words) and for each
+  post it made, edited or deleted (in which channel and how many files, never the words). Its posts stay with the name it had
+  last (§6: table `workspace_app_posts`), and so do their files. A Sign-in
   client saved, replaced and removed is an entry with its host and its client ID, the operator reads how many a workspace has
   (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). A person's
   own account lent, lent otherwise and taken back is an entry with the app, the account, the level and the hosts, also

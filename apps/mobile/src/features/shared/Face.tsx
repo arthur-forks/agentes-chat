@@ -1,6 +1,7 @@
 import { opensDetails } from "@agenteschat/client/lib/audience";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
 import { splitAtNames } from "@agenteschat/client/lib/text";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import type { Expression } from "@agenteschat/ui/agent/engine";
 import { Fragment, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,7 +10,7 @@ import type { Gaze } from "@/agent/AgentAvatar";
 import { AuraFace } from "@/agent/AuraFace";
 import type { AgentLookInput } from "@/agent/looks";
 import { type AgentMode, agentLayout, framedByDefault } from "@/agent/poses";
-import { AgentAvatar, type BadgePresence, PersonAvatar, Pressable, WithPresence } from "@/ui";
+import { AgentAvatar, AppMark, type BadgePresence, PersonAvatar, Pressable, WithPresence } from "@/ui";
 import { router } from "@/ui/navigation";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
@@ -39,7 +40,8 @@ export function Face({
   radius,
   author = false,
 }: {
-  who: { type: string; id: string | null } | null | undefined;
+  /** An app's own words and files (ADR 0251, ADR 0409 §10) stand by its mark: with its name (`authorOf`). */
+  who: { type: string; id: string | null; name?: string; color?: string } | null | undefined;
   size: number;
   /** A person's block of a group's picture (`GroupFace`), this tall. */
   height?: number;
@@ -71,6 +73,8 @@ export function Face({
         radius={radius}
       />
     );
+  if (who?.type === "app")
+    return <AppMark color={who.color ?? workspaceAppColor(who.id)} name={who.name ?? ""} size={size} />;
   const face = <PersonAvatar name={dir.nameOf(who) || "?"} size={size} height={height} photo={photo} radius={radius} />;
   if (!presence || !who?.id) return face;
   return (

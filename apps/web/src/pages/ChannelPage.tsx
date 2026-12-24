@@ -527,6 +527,7 @@ import { renderWikiLink } from "@/components/WikiLinks";
 import { BarPhrase, BarStep, ConsultClock, TypingMark } from "@/components/WorkingLine";
 import { WorkspaceAppCards } from "@/components/WorkspaceAppCards";
 import { ReplyWidgets } from "@/components/widgets/ReplyWidgets";
+import { isPosted, PostedAppPage, PostedAppTags, plainHandle } from "@/components/workspace-app/PostedApp";
 import { useChannelSearch } from "@/hooks/useChannelSearch";
 import { type DraftStore, useComposerDraft, useDraftText } from "@/hooks/useComposerDraft";
 import { MAX_ATTACHMENTS, useComposerFiles } from "@/hooks/useComposerFiles";
@@ -5607,7 +5608,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   const own = m.author.type === "person" && m.author.id === me.user.id;
   const seenSlot = dmPersonId !== undefined && own;
   const name = dir.authorName(m.author, m.meta);
-  // An integration app's message (ADR 0251): its mark and an "App" tag, never a person's or an agent's card.
+  // An app's message (ADR 0251, ADR 0409 §10): its mark and a tag, never a person's or an agent's card.
   const app = m.author.type === "app" ? appAuthor(m.meta) : null;
   // What a routine found, told by its agent (`meta.routine`): a tag that opens the routine, and the report
   // it answers on demand (that report's own line folds into this message).
@@ -5912,24 +5913,25 @@ export const TimelineMessage = memo(function TimelineMessage({
   ]
     .filter(Boolean)
     .join(" · ");
-  const authorNode =
-    m.author.type === "app" ? (
-      <AppAuthorTags name={name} sender={app?.sender ?? null} />
-    ) : m.author.id ? (
-      <>
-        <ProfileTrigger
-          actor={{ type: m.author.type, id: m.author.id }}
-          label={t("profile.of", { name })}
-          className="profile-trigger--name ac-msg__name"
-        >
-          {name}
-        </ProfileTrigger>
-        {/* The author's written status: its emoji, its words on hover (ADR 0084). */}
-        {m.author.type === "person" && <AuthorStatus userId={m.author.id} />}
-      </>
-    ) : (
-      name
-    );
+  const authorNode = isPosted(app) ? (
+    <PostedAppTags app={app} />
+  ) : m.author.type === "app" ? (
+    <AppAuthorTags name={name} sender={app?.sender ?? null} />
+  ) : m.author.id ? (
+    <>
+      <ProfileTrigger
+        actor={{ type: m.author.type, id: m.author.id }}
+        label={t("profile.of", { name })}
+        className="profile-trigger--name ac-msg__name"
+      >
+        {name}
+      </ProfileTrigger>
+      {/* The author's written status: its emoji, its words on hover (ADR 0084). */}
+      {m.author.type === "person" && <AuthorStatus userId={m.author.id} />}
+    </>
+  ) : (
+    name
+  );
   const authorTags =
     m.author.type !== "app" && m.author.id && (reminding || routine || asker || talker || helping) ? (
       <>
@@ -6057,7 +6059,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         onContextMenu={live || readOnly ? undefined : menu.onContextMenu}
         avatar={
           m.author.type === "app" ? (
-            <AppMark color={app?.color ?? "graphite"} name={name} />
+            <AppMark color={app?.color ?? "graphite"} name={name} size="face" />
           ) : m.author.id ? (
             <ProfileTrigger
               actor={{ type: m.author.type, id: m.author.id }}
@@ -6211,7 +6213,8 @@ export const TimelineMessage = memo(function TimelineMessage({
                           body={lead ?? shownBody}
                           resolveMention={dir.mentionName}
                           mentionTone={dir.mentionTone}
-                          renderMention={renderMention}
+                          // What a Workspace app posts calls nobody, so no name in it shows as a call.
+                          renderMention={isPosted(app) ? plainHandle : renderMention}
                           renderRef={renderRef}
                           wikiLink={renderWikiLink}
                           channelRefs={channelRefsOf(m.meta)}
@@ -6333,6 +6336,7 @@ export const TimelineMessage = memo(function TimelineMessage({
               {m.author.type === "agent" && !m.local && <ReplyWidgets meta={m.meta} />}
               {m.author.type === "agent" && !m.local && <WorkspaceAppCards meta={m.meta} />}
               {!captioned && attachments}
+              {isPosted(app) && <PostedAppPage app={app} />}
               {timeUnder && <MessageTimeUnder />}
               {/* What waits for a person's click comes last, after the words. */}
               {approvalId && (

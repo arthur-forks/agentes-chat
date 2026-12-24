@@ -2,9 +2,11 @@ import { and, asc, desc, type Executor, eq, inArray, isNull, type SQL, schema, s
 import { readsOfRun } from "./agents-dm-reads";
 import type { ReleasedAsks } from "./catch-up-triage";
 import { ago, andList, cutText, possessive } from "./format";
+import { appLineAuthor } from "./integrations/author";
 import { landedAfterSql } from "./message-place";
 import { stripSentinel } from "./reply-policy";
 import { type AgentRun, replyThreadOf } from "./runs";
+import { neutralizeUntrusted } from "./untrusted";
 
 const { agents, messages, users } = schema;
 
@@ -71,6 +73,8 @@ export async function catchUpText(
       .select({
         id: messages.id,
         body: messages.body,
+        authorType: messages.authorType,
+        meta: messages.meta,
         at: messages.createdAt,
         threadId: messages.threadId,
         agentId: messages.authorAgentId,
@@ -113,7 +117,8 @@ export async function catchUpText(
     r.threadId && r.threadId !== threadId
       ? `, in the thread under ${possessive(askerOf.get(r.threadId) ?? "someone")} message`
       : "";
-  const from = (r: (typeof rows)[number]) => (r.agentId === run.agentId ? "You" : (r.person ?? r.agent ?? "Someone"));
+  const from = (r: (typeof rows)[number]) =>
+    r.agentId === run.agentId ? "You" : (r.person ?? r.agent ?? appLineAuthor(r) ?? "Someone");
   const counts = new Map<string, number>();
   for (const r of rows) counts.set(from(r), (counts.get(from(r)) ?? 0) + 1);
   const why = w.why === "budget" ? "your monthly budget ran out" : `the ${w.plan ?? "AI"} plan hit its limit`;
@@ -144,7 +149,10 @@ export async function catchUpText(
       `Since you paused: ${rows.length} message${rows.length === 1 ? "" : "s"} (${who}).`,
       ...(w.brief ? [w.brief] : []),
       "",
-      ...rows.map((r) => `[${from(r)}, ${ago(r.at, now)}${where(r)}]: ${cutText(stripSentinel(r.body), 600)}`),
+      ...rows.map(
+        (r) =>
+          `[${from(r)}, ${ago(r.at, now)}${where(r)}]: ${cutText(stripSentinel(r.authorType === "app" ? neutralizeUntrusted(r.body) : r.body), 600)}`,
+      ),
     );
   }
   return lines.join("\n");

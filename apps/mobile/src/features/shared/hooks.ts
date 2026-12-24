@@ -77,8 +77,8 @@ export interface Directory {
   /** People by lower-cased @handle. */
   memberByHandle: Map<string, Member>;
   loading: boolean;
-  /** A person's or an agent's name ("" when unknown). */
-  nameOf: (who: { type: string; id: string | null } | null | undefined) => string;
+  /** A person's or an agent's name ("" when unknown), or an app's, which is beside its id (`authorOf`). */
+  nameOf: (who: { type: string; id: string | null; name?: string } | null | undefined) => string;
 }
 
 /** Stands for a list not loaded yet, as a key of `directories` and as the empty list itself. */
@@ -118,6 +118,7 @@ function directoryMaps(all: Agent[], former: FormerAgent[], members: Member[]): 
     memberByHandle,
     nameOf: (who) => {
       if (!who?.id) return "";
+      if (who.type === "app") return who.name ?? "";
       return who.type === "agent" ? (anyAgent(who.id)?.name ?? "") : (memberById.get(who.id)?.name ?? "");
     },
   };

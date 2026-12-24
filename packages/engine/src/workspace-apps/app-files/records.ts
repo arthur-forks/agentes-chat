@@ -87,7 +87,7 @@ const isWriting = sql`${files.state} = 'writing'`;
 const nowOf = ({ now }: AppFileDeps) => now?.() ?? new Date();
 
 /** Small where the store is PostgreSQL, which takes a part as a text of its own. */
-const DATABASE_PART_BYTES = 1024 * 1024;
+export const DATABASE_PART_BYTES = 1024 * 1024;
 
 /** `cause`, here and below: the same for a person who sends the file, in words that are no code's. */
 export const oneFileIsAtMost = (most: number) =>
@@ -120,16 +120,10 @@ export async function count(tx: Transaction, app: AppRef, by: { files: number; p
     .where(eq(totals.appId, app.id));
 }
 
-async function countWritten(
-  tx: Transaction,
-  app: AppRef,
-  of: Pick<StoredFile, "storageConfigId">,
-  bytes: number,
-  now: Date,
-) {
+/** `platformBytes`: those of them that are the app's own files in this server's storage. */
+async function countWritten(tx: Transaction, app: AppRef, bytes: number, platformBytes: number, now: Date) {
   if (bytes === 0) return;
   const hour = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
-  const platformBytes = split(of, bytes).platform;
   await tx
     .insert(hours)
     .values({ appId: app.id, orgId: app.orgId, hour, bytes, platformBytes })
@@ -140,6 +134,21 @@ async function countWritten(
 }
 
 const DAY_MS = 24 * 3_600_000;
+
+/**
+ * The room for a copy of the app's files that somebody else keeps, a post's (ADR 0415 §7): it counts among what the app
+ * wrote today, and among the workspace's bytes only once, as whatever keeps it. The caller holds `lockStorageRoom`.
+ */
+export async function takeRoomForCopy(
+  tx: Transaction,
+  app: AppRef,
+  storageConfigId: string | null,
+  bytes: number,
+  now: Date,
+): Promise<void> {
+  await assertRoom(tx, app, storageConfigId, bytes, now);
+  await countWritten(tx, app, bytes, 0, now);
+}
 
 /** Refuses `incoming` more bytes where the app wrote too much today, or the workspace has no room (ADR 0415 §13). */
 async function assertRoom(tx: Transaction, app: AppRef, storageConfigId: string | null, incoming: number, now: Date) {
@@ -312,7 +321,7 @@ export async function putInPlace(
       .returning();
     if (!live) throw givenUp();
     await count(tx, app, { files: 1, ...split(row, written.size) });
-    await countWritten(tx, app, row, written.size, now);
+    await countWritten(tx, app, written.size, split(row, written.size).platform, now);
     const value = fileValue(live);
     if (once) await keepReceipt(tx, app.orgId, once, JSON.stringify(value));
     return value;
@@ -336,7 +345,7 @@ export async function giveUp(
       .where(and(eq(files.id, row.id), isWriting))
       .returning();
     // An app that is gone has no days to count.
-    if (dropped?.appId) await countWritten(tx, app, row, came, now);
+    if (dropped?.appId) await countWritten(tx, app, came, split(row, came).platform, now);
     return dropped ?? null;
   });
 }

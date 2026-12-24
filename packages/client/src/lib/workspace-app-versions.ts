@@ -22,6 +22,7 @@ import { useMakeVersionLive, useWorkspaceAppVersion } from "../api/workspace-app
 import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
+import { channelUse } from "./workspace-app-places";
 import { fieldsSaid, signInAsks } from "./workspace-app-reach";
 import { timingText } from "./workspace-app-schedules";
 import { takesVersions } from "./workspace-app-states";
@@ -147,12 +148,9 @@ function pointOf(
     return { ...schedulePoint(t, locale, change.name), notes: [t("workspaceApps.versions.scheduleEnds")] };
   }
   if (change.what === "place") {
-    const { is, name, history } = change;
-    const said = history
-      ? [t("workspaceApps.reach.history")]
-      : is === "channel"
-        ? [t("workspaceApps.reach.fromNow")]
-        : [];
+    const { is, name, history = false, posts, reads: messages } = change;
+    const far = { now: t("workspaceApps.reach.fromNow"), history: t("workspaceApps.reach.history") };
+    const said = is === "channel" ? channelUse(t, { messages, history, posts }, far) : [];
     return {
       key: `place ${name}`,
       text: named(t, is, name),

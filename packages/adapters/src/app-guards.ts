@@ -627,5 +627,23 @@ export const APP_READ_ITEMS = 100;
 export const APP_CHANGED_DAYS = 30;
 /** What `search` finds at once. Chosen. */
 export const APP_SEARCH_FOUND = 30;
+/*
+ * What an app posts in channels (ADR 0409 §10), and the messages its code is told of (ADR 0406 §6). A message's attempts,
+ * their waits and how many failed in a row pause their delivery are an App webhook's.
+ */
+
+/** Posts of one app, an Integration app's rates. Changes to them, an edit or a deletion, are held to the first as well. */
+export const APP_POSTS_A_MINUTE = 30;
+export const APP_POSTS_A_DAY = 2000;
+/** A post's text: a person's message's. */
+export const APP_POST_CHARS = 100_000;
+/** Files on one post, each as large as the app keeps one. Chosen, not yet measured. */
+export const APP_POST_FILES = 10;
+/** Messages one app is told of in a minute, and at once. Chosen, not yet measured. */
+export const APP_MESSAGES_A_MINUTE = 600;
+export const APP_MESSAGES_AT_ONCE = 10;
+/** For how long a message waits for an app that is stopped. Past that its code is told that some are missing. Chosen. */
+export const APP_MESSAGE_DAYS = 7;
+
 /** Days of counts of an app's reads that are kept: what its Reach tab draws, and one more. */
 export const APP_READ_DAYS_KEPT = 15;

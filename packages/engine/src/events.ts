@@ -174,7 +174,8 @@ export type ChannelEvent =
        */
       goesOn?: true;
       /**
-       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back).
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back,
+       * a Workspace app's post it edited).
        * No answer and no end of its run: the apps only redraw it.
        */
       changed?: true;
@@ -749,6 +750,8 @@ export type ChannelEvent =
       threadId: string | null;
       resolved: { by: { type: "person" | "agent"; id: string }; at: string } | null;
     }
+  /** A Workspace app took a post of its own back, which nobody had answered (ADR 0409 §10). */
+  | { type: "message.deleted"; channelId: string; messageId: string; threadId: string | null }
   /** A person read this DM up to `lastReadAt` (DMs between people only: "Visto"). */
   | { type: "channel.read"; channelId: string; userId: string; lastReadAt: string }
   /** An agent saved something to memory from this person's message: its current memory marks. */

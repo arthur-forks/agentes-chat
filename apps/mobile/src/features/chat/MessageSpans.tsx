@@ -4,7 +4,7 @@ import { parseFileLink, parseMessageLink } from "@agenteschat/client/lib/message
 import { linkSite, type TableCellRead, tableColumnKinds } from "@agenteschat/client/lib/table";
 import { mixHex } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import {
   FlatList,
   Linking,
@@ -55,6 +55,9 @@ import { useRowEnv } from "./row-env";
 
 /** A cited site's icon before its words: the size of a site pill's (`SitePillText`), under the words' capitals. */
 const CITED_ICON = 14;
+
+/** Whether an `@handle` in these words calls whom it names. Not in what a Workspace app posts (ADR 0409 §10). */
+export const MentionsCall = createContext(true);
 
 /**
  * Inline marks of a message (bold, italic, `code`, links, a message's or a file's link as its pill, an internal id as
@@ -203,6 +206,7 @@ function NamedText({
  * In a conversation the directory and the handle are the ones its rows share (`row-data.tsx`).
  */
 function MentionText({ text, everyone, ink }: { text: string; everyone: boolean; ink: string | undefined }) {
+  const calls = useContext(MentionsCall);
   const c = useColors();
   const myHandle = useRowMyHandle();
   const { language } = useRowEnv();
@@ -212,7 +216,7 @@ function MentionText({ text, everyone, ink }: { text: string; everyone: boolean;
   const all = everyone && isEveryoneWord(handle);
   // Every agent, unlisted ones too (they still name it and hold its @), by any handle it had: once per directory.
   const tint = mentionTintIn(handle, agentsByHandleIn(agentById), scheme);
-  if (!all && !tint && !memberByHandle.has(handle.toLowerCase())) return <RNText>{text}</RNText>;
+  if (!calls || (!all && !tint && !memberByHandle.has(handle.toLowerCase()))) return <RNText>{text}</RNText>;
   return (
     <RNText
       style={[

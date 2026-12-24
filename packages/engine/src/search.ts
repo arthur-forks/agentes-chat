@@ -33,6 +33,7 @@ import { ACCESS_WORD, HOW_TO_WORD } from "./context/items";
 import { personAgentDmKey } from "./dms";
 import { cutText, wordCount } from "./format";
 import type { ModelGateway } from "./gateway";
+import { appAuthorOf } from "./integrations/author";
 import { mediaOf } from "./media";
 import { readableBody, voiceOf } from "./message-preview";
 import { type Message, replyExcerpt } from "./messages";
@@ -44,6 +45,7 @@ import { isHiddenRoomKey, isRoutineRoomKey, routineBriefOf } from "./routine-bri
 import { openOrg } from "./standing";
 import { adminChannelSql, fileSeenSql, fileSharedSql, taskSeenSql } from "./task-access";
 import { visibleWikiPageIds } from "./wiki-links";
+import { postedBy } from "./workspace-apps/posts/author";
 
 const { messages, channelMembers, channels, contextItems, organizationMembers, routines } = schema;
 
@@ -703,7 +705,7 @@ export interface HitSource {
   threadId: string | null;
   /** Message hits in a thread: its title, else its root message's first line; null on the main timeline. */
   threadTitle: string | null;
-  author: { type: "person" | "agent"; id: string; name: string } | null;
+  author: { type: "person" | "agent" | "app"; id: string; name: string } | null;
   /**
    * Message hits: a voice message (its snippet is empty: people hear it, ADR 0100), a GIF or a sticker (ADR 0091), so
    * the app says what it was where no words show. A search by filters alone lists messages with no words too.
@@ -739,6 +741,7 @@ export async function describeHits<H extends SearchHit>(
         .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids)))
     : [];
   const byId = new Map(rows.map((r) => [r.id, r]));
+  const apps = await postedBy(db, orgId, rows);
   // Replies: their thread's title, else its root message's first line.
   const rootIds = [...new Set(rows.flatMap((r) => (r.threadId && r.threadId !== r.id ? [r.threadId] : [])))];
   const roots = rootIds.length
@@ -784,12 +787,15 @@ export async function describeHits<H extends SearchHit>(
         : readableBody(h.snippet, m.meta);
     const media = mediaOf(m.meta);
     const mediaKind = voice ? (voice.text ? undefined : ("voice" as const)) : media?.kind;
+    const app = m.authorType === "app" ? (apps.get(m.id) ?? appAuthorOf(m.meta)) : null;
     const author =
       m.authorType === "agent" && m.agentId
         ? { type: "agent" as const, id: m.agentId, name: m.agentName ?? "" }
         : m.userId
           ? { type: "person" as const, id: m.userId, name: m.userName ?? "" }
-          : null;
+          : app
+            ? { type: "app" as const, id: app.id, name: app.name }
+            : null;
     const threadTitle = m.threadId && m.threadId !== m.id ? (threadTitles.get(m.threadId) ?? null) : null;
     return {
       ...h,

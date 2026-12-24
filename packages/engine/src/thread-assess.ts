@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { isConfidential } from "./confidential";
 import { getChannelCached } from "./context";
-import { type ContextDeps, isTrustedMessage, resolveSummaryModel } from "./context/summaries";
+import { appNamed, type ContextDeps, isTrustedMessage, resolveSummaryModel } from "./context/summaries";
 import { publishChannelEvent } from "./events";
 import { mediaOf } from "./media";
 import { replyExcerpt } from "./messages";
@@ -154,7 +154,7 @@ async function conversationLines(db: ContextDeps["db"], orgId: string, root: Row
       ? (names.get(m.authorUserId) ?? "someone")
       : m.authorAgentId
         ? (names.get(m.authorAgentId) ?? "an agent")
-        : "system";
+        : appNamed(m);
   // A GIF or a sticker alone says what it was (never a GIF's title: outside text, ADR 0091).
   const said = (m: Row) => {
     const kind = mediaOf(m.meta)?.kind;

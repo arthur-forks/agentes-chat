@@ -19917,6 +19917,15 @@
         "owner_away": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 소유자가 워크스페이스를 사용할 수 없어요"
       },
       "workspaceAppNotified_other": "{{count}}명에게 알림을 보냈어요",
+      "workspaceAppPost": {
+        "posted": "메시지를 게시했어요",
+        "post_edited": "자기 메시지를 수정했어요",
+        "post_deleted": "자기 메시지를 삭제했어요"
+      },
+      "workspaceAppMessages": {
+        "paused": "워크스페이스 앱 {{app}}에 게시물 답글을 더 이상 전하지 않아요: 계속 실패했어요",
+        "resumed": "워크스페이스 앱 {{app}}에 게시물 답글을 다시 전해요"
+      },
       "workspaceAppReach": {
         "everyone": "워크스페이스의 모든 사람",
         "requested": "워크스페이스 앱 {{app}}의 공개를 요청했어요. 대상: {{who}}",
@@ -19943,9 +19952,16 @@
         "placeRequested": "워크스페이스 앱 {{app}}의 읽기 허용을 요청했어요. 대상: {{place}}",
         "placeApproved": "워크스페이스 앱 {{app}}의 읽기를 허용했어요. 대상: {{place}}",
         "placeHistory": "워크스페이스 앱 {{app}}의 읽기를 이전 기록까지 허용했어요. 대상: {{place}}",
-        "placeAgain": "비공개가 된 곳을 워크스페이스 앱 {{app}}에 다시 읽도록 허용했어요. 대상: {{place}}",
+        "placeAgain": "비공개가 된 곳에 워크스페이스 앱 {{app}}이(가) 다시 들어오도록 허용했어요. 대상: {{place}}",
         "placeDeclined": "워크스페이스 앱 {{app}}의 읽기를 허용하지 않았어요. 대상: {{place}}",
-        "placeTakenBack": "워크스페이스 앱 {{app}}의 읽기 허용을 취소했어요. 대상: {{place}}",
+        "placeTakenBack": "워크스페이스 앱 {{app}}에서 장소를 거뒀어요. 대상: {{place}}",
+        "postRequested": "워크스페이스 앱 {{app}}의 게시 허용을 요청했어요. 대상: {{place}}",
+        "postApproved": "워크스페이스 앱 {{app}}의 게시를 허용했어요. 대상: {{place}}",
+        "postDeclined": "워크스페이스 앱 {{app}}의 게시를 허용하지 않았어요. 대상: {{place}}",
+        "bothRequested": "워크스페이스 앱 {{app}}의 읽기와 게시 허용을 요청했어요. 대상: {{place}}",
+        "bothApproved": "워크스페이스 앱 {{app}}의 읽기와 게시를 허용했어요. 대상: {{place}}",
+        "bothHistory": "워크스페이스 앱 {{app}}의 읽기를 이전 기록까지, 그리고 게시를 허용했어요. 대상: {{place}}",
+        "bothDeclined": "워크스페이스 앱 {{app}}의 읽기와 게시를 허용하지 않았어요. 대상: {{place}}",
         "places": {
           "channel": "채널",
           "folder": "Drive 파일",
@@ -21882,6 +21898,7 @@
         "install": "아무도 직접 요청하지 않았습니다. 이 패키지를 설치해도 될까요?",
         "long": "단계가 많이 걸리고 있고 아무도 직접 요청하지 않았습니다. 계속해도 될까요?"
       },
+      "post_deleted": "삭제된 메시지예요.",
       "autonomy_digest_other": "알림 {{count}}개는 이미 알려졌거나 무해해 보여서 작업하지 않았습니다:",
       "team_week": "팀의 한 주, {{from}}~{{to}}",
       "team_day": "{{day}}까지 팀의 하루",
@@ -27267,6 +27284,7 @@
       "ownerLeft": "{{name}} 앱은 소유자가 나가서 일시중지됐어요",
       "webhook": "{{name}}의 웹훅 {{webhook}}은(는) 호출이 계속 실패해 일시중지됐어요",
       "schedule": "{{name}}의 스케줄 {{schedule}}은(는) 계속 실패해 일시중지됐어요",
+      "messages": "코드가 계속 실패해서 {{name}}은(는) 이제 게시물 답글을 받지 않아요",
       "computing": "워크스페이스의 앱들이 오늘의 처리 한도에 도달해 내일까지 일시중지돼요",
       "other": "{{name}} 앱이 일시중지됐어요"
     },
@@ -27290,6 +27308,7 @@
       "callsOver_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 호출 {{count}}건이 삭제됐어요",
       "scheduleOnce": "{{app}}의 스케줄 {{schedule}}이(가) 실패했어요",
       "schedule_other": "{{app}}의 스케줄 {{schedule}}이(가) {{count}}번 연속 실패했어요",
+      "messages_other": "코드가 실패해서 {{app}}이(가) 게시물 답글 {{count}}개를 건너뛰었어요",
       "over_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 실행 {{count}}건이 취소됐어요"
     },
     "notices": {
@@ -27777,6 +27796,8 @@
         "halted_other": "{{count}}건 멈춤",
         "paused": "호출이 계속 실패해서 일시중지됨",
         "failing": "계속 실패해서 일시중지됨",
+        "messages": "게시물 답글",
+        "skipped_other": "{{count}}개 건너뜀",
         "more": "이 항목들을 결정하면 나머지가 표시돼요."
       },
       "executions": "실행",
@@ -27894,27 +27915,38 @@
       }
     },
     "reads": {
-      "hint": "누군가 이 앱에 읽기를 허용한 워크스페이스 안의 장소예요. 다이렉트 메시지는 절대 읽지 않아요.",
-      "none": "워크스페이스의 어떤 곳도 읽지 않아요.",
+      "hint": "누군가 이 앱에 읽기나 게시를 허용한 워크스페이스 안의 장소예요. 다이렉트 메시지는 절대 읽지 않아요.",
+      "none": "아무도 워크스페이스의 장소를 주지 않았어요.",
       "wiki": "위키",
       "hidden": "참여하지 않은 비공개 채널",
       "gone": "없어진 장소",
       "for": "용도: {{label}}",
-      "unused": "실행 중인 버전은 읽지 않아요",
+      "unused": "실행 중인 버전은 쓰지 않아요",
       "counts": "오늘 읽은 횟수: {{today}}. 최근 7일: {{week}}.",
       "days": "최근 14일간 하루 읽기 횟수",
       "searches": "이 장소들에서의 검색",
-      "private": "채널이 비공개로 바뀌어서 앱이 더 이상 읽지 않아요. 앱을 관리하는 멤버가 다시 허용할 수 있어요.",
-      "goneLine": "앱이 그곳을 더 이상 읽지 않아요.",
-      "again": "다시 읽도록 허용",
-      "againAsk": "{{name}} 앱의 {{place}} 읽기를 다시 허용할까요?",
-      "againLine": "읽기가 멈춰 있던 동안 오간 내용도 읽어요.",
-      "asking": "{{name}} 앱의 {{place}} 읽기를 막을까요?",
-      "askingLine": "읽기가 바로 멈춰요. 이미 만든 사본은 앱 데이터에 남을 수 있어요.",
-      "missing": "실행 중인 버전이 읽으려 하지만 아무도 허용하지 않았어요.",
+      "posts": "게시해요",
+      "onlyPosts": "게시하고 답글을 읽어요",
+      "private": "채널이 비공개로 바뀌어서 앱이 빠졌어요. 앱을 관리하는 멤버가 다시 들어오게 할 수 있어요.",
+      "goneLine": "앱은 그곳에서 더 이상 아무것도 하지 않아요.",
+      "again": "다시 들어오게 허용",
+      "againAsk": "{{name}} 앱이 {{place}}에 다시 들어오게 할까요?",
+      "againLine": "그동안 놓친 내용도 읽어요.",
+      "asking": "{{name}} 앱에서 {{place}}을(를) 거둘까요?",
+      "askingLine": "바로 끝나요. 이미 만든 사본은 앱 데이터에 남을 수 있어요.",
+      "askingPosts": "이전 게시물은 남고, 앱은 더 이상 수정하거나 삭제할 수 없어요.",
+      "missing": "실행 중인 버전에 필요하지만 아무도 허용하지 않았어요.",
       "here": "여기의 앱",
       "hereNow": "새 메시지를 읽어요",
       "hereHistory": "전체 기록을 읽어요"
+    },
+    "posts": {
+      "badge": "앱",
+      "tip": "{{name}}은(는) 이 워크스페이스의 앱이에요. 사람이 아닌 앱 자신으로 게시해요.",
+      "tipArchived": "{{name}}은(는) 보관된 이 워크스페이스의 앱이에요.",
+      "gone": "{{name}}, 삭제된 앱",
+      "open": "{{name}} 열기",
+      "openPage": "{{name}}에서 열기"
     },
     "manage": {
       "open": "관리",
@@ -27996,9 +28028,14 @@
       "webhookSigned": "호출은 서명으로 확인하고 나머지는 거절해요.",
       "channel": "채널 읽기 가능, 용도: {{label}}",
       "channelMore": "이전 대화도 읽기 가능, 용도: {{label}}",
+      "channelPosts": "채널에 게시 가능, 용도: {{label}}",
+      "channelBoth": "채널 읽기와 게시 가능, 용도: {{label}}",
+      "postMore": "채널에 게시도 가능, 용도: {{label}}",
+      "readMore": "채널 읽기도 가능, 용도: {{label}}",
       "folder": "Drive 파일 읽기 가능, 용도: {{label}}",
       "wiki": "위키 읽기 가능, 용도: {{label}}",
       "channelLine": "채널의 메시지와 첨부 파일, 작업이에요.",
+      "postLine": "게시물에는 앱 이름이 붙고 누구에게도 알림이 가지 않아요. 앱은 그 답글을 읽어요.",
       "folderLine": "워크스페이스의 모두가 열 수 있는 파일이에요. 하위 폴더도 포함돼요.",
       "wikiLine": "워크스페이스의 모두가 열 수 있는 페이지예요.",
       "pickChannel": "채널 선택",
@@ -28022,7 +28059,7 @@
         "account": "계정",
         "outside": "외부 주소",
         "webhook": "웹훅",
-        "place": "읽는 장소",
+        "place": "워크스페이스 안의 장소",
         "audience": "워크스페이스 안",
         "tool": "에이전트용"
       },

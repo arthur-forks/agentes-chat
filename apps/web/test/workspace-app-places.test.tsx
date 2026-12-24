@@ -99,6 +99,14 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
     ]);
   });
 
+  test("posting in the channel it reads already asks nothing of its history, until another channel is picked", async () => {
+    await inbox({ pieces: [{ ...room, now: GENERAL_ID, adds: ["post"] } as typeof room] });
+    const history = () => screen().queryByRole("combobox", { name: /^Desde quando/ });
+    expect(history()).toBeNull();
+    await pick(screen().getByRole("combobox", { name: /^Escolha um canal/ }), "eng");
+    expect(history()).toBeTruthy();
+  });
+
   test("the folders that didn't load are asked for again, and nothing is picked meanwhile", async () => {
     const state = seedState({
       appAccesses: [fakeAppAccess({ request: fakeReachRequest({ pieces: [docs] }) })],
@@ -130,9 +138,9 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
   });
 });
 
-describe("the places an app reads, on its manage page (ADR 0409 §14)", () => {
+describe("the places an app was given, on its manage page (ADR 0409 §14)", () => {
   const manage = (access: Partial<FakeAppAccess>) => open("/app-manage/orders", access, { appTools: [fakeAppTools()] });
-  const section = () => within(screen().getByRole("region", { name: "Lugares que ele lê" }));
+  const section = () => within(screen().getByRole("region", { name: "Lugares no workspace" }));
 
   test("one is taken back after a warning, and asked for again", async () => {
     const { calls } = await manage({ places: [fakeReadPlace("room")] });
@@ -148,7 +156,15 @@ describe("the places an app reads, on its manage page (ADR 0409 §14)", () => {
     expect(calls("changeAccess").at(-1)).toEqual(["app-orders", { placesAgain: ["room"] }]);
   });
 
-  test("one whose channel turned private is read again only on a member's yes", async () => {
+  test("one it posts in says so, and what becomes of its posts before it is taken back", async () => {
+    await manage({ places: [fakeReadPlace("room", { posts: true, messages: false, reads: Array(14).fill(0) })] });
+    expect(section().getByText(/Posta e lê as respostas/)).toBeTruthy();
+    expect(section().queryByText(/Leituras/)).toBeNull();
+    await press(/#general/, section());
+    expect(screen().getByRole("dialog").textContent).toContain("não pode mais editar nem excluir");
+  });
+
+  test("one whose channel turned private is the app's again only on a member's yes", async () => {
     const stopped = { private: true, stopped: "private" } as const;
     const { calls } = await manage({
       places: [
@@ -156,16 +172,16 @@ describe("the places an app reads, on its manage page (ADR 0409 §14)", () => {
         fakeReadPlace("theirs", { ...stopped, place: null, member: false }),
       ],
     });
-    expect(section().getAllByRole("button", { name: /^Deixar ler de novo/ })).toHaveLength(1);
-    await press(/^Deixar ler de novo/, section());
+    expect(section().getAllByRole("button", { name: /^Deixar voltar/ })).toHaveLength(1);
+    await press(/^Deixar voltar/, section());
     const dialog = within(screen().getByRole("dialog"));
-    expect(dialog.getByText(/Quem gerencia apps pode baixar/).textContent).toContain("enquanto não podia ler");
-    await press("Deixar ler de novo", dialog);
+    expect(dialog.getByText(/Quem gerencia apps pode baixar/).textContent).toContain("nesse meio-tempo");
+    await press("Deixar voltar", dialog);
     expect(calls("changeAccess")).toEqual([["app-orders", { placesOn: ["mine"] }]]);
   });
 });
 
-test("a channel's details list the apps that read it, and one I may not use opens nothing", async () => {
+test("a channel's details list the apps that read it or post there, and one I may not use opens nothing", async () => {
   media = spyOn(window, "matchMedia").mockImplementation(
     (q: string) =>
       ({
@@ -177,7 +193,8 @@ test("a channel's details list the apps that read it, and one I may not use open
   );
   const apps = [
     fakeAppHere(),
-    fakeAppHere({ id: "app-pay", handle: "pay", name: "Payments", opens: false, history: true }),
+    fakeAppHere({ id: "app-pay", handle: "pay", name: "Payments", opens: false, history: true, posts: true }),
+    fakeAppHere({ id: "app-news", handle: "news", name: "News", opens: false, messages: false, posts: true }),
   ];
   await open(
     `/c/${GENERAL_ID}`,
@@ -190,7 +207,8 @@ test("a channel's details list the apps that read it, and one I may not use open
   const here = within(screen().getByRole("region", { name: "Apps aqui" }));
   expect(here.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
     expect.stringContaining("mensagens novas"),
-    expect.stringContaining("histórico"),
+    expect.stringContaining("Lê todo o histórico · Posta"),
+    expect.stringContaining("Posta e lê as respostas"),
   ]);
   expect(here.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([`/org/${ORG_ID}/apps/orders`]);
 });

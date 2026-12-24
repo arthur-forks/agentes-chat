@@ -170,6 +170,7 @@ export const ItsWebhooks: StoryObj = inbox(
   shows(".wa-reach__piece"),
 );
 
+const LONG = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen und vierteljährliche Lagerabstimmung";
 const ROOM = fakePlacePiece("room", { history: true });
 /** A channel, a folder and the wiki: the first two are given nothing until whoever decides picks which. */
 export const ItsPlaces: StoryObj = inbox(
@@ -178,6 +179,18 @@ export const ItsPlaces: StoryObj = inbox(
       ROOM,
       fakePlacePiece("notes", { is: "folder", label: "Delivery notes" }),
       fakePlacePiece("rules", { is: "wiki", label: "The shop's rules" }),
+    ],
+  },
+  shows('.wa-reach__picks [role="combobox"]'),
+);
+
+/** Channels to post in: only that, with reading it, and one it reads already. */
+export const ItsPosts: StoryObj = inbox(
+  {
+    pieces: [
+      fakePlacePiece("results", { posts: true, reads: false, label: "Where the results go" }),
+      fakePlacePiece("room", { posts: true, history: true }),
+      fakePlacePiece("returns", { posts: true, adds: ["post"], label: LONG }),
     ],
   },
   shows('.wa-reach__picks [role="combobox"]'),
@@ -230,8 +243,6 @@ export const ManyInGroups: StoryObj = inbox({ pieces: [API, WEB, EVERYONE, JOAO,
   await press(".wa-reach .ac-grouphead button", -1);
   await press(".wa-reach .ac-grouphead button", -1);
 });
-
-const LONG = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen und vierteljährliche Lagerabstimmung";
 
 /** The longest names, a name with no space in it and a tool with no title but its name. */
 export const LongNames: StoryObj = inbox(

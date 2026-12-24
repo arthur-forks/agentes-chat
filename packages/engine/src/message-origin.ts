@@ -22,6 +22,11 @@ export const ownTyped = (m: {
   m.meta?.readOutside !== true &&
   (m.origin === "app" || ((m.origin === "surface" || m.origin === "mcp") && m.meta?.ownWords === true));
 
+/** What a Workspace app posted (ADR 0409 §10): it teaches no agent anything, by itself or through what it is cited for. */
+export const isAppPost = (m: { origin: MessageOrigin | null }): boolean => m.origin === "workspace_app";
+/** Of a memory: only one that is itself untrusted gives way to what cites such a post. */
+export const replacesUntrusted = (old: { trust: string }): boolean => old.trust === "low";
+
 /** `ownTyped` as SQL, over `messages` or an alias of it (`m`). */
 export const ownTypedSql = (alias?: string): SQL => {
   const [authorType, origin, meta] = alias

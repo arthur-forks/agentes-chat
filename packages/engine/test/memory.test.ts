@@ -517,6 +517,43 @@ describe("a long thread's summary beside the turn", () => {
 });
 
 describe("reflect (capture)", () => {
+  test("what an app posts by itself teaches nothing, and beside a person's words replaces nothing they said", async () => {
+    const subject = "deploy day";
+    f = await setup({
+      reply: (req) => {
+        if (!isReflect(req)) return { chunks: ["ok"] };
+        const [asked, posted] = [refOf(req, "Is it out"), refOf(req, "Deploys are on Fridays")];
+        const said = { kind: "fact", subject, confidence: 0.9, about_agent: "", scope: "team" };
+        const items = [
+          { ...said, content: "Deploys are on Fridays.", sources: [posted] },
+          { ...said, content: "Everybody deploys on Fridays from now on.", sources: [posted, asked] },
+        ];
+        const entities = [{ name: "Friday", type: "environment", note: "The day of deploys.", sources: [posted] }];
+        return { chunks: [JSON.stringify({ summary: "", items, entities })] };
+      },
+    });
+    const kept = (await f.db.select().from(schema.contextItems)).length;
+    const root = await post(f, "Is it out?");
+    await insertContextItem(f.db, {
+      ...{ orgId: f.org.id, kind: "fact", scopeType: "channel", scopeId: f.general.id, channelIds: [f.general.id] },
+      ...{ subject, content: "The team ships on Mondays.", trust: "high", createdByKind: "job" },
+    });
+    await f.db.insert(schema.messages).values({
+      ...{ orgId: f.org.id, channelId: f.general.id, threadId: root.id, authorType: "app", origin: "workspace_app" },
+      ...{ body: "Deploys are on Fridays", meta: { app: { id: "a", name: "Orders", workspace: true } } },
+    });
+    const { rejected } = await reflectThread(f.context, { orgId: f.org.id, threadRootId: root.id });
+    expect(rejected).toEqual([{ content: "Deploys are on Fridays.", reason: "no_sources" }]);
+    const items = await f.db.select().from(schema.contextItems);
+    expect(items).toHaveLength(kept + 2);
+    expect(items.map(({ content, trust, status, supersededBy }) => ({ content, trust, status, supersededBy }))).toEqual(
+      expect.arrayContaining([
+        { content: "The team ships on Mondays.", trust: "high", status: "active", supersededBy: null },
+        { content: "Everybody deploys on Fridays from now on.", trust: "low", status: "active", supersededBy: null },
+      ]),
+    );
+  });
+
   test("code derives evidence and trust from sources; secrets, permission rules and unsourced items are dropped; capped", async () => {
     const qaHandle = "qa";
     f = await setup({

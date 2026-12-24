@@ -19992,6 +19992,15 @@
         "owner_away": "暂停了工作区应用 {{app}}：其所有者无法使用工作区"
       },
       "workspaceAppNotified_other": "通知了 {{count}} 人",
+      "workspaceAppPost": {
+        "posted": "发布了一条消息",
+        "post_edited": "编辑了自己的一条消息",
+        "post_deleted": "删除了自己的一条消息"
+      },
+      "workspaceAppMessages": {
+        "paused": "不再把帖子收到的回复告诉工作区应用 {{app}}：它一直失败",
+        "resumed": "重新把帖子收到的回复告诉工作区应用 {{app}}"
+      },
       "workspaceAppReach": {
         "everyone": "工作区所有成员",
         "requested": "请求将工作区应用 {{app}} 开放给{{who}}",
@@ -20018,9 +20027,16 @@
         "placeRequested": "请求允许工作区应用 {{app}} 读取{{place}}",
         "placeApproved": "允许工作区应用 {{app}} 读取{{place}}",
         "placeHistory": "允许工作区应用 {{app}} 读取{{place}}及其历史记录",
-        "placeAgain": "在{{place}}变为私密后，再次允许工作区应用 {{app}} 读取",
+        "placeAgain": "在{{place}}变为私密后，允许工作区应用 {{app}} 回到其中",
         "placeDeclined": "未允许工作区应用 {{app}} 读取{{place}}",
-        "placeTakenBack": "不再允许工作区应用 {{app}} 读取{{place}}",
+        "placeTakenBack": "从工作区应用 {{app}} 收回了{{place}}",
+        "postRequested": "请求允许工作区应用 {{app}} 在{{place}}发帖",
+        "postApproved": "允许工作区应用 {{app}} 在{{place}}发帖",
+        "postDeclined": "未允许工作区应用 {{app}} 在{{place}}发帖",
+        "bothRequested": "请求允许工作区应用 {{app}} 读取{{place}}并在其中发帖",
+        "bothApproved": "允许工作区应用 {{app}} 读取{{place}}并在其中发帖",
+        "bothHistory": "允许工作区应用 {{app}} 读取{{place}}及其历史记录并在其中发帖",
+        "bothDeclined": "未允许工作区应用 {{app}} 读取{{place}}并在其中发帖",
         "places": {
           "channel": "一个频道",
           "folder": "Drive 中的文件",
@@ -21966,6 +21982,7 @@
         "install": "没人直接要求这件事。我可以安装这些软件包吗？",
         "long": "这需要很多步骤，而且没人直接要求。我可以继续吗？"
       },
+      "post_deleted": "此消息已删除。",
       "autonomy_digest_other": "{{count}} 条警报看起来是已知的或无害的，所以我没有处理：",
       "team_week": "团队这一周，{{from}} 至 {{to}}",
       "team_day": "截至 {{day}} 团队这一天的情况",
@@ -27458,6 +27475,7 @@
       "ownerLeft": "{{name}} 的所有者已离开，因此已暂停",
       "webhook": "{{name}} 的 Webhook {{webhook}} 因调用一直失败，已暂停",
       "schedule": "{{name}} 的定时计划 {{schedule}} 因一直失败，已暂停",
+      "messages": "{{name}} 不再收到对其帖子的回复，因为它的代码一直失败",
       "computing": "工作区的应用已达到今天的计算上限，暂停到明天",
       "other": "{{name}} 已暂停"
     },
@@ -27481,6 +27499,7 @@
       "callsOver_other": "{{app}} 的 {{count}} 个已停止的调用因 30 天内无人决定，已被丢弃",
       "scheduleOnce": "{{app}} 的定时计划 {{schedule}} 失败了",
       "schedule_other": "{{app}} 的定时计划 {{schedule}} 连续失败了 {{count}} 次",
+      "messages_other": "{{app}} 跳过了对其帖子的 {{count}} 条回复，因为它的代码失败了",
       "over_other": "{{app}} 的 {{count}} 个已停止的执行已取消，因为 30 天内没有人做决定"
     },
     "notices": {
@@ -27968,6 +27987,8 @@
         "halted_other": "{{count}} 个已停止",
         "paused": "已暂停，因为调用一直失败",
         "failing": "已暂停，因为一直失败",
+        "messages": "对其帖子的回复",
+        "skipped_other": "已跳过 {{count}} 条",
         "more": "处理完这些后会显示其余的。"
       },
       "executions": "执行",
@@ -28085,27 +28106,38 @@
       }
     },
     "reads": {
-      "hint": "有人允许此应用读取的工作区位置。它绝不会读取私信。",
-      "none": "它不读取工作区中的任何位置。",
+      "hint": "有人允许此应用读取或发帖的工作区位置。它绝不会读取私信。",
+      "none": "还没有人给它工作区中的任何位置。",
       "wiki": "Wiki",
       "hidden": "你不在其中的私密频道",
       "gone": "已不存在的位置",
       "for": "用于{{label}}",
-      "unused": "当前上线的版本不读取它",
+      "unused": "当前上线的版本不使用它",
       "counts": "今日读取：{{today}}。最近 7 天：{{week}}。",
       "days": "最近 14 天每天的读取次数",
       "searches": "在这些位置中的搜索",
-      "private": "该频道已变为私密，因此应用不再读取其中的内容。负责管理应用的成员可以再次允许。",
-      "goneLine": "应用不再读取那里的任何内容。",
-      "again": "允许再次读取",
-      "againAsk": "再次允许 {{name}} 读取{{place}}？",
-      "againLine": "停止读取期间那里的内容，它也会读取。",
-      "asking": "不再让 {{name}} 读取{{place}}？",
-      "askingLine": "它会立即停止读取。已经复制的内容可能仍保留在它的数据中。",
-      "missing": "当前上线的版本要读取它，但没有人允许。",
+      "posts": "会发帖",
+      "onlyPosts": "发帖并读取回复",
+      "private": "该频道已变为私密，因此应用已不在其中。负责管理应用的成员可以让它回来。",
+      "goneLine": "应用在那里不再做任何事。",
+      "again": "允许回来",
+      "againAsk": "允许 {{name}} 回到{{place}}？",
+      "againLine": "它还会读取这段时间错过的内容。",
+      "asking": "从 {{name}} 收回{{place}}？",
+      "askingLine": "会立即结束。已经复制的内容可能仍保留在它的数据中。",
+      "askingPosts": "它之前的帖子会保留，但它不能再编辑或删除这些帖子。",
+      "missing": "当前上线的版本需要它，但没有人允许。",
       "here": "这里的应用",
       "hereNow": "读取新消息",
       "hereHistory": "读取全部历史记录"
+    },
+    "posts": {
+      "badge": "应用",
+      "tip": "{{name}} 是此工作区的应用。它以自己的身份发帖，从不以某个人的身份。",
+      "tipArchived": "{{name}} 是此工作区的应用，已被归档。",
+      "gone": "{{name}}，已删除的应用",
+      "open": "打开 {{name}}",
+      "openPage": "在 {{name}} 中打开"
     },
     "manage": {
       "open": "管理",
@@ -28187,9 +28219,14 @@
       "webhookSigned": "调用会通过签名检查，其余的会被拒绝。",
       "channel": "它可以读取一个频道，用于{{label}}",
       "channelMore": "它还可以读取之前的内容，用于{{label}}",
+      "channelPosts": "它可以在一个频道发帖，用于{{label}}",
+      "channelBoth": "它可以读取一个频道并在其中发帖，用于{{label}}",
+      "postMore": "它还可以在该频道发帖，用于{{label}}",
+      "readMore": "它还可以读取该频道，用于{{label}}",
       "folder": "它可以读取 Drive 中的文件，用于{{label}}",
       "wiki": "它可以读取 wiki，用于{{label}}",
       "channelLine": "其中的消息、消息附带的文件以及频道的任务。",
+      "postLine": "它的帖子带有自己的名称，不会通知任何人。它会读取对帖子的回复。",
       "folderLine": "工作区所有人都能打开的文件，包括子文件夹中的文件。",
       "wikiLine": "工作区所有人都能打开的页面。",
       "pickChannel": "选择频道",
@@ -28213,7 +28250,7 @@
         "account": "账号",
         "outside": "外部地址",
         "webhook": "Webhook",
-        "place": "它读取的位置",
+        "place": "工作区中的位置",
         "audience": "在工作区中",
         "tool": "供智能体使用"
       },

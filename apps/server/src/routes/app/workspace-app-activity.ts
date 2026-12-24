@@ -106,6 +106,12 @@ const Activity = z
               since: z.date(),
             }),
             z.object({ kind: z.literal("schedule"), schedule: z.string(), since: z.date() }),
+            z.object({
+              kind: z.literal("messages").openapi({ description: "The answers to its posts, paused: it kept failing" }),
+              since: z.date(),
+              skipped: z.number().int().openapi({ description: "Messages its code was never told of" }),
+              failure: AppFailure.nullable(),
+            }),
           ]),
         ),
         count: z.number().int().openapi({ description: "All there are, where `rows` leaves some out" }),
@@ -306,6 +312,22 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
     async (c) => {
       const { db, adapters } = deps;
       await joinAppAudience({ db, pubsub: adapters.pubsub }, { ...c.req.valid("param"), userId: c.get("user").id });
+      return c.json({ ok: true as const }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      ...{ method: "post", path: `${path}/messages/resume`, ...common, request: { params } },
+      summary: "Have an app told of the answers to its posts again, once its failing code paused that",
+      description:
+        "It is told of what was said meanwhile, up to 7 days back, and never of the ones it was skipped for. Nothing where they go on already. An audit entry.",
+      responses: { 200: json(z.object({ ok: z.literal(true) })), ...errors },
+    }),
+    async (c) => {
+      const messages = deps.extras?.appMessages;
+      if (!messages) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+      await messages.resume({ ...c.req.valid("param"), userId: c.get("user").id });
       return c.json({ ok: true as const }, 200);
     },
   );

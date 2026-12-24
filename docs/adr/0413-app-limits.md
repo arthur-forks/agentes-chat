@@ -41,7 +41,10 @@
   held by `packages/engine/src/workspace-apps/app-files/` and `page-files.ts` beside it, with the two of a page's files
   (`APP_PAGE_PICTURES_A_MINUTE`, `APP_PAGE_FILE_READS_A_MINUTE`). Those of what an app reads of the workspace (`APP_PLACES`,
   `APP_READS_*`, `APP_READ_ITEMS`, `APP_SEARCH_FOUND`, `APP_CHANGED_DAYS`) are held by `packages/engine/src/workspace-apps/places/`, a day's
-  reads counted in the database for each place. None
+  reads counted in the database for each place. Those of its posts (`APP_POST*`) are held by
+  `packages/engine/src/workspace-apps/posts/`, their minute and their day counted over the posts themselves, and those of the
+  messages it is told of (`APP_MESSAGE*`, with the tries and the five in a row that every handler has) by
+  `packages/engine/src/workspace-apps/messages/`. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.

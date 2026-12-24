@@ -26,6 +26,14 @@ export type PlacePiece = Extract<WorkspaceAppReachPiece, { kind: "place" }>;
 /** A place a person picks: which channel, or which folder. The wiki is one. */
 export const isPicked = (piece: WorkspaceAppReachPiece): piece is PlacePiece =>
   piece.kind === "place" && piece.is !== "wiki";
+/**
+ * Of a channel, whether whoever approves it says how far back it reads. Not where that is all it asks for, nor where the
+ * channel picked is the one it reads already and only posting there is new: it goes on reading as it does.
+ */
+export const choosesHistory = ({ history, adds, now }: PlacePiece, picked: string | undefined) => {
+  const isOnly = (more: "history" | "post") => adds?.every((what) => what === more) === true;
+  return history === true && !isOnly("history") && !(isOnly("post") && now !== undefined && picked === now);
+};
 /** Whom it opens to may come to see private channels, which whoever approves it is told of first. */
 const isPrivately = (piece: WorkspaceAppReachPiece) => piece.kind === "audience" && piece.privately !== undefined;
 /** What a person ticks by itself: it reaches anywhere, opens private channels to people, or waits for a place. */
@@ -91,7 +99,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   /** Of a place, which one: picked, or the one it reads already. */
   const pickOf = (piece: PlacePiece) => now.picks[piece.id] ?? piece.now;
   /** Of a channel, whether it reads what was said before. One that asks for that alone does. */
-  const readsHistory = (piece: PlacePiece) => piece.adds === "history" || now.history.has(piece.id);
+  const readsHistory = (piece: PlacePiece) => !choosesHistory(piece, pickOf(piece)) || now.history.has(piece.id);
   const approvalOf = (piece: WorkspaceAppReachPiece, isPrivate: ReadonlySet<string>): WorkspaceAppReachApproval => {
     const { id } = piece;
     if (piece.kind === "tool") return { id, approval: choiceOf(piece) };
@@ -182,9 +190,23 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
     return t(`workspaceApps.reach.${piece.adds ? "webhookMore" : "webhook"}`, { webhook: piece.webhook });
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
   if (piece.kind === "place")
-    return t(`workspaceApps.reach.${piece.adds ? "channelMore" : piece.is}`, { label: fieldsSaid(t, [piece.label]) });
+    return t(`workspaceApps.reach.${placeAsks(piece)}`, { label: fieldsSaid(t, [piece.label]) });
   const who = subjectName(t, piece.who, names);
   return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
+}
+
+/** What it asks to do in a place, or in one it has already. */
+function placeAsks({ is, posts, reads, adds }: PlacePiece) {
+  if (adds) return adds.includes("post") ? "postMore" : adds.includes("read") ? "readMore" : "channelMore";
+  if (!posts) return is;
+  return reads === false ? "channelPosts" : "channelBoth";
+}
+function placeNotes(t: TFunction, { is, posts, reads, adds }: PlacePiece): string[] {
+  const isNew = (what: "read" | "post") => !adds || adds.includes(what);
+  return [
+    ...(reads !== false && isNew("read") ? [t(`workspaceApps.reach.${is}Line`)] : []),
+    ...(posts && isNew("post") ? [t("workspaceApps.reach.postLine")] : []),
+  ];
 }
 
 /** What a person has to know of a piece before they tick it, under its title. */
@@ -194,7 +216,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
     return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
   if (piece.kind === "notify") return [t("workspaceApps.reach.notifyLine")];
   if (piece.kind === "webhook") return webhookNotes(t, piece);
-  if (piece.kind === "place") return piece.adds ? [] : [t(`workspaceApps.reach.${piece.is}Line`)];
+  if (piece.kind === "place") return placeNotes(t, piece);
   if (piece.kind === "audience") return piece.privately ? privatelyNotes(t, piece.privately) : [];
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];

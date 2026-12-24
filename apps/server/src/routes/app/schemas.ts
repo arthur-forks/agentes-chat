@@ -1039,9 +1039,10 @@ const MessageBase = z.object({
   id: z.uuid(),
   channelId: z.uuid(),
   threadId: z.uuid().nullable(),
-  author: z
-    .object({ type: z.enum(["person", "agent", "app"]), id: z.string().nullable() })
-    .openapi({ description: "`app`: an integration app (ADR 0251); its name, color and sender are in `meta.app`." }),
+  author: z.object({ type: z.enum(["person", "agent", "app"]), id: z.string().nullable() }).openapi({
+    description:
+      "`app`: an integration app (ADR 0251), its name, color and sender in `meta.app`; or a Workspace app (ADR 0409 §10), with `meta.app.workspace`, its handle and the page its post links to",
+  }),
   body: z.string(),
   mentionedAgentIds: z.array(z.uuid()),
   mentionedUserIds: z.array(z.string()).openapi({ description: "People mentioned by handle who are in the channel." }),

@@ -69,7 +69,7 @@ import { viewRefsOf } from "@agenteschat/client/lib/surface-view";
 import { teamChecksOf } from "@agenteschat/client/lib/team-checks";
 import { replyChipsOf } from "@agenteschat/client/lib/team-plan";
 import { usagePauseCardOf, usageWaitOf } from "@agenteschat/client/lib/usage-pause";
-import { appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/via";
+import { type AppAuthor, appAuthor, appVia, askedBy, surfaceVia } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import type { ReplyStop } from "@agenteschat/client/lib/work";
 import { useShowsWork } from "@agenteschat/client/lib/work-context";
@@ -133,7 +133,7 @@ import { type LocalFile, localFilesOf } from "../files/local-files";
 import { photoCaption } from "../files/logic";
 import { LocalFiles, MessageFiles } from "../files/MessageFiles";
 import { canCancelUpload, useUploadPercent } from "../files/upload-progress";
-import { consultationHref, routineHref } from "../links/logic";
+import { appPageHref, consultationHref, routineHref } from "../links/logic";
 import { openLink } from "../links/open-link";
 import { MessageAbout, ResolvedLine } from "../live-files/talk/AboutLine";
 import { surfaceTagText } from "../me/surface";
@@ -211,8 +211,10 @@ import {
   workStepsOf,
 } from "./logic";
 import { liftedEdge, lookRows, RowPartContext, useRhythm, useRowLook, WordsSurfaceContext } from "./look";
+import { MentionsCall } from "./MessageSpans";
 import { MessageText } from "./MessageText";
 import { PageHead } from "./PageHead";
+import { PostedAppPage, usePostedAt } from "./PostedApp";
 import { aboveInset, QuoteAbove, QuoteLine, QuotePlate } from "./QuoteLine";
 import { ReachLines } from "./ReachLines";
 import { Receipts } from "./Receipts";
@@ -390,9 +392,12 @@ function RowBody({
   const accent = agent ? agentLook(agent).color : undefined;
   const color = agentLook(agent).color;
   const meta = m.meta;
-  // An integration app's message (ADR 0251): its mark, its name and an "App" tag, never a person's face or profile.
+  // An app's message (ADR 0251, ADR 0409 §10): its mark, its name and a tag, never a person's face or profile.
   const app = m.author.type === "app" ? appAuthor(meta) : null;
-  const name = app?.name ?? (dir.nameOf(m.author) || t("mobile.chat.someone"));
+  const isGone = app?.workspace?.handle === null;
+  const name = isGone
+    ? t("workspaceApps.posts.gone", { name: app.name })
+    : (app?.name ?? (dir.nameOf(m.author) || t("mobile.chat.someone")));
   const standIn = modelStandInText(t, meta);
   // What a routine found, told by its agent (as on the web): a small tag, and the report it answers on demand
   // (that report's own line folds into this message). Unfolded, it comes back unfolded with its row (`keptOpen`).
@@ -733,6 +738,7 @@ function RowBody({
       {/* The widgets it made in this reply, as they are now (ADR 0324 §6). */}
       {isAgent && !m.local ? <ReplyWidgets meta={meta} /> : null}
       {isAgent && !m.local ? <WorkspaceAppCards meta={meta} /> : null}
+      {app?.workspace?.link ? <PostedAppPage app={app} /> : null}
     </>
   );
   const missionDecision = decision ? <DecisionCard missionId={decision.missionId} decisionId={decision.id} /> : null;
@@ -1054,7 +1060,7 @@ function RowBody({
   }
 
   // Only the name gives way on a long byline. The clock stays beside it, and tags can wrap below both.
-  const authorName = (
+  const nameText = (
     <Text
       variant="footnote"
       tone={bubbled ? "muted" : page ? "ink" : "ink2"}
@@ -1066,6 +1072,7 @@ function RowBody({
       {name}
     </Text>
   );
+  const authorName = app?.workspace ? <PostedAppName app={app}>{nameText}</PostedAppName> : nameText;
   const clock = (
     <Text
       variant="footnote"
@@ -1125,7 +1132,11 @@ function RowBody({
           </Text>
         </View>
       ) : null}
-      {app ? <Tag icon="bolt" label={t("integrations.badge")} hint={t("integrations.appTip", { name })} /> : null}
+      {app?.workspace ? (
+        !isGone && <PostedAppTag app={app} />
+      ) : app ? (
+        <Tag icon="bolt" label={t("integrations.badge")} hint={t("integrations.appTip", { name })} />
+      ) : null}
       {app?.sender ? (
         <Tag
           icon="person"
@@ -1262,7 +1273,11 @@ function RowBody({
       {saying(body, stampWords)}
     </ClippedMessage>
   ) : null;
-  const words = said ? <WordsSurfaceContext.Provider value={wordsSurface}>{said}</WordsSurfaceContext.Provider> : null;
+  const words = said ? (
+    <WordsSurfaceContext.Provider value={wordsSurface}>
+      <MentionsCall.Provider value={!app?.workspace}>{said}</MentionsCall.Provider>
+    </WordsSurfaceContext.Provider>
+  ) : null;
   // What a message is says itself on its name's line, quiet (a routine it answers, a reminder, an app, who asked it):
   // a DM's bubbles, which name nobody, show that line for it.
   const tagged = Boolean(
@@ -1999,7 +2014,7 @@ function Tag({
   onPress,
   hint,
 }: {
-  icon: "bell" | "clock" | "bolt" | "person";
+  icon: "apps" | "bell" | "clock" | "bolt" | "person";
   label: string;
   onPress?: () => void;
   hint?: string;
@@ -2024,6 +2039,42 @@ function Tag({
     >
       {chip}
     </Pressable>
+  );
+}
+
+/** The name over a Workspace app's post: it opens the app too, as on the web. */
+function PostedAppName({ app, children }: { app: AppAuthor; children: ReactNode }) {
+  const at = usePostedAt(app);
+  if (!at) return children;
+  return (
+    <Pressable
+      onPress={() => router.push(appPageHref(at))}
+      accessibilityRole="button"
+      accessibilityLabel={app.name}
+      hitSlop={NAME_LINE_SLOP}
+      style={({ pressed }) => [styles.shrink, pressed && styles.pressedDim]}
+    >
+      {children}
+    </Pressable>
+  );
+}
+
+/** A Workspace app's post (ADR 0409 §10): the "App" tag, which opens the app for whoever can use it. */
+function PostedAppTag({ app }: { app: AppAuthor }) {
+  const { t } = useRowEnv();
+  const at = usePostedAt(app);
+  const { name, workspace } = app;
+  const tip = workspace?.archived ? "tipArchived" : "tip";
+  const label = t("workspaceApps.posts.badge");
+  return at ? (
+    <Tag
+      icon="apps"
+      label={label}
+      hint={t("workspaceApps.posts.open", { name })}
+      onPress={() => router.push(appPageHref(at))}
+    />
+  ) : (
+    <Tag icon="apps" label={label} hint={t(`workspaceApps.posts.${tip}`, { name })} />
   );
 }
 

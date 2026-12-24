@@ -6,7 +6,7 @@ import { appAuthorOf } from "../../integrations/author";
 import { voiceOf } from "../../message-preview";
 import { NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
-import { attachableSql, type BoundPlace, type ItemKind, KINDS, sharedSql } from "./readable";
+import { attachableSql, type BoundPlace, type ItemKind, isSealedSql, KINDS, sharedSql } from "./readable";
 
 const { agents, artifacts, artifactVersions, driveFolders, issueAssignees, users } = schema;
 
@@ -136,11 +136,47 @@ const textOf = ({ body, meta }: MessageRow) => {
   return voice?.noWords ? (voice.text ?? "") : body;
 };
 
-async function messages(db: Executor, app: AppRef, place: BoundPlace, which: Which): Promise<PlaceMessage[]> {
-  const columns = sql`m.id, m.thread_id, m.body, m.meta, m.created_at, m.edited_at, m.author_type, m.author_user_id,
-    m.author_agent_id, ${namesOf("person", sql`m.author_user_id`)} as person,
-    ${namesOf("agent", sql`m.author_agent_id`)} as agent`;
-  const rows = await rowsFor<MessageRow>(db, app, place, "message", columns, which);
+const messageColumns = sql`m.id, m.thread_id, m.body, m.meta, m.created_at, m.edited_at, m.author_type, m.author_user_id,
+  m.author_agent_id, ${namesOf("person", sql`m.author_user_id`)} as person,
+  ${namesOf("agent", sql`m.author_agent_id`)} as agent`;
+
+const messages = async (db: Executor, app: AppRef, place: BoundPlace, which: Which): Promise<PlaceMessage[]> =>
+  shownMessages(db, app, place, await rowsFor<MessageRow>(db, app, place, "message", messageColumns, which));
+
+/** What an app is told that was said, whatever else of the channel it reads. */
+export interface SaidMessage extends PlaceMessage {
+  /** The message it quotes. */
+  replyTo: string | null;
+  /** It may be read by an app still: neither deleted nor a card. */
+  stands: boolean;
+  /** Its thread turned confidential: no app is told of it any more. */
+  sealed: boolean;
+}
+/** One message of a channel, by its id. Whether the app is to be told of it, its caller asked (`waysOf` in `messages/state.ts`). */
+export async function saidMessage(
+  db: Executor,
+  app: AppRef,
+  place: Pick<BoundPlace, "channelId">,
+  id: string,
+): Promise<SaidMessage | null> {
+  const [row] = rowsOf<MessageRow & Pick<SaidMessage, "stands" | "sealed">>(
+    await db.execute(sql`select ${messageColumns}, workspace_app_reads_message(m.body, m.meta, m.deleted_at) as stands,
+        ${isSealedSql} as sealed
+      from ${schema.messages} m where m.org_id = ${app.orgId}::uuid and m.channel_id = ${place.channelId}::uuid
+        and m.id = ${id}::uuid`),
+  );
+  const [shown] = row ? await shownMessages(db, app, place, [row]) : [];
+  if (!row || !shown) return null;
+  const quoted = z.object({ messageId: z.uuid() }).safeParse(row.meta.replyTo);
+  return { ...shown, replyTo: quoted.data?.messageId ?? null, stands: row.stands, sealed: row.sealed };
+}
+
+async function shownMessages(
+  db: Executor,
+  app: AppRef,
+  place: Pick<BoundPlace, "channelId">,
+  rows: MessageRow[],
+): Promise<PlaceMessage[]> {
   const ids = [...new Set(rows.flatMap(({ meta }) => attachedIds(meta)))];
   const files = ids.length
     ? rowsOf<FileRow>(

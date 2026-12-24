@@ -94,6 +94,7 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRe
     const declared = asking.places.find((one) => one.need === name);
     if (!declared) throw refusal("not_bound", { what: name });
     const place = await placeFor(db, app, as, declared);
+    if (!place.reads) throw new NotTaken(`the app only posts in ${name}: read: "from_now" in its Need asks to read it`);
     await countRead(deps, app, name);
     return place;
   };

@@ -290,6 +290,23 @@ export const ReadsPlaces = at({ access: reads, play: shows(".ac-usage-days") });
 export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
 
+/** Channels it posts in: beside reading one, by itself, and one that turned private. */
+const posts: Partial<FakeAppAccess> = {
+  places: [
+    fakeReadPlace("room", { posts: true, history: true }),
+    fakeReadPlace("results", { posts: true, messages: false, place: { id: "ch-eng", name: "eng" } }),
+    fakeReadPlace("far", {
+      ...stopped,
+      posts: true,
+      messages: false,
+      place: { id: "ch-far", name: channel },
+      again: true,
+    }),
+  ],
+};
+export const PostsInChannels = at({ access: posts, play: shows(".ac-usage-days") });
+export const TakingAPostedChannelBack = at({ access: posts, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+
 /** By how it stands. */
 export const Paused = at({ access: six, app: { listed: { standing: fakePause(["person"]) } } });
 export const NeedsAnUpdate = at({ access: six, app: { listed: { standing: fakePause(["outdated", "person"]) } } });

@@ -8,7 +8,7 @@ import { and, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import type { AppRef } from "../database";
-import type { PlaceNeed } from "./approved";
+import type { PlaceToApprove } from "./approved";
 
 const { channelMembers, channels, driveFolders, workspaceAppBoundPlaces: places, workspaceAppTouched } = schema;
 
@@ -57,7 +57,7 @@ async function channelToGive(tx: Executor, orgId: string, channelId: string, by:
 export async function bindPlace(
   tx: Executor,
   app: AppRef,
-  piece: PlaceNeed,
+  piece: PlaceToApprove,
   choice: PlaceChoice | undefined,
   { by, knowsPrivate }: { by: string; knowsPrivate: boolean },
 ): Promise<{ name: string | null; history: boolean }> {
@@ -83,11 +83,21 @@ export async function bindPlace(
         "workspace_app.private_channel",
       );
     name = channel.name;
+    const [has] = await tx.select().from(places).where(its);
+    // The same channel goes on as it is where nothing but posting is new: what it reads there, and its copy of it.
+    const same = has?.channelId === channel.id && has.stopped === null ? has : undefined;
+    if (same && piece.adds?.every((what) => what === "post")) {
+      const approved = { postsFrom: new Date(), approvedByUserId: by, approvedAt: new Date() };
+      await tx.update(places).set(approved).where(eq(places.id, same.id));
+      return { name, history: same.withHistory };
+    }
     more = {
       channelId: channel.id,
       asPrivate: channel.visibility === "private",
       withHistory: choice.history === true,
       askedHistory: piece.history === true,
+      ...(piece.reads === false ? { readsFrom: sql`'infinity'` as unknown as Date } : {}),
+      ...(piece.posts ? { postsFrom: same?.postsFrom ?? new Date() } : {}),
     };
   }
   if (piece.is === "folder") {

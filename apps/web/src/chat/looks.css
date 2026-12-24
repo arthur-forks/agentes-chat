@@ -265,15 +265,13 @@
   top: calc(var(--msg-line) / 2 + 14px);
 }
 .ac-msg[data-look="compact"] .ac-msg__avatar {
+  --name-face: 18px;
   position: absolute;
   top: calc(var(--msg-line) / 2 - 8px);
   left: 62px;
-  width: 18px;
-  height: 18px;
+  height: var(--name-face);
 }
 .ac-msg[data-look="compact"] .ac-msg__avatar .ac-avatar:not(.ac-avatar--xs) {
-  width: 18px;
-  height: 18px;
   font-size: 10px;
 }
 /* The words' own size and line make the row's line, so the name, the clock and the words share one baseline (a

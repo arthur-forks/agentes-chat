@@ -1,0 +1,153 @@
+/** A Workspace app that posts in a channel and hears the answers, for the tests of its posts (ADR 0409 §10). */
+import { createMemoryRateLimiter } from "@agenteschat/adapters";
+import { and, asc, eq, isNull, schema } from "@agenteschat/db";
+import {
+  APP_HALTED_JOB,
+  type AppMessageDeps,
+  appChanged,
+  createAppMessages,
+  drainOutbox,
+  MESSAGE_JOB,
+  type ReachApproval,
+  type ReachPieceView,
+  tellOfHaltedNow,
+} from "../src/index";
+import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
+import { executionsApp, type executionsSandbox } from "./executions-app";
+import type { Fixture } from "./fixtures";
+import { channel, file, message, placesSource } from "./places-app";
+
+/** It posts in one channel and reads nothing else there, and reads and posts in another. */
+export const POSTS = `
+  results: need.channel({ label: "Results", post: true }),
+  desk: need.channel({ label: "The desk", post: true, read: "history" }),`;
+/** What came to its message handler, as it was given it. */
+export const HEARS = `on: { message: async (ctx, message) => {
+    const { rows } = await ctx.sql.exec<{ what: string }>("select what from notes where what like $1 order by id desc limit 1", '{"fail"%');
+    const { fail } = JSON.parse(rows[0]?.what ?? "{}");
+    if (fail) throw new Error(fail);
+    await ctx.sql.exec("insert into notes (what) values ($1)", JSON.stringify(message));
+  } },`;
+
+/** With no Need that reads: those come with the handler that hears every message. */
+const ONLY_POSTS = `
+  results: need.channel({ label: "Results", post: true }),`;
+
+export type PostsApp = Awaited<ReturnType<typeof postsApp>>;
+
+export async function postsApp(
+  sandbox: ReturnType<typeof executionsSandbox>,
+  { needs = POSTS, more = "" }: { needs?: string; more?: string } = {},
+) {
+  const made: Record<string, string> = {};
+  const files = placesSource(needs);
+  files["index.ts"] = files["index.ts"].replace("needs: {", `${more} needs: {`);
+  const a = await executionsApp(
+    sandbox,
+    files,
+    undefined,
+    (f) => f.artifactDeps.blobs,
+    async (f, pieces) => {
+      made.results = (await channel(f, { name: "results" })).id;
+      made.desk = (await channel(f, { name: "desk" })).id;
+      return pieces.map((piece) => bindAs(piece, made));
+    },
+  );
+  const { f } = a;
+  let ahead = 0;
+  // Told of as it posts, and on this test's clock.
+  Object.assign(a.deps.places as object, { pubsub: f.pubsub, now: () => new Date(Date.now() + ahead) });
+  const act = (code: string) => a.call("act", { code });
+  const { results, desk } = made as { results: string; desk: string };
+  return {
+    ...{ a, f, act, results, desk },
+    look: (code: string) => a.call("look", { code }),
+    /** What it posted this minute, and changed, counts no more. */
+    freshMinute() {
+      Object.assign(a.deps.places as object, { rateLimiter: createMemoryRateLimiter() });
+      ahead += 61_000;
+    },
+    /** What the code was told: the error it could catch, or what it gave. */
+    heard: (code: string) =>
+      act(`try { return { gave: await (async () => { ${code} })() }; } catch (error) {
+        return { name: error.name, code: error.code, what: error.what, reason: error.reason, message: error.message }; }`),
+    said: (over: Partial<typeof schema.messages.$inferInsert> & { body: string }) =>
+      message(f, { channelId: results, ...over }),
+    file: (over: Parameters<typeof file>[1] = {}) => file(f, over),
+    channel: (over: Partial<typeof schema.channels.$inferInsert>) => channel(f, over),
+    /** The channel's messages as they are kept, those in threads among them, oldest first. */
+    kept: (channelId = results) =>
+      f.db
+        .select()
+        .from(schema.messages)
+        .where(and(eq(schema.messages.channelId, channelId), isNull(schema.messages.deletedAt)))
+        .orderBy(asc(schema.messages.createdAt), asc(schema.messages.id)),
+    /** The jobs that wait in the outbox, by kind. */
+    jobs: async () =>
+      (await f.db.select({ kind: schema.outbox.kind }).from(schema.outbox).where(eq(schema.outbox.status, "pending")))
+        .map(({ kind }) => kind)
+        .sort(),
+  };
+}
+
+export type HearingApp = Awaited<ReturnType<typeof hearingApp>>;
+
+/** The same, that posts in one channel and hears the answers, with its messages worked as the server would. */
+export async function hearingApp(
+  sandbox: ReturnType<typeof executionsSandbox>,
+  { needs = ONLY_POSTS, more = HEARS }: { needs?: string; more?: string } = {},
+) {
+  const p = await postsApp(sandbox, { needs, more });
+  const { a, f } = p;
+  const { messages, settle } = hearing(sandbox, a);
+  return {
+    ...{ ...p, messages, settle },
+    async later(ms: number) {
+      a.later(ms);
+      await settle();
+    },
+    /** What its handler was given, each time it took it. */
+    told: async () => (await a.notes()).map((what) => JSON.parse(what)).filter((one) => !("fail" in one)) as Told[],
+    /** From now on it throws on each, or no more. */
+    fails: (message: string | null) => a.call("note", { what: JSON.stringify({ fail: message }) }),
+    /** Whoever says it, under this post. */
+    reply: async (
+      threadId: string,
+      body: string,
+      more: Partial<typeof schema.messages.$inferInsert> = {},
+    ): Promise<string> => (await p.said({ body, threadId, ...more })).id,
+    waiting: () => f.db.select().from(schema.workspaceAppHeard).orderBy(asc(schema.workspaceAppHeard.at)),
+  };
+}
+
+/** What is said under this app's posts, taken to its code as the server would. */
+export function hearing(sandbox: ReturnType<typeof executionsSandbox>, a: Awaited<ReturnType<typeof executionsApp>>) {
+  const { f } = a;
+  const messages = createAppMessages({ ...a.deps, db: f.db, appSandbox: sandbox, now: a.now } as AppMessageDeps);
+  const inbox = { db: f.db, pubsub: f.pubsub, now: a.now, appMessages: messages };
+  type Job = { payload: Record<string, unknown>; orgId: string | null };
+  const of = ({ payload, orgId }: Job) => ({ id: String(payload.appId), orgId: String(orgId) });
+  const jobs = {
+    [MESSAGE_JOB]: messages.run,
+    [APP_HALTED_JOB]: (job: Job) => tellOfHaltedNow(inbox, of(job), job.payload),
+    [APP_CHANGED_JOB]: (job: Job) => appChanged(inbox, of(job), { state: job.payload.state === true }),
+  };
+  /** What there is to do now, also of what the server's own clock left. */
+  const settle = async () => {
+    for (let i = 0; i < 60; i++) {
+      await messages.tick();
+      const now = new Date(Math.max(Date.now(), a.now().getTime()));
+      if ((await drainOutbox(f.db, jobs, { now })) === 0) return;
+    }
+    throw new Error("it never came to rest");
+  };
+  return { messages, settle };
+}
+export type Told = { id: string; text: string; change?: string; gap?: boolean } & Record<string, unknown>;
+
+const bindAs = ({ id }: ReachPieceView, made: Record<string, string>): ReachApproval => {
+  const channel = made[id.replace(/^place:/, "")];
+  return { id, ...(channel ? { place: { channel, ...(id === "place:desk" ? { history: true } : {}) } } : {}) };
+};
+
+export type { Fixture };

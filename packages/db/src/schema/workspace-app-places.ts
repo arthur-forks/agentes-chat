@@ -27,7 +27,7 @@ export type WorkspaceAppPlaceKind = "channel" | "folder" | "wiki";
 export type WorkspaceAppPlaceStop = "private" | "gone";
 
 /**
- * A place of the workspace an app reads (ADR 0409 §6): what a person bound one of its Needs to. Approved again, it is a
+ * A place of the workspace an app reads or posts in (ADR 0409 §6, §10): what a person bound one of its Needs to. Approved again, it is a
  * new row, and what the app remembered of the one before starts over.
  */
 export const workspaceAppBoundPlaces = pgTable(
@@ -55,8 +55,12 @@ export const workspaceAppBoundPlaces = pgTable(
     askedHistory: boolean().notNull().default(false),
     /** Approved as the private channel it was, by a member of it. */
     asPrivate: boolean().notNull().default(false),
-    /** Without its history, only what was made from here on is read. */
+    /** Without its history, only what was made from here on is read. `infinity`: a channel it reads nothing of. */
     readsFrom: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Of a channel: it posts there since then, and hears what was answered to its posts from then on. Null: it doesn't. */
+    postsFrom: timestamp({ withTimezone: true }),
+    /** What was said there and never told to its code, for the app was stopped too long: it hears of that with the next message. */
+    gap: boolean().notNull().default(false),
     /** Every transaction from here on saw this row, so what it changed was noted (`workspace_app_touched`). */
     settledXact: xid8(),
     stopped: text().$type<WorkspaceAppPlaceStop>(),

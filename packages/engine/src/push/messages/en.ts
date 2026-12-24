@@ -87,6 +87,9 @@ export interface PushStrings {
   appSchedulePausedTitle: (schedule: string, app: string) => string;
   /** What a schedule started failed, so many times since it last went well. */
   appScheduleFailedTitle: (app: string, schedule: string, count: number) => string;
+  /** It no longer hears the answers to its posts, or skipped so many of them in a row (ADR 0406 §7). */
+  appMessagesPausedTitle: (app: string) => string;
+  appMessagesSkippedTitle: (app: string, count: number) => string;
   appAccountTitle: (account: string, app: string) => string;
   /** It would go to an address its person has not agreed to. */
   appAccountHostTitle: (account: string, app: string) => string;
@@ -282,6 +285,9 @@ export const en: PushStrings = {
     n === 1
       ? `The schedule ${schedule} of ${app} failed`
       : `The schedule ${schedule} of ${app} failed ${n} times in a row`,
+  appMessagesPausedTitle: (app) => `${app} no longer hears the answers to its posts`,
+  appMessagesSkippedTitle: (app, n) =>
+    n === 1 ? `${app} skipped an answer to its posts` : `${app} skipped ${n} answers to its posts in a row`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,

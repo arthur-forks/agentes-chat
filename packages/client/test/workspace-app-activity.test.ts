@@ -11,6 +11,7 @@ import {
   haltedNotice,
   haltedOnOf,
   jsonText,
+  needRow,
   pickedStep,
   stepRow,
   textHead,
@@ -140,4 +141,12 @@ describe("Steps", () => {
       ["Try 1", "Failed"],
     ]);
   });
+});
+
+test("the answers an app is told of no more say why, how many it missed, and are resumed in their row", () => {
+  const failure = { cause: "threw", error: null };
+  const row = needRow(t, "en", { kind: "messages", since: AT, skipped: 5, failure }, NOW);
+  expect(row).toMatchObject({ title: "Answers to its posts", opens: "resume" });
+  expect(row.why).toHaveLength(2);
+  expect(row.line).toStartWith("5 skipped · since ");
 });

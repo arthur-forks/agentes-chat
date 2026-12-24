@@ -1,9 +1,10 @@
-import { useWorkspaceAppActivity } from "@agenteschat/client";
+import { useResumeAppMessages, useWorkspaceAppActivity } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
 import { useTranslation } from "react-i18next";
-import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
+import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { appExecutionHref, appExecutionsHref, appScheduleHref, appWebhookHref } from "../links/logic";
 import { Gap } from "../settings/parts";
@@ -41,6 +42,9 @@ export function AppActivity({ app }: { app: string }) {
             <GroupedList>
               {needs.rows.map((need) => {
                 const { key, title, why, line, opens } = needRow(t, i18n.language, need);
+                // It has no page: what is said of it is said here.
+                if (opens === "resume")
+                  return <MessagesRow key={key} app={handle} title={title} why={why.join(" · ")} line={line} />;
                 return (
                   <GroupedRow
                     key={key}
@@ -145,5 +149,26 @@ export function AppActivity({ app }: { app: string }) {
         </>
       )}
     </>
+  );
+}
+
+/** The app stopped hearing the answers to its posts (ADR 0406 §7): it hears them again, from the first it didn't. */
+function MessagesRow({ app, title, why, line }: { app: string; title: string; why: string; line: string }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { mutate, isPending } = useResumeAppMessages(useOrgId(), app);
+  return (
+    <GroupedRow
+      label={title}
+      labelLines={0}
+      sub={why}
+      subLines={0}
+      belowText={line}
+      action={{
+        label: t("workspaceApps.act.resume"),
+        disabled: isPending,
+        onPress: () => mutate(undefined, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
+      }}
+    />
   );
 }

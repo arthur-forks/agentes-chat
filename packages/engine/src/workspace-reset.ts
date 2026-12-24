@@ -154,6 +154,10 @@ export const RESET_TOMBSTONES = ["agents", "right_hand_seats"] as const;
 export const RESET_ERASES = [
   // First: while an app reads a place, what is erased there is noted for it, row by row.
   "workspace_app_bound_places",
+  "workspace_app_heard",
+  "workspace_app_hearing",
+  "workspace_app_posted_files",
+  "workspace_app_posts",
   "integration_app_channels",
   "agent_actions",
   "agent_addresses",

@@ -43,6 +43,7 @@ import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
 import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
+import { lockHearing } from "./messages/state";
 import {
   type AppShape,
   appliedMigrations,
@@ -465,12 +466,14 @@ export async function putLive(
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const halts = await haltUndeclared(tx, version, now);
   const settled = await settleSchedules(tx, version, now);
+  // Whether anybody is told of messages it failed on goes by what the live Version listens to.
+  const hears = (await lockHearing(tx, live))?.failedAt != null;
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
   await settleAccountFields(tx, live, declaration);
   await askForNewTools(tx, live, { id, appId, declaration, by }, { declaration: before?.declaration ?? null, offered });
   await notePauses(tx, eq(workspaceApps.id, appId));
-  await enqueueAppChanged(tx, live, halts || settled ? { state: true } : {});
+  await enqueueAppChanged(tx, live, halts || settled || hears ? { state: true } : {});
   return null;
 }
 

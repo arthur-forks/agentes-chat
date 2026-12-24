@@ -1,8 +1,15 @@
+import type { ApiClient, ArtifactRef, Message } from "@agenteschat/client";
 import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { waitFor } from "storybook/test";
-import { type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
-import { fakeAccounts, fakeAppAccess, fakeAppAccount, fakeReachRequest } from "../../test/fakes/workspace-apps";
+import { ENG_ID, type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
+import {
+  fakeAccounts,
+  fakeAppAccess,
+  fakeAppAccount,
+  fakeAppEntry,
+  fakeReachRequest,
+} from "../../test/fakes/workspace-apps";
 import { ADA_ID, ORG_ID, screen } from "../app";
 import { said } from "./said";
 
@@ -10,7 +17,10 @@ const meta = {
   title: "Web/Chat/Workspace apps",
   tags: ["long-text"],
   parameters: {
-    covers: { route: "/org/$orgId/dm/agent/$agentId", files: ["components/WorkspaceAppCards.tsx"] },
+    covers: {
+      route: "/org/$orgId/dm/agent/$agentId",
+      files: ["components/WorkspaceAppCards.tsx", "components/workspace-app/PostedApp.tsx"],
+    },
   },
 } satisfies Meta;
 export default meta;
@@ -182,4 +192,103 @@ export const WorstCase: StoryObj = story("bubbles", [
       { appId: "app-d", name: "注文の管理", state: "failed", code: "workspace_app.no_memory" },
     ],
   },
+]);
+
+/* What an app posts in a channel by itself (ADR 0409 §10). */
+
+const JOAO = { type: "person", id: "u-joao" } as const;
+type Posting = { id: string; name: string; handle?: string; archived?: true; link?: string };
+const ORDERS: Posting = { id: "app-orders", name: "Orders", handle: "orders" };
+const DAILY: Posting = { id: "app-daily", name: "Daily summary", handle: "daily" };
+const PDF = { version: 1, contentType: "application/pdf" };
+
+const posted = (id: string, app: Posting, body: string, minutes: number, meta = {}, threadId: string | null = null) =>
+  said(id, { type: "app", id: app.id }, body, minutes, {
+    threadId,
+    meta: { app: { ...app, workspace: true }, ...meta },
+  });
+/** Puts a message's files among the channel's, under the ids they got there. */
+const withFiles = async (api: ApiClient, message: Message): Promise<Message> => {
+  const refs = (message.meta?.artifacts ?? []) as ArtifactRef[];
+  if (refs.length === 0) return message;
+  const kept = refs.map(async (ref) => {
+    const file = new File([new Uint8Array(1200)], ref.name ?? "", { type: ref.contentType });
+    return { ...ref, id: (await api.artifacts.upload(ORG_ID, file, { channelId: ENG_ID })).id };
+  });
+  return { ...message, meta: { ...message.meta, artifacts: await Promise.all(kept) } };
+};
+const channel = (style: ChatStyle, messages: Message[], thread?: string): StoryObj => {
+  let seeded: FakeState;
+  return screen(`/org/${ORG_ID}/c/${ENG_ID}${thread ? `?thread=${thread}` : ""}`, {
+    state: (s) => {
+      seeded = withChatPrefs(s, { channelStyle: style });
+      seeded.messages = s.messages.filter((m) => m.channelId !== ENG_ID);
+      seeded.approvals = [];
+      const apps = [ORDERS, DAILY].map(({ id, name, handle = "" }) => fakeAppEntry(id, { id, name, handle }));
+      seeded.workspaceAppList = { on: true, ask: null, apps };
+      return seeded;
+    },
+    prepare: async (api) => {
+      seeded.messages.push(...(await Promise.all(messages.map((message) => withFiles(api, message)))));
+    },
+    play: async () => {
+      await waitFor(
+        () => {
+          if (!document.querySelector(".ac-msg .ac-appmark")) throw new Error("the app's post isn't in yet");
+        },
+        { timeout: 5000 },
+      );
+    },
+  });
+};
+
+const POSTS = [
+  said("before", JOAO, "Did the returns of this week come in?", 40),
+  posted(
+    "returns",
+    { ...ORDERS, link: "/returns?state=waiting" },
+    "**14 returns wait for a label.** The oldest came on Monday.\n\n- 9 from the shop of Porto Alegre\n- 5 from the site",
+    30,
+    {
+      artifacts: [
+        { ...PDF, id: "f-1", title: "Returns.pdf", name: "Returns.pdf", size: 120_000 },
+        { ...PDF, id: "f-2", title: "Labels.pdf", name: "Labels.pdf", size: 2_400_000 },
+      ],
+    },
+  ),
+  said("answer", JOAO, "The one of MUG-01 is mine.", 25, { threadId: "returns" }),
+  posted("done", ORDERS, "Noted: MUG-01 is with João.", 24, {}, "returns"),
+  posted("short", DAILY, "Nothing late today. @walter can rest.", 12),
+  posted("old", { ...DAILY, archived: true }, "The summary of last month is ready.", 8),
+  posted("gone", { id: "app-gone", name: "Stock count" }, "3 shelves were counted.", 6),
+  posted("empty", ORDERS, "This message was deleted.", 4, { bodyCode: "post_deleted" }),
+  said("under", JOAO, "I kept the numbers.", 3, { threadId: "empty" }),
+];
+/** By its mark, its name and the "App" tag: with files and a page to open, archived, deleted, and one it took back. */
+export const Posts: StoryObj = { ...channel("bubbles", POSTS), tags: ["mid-width"] };
+export const PostsInComfortable: StoryObj = channel("comfortable", POSTS);
+export const PostsInCompact: StoryObj = channel("compact", POSTS);
+/** What a person answers under one, and what it answers back. */
+export const PostsThread: StoryObj = channel("bubbles", POSTS, "returns");
+
+const LONG_APP = "Quarterly warehouse reconciliation and supplier returns overview of the whole south region";
+const UNBROKEN = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen";
+const LONG_FILE = `${"reconciliation-of-the-supplier-statement-".repeat(5)}final.pdf`;
+/** Names and words with no end, files with long names, and a deleted app's. */
+export const PostsWorstCase: StoryObj = channel("bubbles", [
+  posted(
+    "long",
+    { ...ORDERS, name: LONG_APP, link: "/returns" },
+    `https://shop.example.com/${"returns/waiting/".repeat(16)} ${UNBROKEN.repeat(3)}\n\n| Shop | Waiting | Late | Refused | Sent back | Lost |\n| --- | --- | --- | --- | --- | --- |\n| Porto Alegre | 1,284,902 | 14 | 3 | 0 | 0 |`,
+    20,
+    {
+      artifacts: Array.from({ length: 10 }, (_, n) => ({
+        ...{ ...PDF, id: `long-${n}`, size: 268_435_456 },
+        ...{ title: n ? `${n}.pdf` : LONG_FILE, name: n ? `${n}.pdf` : LONG_FILE },
+      })),
+    },
+  ),
+  posted("unbroken", { ...DAILY, name: UNBROKEN, link: "/" }, "ok", 12),
+  posted("gone-long", { id: "app-gone", name: LONG_APP }, "注文が三件待っています。", 6),
+  posted("one", { id: "app-q", name: "Q", handle: "q" }, "👍", 2),
 ]);

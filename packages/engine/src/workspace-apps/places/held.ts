@@ -5,7 +5,7 @@ import { maySql } from "../../permissions";
 import type { AppRef } from "../database";
 import type { ReachSubject } from "../reach";
 import { appLevelSql } from "../seen";
-import type { AppPlaceKind } from "./approved";
+import { type AppPlaceKind, postsHereSql, readsHereSql } from "./approved";
 
 const { channelMembers, channels, driveFolders, organizationMemberRoles, organizationMembers } = schema;
 const { workspaceAppBoundPlaces: places, workspaceApps } = schema;
@@ -17,8 +17,12 @@ export interface HeldPlace {
   place: { id: string; name: string } | null;
   /** Of the Drive: the files shared with everyone, wherever they are. */
   everywhere: boolean;
+  /** Of a channel: it reads what is said there. False where it only posts, and hears the answers to that. */
+  messages: boolean;
   /** Of a channel: what was said before it was approved too. */
   history: boolean;
+  /** Of a channel: it posts there. */
+  posts: boolean;
   /** A channel that is private now. */
   private: boolean;
   /** The reader is a member of that channel. */
@@ -33,7 +37,8 @@ export async function heldPlaces(db: Executor, app: Pick<AppRef, "id" | "orgId">
     Omit<HeldPlace, "place" | "approvedAt"> & { id: string | null; name: string; at: string; known: boolean }
   >(
     await db.execute(sql`select p.need, p.kind as "is", coalesce(c.id, f.id) as id, coalesce(c.name, f.name, '') as name,
-        p.everywhere, p.with_history as history, p.stopped, p.approved_at as at,
+        p.everywhere, ${readsHereSql} as messages, p.with_history as history,
+        ${postsHereSql} as posts, p.stopped, p.approved_at as at,
         coalesce(c.visibility = 'private', false) as private, m.id is not null as member,
         (c.id is null or c.visibility = 'public' or m.id is not null
           or ${maySql(sql`p.org_id`, userId, "administrator")}) as known
@@ -51,7 +56,10 @@ export async function heldPlaces(db: Executor, app: Pick<AppRef, "id" | "orgId">
   );
 }
 
-/** The private channels an app reads now: whoever it is opened to may come to see what is said there. */
+/**
+ * The private channels an app reads now, or posts in and hears the answers of: whoever it is opened to may come to see what
+ * is said there.
+ */
 export const privateOnes = (held: readonly HeldPlace[]) => held.filter((one) => one.private && !one.stopped);
 
 /** How many people the app would be open to that it isn't open to now. */

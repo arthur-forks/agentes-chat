@@ -195,10 +195,19 @@ export const authorTypeEnum = pgEnum("author_type", ["person", "agent", "app"]);
  * session) is a person's own words; `mcp` (an AI app or a script with a personal token) and `surface` (an outside chat
  * bridged in, ADR 0187) are only with the server-set `meta.ownWords` (a `manage` connection, a linked sender's own
  * message), else they may carry anyone's text under the person's name. `system`: written by the server
- * (a routine's brief, a notice, a root). `integration`: posted by an integration app as itself (ADR 0251). `unknown`:
+ * (a routine's brief, a notice, a root). `integration`: posted by an integration app as itself (ADR 0251).
+ * `workspace_app`: posted by the code of an app made here (ADR 0409 §10), outside text to whoever reads it. `unknown`:
  * written before origins were recorded, never trusted as anyone's.
  */
-export type MessageOrigin = "app" | "mcp" | "surface" | "agent" | "system" | "integration" | "unknown";
+export type MessageOrigin =
+  | "app"
+  | "mcp"
+  | "surface"
+  | "agent"
+  | "system"
+  | "integration"
+  | "workspace_app"
+  | "unknown";
 
 /**
  * Chat messages. Partitioned by month on `created_at` (see migration 0000 and

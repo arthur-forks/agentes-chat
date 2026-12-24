@@ -140,7 +140,8 @@ itself, with the person's permissions (routines, instructions, approvals and the
 
 ## Addendum (2026-12-21): a Workspace app's words are never a person's
 
-Proposed with ADR 0409, and not built. A Workspace app (ADR 0401) is an actor of its own. It posts in channels, gives
+Proposed with ADR 0409. Points 1 and 2 are built: the origin is `workspace_app`, and a post is written by
+`packages/engine/src/workspace-apps/posts/`, which reads no mention and routes nothing. So is point 4. A Workspace app (ADR 0401) is an actor of its own. It posts in channels, gives
 agents work and answers their tool calls. None of what it writes is a person's own words.
 
 1. **A post has an origin of its own** in `messages.origin`, apart from `integration`. `ownTyped` never accepts it,

@@ -47,7 +47,9 @@ The types show the whole product. This server serves a part of it so far:
 - `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
   them on. A page shows them small, opens them in the product's viewer and takes new ones from people (`files.md`).
 - With `ctx.needs` and `ctx.workspace` it reads the channels, folders, wiki and tasks a person gave it, and searches only
-  those. It can't write there yet (`places.md`).
+  those (`places.md`).
+- It posts in the channels a person gave it for that, as itself, with files and a button to its page. It changes and
+  deletes its own posts, and hears what is answered under them (`posts.md`). It writes nowhere else in the workspace.
 - Anything else on `ctx` (`listeners`, `openSocket`) passes the type check and throws when
   it is reached.
 - A Version that declares another Need, a Listener or an account of another kind is kept and does not go live, because a person

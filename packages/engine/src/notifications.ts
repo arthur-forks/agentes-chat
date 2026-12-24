@@ -608,6 +608,8 @@ export interface NotificationLatest {
   webhook?: string;
   /** Which of its schedules is paused, or failed `halted` times in a row. */
   schedule?: string;
+  /** It is about what its code is told of the answers to its posts: `halted` in a row were skipped. */
+  messages?: boolean;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
   still?: number;
 }

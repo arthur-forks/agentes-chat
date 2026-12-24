@@ -16,6 +16,7 @@ import {
 } from "@agenteschat/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ActorAvatar } from "@/components/AgentAvatar";
 import { useAuthorName } from "@/components/artifacts/viewer-context";
 import { useOrg } from "@/components/org-context";
 import { PeerFace } from "./peers";
@@ -129,7 +130,11 @@ function VersionRow({ version, current, onPick }: { version: ArtifactVersion; cu
       aria-current={current ? "true" : undefined}
       onClick={onPick}
     >
-      <PeerFace user={{ kind: version.author.type, id: version.author.id }} name={name} size="xs" />
+      {version.author.type === "app" ? (
+        <ActorAvatar actor={version.author} name={name} size="xs" />
+      ) : (
+        <PeerFace user={{ kind: version.author.type, id: version.author.id }} name={name} size="xs" />
+      )}
       <span className="lf-version__words">
         {version.note ? <b className="lf-version__name">{version.note}</b> : null}
         <span className={version.note ? "lf-version__who small muted" : "lf-version__name"}>{who}</span>

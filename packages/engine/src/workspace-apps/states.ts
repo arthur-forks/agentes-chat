@@ -33,6 +33,9 @@ import type { AppExecutions } from "./executions";
 import { tellOfHaltedNow } from "./executions/halted";
 import { haltAll } from "./executions/state";
 import { lockHandles } from "./handles";
+import type { AppMessages } from "./messages";
+import { hearAnew } from "./messages/forget";
+import { pausedMessages } from "./messages/halted";
 import { settleAppNotices } from "./notices/deliver";
 import { forgetAppGrants } from "./offers";
 import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
@@ -91,6 +94,7 @@ export async function changeAppState(
       await haltAll(tx, app, new Date());
       await haltAllCalls(tx, app, new Date());
       await startSchedulesAnew(tx, app, new Date());
+      await hearAnew(tx, app);
       await forgetTold(tx, app);
       await notePauses(tx, eq(workspaceApps.id, app.id));
     }
@@ -295,6 +299,7 @@ export async function appChanged(
     appExecutions?: Pick<AppExecutions, "goOn"> | null;
     appWebhooks?: Pick<AppWebhooks, "goOn"> | null;
     appSchedules?: Pick<AppSchedules, "goOn"> | null;
+    appMessages?: Pick<AppMessages, "goOn"> | null;
   },
   app: AppRef,
   { state, passed }: AppNews,
@@ -312,6 +317,7 @@ export async function appChanged(
   await deps.appExecutions?.goOn(app);
   await deps.appWebhooks?.goOn(app);
   await deps.appSchedules?.goOn(app);
+  await deps.appMessages?.goOn(app);
 }
 
 const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;
@@ -338,11 +344,11 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
     const one = since[reason];
     return one ? [{ reason, waiting: one.waiting, groupKey: pauseGroup(id, `${reason}:${one.since}`), people }] : [];
   });
-  // One webhook or schedule alone, which kept failing: the app goes on (ADR 0406 §2, §5).
+  // One webhook or schedule alone, or its messages, which kept failing: the app goes on (ADR 0406 §2, §5, §6).
   const paused = app && !app.archivedAt ? await pausedAlone(deps.db, id) : [];
   const alone = paused.map(({ kind, name, pausedAt }) => ({
-    ...{ reason: kind, its: { [kind]: name }, waiting: true, people },
-    groupKey: pauseGroup(id, `${kind} ${name}:${pausedAt?.getTime()}`),
+    ...{ reason: kind, its: name === undefined ? {} : { [kind]: name }, waiting: true, people },
+    groupKey: pauseGroup(id, `${kind} ${name ?? ""}:${pausedAt?.getTime()}`),
   }));
   await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), [...now, ...alone]);
   if (!app) return;
@@ -377,9 +383,11 @@ async function pausedAlone(db: Executor, appId: string) {
     .select({ name: schedules.name, pausedAt: schedules.pausedAt })
     .from(schedules)
     .where(and(eq(schedules.appId, appId), isNotNull(schedules.pausedAt), isNotNull(schedules.timing)));
+  const heard = await pausedMessages(db, appId);
   return [
     ...hooks.map((one) => ({ ...one, kind: "webhook" as const })),
     ...its.map((one) => ({ ...one, kind: "schedule" as const })),
+    ...(heard ? [{ kind: "messages" as const, name: undefined, pausedAt: heard.pausedAt }] : []),
   ];
 }
 

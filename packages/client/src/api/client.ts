@@ -1944,6 +1944,8 @@ export interface ApiClient {
     firings(orgId: string, app: string, schedule: string, before?: string): Promise<WorkspaceAppFirings>;
     /** Switches it off or on, or lets one go on that its failing firings paused. */
     changeSchedule(orgId: string, app: string, schedule: string, act: WorkspaceAppScheduleAct): Promise<void>;
+    /** Has its code told of the answers to its posts again, which it failed on until agentes.chat stopped that. */
+    resumeMessages(orgId: string, app: string): Promise<void>;
     /** One of its webhooks, for its owner and whoever manages the workspace's apps: never with its address. */
     webhook(orgId: string, app: string, webhook: string): Promise<WorkspaceAppWebhook>;
     /** The record of its calls, the newest first. `before`: the last answer's `next`. */

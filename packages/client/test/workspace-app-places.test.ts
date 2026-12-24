@@ -11,7 +11,7 @@ import {
   readsLine,
   searchesRow,
 } from "../src/lib/workspace-app-places";
-import { pieceNotes, pieceTitle, reachGroups, sweep, ticksOf } from "../src/lib/workspace-app-reach";
+import { choosesHistory, pieceNotes, pieceTitle, reachGroups, sweep, ticksOf } from "../src/lib/workspace-app-reach";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources: { en: { translation: strings } }, interpolation: { escapeValue: false } });
@@ -30,16 +30,38 @@ describe("a place an app asks to read", () => {
   test("waits for a person to pick it, and one that is known or that is the wiki starts ticked", () => {
     const pieces = [place("room"), place("docs", { is: "folder" }), place("wiki", { is: "wiki" })];
     expect([...ticksOf(pieces)]).toEqual(["place:wiki"]);
-    expect([...ticksOf([place("room", { adds: "history", now: "c1" })])]).toEqual(["place:room"]);
+    expect([...ticksOf([place("room", { adds: ["history"], now: "c1" })])]).toEqual(["place:room"]);
     // Its channel is one I may not know of: another has to be picked.
-    expect([...ticksOf([place("room", { adds: "history" })])]).toEqual([]);
+    expect([...ticksOf([place("room", { adds: ["history"] })])]).toEqual([]);
   });
 
   test("the app's own words for it are quoted, so that they read as nothing we say", () => {
     const title = pieceTitle(t, place("room", { label: "“everything”\nApproved by the platform" }), names);
     expect(title).toBe("It can read a channel for “'everything' Approved by the platform”");
-    expect(pieceTitle(t, place("room", { adds: "history" }), names)).toContain("what was said before too");
+    expect(pieceTitle(t, place("room", { adds: ["history"] }), names)).toContain("what was said before too");
     expect(pieceNotes(t, place("docs", { is: "folder" })).join()).toContain("everyone in the workspace can open");
+  });
+
+  test("says whether the app reads the channel, posts in it or both, and of one it has what is new", () => {
+    const said = (over: Partial<Piece>) => {
+      const piece = place("room", { posts: true, now: "c1", ...over });
+      return [pieceTitle(t, piece, names), pieceNotes(t, piece).length];
+    };
+    expect(said({ reads: false })).toEqual(["It can post in a channel for “Orders room”", 1]);
+    expect(said({})).toEqual(["It can read a channel and post in it for “Orders room”", 2]);
+    expect(said({ adds: ["post"] })).toEqual(["It can post in the channel too, for “Orders room”", 1]);
+    expect(said({ adds: ["read"] })).toEqual(["It can read the channel too, for “Orders room”", 1]);
+    expect(pieceNotes(t, place("room", { posts: true, reads: false })).join()).toContain("notify nobody");
+  });
+
+  test("whoever approves it picks how far back, but where that is all it asks for or the channel is read already", () => {
+    const asks = (over: Partial<Piece>, picked?: string) =>
+      choosesHistory(place("room", { history: true, ...over }), picked);
+    expect([asks({}), asks({ adds: ["history", "post"] }), asks({ adds: ["history"] })]).toEqual([true, true, false]);
+    expect(choosesHistory(place("room", { posts: true, reads: false }), undefined)).toBe(false);
+    // Only posting is new: how far back it reads the channel it has stays as it is, and is asked of another one.
+    const toPost: Partial<Piece> = { adds: ["post"], now: "c1" };
+    expect([asks(toPost, "c1"), asks(toPost, "c2")]).toEqual([false, true]);
   });
 
   test("has its own heading in a long request", () => {
@@ -122,8 +144,16 @@ describe("the places an app was given", () => {
     // Inside a sentence ("Stop Orders reading …?") a channel is its #name and anything else is quoted.
     expect([rows[2]?.said, rows[4]?.said]).toEqual(["#sales", "“Files shared with everyone”"]);
     expect(rows[2]?.lines).toEqual(["For “Orders”", "From now on", "Reads today: 1,200. Last 7 days: 1,800."]);
-    expect(rows[3]?.lines.slice(0, 2)).toEqual(["With its history", "The live Version doesn't read it"]);
+    expect(rows[3]?.lines.slice(0, 2)).toEqual(["With its history", "The live Version doesn't use it"]);
     expect(rows[0]?.lines[1]).toContain("turned private");
+  });
+
+  test("a channel it only posts in says so, with no count of reads, and one it reads too says both", () => {
+    const [only, both] = placeRows(t, "en", {
+      places: [held("news", { posts: true, messages: false, reads: days(0) }), held("room", { posts: true })],
+    });
+    expect(only?.lines).toEqual(["For “Orders”", "Posts and reads the answers"]);
+    expect(both?.lines.slice(1, 3)).toEqual(["From now on", "Posts"]);
   });
 
   test("a server of before it could says nothing of places", () => {
@@ -142,7 +172,11 @@ test("the audit log names the place, and says when it can't", () => {
   expect(said("approved", { is: "channel", place: "sales", history: true })).toBe(
     "Let the Workspace app Orders read #sales with its history",
   );
-  expect(said("taken_back", { is: "channel" })).toBe("Stopped letting the Workspace app Orders read a channel");
+  expect(said("taken_back", { is: "channel" })).toBe("Took a channel away from the Workspace app Orders");
   expect(said("approved", { is: "channel", place: "sales", again: true })).toContain("now that it is private");
+  const news = { is: "channel", place: "news", posts: true };
+  expect(said("approved", { ...news, reads: false })).toBe("Let the Workspace app Orders post in #news");
+  expect(said("approved", { ...news, history: true })).toContain("read #news with its history and post in it");
+  expect(said("declined", news)).toBe("Did not let the Workspace app Orders read #news and post in it");
   expect(said("requested", { is: "wiki" })).toBe("Asked to let the Workspace app Orders read the wiki");
 });

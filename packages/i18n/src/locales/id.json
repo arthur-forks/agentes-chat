@@ -19980,6 +19980,15 @@
         "owner_away": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya tidak bisa memakai ruang kerja"
       },
       "workspaceAppNotified_other": "Memberi tahu {{count}} orang",
+      "workspaceAppPost": {
+        "posted": "Memposting pesan",
+        "post_edited": "Mengedit pesannya sendiri",
+        "post_deleted": "Menghapus pesannya sendiri"
+      },
+      "workspaceAppMessages": {
+        "paused": "Berhenti memberi tahu aplikasi ruang kerja {{app}} tentang balasan ke postingannya: terus gagal",
+        "resumed": "Membuat aplikasi ruang kerja {{app}} menerima lagi balasan ke postingannya"
+      },
       "workspaceAppReach": {
         "everyone": "semua orang di ruang kerja",
         "requested": "Meminta membuka aplikasi ruang kerja {{app}} untuk {{who}}",
@@ -20006,9 +20015,16 @@
         "placeRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh membaca {{place}}",
         "placeApproved": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}}",
         "placeHistory": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} beserta riwayatnya",
-        "placeAgain": "Mengizinkan lagi aplikasi ruang kerja {{app}} membaca {{place}}, yang kini privat",
+        "placeAgain": "Mengizinkan aplikasi ruang kerja {{app}} kembali ke {{place}}, yang kini privat",
         "placeDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} membaca {{place}}",
-        "placeTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} membaca {{place}}",
+        "placeTakenBack": "Mengambil kembali {{place}} dari aplikasi ruang kerja {{app}}",
+        "postRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memposting di {{place}}",
+        "postApproved": "Mengizinkan aplikasi ruang kerja {{app}} memposting di {{place}}",
+        "postDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memposting di {{place}}",
+        "bothRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh membaca {{place}} dan memposting di sana",
+        "bothApproved": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} dan memposting di sana",
+        "bothHistory": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} beserta riwayatnya dan memposting di sana",
+        "bothDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} dan memposting di sana",
         "places": {
           "channel": "sebuah kanal",
           "folder": "file di Drive",
@@ -21945,6 +21961,7 @@
         "install": "Tidak ada yang memintanya langsung. Boleh saya pasang paket ini?",
         "long": "Ini butuh banyak langkah, dan tidak ada yang memintanya langsung. Boleh saya lanjutkan?"
       },
+      "post_deleted": "Pesan ini dihapus.",
       "autonomy_digest_other": "{{count}} peringatan tampak sudah dikenal atau tidak berbahaya, jadi tidak saya kerjakan:",
       "team_week": "Bagaimana minggu tim berjalan, {{from}} sampai {{to}}",
       "team_day": "Bagaimana hari tim, sampai {{day}}",
@@ -27377,6 +27394,7 @@
       "ownerLeft": "{{name}} dijeda karena pemiliknya keluar",
       "webhook": "Webhook {{webhook}} dari {{name}} dijeda karena panggilannya terus gagal",
       "schedule": "Jadwal {{schedule}} dari {{name}} dijeda karena terus gagal",
+      "messages": "{{name}} tidak lagi menerima balasan ke postingannya karena kodenya terus gagal",
       "computing": "Aplikasi di ruang kerja mencapai batas komputasi hari ini dan dijeda sampai besok",
       "other": "{{name}} dijeda"
     },
@@ -27400,6 +27418,7 @@
       "callsOver_other": "{{count}} panggilan ke {{app}} yang terhenti dibuang karena tidak ada yang memutuskan dalam 30 hari",
       "scheduleOnce": "Jadwal {{schedule}} dari {{app}} gagal",
       "schedule_other": "Jadwal {{schedule}} dari {{app}} gagal {{count}} kali berturut-turut",
+      "messages_other": "{{app}} melewati {{count}} balasan ke postingannya karena kodenya gagal",
       "over_other": "{{count}} eksekusi {{app}} yang terhenti dibatalkan karena tidak ada yang memutuskan dalam 30 hari"
     },
     "notices": {
@@ -27887,6 +27906,8 @@
         "halted_other": "{{count}} terhenti",
         "paused": "Dijeda karena panggilannya terus gagal",
         "failing": "Dijeda karena terus gagal",
+        "messages": "Balasan ke postingannya",
+        "skipped_other": "{{count}} dilewati",
         "more": "Sisanya tampil setelah yang ini diputuskan."
       },
       "executions": "Eksekusi",
@@ -28004,27 +28025,38 @@
       }
     },
     "reads": {
-      "hint": "Tempat di ruang kerja yang boleh dibaca aplikasi ini atas izin seseorang. Aplikasi ini tidak pernah membaca pesan langsung.",
-      "none": "Tidak membaca tempat mana pun di ruang kerja.",
+      "hint": "Tempat di ruang kerja di mana seseorang mengizinkan aplikasi ini membaca atau memposting. Aplikasi ini tidak pernah membaca pesan langsung.",
+      "none": "Belum ada yang memberinya tempat di ruang kerja.",
       "wiki": "Wiki",
       "hidden": "Kanal privat yang tidak kamu ikuti",
       "gone": "Tempat yang sudah tidak ada",
       "for": "Untuk {{label}}",
-      "unused": "Versi yang aktif tidak membacanya",
+      "unused": "Versi yang aktif tidak memakainya",
       "counts": "Dibaca hari ini: {{today}}. 7 hari terakhir: {{week}}.",
       "days": "Jumlah pembacaan per hari dalam 14 hari terakhir",
       "searches": "Pencarian di tempat-tempat ini",
-      "private": "Kanal ini menjadi privat, jadi aplikasi tidak membaca apa pun di sana. Anggota yang mengelola aplikasi bisa mengizinkannya lagi.",
-      "goneLine": "Aplikasi tidak lagi membaca apa pun di sana.",
-      "again": "Izinkan membaca lagi",
-      "againAsk": "Izinkan {{name}} membaca {{place}} lagi?",
-      "againLine": "Aplikasi juga membaca apa yang dikatakan di sana selama pembacaannya terhenti.",
-      "asking": "Hentikan {{name}} membaca {{place}}?",
-      "askingLine": "Pembacaan langsung berhenti. Salinan yang sudah dibuat mungkin tetap ada di datanya.",
-      "missing": "Versi yang aktif membacanya dan tidak ada yang mengizinkan.",
+      "posts": "Memposting",
+      "onlyPosts": "Memposting dan membaca balasannya",
+      "private": "Kanal ini menjadi privat, jadi aplikasi berada di luarnya. Anggota yang mengelola aplikasi bisa mengizinkannya kembali.",
+      "goneLine": "Aplikasi tidak melakukan apa pun lagi di sana.",
+      "again": "Izinkan kembali",
+      "againAsk": "Izinkan {{name}} kembali ke {{place}}?",
+      "againLine": "Aplikasi ini juga membaca yang terlewat di sana selama itu.",
+      "asking": "Ambil kembali {{place}} dari {{name}}?",
+      "askingLine": "Langsung berakhir. Salinan yang sudah dibuat mungkin tetap ada di datanya.",
+      "askingPosts": "Postingan sebelumnya tetap ada, dan aplikasi tidak bisa lagi mengedit atau menghapusnya.",
+      "missing": "Versi yang aktif membutuhkannya dan tidak ada yang mengizinkan.",
       "here": "Aplikasi di sini",
       "hereNow": "Membaca pesan baru",
       "hereHistory": "Membaca seluruh riwayat"
+    },
+    "posts": {
+      "badge": "Aplikasi",
+      "tip": "{{name}} adalah aplikasi ruang kerja ini. Aplikasi ini memposting sebagai dirinya sendiri, tidak pernah sebagai orang.",
+      "tipArchived": "{{name}} adalah aplikasi ruang kerja ini yang sudah diarsipkan.",
+      "gone": "{{name}}, aplikasi yang sudah dihapus",
+      "open": "Buka {{name}}",
+      "openPage": "Buka di {{name}}"
     },
     "manage": {
       "open": "Kelola",
@@ -28106,9 +28138,14 @@
       "webhookSigned": "Panggilan diperiksa dengan tanda tangan, dan sisanya ditolak.",
       "channel": "Bisa membaca sebuah kanal untuk {{label}}",
       "channelMore": "Bisa juga membaca yang dikatakan sebelumnya, untuk {{label}}",
+      "channelPosts": "Bisa memposting di sebuah kanal untuk {{label}}",
+      "channelBoth": "Bisa membaca sebuah kanal dan memposting di sana untuk {{label}}",
+      "postMore": "Bisa juga memposting di kanal itu, untuk {{label}}",
+      "readMore": "Bisa juga membaca kanal itu, untuk {{label}}",
       "folder": "Bisa membaca file di Drive untuk {{label}}",
       "wiki": "Bisa membaca wiki untuk {{label}}",
       "channelLine": "Pesannya, file di pesan itu, dan tugasnya.",
+      "postLine": "Postingannya memakai namanya sendiri dan tidak memberi tahu siapa pun. Aplikasi ini membaca balasannya.",
       "folderLine": "File yang bisa dibuka semua orang di ruang kerja, termasuk di subfoldernya.",
       "wikiLine": "Halaman yang bisa dibuka semua orang di ruang kerja.",
       "pickChannel": "Pilih kanal",
@@ -28132,7 +28169,7 @@
         "account": "Akun",
         "outside": "Alamat luar",
         "webhook": "Webhook",
-        "place": "Tempat yang dibacanya",
+        "place": "Tempat di ruang kerja",
         "audience": "Di ruang kerja",
         "tool": "Untuk agen"
       },

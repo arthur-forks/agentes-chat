@@ -20,8 +20,9 @@ import { TakeBack } from "./manage/TakeBack";
 import { RequestDialog } from "./ReachRequest";
 
 /**
- * The places of the workspace an app was given to read (ADR 0409 §6, §14), each with how often it read there, to take back
- * at once. One whose channel turned private reads nothing until a member of it who manages apps lets it again.
+ * The places of the workspace an app was given to read or post in (ADR 0409 §6, §10, §14), each with how often it read
+ * there, to take back at once. One whose channel turned private gives nothing until a member of it who manages apps lets
+ * the app back.
  */
 export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; archived: boolean }) {
   const { t, i18n } = useTranslation();
@@ -29,7 +30,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
   const toast = useToast();
   const { mutate, isPending, variables } = useChangeAppAccess(org.id, access.app.id);
   const [all, setAll] = useState(false);
-  /** The place a dialog asks about: whether it stops reading there, or reads there again. */
+  /** The place a dialog asks about: whether it is taken from the app, or the app is let back. */
   const [asking, setAsking] = useState<{ row: PlaceRow; again?: true } | null>(null);
   const [request, setRequest] = useState<string | null>(null);
   const change = (what: WorkspaceAppAccessChange, then: (now: WorkspaceAppAccess) => void) =>
@@ -125,7 +126,12 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
                   a: t("workspaceApps.reach.privateLine"),
                   b: t("workspaceApps.reads.againLine"),
                 })
-              : t("workspaceApps.reads.askingLine")
+              : asking.row.posts
+                ? t("common.joinSentences", {
+                    a: t("workspaceApps.reads.askingLine"),
+                    b: t("workspaceApps.reads.askingPosts"),
+                  })
+                : t("workspaceApps.reads.askingLine")
           }
           action={t(asking.again ? "workspaceApps.reads.again" : "workspaceApps.outside.takeBack")}
           lets={asking.again}

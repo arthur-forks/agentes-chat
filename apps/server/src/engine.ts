@@ -56,6 +56,7 @@ import {
   createAppAccounts,
   createAppAgentToolSource,
   createAppExecutions,
+  createAppMessages,
   createAppOutbound,
   createApprovalRequestToolSource,
   createAppSchedules,
@@ -630,6 +631,10 @@ export function buildEngine(o: EngineOptions) {
           ...{ places: appPlaces, wake: appExecutions.deps.wake, log: o.log },
         })
       : null;
+  // What they are told was answered to their posts (ADR 0406 §6).
+  const appMessages = appSchedules
+    ? createAppMessages({ ...appSchedules.deps, rateLimiter: adapters.rateLimiter })
+    : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
   // hand's catalog actions, and their Undo by words on an outside chat.
   const actionServices: ActionServices = {
@@ -1371,7 +1376,7 @@ export function buildEngine(o: EngineOptions) {
         },
         app,
       ));
-  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appWebhooks, appSchedules, appFiles });
+  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appWebhooks, appSchedules, appMessages, appFiles });
   Object.assign(
     handlers,
     captchaJobHandlers({
@@ -1444,6 +1449,7 @@ export function buildEngine(o: EngineOptions) {
     /** What outside services call them at; null where apps are off. */
     appWebhooks,
     appSchedules,
+    appMessages,
     appOutbound,
     appAccounts,
     /** What asks a service for the sign-ins of those accounts (ADR 0408 §6). */

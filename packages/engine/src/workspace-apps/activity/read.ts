@@ -119,7 +119,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
         return [state, await db.$count(some)] as const;
       }),
     ),
-    appNeeds(db, app),
+    appNeeds(db, app, readsAll),
     lines(db).where(its).orderBy(desc(executions.id)).limit(FIRST),
     db
       .select({
