@@ -18,6 +18,7 @@ import {
   createAppAccounts,
   createAppDatabases,
   createAppExecutions,
+  createAppOutbound,
   createAppWatchers,
   createLocalKeyWrapper,
   decideReachRequest,
@@ -46,10 +47,16 @@ export function executionsSandbox() {
   return { ...sandbox, build };
 }
 
+/** What stands for the services outside, where one of these apps calls some. */
+export type Outside = Pick<Parameters<typeof createAppOutbound>[0], "request" | "resolve">;
 export type ExecutionsApp = Awaited<ReturnType<typeof executionsApp>>;
 
 /** `files`: its first Version, live. Its tools `start` and `notes` are what `start` and `notes` here call. */
-export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox>, files: Record<string, string>) {
+export async function executionsApp(
+  sandbox: ReturnType<typeof executionsSandbox>,
+  files: Record<string, string>,
+  outside?: Outside,
+) {
   setAppsOn(true);
   const f = await setup();
   let now = new Date();
@@ -64,11 +71,14 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
   await databases.start();
   const keyWrapper = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
   const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper] });
+  const rateLimiter = createMemoryRateLimiter();
+  const outbound = outside && createAppOutbound({ db: f.db, rateLimiter, accounts, ...outside });
   const executions = createAppExecutions({
     db: f.db,
     blobs,
     appSandbox: sandbox,
     appDatabases: databases,
+    outbound,
     accounts,
     now: () => now,
   });
@@ -82,7 +92,8 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
     accounts,
     keyWrapper,
     keyWrappers: [keyWrapper],
-    rateLimiter: createMemoryRateLimiter(),
+    outbound,
+    rateLimiter,
     watchers,
   };
   const [made] = await f.db
@@ -111,8 +122,8 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
   }
 
   // biome-ignore lint/suspicious/noExplicitAny: what an app's own tool answers.
-  const call = async (tool: string, input: unknown = {}): Promise<any> => {
-    const answer = await callFromPage(deps, asking, { tool, input, watch: false });
+  const call = async (tool: string, input: unknown = {}, userId = f.owner.id): Promise<any> => {
+    const answer = await callFromPage(deps, { ...asking, userId }, { tool, input, watch: false });
     if (!answer.ok) throw Object.assign(new Error(JSON.stringify(answer.error)), { failure: answer.error });
     return answer.value;
   };
@@ -159,6 +170,7 @@ export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox
       throw new Error("no Step of it came to run");
     },
     async close() {
+      await outbound?.settled();
       setAppsOn(false);
       watchers.close();
       await databases.close();

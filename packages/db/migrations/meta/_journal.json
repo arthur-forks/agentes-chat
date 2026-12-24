@@ -3459,6 +3459,13 @@
       "when": 1798107058744,
       "tag": "0534_workspace_app_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 535,
+      "version": "7",
+      "when": 1798108290458,
+      "tag": "0535_workspace_app_own_account",
+      "breakpoints": true
     }
   ]
 }

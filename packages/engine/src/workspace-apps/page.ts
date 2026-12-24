@@ -21,6 +21,7 @@ import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sq
 import { ForbiddenError, NotFoundError } from "../errors";
 import { requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
+import { type AppLendingAsk, holdsOf, lendingAsked, ownNames } from "./accounts/own";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import type { AppDatabases } from "./database";
@@ -57,6 +58,10 @@ export interface OpenedApp {
   manages: boolean;
   /** Whether it asks to reach something now, for whoever manages it. */
   asks: boolean;
+  /** What it asks the viewer to lend it, and hasn't been given (ADR 0409 §8). Null: nothing. */
+  lending: AppLendingAsk | null;
+  /** Whether it asks people for something of theirs, or holds something of the viewer's: they may look at what. */
+  holds: boolean;
   /** The number of a newer Version that could go live, for whoever may read it. */
   ready: number | null;
   standing: AppState;
@@ -127,7 +132,12 @@ async function around(deps: AppPageDeps, asking: Asking) {
   const { id, handle, name } = app;
   const seen = sealPage(deps, app, viewer.id, revision);
   const ready = manages || viewer.level === "edit" ? await readyVersion(deps.db, app, version) : null;
-  const around = { viewer, manages, asks: manages && asks, ready, standing, owner, seen };
+  const declared = version?.declaration.accounts ?? {};
+  const [lending, own] = await Promise.all([
+    lendingAsked(deps.db, app, declared, viewer.id, standing),
+    ownNames(declared).length > 0 ? true : holdsOf(deps.db, app, viewer.id),
+  ]);
+  const around = { viewer, manages, asks: manages && asks, lending, holds: own, ready, standing, owner, seen };
   const opened = { app: { id, handle, name, draft }, ...around };
   return { opened, version };
 }

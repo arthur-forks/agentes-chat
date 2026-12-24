@@ -22,9 +22,25 @@ import {
   type RateLimiter,
   retryInSeconds,
 } from "@agenteschat/adapters";
-import { and, count, type Database, desc, eq, gt, gte, isNull, lt, lte, or, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  count,
+  type Database,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  or,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { publicHttpsFetch, type ResolveAddresses } from "../net-guard";
 import { type ApprovedReach, accountsToward, approvedReach, declaredAccounts, everyHost } from "./accounts/approved";
+import { agreesTo, isLentNowSql, notLent, presentIn } from "./accounts/own";
 import type { AccountsAsking, AppAccounts, OpenAccount } from "./accounts/service";
 import {
   basicPair,
@@ -156,15 +172,24 @@ function passing(
   );
 }
 
-/** What a person approved of an app and connected for it, as it is now. */
+/** What a person approved of an app, as it is now, and how the accounts whose secrets are out stand. */
 interface ReachNow extends ApprovedReach {
-  connected: { id: string; broken: string | null }[];
+  connected: {
+    id: string;
+    broken: string | null;
+    /** Of a person's own: how they lend it, and whether the app may be lent it now. */
+    away: boolean;
+    agreedHosts: string[];
+    isLent: boolean;
+  }[];
 }
 
 /** A request that is out, from when it is sent until its answer was passed on. */
 interface Open {
   /** Why it wouldn't be let out any more. Null: it still would. */
   refused: (now: ReachNow) => AppFailure | null;
+  /** The accounts whose secrets are out with it, by id. */
+  carries: () => string[];
   cut: (why: AppFailure) => void;
 }
 
@@ -309,12 +334,16 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   let looking: ReturnType<typeof setInterval> | undefined;
   async function look() {
     for (const [appId, all] of open) {
+      const carried = [...new Set([...all].flatMap((one) => one.carries()))];
+      const { id, broken, away, agreedHosts } = workspaceAppAccounts;
       const [reach, connected] = await Promise.all([
         approvedReach(db, appId),
-        db
-          .select({ id: workspaceAppAccounts.id, broken: workspaceAppAccounts.broken })
-          .from(workspaceAppAccounts)
-          .where(eq(workspaceAppAccounts.appId, appId)),
+        carried.length > 0
+          ? db
+              .select({ id, broken, away, agreedHosts, isLent: isLentNowSql })
+              .from(workspaceAppAccounts)
+              .where(inArray(id, carried))
+          : [],
       ]);
       for (const one of all) {
         const why = one.refused({ ...reach, connected });
@@ -404,8 +433,11 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       refused: (now) => {
         if (!mayGo(now)) return { code: "host_not_approved", what: host, retryable: false };
         const allowed = toward(now);
-        for (const { name, id } of carried) {
+        for (const { name, id, own } of carried) {
           const still = now.connected.find((one) => one.id === id);
+          const isLent =
+            still?.isLent && (still.away || presentIn(asking.caller) !== null) && agreesTo(still.agreedHosts, host);
+          if (own && !isLent) return notLent(name);
           if (!allowed.includes(name) || (id && !still)) return { code: "not_bound", what: name, retryable: false };
           // One the app itself calls dead, or its service: what it sent before isn't the platform's to end.
           if (still?.broken && !SAID_OUTSIDE.has(still.broken))
@@ -413,6 +445,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         }
         return null;
       },
+      carries: () => carried.flatMap(({ id }) => id ?? []),
       cut: (why) => {
         wasCut = why;
         cut.abort(refusal(why.code, why));
@@ -447,7 +480,10 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         }
         may = mayGo(now);
         if (!may) throw hostRefused();
-        const out = withSecrets(going, its);
+        const isAgreed = ({ own }: OpenAccount) => own === null || agreesTo(own.agreed, host);
+        const kept = heldIn(going, its).find((one) => !isAgreed(one));
+        if (kept) throw refused("not_lent", notLent(kept.name));
+        const out = withSecrets(going, its.filter(isAgreed));
         if ("broken" in out)
           throw refused("needs_reconnect", { what: out.broken.name, reason: out.broken.broken ?? undefined });
         const { used } = out;

@@ -101,8 +101,8 @@ async function run(
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
   const app = { id: appId, orgId };
-  const accounts = accountsAsked(version.declaration, trying);
-  const asking = { ...accounts, readOnly, caller, hosts: declaredHosts(version.declaration), reads, pause };
+  const accounts = accountsAsked(version.declaration, caller, trying);
+  const asking = { ...accounts, readOnly, hosts: declaredHosts(version.declaration), reads, pause };
   const answer = deps.appSandbox
     .call({
       version: { id, appId, orgId },

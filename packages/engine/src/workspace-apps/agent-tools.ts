@@ -56,6 +56,10 @@ const REFUSED: Record<string, string> = {
   host_not_approved:
     "The app called an outside address that nobody approved for it, or that no app may call. Its owner has the app changed to ask for that address, and someone who manages apps approves it.",
   store_full: "The app has no room left for its data.",
+  not_lent:
+    "The app needs the own account of whoever you work for, and they haven't lent it for this. Say so: they lend it on the app's page, and you can't do it for them. Never ask for a password or a key.",
+  needs_reconnect:
+    "An account the app uses doesn't work any more. Say so: whoever connected it connects it again on the app's page. Never ask for a password or a key.",
   taken_back:
     "This tool was taken back from you while it ran, so it was stopped. It may have done part of it. Say so, and don't look for another way.",
 };

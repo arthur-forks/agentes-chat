@@ -12,7 +12,14 @@ import { openSecret, randomToken, sealSecret, sha256 } from "../../crypto";
 import { ConflictError, ForbiddenError, NotFoundError } from "../../errors";
 import { oneLine } from "../../mail/text";
 import { redactCredentials } from "../../tool-detail";
-import { type AccountAsking, type AppAccountDeps, connectAppAccount, toConnect } from "../accounts/connect";
+import {
+  type AccountAsking,
+  type AccountLends,
+  type AppAccountDeps,
+  connectAppAccount,
+  toConnect,
+} from "../accounts/connect";
+import { isOwn } from "../accounts/own";
 import { breakAccount } from "../accounts/state";
 import type { AppRef } from "../database/records";
 import { clientFor, clientsOf, type SignInClient, shownClient } from "./clients";
@@ -91,13 +98,13 @@ export async function startAppSignIn(
   deps: AppSignInDeps,
   asking: AccountAsking,
   account: string,
-  { over, returnTo }: { over: string | null; returnTo?: string },
+  { over, returnTo, lends }: { over: string | null; returnTo?: string; lends?: AccountLends },
 ): Promise<{ url: string }> {
   const { db, publicUrl } = deps;
   const { orgId, userId } = asking;
   const { reader, declared } = await toConnect(db, asking, account, over);
   const { signIn } = declared;
-  if (!signIn) throw notASignIn();
+  if (!signIn || isOwn(declared) !== (lends !== undefined)) throw notASignIn();
   const app = { id: reader.app.id, orgId };
   const service = serviceOf(signIn);
   const pasted = clientFor(
@@ -113,7 +120,7 @@ export async function startAppSignIn(
   // Another they left open for the same account is over with this one.
   await db.delete(states).where(and(eq(states.appId, app.id), eq(states.account, account), eq(states.userId, userId)));
   await db.insert(states).values({
-    ...{ id, orgId, appId: app.id, account, userId, clientId: client.id, over, signIn, returnUrl },
+    ...{ id, orgId, appId: app.id, account, userId, clientId: client.id, over, signIn, returnUrl, lends },
     stateHash: sha256(state),
     verifierCiphertext: sealed.ciphertext,
     verifierDataKey: sealed.wrappedDataKey,
@@ -346,6 +353,8 @@ export interface SignedIn {
   clientId: string;
   signIn: AppSignIn;
   tokens: SignInTokens;
+  /** Of their own account: how they lend it. */
+  lends: AccountLends | null;
   fields: Record<string, { value: string }>;
 }
 export async function signedInAs(
@@ -367,7 +376,8 @@ export async function signedInAs(
   if (!row || !ciphertext || !wrappedDataKey || !kekId) throw signInOver();
   const json = await openSecret(keyWrappers, { ciphertext, wrappedDataKey, kekId }, stateAad(orgId, id, "tokens"));
   const tokens = JSON.parse(json) as SignInTokens;
-  return { id, clientId: row.clientId, signIn: row.signIn, tokens, fields: { [TOKEN_FIELD]: { value: tokens.token } } };
+  const { clientId, signIn, lends } = row;
+  return { id, clientId, signIn, tokens, lends, fields: { [TOKEN_FIELD]: { value: tokens.token } } };
 }
 export const signInOver = () => new ConflictError("This sign-in is over. Sign in again.", "workspace_app.sign_in_over");
 

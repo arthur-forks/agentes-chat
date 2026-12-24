@@ -486,6 +486,8 @@ export interface NotificationSource {
   callId?: string;
   /** The Workspace app (ADR 0401) it is about, or from. What of it waits is what the app counts in red in the sidebar. */
   workspaceAppId?: string;
+  /** `workspace_app_account`: the reader's own account, which only they lend and take back (ADR 0408 §7). */
+  own?: true;
   /** `workspace_app_notice`, for whoever may open the app: its address, and the path inside it that it links to. */
   appHandle?: string;
   appRoute?: string;

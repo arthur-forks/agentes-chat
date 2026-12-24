@@ -298,9 +298,8 @@ export default defineApp({ name: "Types", description: "Every type there and bac
       caller: { via: "agent" },
       ask: answerApp({ appDatabases: databases }, app, {
         readOnly,
-        caller: { via: "agent" },
         hosts: [],
-        ...accountsAsked({ accounts: {} }),
+        ...accountsAsked({ accounts: {} }, { via: "agent" }),
       }),
     });
     return answer.ok ? answer.value : answer;

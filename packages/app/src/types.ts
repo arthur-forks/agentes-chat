@@ -214,9 +214,12 @@ export interface ManyAccounts<V> {
   needsReconnect(key: string, reason: string): Promise<void>;
 }
 export interface PersonAccount<V> {
-  /** The account of whoever is behind the call, or while they are away of the person named, if they lent it. */
+  /**
+   * The account of whoever is behind the call. Where nobody is, of the person named, if they lent it "also when I'm away".
+   * Refused with `not_lent` where they didn't, and where a call names anyone but the person behind it.
+   */
   get(who?: { person: string }): Promise<V>;
-  needsReconnect(reason: string): Promise<void>;
+  needsReconnect(reason: string, who?: { person: string }): Promise<void>;
 }
 
 // Tools.

@@ -29,6 +29,7 @@ import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { accountsToApprove, approvedReach, declaredAccounts } from "./accounts/approved";
 import { dropAccount } from "./accounts/connect";
+import { dropOwn } from "./accounts/own";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { mayNotify } from "./notices/people";
@@ -323,11 +324,13 @@ export async function changeAppAccess(
     for (const one of accountsOut) {
       const { account, hosts, readable } = one;
       await auditReach(tx, app, "taken_back", accountPiece({ account, hosts, readable }), by);
-      const [connected] = await tx
+      const its = and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account));
+      const [shared] = await tx
         .select()
         .from(workspaceAppAccounts)
-        .where(and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account)));
-      if (connected) await dropAccount(tx, app, connected, userId);
+        .where(and(its, isNull(workspaceAppAccounts.personUserId)));
+      if (shared) await dropAccount(tx, app, shared, userId);
+      await dropOwn(tx, its, userId, "reach");
     }
     for (const { person, on } of change.notify ?? []) {
       const piece = notifyPiece(person);

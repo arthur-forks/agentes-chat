@@ -1,5 +1,5 @@
 /** What an app's code asks for while a call of it runs (`AppCall.ask`): of the platform here, and outside by `outbound.ts`. */
-import { type AnswerWhole, APP_SQL_BATCH_BYTES, type AppCall, type AppCaller, AppRefusal } from "@agenteschat/adapters";
+import { type AnswerWhole, APP_SQL_BATCH_BYTES, type AppCall, AppRefusal } from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { z } from "zod";
@@ -33,7 +33,6 @@ const SQL_REQUEST_BYTES = 4 * APP_SQL_BATCH_BYTES;
 export interface AppAsking extends AccountsAsking {
   /** What was called is declared a read, so nothing it asks for may change anything. */
   readOnly: boolean;
-  caller: AppCaller;
   /** The outside hosts that the Version whose code asks declares. */
   hosts: readonly AppHost[];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */

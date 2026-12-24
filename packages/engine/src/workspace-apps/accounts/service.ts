@@ -7,11 +7,12 @@ import {
   APP_ACCOUNT_SAID_CHARS,
   APP_VAULT_USE_MS,
   type AppAnswer,
+  type AppCaller,
   type AppFailure,
   type AppLogLine,
   type KeyWrapper,
 } from "@agenteschat/adapters";
-import { and, asc, type Database, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, eq, inArray, isNotNull, isNull, or, rowsOf, schema, sql } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../../crypto";
 import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
@@ -22,6 +23,7 @@ import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import { createSignInWire, type SignInWire } from "../sign-in/wire";
 import type { AppVersion } from "../versions";
 import { type AccountReach, approvedAccounts, type DeclaredAccount, heldAs } from "./approved";
+import { isLentNowSql, isOwn, notLent, presentIn, whoseOwn } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
 
@@ -36,6 +38,8 @@ export interface OpenAccount {
   /** Null: one being tried before it is kept (`Trying`). */
   id: string | null;
   revision: string | null;
+  /** Whose own it is, with the hosts they agreed to. Null: the workspace shares it. */
+  own: { person: string; agreed: readonly string[] } | null;
   broken: AccountBreak | null;
   /** None of a broken one. */
   values: HeldValue[];
@@ -53,9 +57,12 @@ export interface Trying {
   values: HeldValue[];
 }
 
-/** What of accounts a call may use: the ones the Version that runs declares. */
+/** What of accounts a call may use: the ones the Version that runs declares, and of a person's own those of `people`. */
 export interface AccountsAsking {
   accounts: DeclaredAccounts;
+  caller: AppCaller;
+  /** Whoever is behind the call. With nobody there, everyone whose own account its code asked for by name so far. */
+  people: Set<string>;
   trying?: Trying;
   /** Every secret opened for the call, by value: kept out of what the call says, whatever became of its account meanwhile. */
   given: Map<string, HeldValue>;
@@ -63,8 +70,12 @@ export interface AccountsAsking {
 /** One for each call, and the same for all it asks and for what it says in the end. */
 export const accountsAsked = (
   { accounts }: Pick<AppVersion["declaration"], "accounts">,
+  caller: AppCaller,
   trying?: Trying,
-): AccountsAsking => ({ accounts, trying, given: new Map() });
+): AccountsAsking => {
+  const present = presentIn(caller);
+  return { accounts, caller, people: new Set(present ? [present] : []), trying, given: new Map() };
+};
 
 const fieldAad = (orgId: string, accountId: string, field: string) =>
   `workspace-app-account|${orgId}|${accountId}|${field}`;
@@ -118,13 +129,33 @@ export interface AppAccountsDeps {
 
 export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), log }: AppAccountsDeps) {
   const { renew, settled } = createRenewal({ db, keyWrappers, wire, log });
-  /** These accounts of the app, each as it is now. One that stopped working is written down as such. */
+  /** Over the accounts: which of these names the call may use. `known`: of everyone's own, for what its code may say of them. */
+  function usableBy({ accounts: declared, caller, people }: AccountsAsking, names: readonly string[], known: boolean) {
+    const own = names.filter((name) => declared[name] && isOwn(declared[name]));
+    const shared = names.filter((name) => !own.includes(name));
+    const lent = and(
+      inArray(workspaceAppAccounts.personUserId, [...people]),
+      isLentNowSql,
+      presentIn(caller) ? undefined : eq(workspaceAppAccounts.away, true),
+    );
+    return or(
+      and(inArray(workspaceAppAccounts.account, shared), isNull(workspaceAppAccounts.personUserId)),
+      and(inArray(workspaceAppAccounts.account, own), known ? isNotNull(workspaceAppAccounts.personUserId) : lent),
+    );
+  }
+
+  /**
+   * These accounts of the app, each as it is now, and of a person's own only those the call may use. One that stopped
+   * working is written down as such.
+   */
   async function open(
     app: AppRef,
-    { accounts: declared, trying, given }: AccountsAsking,
+    asking: AccountsAsking,
     approved: readonly AccountReach[],
     names: readonly string[],
+    { known = false }: { known?: boolean } = {},
   ): Promise<OpenAccount[]> {
+    const { accounts: declared, trying, given } = asking;
     const tried = names.flatMap((name): OpenAccount[] =>
       trying?.account === name
         ? [
@@ -132,6 +163,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
               name,
               id: null,
               revision: null,
+              own: null,
               broken: null,
               values: trying.values,
               known: trying.values,
@@ -156,17 +188,22 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
             .innerJoin(workspaceAppAccountFields, eq(workspaceAppAccountFields.accountId, workspaceAppAccounts.id))
             .leftJoin(vaultItems, eq(vaultItems.id, workspaceAppAccountFields.vaultItemId))
             .leftJoin(workspaceAppAccountSignIns, eq(workspaceAppAccountSignIns.accountId, workspaceAppAccounts.id))
-            .where(and(eq(workspaceAppAccounts.appId, app.id), inArray(workspaceAppAccounts.account, [...kept])))
-            .orderBy(asc(workspaceAppAccounts.account), asc(workspaceAppAccountFields.field))
+            .where(and(eq(workspaceAppAccounts.appId, app.id), usableBy(asking, kept, known)))
+            .orderBy(
+              asc(workspaceAppAccounts.account),
+              asc(workspaceAppAccounts.id),
+              asc(workspaceAppAccountFields.field),
+            )
         : [];
     const opened = await Promise.all(
-      [...new Set(rows.map(({ account }) => account.account))].map(async (name) => {
-        const of = rows.filter(({ account }) => account.account === name);
+      [...new Set(rows.map(({ account }) => account.id))].map(async (id) => {
+        const of = rows.filter(({ account }) => account.id === id);
         const { account, signIn } = of[0] as (typeof rows)[number];
         const one: OpenAccount = {
           name: account.account,
           id: account.id,
           revision: account.revision,
+          own: account.personUserId === null ? null : { person: account.personUserId, agreed: account.agreedHosts },
           broken: account.broken as AccountBreak | null,
           values: [],
           known: [],
@@ -225,9 +262,12 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
     }
   }
 
-  /** What `get` gives the code: a value it may read as it is, and any other as its Stand-in. */
-  async function get(app: AppRef, asking: AccountsAsking, name: string) {
-    const account = await usable(app, asking, name);
+  /**
+   * What `get` gives the code: a value it may read as it is, and any other as its Stand-in. `person`: whose, where the
+   * account is each person's own and nobody is behind the call.
+   */
+  async function get(app: AppRef, asking: AccountsAsking, name: string, person?: string) {
+    const account = await usable(app, asking, name, person);
     const plain = account.values.filter(({ kind }) => kind !== "hidden");
     await noteUse(
       app,
@@ -241,11 +281,14 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
   }
 
   /** The account, or the refusal its state is. */
-  async function usable(app: AppRef, asking: AccountsAsking, name: string): Promise<OpenAccount> {
-    const [account] = Object.hasOwn(asking.accounts, name)
-      ? await open(app, asking, await approvedAccounts(db, app.id), [name])
-      : [];
-    if (!account) throw refusal("not_bound", { what: name });
+  async function usable(app: AppRef, asking: AccountsAsking, name: string, person?: string): Promise<OpenAccount> {
+    const declared = Object.hasOwn(asking.accounts, name) ? asking.accounts[name] : undefined;
+    if (!declared) throw refusal("not_bound", { what: name });
+    const who = isOwn(declared) && asking.trying?.account !== name ? whoseOwn(asking.caller, person) : null;
+    if (who) asking.people.add(who);
+    const opened = await open(app, asking, await approvedAccounts(db, app.id), [name]);
+    const account = opened.find(({ id, own }) => id === null || (own?.person ?? null) === who);
+    if (!account) throw isOwn(declared) ? refusal("not_lent", notLent(name)) : refusal("not_bound", { what: name });
     if (account.broken) throw refusal("needs_reconnect", { what: name, reason: account.broken });
     return account;
   }
@@ -254,13 +297,22 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
   async function needsReconnect(
     app: AppRef,
     asking: AccountsAsking,
-    { account: name, reason, revision }: { account: string; reason: string; revision?: string | null },
+    {
+      account: name,
+      reason,
+      revision,
+      person,
+    }: { account: string; reason: string; revision?: string | null; person?: string },
   ): Promise<void> {
-    if (!Object.hasOwn(asking.accounts, name) || asking.trying?.account === name) return;
+    const declared = Object.hasOwn(asking.accounts, name) ? asking.accounts[name] : undefined;
+    if (!declared || asking.trying?.account === name) return;
+    const who = isOwn(declared) ? whoseOwn(asking.caller, person) : null;
+    if (isOwn(declared) && !who) return;
+    const people = new Set(who ? [who] : []);
     const [row] = await db
       .select({ id: workspaceAppAccounts.id, revision: workspaceAppAccounts.revision })
       .from(workspaceAppAccounts)
-      .where(and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, name)));
+      .where(and(eq(workspaceAppAccounts.appId, app.id), usableBy({ ...asking, people }, [name], false)));
     if (!row || (revision && revision !== row.revision)) return;
     const { text } = await cleaner(app, asking);
     const said = text(reason).trim().slice(0, APP_ACCOUNT_SAID_CHARS);
@@ -270,7 +322,17 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
   /** What takes an app's secrets, and whatever else looks like one, out of a text its code wrote. */
   async function cleaner(app: AppRef, asking: AccountsAsking) {
     const names = Object.keys(asking.accounts);
-    if (names.length > 0) await open(app, asking, await approvedAccounts(db, app.id), names);
+    if (names.length > 0) {
+      const approved = await approvedAccounts(db, app.id);
+      await open(app, asking, approved, names);
+      // The code may have read a value of anybody's in another call, and say it in this one: only the ones it reads.
+      const read = names.filter((name) => {
+        const one = asking.accounts[name] as DeclaredAccount;
+        const reach = approved.find(({ account }) => account === name);
+        return isOwn(one) && Object.entries(one.fields).some(([field, of]) => heldAs(of, field, reach) === "secret");
+      });
+      if (read.length > 0) await open(app, asking, approved, read, { known: true });
+    }
     const masked = maskedOf([...asking.given.values()], "•••");
     return { text: (text: string) => redactCredentials(maskText(text, masked)) };
   }

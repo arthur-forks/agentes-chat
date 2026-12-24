@@ -49,12 +49,11 @@ export const declaredAccounts = ({ accounts }: Pick<Declaration, "accounts">): A
   }));
 
 /**
- * Whether this server connects an account of this kind: one the workspace shares, whose fields a person types or which
- * signs in at its service. No other is asked for yet, and so no Version that declares one goes live: one the app holds
- * itself, a certificate, a collection, a person's own, and a handler that hears what becomes of it.
+ * Whether this server connects an account of this kind: one the workspace shares or each person's own, whose fields a
+ * person types or which signs in at its service. No other is asked for yet, and so no Version that declares one goes live:
+ * one the app holds itself, a certificate, a collection, and a handler that hears what becomes of it.
  */
-export const isServed = ({ scope, many, auth, signIn, fields, onChange }: DeclaredAccount) =>
-  scope === "app" &&
+export const isServed = ({ many, auth, signIn, fields, onChange }: DeclaredAccount) =>
   !many &&
   (auth === "secrets" || (auth === "oauth2" && signIn !== undefined)) &&
   !onChange &&

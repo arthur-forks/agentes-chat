@@ -872,7 +872,7 @@ describe("the outside hosts", () => {
     files["index.ts"] = files["index.ts"]
       .replace(
         "language:",
-        'accounts: { crm: account({ scope: "person", hosts: ["crm.example.com"], auth: { auth: "secrets", fields: { key: { field: "secret", readable: false } } } }) }, language:',
+        'accounts: { crm: account({ scope: "person", many: true, hosts: ["crm.example.com"], auth: { auth: "secrets", fields: { key: { field: "secret", readable: false } } } }) }, language:',
       )
       .replace("{ defineApp,", "{ account, defineApp,");
     const change = { orgId: f.org.id, appId: app.id, base: 1, files: source(files), message: "", by: { userId: ana } };

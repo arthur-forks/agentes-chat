@@ -3,16 +3,22 @@ export {
   type AccountFieldGiven,
   type AccountGiven,
   type AccountItem,
+  type AccountLends,
   type AccountSignIn,
   type AppAccountDeps,
   type AppAccountField,
   type AppAccountView,
+  answerLending,
   connectAppAccount,
   disconnectAppAccount,
+  lendOwnAccount,
   listAccountItems,
   listAppAccounts,
+  takeBackOwnAccount,
 } from "./accounts/connect";
 export { checkAppAccounts, sweepAppAccounts } from "./accounts/keep";
+export { type LentApp, listLentApps } from "./accounts/lent";
+export type { AppLendingAsk } from "./accounts/own";
 export { type AppAccounts, accountsAsked, createAppAccounts } from "./accounts/service";
 export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
