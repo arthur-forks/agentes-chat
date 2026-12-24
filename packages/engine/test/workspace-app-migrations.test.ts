@@ -390,11 +390,14 @@ describe("a name that leaves the server's lists", () => {
         () => null,
         (error) => error.failure,
       );
+    /** What the app is Paused for by the platform, as the check wrote it down. */
+    const noted = async () => (await f.db.select().from(schema.workspaceApps))[0]?.notedPauses;
     await serve();
     expect(await refused()).toBeNull();
     await f.db.update(schema.workspaceAppDatabases).set({ checkedLists: "older" });
     await serve();
     expect(await refused()).toEqual({ code: "paused", reason: "database", retryable: false });
+    expect(await noted()).toEqual(["database"]);
     const [row] = await f.db.select().from(schema.workspaceAppDatabases);
     // Which one, and nothing the app itself named.
     expect(row?.broken).toBe("its App migration 1 no longer passes the server's lists");
@@ -404,5 +407,6 @@ describe("a name that leaves the server's lists", () => {
     expect(await databases.check()).toEqual([]);
     await serve();
     expect(await refused()).toBeNull();
+    expect(await noted()).toEqual([]);
   });
 });

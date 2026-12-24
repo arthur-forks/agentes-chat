@@ -263,6 +263,24 @@ describe("the platform pauses an app", () => {
     expect(await audited()).toEqual(["paused outdated", "resumed outdated"]);
   });
 
+  test("its database failed the server's check: until it passes, whatever a person resumes", async () => {
+    const { id } = await app();
+    const databases = schema.workspaceAppDatabases;
+    await f.db.insert(databases).values({ orgId: f.org.id, appId: id, broken: "a table more", brokenAt: new Date() });
+    expect(await call("add")).toBe("paused database");
+    expect(await call("list")).toBe("ok");
+    await sweepAppPauses(deps);
+    await settle();
+    expect(await inbox()).toEqual(["paused database"]);
+    expect(await act("resume")).toMatchObject({ state: "paused", reason: "database", resumable: false });
+    await f.db.update(databases).set({ broken: null, brokenAt: null });
+    expect(await stateOf()).toMatchObject({ state: "live" });
+    await sweepAppPauses(deps);
+    await settle();
+    expect(await inbox()).toEqual([]);
+    expect(await audited()).toEqual(["paused database", "resumed database"]);
+  });
+
   test("a Draft whose owner is blocked or is deleting their account, until they are back", async () => {
     await app();
     const shared = await app("shared");
