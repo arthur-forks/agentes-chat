@@ -671,9 +671,10 @@ html:not([data-pointer]) .app-image:focus-visible {
   line-height: 18px;
   font-variant-numeric: tabular-nums;
 }
-/* One sentence says that it is gone: beside its icon, on as many lines as it takes. */
-.app-file__text:not(:has(> .app-file__meta)) {
-  flex-basis: 0%;
+.app-file__gone {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--muted);
 }
 .app-file__acts {
   display: flex;

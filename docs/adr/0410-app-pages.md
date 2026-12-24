@@ -457,7 +457,7 @@ and with the Bridge's page side:
 | `/table` | 8,655 | 7,005 |
 | `/chart` | 59,748 | 16,042 |
 | `/date` | 7,477 | 2,210 |
-| `/files` | 6,634 | 2,063 |
+| `/files` | 6,826 | 2,066 |
 
 The font is 38,496. So the core's script has under 1 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 

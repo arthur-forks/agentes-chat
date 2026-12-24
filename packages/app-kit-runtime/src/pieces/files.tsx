@@ -102,19 +102,29 @@ export const File: typeof Kit.File = ({ file, meta, actions, className }) => {
   const about = file && [ending, file.size === null ? null : sizeIn(language, file.size)].filter(Boolean).join(" · ");
   return (
     <div className={cx("ac-list__row app-file", className)}>
-      <span className="app-file__main">
-        {file && PICTURE.test(file.type) ? (
-          <Image file={file} size="sm" />
-        ) : (
-          <span className="app-file__kind">
-            <Icon name={file ? iconOf(file.type) : "eyeOff"} size={16} />
+      {file ? (
+        <span className="app-file__main">
+          {PICTURE.test(file.type) ? (
+            <Image file={file} size="sm" />
+          ) : (
+            <span className="app-file__kind">
+              <Icon name={iconOf(file.type)} size={16} />
+            </span>
+          )}
+          <span className="app-file__text">
+            <span className="ac-captop">{file.name}</span>
+            {(meta ?? about) && <span className="app-file__meta">{meta ?? about}</span>}
           </span>
-        )}
-        <span className="app-file__text">
-          <span className={file ? "ac-captop" : undefined}>{file?.name ?? say("gone")}</span>
-          {(meta ?? about) && <span className="app-file__meta">{meta ?? about}</span>}
         </span>
-      </span>
+      ) : (
+        <span className="app-file__gone ac-iconline">
+          <Icon name="eyeOff" size={16} />
+          <span className="app-file__text">
+            <span>{say("gone")}</span>
+            {meta && <span className="app-file__meta">{meta}</span>}
+          </span>
+        </span>
+      )}
       {(ref !== null || actions) && (
         <span className="app-file__acts">
           {actions}
