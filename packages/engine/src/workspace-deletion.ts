@@ -21,6 +21,7 @@ import {
 } from "@agenteschat/db";
 import { enqueueAccountContact, enqueueMemberContacts } from "./account-contacts";
 import { releaseAddresses } from "./agent-mail/addresses";
+import { releaseOwnDomain } from "./agent-mail/domains";
 import { recordAudit } from "./audit";
 import { orgMessageCount } from "./billing-link";
 import { caches } from "./cache";
@@ -647,6 +648,7 @@ export async function purgeWorkspace(
     await dropAppDatabases(tx, { orgId });
     // Its agents' inboxes at the email provider, each by a job of its own: that provider being down holds no purge.
     await releaseAddresses(tx, eq(schema.agentAddresses.orgId, orgId));
+    await releaseOwnDomain(tx, orgId);
     // ponytail: one cascading delete for all but usage and runs; batch other tables if a workspace's delete ever
     // outlives the job's renewed lease.
     await tx.delete(organizations).where(eq(organizations.id, orgId));

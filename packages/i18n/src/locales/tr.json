@@ -3641,6 +3641,10 @@
       "workspace_accent_default": "Çalışma alanının vurgu rengini varsayılana döndür",
       "usage_limits": "Kişilerin aylık yapay zeka harcama sınırlarını değiştir",
       "sandbox_settings": "Çalışma alanının kod korumalı alanını değiştir",
+      "set_email_domain_add": "Ajanların e-postası için <b>{{name}}</b> alan adını iste",
+      "set_email_domain_use": "Ajanların e-posta adreslerini <b>{{name}}</b> alan adına taşı",
+      "set_email_domain_stop": "Ajanların e-posta adreslerini <b>{{name}}</b> alan adından çıkar",
+      "set_email_domain_remove": "<b>{{name}}</b> alan adını kaldır ve gelen kutularını kalıcı olarak sil",
       "computer_rename": "<b>{{name}}</b> bilgisayarını yeniden adlandır",
       "computer_pause": "<b>{{name}}</b> bilgisayarını duraklat",
       "computer_resume": "<b>{{name}}</b> bilgisayarını sürdür",
@@ -4245,7 +4249,10 @@
     "edit": "Değiştir",
     "workspaceHelp": "Biri ajanın sayfasında kendi seçimini değiştirene kadar her ajan bu seçimi izler.",
     "ownAgents_one": "{{count}} ajanın kendi seçimi var ve değişmez.",
-    "ownAgents_other": "{{count}} ajanın kendi seçimi var ve değişmez."
+    "ownAgents_other": "{{count}} ajanın kendi seçimi var ve değişmez.",
+    "actsAlone": "Ajanlar onayınızı istemeden işlem yapar. Bunu Ayarlar › Genel bölümünden değiştirin.",
+    "actsAloneAgent": "{{name}} onayınızı istemeden işlem yapar. Bunu Ayarlar › Genel bölümünden değiştirin.",
+    "actsAloneOwn": "{{name}} onayınızı istemeden işlem yapar. Bunu ajanın sayfasından değiştirin."
   },
   "brakes": {
     "title": "Kimsenin istemediği iş",
@@ -4680,6 +4687,10 @@
       "changed_workspace_accent_default": "Çalışma alanının vurgu rengi yeniden varsayılan",
       "changed_usage_limits": "Kişilerin aylık yapay zeka harcama sınırlarını değiştirdim",
       "changed_sandbox_settings": "Çalışma alanının kod korumalı alanını değiştirdim",
+      "changed_set_email_domain_add": "Ajanların e-postası için <b>{{name}}</b> alan adı eklendi",
+      "changed_set_email_domain_use": "Ajanların e-posta adresleri <b>{{name}}</b> alan adına taşındı",
+      "changed_set_email_domain_stop": "Ajanların e-posta adresleri <b>{{name}}</b> alan adından çıkarıldı",
+      "changed_set_email_domain_remove": "<b>{{name}}</b> alan adı ve gelen kutuları kaldırıldı",
       "changed_computer_rename": "<b>{{name}}</b> bilgisayarını yeniden adlandırdım",
       "changed_computer_pause": "<b>{{name}}</b> bilgisayarını duraklattım",
       "changed_computer_resume": "<b>{{name}}</b> bilgisayarını sürdürdüm",
@@ -7943,7 +7954,9 @@
         "todoPersonal": "Uygulamalarını bağla.",
         "todoDescPersonal": "E-posta, takvim ve dosyalar. Okumak hiçbir şeyi değiştirmez.",
         "titlePersonal": "Uygulamaların",
-        "descPersonal": "Ajanlarının kullanacakları önce gelir. Okumak hiçbir şeyi değiştirmez, göndermek, silmek ve ödemek ise onayını ister."
+        "descPersonal": "Ajanlarının kullanacakları önce gelir. Okumak hiçbir şeyi değiştirmez, göndermek, silmek ve ödemek ise onayını ister.",
+        "read": "Okumak hiçbir şeyi değiştirmez.",
+        "readPersonal": "Ajanlarının kullanacakları önce gelir. Okumak hiçbir şeyi değiştirmez."
       },
       "people": {
         "todo": "Birlikte çalıştığın kişileri çağır.",
@@ -9037,11 +9050,11 @@
     },
     "github_actions_run": {
       "label": "Workflow çalıştırma",
-      "description": "GitHub Actions workflow'larını başlatma (dağıtım yapabilir). Her zaman onay ister."
+      "description": "GitHub Actions workflow'larını başlatma (dağıtım yapabilir). Ajan hiç sormayacak şekilde ayarlı değilse onay ister."
     },
     "github_repo_admin": {
       "label": "Depo yönetme",
-      "description": "Depo oluşturma ve dallarını kural kümeleriyle koruma. Bir depoyu silmek ve kural kümesi eklemek her zaman onay ister."
+      "description": "Depo oluşturma ve dallarını kural kümeleriyle koruma. Bir depoyu silmek ve kural kümesi eklemek, ajan hiç sormayacak şekilde ayarlı değilse onay ister."
     },
     "github_discussions_read": {
       "label": "Tartışma okuma",
@@ -9205,7 +9218,7 @@
     },
     "meta_ads_ads_write": {
       "label": "Reklamları yönetme",
-      "description": "Kampanya, reklam seti ve reklam oluşturur (her zaman duraklatılmış), düzenler ve duraklatır. Etkinleştirmek ve bütçe değiştirmek her zaman onay ister. Arşivleme ve silme de ister."
+      "description": "Kampanya, reklam seti ve reklam oluşturur (her zaman duraklatılmış), düzenler ve duraklatır. Etkinleştirme, bütçe değiştirme, arşivleme ve silme, ajan hiç sormayacak şekilde ayarlı değilse onay ister."
     },
     "tiktok_videos_read": {
       "label": "Videoları okuma",
@@ -9490,8 +9503,9 @@
       "intro": "Onu alan, kişi ya da ajan, ilerlemesiyle birlikte panoda görünür.",
       "criteriaFound_one": "{{count}} kabul kriteri",
       "criteriaFound_other": "{{count}} kabul kriteri",
-      "agentStarts": "{{name}} görev oluşturulur oluşturulmaz başlar. Hassas olan her şey onayınızı ister.",
-      "agentStartsAll": "{{name}} görev oluşturulur oluşturulmaz açıklama, kriterler ve eklerle başlar. Hassas olan her şey onayınızı ister.",
+      "agentStarts": "{{name}} görev oluşturulur oluşturulmaz başlar.",
+      "agentStartsAll": "{{name}} görev oluşturulur oluşturulmaz açıklama, kriterler ve eklerle başlar.",
+      "asks": "Hassas olan her şey onayınızı ister.",
       "titleShort": "Görevin başlığı",
       "quickPlaceholder": "Neye ihtiyaç olduğunu yazın. Ekran görüntüsü yapıştırın, dosya sürükleyin. “-” ile başlayan satırlar kabul kriteri olur.",
       "pasteHint": "{{keys}} ile bir ekran görüntüsü yapıştırın ya da dosyaları buraya sürükleyin.",
@@ -9901,7 +9915,7 @@
     },
     "ownActions": {
       "hint": "Her çalıştırma bunları ve diğer olağan değişiklikleri bağlı uygulamalarında sormadan yapar. Diğer gönderimler, silmeler, ödemeler ve davetler önce bir kişinin onayını ister. Ajan her zaman soruyorsa her şey onay ister. Hiç sormuyorsa hiçbir şey istemez.",
-      "none": "Bağlı uygulamalarda olağan değişiklikleri sohbetteki gibi sormadan yapar. Silme, gönderme, ödeme, davet etme ve bir yöneticinin sorulacak olarak ayarladığı işlemler önce bir kişinin onayını gerektirir. Kendi başına göndermesi için sohbette ajana hangi işlemleri yapabileceğini söyle. Ajan her zaman soruyorsa her şey onay ister.",
+      "none": "Bağlı uygulamalarda olağan değişiklikleri sohbetteki gibi sormadan yapar. Silme, gönderme, ödeme, davet etme ve bir yöneticinin sorulacak olarak ayarladığı işlemler önce bir kişinin onayını gerektirir. Kendi başına göndermesi için sohbette ajana hangi işlemleri yapabileceğini söyle. Ajan her zaman soruyorsa her şey onay ister. Hiç sormuyorsa hiçbir şey istemez.",
       "hintShort": "Her çalıştırma bunları sormadan yapar.",
       "noneShort": "Yalnızca gönderme, ödeme veya kalıcı silmeden önce bir kişinin onayını ister.",
       "remove": "Şundan önce yine sor: {{action}}"
@@ -12328,6 +12342,8 @@
     "consultable": "Diğer ajanlar {{name}} ajanına danışabilir",
     "consultableHint": "Listede olmayan kişiler için yalnızca soran ajana yanıt verir, onlara doğrudan asla. Hassas işlemler yine de ondan sorumlu kişilerin onayını gerektirir.",
     "consultableHint_female": "Listede olmayan kişiler için yalnızca soran ajana yanıt verir, onlara doğrudan asla. Hassas işlemler yine de ondan sorumlu kişilerin onayını gerektirir.",
+    "consultableHintAlone": "Listede olmayan kişiler için yalnızca soran ajana yanıt verir, onlara doğrudan asla.",
+    "consultableHintAlone_female": "Listede olmayan kişiler için yalnızca soran ajana yanıt verir, onlara doğrudan asla.",
     "agents": {
       "consulted": "Bu yalnızca kişiler için geçerli. Diğer ajanlar, listede olmayan kişiler için {{name}} ajanına danışmaya devam edebilir.",
       "blocked": "Bu ajanlar için de geçerli. Listede olmayan kişiler için başka hiçbir ajan {{name}} ajanına ulaşamaz.",
@@ -15116,11 +15132,11 @@
   "repos": {
     "merge": {
       "label": "Sormadan birleştirebilir",
-      "none": "Depo seçilmedi. Her birleştirme onay ister.",
+      "none": "Depo seçilmedi. Ajan hiç sormayacak şekilde ayarlı değilse her birleştirme onay ister.",
       "help": "Bu depolarda birleştirme onay kartı olmadan çalışır, denetim kaydına geçer ve konuşmaya bir makbuz bırakır. Her zaman soran bir ajan sormaya devam eder.",
       "short": "Bu depolarda birleştirme onay kartı olmadan çalışır.",
       "dialogTitle": "{{name}} nerede sormadan birleştirir",
-      "dialogDesc": "Yalnızca {{name}} adlı ajanın zaten kullandığı depolar. Başka bir yerdeki birleştirme onay gerektirir."
+      "dialogDesc": "Yalnızca {{name}} adlı ajanın zaten kullandığı depolar. Başka bir yerdeki birleştirme, {{name}} hiç sormayacak şekilde ayarlı değilse onay gerektirir."
     },
     "label": "Hangi depolar",
     "all": "Tüm depolar",
@@ -17503,7 +17519,7 @@
     "rulesLater": "Bunu daha sonra her ajanın sayfasından değiştirebilirsiniz.",
     "rulesRead": "Neyi okur",
     "rulesSend": "Neyi gönderir",
-    "toolsLead": "Ajanların {{name}} içinde neler yapabileceği. Hiçbir ajanın yapmaması gerekenleri kapatın ya da taslaklar ve düzenleme için de onay isteyin. Gönderme, yanıtlama ve iletme her zaman sohbette, alıcıyı ve metni göstererek onay ister.",
+    "toolsLead": "Ajanların {{name}} içinde neler yapabileceği. Hiçbir ajanın yapmaması gerekenleri kapatın ya da taslaklar ve düzenleme için de onay isteyin. Gönderme, yanıtlama ve iletme, ajan hiç sormayacak şekilde ayarlı değilse sohbette alıcıyı ve metni göstererek onay ister.",
     "toolsShort": "Ajanların bu e-postayla neler yapacağını seçin.",
     "group": {
       "read": "Okuma",
@@ -17546,7 +17562,7 @@
       },
       "delete": {
         "name": "Sil",
-        "text": "Her ajanın kendi izni gerekir ve yine de onay ister."
+        "text": "Her ajanın kendi izni gerekir ve hiç sormayacak şekilde ayarlı değilse onay ister."
       }
     },
     "whoLead": "Her ajanın kuralları (klasörler, gönderenler, kime gönderdiği) ajanın sayfasındadır.",
@@ -17582,7 +17598,7 @@
       "title": "E-posta",
       "none": "{{org}} henüz hiç e-posta bağlamadı.",
       "canDelete": "E-posta silebilir",
-      "canDeleteHelp": "Açıkken bile her silme onay ister.",
+      "canDeleteHelp": "Açıkken bile, ajan hiç sormayacak şekilde ayarlı değilse her silme onay ister.",
       "rules": "Kurallar",
       "rulesOf": "Kurallar: {{address}}",
       "rulesCount_one": "{{count}} kural",
@@ -17615,11 +17631,11 @@
       "windowUnit": "gündeki e-postalar",
       "windowHelp": "Boş = süre sınırı yok.",
       "recipients": "Yalnızca şunlara gönder",
-      "recipientsHelp": "Adresler veya @alanadi.com. Boş = herkese, her seferinde onay isteyerek.",
+      "recipientsHelp": "Adresler veya @alanadi.com. Boş = herkese, ajan hiç sormayacak şekilde ayarlı değilse onay isteyerek.",
       "cap": "Günlük gönderim sınırı",
       "sendWithoutAsking": "Onay istemeden gönder",
       "sendWithoutAskingHelp": "Yalnızca “Yalnızca şunlara gönder” listesindekilere, günlük sınıra kadar.",
-      "sendWithoutAskingLocked": "Önce “Yalnızca şunlara gönder” alanını doldurun. Bu liste olmadan her gönderim onay ister.",
+      "sendWithoutAskingLocked": "Önce “Yalnızca şunlara gönder” alanını doldurun. Bu liste olmadan, ajan hiç sormayacak şekilde ayarlı değilse her gönderim onay ister.",
       "from": "Gönderen adres",
       "fromHelp": "Otomatik: yanıtlar e-postanın gönderildiği adresten gider. Yeni e-postalar {{address}} adresinden gider.",
       "fromAuto": "Otomatik"
@@ -18008,6 +18024,14 @@
       "card": "Bu kart bu haliyle uygulanamıyor. Ajandan yeni bir kart isteyin.",
       "conflict": "Bu şu anda yapılamıyor. Yenileyip tekrar deneyin.",
       "computer": "Bilgisayar bunu şu anda yapamadı. Açık olduğunu kontrol edip tekrar deneyin."
+    },
+    "emailDomain": {
+      "invalid": "Kendine ait bir alan adı yaz, örneğin example.com.",
+      "taken": "Bu alan adı burada kullanılamaz.",
+      "hasEmail": "Bu alan adının e-postaları zaten başka bir yere gidiyor. Bunun yerine {{suggestion}} kullan.",
+      "exists": "Bu çalışma alanının zaten bir alan adı var: {{domain}}. Önce onu kaldır.",
+      "notReady": "Alan adının kayıtlarının hepsi henüz yerinde değil.",
+      "limit": "Bugünlük bu kadar yeni alan adı yeter. Yarın yeniden dene."
     },
     "codeSession": {
       "noComputer": "Bu ajanın henüz bir bilgisayarı yok. Onunla kod yazmak için ayarlarından ona bir bilgisayar verin.",
@@ -18957,6 +18981,13 @@
     "renameTitle": "Cihazı yeniden adlandırın",
     "name": "Ad",
     "nameHelp": "Kişiler ve ajanlar onu bu adla görür.",
+    "description": {
+      "title": "Açıklama",
+      "hint": "Ne için olduğunu yazın, ajanlar doğru olanı seçsin. Bunu talimat olarak değil, açıklama olarak okurlar.",
+      "none": "Açıklama yok",
+      "placeholder": "Ör. Test sunucusu, yalnızca test uygulamaları",
+      "saved": "Açıklama kaydedildi."
+    },
     "remove": "Kaldır",
     "removeTitle": "{{name}} kaldırılsın mı?",
     "removeText": "Ajanlar onu kullanmayı bırakır. Yeniden bağlamak için yeni bir bağlantı gerekir.",
@@ -24669,7 +24700,7 @@
   "agentPackage": {
     "how": "Bir .agentes dosyası oluşturun",
     "apps": "MCP bağlantıları",
-    "grant": "Kişisel hesabınız {{agents}} için okuma ve yazma erişimi verir. Hassas işlemler yine onay gerektirir.",
+    "grant": "Kişisel hesabınız {{agents}} için okuma ve yazma erişimi verir. Ajan hiç sormayacak şekilde ayarlı değilse hassas işlemler onay gerektirir.",
     "access": "Erişimi incele",
     "progress": "{{ready}} / {{total}}",
     "showApps": "Tüm uygulamaları göster ({{total}})",

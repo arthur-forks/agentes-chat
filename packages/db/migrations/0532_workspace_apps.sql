@@ -16,6 +16,8 @@ CREATE TABLE "workspace_app_execution_steps" (
 	"nth" integer NOT NULL,
 	"state" text DEFAULT 'open' NOT NULL,
 	"seq" integer,
+	"came_after" integer DEFAULT 0 NOT NULL,
+	"aside" boolean DEFAULT false NOT NULL,
 	"options" jsonb,
 	"due_at" timestamp with time zone,
 	"waits_for" uuid,
@@ -47,6 +49,8 @@ CREATE TABLE "workspace_app_executions" (
 	"org_id" uuid NOT NULL,
 	"app_id" uuid NOT NULL,
 	"version_id" uuid NOT NULL,
+	"moves_to_id" uuid,
+	"moved_from_id" uuid,
 	"name" text NOT NULL,
 	"key" text,
 	"title" text,
@@ -59,6 +63,8 @@ CREATE TABLE "workspace_app_executions" (
 	"per" text,
 	"state" text NOT NULL,
 	"halt" jsonb,
+	"halted_at" timestamp with time zone,
+	"reminded_at" timestamp with time zone,
 	"result" text,
 	"seq" integer DEFAULT 0 NOT NULL,
 	"steps" integer DEFAULT 0 NOT NULL,
@@ -325,6 +331,7 @@ CREATE TABLE "workspace_app_versions" (
 	"held" boolean DEFAULT false NOT NULL,
 	"live_at" timestamp with time zone,
 	"needed_until" timestamp with time zone,
+	"moving" jsonb,
 	"user_id" text,
 	"agent_id" uuid,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -461,6 +468,10 @@ CREATE INDEX "workspace_app_executions_to_begin" ON "workspace_app_executions" U
 CREATE INDEX "workspace_app_executions_line" ON "workspace_app_executions" USING btree ("app_id","name","per","starts_at","id") WHERE "workspace_app_executions"."began_at" is null and "workspace_app_executions"."ended_at" is null;--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_oldest" ON "workspace_app_executions" USING btree ("starts_at") WHERE "workspace_app_executions"."ended_at" is null and "workspace_app_executions"."state" <> 'halted';--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_version" ON "workspace_app_executions" USING btree ("version_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_moves_to" ON "workspace_app_executions" USING btree ("moves_to_id") WHERE "workspace_app_executions"."moves_to_id" is not null;--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_moved_from" ON "workspace_app_executions" USING btree ("moved_from_id") WHERE "workspace_app_executions"."moved_from_id" is not null;--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_halted" ON "workspace_app_executions" USING btree ("app_id","name") WHERE "workspace_app_executions"."state" = 'halted' and "workspace_app_executions"."ended_at" is null;--> statement-breakpoint
+CREATE INDEX "workspace_app_executions_halted_since" ON "workspace_app_executions" USING btree ("halted_at") WHERE "workspace_app_executions"."state" = 'halted' and "workspace_app_executions"."ended_at" is null;--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_parent" ON "workspace_app_executions" USING btree ("parent_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_org" ON "workspace_app_executions" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_step_receipts_org" ON "workspace_app_step_receipts" USING btree ("org_id");--> statement-breakpoint

@@ -9030,6 +9030,18 @@
   "rightHand.action.sandbox_settings": {
     "value": "Change the workspace's code sandbox"
   },
+  "rightHand.action.set_email_domain_add": {
+    "value": "Ask for the domain <b>{{name}}</b> for the agents' email"
+  },
+  "rightHand.action.set_email_domain_use": {
+    "value": "Put the agents' email addresses on <b>{{name}}</b>"
+  },
+  "rightHand.action.set_email_domain_stop": {
+    "value": "Take the agents' email addresses off <b>{{name}}</b>"
+  },
+  "rightHand.action.set_email_domain_remove": {
+    "value": "Remove the domain <b>{{name}}</b> and delete its inboxes for good"
+  },
   "rightHand.action.computer_rename": {
     "value": "Rename the computer <b>{{name}}</b>"
   },
@@ -10398,6 +10410,15 @@
       "other": "{{count}} agents have their own choice and won't change."
     }
   },
+  "approvalsLevel.actsAlone": {
+    "value": "Agents act without asking you first. Change it in Settings › General."
+  },
+  "approvalsLevel.actsAloneAgent": {
+    "value": "{{name}} acts without asking you first. Change it in Settings › General."
+  },
+  "approvalsLevel.actsAloneOwn": {
+    "value": "{{name}} acts without asking you first. Change it on the agent's page."
+  },
   "brakes.title": {
     "value": "Work nobody asked for"
   },
@@ -11492,6 +11513,18 @@
   },
   "agentActions.workspace.changed_sandbox_settings": {
     "value": "Changed the workspace's code sandbox"
+  },
+  "agentActions.workspace.changed_set_email_domain_add": {
+    "value": "Added the domain <b>{{name}}</b> for the agents' email"
+  },
+  "agentActions.workspace.changed_set_email_domain_use": {
+    "value": "Put the agents' email addresses on <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_set_email_domain_stop": {
+    "value": "Took the agents' email addresses off <b>{{name}}</b>"
+  },
+  "agentActions.workspace.changed_set_email_domain_remove": {
+    "value": "Removed the domain <b>{{name}}</b> and its inboxes"
   },
   "agentActions.workspace.changed_computer_rename": {
     "value": "Renamed the computer <b>{{name}}</b>"
@@ -19664,6 +19697,12 @@
   "agentSetup.firstRun.apps.descPersonal": {
     "value": "The ones your agents would use come first. Reading never changes anything, and sending, deleting and paying ask for your approval."
   },
+  "agentSetup.firstRun.apps.read": {
+    "value": "Reading never changes anything."
+  },
+  "agentSetup.firstRun.apps.readPersonal": {
+    "value": "The ones your agents would use come first. Reading never changes anything."
+  },
   "agentSetup.firstRun.people.todo": {
     "value": "Bring in the people you work with."
   },
@@ -22161,13 +22200,13 @@
     "value": "Run workflows"
   },
   "scopes.github_actions_run.description": {
-    "value": "Start GitHub Actions workflows (may deploy). Always asks for approval."
+    "value": "Start GitHub Actions workflows (may deploy). Asks for approval unless the agent never asks."
   },
   "scopes.github_repo_admin.label": {
     "value": "Manage repositories"
   },
   "scopes.github_repo_admin.description": {
-    "value": "Create repositories and protect their branches with rulesets. Deleting a repository and adding a ruleset always ask for approval."
+    "value": "Create repositories and protect their branches with rulesets. Deleting a repository and adding a ruleset ask for approval unless the agent never asks."
   },
   "scopes.github_discussions_read.label": {
     "value": "Read discussions"
@@ -22413,7 +22452,7 @@
     "value": "Manage ads"
   },
   "scopes.meta_ads_ads_write.description": {
-    "value": "Create campaigns, ad sets and ads (always paused), edit and pause them. Turning one on and changing a budget always ask. Archiving and deleting ask."
+    "value": "Create campaigns, ad sets and ads (always paused), edit and pause them. Turning one on, changing a budget, archiving and deleting ask, unless the agent never asks."
   },
   "scopes.tiktok_videos_read.label": {
     "value": "Read videos"
@@ -23104,10 +23143,13 @@
     }
   },
   "issues.form.agentStarts": {
-    "value": "{{name}} starts as soon as the task is created. Anything sensitive asks for your approval."
+    "value": "{{name}} starts as soon as the task is created."
   },
   "issues.form.agentStartsAll": {
-    "value": "{{name}} starts as soon as the task is created, with the description, the criteria and the attachments. Anything sensitive asks for your approval."
+    "value": "{{name}} starts as soon as the task is created, with the description, the criteria and the attachments."
+  },
+  "issues.form.asks": {
+    "value": "Anything sensitive asks for your approval."
   },
   "issues.form.titleShort": {
     "value": "Task title"
@@ -24163,7 +24205,7 @@
     "value": "Every run does these in your connected apps without asking, and other ordinary changes too. Other sends, deletes, payments and invites ask a person first. If the agent always asks, everything asks. If it never asks, nothing does."
   },
   "routines.ownActions.none": {
-    "value": "In connected apps it makes ordinary changes without asking, as in a chat. Deleting, sending, paying, inviting and what an admin set to ask need a person's approval first. To let it send on its own, tell the agent in the chat which actions it may do. If the agent always asks, everything asks."
+    "value": "In connected apps it makes ordinary changes without asking, as in a chat. Deleting, sending, paying, inviting and what an admin set to ask need a person's approval first. To let it send on its own, tell the agent in the chat which actions it may do. If the agent always asks, everything asks. If it never asks, nothing does."
   },
   "routines.ownActions.hintShort": {
     "value": "Every run does these without asking."
@@ -30067,6 +30109,10 @@
   "audience.consultableHint": {
     "value": "For people not on the list, he answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after him.",
     "female": "For people not on the list, she answers only the agent that asked, never them directly. Sensitive actions still need approval from the people who look after her."
+  },
+  "audience.consultableHintAlone": {
+    "value": "For people not on the list, he answers only the agent that asked, never them directly.",
+    "female": "For people not on the list, she answers only the agent that asked, never them directly."
   },
   "audience.agents.consulted": {
     "value": "This covers people only. Other agents can still consult {{name}} for anyone not on the list."
@@ -36923,7 +36969,7 @@
     "value": "Can merge without asking"
   },
   "repos.merge.none": {
-    "value": "No repositories chosen. Every merge asks for approval."
+    "value": "No repositories chosen. Every merge asks for approval, unless the agent never asks."
   },
   "repos.merge.help": {
     "value": "In these repositories a merge runs with no approval card, goes in the audit and leaves a receipt in the conversation. An agent that always asks still asks."
@@ -36935,7 +36981,7 @@
     "value": "Where {{name}} merges without asking"
   },
   "repos.merge.dialogDesc": {
-    "value": "Only repositories {{name}} already uses. A merge anywhere else asks for approval."
+    "value": "Only repositories {{name}} already uses. A merge anywhere else asks for approval, unless {{name}} never asks."
   },
   "repos.label": {
     "value": "Which repositories"
@@ -42801,7 +42847,7 @@
     "value": "What it sends"
   },
   "mail.toolsLead": {
-    "value": "What agents can do in {{name}}. Turn off what no agent should do, or ask for approval for drafts and organizing too. Sending, replying and forwarding always ask for approval in the chat, showing who it goes to and the text."
+    "value": "What agents can do in {{name}}. Turn off what no agent should do, or ask for approval for drafts and organizing too. Sending, replying and forwarding ask for approval in the chat, showing who it goes to and the text, unless the agent never asks."
   },
   "mail.toolsShort": {
     "value": "Choose what agents do with this email."
@@ -42870,7 +42916,7 @@
     "value": "Delete"
   },
   "mail.action.delete.text": {
-    "value": "Each agent needs its own permission, and it still asks for approval."
+    "value": "Each agent needs its own permission, and it asks for approval unless it never asks."
   },
   "mail.whoLead": {
     "value": "Each agent's rules (folders, senders, who it sends to) are on the agent's page."
@@ -42957,7 +43003,7 @@
     "value": "Can delete email"
   },
   "mail.agent.canDeleteHelp": {
-    "value": "Even when on, every deletion asks for approval."
+    "value": "Even when on, every deletion asks for approval, unless the agent never asks."
   },
   "mail.agent.rules": {
     "value": "Rules"
@@ -43044,7 +43090,7 @@
     "value": "Only send to"
   },
   "mail.rule.recipientsHelp": {
-    "value": "Addresses or @domain.com. Empty = anyone, always asking for approval."
+    "value": "Addresses or @domain.com. Empty = anyone, asking for approval unless the agent never asks."
   },
   "mail.rule.cap": {
     "value": "Daily send limit"
@@ -43056,7 +43102,7 @@
     "value": "Only to the people in “Only send to”, up to the daily limit."
   },
   "mail.rule.sendWithoutAskingLocked": {
-    "value": "Fill in “Only send to” first. Without that list, every send asks for approval."
+    "value": "Fill in “Only send to” first. Without that list, every send asks for approval, unless the agent never asks."
   },
   "mail.rule.from": {
     "value": "Send as"
@@ -44017,6 +44063,24 @@
   },
   "errors.said.computer": {
     "value": "The computer couldn't do this now. Check that it's on and try again."
+  },
+  "errors.emailDomain.invalid": {
+    "value": "Type a domain of yours, like example.com."
+  },
+  "errors.emailDomain.taken": {
+    "value": "This domain can't be used here."
+  },
+  "errors.emailDomain.hasEmail": {
+    "value": "Email for this domain already goes somewhere else. Use {{suggestion}} instead."
+  },
+  "errors.emailDomain.exists": {
+    "value": "This workspace already has the domain {{domain}}. Remove it first."
+  },
+  "errors.emailDomain.notReady": {
+    "value": "The domain's records aren't all there yet."
+  },
+  "errors.emailDomain.limit": {
+    "value": "That's enough new domains for today. Try again tomorrow."
   },
   "errors.codeSession.noComputer": {
     "value": "This agent has no computer yet. Give it one in its settings to code with it."
@@ -46365,6 +46429,21 @@
   },
   "devices.nameHelp": {
     "value": "How people and agents see it."
+  },
+  "devices.description.title": {
+    "value": "Description"
+  },
+  "devices.description.hint": {
+    "value": "What it is for, so agents pick the right one. They read it as a description, never as instructions."
+  },
+  "devices.description.none": {
+    "value": "No description"
+  },
+  "devices.description.placeholder": {
+    "value": "E.g. Staging server, test apps only"
+  },
+  "devices.description.saved": {
+    "value": "Description saved."
   },
   "devices.remove": {
     "value": "Remove"
@@ -60135,7 +60214,7 @@
     "value": "MCP connections"
   },
   "agentPackage.grant": {
-    "value": "This personal account gives {{agents}} read and write access. Sensitive actions still need approval."
+    "value": "This personal account gives {{agents}} read and write access. Sensitive actions need approval, unless an agent never asks."
   },
   "agentPackage.access": {
     "value": "Review access"

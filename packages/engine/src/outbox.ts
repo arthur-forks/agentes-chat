@@ -182,10 +182,14 @@ export const LONG_JOB_KINDS = [
   "workspace_app.files",
   // A pass of an app's Durable function, or one of its Steps, which may run for half an hour.
   EXECUTION_JOB,
-  // An agent's inbox at the email provider: a workspace renamed or purged queues one per agent (`agent-mail/`).
+  // An agent's inbox at the email provider: a workspace renamed or purged queues one per agent (`agent-mail/`). And
+  // its own domain: looked at there and in DNS, and all its agents moved onto it.
   "agent_mail.provision",
   "agent_mail.release",
   "agent_mail.rename",
+  "agent_mail.domain",
+  "agent_mail.domain_release",
+  "agent_mail.move",
 ];
 
 const longJobSql = inArray(outbox.kind, LONG_JOB_KINDS);

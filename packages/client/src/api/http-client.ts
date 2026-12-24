@@ -153,6 +153,7 @@ import type {
   DriveLink,
   DriveLinkInspection,
   EmailChange,
+  EmailDomain,
   EndpointCheck,
   EndpointModel,
   FeedbackFile,
@@ -434,6 +435,8 @@ const artifactQuery = (f: ArtifactFilters) => ({
  */
 export function createHttpApi(options: TransportOptions = {}): HttpApi {
   const request = createRequester(options);
+  const emailDomain = async (orgId: string, init: Parameters<typeof request>[1] = {}, path = "") =>
+    (await request<{ domain: EmailDomain | null }>(`${org(orgId)}/email/domain${path}`, init)).domain;
   const files = createFileRequester(options);
   const inParts = createPartUploads(request, files);
   // agentes.chat itself, for its public answers (the desktop app's newest build): another origin, no cookie.
@@ -655,6 +658,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ proxy: AgentProxyView; test: AgentProxyTest }>(`${org(orgId)}/agent-proxies/from-card`, {
           json: { messageId },
         }),
+    },
+    emailDomain: {
+      get: (orgId) => emailDomain(orgId),
+      add: (orgId, domain) => emailDomain(orgId, { json: { domain } }),
+      check: (orgId) => emailDomain(orgId, { json: {} }, "/check"),
+      use: (orgId, inUse) => emailDomain(orgId, { method: "PATCH", json: { inUse } }),
+      remove: (orgId) => emailDomain(orgId, { method: "DELETE" }),
     },
     browserProfiles: {
       list: async (orgId, machineId) =>

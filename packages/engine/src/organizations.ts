@@ -21,7 +21,7 @@ import {
 } from "@agenteschat/db";
 import { type AppLocale, appLocale, isAppLocale, LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { enqueueAccountContact } from "./account-contacts";
-import { agentMailFor, renameInboxes } from "./agent-mail/addresses";
+import { agentMailFor, ownDomainAllowed, renameInboxes } from "./agent-mail/addresses";
 import { type AgentStyle, isAgentStyle, saveAgentStyle } from "./agent-style";
 import { dropAgentRules } from "./approval-rules";
 import { revokeMemberApps } from "./apps/revoke";
@@ -141,7 +141,7 @@ export interface Membership {
   /** Who the workspace is for (listMemberships, ADR 0159): `team` or `personal`. */
   mode?: WorkspaceMode;
   /** Its agents have their own email addresses (listMemberships, ADR 0333); absent where they have none. */
-  agentMail?: { domain: string; suffix: string | null; newAgents: boolean };
+  agentMail?: { domain: string; suffix: string | null; newAgents: boolean; ownDomain: boolean };
 }
 
 /** What opens when the app starts in a workspace (ADR 0108), the person's own. */
@@ -184,12 +184,30 @@ const ROLE_COLUMNS = {
   roleIds: MEMBER_ROLE_IDS,
 };
 
-/** The end of a workspace's agents' addresses, `@acme.agents.example.com`; null until its first agent has one. */
-export const agentEmailSuffix = (domain: string, slug: string | null) => (slug ? `@${slug}.${domain}` : null);
+/** The workspace's own domain (its row joined) where a new agent's address goes on it, as `giveAddress` decides. */
+export const newAgentsDomain = and(
+  eq(schema.agentMailDomains.orgId, schema.organizationSettings.orgId),
+  schema.agentMailDomains.inUse,
+  eq(schema.agentMailDomains.state, "ready"),
+);
 
-function agentMailOf(orgId: string, slug: string | null, newAgents: boolean | null): Pick<Membership, "agentMail"> {
+/**
+ * What a new agent's address ends with: the workspace's own domain (`newAgentsDomain`), else
+ * `@acme.agents.example.com`; null until its first agent has one.
+ */
+export const agentEmailSuffix = (domain: string, slug: string | null, own: string | null) =>
+  own ? `@${own}` : slug ? `@${slug}.${domain}` : null;
+
+function agentMailOf(
+  orgId: string,
+  slug: string | null,
+  own: string | null,
+  newAgents: boolean | null,
+): Pick<Membership, "agentMail"> {
   const domain = agentMailFor(orgId)?.domain;
-  return domain ? { agentMail: { domain, suffix: agentEmailSuffix(domain, slug), newAgents: newAgents ?? true } } : {};
+  if (!domain) return {};
+  const suffix = agentEmailSuffix(domain, slug, own);
+  return { agentMail: { domain, suffix, newAgents: newAgents ?? true, ownDomain: ownDomainAllowed(orgId) } };
 }
 
 export async function listMemberships(db: Database, userId: string): Promise<Membership[]> {
@@ -210,6 +228,7 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       mode: schema.organizationSettings.mode,
       mailSlug: schema.organizationSettings.mailSlug,
       mailNewAgents: schema.organizationSettings.mailNewAgents,
+      mailDomain: schema.agentMailDomains.domain,
       payer: organizations.payerUserId,
       ...ROLE_COLUMNS,
     })
@@ -217,16 +236,19 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
     .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
     .innerJoin(users, eq(users.id, organizationMembers.userId))
     .leftJoin(schema.organizationSettings, eq(schema.organizationSettings.orgId, organizations.id))
+    .leftJoin(schema.agentMailDomains, newAgentsDomain)
     .where(and(eq(organizationMembers.userId, userId), accountInUse))
     .orderBy(asc(organizations.createdAt));
-  return rows.map(({ startPage, startChannelId, chatPrefs, mode, mailSlug, mailNewAgents, payer, ...row }) => ({
-    ...withPermissions(row),
-    paysPlan: payer === userId,
-    chatPrefs: chatPrefsOf(chatPrefs),
-    mode: isWorkspaceMode(mode) ? mode : "team",
-    ...agentMailOf(row.orgId, mailSlug, mailNewAgents),
-    start: { page: startPage, channelId: startPage === "channel" ? startChannelId : null },
-  }));
+  return rows.map(
+    ({ startPage, startChannelId, chatPrefs, mode, mailSlug, mailDomain, mailNewAgents, payer, ...row }) => ({
+      ...withPermissions(row),
+      paysPlan: payer === userId,
+      chatPrefs: chatPrefsOf(chatPrefs),
+      mode: isWorkspaceMode(mode) ? mode : "team",
+      ...agentMailOf(row.orgId, mailSlug, mailDomain, mailNewAgents),
+      start: { page: startPage, channelId: startPage === "channel" ? startChannelId : null },
+    }),
+  );
 }
 
 /**
@@ -378,8 +400,11 @@ export async function createOrganization(
     await recordFirstWorkspace(tx, userId, organization.id);
     await tx.insert(organizationMembers).values({ orgId: organization.id, userId, role: "owner" });
     // A personal workspace (ADR 0159) is one from the start: its first screens are already shaped for one person.
-    if (input.mode === "personal")
-      await tx.insert(schema.organizationSettings).values({ orgId: organization.id, mode: "personal" });
+    // Every workspace gets its row, so its approvals level (the column's default, `never`) is written down and an
+    // earlier release, which reads a missing row as `risky`, agrees with the level its agents copied.
+    await tx
+      .insert(schema.organizationSettings)
+      .values({ orgId: organization.id, ...(input.mode === "personal" ? { mode: "personal" as const } : {}) });
     await createDefaultRoles(tx, organization.id);
     await assignHandle(tx, organization.id, userId);
     // The team's right hand comes with the workspace (ADR 0137), after the owner's handle so `@lodi` stays theirs if

@@ -3499,6 +3499,10 @@
       "workspace_accent_default": "Kembalikan warna aksen ruang kerja ke default",
       "usage_limits": "Ubah batas pengeluaran AI bulanan tiap orang",
       "sandbox_settings": "Ubah sandbox kode ruang kerja",
+      "set_email_domain_add": "Minta domain <b>{{name}}</b> untuk email para agen",
+      "set_email_domain_use": "Pindahkan alamat email para agen ke <b>{{name}}</b>",
+      "set_email_domain_stop": "Lepaskan alamat email para agen dari <b>{{name}}</b>",
+      "set_email_domain_remove": "Hapus domain <b>{{name}}</b> dan kotak masuknya selamanya",
       "computer_rename": "Ganti nama komputer <b>{{name}}</b>",
       "computer_pause": "Jeda komputer <b>{{name}}</b>",
       "computer_resume": "Lanjutkan komputer <b>{{name}}</b>",
@@ -4098,7 +4102,10 @@
     "follows": "{{level}} · dari workspace",
     "edit": "Ubah",
     "workspaceHelp": "Setiap agen mengikuti pilihan ini sampai seseorang mengubah pilihannya di halaman agen.",
-    "ownAgents_other": "{{count}} agen punya pilihan sendiri dan tidak berubah."
+    "ownAgents_other": "{{count}} agen punya pilihan sendiri dan tidak berubah.",
+    "actsAlone": "Agen bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › Umum.",
+    "actsAloneAgent": "{{name}} bertindak tanpa meminta persetujuanmu. Ubah di Pengaturan › Umum.",
+    "actsAloneOwn": "{{name}} bertindak tanpa meminta persetujuanmu. Ubah di halaman agen."
   },
   "brakes": {
     "title": "Pekerjaan yang tidak diminta siapa pun",
@@ -4529,6 +4536,10 @@
       "changed_workspace_accent_default": "Warna aksen ruang kerja kembali ke default",
       "changed_usage_limits": "Mengubah batas pengeluaran AI bulanan tiap orang",
       "changed_sandbox_settings": "Mengubah sandbox kode ruang kerja",
+      "changed_set_email_domain_add": "Menambahkan domain <b>{{name}}</b> untuk email para agen",
+      "changed_set_email_domain_use": "Memindahkan alamat email para agen ke <b>{{name}}</b>",
+      "changed_set_email_domain_stop": "Melepaskan alamat email para agen dari <b>{{name}}</b>",
+      "changed_set_email_domain_remove": "Menghapus domain <b>{{name}}</b> dan kotak masuknya",
       "changed_computer_rename": "Mengganti nama komputer <b>{{name}}</b>",
       "changed_computer_pause": "Menjeda komputer <b>{{name}}</b>",
       "changed_computer_resume": "Melanjutkan komputer <b>{{name}}</b>",
@@ -7689,7 +7700,9 @@
         "todoPersonal": "Hubungkan aplikasimu.",
         "todoDescPersonal": "Email, kalender, dan file. Membaca tidak pernah mengubah apa pun.",
         "titlePersonal": "Aplikasimu",
-        "descPersonal": "Yang akan dipakai agenmu muncul lebih dulu. Membaca tidak pernah mengubah apa pun, dan mengirim, menghapus, serta membayar meminta persetujuanmu."
+        "descPersonal": "Yang akan dipakai agenmu muncul lebih dulu. Membaca tidak pernah mengubah apa pun, dan mengirim, menghapus, serta membayar meminta persetujuanmu.",
+        "read": "Membaca tidak pernah mengubah apa pun.",
+        "readPersonal": "Yang akan dipakai agenmu muncul lebih dulu. Membaca tidak pernah mengubah apa pun."
       },
       "people": {
         "todo": "Ajak orang yang bekerja denganmu.",
@@ -8764,11 +8777,11 @@
     },
     "github_actions_run": {
       "label": "Jalankan workflow",
-      "description": "Mulai workflow GitHub Actions (bisa melakukan deploy). Selalu minta persetujuan."
+      "description": "Mulai workflow GitHub Actions (bisa melakukan deploy). Minta persetujuan, kecuali agen tidak pernah bertanya."
     },
     "github_repo_admin": {
       "label": "Kelola repositori",
-      "description": "Buat repositori dan lindungi branch-nya dengan ruleset. Menghapus repositori dan menambahkan ruleset selalu minta persetujuan."
+      "description": "Buat repositori dan lindungi branch-nya dengan ruleset. Menghapus repositori dan menambahkan ruleset minta persetujuan, kecuali agen tidak pernah bertanya."
     },
     "github_discussions_read": {
       "label": "Baca diskusi",
@@ -8932,7 +8945,7 @@
     },
     "meta_ads_ads_write": {
       "label": "Kelola iklan",
-      "description": "Buat kampanye, set iklan, dan iklan (selalu dijeda), ubah dan jeda. Mengaktifkan dan mengubah anggaran selalu meminta persetujuan. Mengarsipkan dan menghapus meminta."
+      "description": "Buat kampanye, set iklan, dan iklan (selalu dijeda), ubah dan jeda. Mengaktifkan, mengubah anggaran, mengarsipkan, dan menghapus meminta persetujuan, kecuali agen tidak pernah bertanya."
     },
     "tiktok_videos_read": {
       "label": "Baca video",
@@ -9215,9 +9228,10 @@
       "askAgain": "Minta lagi",
       "intro": "Siapa pun yang mengambilnya, orang atau agen, tampil di papan beserta progresnya.",
       "criteriaFound_other": "{{count}} kriteria penerimaan",
-      "agentStarts": "{{name}} langsung mulai begitu tugas dibuat. Apa pun yang sensitif akan meminta persetujuanmu.",
-      "agentStarts_female": "{{name}} langsung mulai begitu tugas dibuat. Apa pun yang sensitif akan meminta persetujuanmu.",
-      "agentStartsAll": "{{name}} langsung mulai begitu tugas dibuat, dengan deskripsi, kriteria, dan lampirannya. Apa pun yang sensitif akan meminta persetujuanmu.",
+      "agentStarts": "{{name}} langsung mulai begitu tugas dibuat.",
+      "agentStarts_female": "{{name}} langsung mulai begitu tugas dibuat.",
+      "agentStartsAll": "{{name}} langsung mulai begitu tugas dibuat, dengan deskripsi, kriteria, dan lampirannya.",
+      "asks": "Apa pun yang sensitif akan meminta persetujuanmu.",
       "titleShort": "Judul tugas",
       "quickPlaceholder": "Jelaskan apa yang dibutuhkan. Tempel tangkapan layar, seret file. Baris yang diawali “-” menjadi kriteria penerimaan.",
       "pasteHint": "Tempel tangkapan layar dengan {{keys}} atau seret file ke sini.",
@@ -9622,7 +9636,7 @@
     },
     "ownActions": {
       "hint": "Setiap jalannya melakukan ini di aplikasi terhubung kamu tanpa bertanya, begitu juga perubahan biasa lainnya. Pengiriman, penghapusan, pembayaran, dan undangan lainnya meminta persetujuan seseorang dulu. Jika agen selalu bertanya, semuanya meminta persetujuan. Jika agen tidak pernah bertanya, tidak ada yang meminta.",
-      "none": "Di aplikasi terhubung, rutinitas ini membuat perubahan biasa tanpa bertanya, seperti di chat. Menghapus, mengirim, membayar, mengundang, dan hal yang diatur admin untuk bertanya perlu persetujuan seseorang dulu. Agar bisa mengirim sendiri, beri tahu agen di chat tindakan apa saja yang boleh dilakukan. Jika agen selalu bertanya, semuanya meminta persetujuan.",
+      "none": "Di aplikasi terhubung, rutinitas ini membuat perubahan biasa tanpa bertanya, seperti di chat. Menghapus, mengirim, membayar, mengundang, dan hal yang diatur admin untuk bertanya perlu persetujuan seseorang dulu. Agar bisa mengirim sendiri, beri tahu agen di chat tindakan apa saja yang boleh dilakukan. Jika agen selalu bertanya, semuanya meminta persetujuan. Jika tidak pernah bertanya, tidak ada yang meminta.",
       "hintShort": "Setiap jalannya melakukan ini tanpa bertanya.",
       "noneShort": "Rutinitas ini hanya meminta persetujuan seseorang sebelum mengirim, membayar, atau menghapus permanen.",
       "remove": "Tanya lagi sebelum: {{action}}"
@@ -11942,6 +11956,8 @@
     "consultable": "Agen lain bisa berkonsultasi dengan {{name}}",
     "consultableHint": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka. Tindakan sensitif tetap butuh persetujuan dari orang yang mengurusnya.",
     "consultableHint_female": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka. Tindakan sensitif tetap butuh persetujuan dari orang yang mengurusnya.",
+    "consultableHintAlone": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka.",
+    "consultableHintAlone_female": "Untuk orang yang tidak ada di daftar, dia hanya menjawab agen yang bertanya, tidak pernah langsung ke mereka.",
     "agents": {
       "consulted": "Ini hanya berlaku untuk orang. Agen lain tetap bisa berkonsultasi dengan {{name}} untuk orang yang tidak ada di daftar.",
       "blocked": "Ini juga berlaku untuk agen. Tidak ada agen lain yang bisa menghubungi {{name}} untuk orang yang tidak ada di daftar.",
@@ -14634,11 +14650,11 @@
   "repos": {
     "merge": {
       "label": "Boleh merge tanpa bertanya",
-      "none": "Tidak ada repositori yang dipilih. Setiap merge meminta persetujuan.",
+      "none": "Tidak ada repositori yang dipilih. Setiap merge meminta persetujuan, kecuali agen tidak pernah bertanya.",
       "help": "Di repositori ini merge berjalan tanpa kartu persetujuan, tercatat di audit, dan meninggalkan tanda terima di percakapan. Agen yang selalu bertanya tetap bertanya.",
       "short": "Di repositori ini merge berjalan tanpa kartu persetujuan.",
       "dialogTitle": "Tempat {{name}} merge tanpa bertanya",
-      "dialogDesc": "Hanya repositori yang sudah digunakan {{name}}. Merge di tempat lain perlu persetujuan."
+      "dialogDesc": "Hanya repositori yang sudah digunakan {{name}}. Merge di tempat lain perlu persetujuan, kecuali {{name}} tidak pernah bertanya."
     },
     "label": "Repositori mana",
     "all": "Semua repositori",
@@ -16983,7 +16999,7 @@
     "rulesLater": "Kamu bisa mengubah ini nanti di halaman tiap agen.",
     "rulesRead": "Yang dibaca",
     "rulesSend": "Yang dikirim",
-    "toolsLead": "Apa yang bisa dilakukan agen di {{name}}. Matikan yang tidak boleh dilakukan agen mana pun, atau minta persetujuan juga untuk draf dan pengaturan email. Mengirim, membalas, dan meneruskan selalu meminta persetujuan di chat, dengan menampilkan penerima dan isinya.",
+    "toolsLead": "Apa yang bisa dilakukan agen di {{name}}. Matikan yang tidak boleh dilakukan agen mana pun, atau minta persetujuan juga untuk draf dan pengaturan email. Mengirim, membalas, dan meneruskan meminta persetujuan di chat, dengan menampilkan penerima dan isinya, kecuali agen tidak pernah bertanya.",
     "toolsShort": "Pilih apa yang dilakukan agen dengan email ini.",
     "group": {
       "read": "Membaca",
@@ -17026,7 +17042,7 @@
       },
       "delete": {
         "name": "Hapus",
-        "text": "Tiap agen perlu izinnya sendiri, dan tetap meminta persetujuan."
+        "text": "Tiap agen perlu izinnya sendiri, dan meminta persetujuan kecuali tidak pernah bertanya."
       }
     },
     "whoLead": "Aturan tiap agen (folder, pengirim, penerima) ada di halaman agen tersebut.",
@@ -17062,7 +17078,7 @@
       "title": "Email",
       "none": "{{org}} belum menghubungkan email apa pun.",
       "canDelete": "Boleh menghapus email",
-      "canDeleteHelp": "Meski aktif, setiap penghapusan tetap perlu persetujuan.",
+      "canDeleteHelp": "Meski aktif, setiap penghapusan perlu persetujuan, kecuali agen tidak pernah bertanya.",
       "rules": "Aturan",
       "rulesOf": "Aturan untuk {{address}}",
       "rulesCount_other": "{{count}} aturan",
@@ -17094,11 +17110,11 @@
       "windowUnit": "hari",
       "windowHelp": "Kosong = tanpa batas waktu.",
       "recipients": "Hanya kirim ke",
-      "recipientsHelp": "Alamat atau @domain.com. Kosong = siapa pun, selalu dengan persetujuan.",
+      "recipientsHelp": "Alamat atau @domain.com. Kosong = siapa pun, dengan persetujuan kecuali agen tidak pernah bertanya.",
       "cap": "Batas kirim harian",
       "sendWithoutAsking": "Kirim tanpa minta persetujuan",
       "sendWithoutAskingHelp": "Hanya ke orang di “Hanya kirim ke”, sampai batas harian.",
-      "sendWithoutAskingLocked": "Isi “Hanya kirim ke” dulu. Tanpa daftar itu, setiap pengiriman perlu persetujuan.",
+      "sendWithoutAskingLocked": "Isi “Hanya kirim ke” dulu. Tanpa daftar itu, setiap pengiriman perlu persetujuan, kecuali agen tidak pernah bertanya.",
       "from": "Kirim sebagai",
       "fromHelp": "Otomatis: balasan dikirim dari alamat tujuan email itu dikirim. Email baru dikirim dari {{address}}.",
       "fromAuto": "Otomatis"
@@ -17476,6 +17492,14 @@
       "card": "Kartu ini tidak bisa diterapkan apa adanya. Minta kartu baru ke agen.",
       "conflict": "Itu tidak bisa dilakukan sekarang. Muat ulang dan coba lagi.",
       "computer": "Komputer tidak bisa melakukan ini sekarang. Pastikan komputer menyala dan coba lagi."
+    },
+    "emailDomain": {
+      "invalid": "Ketik domain milikmu, seperti example.com.",
+      "taken": "Domain ini tidak bisa dipakai di sini.",
+      "hasEmail": "Email untuk domain ini sudah masuk ke tempat lain. Pakai {{suggestion}}.",
+      "exists": "Ruang kerja ini sudah punya domain {{domain}}. Hapus dulu.",
+      "notReady": "Catatan domain ini belum lengkap.",
+      "limit": "Sudah cukup domain baru untuk hari ini. Coba lagi besok."
     },
     "codeSession": {
       "noComputer": "Agen ini belum punya komputer. Beri satu lewat pengaturannya untuk menulis kode bersamanya.",
@@ -18417,6 +18441,13 @@
     "renameTitle": "Ganti nama perangkat",
     "name": "Nama",
     "nameHelp": "Begini orang dan agen melihatnya.",
+    "description": {
+      "title": "Deskripsi",
+      "hint": "Untuk apa perangkat ini, agar agen memilih yang tepat. Agen membacanya sebagai deskripsi, bukan instruksi.",
+      "none": "Tanpa deskripsi",
+      "placeholder": "Mis. Server uji, hanya untuk aplikasi uji",
+      "saved": "Deskripsi disimpan."
+    },
     "remove": "Hapus",
     "removeTitle": "Hapus {{name}}?",
     "removeText": "Agen berhenti memakainya. Untuk menghubungkannya lagi, perlu tautan baru.",
@@ -24079,7 +24110,7 @@
   "agentPackage": {
     "how": "Membuat file .agentes",
     "apps": "Koneksi MCP",
-    "grant": "Akun pribadi Anda memberi {{agents}} akses baca dan tulis. Tindakan sensitif tetap memerlukan persetujuan.",
+    "grant": "Akun pribadi Anda memberi {{agents}} akses baca dan tulis. Tindakan sensitif memerlukan persetujuan, kecuali agen tidak pernah bertanya.",
     "access": "Tinjau akses",
     "progress": "{{ready}} dari {{total}}",
     "showApps": "Lihat semua {{total}} aplikasi",

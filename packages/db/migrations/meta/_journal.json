@@ -3421,22 +3421,36 @@
     {
       "idx": 529,
       "version": "7",
-      "when": 1798100884428,
-      "tag": "0529_workspace_apps",
+      "when": 1798097712116,
+      "tag": "0529_new_workspaces_never_ask",
       "breakpoints": true
     },
     {
       "idx": 530,
       "version": "7",
-      "when": 1798100902158,
-      "tag": "0530_workspace_app_put_away_index",
+      "when": 1798100890944,
+      "tag": "0530_agent_mail_domains",
       "breakpoints": true
     },
     {
       "idx": 531,
       "version": "7",
-      "when": 1798102561679,
-      "tag": "0531_workspace_app_halted",
+      "when": 1798101230520,
+      "tag": "0531_device_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 532,
+      "version": "7",
+      "when": 1798104947305,
+      "tag": "0532_workspace_apps",
+      "breakpoints": true
+    },
+    {
+      "idx": 533,
+      "version": "7",
+      "when": 1798104960519,
+      "tag": "0533_workspace_app_put_away_index",
       "breakpoints": true
     }
   ]

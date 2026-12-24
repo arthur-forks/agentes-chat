@@ -370,9 +370,12 @@ export const Organization = z
         domain: z.string(),
         suffix: z.string().nullable().openapi({
           description:
-            "What the workspace's addresses end with, `@acme.agents.example.com`; null until its first agent has one.",
+            "What a new agent's address ends with: `@acme.agents.example.com`, or the workspace's own domain while its agents are on it. Null until its first agent has one.",
         }),
         newAgents: z.boolean().openapi({ description: "Whether a new agent's email starts on." }),
+        ownDomain: z.boolean().openapi({
+          description: "The workspace may put its agents' addresses on a domain of its own (`…/email/domain`).",
+        }),
       })
       .optional()
       .openapi({
@@ -516,7 +519,7 @@ export const AgentEditors = z
 /** How much an agent asks before acting (ADR 0173). */
 export const ApprovalsLevel = z.enum(["always", "risky", "never"]).openapi("ApprovalsLevel", {
   description:
-    "`always`: every write to a connected app asks a person. `risky` (the default): what is marked sensitive asks. `never`: only merge, deploy, rollback and the like ask. A routine's run, and one a routine's reading feeds, ask for every write to a connected app at any level. Scopes, connector access and the budget bind at every level.",
+    "`always`: every write to a connected app asks a person. `risky`: what is marked sensitive asks. `never` (where a new workspace starts): nothing asks, merge, deploy and rollback included; only the tools whose job is asking keep their card. A routine's run, and one a routine's reading feeds, ask for every write to a connected app at any level. Scopes, connector access and the budget bind at every level.",
 });
 
 /** An agent's autonomy brakes (ADR 0131): what it may start that nobody asked for directly, and whom it may call. */

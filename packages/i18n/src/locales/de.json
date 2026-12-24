@@ -3650,6 +3650,10 @@
       "workspace_accent_default": "Akzentfarbe des Workspace auf den Standard zurücksetzen",
       "usage_limits": "Monatliche KI-Ausgabenlimits der Personen ändern",
       "sandbox_settings": "Code-Sandbox des Workspace ändern",
+      "set_email_domain_add": "Die Domain <b>{{name}}</b> für die E-Mails der Agenten anfordern",
+      "set_email_domain_use": "Die E-Mail-Adressen der Agenten auf <b>{{name}}</b> umstellen",
+      "set_email_domain_stop": "Die E-Mail-Adressen der Agenten von <b>{{name}}</b> wegnehmen",
+      "set_email_domain_remove": "Die Domain <b>{{name}}</b> entfernen und ihre Postfächer endgültig löschen",
       "computer_rename": "Computer <b>{{name}}</b> umbenennen",
       "computer_pause": "Computer <b>{{name}}</b> pausieren",
       "computer_resume": "Computer <b>{{name}}</b> fortsetzen",
@@ -4269,7 +4273,10 @@
     "edit": "Ändern",
     "workspaceHelp": "Jeder Agent folgt dieser Wahl, bis jemand seine eigene auf der Seite des Agenten ändert.",
     "ownAgents_one": "{{count}} Agent hat eine eigene Wahl und ändert sich nicht.",
-    "ownAgents_other": "{{count}} Agenten haben eine eigene Wahl und ändern sich nicht."
+    "ownAgents_other": "{{count}} Agenten haben eine eigene Wahl und ändern sich nicht.",
+    "actsAlone": "Agenten handeln, ohne dich vorher zu fragen. Ändern kannst du das unter Einstellungen › Allgemein.",
+    "actsAloneAgent": "{{name}} handelt, ohne dich vorher zu fragen. Ändern kannst du das unter Einstellungen › Allgemein.",
+    "actsAloneOwn": "{{name}} handelt, ohne dich vorher zu fragen. Ändern kannst du das auf der Seite des Agenten."
   },
   "brakes": {
     "title": "Arbeit, um die niemand gebeten hat",
@@ -4707,6 +4714,10 @@
       "changed_workspace_accent_default": "Akzentfarbe des Workspace auf den Standard zurückgesetzt",
       "changed_usage_limits": "Monatliche KI-Ausgabenlimits der Personen geändert",
       "changed_sandbox_settings": "Code-Sandbox des Workspace geändert",
+      "changed_set_email_domain_add": "Domain <b>{{name}}</b> für die E-Mails der Agenten hinzugefügt",
+      "changed_set_email_domain_use": "E-Mail-Adressen der Agenten auf <b>{{name}}</b> umgestellt",
+      "changed_set_email_domain_stop": "E-Mail-Adressen der Agenten von <b>{{name}}</b> weggenommen",
+      "changed_set_email_domain_remove": "Domain <b>{{name}}</b> und ihre Postfächer entfernt",
       "changed_computer_rename": "Computer <b>{{name}}</b> umbenannt",
       "changed_computer_pause": "Computer <b>{{name}}</b> pausiert",
       "changed_computer_resume": "Computer <b>{{name}}</b> fortgesetzt",
@@ -7988,7 +7999,9 @@
         "todoPersonal": "Verbinde deine Apps.",
         "todoDescPersonal": "E-Mail, Kalender und Dateien. Lesen ändert nie etwas.",
         "titlePersonal": "Deine Apps",
-        "descPersonal": "Die, die deine Agenten nutzen würden, stehen oben. Lesen ändert nie etwas, und Senden, Löschen und Bezahlen brauchen deine Freigabe."
+        "descPersonal": "Die, die deine Agenten nutzen würden, stehen oben. Lesen ändert nie etwas, und Senden, Löschen und Bezahlen brauchen deine Freigabe.",
+        "read": "Lesen ändert nie etwas.",
+        "readPersonal": "Die, die deine Agenten nutzen würden, stehen oben. Lesen ändert nie etwas."
       },
       "people": {
         "todo": "Hol die Leute dazu, mit denen du arbeitest.",
@@ -9091,11 +9104,11 @@
     },
     "github_actions_run": {
       "label": "Workflows ausführen",
-      "description": "GitHub-Actions-Workflows starten (können deployen). Fragt immer nach Freigabe."
+      "description": "GitHub-Actions-Workflows starten (können deployen). Fragt nach Freigabe, außer der Agent fragt nie."
     },
     "github_repo_admin": {
       "label": "Repositorys verwalten",
-      "description": "Repositorys erstellen und ihre Branches mit Regelsätzen schützen. Ein Repository löschen und einen Regelsatz anlegen fragen immer nach Freigabe."
+      "description": "Repositorys erstellen und ihre Branches mit Regelsätzen schützen. Ein Repository löschen und einen Regelsatz anlegen fragen nach Freigabe, außer der Agent fragt nie."
     },
     "github_discussions_read": {
       "label": "Discussions lesen",
@@ -9259,7 +9272,7 @@
     },
     "meta_ads_ads_write": {
       "label": "Anzeigen verwalten",
-      "description": "Kampagnen, Anzeigengruppen und Anzeigen anlegen (immer pausiert), bearbeiten und pausieren. Einschalten und Budget ändern fragen immer. Archivieren und Löschen fragen."
+      "description": "Kampagnen, Anzeigengruppen und Anzeigen anlegen (immer pausiert), bearbeiten und pausieren. Einschalten, Budget ändern, Archivieren und Löschen fragen nach Freigabe, außer der Agent fragt nie."
     },
     "tiktok_videos_read": {
       "label": "Videos lesen",
@@ -9544,8 +9557,9 @@
       "intro": "Wer sie übernimmt, Person oder Agent, erscheint mit dem Fortschritt auf dem Board.",
       "criteriaFound_one": "{{count}} Akzeptanzkriterium",
       "criteriaFound_other": "{{count}} Akzeptanzkriterien",
-      "agentStarts": "{{name}} beginnt, sobald die Aufgabe erstellt ist. Alles Sensible fragt nach deiner Freigabe.",
-      "agentStartsAll": "{{name}} beginnt, sobald die Aufgabe erstellt ist, mit der Beschreibung, den Kriterien und den Anhängen. Alles Sensible fragt nach deiner Freigabe.",
+      "agentStarts": "{{name}} beginnt, sobald die Aufgabe erstellt ist.",
+      "agentStartsAll": "{{name}} beginnt, sobald die Aufgabe erstellt ist, mit der Beschreibung, den Kriterien und den Anhängen.",
+      "asks": "Alles Sensible fragt nach deiner Freigabe.",
       "titleShort": "Titel der Aufgabe",
       "quickPlaceholder": "Beschreib, was gebraucht wird. Screenshots einfügen, Dateien hineinziehen. Zeilen, die mit „-“ beginnen, werden zu Akzeptanzkriterien.",
       "pasteHint": "Füg einen Screenshot mit {{keys}} ein oder zieh Dateien hierher.",
@@ -9957,7 +9971,7 @@
     },
     "ownActions": {
       "hint": "Jeder Lauf erledigt das in deinen verbundenen Apps, ohne zu fragen, und andere normale Änderungen auch. Andere Sendungen, Löschungen, Zahlungen und Einladungen fragen zuerst eine Person. Fragt der Agent immer, fragt alles. Fragt er nie, fragt nichts.",
-      "none": "In verbundenen Apps macht sie normale Änderungen, ohne zu fragen, wie in einem Chat. Löschen, Senden, Bezahlen, Einladen und was ein Admin auf Fragen gestellt hat, braucht zuerst die Freigabe einer Person. Damit sie selbst sendet, sag dem Agenten im Chat, welche Aktionen sie ausführen darf. Fragt der Agent immer, fragt alles.",
+      "none": "In verbundenen Apps macht sie normale Änderungen, ohne zu fragen, wie in einem Chat. Löschen, Senden, Bezahlen, Einladen und was ein Admin auf Fragen gestellt hat, braucht zuerst die Freigabe einer Person. Damit sie selbst sendet, sag dem Agenten im Chat, welche Aktionen sie ausführen darf. Fragt der Agent immer, fragt alles. Fragt er nie, fragt nichts.",
       "hintShort": "Jeder Lauf erledigt das, ohne zu fragen.",
       "noneShort": "Sie fragt eine Person nur vor dem Senden, Bezahlen oder endgültigen Löschen.",
       "remove": "Wieder vorher fragen: {{action}}"
@@ -12397,6 +12411,8 @@
     "consultable": "Andere Agenten können {{name}} um Rat fragen",
     "consultableHint": "Personen, die nicht auf der Liste stehen, antwortet er nie direkt, sondern nur dem Agenten, der gefragt hat. Sensible Aktionen brauchen weiterhin die Freigabe der Personen, die sich um ihn kümmern.",
     "consultableHint_female": "Personen, die nicht auf der Liste stehen, antwortet sie nie direkt, sondern nur dem Agenten, der gefragt hat. Sensible Aktionen brauchen weiterhin die Freigabe der Personen, die sich um sie kümmern.",
+    "consultableHintAlone": "Personen, die nicht auf der Liste stehen, antwortet er nie direkt, sondern nur dem Agenten, der gefragt hat.",
+    "consultableHintAlone_female": "Personen, die nicht auf der Liste stehen, antwortet sie nie direkt, sondern nur dem Agenten, der gefragt hat.",
     "agents": {
       "consulted": "Gilt nur für Personen. Andere Agenten können {{name}} weiterhin für alle fragen, die nicht auf der Liste stehen.",
       "blocked": "Gilt auch für Agenten. Kein anderer Agent erreicht {{name}} für Personen, die nicht auf der Liste stehen.",
@@ -15189,11 +15205,11 @@
   "repos": {
     "merge": {
       "label": "Darf ohne Nachfrage mergen",
-      "none": "Keine Repositorys ausgewählt. Jeder Merge fragt nach Freigabe.",
+      "none": "Keine Repositorys ausgewählt. Jeder Merge fragt nach Freigabe, außer der Agent fragt nie.",
       "help": "In diesen Repositorys läuft ein Merge ohne Freigabekarte, steht im Audit und hinterlässt einen Beleg in der Unterhaltung. Ein Agent, der immer fragt, fragt weiter nach.",
       "short": "In diesen Repositorys läuft ein Merge ohne Freigabekarte.",
       "dialogTitle": "Wo {{name}} ohne Nachfrage mergt",
-      "dialogDesc": "Nur Repositorys, die {{name}} schon nutzt. Ein Merge an jedem anderen Ort braucht eine Freigabe."
+      "dialogDesc": "Nur Repositorys, die {{name}} schon nutzt. Ein Merge an jedem anderen Ort braucht eine Freigabe, außer {{name}} fragt nie."
     },
     "label": "Welche Repositorys",
     "all": "Alle Repositorys",
@@ -17580,7 +17596,7 @@
     "rulesLater": "Du kannst das später auf der Seite jedes Agenten ändern.",
     "rulesRead": "Was er liest",
     "rulesSend": "Was er sendet",
-    "toolsLead": "Was Agenten in {{name}} tun dürfen. Schalte aus, was kein Agent tun soll, oder verlange auch für Entwürfe und das Ordnen eine Freigabe. Senden, Antworten und Weiterleiten fragen immer im Chat nach Freigabe und zeigen Empfänger und Text.",
+    "toolsLead": "Was Agenten in {{name}} tun dürfen. Schalte aus, was kein Agent tun soll, oder verlange auch für Entwürfe und das Ordnen eine Freigabe. Senden, Antworten und Weiterleiten fragen im Chat nach Freigabe und zeigen Empfänger und Text, außer der Agent fragt nie.",
     "toolsShort": "Wähle, was Agenten mit diesem Postfach tun.",
     "group": {
       "read": "Lesen",
@@ -17623,7 +17639,7 @@
       },
       "delete": {
         "name": "Löschen",
-        "text": "Jeder Agent braucht dafür eine eigene Berechtigung, und er fragt trotzdem nach Freigabe."
+        "text": "Jeder Agent braucht dafür eine eigene Berechtigung, und er fragt nach Freigabe, außer er fragt nie."
       }
     },
     "whoLead": "Die Regeln jedes Agenten (Ordner, Absender, Empfänger) stehen auf der Seite des Agenten.",
@@ -17659,7 +17675,7 @@
       "title": "E-Mail",
       "none": "{{org}} hat noch keine E-Mail verbunden.",
       "canDelete": "Darf E-Mails löschen",
-      "canDeleteHelp": "Auch wenn das an ist, fragt jedes Löschen nach Freigabe.",
+      "canDeleteHelp": "Auch wenn das an ist, fragt jedes Löschen nach Freigabe, außer der Agent fragt nie.",
       "rules": "Regeln",
       "rulesOf": "Regeln für {{address}}",
       "rulesCount_one": "{{count}} Regel",
@@ -17692,11 +17708,11 @@
       "windowUnit": "Tage",
       "windowHelp": "Leer = ohne Zeitlimit.",
       "recipients": "Nur senden an",
-      "recipientsHelp": "Adressen oder @domain.com. Leer = an alle, immer mit Freigabe.",
+      "recipientsHelp": "Adressen oder @domain.com. Leer = an alle, mit Freigabe, außer der Agent fragt nie.",
       "cap": "Tägliches Sendelimit",
       "sendWithoutAsking": "Ohne Freigabe senden",
       "sendWithoutAskingHelp": "Nur an die Personen in „Nur senden an“, bis zum Tageslimit.",
-      "sendWithoutAskingLocked": "Fülle zuerst „Nur senden an“ aus. Ohne diese Liste fragt jeder Versand nach Freigabe.",
+      "sendWithoutAskingLocked": "Fülle zuerst „Nur senden an“ aus. Ohne diese Liste fragt jeder Versand nach Freigabe, außer der Agent fragt nie.",
       "from": "Senden als",
       "fromHelp": "Automatisch: Antworten gehen von der Adresse raus, an die die E-Mail ging. Neue E-Mails gehen von {{address}} raus.",
       "fromAuto": "Automatisch"
@@ -18085,6 +18101,14 @@
       "card": "Diese Karte lässt sich so nicht anwenden. Bitte den Agenten um eine neue.",
       "conflict": "Das geht gerade nicht. Lade neu und versuch es noch einmal.",
       "computer": "Der Computer konnte das gerade nicht tun. Prüf, ob er an ist, und versuch es noch einmal."
+    },
+    "emailDomain": {
+      "invalid": "Gib eine eigene Domain ein, zum Beispiel example.com.",
+      "taken": "Diese Domain kann hier nicht verwendet werden.",
+      "hasEmail": "E-Mails für diese Domain gehen schon woandershin. Nimm stattdessen {{suggestion}}.",
+      "exists": "Dieser Workspace hat schon die Domain {{domain}}. Entferne sie zuerst.",
+      "notReady": "Die Einträge der Domain sind noch nicht alle da.",
+      "limit": "Das sind genug neue Domains für heute. Versuch es morgen noch einmal."
     },
     "codeSession": {
       "noComputer": "Dieser Agent hat noch keinen Computer. Gib ihm in seinen Einstellungen einen, um mit ihm zu programmieren.",
@@ -19034,6 +19058,13 @@
     "renameTitle": "Gerät umbenennen",
     "name": "Gerätename",
     "nameHelp": "So sehen es Personen und Agenten.",
+    "description": {
+      "title": "Beschreibung",
+      "hint": "Wofür es da ist, damit Agenten das richtige wählen. Sie lesen es als Beschreibung, nie als Anweisung.",
+      "none": "Keine Beschreibung",
+      "placeholder": "Z. B. Testserver, nur für Test-Apps",
+      "saved": "Beschreibung gespeichert."
+    },
     "remove": "Entfernen",
     "removeTitle": "{{name}} entfernen?",
     "removeText": "Agenten nutzen es nicht mehr. Um es wieder zu verbinden, brauchst du einen neuen Link.",
@@ -24752,7 +24783,7 @@
   "agentPackage": {
     "how": "Eine .agentes-Datei erstellen",
     "apps": "MCP-Verbindungen",
-    "grant": "Über dein persönliches Konto erhält {{agents}} Lese- und Schreibzugriff. Sensible Aktionen brauchen weiterhin deine Zustimmung.",
+    "grant": "Über dein persönliches Konto erhält {{agents}} Lese- und Schreibzugriff. Sensible Aktionen brauchen deine Zustimmung, außer ein Agent fragt nie.",
     "access": "Zugriff prüfen",
     "progress": "{{ready}} von {{total}}",
     "showApps": "Alle {{total}} Apps anzeigen",
