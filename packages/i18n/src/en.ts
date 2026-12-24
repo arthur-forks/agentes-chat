@@ -30818,7 +30818,6 @@ export const en = {
         line: "Its page met a problem as it started. Whoever builds the app can read what went wrong.",
       },
     },
-    /** Why an app refused what was asked of it. */
     /** The dialog in which a person adds files to an app, once its page asked for some. */
     files: {
       title: "Add files to {{name}}",
@@ -30828,6 +30827,7 @@ export const en = {
       atMost_one: "Choose only one file.",
       atMost_other: "Choose at most {{count}} files.",
     },
+    /** Why an app refused what was asked of it. */
     refusals: {
       unknownTool: "This app has no such tool.",
       invalidInput: "What was sent is not what this tool takes.",

@@ -112,7 +112,7 @@ const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
 const ACCOUNT = /^[A-Za-z_$][\w$]{0,199}$/;
 /** What stands for a file or a folder: text the server signed, which only it can read. */
 const REF = /^[\w-]{1,3900}\.[\w-]{1,100}$/;
-const WIDTHS = [96, 480, 960] as const;
+const WIDTHS: AppPictureWidth[] = [96, 480, 960];
 /** Small pictures asked of the server at a time: a page of hundreds leaves room for its calls. */
 const PICTURES_AT_ONCE = 4;
 const SECOND = 1000;

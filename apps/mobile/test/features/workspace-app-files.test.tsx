@@ -98,6 +98,35 @@ describe("files a person adds on an app's page on the phone", () => {
   });
 });
 
+test("a Cancel after some of them were added steps back once, and the page hears of those", async () => {
+  const tried = new Map<string, number>();
+  const { say, touch } = await open({
+    takes: async ({ name, type, size }, { onceBegun, onceSent }) => {
+      const times = (tried.get(name) ?? 0) + 1;
+      tried.set(name, times);
+      await onceBegun?.();
+      if (times > 1) return new Promise(() => {});
+      await onceSent?.();
+      if (name === "b.txt") throw new ApiError(503, "workspace_app.files_away", "");
+      return { path: `in/${name}`, name, type, size };
+    },
+  });
+  await touch();
+  await say(pick);
+  phone.picks = [
+    { uri: "file:///a.txt", name: "a.txt" },
+    { uri: "file:///b.txt", name: "b.txt" },
+  ];
+  await press("File");
+  await press("Add files");
+  await press("Try again");
+  await press("Cancel");
+  await act(async () => void (await Bun.sleep(5)));
+  expect(replies().at(-1)).toMatchObject({ id: 1, value: [{ path: "in/a.txt" }] });
+  // Twice left the app's own page too.
+  expect(phone.back).toBe(1);
+});
+
 test("a page somebody was given isn't drawn: it is saved to the phone, under its name", async () => {
   const { say, touch } = await open();
   phone.downloads = { [`/api/app/files/app-orders/${PLAN}`]: 512 };

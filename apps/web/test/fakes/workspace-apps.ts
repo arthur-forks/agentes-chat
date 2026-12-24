@@ -94,7 +94,8 @@ const listOf = (opened: FakeWorkspaceApp[]): WorkspaceAppList => ({
 });
 
 /** Every byte of it goes, waits for the other files', and it is the app's. */
-const takesAtOnce = async (file: File, { onProgress, onceSent }: PartUploadOptions) => {
+const takesAtOnce = async (file: File, { onProgress, onceBegun, onceSent }: PartUploadOptions) => {
+  await onceBegun?.();
   onProgress?.(1);
   await onceSent?.();
   return { path: `in/${file.name}`, name: file.name, type: file.type, size: file.size };

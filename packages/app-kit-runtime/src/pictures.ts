@@ -5,8 +5,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { PageHost } from "./host";
 import { usePage } from "./page";
+import type { PictureWidth } from "./wire";
 
-type Width = 96 | 480 | 960;
 /** Asked for at a time: a list of hundreds stays under what a page may say in a second. */
 const AT_ONCE = 6;
 /** Kept as they are, so that one scrolled past comes back at once. */
@@ -18,7 +18,7 @@ class Pictures {
   private going = 0;
   constructor(private readonly host: PageHost) {}
 
-  of(ref: string, width: Width): Promise<string | null> {
+  of(ref: string, width: PictureWidth): Promise<string | null> {
     const key = `${width} ${ref}`;
     const known = this.kept.get(key);
     if (known) return known;
@@ -53,7 +53,7 @@ const ofHost = new WeakMap<PageHost, Pictures>();
  * A file's small picture as an address, once its box comes near the screen. `undefined` while it is on its way, null
  * where there is none. A new `ref` of the same file keeps the picture there until its own came.
  */
-export function usePicture(ref: string | null, width: Width) {
+export function usePicture(ref: string | null, width: PictureWidth) {
   const { host } = usePage();
   const box = useRef<HTMLButtonElement>(null);
   const [near, setNear] = useState(typeof IntersectionObserver === "undefined");

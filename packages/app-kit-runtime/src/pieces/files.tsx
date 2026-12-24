@@ -9,8 +9,9 @@ import { usePicture } from "../pictures";
 import { press } from "../refusal";
 
 const PICTURE = /^image\/(png|jpeg|webp)$/;
-/** What the product's viewer shows (ADR 0415 §6). Anything else only downloads. */
-const SHOWN = /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime)|audio\/.+|application\/pdf)$/;
+/** What the product's viewer shows (ADR 0415 §6), as `previewKind` of the apps has it. Anything else only downloads. */
+const SHOWN =
+  /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(mpeg|mp[34]|x-m4a|aac|x-wav|wave?|ogg|opus|webm|(x-)?flac)|application\/pdf)$/;
 
 const iconOf = (type: string): IconName => {
   if (type.startsWith("image/")) return "image";

@@ -4,19 +4,22 @@
  * files, so an app takes a file as the Drive does. Whoever calls has seen that the person may use the app now.
  */
 import { crc32 } from "node:zlib";
-import {
-  APP_FILE_BYTES,
-  AppRefusal,
-  type BlobStore,
-  type PartedUpload,
-  StorageError,
-  type StoredPart,
-} from "@agenteschat/adapters";
+import { APP_FILE_BYTES, AppRefusal, type BlobStore, type StoredPart } from "@agenteschat/adapters";
 import { APP_FILE_PATH_BYTES } from "@agenteschat/adapters/app-guards";
 import { and, eq, schema, sql } from "@agenteschat/db";
 import { cleanFileName } from "../../artifacts";
 import { ConflictError, NotFoundError, ValidationError } from "../../errors";
-import { type FileUploadView, PART_LINK_TTL_SECONDS } from "../../file-uploads";
+import type { FileUploadView } from "../../file-uploads";
+import {
+  atStore,
+  checkPart,
+  isDirect,
+  isStored,
+  partCount,
+  partLength,
+  partLinks,
+  storeGone,
+} from "../../upload-parts";
 import type { AppRef } from "../database";
 import { bytesOf, factsOf, filmSize, HEAD_BYTES, isFilm, withPlace } from "./bytes";
 import { nameOf, weighPath } from "./path";
@@ -50,22 +53,12 @@ function pathIn(folder: string, given: string): string {
   return weighPath(path());
 }
 
-const partsIn = ({ size, partSize }: StoredFile) => Math.ceil(size / partSize);
-const partBytes = ({ size, partSize }: StoredFile, number: number) =>
-  Math.min(partSize, size - (number - 1) * partSize);
-/** Where the store puts it together. One with no byte in it isn't. */
-const atStore = ({ blobKey, storeUploadId, partSize }: StoredFile): PartedUpload => ({
-  key: blobKey,
-  id: storeUploadId ?? "",
-  partSize,
-});
 const reservedOf = (row: StoredFile): Reserved => ({ row, most: row.size, isSized: true });
-const isGone = (error: unknown) => error instanceof StorageError && error.code === "not_found";
 const closed = () => new ConflictError("This upload no longer takes parts", "upload.closed");
 
 const viewOf = async (store: BlobStore, row: StoredFile, received: number[]): Promise<FileUploadView> => ({
-  ...{ id: row.id, size: row.size, partSize: row.partSize, parts: partsIn(row), received },
-  direct: row.size > 0 && (await store.parts.signedUrl(atStore(row), 1, { expiresInSeconds: 60 })) !== null,
+  ...{ id: row.id, size: row.size, partSize: row.partSize, parts: partCount(row), received },
+  direct: row.size > 0 && (await isDirect(store, row)),
 });
 
 /** Everything that could refuse the file is asked here, before a byte of it is sent. */
@@ -118,22 +111,16 @@ async function onItsWay(deps: AppFileDeps, app: AppRef, userId: string, id: stri
   return row;
 }
 
-const whole = (row: StoredFile, parts: StoredPart[]) => parts.filter((one) => one.size === partBytes(row, one.number));
+const whole = (row: StoredFile, parts: StoredPart[]) => parts.filter((one) => one.size === partLength(row, one.number));
 /** Null: they were put together already, by a finish whose process ended before it said so. */
 async function arrived(store: BlobStore, row: StoredFile): Promise<StoredPart[] | null> {
   try {
     return whole(row, await store.parts.list(atStore(row)));
   } catch (error) {
-    if (!isGone(error)) throw error;
+    if (!storeGone(error)) throw error;
     if (await isStored(store, row.blobKey)) return null;
     throw new NotFoundError("Upload not found", "upload.not_found");
   }
-}
-async function isStored(store: BlobStore, key: string): Promise<boolean> {
-  if (!store.stream) return (await store.get(key)) !== null;
-  const first = await store.stream(key, { start: 0, end: 0 });
-  await first?.cancel();
-  return first !== null;
 }
 
 /** What came of it so far, to go on after the connection was cut. */
@@ -141,28 +128,16 @@ export async function pickedSoFar(deps: AppFileDeps, app: AppRef, userId: string
   const row = await theirs(deps, app, userId, id);
   const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
   const came = row.state === "writing" && row.size > 0 ? await arrived(store, row) : null;
-  const all = () => Array.from({ length: partsIn(row) }, (_, i) => i + 1);
+  const all = () => Array.from({ length: partCount(row) }, (_, i) => i + 1);
   return viewOf(store, row, came ? came.map(({ number }) => number) : all());
 }
-
-const checkPart = (row: StoredFile, number: number) => {
-  if (!Number.isInteger(number) || number < 1 || number > partsIn(row))
-    throw new ValidationError(`this file has parts 1 to ${partsIn(row)}`, "upload.no_such_part");
-};
 
 /** Links that take these parts straight to the bucket. Null: the store signs none, and they come through this server. */
 export async function signPicked(deps: AppFileDeps, app: AppRef, userId: string, id: string, numbers: number[]) {
   const row = await onItsWay(deps, app, userId, id);
   for (const number of numbers) checkPart(row, number);
   await grow(deps, app, reservedOf(row), 0);
-  const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
-  const links: { number: number; url: string }[] = [];
-  for (const number of numbers) {
-    const url = await store.parts.signedUrl(atStore(row), number, { expiresInSeconds: PART_LINK_TTL_SECONDS });
-    if (!url) return null;
-    links.push({ number, url });
-  }
-  return links;
+  return partLinks(await deps.blobs.forConfig(app.orgId, row.storageConfigId), row, numbers);
 }
 
 /** A part through this server. `read` takes its body, of so many bytes and no more, once it has its turn. */
@@ -176,14 +151,14 @@ export async function takePicked(
   checkPart(row, number);
   const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
   await withPlace(app.id, async () => {
-    const bytes = await read(partBytes(row, number));
-    if (bytes.byteLength !== partBytes(row, number))
-      throw new ValidationError(`part ${number} is ${partBytes(row, number)} bytes`, "upload.part_size");
+    const bytes = await read(partLength(row, number));
+    if (bytes.byteLength !== partLength(row, number))
+      throw new ValidationError(`part ${number} is ${partLength(row, number)} bytes`, "upload.part_size");
     await grow(deps, app, reservedOf(row), 0);
     try {
       await store.parts.put(atStore(row), number, bytes);
     } catch (error) {
-      throw isGone(error) ? closed() : error;
+      throw storeGone(error) ? closed() : error;
     }
   });
 }
@@ -205,7 +180,7 @@ async function finish(deps: AppFileDeps, app: AppRef, row: StoredFile): Promise<
   const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
   if (row.size > 0) {
     const parts = await arrived(store, row);
-    const missing = parts ? partsIn(row) - parts.length : 0;
+    const missing = parts ? partCount(row) - parts.length : 0;
     if (missing > 0) throw new ConflictError("Some parts of this file didn't arrive", "upload.incomplete", { missing });
     if (parts) await store.parts.complete(atStore(row), parts);
   } else await store.put(row.blobKey, new Uint8Array(), { contentType: row.contentType });

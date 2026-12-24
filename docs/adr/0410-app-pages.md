@@ -171,8 +171,9 @@ ways, is `{agentes: 1, type, …}`.
   host draws no pin for one that is not. An app's page uses this envelope for marks. An agent's page keeps the one
   ADR 0208 gave it.
 - **A message is the text of its JSON,** in both directions, so the host weighs it before it reads anything in it.
-- The Bridge gains the messages the five parts for files need (ADR 0415 says what the parts do). They are not
-  named yet, and naming them is this ADR's.
+- The Bridge gains the messages the five parts for files need (ADR 0415 says what the parts do). Three are named:
+  **`picture`** asks for a small picture of a file, **`file`** has the host open or download one, and **`pick`** has it
+  ask the person for files. Those of `Sound` and `Recorder` are not named yet, and naming them is this ADR's.
 - **The wire carries a number.** A page's `ready` says which wire it speaks (`wire: 1`), and either side ignores a
   type it does not know. The wire is promised to nobody (§9). It still carries a number because the phone app keeps
   the kit on disk, the one place where the host and the kit can be of different ages.
@@ -456,7 +457,7 @@ and with the Bridge's page side:
 | `/table` | 8,655 | 7,005 |
 | `/chart` | 59,748 | 16,042 |
 | `/date` | 7,477 | 2,210 |
-| `/files` | 6,577 | 2,063 |
+| `/files` | 6,634 | 2,063 |
 
 The font is 38,496. So the core's script has under 1 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 
@@ -553,7 +554,7 @@ product's viewer and sounds worked, and §11 says what the keyboard, the insets 
 came about a second after the screen mounted, nearly all of it the web view starting, and 0.1 s after the page's first
 script.
 
-Not yet measured. The parts for files and the workspace things weigh nothing yet in §10. The emulator ran on
+Not yet measured. `Sound`, `Recorder` and the workspace things weigh nothing yet in §10. The emulator ran on
 a desktop's processor, so its times are a floor and not a phone's. Nothing was run on a real iPhone: how the strip feels
 under a thumb, a press on what lies under it, a third-party keyboard, VoiceOver, larger text and any size but one are
 open. Android's predictive back animation, which the phone app's config turns off, and a bar with buttons while it is
@@ -609,7 +610,7 @@ and the breakpoints are chosen values that no real app has met.
 
 ## Not decided here
 
-- The exact fields of `lookup`, `rects` and `marked`, and the names of the messages for files. The wire is
+- The exact fields of `lookup`, `rects` and `marked`, and the names of the messages of `Sound` and `Recorder`. The wire is
   promised to nobody, so they are fixed when the Bridge is built.
 - The phone's form of the test switches and of marking an element (ADR 0412). Marking an element of an agent's page
   on the phone is itself still to come (ADR 0208).

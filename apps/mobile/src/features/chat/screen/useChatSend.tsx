@@ -41,14 +41,15 @@ import * as Clipboard from "expo-clipboard";
 import { Directory, File, Paths } from "expo-file-system";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
-import { Linking, Platform } from "react-native";
+import { Platform } from "react-native";
 import { voiceSetupSeen } from "@/lib/storage";
 import type { ComposerProps, SendHow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { handKeyToConnectAi } from "../../ai/connect-flow";
 import { openConnectAi } from "../../ai/NoAiCard";
 import { LOCAL_FILES, type LocalFile, localFilesOf, uploadMessageFiles, withSentFiles } from "../../files/local-files";
-import { chooseFiles, choosePhotos, pastedImage, takePhoto } from "../../files/pick";
+import { chooseFiles, choosePhotos } from "../../files/pick";
+import { pastedOrSaid, photoOrSaid } from "../../files/pick-said";
 import { canCancelUpload, cancelUpload, uploadEnded, uploadStarts } from "../../files/upload-progress";
 import { chatHref } from "../../links/logic";
 import { LiveQuoteBar } from "../../live-files/talk/AboutLine";
@@ -813,26 +814,14 @@ export function useChatSend({
       return;
     }
     switch (pick) {
-      case "camera": {
-        const taken = await takePhoto();
-        if (taken) return addPending(taken);
-        toast({
-          title: t("mobile.plus.noCamera"),
-          icon: "camera",
-          action: { label: t("mobile.common.openSettings"), onPress: () => void Linking.openSettings() },
-        });
-        return;
-      }
+      case "camera":
+        return addPending(await photoOrSaid(t, toast));
       case "photos":
         // iOS closes its picker as soon as the person picks and converts a video after (seconds for a long one), with
         // nothing on the screen: a thumbnail that says "preparing" holds the place until the files arrive.
         return addPending(await whilePicking(() => choosePhotos(MAX_PENDING - pending.length)));
-      case "paste": {
-        const image = await pastedImage();
-        if (image) return addPending([image]);
-        toast({ title: t("mobile.plus.pasteGone"), icon: "paste" });
-        return;
-      }
+      case "paste":
+        return addPending(await pastedOrSaid(t, toast));
       case "file":
         // Android copies a large file before its picker answers: the same "preparing" thumbnail meanwhile. iOS answers
         // only as its picker goes away, a cancel included: the thumbnail set under it came up and went on every cancel,

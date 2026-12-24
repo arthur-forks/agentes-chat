@@ -378,20 +378,25 @@ file of 256, so it doesn't grow with the file.
   height }`, or `null` for no file, and takes up to 500 paths at once. `ctx.files.folder("cases/42/")` answers where the
   picker puts files. A place's files are shown by the place's own `show(id)`, under the one rule for what an app reads there
   (ADR 0409 §6). Outside a call from a person's page both references are `null`.
-- **A reference is signed, not kept.** It holds the path and the moment it ends, sealed to one person, one app and one
-  workspace, so for anyone else it opens nothing, and no row and no log has it. It ends 60 minutes after the ten-minute step
+- **A reference is signed, not kept.** It says what it is of (the row of one of the app's files, a place and a file there, or
+  a folder's path) and when it ends, and carries a seal made for one person, one app and one workspace, so for anyone
+  else it opens nothing. No row holds it, and the server's log writes its address without it. It ends 60 minutes after the ten-minute step
   it was made in, so 50 to 60 minutes, and the same file shown again within ten minutes has the same one, which lets a page
   keep the picture it drew. A Watch that shows files is run again by the host after 40 minutes.
 - **Each use asks again.** The person must still be in the app's audience and the app open to them. An Archived app's
   references open nothing. A Paused app's own files still open and a place's don't, as with its reads. A file that was
-  replaced opens as it is now, and one that was deleted answers that it isn't there anymore.
+  replaced or deleted since answers that it isn't there anymore, and the page is given the new one with its next read.
 - **The frame gets a small picture and nothing else.** The host asks the server for one 96, 480 or 960 wide, as `Image` is
   `sm`, `md` or `lg`, four at a time. Only a JPEG, a PNG and a WebP have one. For any other file, a GIF and an SVG too, the
   part draws its kind. "Open" and "Download" send the page's word to the host, which answers nothing.
 - **What the product serves** is a download with `nosniff`, a sandboxed policy and `no-store`, whatever the file holds. Its
   viewer reads the bytes itself, and shows only what is drawn as a picture, a video, a sound or a PDF (up to 25 MB).
 - **Nothing is sent before the person presses "Add files".** The dialog shows what was chosen, dropped or pasted. The page
-  learns the paths only once every file is in the app, all of them together, and nothing at all if the person cancels.
+  learns the paths only once every file is in the app, all of them together. All their bytes go up before the first is
+  put there, so a Cancel meanwhile leaves the app nothing and the page hears nothing was added. Only after one failed at
+  that very end does a Cancel tell the page of the ones that are the app's already.
+- **The server takes every file as the person presses "Add files"**, and their bytes go one file after another. So the
+  hour of what stands for the folder is no limit on how long they take, and an app with no room says so before any byte.
 - **A name that is taken gets a number**, "plan (2).pdf", so what a person adds never replaces a file. The app says the
   folder and the person's file says the name, with what a path can't hold taken out.
 - **A picker needs a press.** Asked for by the page alone, it opens nothing. Files dropped or pasted on the page bring no
@@ -401,5 +406,6 @@ file of 256, so it doesn't grow with the file.
 - **What a person adds counts** in the app's 20 GiB a day and in the workspace's uploads a day and storage, as what code
   writes does. Until it is finished an upload is a file being written, kept for 6 hours and then swept.
 - **On the phone** the same parts open screens of the phone app: its camera, its photos, its files and what was copied, and
-  its own viewer. What a page asked for is held in memory while its screen is open, so no address holds a reference. One
+  its own viewer. A copied picture, a screenshot among them, is pasted on that screen and not on the page: a web view
+  hands a page none. What a page asked for is held in memory while its screen is open, so no address holds a reference. One
   file at a time is copied to the phone's cache, and the next one takes its place.

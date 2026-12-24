@@ -1,7 +1,8 @@
 /**
- * The files a person adds on an app's page (ADR 0415 §5), the same behind the web's dialog and the phone's sheet. All
- * their bytes go up first and are only then put in the app's files, so that a Cancel before the end leaves nothing there.
- * The page hears the paths, once, at the end.
+ * The files a person adds on an app's page (ADR 0415 §5), the same behind the web's dialog and the phone's screen. The
+ * server takes every one of them as the person presses Add, while what stands for the folder still opens it. Then their
+ * bytes go up, one file after another, and are only then put in the app's files, so that a Cancel before the end leaves
+ * nothing there. The page hears the paths, once, at the end.
  */
 import { APP_FILE_BYTES } from "@agenteschat/adapters/app-guards";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
@@ -15,7 +16,7 @@ import type { AppPick } from "./workspace-app-bridge";
 export interface PickedItem {
   id: number;
   file: File;
-  /** `sent`: its bytes are there and wait for the others'. */
+  /** `chosen`: also while it waits for its turn. `sent`: its bytes are there and wait for the others'. */
   status: "chosen" | "sending" | "sent" | "added" | "failed";
   /** The share sent so far, 0 to 1. */
   progress: number;
@@ -34,7 +35,7 @@ export interface Picks {
 type Send = (file: File, options: PartUploadOptions) => Promise<WorkspaceAppAddedFile>;
 interface Going extends PickedItem {
   stop?: AbortController;
-  /** Its bytes are there: puts it in the app's files. */
+  /** What it waits for: its turn to go up, or for the others to be there before it is put in the app's files. */
   release?: () => void;
   added?: WorkspaceAppAddedFile;
 }
@@ -55,7 +56,7 @@ export class AppPicks {
     private readonly send: Send,
     private readonly most: number,
     private readonly maxBytes: number,
-    private readonly done: (files: WorkspaceAppAddedFile[] | null) => void,
+    private readonly done: (files: WorkspaceAppAddedFile[] | null, isCanceled: boolean) => void,
   ) {}
 
   subscribe = (hear: () => void) => {
@@ -89,7 +90,9 @@ export class AppPicks {
 
   /** Takes one out, chosen or failed. */
   remove(id: number): void {
-    this.items = this.items.filter((one) => one.id !== id || inPlace(one.status) || one.status === "sending");
+    const out = this.items.find((one) => one.id === id && (one.status === "chosen" || one.status === "failed"));
+    out?.stop?.abort();
+    this.items = this.items.filter((one) => one !== out);
     this.refused = NONE;
     if (this.items.length === 0) this.started = false;
     this.tell();
@@ -99,20 +102,25 @@ export class AppPicks {
   /** Sends what is chosen, and again what failed. */
   start(): void {
     if (this.items.length === 0 || this.over) return;
+    const going = this.items.filter(({ status }) => status === "failed" || (status === "chosen" && !this.started));
     this.started = true;
     this.refused = NONE;
-    for (const one of this.items)
-      if (one.status === "failed") Object.assign(one, { status: "chosen", error: undefined });
+    for (const one of going) void this.upload(one);
     this.tell();
-    this.next();
   }
 
   /** One at a time: each goes in several parts at once already. */
   private next(): void {
     if (!this.started || this.over || this.items.some(({ status }) => status === "sending")) return;
-    const one = this.items.find(({ status }) => status === "chosen");
-    if (one) return void this.upload(one);
-    if (this.items.some(({ status }) => status === "failed")) return;
+    const waiting = this.items.filter(({ status }) => status === "chosen");
+    const one = waiting.find(({ release }) => release);
+    if (one) {
+      one.status = "sending";
+      one.release?.();
+      this.tell();
+      return;
+    }
+    if (waiting.length > 0 || this.items.some(({ status }) => status === "failed")) return;
     // Every byte is there: from here on they are the app's.
     if (this.items.every(({ status }) => status === "added")) this.end();
     else for (const { release } of this.items) release?.();
@@ -120,8 +128,16 @@ export class AppPicks {
 
   private async upload(one: Going): Promise<void> {
     const stop = new AbortController();
-    Object.assign(one, { status: "sending", progress: 0, stop });
-    this.tell();
+    Object.assign(one, { status: "chosen", progress: 0, error: undefined, stop });
+    const held = () =>
+      new Promise<void>((go, end) => {
+        stop.signal.addEventListener("abort", () => end(GONE()), { once: true });
+        one.release = () => {
+          one.release = undefined;
+          go();
+        };
+        this.next();
+      });
     try {
       one.added = await this.send(one.file, {
         signal: stop.signal,
@@ -129,13 +145,12 @@ export class AppPicks {
           one.progress = progress;
           this.tell();
         }),
-        onceSent: () =>
-          new Promise((go, end) => {
-            stop.signal.addEventListener("abort", () => end(GONE()), { once: true });
-            Object.assign(one, { status: "sent", progress: 1, release: go });
-            this.tell();
-            this.next();
-          }),
+        onceBegun: held,
+        onceSent: () => {
+          Object.assign(one, { status: "sent", progress: 1 });
+          this.tell();
+          return held();
+        },
       });
       one.status = "added";
     } catch (error) {
@@ -151,13 +166,13 @@ export class AppPicks {
   cancel(): void {
     if (this.over) return;
     for (const { stop, status } of this.items) if (status !== "added") stop?.abort();
-    this.end();
+    this.end(true);
   }
 
-  private end(): void {
+  private end(isCanceled = false): void {
     this.over = true;
     const added = this.items.flatMap((one) => one.added ?? []);
-    this.done(added.length > 0 ? added : null);
+    this.done(added.length > 0 ? added : null, isCanceled);
   }
 }
 const inPlace = (status: PickedItem["status"]) => status === "sent" || status === "added";
@@ -170,7 +185,8 @@ export function useAppPicks(
   orgId: string,
   app: string,
   ask: AppPick,
-  done: (files: WorkspaceAppAddedFile[] | null) => void,
+  /** `isCanceled`: by `cancel`, or as the dialog went away. There may be files even so. */
+  done: (files: WorkspaceAppAddedFile[] | null, isCanceled: boolean) => void,
 ) {
   const api = useApi();
   const maxBytes = Math.min(APP_FILE_BYTES, useMaxFileBytes());
@@ -182,7 +198,7 @@ export function useAppPicks(
       (file, options) => api.workspaceApps.addFile(orgId, app, ask.to, file, options),
       ask.most,
       maxBytes,
-      (files) => last.current(files),
+      (files, isCanceled) => last.current(files, isCanceled),
     );
     if (ask.files.length > 0) mine.choose(ask.files);
     return mine;

@@ -5,11 +5,12 @@ import { numberFormat } from "@agenteschat/client/lib/format";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { Button, EmptyState, GroupedList, GroupedRow, Notice, useToast } from "@/ui";
 import { iconOf } from "../files/file-row";
 import type { LocalFile } from "../files/local-files";
-import { chooseFiles, choosePhotos, pastedImage, takePhoto } from "../files/pick";
+import { chooseFiles, choosePhotos } from "../files/pick";
+import { pastedOrSaid, photoOrSaid } from "../files/pick-said";
 import { uploadPart } from "../files/upload-part";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
@@ -36,10 +37,11 @@ function Picking({ id, held: { app, ask, done } }: { id: string; held: HeldPick 
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const toast = useToast();
-  const picks = useAppPicks(orgId, app.id, ask, (files) => {
+  const picks = useAppPicks(orgId, app.id, ask, (files, isCanceled) => {
     letGo(id);
     done(files);
-    if (!files) return;
+    // Whatever cancels leaves this screen by itself.
+    if (isCanceled) return;
     leave();
     goBack();
   });
@@ -55,37 +57,24 @@ function Picking({ id, held: { app, ask, done } }: { id: string; held: HeldPick 
     void Clipboard.hasImageAsync().then(setCanPaste, () => {});
   }, []);
   const [isPicking, setPicking] = useState(false);
-  const from = async (pick: () => Promise<LocalFile[] | null>) => {
+  const from = async (pick: () => Promise<LocalFile[]>) => {
     setPicking(true);
     try {
       const files = await pick();
-      if (files && files.length > 0) picks.choose(files.map(uploadPart));
+      if (files.length > 0) picks.choose(files.map(uploadPart));
     } catch {
       toast({ title: t("mobile.files.loadFailed"), icon: "x" });
     } finally {
       setPicking(false);
     }
   };
-  const camera = async () => {
-    const taken = await takePhoto();
-    if (!taken)
-      toast({
-        title: t("mobile.plus.noCamera"),
-        icon: "camera",
-        action: { label: t("mobile.common.openSettings"), onPress: () => void Linking.openSettings() },
-      });
-    return taken;
-  };
-  const paste = async () => {
-    const image = await pastedImage();
-    if (!image) toast({ title: t("mobile.plus.pasteGone"), icon: "paste" });
-    return image && [image];
-  };
   const places = [
     { icon: "image", label: t("mobile.plus.photos"), pick: () => choosePhotos(room) },
-    { icon: "camera", label: t("mobile.plus.camera"), pick: camera },
+    { icon: "camera", label: t("mobile.plus.camera"), pick: () => photoOrSaid(t, toast) },
     { icon: "file", label: t("mobile.plus.file"), pick: chooseFiles },
-    ...(canPaste ? [{ icon: "paste" as const, label: t("mobile.plus.paste"), pick: paste }] : []),
+    ...(canPaste
+      ? [{ icon: "paste" as const, label: t("mobile.plus.paste"), pick: () => pastedOrSaid(t, toast) }]
+      : []),
   ] as const;
 
   const percent = numberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 });

@@ -18,8 +18,11 @@ function world({
   const ended: (string[] | null)[] = [];
   const stopped: string[] = [];
   const send = async ({ name, size }: File, options: PartUploadOptions): Promise<WorkspaceAppAddedFile> => {
-    log.push(`send ${name}`);
     options.signal?.addEventListener("abort", () => stopped.push(name));
+    log.push(`begin ${name}`);
+    await settle();
+    await options.onceBegun?.();
+    log.push(`send ${name}`);
     await settle();
     if (fail?.(name, "sending")) throw new Error("cut");
     await options.onceSent?.();
@@ -40,16 +43,14 @@ test("what is too large, or one too many, stays out and is said", () => {
   expect(picks.read().refused).toEqual({ larger: [], more: false });
 });
 
-test("nothing is sent before the person says so, and all are sent before the app has any", async () => {
+test("the server takes all of them as the person says so, and all are sent before the app has any", async () => {
   const { picks, log, ended } = world();
   picks.choose([file("a"), file("b")]);
   await settle();
   expect(log).toEqual([]);
   picks.start();
-  await settle();
-  await settle();
-  await settle();
-  expect(log).toEqual(["send a", "send b", "add a", "add b"]);
+  for (let i = 0; i < 5; i++) await settle();
+  expect(log).toEqual(["begin a", "begin b", "send a", "send b", "add a", "add b"]);
   expect(ended).toEqual([["in/a", "in/b"]]);
 });
 
@@ -65,6 +66,18 @@ test("a Cancel on the way leaves the app nothing, and tells the page so once", a
   expect(log.filter((line) => line.startsWith("add"))).toEqual([]);
   expect(stopped).toEqual(["a", "b"]);
   expect(ended).toEqual([null]);
+});
+
+test("one taken out as it waits for its turn is stopped, and holds nobody", async () => {
+  const { picks, log, ended, stopped } = world();
+  picks.choose([file("a"), file("b")]);
+  picks.start();
+  await settle();
+  picks.remove(2);
+  for (let i = 0; i < 5; i++) await settle();
+  expect(stopped).toEqual(["b"]);
+  expect(log).toEqual(["begin a", "begin b", "send a", "add a"]);
+  expect(ended).toEqual([["in/a"]]);
 });
 
 test("one that fails holds the others until it is tried again or taken out", async () => {

@@ -16,9 +16,11 @@ export const WIRE = 1;
  */
 export type PageErrorKind = "load" | "draw" | "code";
 
+/** The widths the server makes small pictures in. */
+export type PictureWidth = 96 | 480 | 960;
 /** What the page asks of the files its app showed it (ADR 0415 §5). `ref` and `to` are the server's own words for them. */
 export type FileAsk =
-  | { type: "picture"; ref: string; width: 96 | 480 | 960 }
+  | { type: "picture"; ref: string; width: PictureWidth }
   | { type: "pick"; to: string; most: number };
 
 export type ToHost =

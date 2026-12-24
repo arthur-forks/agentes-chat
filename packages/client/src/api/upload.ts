@@ -37,6 +37,8 @@ export interface UploadTarget {
 }
 
 export interface PartUploadOptions extends UploadOptions {
+  /** Waited for once the server takes the file, before any of its bytes goes. */
+  onceBegun?: () => Promise<void>;
   /** Waited for between the last part and the finish: until then nothing of the file is anywhere. */
   onceSent?: () => Promise<void>;
 }
@@ -304,6 +306,7 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
       const one = `${base}/${enc(up.id)}`;
       const route = { direct: up.direct, directWorked: false };
       try {
+        await options.onceBegun?.();
         await sendParts(one, file, up, new Set(up.received), route, options);
         await options.onceSent?.();
         return await finish<Saved>(

@@ -137,7 +137,7 @@ const KNOWN = {
   // Said with what it is a limit of, below.
   "workspace_app.files_a_day": "workspaceApps.refusals.limitReached",
   "workspace_app.file_ref_over": "errors.workspaceApps.fileRefOver",
-  "workspace_app.paused": "appKit.paused",
+  "workspace_app.paused": "workspaceApps.refusals.paused",
   "workspace_app.no_folder": "errors.said.gone",
   "workspace_app.full": "workspaceApps.refusals.appFull",
   "workspace_app.files_away": "errors.said.storageDown",

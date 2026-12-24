@@ -70,7 +70,8 @@ export const OneTooManyOfOne: StoryObj = screen(at, { ...opened(dropping(THREE.s
 
 export const Sending: StoryObj = screen(at, {
   ...opened(dropping(THREE), {
-    takes: async (file, { onProgress, onceSent }) => {
+    takes: async (file, { onProgress, onceBegun, onceSent }) => {
+      await onceBegun?.();
       if (file.name === "cake.png") await onceSent?.();
       onProgress?.(0.42);
       return new Promise(() => {});
@@ -84,7 +85,8 @@ export const Sending: StoryObj = screen(at, {
 
 export const Failed: StoryObj = screen(at, {
   ...opened(dropping([...THREE, [LONG, 10]]), {
-    takes: async (file, { onceSent }) => {
+    takes: async (file, { onceBegun, onceSent }) => {
+      await onceBegun?.();
       if (file.name === "invoice.pdf") throw new ApiError(429, "workspace_app.files_a_day", "", { seconds: 7200 });
       if (file.name === LONG) throw new ApiError(409, "workspace_app.paused", "");
       await onceSent?.();

@@ -26,6 +26,10 @@ import { readsItem } from "./places/read";
 import { AS_ITSELF, placeFor } from "./places/readable";
 import { piecesWhile } from "./while-allowed";
 
+/** Nobody opens or adds a file there: an Archived app's own page isn't drawn either. */
+function notArchived({ state }: { state: string }) {
+  if (state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
+}
 const gone = () => new NotFoundError("This file isn't here any more", "workspace_app.file_gone");
 
 /** Counts one of the person's in the app, and refuses the one too many. */
@@ -42,7 +46,7 @@ async function counted(
 async function opened(deps: AppPageDeps, asking: AppPageAsking, ref: string, rate: [string, number]) {
   const { app, version, standing, viewer } = await openAppTo(deps.db, asking);
   await counted(deps, { appId: app.id, userId: viewer.id }, rate);
-  if (standing.state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
+  notArchived(standing);
   const found = deps.fileRefs?.open({ orgId: app.orgId, appId: app.id, userId: viewer.id }, ref);
   if (!found) throw gone();
   if (found.isOver)
@@ -142,7 +146,7 @@ function asPerson(error: unknown): never {
 /** Where a person may add files now: an app that acts, and that they may use. */
 async function taking(deps: AppPageDeps, asking: AppPageAsking) {
   const { app, standing, viewer } = await openAppTo(deps.db, asking);
-  if (standing.state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
+  notArchived(standing);
   if (standing.state === "paused") throw paused();
   return { app, userId: viewer.id };
 }

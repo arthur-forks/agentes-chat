@@ -2,7 +2,7 @@
  * What stands for a file on an app's page (ADR 0415 §5): the server makes it as the app's code hands the file to one
  * person, and it opens that file for that person in that app, for an hour at most. Nothing of it is kept: it says what it
  * is of, and carries what only this server makes of that and of whose it is. What it opens is weighed each time it is used
- * (`shown.ts`, `picked.ts`), so a reference is no right to anything by itself.
+ * (`../page-files.ts`), so a reference is no right to anything by itself.
  */
 import { timingSafeEqual } from "node:crypto";
 import { APP_FILE_REF_MS, APP_FILE_REF_STEP_MS } from "@agenteschat/adapters";

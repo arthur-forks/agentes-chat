@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { createFakeErrorReporter } from "@agenteschat/adapters";
-import { createLogger } from "../src/logger";
+import { createLogger, loggedPath } from "../src/logger";
 
 describe("logger", () => {
   let out: ReturnType<typeof spyOn<Console, "log">>;
@@ -102,4 +102,11 @@ describe("logger", () => {
     expect(line.severity).toBe("INFO");
     expect(line.message).toBe("booted");
   });
+});
+
+test("a path is logged without what opens a file on an app's page", () => {
+  const page = "/api/app/organizations/o1/workspace-apps/orders/page";
+  for (const what of ["", "/about", "/picture"])
+    expect(loggedPath(`${page}/files/WyJvd24i.c2lnbmVk${what}`)).toBe(`${page}/files/…${what}`);
+  expect(loggedPath(`${page}/uploads/u1/finish`)).toBe(`${page}/uploads/u1/finish`);
 });

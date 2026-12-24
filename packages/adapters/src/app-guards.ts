@@ -605,10 +605,11 @@ export const APP_PAGE_PICTURES_A_MINUTE = 600;
 export const APP_PAGE_FILE_READS_A_MINUTE = 300;
 /** Files a person adds at once with a File picker. */
 export const APP_PICKED_FILES = 10;
-/** Files one person has on their way into one app, those a broken connection left among them, and begun in a minute. Chosen. */
+/** Files one person has on their way into one app, those a broken connection left among them. Chosen. */
 export const APP_PICKED_OPEN = 30;
 /** One a person sends that got nothing for so long is given up: a slow line's parts may go straight to a bucket. Chosen. */
 export const APP_PICKED_WRITING_MS = 6 * 60 * MINUTE;
+/** Files one person begins to add to one app in a minute. Chosen. */
 export const APP_PICKS_A_MINUTE = 60;
 
 /*
