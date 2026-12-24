@@ -1,0 +1,54 @@
+import { account, defineApp, hmac, plain, secret, secrets, webhook } from "@agenteschat/app";
+import { inbox } from "./lib/inbox";
+import { receive } from "./lib/incoming";
+import { forPerson, readNumber } from "./lib/meta";
+import { leftBehind, send } from "./lib/outgoing";
+import { setup } from "./lib/setup";
+
+export default defineApp({
+  name: "WhatsApp inbox",
+  description: "The team reads and answers the texts customers send to its WhatsApp number.",
+  language: "en",
+  mark: { color: "green" },
+  accounts: {
+    meta: account({
+      scope: "app",
+      hosts: ["graph.facebook.com"],
+      auth: secrets({
+        phone_number_id: plain({ label: "Phone number ID" }),
+        account_id: plain({ label: "WhatsApp Business Account ID" }),
+        token: secret({ label: "Access token of the system user" }),
+        app_secret: secret({ label: "App secret" }),
+        verify_token: secret({ label: "Verify token (make one up)", readable: true }),
+        pin: secret({ label: "Six-digit PIN of the number (choose one if it has none)" }),
+      }),
+      check: async (ctx) => {
+        try {
+          const { display_phone_number, verified_name } = await readNumber(ctx);
+          return { as: `${verified_name}, ${display_phone_number}` };
+        } catch (error) {
+          throw await forPerson(ctx, "Reading the number", error);
+        }
+      },
+    }),
+  },
+  webhooks: {
+    whatsapp: webhook({
+      methods: ["GET", "POST"],
+      signature: hmac({ header: "x-hub-signature-256", prefix: "sha256=", secret: "meta.app_secret" }),
+      // Meta gathers up to 3 MB in a call.
+      maxBody: "4 MiB",
+      respond: {
+        GET: async (ctx, { query }) => {
+          const { verify_token } = await ctx.accounts.meta.get();
+          const isMeta = query["hub.mode"] === "subscribe" && query["hub.verify_token"] === verify_token;
+          return isMeta ? { status: 200, body: query["hub.challenge"] ?? "" } : { status: 403 };
+        },
+      },
+      handle: (ctx, call) => receive(ctx, call.json()),
+    }),
+  },
+  durable: { send },
+  schedules: { leftBehind },
+  tools: { inbox, setup },
+});

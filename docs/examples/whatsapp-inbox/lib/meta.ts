@@ -1,0 +1,71 @@
+/**
+ * Meta's WhatsApp Cloud API, as its documentation describes version 27.0:
+ * https://developers.facebook.com/docs/whatsapp/cloud-api
+ */
+import { AppError, type Ctx, PlatformError, z } from "@agenteschat/app";
+import { META_MS } from "./limits";
+
+const API = "https://graph.facebook.com/v27.0";
+
+const Fault = z.object({
+  error: z.object({
+    code: z.number(),
+    message: z.string().default(""),
+    error_data: z.object({ details: z.string().optional() }).optional(),
+  }),
+});
+
+/** Meta heard the call, and answered with an error. */
+export class MetaError extends Error {
+  readonly code: number;
+  constructor(
+    readonly status: number,
+    answer: unknown,
+  ) {
+    const said = Fault.safeParse(answer).data?.error;
+    super(said ? `${said.error_data?.details ?? said.message} (error ${said.code})` : `error ${status}`);
+    this.code = said?.code ?? 0;
+  }
+  /** The token is over, or was never one. */
+  get isToken() {
+    return this.status === 401 || this.code === 190;
+  }
+  /** Too much at once: nothing was done, and a later call may go through. */
+  get isTooMuch() {
+    return this.status === 429 || [4, 80007, 130429, 131056].includes(this.code);
+  }
+}
+
+/** One call. `post`: what it sends, without which it only reads. */
+export async function askMeta(ctx: Ctx, path: string, post?: object): Promise<unknown> {
+  const { token } = await ctx.accounts.meta.get();
+  const answer = await fetch(`${API}/${path}`, {
+    method: post ? "POST" : "GET",
+    headers: { authorization: `Bearer ${token}`, ...(post && { "content-type": "application/json" }) },
+    body: post && JSON.stringify(post),
+    signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(META_MS)]),
+  });
+  if (answer.ok) return answer.json();
+  throw new MetaError(answer.status, await answer.json().catch(() => null));
+}
+
+const PhoneNumber = z.object({
+  display_phone_number: z.string(),
+  verified_name: z.string().default("no name yet"),
+  status: z.string().default(""),
+});
+export const readNumber = async (ctx: Ctx) => {
+  const { phone_number_id } = await ctx.accounts.meta.get();
+  const fields = "display_phone_number,verified_name,status";
+  return PhoneNumber.parse(await askMeta(ctx, `${encodeURIComponent(phone_number_id)}?fields=${fields}`));
+};
+
+/** What went wrong with a call to Meta that a person made, for them. */
+export async function forPerson(ctx: Ctx, doing: string, error: unknown): Promise<Error> {
+  if (error instanceof PlatformError || error instanceof AppError) return error;
+  if (!(error instanceof MetaError)) return new AppError("no_answer", `${doing}: Meta didn't answer. Try again.`);
+  if (error.isToken) await tokenIsOver(ctx);
+  return new AppError("meta_refused", `${doing}: ${error.message}`);
+}
+export const tokenIsOver = (ctx: Ctx) =>
+  ctx.accounts.meta.needsReconnect("Meta no longer takes this token. Make another one and connect the account again.");
