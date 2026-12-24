@@ -2498,7 +2498,7 @@ export async function fileForApp(
   deps: ArtifactDeps,
   orgId: string,
   artifactId: string,
-): Promise<{ type: string } & ({ stored: StoredObject } | { body: Uint8Array }) | null> {
+): Promise<({ type: string } & ({ stored: StoredObject } | { body: Uint8Array })) | null> {
   const [a] = await deps.db
     .select()
     .from(artifacts)

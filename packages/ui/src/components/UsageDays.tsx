@@ -16,11 +16,24 @@ export interface UsageDay {
   title?: string;
 }
 
-/** A month day by day: a column per day, stacked by source. Decorative: the caller gives the words in `label`. */
-export function UsageDays({ days, label, className }: { days: UsageDay[]; label: string; className?: string }) {
+/**
+ * A month day by day: a column per day, stacked by source. Decorative: the caller gives the words in `label`. `size="sm"`:
+ * a few days in the accent's colour, small under a line that says them.
+ */
+export function UsageDays({
+  days,
+  label,
+  className,
+  size,
+}: {
+  days: UsageDay[];
+  label: string;
+  className?: string;
+  size?: "sm";
+}) {
   return (
     <div
-      className={cx("ac-usage-days", className)}
+      className={cx("ac-usage-days", size && `ac-usage-days--${size}`, className)}
       role="img"
       aria-label={label}
       style={{ "--days": days.length } as CSSProperties}

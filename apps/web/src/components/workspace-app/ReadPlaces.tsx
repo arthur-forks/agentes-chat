@@ -12,7 +12,6 @@ import { useToast } from "@/lib/toast";
 import { SeeAll } from "./manage/SeeAll";
 import { TakeBack } from "./manage/TakeBack";
 import { RequestDialog } from "./ReachRequest";
-import "./read-places.css";
 
 /**
  * The places of the workspace an app was given to read (ADR 0409 §6, §14), each with how often it read there, to take back
@@ -138,7 +137,7 @@ function ReadDays({ days, name }: { days: readonly number[]; name: string }) {
   if (most <= 0) return null;
   return (
     <UsageDays
-      className="wa-reads"
+      size="sm"
       label={`${t("workspaceApps.reads.days")}: ${name}`}
       days={days.map((count, i) => ({
         key: String(i),

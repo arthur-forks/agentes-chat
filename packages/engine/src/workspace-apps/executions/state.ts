@@ -22,9 +22,9 @@ import { type AccountsAsking, type AppAccounts, accountsAsked } from "../account
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
 import type { AppOutbound } from "../outbound";
+import type { AppPlacesDeps } from "../places/ask";
 import { pauseReason, stateColumns, stateOf } from "../standing";
 import type { AppVersion } from "../versions";
-import type { AppPlacesDeps } from "../places/ask";
 import type { WebhookAddresses } from "../webhooks/address";
 
 export const {

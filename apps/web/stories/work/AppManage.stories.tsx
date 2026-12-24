@@ -271,7 +271,7 @@ const reads: Partial<FakeAppAccess> = {
     fakeReadPlace("eng", { ...stopped, place: { id: "ch-eng", name: "eng" }, again: true }),
   ],
 };
-export const ReadsPlaces = at({ access: reads, play: shows(".wa-reads") });
+export const ReadsPlaces = at({ access: reads, play: shows(".ac-usage-days") });
 export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
 

@@ -3,8 +3,8 @@ import { and, type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { fileSeenSql, taskSeenSql } from "../../task-access";
 import type { AppRef } from "../database";
 import { appLevelSql } from "../seen";
-import { type BoundPlace, HOLDS, type ItemKind } from "./readable";
 import { readsItem } from "./read";
+import { type BoundPlace, HOLDS, type ItemKind } from "./readable";
 
 const { artifacts, channelMembers, channels, issues, organizationMembers, users, workspaceApps } = schema;
 
