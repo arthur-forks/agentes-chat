@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Apps' databases on a real PostgreSQL (ADR 0404): hostile statements with no list in front of them, limits of time and
-# size, the standing check with changes planted, the pool beside busy apps, a pooler that keeps no session, and Durable
-# executions (ADR 0405) under servers that end, several of them, and a burst. Starts
-# docker-compose.yml's PostgreSQL and a PgBouncer in containers that go once they stop, on ports Docker picks. After
-# `bun install`. What follows goes to `bun test` (`-t "a pooler"`).
+# size, the standing check with changes planted, the pool beside busy apps, a pooler that keeps no session, a backup
+# restored as the self-hosting guide says, without the server's secret and with changes planted in it too, and Durable
+# executions (ADR 0405) under servers that end, several of them, and a burst. Starts docker-compose.yml's PostgreSQL, a
+# PgBouncer and the restores' servers in containers that go once they stop, on ports Docker picks. After `bun install`.
+# What follows goes to `bun test` (`-t "a pooler"`).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,7 +15,7 @@ password=stand-in-password
 finish() {
   status=$?
   if [ $status -ne 0 ]; then docker logs --tail 40 "$prefix-pg" 2>&1 || true; fi
-  docker stop --time 2 "$prefix-pg" "$prefix-pooler" > /dev/null 2>&1 || true
+  docker stop --time 2 "$prefix-pg" "$prefix-pooler" "$prefix-servers" > /dev/null 2>&1 || true
 }
 trap finish EXIT
 
@@ -28,6 +29,10 @@ docker run --rm --detach --name "$prefix-pg" --memory 1500m --memory-swap 1500m 
   -e POSTGRES_USER=agentes -e POSTGRES_PASSWORD=$password -p 127.0.0.1::5432 \
   "$image" postgres -c max_locks_per_transaction=256 -c fsync=off -c temp_tablespaces=small > /dev/null
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$prefix-pg")
+
+# Where the restores start PostgreSQL servers of their own (packages/engine/test/app-database/servers.ts).
+docker run --rm --detach --init --name "$prefix-servers" --memory 1500m --memory-swap 1500m --cpus 2 --shm-size 256m \
+  --tmpfs /var/lib/postgresql:size=900m,uid=999 --entrypoint sleep "$image" infinity > /dev/null
 
 # PgBouncer from PostgreSQL's own packages, which the image knows. It signs a client in, and on, by the secret
 # PostgreSQL keeps.
@@ -60,4 +65,6 @@ docker exec --detach --user postgres "$prefix-pooler" pgbouncer /tmp/pgbouncer.i
 
 APP_DATABASE_TEST_URL="postgres://agentes:$password@127.0.0.1:$(port_of "$prefix-pg" 5432)/agentes" \
   APP_DATABASE_TEST_POOLER="postgres://127.0.0.1:$(port_of "$prefix-pooler" 6432)" \
-  bun test ./packages/engine/test/app-database/postgres.test.ts ./packages/engine/test/app-database/executions.test.ts "$@"
+  APP_DATABASE_TEST_CONTAINER="$prefix-servers" \
+  bun test ./packages/engine/test/app-database/postgres.test.ts ./packages/engine/test/app-database/executions.test.ts \
+  ./packages/engine/test/app-database/restore.test.ts "$@"

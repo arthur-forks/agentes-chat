@@ -1,11 +1,12 @@
 /**
- * The standing check (ADR 0404 §5): whether what keeps apps' statements apart still stands as the server made it. One
- * read of the catalog, over every app at once.
+ * The standing check (ADR 0404 §5): whether what keeps apps' statements apart still stands as the server made it. A few
+ * reads of the catalog, over every app at once.
  */
 import { type Executor, rowsOf, sql } from "@agenteschat/db";
 import {
   FUNCTIONS,
   FUNCTIONS_SCHEMA,
+  isStray,
   namesOf,
   OWN_FUNCTIONS,
   ownFunctionFault,
@@ -13,6 +14,7 @@ import {
   SCHEMA_PATTERN,
   schemaNameOf,
 } from "./shape";
+import { LISTED_FUNCTIONS } from "./statement";
 
 export interface Finding {
   /** The id of the database it was found in. Null: it is no one app's, and lets none run. */
@@ -38,23 +40,85 @@ const kinds = JSON.stringify(
   })),
 );
 
-/** `login`: the apps' login role; null on PGlite, which has none and whose `public` stays open. */
-export async function findDrift(db: Executor, login: string | null): Promise<Finding[]> {
+/** The first id PostgreSQL gives to what is made after its own: all of that is above. */
+const FIRST_OWN_OID = 16_384;
+
+/**
+ * What an app's schema holds that no App migration makes, a query of `id` and `wrong` over `app`: a dump somebody wrote
+ * to may bring any of it, and it would run, or change what is kept, as the app writes and reads. What a default, a check,
+ * an index or a view calls is read from its stored form, as PostgreSQL records no use of its own functions.
+ */
+const PLANTED = sql`
+    select distinct held.id, 'its schema holds ' || held.what || ', which no App migration makes' as wrong from (
+      with space as (select a.id, a.name, n.oid as ns from app a join pg_namespace n on n.nspname = a.name),
+        rel as (select s.id, s.ns, c.oid, c.relowner, c.relacl from space s join pg_class c on c.relnamespace = s.ns),
+        piece as materialized (
+          select id, ns, 'pg_class'::regclass as class, oid, null::text as tree from rel
+          union all select r.id, r.ns, 'pg_attrdef'::regclass, d.oid, d.adbin::text from rel r join pg_attrdef d on d.adrelid = r.oid
+          union all select r.id, r.ns, 'pg_rewrite'::regclass, w.oid, w.ev_action::text from rel r join pg_rewrite w on w.ev_class = r.oid
+          union all select r.id, r.ns, 'pg_constraint'::regclass, k.oid, k.conbin::text from rel r join pg_constraint k on k.conrelid = r.oid
+          union all select r.id, r.ns, null, null, concat(i.indexprs, i.indpred) from rel r join pg_index i on i.indexrelid = r.oid)
+      select s.id, case d.classid when 'pg_proc'::regclass then 'a function' when 'pg_class'::regclass then 'a relation of another kind'
+          when 'pg_type'::regclass then 'a type that is no enum' else 'something of ' || d.classid::regclass end as what
+        from space s join pg_depend d on d.refclassid = 'pg_namespace'::regclass and d.refobjid = s.ns
+        where not (d.classid = 'pg_class'::regclass and exists (select 1 from pg_class c where c.oid = d.objid and c.relkind in ('r', 'v', 'S')))
+          and not (d.classid = 'pg_type'::regclass and exists (select 1 from pg_type t where t.oid = d.objid and t.typtype = 'e'))
+      union all
+      select r.id, 'a trigger' from rel r join pg_trigger t on t.tgrelid = r.oid where not t.tgisinternal
+      union all
+      select r.id, 'a rule' from rel r join pg_rewrite w on w.ev_class = r.oid where w.rulename <> '_RETURN'
+      union all
+      select r.id, 'a policy' from rel r join pg_policy p on p.polrelid = r.oid
+      union all
+      select r.id, 'a table that is a part of another' from rel r join pg_inherits i on r.oid in (i.inhrelid, i.inhparent)
+      union all
+      select r.id, 'a table that another schema''s refers to' from rel r
+        join pg_constraint k on k.confrelid = r.oid and k.connamespace <> r.ns
+      union all
+      select r.id, 'a table open to others' from rel r where exists (
+          select 1 from aclexplode(r.relacl) g where g.grantee <> r.relowner)
+        or exists (select 1 from pg_attribute a, aclexplode(a.attacl) g where a.attrelid = r.oid and g.grantee <> r.relowner)
+      union all
+      select p.id, 'what uses something outside it' from piece p
+        join pg_depend d on d.classid = p.class and d.objid = p.oid and d.refobjid >= ${FIRST_OWN_OID}
+        where case d.refclassid
+          when 'pg_namespace'::regclass then d.refobjid <> p.ns
+          when 'pg_class'::regclass then not exists (select 1 from pg_class c where c.oid = d.refobjid and c.relnamespace = p.ns)
+          when 'pg_type'::regclass then not exists (select 1 from pg_type t where t.oid = d.refobjid and t.typnamespace = p.ns)
+          when 'pg_constraint'::regclass then not exists (select 1 from pg_constraint k where k.oid = d.refobjid and k.connamespace = p.ns)
+          -- An update of the system's own languages brings new ones among PostgreSQL's.
+          when 'pg_collation'::regclass then not exists (
+            select 1 from pg_collation c where c.oid = d.refobjid and c.collnamespace = 'pg_catalog'::regnamespace)
+          else true end
+      union all
+      select p.id, 'what calls a function off the server''s list' from piece p
+        cross join lateral regexp_matches(p.tree, ':(?:funcid|aggfnoid|winfnoid) (\\d+)', 'g') called
+        join pg_proc f on f.oid = called[1]::oid
+        -- One that isn't volatile only computes, and a cast or an operator may be one of those.
+        where f.provolatile = 'v' and f.proname <> all(${sql.param(`{${[...LISTED_FUNCTIONS].join(",")}}`)}::text[])
+    ) held`;
+
+/**
+ * `login`: the apps' login role; null on PGlite, which has none and whose `public` stays open. `only`: what is wrong with
+ * that database, and nothing of what concerns all.
+ */
+export async function findDrift(db: Executor, login: string | null, only?: string): Promise<Finding[]> {
   const mark = standIn.schema;
   const apps = sql`
-    app as (select d.id, ${schemaNameOf(sql`d.id`)} as name from workspace_app_databases d),
+    app as (select d.id, ${schemaNameOf(sql`d.id`)} as name from workspace_app_databases d
+      ${only ? sql`where d.id = ${only}` : sql``}),
     kind as (select k.* from jsonb_to_recordset(${kinds}::jsonb) as k(kind text, args text, source text, pins text[])),
     fn as (
       select p.oid, p.proname, pg_get_userbyid(p.proowner) as owner, p.prosecdef, p.proconfig, p.prosrc,
         pg_get_function_identity_arguments(p.oid) as params, oidvectortypes(p.proargtypes) as args,
-        (select array_agg(pg_get_userbyid(a.grantee) || ' ' || a.privilege_type || case when a.is_grantable then '*' else '' end order by 1)
-          from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a) as grants
+        array(select pg_get_userbyid(a.grantee) || ' ' || a.privilege_type || case when a.is_grantable then '*' else '' end collate "C"
+          from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a order by 1) as grants
       from pg_proc p where p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA})),
     want as (
       select a.id, a.name as role, k.kind, k.args, a.name || '_' || k.kind as proname,
         replace(k.source, ${mark}, a.name) as source,
         array(select replace(pin, ${mark}, a.name) from unnest(k.pins) pin) as pins,
-        array(select g from unnest(array[a.name || ' EXECUTE', ${login}::text || ' EXECUTE']) g where g is not null order by g) as grants
+        array(select g from unnest(array[a.name || ' EXECUTE', ${login}::text || ' EXECUTE']) g where g is not null order by g collate "C") as grants
       from app a cross join kind k)`;
   const rows = rowsOf<Finding>(
     await db.execute(sql`
@@ -69,18 +133,6 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
       from want w left join fn f on f.proname = w.proname and f.args = w.args
       where f.oid is null or f.owner <> w.role or not f.prosecdef or f.proconfig is distinct from w.pins
         or f.grants is distinct from w.grants or f.prosrc <> w.source
-    union all
-    select null, 'a function of no app is among the apps'' functions: ' || f.proname from fn f
-      where not exists (select 1 from want w where w.proname = f.proname and w.args = f.args)
-        and (f.proname, f.args) not in (${sql.join(
-          OWN_FUNCTIONS.map(({ name, args }) => sql`(${name}, ${args})`),
-          sql`, `,
-        )})
-    union all
-    select null, r.wrong from (${sql.join(
-      OWN_FUNCTIONS.map((own) => sql`(${ownFunctionFault(own, login)})`),
-      sql` union all `,
-    )}) r
     union all
     select a.id, 'its role ' || case
         when r.rolname is null then 'is missing'
@@ -123,6 +175,20 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
       join app a on a.name in (held.rolname, member.rolname)
       where member.rolname = a.name or member.rolname <> current_user or m.inherit_option
     union all
+    ${PLANTED}`),
+  );
+  if (only) return rows;
+  const ofAll = rowsOf<Finding>(
+    await db.execute(sql`
+    with ${apps}
+    select null as id, 'a function of no app is among the apps'' functions: ' || f.proname as wrong from fn f
+      where ${isStray(sql`f.proname`, sql`f.args`)}
+    union all
+    select null, r.wrong from (${sql.join(
+      OWN_FUNCTIONS.map((own) => sql`(${ownFunctionFault(own, login)})`),
+      sql` union all `,
+    )}) r
+    union all
     select null, 'the schema of the apps'' functions ' || case
         when n.oid is null then 'is missing'
         when pg_get_userbyid(n.nspowner) <> current_user then 'belongs to ' || pg_get_userbyid(n.nspowner)
@@ -137,7 +203,7 @@ export async function findDrift(db: Executor, login: string | null): Promise<Fin
     select null, 'a schema of an app has no app: ' || n.nspname from pg_namespace n
       where n.nspname ~ ${SCHEMA_PATTERN} and not exists (select 1 from app a where a.name = n.nspname)`),
   );
-  return [...rows, ...(login ? await findLoginDrift(db, login) : [])];
+  return [...rows, ...ofAll, ...(login ? await findLoginDrift(db, login) : [])];
 }
 
 /** The apps' login role, and what everyone may do where the server's own tables are. */

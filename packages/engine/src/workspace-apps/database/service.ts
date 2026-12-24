@@ -30,6 +30,7 @@ import {
 import { and, type Database, eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../../errors";
 import { assertStorageRoom } from "../../limits";
+import { checkFilesOfAll } from "../files";
 import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, versionMigrations } from "../migrations";
 import { notePauses } from "../standing";
 import {
@@ -51,7 +52,9 @@ import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, 
 import {
   type AppsLogin,
   ASK_STILL,
+  BackupRunning,
   createFunctionsSchema,
+  dropStrayFunctions,
   FUNCTIONS_SCHEMA,
   lockShapes,
   namesOf,
@@ -60,6 +63,7 @@ import {
   rebuildShape,
   schemaNameOf,
   TAKE_RECEIPT,
+  takeBackupTurn,
 } from "./shape";
 import {
   type CheckedStatement,
@@ -191,6 +195,8 @@ interface Known {
 
 export function createAppDatabases({ db, connections, login, log, pubsub, blobs }: AppDatabasesOptions): AppDatabases {
   const role = login?.name ?? null;
+  /** The database was put right as a restored one is, and the apps' files weren't looked at yet. */
+  let restored = false;
   let status: AppDatabaseStatus = connections ? { state: "starting" } : { state: "off", reason: "built_in" };
   let postgres: Pick<KnownNames, "types" | "functions"> = { types: new Set(), functions: new Set() };
   const known = new Map<string, Known>();
@@ -213,7 +219,10 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
 
   /** Marks the apps a check found a fault with, and the ones that pass again. */
   const mark = async (findings: Finding[]) => {
-    const wrong = new Map(findings.flatMap(({ id, wrong }) => (id ? [[id, wrong] as const] : [])));
+    // All that is wrong with one, for whoever puts it right.
+    const wrong = new Map<string, string>();
+    for (const found of [...findings].sort((a, b) => (a.wrong < b.wrong ? -1 : 1)))
+      if (found.id) wrong.set(found.id, [wrong.get(found.id) ?? [], found.wrong].flat().join("; "));
     const records = await db
       .select({
         id: workspaceAppDatabases.id,
@@ -223,17 +232,21 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
       .from(workspaceAppDatabases);
     for (const { id, appId, broken } of records) {
       const now = wrong.get(id) ?? null;
-      if ((now === null) === (broken === null)) continue;
+      if (now === broken) continue;
       await db.transaction(async (tx) => {
         await tx
           .update(workspaceAppDatabases)
-          .set({ broken: now, brokenAt: now ? new Date() : null })
+          .set({ broken: now, ...(now && broken ? {} : { brokenAt: now ? new Date() : null }) })
           .where(eq(workspaceAppDatabases.id, id));
         await notePauses(tx, eq(schema.workspaceApps.id, appId));
       });
       known.delete(appId);
       if (now)
-        log?.error("an app's database isn't as the server made it: the app's calls are refused", { appId, wrong: now });
+        log?.error("an app's database isn't as the server made it: the app's calls are refused", {
+          appId,
+          schema: namesOf(id).schema,
+          wrong: now,
+        });
       else log?.info("an app's database is as the server made it again", { appId });
     }
   };
@@ -277,36 +290,64 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     if (!server || server.version < OLDEST_POSTGRES) return off("version");
     if (!server.roles || !server.schemas) return off("roles");
     try {
-      await db.transaction(async (tx) => {
+      const strays = await db.transaction(async (tx) => {
         await lockShapes(tx);
         if (login) await prepareServer(tx, login);
         else await createFunctionsSchema(tx, null);
+        return dropStrayFunctions(tx);
       });
+      if (strays.length > 0)
+        log?.warn("functions the server has no use for were dropped from among the apps'", { functions: strays });
     } catch (error) {
       if (stateOf(error) !== "42501") throw error;
       return off("roles", String(causeOf(error)));
     }
-    const swept = await sweepAppDatabases(db);
+    const swept = await sweepAppDatabases(db, (schema, error) =>
+      log?.error("a database of an app that is gone can't be dropped", { schema, error: String(causeOf(error)) }),
+    );
     if (swept > 0) log?.info("databases of apps that are gone were dropped", { databases: swept });
 
     let findings = await findDrift(db, role);
     const wrong = [...new Set(findings.flatMap(({ id }) => id ?? []))];
+    let rebuilt = 0;
     if (wrong.length > 0) {
+      const paused = await db
+        .select({ id: workspaceAppDatabases.id })
+        .from(workspaceAppDatabases)
+        .where(isNotNull(workspaceAppDatabases.broken));
+      const isPaused = (id: string) => paused.some((one) => one.id === id);
       // A restore brings no roles, and may leave everything the server's own.
       for (const id of wrong)
-        await db
-          .transaction(async (tx) => {
+        try {
+          const again = await db.transaction(async (tx) => {
             await lockShapes(tx);
+            // A server that starts beside this one may have been here first, and serve the app by now.
+            if ((await findDrift(tx, role, id)).length === 0) return false;
+            await takeBackupTurn(tx);
             await rebuildShape(tx, namesOf(id), role);
-          })
-          .catch((error) => log?.error("an app's database can't be rebuilt", { id, error: String(causeOf(error)) }));
+            return true;
+          });
+          if (!again) continue;
+          rebuilt++;
+          if (!isPaused(id)) restored = true;
+        } catch (error) {
+          if (error instanceof BackupRunning) {
+            // An app that is Paused for it already holds up no other.
+            if (isPaused(id)) continue;
+            throw error;
+          }
+          log?.error("an app's database can't be rebuilt", { id, error: String(causeOf(error)) });
+        }
       findings = await findDrift(db, role);
-      log?.info("apps' databases were rebuilt", { databases: wrong.length, stillWrong: findings.length });
+      if (rebuilt > 0) log?.info("apps' databases were rebuilt", { databases: rebuilt, stillWrong: findings.length });
     }
     await readPostgres();
     await settleAll();
     findings.push(...(await lookAgain()));
     await mark(findings);
+    // A restored database, whose files may have come from another backup, or from none.
+    if (restored) await checkFilesOfAll(db);
+    restored = false;
     const [all] = ofAll(findings);
     if (all) return off(all.open ? "open" : "unsafe", all.wrong);
     const sessions = await (connections as AppConnections).sessions();
@@ -331,7 +372,14 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
   const start = () => {
     if (!connections) return Promise.resolve(off("built_in"));
     starting ??= prepare()
-      .catch((error) => off("unreachable", String(causeOf(error))))
+      .catch((error) => {
+        if (!(error instanceof BackupRunning)) return off("unreachable", String(causeOf(error)));
+        // Asked again until the dump ends, as while apps are off.
+        if (told !== "backup") log?.info("Workspace apps wait for a backup of the database to end");
+        told = "backup";
+        status = { state: "starting" };
+        return status;
+      })
       .finally(() => {
         starting = null;
       });

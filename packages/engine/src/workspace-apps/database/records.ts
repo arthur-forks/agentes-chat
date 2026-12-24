@@ -3,7 +3,17 @@ import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transa
 import { noSuchApp } from "../builds";
 import { lockChanges } from "../migrations";
 import { findDrift } from "./check";
-import { createShape, dropShape, FUNCTIONS_SCHEMA, lockShapes, namesOf, SCHEMA_PATTERN, schemaNameOf } from "./shape";
+import {
+  BackupRunning,
+  createShape,
+  dropShape,
+  FUNCTIONS_SCHEMA,
+  lockShapes,
+  namesOf,
+  SCHEMA_PATTERN,
+  schemaNameOf,
+  takeBackupTurn,
+} from "./shape";
 
 const { organizations, workspaceAppDatabases, workspaceApps } = schema;
 
@@ -45,7 +55,7 @@ export async function ensureAppDatabase(db: Database, app: AppRef, login: string
     const [row] = await tx.insert(workspaceAppDatabases).values({ orgId: app.orgId, appId: app.id }).returning();
     const record = row as AppDatabaseRecord;
     await createShape(tx, namesOf(record.id), login);
-    const [wrong] = (await findDrift(tx, login)).filter(({ id }) => id === record.id);
+    const [wrong] = await findDrift(tx, login, record.id);
     if (wrong) throw new Error(`an app's database was made wrong: ${wrong.wrong}`);
     return record;
   });
@@ -53,7 +63,8 @@ export async function ensureAppDatabase(db: Database, app: AppRef, login: string
 
 /**
  * Drops the databases of a workspace's apps, or of one, with every row in them and their records, for good. Works
- * whether apps are on or not. The caller holds the workspace's row where it deletes that too.
+ * whether apps are on or not. The caller holds the workspace's row where it deletes that too. Throws `BackupRunning`, which
+ * hands a job back, while the backup service dumps the database.
  */
 export async function dropAppDatabases(tx: Transaction, { orgId, appId }: { orgId: string; appId?: string }) {
   await tx
@@ -69,12 +80,19 @@ export async function dropAppDatabases(tx: Transaction, { orgId, appId }: { orgI
   // Before the shapes, which every app waits for: migrations that run now hold the tables for minutes.
   for (const { appId } of records) await lockChanges(tx, appId);
   await lockShapes(tx);
+  await takeBackupTurn(tx);
   for (const { id } of records) await dropShape(tx, namesOf(id));
   await tx.delete(workspaceAppDatabases).where(those);
 }
 
-/** Drops what is left of databases whose record is gone, each by itself. Answers how many there were. */
-export async function sweepAppDatabases(db: Database): Promise<number> {
+/**
+ * Drops what is left of databases whose record is gone, each by itself. Answers how many went. `failed` hears of one that
+ * couldn't.
+ */
+export async function sweepAppDatabases(
+  db: Database,
+  failed: (schema: string, error: unknown) => void,
+): Promise<number> {
   const left = rowsOf<{ name: string }>(
     await db.execute(sql`
       with there as (
@@ -85,10 +103,18 @@ export async function sweepAppDatabases(db: Database): Promise<number> {
       select name from there where not exists (
         select 1 from workspace_app_databases d where ${schemaNameOf(sql`d.id`)} = name)`),
   );
+  let swept = 0;
   for (const { name } of left)
-    await db.transaction(async (tx) => {
-      await lockShapes(tx);
-      await dropShape(tx, namesOf(name.slice("app_".length)));
-    });
-  return left.length;
+    try {
+      await db.transaction(async (tx) => {
+        await lockShapes(tx);
+        await takeBackupTurn(tx);
+        await dropShape(tx, namesOf(name.slice("app_".length)));
+      });
+      swept++;
+    } catch (error) {
+      if (error instanceof BackupRunning) throw error;
+      failed(name, error);
+    }
+  return swept;
 }

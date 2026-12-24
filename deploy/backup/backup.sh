@@ -98,6 +98,25 @@ dumps() {
   rclone "$@" --max-depth 1 --include 'agentes-*.dump' --include 'agentes-*.dump.age' "$bucket"
 }
 
+# pg_dump of the database into a file. While it runs, psql holds the lock the server takes before it drops anything
+# of a Workspace app's (`BACKUP_LOCK` in packages/engine/src/workspace-apps/database/shape.ts): a dump that listed a
+# table fails once that is gone. In a transaction, which a pooler keeps on one connection. psql doesn't tell how the
+# command it ran ended, so a file does.
+dump_database() {
+  rm -f "$1.done"
+  # shellcheck disable=SC2016 # Its own shell reads them.
+  DUMP_FILE=$1 psql "$DATABASE_URL" -X -q -v ON_ERROR_STOP=1 -o /dev/null \
+    -c 'begin' \
+    -c 'set local idle_in_transaction_session_timeout = 0' \
+    -c 'set local lock_timeout = 0' \
+    -c 'set local statement_timeout = 0' \
+    -c 'select pg_advisory_xact_lock_shared(4242063)' \
+    -c '\! pg_dump --format=custom --no-unlogged-table-data --file="$DUMP_FILE" "$DATABASE_URL" && touch "$DUMP_FILE.done"' \
+    -c 'commit' || true
+  [ -e "$1.done" ] || return 1
+  rm "$1.done"
+}
+
 # The database's archive_mode: on (or always) when Postgres copies each WAL segment into the spool.
 archive_mode() {
   { [ -n "${DATABASE_URL:-}" ] && psql "$DATABASE_URL" -tAc 'show archive_mode' 2>/dev/null; } || echo unknown
@@ -220,7 +239,7 @@ case "${1:-}" in
       name="${name}.age"
     fi
     echo "backup: dumping the database to ${name}"
-    pg_dump --format=custom --no-unlogged-table-data --file="$dump" "$DATABASE_URL"
+    dump_database "$dump"
     if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
       # Only the public key sits on this server: the dump is readable where the private key is, not here.
       age --encrypt --recipient "$BACKUP_AGE_RECIPIENT" <"$dump" >"${dump}.age"

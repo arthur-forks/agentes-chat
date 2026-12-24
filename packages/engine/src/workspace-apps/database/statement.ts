@@ -128,7 +128,7 @@ const FIELDS = words(`
 `);
 
 /** Built-ins that only compute: none that sleeps, locks, notifies, sets, reads a catalog or a file, or runs text as SQL. */
-const FUNCTIONS = words(`
+export const LISTED_FUNCTIONS: ReadonlySet<string> = words(`
   count sum avg min max array_agg string_agg jsonb_agg jsonb_object_agg json_agg json_object_agg bool_and bool_or every
   bit_and bit_or stddev stddev_samp stddev_pop variance var_samp var_pop corr percentile_cont percentile_disc mode
   row_number rank dense_rank percent_rank cume_dist ntile lag lead first_value last_value nth_value
@@ -316,7 +316,7 @@ class Reader {
     }
     if (node.funcname !== undefined) {
       const names = namesOf(node.funcname);
-      if (!isBuiltIn(names, FUNCTIONS)) refuse(`the function ${names.join(".")}()`);
+      if (!isBuiltIn(names, LISTED_FUNCTIONS)) refuse(`the function ${names.join(".")}()`);
     }
     if (node.collname !== undefined) this.ofPostgres("collation", namesOf(node.collname));
     switch (key) {
@@ -407,7 +407,8 @@ class Reader {
     for (const one of names.slice(first)) {
       if (!isNode(one) || !isNode(one.String)) continue;
       const name = String(one.String.sval ?? "");
-      if (!this.known.functions.has(name) || FUNCTIONS.has(name) || TYPES.has(name) || COLUMN_NAMES.has(name)) continue;
+      if (!this.known.functions.has(name) || LISTED_FUNCTIONS.has(name) || TYPES.has(name) || COLUMN_NAMES.has(name))
+        continue;
       refuse(`the name ${name} after a dot, as PostgreSQL has a function of that name`);
     }
   }
@@ -586,7 +587,18 @@ export const LISTS = createHash("sha256")
   .update(
     JSON.stringify(
       [
-        ...[READS, WRITES, WRITES_ALONE, SHAPES_ALONE, NODES, SHAPE_NODES, FIELDS, FUNCTIONS, COLUMN_NAMES, TYPES],
+        ...[
+          READS,
+          WRITES,
+          WRITES_ALONE,
+          SHAPES_ALONE,
+          NODES,
+          SHAPE_NODES,
+          FIELDS,
+          LISTED_FUNCTIONS,
+          COLUMN_NAMES,
+          TYPES,
+        ],
         ...[INDEX_METHODS, VALUE_FUNCTIONS, ALTER_COMMANDS, CONSTRAINTS, DROPS, RENAMES],
         new Set(Object.keys(COMMENTS)),
       ].map((list) => [...list].sort()),
