@@ -286,7 +286,12 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
         going.then(
           (problem) => problem && deps.log?.warn("a Version didn't go live after all", { app: of.app, version }),
           (error) =>
-            deps.log?.warn("a Version didn't go live after all", { app: of.app, version, error: String(error) }),
+            deps.log?.warn("a Version didn't go live after all", {
+              app: of.app,
+              version,
+              // A refusal's words may quote the app's source.
+              error: error?.code ?? String(error),
+            }),
         );
         return c.json({ state: "going" as const }, 200);
       }

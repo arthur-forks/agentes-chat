@@ -432,6 +432,10 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 const APP_ONLY: Record<string, string> = {
   "PUT /workspace-apps/:app/tools/:tool":
     "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
+  "POST /workspace-apps/:app/versions/:version/live":
+    "where others use an app its owner's own click makes a Version live, and an agent prepares it with publish_app (ADR 0401 §6)",
+  "PUT /workspace-apps/:app/versions/alone":
+    "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
   "POST /workspace-apps/:app/access":
     "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
   "POST /workspace-app-requests/:request/send":

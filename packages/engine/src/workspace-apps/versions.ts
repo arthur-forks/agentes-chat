@@ -218,6 +218,8 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   await assertCanWork(db, orgId, by.agentId);
   if (by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId }))) throw noSuchApp();
   const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
+  // Whoever has the app's Versions open sees that there is one more. A live one is told with the rest (`wentLive`).
+  if (stands !== null) await publishListChanged(deps.pubsub, orgId, "workspace_apps");
   const kept = { ok: true, version, sizes } as const;
   if (stands === "migrations") {
     const heldBack = await makeLive(deps, version, "built", change);
