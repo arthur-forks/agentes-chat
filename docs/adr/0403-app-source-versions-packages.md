@@ -281,7 +281,8 @@ export default defineApp({
 - **An app has one live Version.** Which tier a new one falls in, and that any Version can be held back, is ADR
   0401's.
 - The owner's click names the Version that goes live, which is not necessarily the newest. A request to
-  `manage_apps` names one Version, and a newer build does not replace it in that request. Automatic go-live, where
+  `manage_apps` names one Version, and a newer build does not replace it in that request. Where a later Version is
+  live by the time somebody decides, approving opens that one, and the request says so and tells what that one tells. Automatic go-live, where
   the owner switched it on, applies to the newest Version that needs no wider Reach.
 - **Going live is a dialog.** It says what changes in words, what the person approves by it, the changes to the
   shape of the data that going back will not undo, how many Durable executions are in flight with the choice to
@@ -296,6 +297,9 @@ export default defineApp({
 - What a go-live does to the App database, to executions in flight, to Listeners and to the old Version's process
   belongs to ADR 0404, ADR 0405, ADR 0407 and ADR 0402.
 - Nothing is built and no Version goes live while the workspace is on hold (ADR 0414).
+- An Archived app takes no Version until it is restored, and its Versions can still be read. An app Paused by itself
+  takes one and stays Paused for whatever still pauses it: a new Version is how a pause for needing an update ends (ADR
+  0401 §7).
 
 ### 7. The build
 

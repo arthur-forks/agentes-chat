@@ -15,6 +15,9 @@ what people open and what agents call.
 | Shared, and the owner lets new ones go live by themselves | Is live as soon as it is built. |
 | Any app, when it declares a Need, an account, a host, an App webhook or a Listener | Is kept. A person has to approve those first. |
 
+An archived app takes no change and no Version until a person restores it. A paused one takes both, and stays paused
+until what paused it is over.
+
 Whether new ones go live by themselves is the owner's switch, on the app's list of Versions. You can't turn it on.
 
 `change_app` with `build_only` keeps a Version and tells nobody it is ready, a Draft's too. Use it when the person wants
