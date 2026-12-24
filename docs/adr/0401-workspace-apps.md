@@ -41,7 +41,8 @@
   page (§5), `/org/<id>/app-manage/<handle>`, with the tabs Reach, Tools, Versions and Data: on the web
   `components/workspace-app/manage/*`, on the phone a screen for each, `features/workspace-apps/{AppManage,AppReach,AppData}.tsx`,
   its rules `packages/client/src/lib/workspace-app-manage.ts` (`APP_TABS`, where Activity has its place). A piece taken back
-  ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut. A host taken
+  ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut, while an
+  archive or a later Version ends no call that runs (ADR 0402 §7; `offerWhileRunning` in `offers.ts`). A host taken
   back that the live Version still declares is `hostsMissing` of `workspaceAppAccess` (`requests.ts`), and is asked for
   again with `hostsAgain` of `changeAppAccess`. The places an app reads (ADR 0409 §14), its accounts (ADR 0408) and what
   keeps running have their place in the Reach tab and nothing in it yet. None of the rest is written: every
