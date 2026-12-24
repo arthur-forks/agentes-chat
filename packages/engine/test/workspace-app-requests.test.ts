@@ -14,6 +14,7 @@ import {
   appVersionPage,
   callFromPage,
   changeAppAccess,
+  changeAppState,
   createAppWatchers,
   createRole,
   createWorkspaceApp,
@@ -665,6 +666,39 @@ describe("the outside hosts", () => {
     expect(ids(request)).toEqual(["host:search.example.com", "host:api.example.com"]);
     await decide(bia, request, ids(request));
     expect(await liveNumber()).toBe(3);
+  });
+
+  test("one the live Version still calls is asked for again, by its owner or whoever manages apps", async () => {
+    await reaching(1, [API, SEARCH]);
+    await decide(bia, await asked(), ids(await asked()));
+    const missing = async () => (await appAccess(f.db, by(ana))).hostsMissing;
+    expect(await missing()).toEqual([]);
+    await takeBack(bia, SEARCH.host);
+    // The Version stays live, its calls there refused, and nothing is asked by itself.
+    expect(await liveNumber()).toBe(2);
+    expect(await missing()).toEqual([{ ...SEARCH, asked: false }]);
+    expect((await appAccess(f.db, by(ana))).request).toBeNull();
+    const again = (userId: string, ...hosts: string[]) =>
+      changeAppAccess(deps, by(userId), { changes: [], hostsAgain: hosts });
+    await expect(again(caio, SEARCH.host)).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    // One that is approved, and one it doesn't call, are nothing to ask for.
+    expect((await again(ana, API, "other.example.com")).request).toBeNull();
+    const { request } = await again(ana, SEARCH.host);
+    expect(request).toMatchObject({ version: 2, sent: true, pieces: [{ id: `host:${SEARCH.host}`, postReads: true }] });
+    expect(await missing()).toEqual([{ ...SEARCH, asked: true }]);
+    await decide(bia, await asked(), [`host:${SEARCH.host}`]);
+    expect(await missing()).toEqual([]);
+    expect(await liveNumber()).toBe(2);
+  });
+
+  test("of an archived app one is still taken back, and none is asked for", async () => {
+    await reaching(1, [API]);
+    await decide(bia, await asked(), ids(await asked()));
+    await changeAppState(deps, by(ana), "archive");
+    expect((await takeBack(ana, API)).hosts).toEqual([]);
+    await expect(changeAppAccess(deps, by(ana), { changes: [], hostsAgain: [API] })).rejects.toMatchObject({
+      code: "workspace_app.archived",
+    });
   });
 
   /** Where a Version stands, and what of its page says so. */

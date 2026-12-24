@@ -27,7 +27,7 @@ import {
 const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 const { AppRequestScreen } = await import("../../src/features/workspace-apps/AppRequest");
 const { AppAccessScreen } = await import("../../src/features/workspace-apps/AppAccess");
-const { AppToolsScreen } = await import("../../src/features/workspace-apps/AppTools");
+const { AppManageScreen, AppManageTabScreen } = await import("../../src/features/workspace-apps/AppManage");
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 
 const EVERYONE = {
@@ -110,10 +110,11 @@ describe("what a Workspace app asks to reach, on the phone (ADR 0401 §4)", () =
     await press(/Orders asks for your approval/);
     expect(phone.opened.at(-1)).toBe(`/app-request/${id}`);
 
-    await show(<AppToolsScreen app="app-orders" />, { state });
+    await show(<AppManageScreen app="app-orders" />, { state });
     await press(/^See the request/);
     expect(phone.opened.at(-1)).toBe(`/app-request/${id}`);
-    await press(/^Only you/);
+    await show(<AppManageTabScreen app="app-orders" tab="reach" />, { state });
+    await press("Share");
     expect(phone.opened.at(-1)).toBe("/app-access/app-orders");
 
     const made = { appId: "app-orders", name: "Orders", state: "live", version: 6, requestId: id };
@@ -140,7 +141,7 @@ test("an outside host is asked for by its name and taken back from the app's scr
     { request: fakeReachRequest({ pieces }), hosts: [fakeAppHost("api.example.com")] },
     { appTools: [fakeAppTools()] },
   );
-  await show(<AppToolsScreen app="app-orders" />, { state });
+  await show(<AppManageTabScreen app="app-orders" tab="reach" />, { state });
   await pressAction(controls().find((name) => name.startsWith("api.example.com")) ?? "", "Take back api.example.com");
   expect(sent(state, "changeAccess")).toEqual([]);
   await press("Take back");

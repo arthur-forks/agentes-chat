@@ -1,4 +1,4 @@
-import { type AppTools, appTools, decideAppTool, tellOfRequests } from "@agenteschat/engine";
+import { type AppTools, appTools, decideAppTool, reachChanged } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
@@ -93,8 +93,9 @@ export function workspaceAppToolsRoutes(deps: AppDeps) {
       const { orgId, app: asked, tool } = c.req.valid("param");
       const asking = { orgId, app: asked, userId: c.get("user").id };
       const tools = await decideAppTool(deps.db, asking, { tool, ...c.req.valid("json") });
-      // A tool offered here is asked for no more, which may have been all that an open request asked.
-      await tellOfRequests({ db: deps.db, pubsub: deps.adapters.pubsub }, { orgId, appId: tools.app.id });
+      // The app's other screens read it again. A tool offered here is asked for no more, which may have been all that an
+      // open request asked.
+      await reachChanged({ db: deps.db, pubsub: deps.adapters.pubsub }, orgId, tools.app.id);
       return c.json(answer(tools), 200);
     },
   );

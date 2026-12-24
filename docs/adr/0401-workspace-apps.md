@@ -21,7 +21,7 @@
   `apps/server/src/routes/app/workspace-app-reach.ts`. An agent prepares one with `share_app` (ADR 0412). What a person
   ticks and reads is `packages/client/src/lib/workspace-app-reach.ts`, drawn on the web by
   `components/workspace-app/ReachRequest.tsx` and `ShareApp.tsx`, on the phone by `features/workspace-apps/AppRequest.tsx`
-  and `AppAccess.tsx`, and it is reached from the conversation, the inbox, the app's page and Settings › Apps. A mark on a
+  and `AppAccess.tsx`, and it is reached from the conversation, the inbox, the app's page and its manage page. A mark on a
   piece, `anywhere`, starts it unticked, as any public site is. A Version that waits for outside hosts asks for them as
   it is built, but for one held back, which asks once somebody wants it live. The Version the request names goes live
   once they are approved (ADR 0403 §6). The section of §8 is written on the web: each person's places (table
@@ -37,9 +37,19 @@
   `states.ts`. The list of every app (§5) is `managed.ts`, behind `GET …/managed-workspace-apps`, with
   `POST …/workspace-apps/{app}/state` (`apps/server/src/routes/app/workspace-app-states.ts`): Settings › Apps shows it, on the web
   `components/workspace-app/AppsMadeHere.tsx` and `AppState.tsx`, on the phone `features/workspace-apps/AppTools.tsx`
-  and `AppState.tsx`, its words in `packages/client/src/lib/workspace-app-states.ts`. None of the rest is written: every
+  and `AppState.tsx`, its words in `packages/client/src/lib/workspace-app-states.ts`. Each row opens the app's own manage
+  page (§5), `/org/<id>/app-manage/<handle>`, with the tabs Reach, Tools, Versions and Data: on the web
+  `components/workspace-app/manage/*`, on the phone a screen for each, `features/workspace-apps/{AppManage,AppReach,AppData}.tsx`,
+  its rules `packages/client/src/lib/workspace-app-manage.ts` (`APP_TABS`, where Activity has its place). The Reach tab has a
+  section for each kind that is written, each piece with its "Take back": the outside hosts, who can use the app, the
+  people it may notify beyond them (web `manage/NotifiedBeyond.tsx`, phone in `AppReach.tsx`) and its tools. A piece taken back
+  ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut, while an
+  archive or a later Version ends no call that runs (ADR 0402 §7; `offerWhileRunning` in `offers.ts`). A host taken
+  back that the live Version still declares is `hostsMissing` of `workspaceAppAccess` (`requests.ts`), and is asked for
+  again with `hostsAgain` of `changeAppAccess`. The places an app reads (ADR 0409 §14), its accounts (ADR 0408) and what
+  keeps running have their place in the Reach tab and nothing in it yet. None of the rest is written: every
   other kind of Reach (so nobody can approve what the third tier of §6 waits for yet), the Version the platform builds by
-  itself (§6), the rest of an app's own manage page (§5), the builder's calls
+  itself (§6), the Activity tab of the manage page (§5, ADR 0405), the builder's calls
   with no grant (§2), lent accounts that leave with their owner (§9), the limit on how many apps a workspace has, and
   deleting. ADRs 0402 to 0416 name the rest.
 

@@ -1,46 +1,24 @@
-import { type ManagedWorkspaceApp, useWorkspaceAppAccess } from "@agenteschat/client";
+import type { ManagedWorkspaceApp } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { accessText } from "@agenteschat/client/lib/workspace-app-reach";
-import {
-  appActs,
-  appRunsLine,
-  appService,
-  managedAppLine,
-  managedAppList,
-} from "@agenteschat/client/lib/workspace-app-states";
-import {
-  AppMark,
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  GroupHeading,
-  Icon,
-  SearchField,
-  Section,
-  SettingRow,
-  SettingRows,
-} from "@agenteschat/ui";
+import { managedAppLine, managedAppList } from "@agenteschat/client/lib/workspace-app-states";
+import { AppMark, Chip, EmptyState, GroupHeading, Icon, SearchField } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StoreBack, StoreItemOpen } from "@/components/ConnectorCatalog";
-import { ErrorState, LoadingList } from "@/components/Loading";
+import { StoreItemOpen } from "@/components/ConnectorCatalog";
 import { useOrg } from "@/components/org-context";
 import { AppChips } from "./AppChips";
-import { AppActs } from "./AppState";
-import { AppTools } from "./AppTools";
-import { NotifiedBeyond, OutsideHosts } from "./OutsideHosts";
-import { ReachRequest, useReachNames } from "./ReachRequest";
-import { ShareApp } from "./ShareApp";
+import { SeeAll } from "./manage/SeeAll";
 import "./app-tools.css";
 
 /**
  * The workspace's own apps, in Settings › Apps (ADR 0401 §5): every one for whoever manages them, else my own, each
- * opening its page. The Archived ones are apart, under the rest.
+ * opening the page it is managed on. The Archived ones are apart, under the rest.
  */
-export function AppsMadeHere({ apps, onOpen }: { apps: ManagedWorkspaceApp[]; onOpen: (service: string) => void }) {
+export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
   const { t } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
   const { asked, long, folds, acting, archived } = managedAppList(apps, { query, all });
@@ -48,7 +26,11 @@ export function AppsMadeHere({ apps, onOpen }: { apps: ManagedWorkspaceApp[]; on
     <ul className="store-list">
       {list.map((app) => (
         <li key={app.id} className="store-item store-item--link">
-          <StoreItemOpen onClick={() => onOpen(appService(app.id))}>
+          <StoreItemOpen
+            onClick={() =>
+              void navigate({ to: "/org/$orgId/app-manage/$app", params: { orgId: org.id, app: app.handle } })
+            }
+          >
             <AppMark color={workspaceAppColor(app.id)} name={app.name} />
             <span className="store-item__text">
               <span className="ac-captop store-namerow app-made__name">
@@ -97,95 +79,7 @@ export function AppsMadeHere({ apps, onOpen }: { apps: ManagedWorkspaceApp[]; on
           {rows(archived)}
         </>
       )}
-      {folds && (
-        <Button variant="link" className="app-made__all" aria-expanded={all} onClick={() => setAll(!all)}>
-          {all ? t("folded.less") : t("connectors.personal.seeAll", { count: apps.length })}
-        </Button>
-      )}
+      {folds && <SeeAll count={apps.length} all={all} onChange={setAll} />}
     </section>
-  );
-}
-
-/** One of them, open: whether it runs, who can use it, what it calls outside and the tools agents may be given. */
-export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: ManagedWorkspaceApp; onBack: () => void }) {
-  const { t } = useTranslation();
-  const archived = app.standing.state === "archived";
-  return (
-    <div className="store-page">
-      <StoreBack onBack={onBack} />
-      <div className="store-page__head">
-        <span className="store-page__icon">
-          <AppMark color={workspaceAppColor(app.id)} name={app.name} />
-        </span>
-        <div className="store-page__title">
-          <h3>{app.name}</h3>
-          <p>{[app.owner?.name || t("workspaceApps.noOwner"), t("workspaceApps.oneOf")].join(" · ")}</p>
-        </div>
-      </div>
-      <div className="app-tools">
-        <Running app={app} />
-        {!archived && <WhoCanUse orgId={orgId} app={app} />}
-        {!archived && <OutsideHosts orgId={orgId} app={app} />}
-        {!archived && <NotifiedBeyond orgId={orgId} app={app} />}
-        {!archived && <AppTools orgId={orgId} app={app.id} />}
-      </div>
-    </div>
-  );
-}
-
-/** Whether it acts and why not, with what may be done about it. */
-function Running({ app }: { app: ManagedWorkspaceApp }) {
-  const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  const navigate = useNavigate();
-  const { standing } = app;
-  return (
-    <Section title={t("workspaceApps.running")}>
-      <Card className="app-running">
-        <p>{appRunsLine(t, app, { workspace: org.name, locale: i18n.language })}</p>
-        <div className="ac-acts">
-          {app.hasPage && app.level && standing.state !== "archived" && (
-            <Button
-              size="sm"
-              onClick={() =>
-                void navigate({ to: "/org/$orgId/apps/$app/$", params: { orgId: org.id, app: app.handle, _splat: "" } })
-              }
-            >
-              {t("workspaceApps.openApp")}
-            </Button>
-          )}
-          <AppActs app={app} acts={appActs(standing)} />
-        </div>
-      </Card>
-    </Section>
-  );
-}
-
-/** Whom the app is open to, and what it asks now. */
-function WhoCanUse({ orgId, app }: { orgId: string; app: ManagedWorkspaceApp }) {
-  const { t } = useTranslation();
-  const names = useReachNames();
-  const [sharing, setSharing] = useState(false);
-  const { data: access, error, refetch } = useWorkspaceAppAccess(orgId, app.id);
-  if (!access)
-    return error ? (
-      <ErrorState error={error} onRetry={() => void refetch()} />
-    ) : (
-      <LoadingList count={1} avatar={false} />
-    );
-  return (
-    <Section title={t("workspaceApps.share.who")}>
-      <Card>
-        <SettingRows>
-          <SettingRow title={accessText(t, access, names)}>
-            <Button size="sm" onClick={() => setSharing(true)}>
-              {t("workspaceApps.share.open")}
-            </Button>
-          </SettingRow>
-        </SettingRows>
-      </Card>
-      {access.request && <ReachRequest id={access.request.id} wide />}
-      {sharing && <ShareApp app={app.id} name={app.name} onClose={() => setSharing(false)} />}
-    </Section>
   );
 }

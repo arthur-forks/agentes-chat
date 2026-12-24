@@ -1,0 +1,314 @@
+import type { ManagedWorkspaceApp, WorkspaceAppAccess } from "@agenteschat/client";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, waitFor } from "storybook/test";
+import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
+import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
+import {
+  ARCHIVED,
+  type FakeAppAccess,
+  type FakeAppTools,
+  fakeAppAccess,
+  fakeAppHost,
+  fakeAppTool,
+  fakeAppTools,
+  fakePause,
+  fakeReachRequest,
+  fakeToolPiece,
+} from "../../test/fakes/workspace-apps";
+import { ADA_ID, ATLAS_ID, NOW, ORG_ID, screen } from "../app";
+
+const meta = {
+  title: "Web/Work/App manage page",
+  tags: ["long-text"],
+  parameters: {
+    covers: {
+      route: "/org/$orgId/app-manage/$app",
+      files: [
+        "components/workspace-app/manage/AppManagePage.tsx",
+        "components/workspace-app/manage/ReachTab.tsx",
+        "components/workspace-app/manage/WhoCanUse.tsx",
+        "components/workspace-app/manage/NotifiedBeyond.tsx",
+        "components/workspace-app/manage/DataTab.tsx",
+        "components/workspace-app/manage/TakeBack.tsx",
+        "components/workspace-app/OutsideHosts.tsx",
+        "components/workspace-app/AppTools.tsx",
+        "components/workspace-app/AppState.tsx",
+      ],
+    },
+  },
+} satisfies Meta;
+export default meta;
+
+/** By what draws it, never by its words: each of these is pictured in German too. `nth` from the end: -1 is the last. */
+const found = async (selector: string, nth = 0): Promise<HTMLElement> =>
+  waitFor(
+    () => {
+      const one = [...document.querySelectorAll<HTMLElement>(selector)].at(nth);
+      if (!one) throw new Error(`Nothing matches ${selector}`);
+      return one;
+    },
+    { timeout: 5000 },
+  );
+const shows = (selector: string) => async () => {
+  await found(selector);
+};
+/** Presses what matches, and waits for the dialog it opens. */
+const asks = (selector: string, nth?: number) => async () => {
+  await userEvent.click(await found(selector, nth));
+  await found('[role="dialog"]');
+};
+
+const LONG = "Orders and invoices of the shops of the whole south region";
+const ORDERS = { id: "app-orders", handle: "orders", name: "Orders" };
+const PEOPLE = [
+  "Ana Souza",
+  "Maria Fernanda Albuquerque de Vasconcelos e Silva",
+  "Li",
+  "Bruno Costa",
+  "Юлия Соколова",
+  "bartholomew.featherstonehaugh-cholmondeley@example.com",
+  "Carla Dias",
+];
+const withPeople = (s: FakeState): FakeState => {
+  const [first] = s.members;
+  if (!first) return s;
+  const more = PEOPLE.map((name, n) => ({
+    ...first,
+    userId: `u-${n}`,
+    name,
+    handle: `p${n}`,
+    role: "member" as const,
+  }));
+  return { ...s, members: [...s.members, ...more] };
+};
+type Who = WorkspaceAppAccess["audience"][number];
+interface Managed {
+  app?: Partial<FakeAppTools>;
+  access?: Partial<FakeAppAccess>;
+  tab?: string;
+  more?: Partial<FakeState>;
+  play?: () => Promise<void>;
+}
+/** How the list of the apps counts those an app is open to, and its tools. */
+const counted = ({ audience = [], tools }: Partial<FakeAppAccess> = {}): Partial<ManagedWorkspaceApp> => ({
+  audience: {
+    everyone: audience.some(({ who }) => who.type === "everyone"),
+    roles: audience.filter(({ who }) => who.type === "role").length,
+    people: audience.filter(({ who }) => who.type === "person").length,
+  },
+  ...(tools && { tools: tools.count, offered: tools.offered }),
+});
+const at = ({ app, access, tab, more, play = shows('[role="tabpanel"] .ac-setrow, .ac-empty') }: Managed): StoryObj =>
+  screen(`/org/${ORG_ID}/app-manage/orders${tab ? `?tab=${tab}` : ""}`, {
+    state: (s: FakeState): FakeState => ({
+      ...withPeople(s),
+      appTools: [fakeAppTools({ app: ORDERS, ...app, listed: { ...counted(access), ...app?.listed } })],
+      appAccesses: [fakeAppAccess({ app: { ...ORDERS, draft: false }, ...access })],
+      appVersions: [fakeAppVersions()],
+      ...more,
+    }),
+    play,
+  });
+
+const approvedAt = "2026-12-01T00:00:00.000Z";
+const everyone: Who = { who: { type: "everyone" }, level: "use", approvedAt };
+const role: Who = { who: { type: "role", id: ADMIN_ROLE_ID }, level: "edit", approvedAt };
+const person = (id: string, level: Who["level"] = "use"): Who => ({ who: { type: "person", id }, level, approvedAt });
+
+const six: Partial<FakeAppAccess> = {
+  audience: [everyone, role, person("u-joao", "edit")],
+  hosts: [fakeAppHost("api.example.com"), fakeAppHost("search.example.com:8443", { postReads: true })],
+  tools: { count: 1, offered: 1 },
+};
+const notified = (n: number) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt });
+/** What it reaches, in six pieces. */
+export const SixPieces = at({ access: six });
+
+const twenty: Partial<FakeAppAccess> = {
+  audience: [everyone, role, person("u-joao", "edit"), ...PEOPLE.map((_, n) => person(`u-${n}`))],
+  hosts: [
+    fakeAppHost("api.example.com"),
+    fakeAppHost("search.example.com:8443", { postReads: true }),
+    ...["maps", "mail", "rates", "stock"].map((name) => fakeAppHost(`${name}.example.com`)),
+    fakeAppHost("old.example.com", { used: false }),
+  ],
+  tools: { count: 3, offered: 3 },
+};
+/** The same in twenty. */
+export const TwentyPieces = at({ access: twenty });
+
+/** The longest names there are, one address taken back and one asked for again, dozens behind "See all", and a request. */
+export const WorstCase = at({
+  app: {
+    app: { ...ORDERS, name: LONG },
+    listed: {
+      owner: { id: "u-1", name: PEOPLE[1] ?? "" },
+      standing: fakePause(["computing", "killed", "person"]),
+    },
+  },
+  access: {
+    ...twenty,
+    app: { ...ORDERS, name: LONG, draft: false },
+    audience: [
+      ...(twenty.audience ?? []),
+      ...Array.from({ length: 34 }, (_, n) => person(`gone-${n}`, n % 2 ? "edit" : "use")),
+    ],
+    hosts: [
+      fakeAppHost("*"),
+      fakeAppHost("*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com", {
+        postReads: true,
+        used: false,
+      }),
+      ...Array.from({ length: 30 }, (_, n) => fakeAppHost(`region-${n + 1}.example.com`)),
+    ],
+    hostsMissing: [
+      { host: "receipts-and-invoices-of-every-supplier.accounting.example.com", postReads: false, asked: false },
+      { host: "maps.example.com", postReads: false, asked: true },
+    ],
+    notifies: PEOPLE.map((_, n) => notified(n)),
+    tools: { count: 128, offered: 41 },
+    request: fakeReachRequest({
+      app: { ...ORDERS, name: LONG },
+      pieces: [{ id: "host:maps.example.com", kind: "host", host: "maps.example.com" }, fakeToolPiece("orders.list")],
+    }),
+  },
+});
+
+/** One that reaches nothing, and is its owner's alone. */
+export const NothingYet = at({ app: { listed: { draft: true, version: null, hasPage: false } } });
+
+/** Asked before a person, and before an address, is taken back. */
+export const TakingAccessBack = at({ access: six, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+export const TakingAnAddressBack = at({
+  access: {
+    hosts: [
+      fakeAppHost("*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com", {
+        postReads: true,
+      }),
+    ],
+  },
+  play: asks('[role="tabpanel"] .ac-setrow .ac-btn'),
+});
+
+/** People it may notify who can't open it, and what is asked before one is taken back. */
+export const NotifiesOthers = at({ access: { ...six, notifies: [notified(0), notified(1)] } });
+export const TakingANotifiedBack = at({
+  access: { ...six, app: { ...ORDERS, name: LONG, draft: false }, notifies: [notified(0), notified(1)] },
+  play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1),
+});
+
+/** By how it stands. */
+export const Paused = at({ access: six, app: { listed: { standing: fakePause(["person"]) } } });
+export const NeedsAnUpdate = at({ access: six, app: { listed: { standing: fakePause(["outdated", "person"]) } } });
+export const Archived = at({ access: six, app: { listed: { standing: ARCHIVED } } });
+/** Archiving asks first. */
+export const Archiving = at({
+  access: six,
+  app: { app: { ...ORDERS, name: LONG } },
+  play: asks(".ac-pagehead .ac-btn", 1),
+});
+
+const TOOLS = [
+  fakeAppTool({ offered: true, agents: { count: 3, ids: [ADA_ID, ATLAS_ID] } }),
+  fakeAppTool({
+    tool: "orders.cancel",
+    title: "Cancel an order",
+    kind: "internal",
+    choice: "app",
+    decides: true,
+    offered: true,
+  }),
+  fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask" }),
+];
+/** Which of its tools agents may be given, whether each asks, and the agents that have one. */
+export const Tools = at({
+  tab: "tools",
+  app: { tools: TOOLS },
+  play: async () => {
+    await userEvent.click(await found('[role="tabpanel"] .ac-disclosure__summary'));
+    await found(".app-tools__agents a");
+  },
+});
+/** The same for the app's owner, who reads what someone else decides and may only take a tool back. */
+export const ToolsToRead = at({ tab: "tools", app: { tools: TOOLS, manages: false } });
+/** Long titles in the app's own words, and tools that have no title but their name. */
+export const ToolsLong = at({
+  tab: "tools",
+  app: {
+    app: { ...ORDERS, name: LONG },
+    listed: { owner: { id: "u-1", name: PEOPLE[1] ?? "" } },
+    tools: [
+      fakeAppTool({
+        title: "Reconcile every invoice of the previous quarter with the bank's statement and tell the finance team",
+        kind: "internal",
+        choice: "app",
+        decides: true,
+        offered: true,
+        agents: { count: 41, ids: [ADA_ID] },
+      }),
+      fakeAppTool({
+        tool: "accounting.reconciliation.quarterly_statement_with_bank",
+        title: "accounting.reconciliation.quarterly_statement_with_bank",
+        kind: "internal",
+        offered: true,
+      }),
+    ],
+  },
+});
+export const NoTools = at({ tab: "tools", app: { tools: [] } });
+
+/** Its Versions, a tab among the others at their own address. */
+export const Versions: StoryObj = screen(`/org/${ORG_ID}/app-manage/orders?tab=versions`, {
+  state: (s: FakeState): FakeState => ({ ...s, appTools: [fakeAppTools()], appVersions: [fakeAppVersions()] }),
+  play: shows(".app-ver__row"),
+});
+
+const day = 86_400_000;
+const download = {
+  state: "ready" as const,
+  size: 3_400_000,
+  createdAt: NOW.toISOString(),
+  expiresAt: new Date(NOW.getTime() + day).toISOString(),
+};
+const data = (over: Partial<NonNullable<FakeState["workspaceAppData"]>[number]> = {}): Partial<FakeState> => ({
+  workspaceAppData: [{ ...ORDERS, mine: true, bytes: 40_000, download: null, ...over }],
+});
+/** What it keeps, by table, and the one file of all of it. */
+export const Data = at({
+  tab: "data",
+  app: {
+    tables: [
+      { name: "orders", rows: 1240, more: false, bytes: 2_400_000 },
+      { name: "order_lines", rows: 100_000, more: true, bytes: 48_000_000 },
+      { name: "suppliers", rows: 1, more: false, bytes: 16_384 },
+    ],
+  },
+  more: data(),
+});
+export const DataLong = at({
+  tab: "data",
+  app: {
+    tables: [
+      {
+        name: "quarterly_reconciliation_of_invoices_with_the_bank_statement_v2",
+        rows: 100_000,
+        more: true,
+        bytes: 1.4e12,
+      },
+      { name: "t", rows: null, more: false, bytes: 8192 },
+      ...Array.from({ length: 58 }, (_, n) => ({ name: `region_${n + 1}`, rows: n, more: false, bytes: 8192 * n })),
+    ],
+  },
+  more: data({ download }),
+});
+export const DataNone = at({ tab: "data", more: data() });
+export const DataNotRead = at({ tab: "data", app: { tables: null }, play: shows(".ac-empty") });
+
+/** While it loads, and for whoever doesn't look after it. */
+export const Loading: StoryObj = screen(`/org/${ORG_ID}/app-manage/orders`, {
+  prepare: (api) => {
+    api.workspaceApps.managed = () => new Promise(() => {});
+  },
+  reads: 1,
+});
+export const Gone: StoryObj = screen(`/org/${ORG_ID}/app-manage/orders`, { play: shows(".ac-empty") });

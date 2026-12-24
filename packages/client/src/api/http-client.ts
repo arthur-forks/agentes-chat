@@ -354,6 +354,7 @@ import type {
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
   WorkspaceAppStanding,
+  WorkspaceAppTables,
   WorkspaceAppTools,
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
@@ -1872,6 +1873,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       changeState: (orgId, app, act) =>
         request<WorkspaceAppStanding>(`${org(orgId)}/workspace-apps/${enc(app)}/state`, { json: { act } }),
       tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),
+      tables: (orgId, app) => request<WorkspaceAppTables>(`${org(orgId)}/workspace-apps/${enc(app)}/tables`),
       decideTool: (orgId, app, tool, decision) =>
         request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools/${enc(tool)}`, {
           method: "PUT",

@@ -18,8 +18,8 @@
   kind (`appToolKind`, whose `reachesOutside` is what says an app acts outside). The second layer is the grant rows
   of `packages/engine/src/access.ts`. `agent-tools.ts` is the source of the Tool Gateway, `told.ts` the app's line,
   `agent-skills.ts` its App skills, `handles.ts` the handles no app may have. The list of an app's tools is web
-  `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, reached from Settings ›
-  Apps until the app's manage page is there. The first layer is also a piece of
+  `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, the
+  Tools tab of the app's manage page (ADR 0401 §5). The second layer is set on the agent, by whoever manages it. The first layer is also a piece of
   the app's request (`reach.ts`, ADR 0401), which a new Version asks again for a tool it adds or widens
   (`askForNewTools` in `requests.ts`). Of §2 to §4 these are not written yet: the caller's language on `ctx`, a Version's page and the builder told of App skills with no grant. Notifications (§11) are
   `packages/engine/src/workspace-apps/notices/`: `ask.ts` keeps what an app raises and resolves (table
@@ -29,7 +29,9 @@
   The inbox makes one row of an app's in `packages/engine/src/notifications.ts`. Its words and what it opens are
   `packages/client/src/lib/app-notices.ts`, web `components/workspace-app/AppNotices.tsx`, phone
   `features/workspace-apps/AppNotices.tsx`. Notifying someone beyond the audience is the kind `notify` of `reach.ts`,
-  asked with `share_app` or on the app's page and in no Declaration yet. The switch of Mute on a person's page for the app
+  asked with `share_app` and in no Declaration yet. Who was approved is a section of its own in the Reach tab of the app's
+  manage page (ADR 0401 §5; web `components/workspace-app/manage/NotifiedBeyond.tsx`, phone
+  `features/workspace-apps/AppReach.tsx`), where each is taken back, and with them what the app has open in their inbox. The switch of Mute on a person's page for the app
   comes with that page (§8). Red counts every notification that waits and names an app in `source.workspaceAppId`, so the one of
   Halted executions, which isn't written, needs no counter of its own. The Building guide's topic is
   `packages/app/skills/notifications.md`. None of the rest is

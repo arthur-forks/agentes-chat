@@ -4,19 +4,11 @@ import {
   useRoles,
   useWorkspaceAppAccess,
   type WorkspaceAppAccess,
-  type WorkspaceAppAccessChange,
   type WorkspaceAppLevel,
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
-import {
-  accessChange,
-  accessOf,
-  accessText,
-  outsideRows,
-  reachTitle,
-  sentTo,
-} from "@agenteschat/client/lib/workspace-app-reach";
+import { accessChange, accessOf, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -32,150 +24,13 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appAccessHref, appRequestHref } from "../links/logic";
-import { confirmAction, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { appRequestHref } from "../links/logic";
+import { SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
-import { useReachNames } from "./AppRequest";
-
-/** Whom an app is open to and what it asks now, over its tools in Settings › Apps, each a tap away. */
-export function WhoCanUse({ app }: { app: string }) {
-  const { t } = useTranslation();
-  const names = useReachNames();
-  const { data, error, refetch } = useWorkspaceAppAccess(useOrgId(), app);
-  if (!data) return error ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={1} />;
-  const { request } = data;
-  return (
-    <>
-      <GroupedHeader>{t("workspaceApps.share.who")}</GroupedHeader>
-      <GroupedList>
-        <GroupedRow
-          label={accessText(t, data, names)}
-          labelLines={0}
-          chevron
-          onPress={() => router.push(appAccessHref(app))}
-        />
-        {request ? (
-          <GroupedRow
-            label={t("workspaceApps.reach.see")}
-            sub={reachTitle(t, request)}
-            subLines={0}
-            subTone="amber"
-            chevron
-            onPress={() => router.push(appRequestHref(request.id))}
-          />
-        ) : null}
-      </GroupedList>
-    </>
-  );
-}
-
-/** The outside hosts a person let an app call (ADR 0408 §4), as on the web. */
-export function OutsideHosts({ app, name }: { app: string; name: string }) {
-  const { t } = useTranslation();
-  const { data } = useWorkspaceAppAccess(useOrgId(), app);
-  return (
-    <TakeBack
-      app={app}
-      title={t("workspaceApps.reach.groups.outside")}
-      hint={t("workspaceApps.outside.hint")}
-      rows={outsideRows(t, data?.hosts ?? []).map(({ host, title, lines }) => ({
-        id: host,
-        title,
-        lines,
-        action: t("workspaceApps.outside.takeBackName", { host: title }),
-        asking: t("workspaceApps.outside.asking", { name, host: title }),
-        change: { hostsOut: [host] },
-      }))}
-      askingLine={t("workspaceApps.outside.askingLine")}
-    />
-  );
-}
-
-/** The people an app isn't open to whom it may notify all the same (ADR 0409 §11), as on the web. */
-export function NotifiedBeyond({ app, name }: { app: string; name: string }) {
-  const { t } = useTranslation();
-  const { data } = useWorkspaceAppAccess(useOrgId(), app);
-  return (
-    <TakeBack
-      app={app}
-      title={t("workspaceApps.share.notifies")}
-      hint={t("workspaceApps.reach.notifyLine")}
-      rows={(data?.notifies ?? []).map((person) => ({
-        id: person.id,
-        title: person.name,
-        lines: [],
-        action: t("workspaceApps.share.stopNotifying", { who: person.name }),
-        asking: t("workspaceApps.share.stopNotifyingAsk", { name, who: person.name }),
-        change: { notify: [{ person: person.id, on: false }] },
-      }))}
-      askingLine={t("workspaceApps.share.stopNotifyingLine")}
-    />
-  );
-}
-
-interface Approved {
-  id: string;
-  title: string;
-  lines: string[];
-  /** The button's name for VoiceOver, and what is asked before it is taken back. */
-  action: string;
-  asking: string;
-  change: WorkspaceAppAccessChange;
-}
-
-/** What a person approved of an app: a tap takes one back, asked first. */
-function TakeBack({
-  app,
-  title,
-  hint,
-  rows,
-  askingLine,
-}: {
-  app: string;
-  title: string;
-  hint: string;
-  rows: Approved[];
-  askingLine: string;
-}) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const { mutate, isPending } = useChangeAppAccess(useOrgId(), app);
-  if (rows.length === 0) return null;
-  const takeBack = ({ asking, change }: Approved) =>
-    confirmAction({
-      title: asking,
-      text: askingLine,
-      action: t("workspaceApps.outside.takeBack"),
-      cancel: t("common.cancel"),
-      onConfirm: () => mutate(change, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
-    });
-  return (
-    <>
-      <GroupedHeader>{title}</GroupedHeader>
-      <GroupedList>
-        {rows.map((row) => (
-          <GroupedRow
-            key={row.id}
-            label={row.title}
-            labelLines={0}
-            {...(row.lines.length > 0 ? { sub: row.lines.join("\n"), subLines: 0 } : {})}
-            action={{
-              label: t("workspaceApps.outside.takeBack"),
-              said: row.action,
-              disabled: isPending,
-              onPress: () => takeBack(row),
-            }}
-          />
-        ))}
-      </GroupedList>
-      <GroupedFooter>{hint}</GroupedFooter>
-    </>
-  );
-}
 
 /**
  * Who may use a Workspace app (ADR 0401 §3), as the web's dialog: what is taken away ends as it is saved, and what is

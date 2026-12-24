@@ -28000,7 +28000,29 @@
       "takeBack": "Intrekken",
       "takeBackName": "{{host}} intrekken",
       "asking": "{{name}} {{host}} niet meer laten aanroepen?",
-      "askingLine": "De aanroepen daarheen stoppen meteen. Bij de volgende Versie vraagt de app het opnieuw."
+      "askingLine": "De aanroepen daarheen stoppen meteen. Voor nieuwe aanroepen is een nieuwe goedkeuring nodig."
+    },
+    "manage": {
+      "open": "Beheren",
+      "tabs": {
+        "reach": "Bereik",
+        "tools": "Tools",
+        "data": "Gegevens"
+      },
+      "removing": "Toegang tot {{app}} intrekken?",
+      "removeName": "Toegang intrekken: {{who}}",
+      "seeAll": "Alle {{count}} bekijken",
+      "removingLine": "{{who}}: wat dit geeft, stopt meteen, ook op een pagina die open is.",
+      "missing": "Ingetrokken. De Versie die live is, roept dit nog aan en wordt geweigerd.",
+      "noHosts": "Hij roept geen adres buiten de werkruimte aan.",
+      "noNotifies": "Hij stuurt alleen meldingen naar mensen die hem kunnen openen.",
+      "tables": "Tabellen",
+      "noTables": "Hij bewaart nog geen gegevens in tabellen.",
+      "unread": "De gegevens kwamen niet door een veiligheidscontrole. Tot dat wel lukt, kan niemand ze lezen.",
+      "rows_one": "{{rows}} rij",
+      "rows_other": "{{rows}} rijen",
+      "moreRows": "Meer dan {{rows}} rijen",
+      "takeOut": "De gegevens meenemen"
     },
     "share": {
       "open": "Delen",

@@ -28,7 +28,7 @@ import { parseSkillMarkdown } from "../skills";
 import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { enqueueAppChanged } from "./database/changes";
-import { ANY_SITE, approvedHosts, declaredHosts } from "./hosts";
+import { ANY_SITE, approvedHosts, declaredHosts, hostsToApprove } from "./hosts";
 import { mayNotify } from "./notices/people";
 import { type AppToolApproval, forgetAppGrants, offeredIn, offeredTools } from "./offers";
 import { publishVersion } from "./publish";
@@ -238,6 +238,8 @@ export async function changeAppAccess(
     tools?: boolean;
     /** Outside hosts it may call no more, each as it was approved: `*` is any public site. One in flight is cut. */
     hostsOut?: readonly string[];
+    /** Outside hosts its live Version still calls and that were taken back, to ask for again. */
+    hostsAgain?: readonly string[];
     /** People beyond the audience whom it may notify, or no more (ADR 0409 §11). One it is open to needs none of it. */
     notify?: readonly { person: string; on: boolean }[];
     why?: string;
@@ -259,6 +261,7 @@ export async function changeAppAccess(
     if (
       app.archivedAt &&
       (change.tools ||
+        change.hostsAgain?.length ||
         change.notify?.some(({ on }) => on) ||
         change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
     )
@@ -334,6 +337,9 @@ export async function changeAppAccess(
     const asks = asked.some(({ id }) => !wasAsked.has(id));
     const waits = open !== undefined && hostsOut.length > 0 && version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingHosts(tx, version)) pieces.set(piece.id, piece);
+    if (change.hostsAgain?.length)
+      for (const one of await lostHosts(tx, app))
+        if (change.hostsAgain.includes(one.host)) pieces.set(hostPiece(one).id, hostPiece(one));
     const send = change.send ?? !can(membership, "manage_apps");
     const why = change.why?.replace(/\s+/g, " ").trim().slice(0, APP_REACH_WHY_CHARS);
     await askFor(tx, app, version.id, open, [...pieces.values()], { by, why, send });
@@ -349,6 +355,14 @@ async function missingHosts(db: Executor, { appId, declaration }: Pick<AppVersio
   const approved = await approvedHosts(db, appId);
   const waits = waitsFor(declaration, approved);
   return notAskable(waits).length > 0 ? [] : hostPieces(declaredHosts(declaration), approved);
+}
+/**
+ * What the app's live Version calls and nobody approves any more: such a call is refused, and the Version stays live. A
+ * piece that was taken back is asked for again by a person, or by a later Version that waits for it.
+ */
+async function lostHosts(db: Executor, app: App) {
+  const live = app.liveVersionId ? await versionToAsk(db, app) : null;
+  return live ? hostsToApprove(declaredHosts(live.declaration), await approvedHosts(db, app.id)) : [];
 }
 /** What an app was as a Version of it came: the live Version's Declaration, and what was offered then. */
 interface AppBefore {
@@ -622,6 +636,8 @@ export interface WorkspaceAppAccess {
   audience: { who: ReachSubject; level: AppLevel; approvedAt: Date }[];
   /** The outside hosts it may call, each approved by a person. `*`: any public site. `used`: its live Version calls it. */
   hosts: { host: string; postReads: boolean; approvedAt: Date; used: boolean }[];
+  /** What its live Version calls and nobody approves any more. `asked`: its open request asks for it. */
+  hostsMissing: { host: string; postReads: boolean; asked: boolean }[];
   /** The people beyond its audience it may notify, each approved by a person. */
   notifies: { id: string; name: string; approvedAt: Date }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -632,7 +648,7 @@ export interface WorkspaceAppAccess {
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, hosts, notifies, offered, open, holders] = await Promise.all([
+  const [owner, audience, version, hosts, missing, notifies, offered, open, holders] = await Promise.all([
     app.ownerUserId ? personOf(db, app.ownerUserId) : null,
     audienceOf(db, app.id),
     versionToAsk(db, app),
@@ -641,6 +657,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       .from(workspaceAppHosts)
       .where(eq(workspaceAppHosts.appId, app.id))
       .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
+    lostHosts(db, app),
     db
       .select({
         id: users.id,
@@ -668,6 +685,10 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       postReads: one.postReads,
       approvedAt: one.approvedAt,
       used: declared.some(({ host }) => hostTakesIn(one.host, host)),
+    })),
+    hostsMissing: missing.map((one) => ({
+      ...one,
+      asked: piecesOf(open).some(({ id }) => id === hostPiece(one).id),
     })),
     notifies,
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },
@@ -821,7 +842,7 @@ async function ownerOf(db: Executor, appId: string) {
 const requestGroup = (appId: string, requestId = "") => `app-request:${appId}:${requestId}`;
 
 /** After a change of an app's Reach was kept: the screens read it again, agents' grants too, and the inbox follows. */
-async function reachChanged(deps: ReachDeps, orgId: string, app: string): Promise<void> {
+export async function reachChanged(deps: ReachDeps, orgId: string, app: string): Promise<void> {
   forgetAppGrants(orgId);
   await publishListChanged(deps.pubsub, orgId, "workspace_apps");
   const [found] = await deps.db.select({ id: workspaceApps.id }).from(workspaceApps).where(appNamed(orgId, app));

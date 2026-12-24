@@ -7,7 +7,7 @@ import type { AppNotification } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
-import { fakeAppAccess, fakeAppEntry, fakeAppTools, fakeWorkspaceApp } from "./fakes/workspace-apps";
+import { fakeAppEntry, fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 /** What a Workspace app tells people itself (ADR 0409 §11): its one row in the inbox, its two counts, its mute. */
@@ -176,17 +176,4 @@ describe("in the app", () => {
     cleanup();
     expect(await seen({ unread: 0 })).toEqual([]);
   });
-});
-
-test("whoever an app may notify beyond its audience is on its page in Settings, taken back once a person says so", async () => {
-  const { calls } = await go("settings/connectors?service=app:app-orders", {
-    appTools: [fakeAppTools()],
-    appAccesses: [
-      fakeAppAccess({ notifies: [{ id: "u-joao", name: "João Lima", approvedAt: "2026-12-20T12:00:00.000Z" }] }),
-    ],
-  });
-  await press(/João Lima/);
-  expect(calls("workspaceApps.changeAccess")).toEqual([]);
-  await press("Retirar", screen().getByRole("dialog"));
-  expect(calls("workspaceApps.changeAccess")).toEqual([["app-orders", { notify: [{ person: "u-joao", on: false }] }]]);
 });

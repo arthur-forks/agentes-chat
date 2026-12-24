@@ -27193,7 +27193,28 @@
       "takeBack": "收回",
       "takeBackName": "收回 {{host}}",
       "asking": "不再让 {{name}} 调用 {{host}}？",
-      "askingLine": "它对那里的调用会立即结束。下一个版本会再次请求。"
+      "askingLine": "它对那里的调用会立即结束。要再次调用，需要重新批准。"
+    },
+    "manage": {
+      "open": "管理",
+      "tabs": {
+        "reach": "访问范围",
+        "tools": "工具",
+        "data": "数据"
+      },
+      "removing": "要收回对 {{app}} 的访问权限吗？",
+      "removeName": "收回访问权限：{{who}}",
+      "seeAll": "查看全部 {{count}} 个",
+      "removingLine": "{{who}}：由此获得的权限会立即失效，已打开的页面也一样。",
+      "missing": "已收回。当前上线的版本仍在调用它，但会被拒绝。",
+      "noHosts": "它不调用工作区以外的任何地址。",
+      "noNotifies": "它只通知能打开它的人。",
+      "tables": "数据表",
+      "noTables": "它还没有在数据表中保存数据。",
+      "unread": "其数据未通过安全检查，通过之前任何人都无法读取。",
+      "rows_other": "{{rows}} 行",
+      "moreRows": "超过 {{rows}} 行",
+      "takeOut": "取出它的数据"
     },
     "share": {
       "open": "共享",

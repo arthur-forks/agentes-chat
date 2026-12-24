@@ -9,12 +9,12 @@ import {
 } from "../../../web/test/fakes/workspace-apps";
 import { ADA_ID, asked, controls, type FakeState, phone, press, seedState, show, words } from "../render";
 
-const { AppToolsScreen } = await import("../../src/features/workspace-apps/AppTools");
+const { AppManageScreen, AppManageTabScreen } = await import("../../src/features/workspace-apps/AppManage");
 const { ConnectorsScreen } = await import("../../src/features/connectors/ConnectorsScreen");
 
 async function open(app: FakeAppTools, more: Partial<FakeState> = {}) {
   const state = seedState({ appTools: [app], ...more });
-  await show(<AppToolsScreen app="app-orders" />, { state });
+  await show(<AppManageTabScreen app="app-orders" tab="tools" />, { state });
   return state;
 }
 
@@ -23,7 +23,7 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     await show(<ConnectorsScreen />, { state: seedState({ appTools: [fakeAppTools()] }) });
     expect(words()).toContain("Made in this workspace");
     await press(/^Orders/);
-    expect(phone.opened).toEqual(["/connectors/made/app-orders"]);
+    expect(phone.opened).toEqual(["/app-manage/orders"]);
   });
 
   test("the list says how each app stands, and a long one is searched by name", async () => {
@@ -43,7 +43,8 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
   });
 
   test("an app is paused on the spot, and archived only after a yes", async () => {
-    const state = await open(fakeAppTools());
+    const state = seedState({ appTools: [fakeAppTools()] });
+    await show(<AppManageScreen app="orders" />, { state });
     const did = () => asked(state, "workspaceApps.changeState").map((args) => args.slice(1));
     await press("Pause");
     expect(words()).toContain("Paused by Walter");
@@ -53,9 +54,8 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     expect(did()).toHaveLength(1);
     await press("Archive");
     expect(words()).toContain("Archived by Walter");
-    expect(words()).not.toContain("Tools for agents");
     await press("Restore");
-    expect(words()).toContain("Tools for agents");
+    expect(controls()).toContain("Archive");
   });
 
   test("one is offered with how it asks, and taken back, from its row", async () => {
@@ -86,6 +86,14 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     expect(asked(state, "workspaceApps.decideTool").map((args) => args.slice(2))).toEqual([
       ["orders.list", { kind: "read", offered: false }],
     ]);
+  });
+
+  test("of an Archived one a tool is only taken back", async () => {
+    await open(fakeAppTools({ listed: { standing: ARCHIVED } }));
+    expect(controls().filter((name) => name.startsWith("Send a payment"))).toEqual([expect.stringMatching(/\(off\)$/)]);
+    await press(/^List the orders/);
+    expect(controls()).toContain("Not offered");
+    expect(controls()).not.toContain("Ask every time");
   });
 
   test("a tool a new Version changed meanwhile stays as it was, and says why", async () => {

@@ -19,6 +19,7 @@ import {
   type AppDatabases,
   appDownloadFile,
   appRevision,
+  appTables,
   askAppDownload,
   callFromPage,
   createAppAgentToolSource,
@@ -959,6 +960,8 @@ describe.skipIf(!SERVER)("the standing check", () => {
 });
 
 describe.skipIf(!SERVER)("what is left", () => {
+  afterEach(() => setAppsOn(false));
+
   test("is taken out whole by a user who is no superuser, as it stood when the read began", async () => {
     const world = worlds.owner;
     const databases = await serve(world);
@@ -995,6 +998,34 @@ describe.skipIf(!SERVER)("what is left", () => {
     expect([wrote, lines["t.jsonl"]?.length, lines["other.jsonl"]]).toEqual([true, 20_000, []]);
     expect(JSON.parse(lines["t.jsonl"]?.[19_999] as string)).toEqual({ id: 20_000, cut: "m", v: "ã".repeat(300) });
   }, 60_000);
+
+  test("is told while an App migration holds one of the tables: that one's rows alone aren't known", async () => {
+    const world = worlds.owner;
+    const databases = await serve(world);
+    await databases.start();
+    const app = await appOf(world);
+    await databases.changeTables(app, [
+      "create table held (id int primary key)",
+      "create table read (id int primary key)",
+      "insert into held select generate_series(1, 5000)",
+      "insert into read select generate_series(1, 5000)",
+    ]);
+    const userId = "user_tables";
+    await world.db.insert(schema.users).values({ id: userId, name: "Bia", email: "bia@example.com" });
+    await world.db.insert(schema.organizationMembers).values({ orgId: world.orgId, userId, role: "member" });
+    await world.db.update(schema.workspaceApps).set({ ownerUserId: userId }).where(eq(schema.workspaceApps.id, app.id));
+    const name = await nameOf(world, app);
+    await world.admin.unsafe(`vacuum ${name}.held`);
+    setAppsOn(true);
+    await world.admin.begin(async (tx) => {
+      await tx.unsafe(`lock table ${name}.held in access exclusive mode`);
+      const { tables } = await appTables(world.db, { orgId: world.orgId, userId, app: app.id });
+      expect(tables?.map(({ name, rows, bytes }) => [name, rows, bytes > 100_000])).toEqual([
+        ["held", null, true],
+        ["read", 5000, true],
+      ]);
+    });
+  });
 
   test("once an app is gone is nothing", async () => {
     const world = worlds.owner;

@@ -224,7 +224,7 @@ export const APP_REQUESTS_A_MINUTE = 1200;
 export const APP_REQUESTS_OPEN = 100;
 /** What one sends: WhatsApp's largest document of 100 MB with what a form adds. It is passed on as it comes, never held. */
 export const APP_REQUEST_BYTES = 101 * MiB;
-/** How soon one that is open is cut once a person took its host back. */
+/** How soon what runs is cut once a person took back what lets it: an open request, a page's call and an agent's. */
 export const APP_REACH_LOOK_MS = SECOND;
 /** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */
 export const APP_OUTSIDE_CALLS = 10_000;
@@ -363,6 +363,13 @@ export const APP_REACH_WHY_CHARS = 500;
 export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
 /** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
 export const APP_DOWNLOAD_WRITING_MS = 120 * MINUTE;
+
+/**
+ * A look at an app's tables: each one's rows are counted up to here, and what isn't counted by then goes without a
+ * number. Chosen, not yet measured.
+ */
+export const APP_TABLE_ROWS_COUNTED = 100_000;
+export const APP_TABLES_LOOK_MS = 4 * SECOND;
 
 /*
  * Durable executions (ADR 0405). A Step's own time is `APP_CALL_MS.step`, and one pass of a body `APP_CALL_MS.body`.

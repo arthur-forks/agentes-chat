@@ -1,4 +1,4 @@
-import { appDownloadFile, appsWithData, askAppDownload } from "@agenteschat/engine";
+import { appDownloadFile, appsWithData, appTables, askAppDownload } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { storedFile } from "../../http/stored-file";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
@@ -25,6 +25,23 @@ const Apps = z
     ),
   })
   .openapi("WorkspaceAppsData");
+
+const Tables = z
+  .object({
+    app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
+    tables: z
+      .array(
+        z.object({
+          name: z.string(),
+          rows: z.number().int().nullable().openapi({ description: "Null: it couldn't be counted in time." }),
+          more: z.boolean().openapi({ description: "It has more than `rows`, where counting stops." }),
+          bytes: z.number().openapi({ description: "With its indexes" }),
+        }),
+      )
+      .nullable()
+      .openapi({ description: "Null: its database failed the server's check, and nobody reads it." }),
+  })
+  .openapi("WorkspaceAppTables");
 
 const AppParams = OrgParams.extend({ appId: z.uuid() });
 
@@ -83,6 +100,22 @@ export function workspaceAppDataRoutes(deps: AppDeps) {
         200,
       );
     },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/tables",
+      tags,
+      security,
+      summary: "What an app keeps: its tables, how many rows each has and its bytes",
+      description: "For its owner and whoever manages the workspace's apps. Never a row: those leave by the download.",
+      request: {
+        params: OrgParams.extend({ app: z.string().max(64).openapi({ description: "Its handle or its id" }) }),
+      },
+      responses: { 200: json(Tables), ...errors },
+    }),
+    async (c) => c.json(await appTables(deps.db, { ...c.req.valid("param"), userId: c.get("user").id }), 200),
   );
 
   app.openapi(

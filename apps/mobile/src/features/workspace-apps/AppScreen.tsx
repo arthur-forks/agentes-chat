@@ -38,7 +38,7 @@ import { ISOLATED_WEB_VIEW } from "../blocks/logic";
 import { mixHex } from "../dashboards/logic";
 import { PageBones } from "../files/PageBones";
 import { ownLinkHref } from "../links/app-links";
-import { appAccessHref, appRequestHref, appVersionHref } from "../links/logic";
+import { appAccessHref, appManageHref, appRequestHref, appVersionHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useConnection } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
@@ -98,16 +98,24 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         subtitle={opened?.app.draft ? t("workspaceApps.draft") : undefined}
         {...(tinted ? { titleColor: under(c.scrim, c.ink), subtitleColor: under(c.scrim, c.muted) } : {})}
         actions={
-          reads && !archived
+          opened?.manages || (reads && !archived)
             ? [
-                {
-                  icon: "clock",
-                  sf: "clock.arrow.circlepath",
-                  label: t("workspaceApps.versions.title"),
-                  disabled: tinted,
-                  onPress: () => router.push(appVersionHref(opened.app.handle)),
-                },
-                ...(opened.manages && !opened.app.draft
+                opened.manages
+                  ? {
+                      icon: "filter",
+                      sf: "slider.horizontal.3",
+                      label: t("workspaceApps.manage.open"),
+                      disabled: tinted,
+                      onPress: () => router.push(appManageHref(opened.app.handle)),
+                    }
+                  : {
+                      icon: "clock",
+                      sf: "clock.arrow.circlepath",
+                      label: t("workspaceApps.versions.title"),
+                      disabled: tinted,
+                      onPress: () => router.push(appVersionHref(opened.app.handle)),
+                    },
+                ...(opened.manages && !archived && !opened.app.draft
                   ? [
                       {
                         icon: "share" as const,

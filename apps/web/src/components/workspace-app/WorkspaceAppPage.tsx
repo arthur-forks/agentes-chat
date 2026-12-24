@@ -10,7 +10,7 @@ import {
 } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
-import { AppMark, Button, Chip, Dialog, DialogBody, EmptyState, Icon, Notice } from "@agenteschat/ui";
+import { AppMark, Button, Chip, EmptyState, Icon, Notice } from "@agenteschat/ui";
 import { Link, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,7 +23,7 @@ import { usePageTitle } from "@/lib/page-title";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
 import { AppActs } from "./AppState";
-import { ReachRequest } from "./ReachRequest";
+import { RequestDialog } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
 import { GoLive } from "./versions/GoLive";
 import "./workspace-app.css";
@@ -99,9 +99,13 @@ export function WorkspaceAppPage({ app }: { app: string }) {
             {reads && !archived && (
               <span className="app-page__acts ac-acts">
                 <Button size="sm" asChild>
-                  <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
-                    {t("workspaceApps.versions.title")}
-                  </Link>
+                  {manages ? (
+                    <ManageLink app={opened.app.handle} />
+                  ) : (
+                    <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                      {t("workspaceApps.versions.title")}
+                    </Link>
+                  )}
                 </Button>
                 {manages && !opened.app.draft && (
                   <Button size="sm" onClick={() => setSharing(true)}>
@@ -158,11 +162,32 @@ export function WorkspaceAppPage({ app }: { app: string }) {
         why && (
           <State
             {...why}
-            actions={archived && manages ? <AppActs app={{ id, name: called, owner }} acts={["restore"]} /> : undefined}
+            actions={
+              archived &&
+              manages && (
+                <>
+                  <AppActs app={{ id, name: called, owner }} acts={["restore"]} />
+                  <Button size="sm" asChild>
+                    <ManageLink app={opened.app.handle} />
+                  </Button>
+                </>
+              )
+            }
           />
         )
       )}
     </Shell>
+  );
+}
+
+/** To the page the app is looked after on (ADR 0401 §5). */
+function ManageLink({ app, ...rest }: { app: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  return (
+    <Link to="/org/$orgId/app-manage/$app" params={{ orgId: org.id, app }} {...rest}>
+      {t("workspaceApps.manage.open")}
+    </Link>
   );
 }
 
@@ -228,18 +253,7 @@ function Asks({
           </Button>
         </div>
       )}
-      {open && (
-        <Dialog
-          open
-          onOpenChange={(on) => !on && setOpen(null)}
-          title={t("workspaceApps.share.what")}
-          closeLabel={t("common.close")}
-        >
-          <DialogBody>
-            <ReachRequest id={open} wide gone={t("errors.said.gone")} />
-          </DialogBody>
-        </Dialog>
-      )}
+      {open && <RequestDialog id={open} onClose={() => setOpen(null)} />}
     </>
   );
 }

@@ -13242,6 +13242,10 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
     font-size: 24px;
     line-height: 36px;
   }
+  /* An app's mark stands over a name that takes more than its line, never in a column beside it. */
+  .ac-pagehead__titleline:has(> .ac-appmark) {
+    flex-wrap: wrap;
+  }
   .ac-pagehead__actions {
     flex-basis: 100%;
     min-height: 0;

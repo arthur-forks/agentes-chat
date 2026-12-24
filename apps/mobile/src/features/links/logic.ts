@@ -9,6 +9,7 @@ import {
   targetPath,
 } from "@agenteschat/client/lib/notifications";
 import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
+import type { AppTab } from "@agenteschat/client/lib/workspace-app-manage";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
 
@@ -27,6 +28,7 @@ export type AppHref =
   | `/app-versions/${string}`
   | `/app-notices/${string}`
   | `/apps/${string}`
+  | `/app-manage/${string}`
   | `/chat/${string}?thread=${string}`
   | `/chat/${string}?m=${string}`
   | `/chat/${string}?thread=${string}&m=${string}`
@@ -56,7 +58,6 @@ export type AppHref =
   | "/issues"
   | "/connectors"
   | `/connectors/tools?id=${string}`
-  | `/connectors/made/${string}`
   | "/me/members"
   | "/me/approvals"
   | "/me/account"
@@ -235,6 +236,9 @@ export const appPageHref = (app: string, route?: string | null): AppHref =>
   `/apps/${encodeURIComponent(app)}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
 /** What a Workspace app has open for me, by its id. */
 export const appNoticesHref = (app: string): AppHref => `/app-notices/${encodeURIComponent(app)}`;
+/** Where an app is looked after (ADR 0401 §5), or one side of it: a tab on the web, a screen of its own here. */
+export const appManageHref = (app: string, tab?: AppTab): AppHref =>
+  tab === "versions" ? appVersionHref(app) : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}` : ""}`;
 /** Who may use a Workspace app, by its id. */
 export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
 
@@ -401,9 +405,8 @@ export function notificationHref(
     if (s.appHandle && !appGroupOf(n)) return appPageHref(s.appHandle, s.appRoute);
     return isSafeId(s.workspaceAppId) ? appNoticesHref(s.workspaceAppId) : null;
   }
-  // An app that was paused or passed on (ADR 0401 §7, §9): its page among the workspace's. All of them at once: their list.
-  if (isAppStateNotice(n.kind))
-    return isSafeId(s.workspaceAppId) ? `/connectors/made/${s.workspaceAppId}` : "/connectors";
+  // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
+  if (isAppStateNotice(n.kind)) return isSafeId(s.workspaceAppId) ? appManageHref(s.workspaceAppId) : "/connectors";
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";

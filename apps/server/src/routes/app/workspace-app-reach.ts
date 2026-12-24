@@ -108,6 +108,10 @@ const Access = z
     hosts: z.array(z.object({ host: Host, postReads: PostReads, approvedAt: z.string(), used: z.boolean() })).openapi({
       description: "What it may call outside. `*`: any public site. `used`: its live Version calls it.",
     }),
+    hostsMissing: z.array(z.object({ host: Host, postReads: PostReads, asked: z.boolean() })).openapi({
+      description:
+        "What its live Version calls and nobody approves any more, so that such a call is refused. `asked`: its open request asks for it.",
+    }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
       .openapi({ description: "The people it isn't open to that it may notify" }),
@@ -201,6 +205,9 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                     .openapi({
                       description: "Outside hosts it may call no more, each as `hosts` has it: a call in flight is cut",
                     }),
+                  hostsAgain: z.array(z.string().max(300)).max(APP_HOSTS).optional().openapi({
+                    description: "Outside hosts to ask for again, each as `hostsMissing` has it",
+                  }),
                   notify: z
                     .array(z.object({ person: z.string().max(200), on: z.boolean() }))
                     .max(APP_AUDIENCE)

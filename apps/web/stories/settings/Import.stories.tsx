@@ -24,10 +24,11 @@ const app = (id: string, name: string, download: WorkspaceAppData["download"]): 
   download,
 });
 
-/** The data of the workspace's apps: never asked for, being prepared, ready, and one that couldn't be. */
+/** The data of the workspace's apps, here while they are turned off: never asked for, being prepared, ready, and one that couldn't be. */
 export const AppsData: StoryObj = {
   ...settingsScreen(`/org/${ORG_ID}/settings/import`, {
     state: edited((s) => {
+      s.workspaceAppList = { on: false, ask: null, apps: [] };
       s.workspaceAppData = [
         app("orders", "Orders", null),
         app("crm", "Contacts and follow-ups", { state: "making", size: null, createdAt: asked, expiresAt: goes }),

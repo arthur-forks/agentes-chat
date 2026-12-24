@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AppNotification } from "@agenteschat/client";
-import { fakeAppAccess, fakeAppEntry, fakeAppTools } from "../../../web/test/fakes/workspace-apps";
+import { fakeAppEntry } from "../../../web/test/fakes/workspace-apps";
 import {
   actionsOf,
   asked,
@@ -19,7 +19,6 @@ import { notification } from "./fixtures";
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 const { AppNoticesScreen } = await import("../../src/features/workspace-apps/AppNotices");
 const { AppsScreen } = await import("../../src/features/workspace-apps/AppsScreen");
-const { AppToolsScreen } = await import("../../src/features/workspace-apps/AppTools");
 const { hrefForPush } = await import("../../src/features/links/logic");
 const { readPushData } = await import("../../src/lib/push-payload");
 
@@ -88,17 +87,6 @@ describe("what a Workspace app tells people, on the phone (ADR 0409 §11)", () =
     expect(sent(state, "workspaceApps.mute")).toEqual([[APP, true]]);
     expect(row()).toContain("Muted");
     expect(actionsOf(row())).toContain("Unmute");
-  });
-
-  test("whoever it may notify beyond its audience is taken back on its page", async () => {
-    const state = seedState({
-      appTools: [fakeAppTools()],
-      appAccesses: [
-        fakeAppAccess({ notifies: [{ id: "u-joao", name: "João Lima", approvedAt: "2026-12-20T12:00:00.000Z" }] }),
-      ],
-    });
-    await show(<AppToolsScreen app="app-orders" />, { state });
-    expect(words()).toContain("João Lima");
   });
 });
 

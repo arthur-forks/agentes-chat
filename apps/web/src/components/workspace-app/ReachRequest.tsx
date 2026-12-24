@@ -83,6 +83,23 @@ export function ReachRequest({ id, wide, gone = null }: { id: string; wide?: boo
   return <Over request={request} wide={wide} onNext={(to) => setNext({ of: id, id: to })} />;
 }
 
+/** What an app asks, over whatever led to it. */
+export function RequestDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open
+      onOpenChange={(on) => !on && onClose()}
+      title={t("workspaceApps.share.what")}
+      closeLabel={t("common.close")}
+    >
+      <DialogBody>
+        <ReachRequest id={id} wide gone={t("errors.said.gone")} />
+      </DialogBody>
+    </Dialog>
+  );
+}
+
 const Mark = ({ app }: { app: WorkspaceAppReachRequest["app"] }) => (
   <AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />
 );

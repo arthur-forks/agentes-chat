@@ -18,7 +18,6 @@ import { billingHoldOf } from "./billing";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
 import { appPath, appRoute } from "./workspace-app-address";
-import { appService } from "./workspace-app-states";
 
 /** The inbox's filters, each counted ("Concluídas" is apart: `done`). */
 export const NOTIFICATION_FILTERS = ["all", "mentions", "waiting", "unread", "reactions"] as const satisfies Exclude<
@@ -514,7 +513,7 @@ export type OpenTarget =
       search: { tab: "accounts" | "usage" | "people" } | { person: string };
     }
   | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } }
-  | { to: "/org/$orgId/settings/$section"; params: { section: "connectors" }; search: { service: string } };
+  | { to: "/org/$orgId/app-manage/$app"; params: { app: string } };
 
 type AiAndUsage = Extract<OpenTarget, { params: { section: "usage" } }>;
 const aiAndUsage = (search: AiAndUsage["search"]): AiAndUsage => ({
@@ -861,12 +860,11 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   return { kind: "question", title: l.text ?? l.title ?? "", expiresAt: null, action: "answer" };
 }
 
-/** Settings › Apps, with that app open. */
-export const appStateTarget = (app: string | undefined): OpenTarget => ({
-  to: "/org/$orgId/settings/$section",
-  params: { section: "connectors" },
-  ...(app ? { search: { service: appService(app) } } : {}),
-});
+/** That app's manage page. All of them at once: their list, in Settings › Apps. */
+export const appStateTarget = (app: string | undefined): OpenTarget =>
+  app
+    ? { to: "/org/$orgId/app-manage/$app", params: { app } }
+    : { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;

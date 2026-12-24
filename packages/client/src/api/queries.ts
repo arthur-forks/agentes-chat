@@ -824,6 +824,16 @@ export const useWorkspaceAppTools = (orgId: string, app: string) => {
   });
 };
 
+/** What an app keeps: its tables, counted when it is asked for, so again only on a visit. */
+export const useWorkspaceAppTables = (orgId: string, app: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppTables(orgId, app),
+    queryFn: () => api.workspaceApps.tables(orgId, app),
+    retry: false,
+  });
+};
+
 /** Offers one of an app's tools to agents or stops, or says whether it asks. */
 export const useDecideAppTool = (orgId: string, app: string) => {
   const api = useApi();

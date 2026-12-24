@@ -378,6 +378,8 @@ export interface WorkspaceAppAccess {
   audience: { who: WorkspaceAppSubject; level: WorkspaceAppLevel; approvedAt: string }[];
   /** The outside hosts it may call; `*` is any public site. `used`: its live Version calls it. */
   hosts: { host: string; postReads: boolean; approvedAt: string; used: boolean }[];
+  /** What its live Version calls and nobody approves any more: refused. `asked`: its open request asks for it. */
+  hostsMissing: { host: string; postReads: boolean; asked: boolean }[];
   /** The people it isn't open to that it may notify. Absent from a server of before it could. */
   notifies?: { id: string; name: string; approvedAt: string }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -387,12 +389,13 @@ export interface WorkspaceAppAccess {
 }
 /**
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more.
- * `notify`: people it isn't open to that it may notify, or no more.
+ * `hostsAgain`: asked for again. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
   tools?: boolean;
   hostsOut?: string[];
+  hostsAgain?: string[];
   notify?: { person: string; on: boolean }[];
   why?: string;
 }
@@ -526,6 +529,19 @@ export interface WorkspaceAppData {
   bytes: number;
   /** The last zip of its tables I asked for, until it goes. */
   download: WorkspaceAppDownload | null;
+}
+/** One of an app's tables, never what is in it (`GET …/workspace-apps/{app}/tables`, ADR 0404 §12). */
+export interface WorkspaceAppTable {
+  name: string;
+  /** Null: it couldn't be counted. `more`: it has more than these. */
+  rows: number | null;
+  more: boolean;
+  bytes: number;
+}
+export interface WorkspaceAppTables {
+  app: { id: string; handle: string; name: string };
+  /** Null: its data didn't pass the server's check, and nobody reads it. */
+  tables: WorkspaceAppTable[] | null;
 }
 export interface WorkspaceAppDownload {
   state: "making" | "ready" | "failed";

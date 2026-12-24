@@ -1,15 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
-import {
-  ARCHIVED,
-  type FakeAppTools,
-  fakeAppAccess,
-  fakeAppHost,
-  fakeAppTool,
-  fakeAppTools,
-  fakePause,
-} from "../../test/fakes/workspace-apps";
-import { ADA_ID, ATLAS_ID, ORG_ID } from "../app";
+import { ARCHIVED, type FakeAppTools, fakeAppTool, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
+import { ORG_ID } from "../app";
 import { asMember, settingsScreen } from "./page";
 
 const meta = {
@@ -17,13 +8,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/settings/$section",
-      files: [
-        "components/workspace-app/AppTools.tsx",
-        "components/workspace-app/OutsideHosts.tsx",
-        "components/workspace-app/AppsMadeHere.tsx",
-        "components/workspace-app/AppState.tsx",
-        "components/workspace-app/AppChips.tsx",
-      ],
+      files: ["components/workspace-app/AppsMadeHere.tsx", "components/workspace-app/AppChips.tsx"],
     },
   },
 } satisfies Meta;
@@ -36,100 +21,13 @@ export const Connectors: StoryObj = { ...settingsScreen(`/org/${ORG_ID}/settings
 export const Member: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/connectors`, { state: asMember });
 
 const LIST = `/org/${ORG_ID}/settings/connectors`;
-const madeHere = (app: FakeAppTools | FakeAppTools[], path = `${LIST}?service=app:app-orders`): StoryObj => ({
-  ...settingsScreen(path, { state: { appTools: [app].flat() } }),
+const madeHere = (app: FakeAppTools | FakeAppTools[]): StoryObj => ({
+  ...settingsScreen(LIST, { state: { appTools: [app].flat() } }),
   tags: ["long-text"],
 });
 
 /** The workspace's own apps, under what is connected. */
-export const MadeInThisWorkspace = madeHere(fakeAppTools(), LIST);
-
-const TOOLS = [
-  fakeAppTool({ offered: true, agents: { count: 3, ids: [ADA_ID, ATLAS_ID] } }),
-  fakeAppTool({
-    tool: "orders.cancel",
-    title: "Cancel an order",
-    kind: "internal",
-    choice: "app",
-    decides: true,
-    offered: true,
-  }),
-  fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask" }),
-];
-
-/** One of them open: which of its tools agents may be given, and whether each asks. */
-export const ToolsForAgents = madeHere(fakeAppTools({ tools: TOOLS }));
-
-/** The same for the app's owner, who reads what someone else decides and may only take a tool back. */
-export const ToolsForAgentsRead = madeHere(fakeAppTools({ tools: TOOLS, manages: false }));
-
-/** Long titles in the app's own words, and tools that have no title but their name. */
-export const ToolsForAgentsLong = madeHere(
-  fakeAppTools({
-    app: { id: "app-orders", handle: "orders", name: "Orders and invoices of the shops of the whole south region" },
-    listed: { owner: { id: "u-maria", name: "Maria Fernanda Albuquerque de Vasconcelos" } },
-    tools: [
-      fakeAppTool({
-        title: "Reconcile every invoice of the previous quarter with the bank's statement and tell the finance team",
-        kind: "internal",
-        choice: "app",
-        decides: true,
-        offered: true,
-        agents: { count: 41, ids: [ADA_ID] },
-      }),
-      fakeAppTool({
-        tool: "accounting.reconciliation.quarterly_statement_with_bank",
-        title: "accounting.reconciliation.quarterly_statement_with_bank",
-        kind: "internal",
-        offered: true,
-      }),
-    ],
-  }),
-);
-
-const callsOutside: StoryObj = {
-  ...settingsScreen(`${LIST}?service=app:app-orders`, {
-    state: {
-      appTools: [fakeAppTools({ tools: TOOLS })],
-      appAccesses: [
-        fakeAppAccess({
-          notifies: [
-            { id: "u-joao", name: "João Lima", approvedAt: "2026-12-20T12:00:00.000Z" },
-            {
-              id: "u-long",
-              name: "Maximiliana Fernandes de Albuquerque Cavalcanti",
-              approvedAt: "2026-12-20T12:00:00.000Z",
-            },
-          ],
-          hosts: [
-            fakeAppHost("api.example.com"),
-            fakeAppHost("search.example.com:8443", { postReads: true }),
-            fakeAppHost("*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com", {
-              postReads: true,
-              used: false,
-            }),
-            fakeAppHost("*"),
-          ],
-        }),
-      ],
-    },
-  }),
-  tags: ["long-text"],
-};
-
-/** What it may call outside: a name, one with a port, the longest there is, and any public site. */
-export const OutsideAddresses: StoryObj = callsOutside;
-
-/** Asked before one is taken back. */
-export const OutsideAddressTakenBack: StoryObj = {
-  ...callsOutside,
-  play: async ({ canvasElement }) => {
-    const [first] = await within(canvasElement).findAllByRole("button", { name: /search\.example\.com/ });
-    if (first) await userEvent.click(first);
-  },
-};
-
-export const NoToolsForAgents = madeHere(fakeAppTools({ tools: [] }));
+export const MadeInThisWorkspace = madeHere(fakeAppTools());
 
 const made = (id: string, name: string, listed: FakeAppTools["listed"] = {}, tools = 0): FakeAppTools =>
   fakeAppTools({
@@ -140,24 +38,21 @@ const made = (id: string, name: string, listed: FakeAppTools["listed"] = {}, too
 const EVERYONE = { everyone: true, roles: 0, people: 0 };
 
 /** What whoever manages the apps reads of each: how it stands, whose it is, who can use it, what agents are offered. */
-export const EveryStateOfAnApp = madeHere(
-  [
-    made("orders", "Orders", { audience: EVERYONE, asks: true }, 3),
-    made("holidays", "Holidays", { draft: true, version: null, hasPage: false }),
-    made("stock", "Stock count", {
-      standing: fakePause(["person"]),
-      audience: { everyone: false, roles: 1, people: 3 },
-    }),
-    made("travel", "Travel", {
-      draft: true,
-      standing: fakePause(["owner_left", "killed", "person"]),
-      owner: null,
-      asks: true,
-    }),
-    made("fleet", "Fleet", { standing: ARCHIVED, audience: EVERYONE }, 2),
-  ],
-  LIST,
-);
+export const EveryStateOfAnApp = madeHere([
+  made("orders", "Orders", { audience: EVERYONE, asks: true }, 3),
+  made("holidays", "Holidays", { draft: true, version: null, hasPage: false }),
+  made("stock", "Stock count", {
+    standing: fakePause(["person"]),
+    audience: { everyone: false, roles: 1, people: 3 },
+  }),
+  made("travel", "Travel", {
+    draft: true,
+    standing: fakePause(["owner_left", "killed", "person"]),
+    owner: null,
+    asks: true,
+  }),
+  made("fleet", "Fleet", { standing: ARCHIVED, audience: EVERYONE }, 2),
+]);
 
 const NAMES = [
   "Orders",
@@ -175,25 +70,4 @@ export const TwoHundredApps = madeHere(
       ...(n % 3 === 0 ? { owner: null } : {}),
     }),
   ),
-  LIST,
 );
-
-/** One of them, by how it stands. */
-export const AnAppPaused = madeHere(
-  made("orders", "Orders", { standing: fakePause(["person"]), audience: EVERYONE }, 3),
-);
-export const AnAppThatNeedsAnUpdate = madeHere(
-  made("orders", "Orders", { standing: fakePause(["outdated", "person"]), audience: EVERYONE }, 3),
-);
-export const AnAppArchived = madeHere(made("orders", "Orders", { standing: ARCHIVED }, 3));
-
-const pressed = (name: string) => async () => {
-  const body = within(document.body);
-  await userEvent.click(await body.findByRole("button", { name }, { timeout: 5000 }));
-  await body.findByRole("dialog");
-};
-/** Archiving asks first. */
-export const ArchivingAnApp: StoryObj = {
-  ...madeHere(made("orders", "Orders and invoices of the shops of the whole south region", { audience: EVERYONE })),
-  play: pressed("Archive"),
-};

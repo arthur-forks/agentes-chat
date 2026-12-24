@@ -196,6 +196,7 @@ export const keys = {
   /** The apps I look after, and under it each one's tools. */
   managedApps: (orgId: string) => ["org", orgId, "managed-apps"] as const,
   workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "tools"] as const,
+  workspaceAppTables: (orgId: string, app: string) => ["org", orgId, "workspace-app-tables", app] as const,
   /** Who may use each app, and every request: what `workspace_apps.changed` may have changed. */
   workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,
   workspaceAppAccess: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "access", app] as const,

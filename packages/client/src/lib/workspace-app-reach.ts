@@ -184,11 +184,14 @@ export const newerText = (t: TFunction, { version, newer, opens }: WorkspaceAppR
 
 /* What it may call outside. */
 
+/** A host as a person reads it: by its name, or that it is every public site. */
+export const hostTitle = (t: TFunction, host: string) => (host === "*" ? t("workspaceApps.outside.web") : host);
+
 /** The outside hosts an app may call, as rows, and what each says of itself. */
 export const outsideRows = (t: TFunction, hosts: WorkspaceAppAccess["hosts"]) =>
   hosts.map(({ host, postReads, used }) => ({
     host,
-    title: host === "*" ? t("workspaceApps.outside.web") : host,
+    title: hostTitle(t, host),
     lines: [
       ...(postReads ? [t("workspaceApps.reach.postReads")] : []),
       ...(used ? [] : [t("workspaceApps.outside.unused")]),
