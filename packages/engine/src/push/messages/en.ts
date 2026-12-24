@@ -80,6 +80,8 @@ export interface PushStrings {
   /** Executions of an app that are Halted until the reader decides on them, and how many. */
   appHaltedTitle: (app: string, count: number) => string;
   appAccountTitle: (account: string, app: string) => string;
+  /** It would go to an address its person has not agreed to. */
+  appAccountHostTitle: (account: string, app: string) => string;
   /** More than one of a Workspace app's own notifications waits on the person. */
   appNoticesWait: (count: number) => string;
   joinRequestTitle: (name: string, org: string) => string;
@@ -263,6 +265,7 @@ export const en: PushStrings = {
   appHaltedTitle: (app, n) =>
     `${n} halted ${n === 1 ? "execution" : "executions"} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
+  appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appNoticesWait: (n) => `${n} things wait for you`,
   joinRequestTitle: (name, org) => `${name} asks to join ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} suggested ${name} for ${org}`,

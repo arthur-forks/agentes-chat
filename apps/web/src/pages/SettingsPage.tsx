@@ -16,6 +16,7 @@ import {
   useSurfaceLinks,
   useUpdateSettings,
   useUsageReport,
+  useWorkspaceApps,
   useWorkspaceUsesApi,
 } from "@agenteschat/client";
 import { selfHosted, showsAbout } from "@agenteschat/client/lib/about";
@@ -117,6 +118,7 @@ import { VaultSection } from "@/components/vault/VaultSection";
 import { AccentRow } from "@/components/WorkspaceAccent";
 import { WorkspaceDangerCard } from "@/components/WorkspaceDanger";
 import { WorkspaceModeDialog } from "@/components/WorkspaceModeDialog";
+import { LentAppsSection } from "@/components/workspace-app/LentApps";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { useDirectory } from "@/hooks/useDirectory";
 import { usePersonalView } from "@/hooks/usePersonalView";
@@ -196,7 +198,12 @@ function Settings({
   // Linked accounts, for an account some bridged surface lets link: while its list loads, only when it is the one open.
   const links = useSurfaceLinks().data;
   const linksOpen = links ? linksShown(links) : section === "links";
-  const visible = SETTINGS_SECTIONS.filter((s) => s.allowed(org, server) && (s.id !== "links" || linksOpen));
+  // What Workspace apps hold of mine, the same: only where there are any.
+  const apps = useWorkspaceApps(org.id).data;
+  const lentOpen = apps ? apps.on : section === "lent";
+  const visible = SETTINGS_SECTIONS.filter(
+    (s) => s.allowed(org, server) && (s.id !== "links" || linksOpen) && (s.id !== "lent" || lentOpen),
+  );
   // A section a link names that this person can't open: their first one, their account, saying why. Opening the
   // settings with no section named has nothing to explain. Billing where no billing service runs, or Sobre and Voz on
   // agentes.chat Cloud, isn't about their role.
@@ -206,7 +213,8 @@ function Settings({
     (section === "billing" && !server?.billingUrl) ||
     (section === "about" && !showsAbout(server)) ||
     (section === "voice" && !selfHosted(server)) ||
-    section === "links";
+    section === "links" ||
+    section === "lent";
   const refused = section && current !== section && !serverLacks ? section : null;
   // One short list of entries, each a page whose tabs are the sections it holds, every other section under Advanced
   // (a personal workspace's own short list, ADR 0159 §3). A section's own address marks its entry.
@@ -265,6 +273,7 @@ function Settings({
       {current === "appearance" && <AppearanceSection />}
       {current === "notifications" && <NoticePrefsSection />}
       {current === "links" && <LinkedAccountsSection />}
+      {current === "lent" && <LentAppsSection />}
       {current === "download" && <AppsDownloadSection />}
       {current === "approvals" && <ApprovalsSection />}
       {current === "apps" && <AiAppsSection />}

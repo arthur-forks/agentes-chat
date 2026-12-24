@@ -22,12 +22,15 @@ export function SignInAccount({
   app,
   account,
   outcome,
+  away,
   onClose,
   onDone,
 }: {
   app: { id: string; name: string };
   account: Account;
   outcome?: WorkspaceAppSignInOutcome;
+  /** Of their own account: lent also when they are away. */
+  away?: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -38,6 +41,7 @@ export function SignInAccount({
     outcome,
     returnTo: oauthReturnPath(window.location.pathname + window.location.search),
     leave: navigateAway,
+    away,
   });
   const [act] = useState(() => accountAct(account));
   const [adding, setAdding] = useState(false);

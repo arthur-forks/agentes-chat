@@ -120,6 +120,7 @@ const KNOWN = {
   "workspace_app.account_field_missing": "errors.workspaceApps.accountFieldMissing",
   "workspace_app.account_field_too_large": "errors.workspaceApps.accountFieldTooLarge",
   "workspace_app.account_item_unusable": "errors.workspaceApps.accountItemUnusable",
+  "workspace_app.accounts_full": "errors.workspaceApps.accountsFull",
   "workspace_app.no_sign_in_client": "errors.workspaceApps.noSignInClient",
   "workspace_app.no_sign_in_client_there": "errors.said.gone",
   "workspace_app.sign_in_unreachable": "errors.workspaceApps.signInUnreachable",

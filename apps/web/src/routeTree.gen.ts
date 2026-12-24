@@ -85,6 +85,7 @@ import { Route as OrgOrgIdSettingsDevicesDeviceIdRouteImport } from './routes/or
 import { Route as OrgOrgIdSettingsDevicesAndroidSetupRouteImport } from './routes/org.$orgId.settings_.devices.android-setup'
 import { Route as OrgOrgIdSettingsDevicesBrowserSetupRouteImport } from './routes/org.$orgId.settings_.devices.browser-setup'
 import { Route as OrgOrgIdSettingsDevicesIphoneSetupRouteImport } from './routes/org.$orgId.settings_.devices.iphone-setup'
+import { Route as OrgOrgIdSettingsLentAppRouteImport } from './routes/org.$orgId.settings_.lent.$app'
 import { Route as OrgOrgIdSettingsRolesRoleIdRouteImport } from './routes/org.$orgId.settings_.roles.$roleId'
 import { Route as OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport } from './routes/org.$orgId.settings_.devices.phones.$phoneId'
 
@@ -478,6 +479,11 @@ const OrgOrgIdSettingsDevicesIphoneSetupRoute =
     path: '/settings/devices/iphone-setup',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdSettingsLentAppRoute = OrgOrgIdSettingsLentAppRouteImport.update({
+  id: '/settings_/lent/$app',
+  path: '/settings/lent/$app',
+  getParentRoute: () => OrgOrgIdRoute,
+} as any)
 const OrgOrgIdSettingsRolesRoleIdRoute =
   OrgOrgIdSettingsRolesRoleIdRouteImport.update({
     id: '/settings_/roles/$roleId',
@@ -566,6 +572,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings/devices/android-setup': typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
   '/org/$orgId/settings/devices/browser-setup': typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   '/org/$orgId/settings/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
+  '/org/$orgId/settings/lent/$app': typeof OrgOrgIdSettingsLentAppRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
@@ -645,6 +652,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings/devices/android-setup': typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
   '/org/$orgId/settings/devices/browser-setup': typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   '/org/$orgId/settings/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
+  '/org/$orgId/settings/lent/$app': typeof OrgOrgIdSettingsLentAppRoute
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app': typeof OrgOrgIdAppVersionsAppIndexRoute
@@ -726,6 +734,7 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/devices/android-setup': typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
   '/org/$orgId/settings_/devices/browser-setup': typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   '/org/$orgId/settings_/devices/iphone-setup': typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
+  '/org/$orgId/settings_/lent/$app': typeof OrgOrgIdSettingsLentAppRoute
   '/org/$orgId/settings_/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
@@ -808,6 +817,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/devices/android-setup'
     | '/org/$orgId/settings/devices/browser-setup'
     | '/org/$orgId/settings/devices/iphone-setup'
+    | '/org/$orgId/settings/lent/$app'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
@@ -887,6 +897,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/devices/android-setup'
     | '/org/$orgId/settings/devices/browser-setup'
     | '/org/$orgId/settings/devices/iphone-setup'
+    | '/org/$orgId/settings/lent/$app'
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId'
     | '/org/$orgId/app-versions/$app'
@@ -967,6 +978,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/devices/android-setup'
     | '/org/$orgId/settings_/devices/browser-setup'
     | '/org/$orgId/settings_/devices/iphone-setup'
+    | '/org/$orgId/settings_/lent/$app'
     | '/org/$orgId/settings_/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
@@ -1538,6 +1550,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdSettingsDevicesIphoneSetupRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/settings_/lent/$app': {
+      id: '/org/$orgId/settings_/lent/$app'
+      path: '/settings/lent/$app'
+      fullPath: '/org/$orgId/settings/lent/$app'
+      preLoaderRoute: typeof OrgOrgIdSettingsLentAppRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/settings_/roles/$roleId': {
       id: '/org/$orgId/settings_/roles/$roleId'
       path: '/settings/roles/$roleId'
@@ -1602,6 +1621,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsDevicesAndroidSetupRoute: typeof OrgOrgIdSettingsDevicesAndroidSetupRoute
   OrgOrgIdSettingsDevicesBrowserSetupRoute: typeof OrgOrgIdSettingsDevicesBrowserSetupRoute
   OrgOrgIdSettingsDevicesIphoneSetupRoute: typeof OrgOrgIdSettingsDevicesIphoneSetupRoute
+  OrgOrgIdSettingsLentAppRoute: typeof OrgOrgIdSettingsLentAppRoute
   OrgOrgIdSettingsRolesRoleIdRoute: typeof OrgOrgIdSettingsRolesRoleIdRoute
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
   OrgOrgIdAppVersionsAppIndexRoute: typeof OrgOrgIdAppVersionsAppIndexRoute
@@ -1659,6 +1679,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
     OrgOrgIdSettingsDevicesBrowserSetupRoute,
   OrgOrgIdSettingsDevicesIphoneSetupRoute:
     OrgOrgIdSettingsDevicesIphoneSetupRoute,
+  OrgOrgIdSettingsLentAppRoute: OrgOrgIdSettingsLentAppRoute,
   OrgOrgIdSettingsRolesRoleIdRoute: OrgOrgIdSettingsRolesRoleIdRoute,
   OrgOrgIdAgentsAgentIdIndexRoute: OrgOrgIdAgentsAgentIdIndexRoute,
   OrgOrgIdAppVersionsAppIndexRoute: OrgOrgIdAppVersionsAppIndexRoute,

@@ -88,6 +88,8 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `${app} はあなたが管理することになりました`,
   appHaltedTitle: (app, n) => `${app} で停止中の実行 ${n} 件があなたの判断を待っています`,
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
+  appAccountHostTitle: (account, app) =>
+    `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,
   appNoticesWait: (n) => `${n}件があなたを待っています`,
   joinRequestTitle: (name, org) => `${name} が ${org} への参加をリクエストしています`,
   joinSuggestionTitle: (by, name, org) => `${by} が ${name} を ${org} に推薦しました`,

@@ -9,6 +9,7 @@ export const SETTINGS_PARTS: Readonly<Record<string, string>> = {
   invites: "members",
   notifications: "account",
   links: "account",
+  lent: "account",
   download: "account",
   apps: "account",
   media: "general",

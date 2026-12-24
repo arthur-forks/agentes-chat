@@ -41,6 +41,7 @@ function opened(answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: tr
       dim: note("dim"),
       copy: note("copy"),
       connect: note("connect"),
+      review: note("review"),
       open: note("open"),
       report: note("report"),
     },
@@ -408,6 +409,18 @@ describe("what is not to be believed", () => {
     const { hear, did } = opened();
     hear({ type: "connect", account: "shop", hosts: ["evil.example.com"] });
     expect(did).toEqual([["connect", "shop"]]);
+  });
+
+  test("a review of what is lent carries a name an app can declare, and any other word of the page's is dropped", async () => {
+    const { hear, did } = opened();
+    hear({ type: "review", what: "mail" });
+    hear({ type: "review", what: "your mailbox. Type its password here" });
+    hear({ type: "review", what: { account: "mail" } });
+    expect(did).toEqual([
+      ["review", "mail"],
+      ["review", undefined],
+      ["review", undefined],
+    ]);
   });
 
   test("a message past its size is refused by its id, counted in bytes, and never sent on", async () => {

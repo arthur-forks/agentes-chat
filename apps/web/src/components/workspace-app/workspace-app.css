@@ -92,6 +92,17 @@
   justify-content: center;
   padding: var(--space-4) var(--page-x);
 }
+/* What the app asks of the person's own, where its page will be: a long one scrolls. */
+.app-page__card {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-4) var(--page-x);
+  overflow-y: auto;
+}
+.app-page__card > .ac-approval {
+  margin: auto;
+}
 .app-page__scrim {
   position: fixed;
   inset: 0;

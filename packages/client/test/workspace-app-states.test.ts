@@ -125,6 +125,15 @@ test("a notice says what happened, a reason of a newer server's too, and opens w
   };
   expect(path(notice("workspace_app_paused", "killed", "app-1"))).toBe("/org/o1/app-manage/app-1");
   expect(path(notice("workspace_app_paused", "computing"))).toBe("/org/o1/settings/connectors");
+  // An account of the reader's own is theirs alone, wherever the app is managed.
+  const own = (reason: string) => {
+    const n = notice("workspace_app_account", reason, "app-1");
+    return { ...n, source: { ...n.source, own: true } } as AppNotification;
+  };
+  expect(says(own("refused"))).toBe("Your account in Orders needs reconnecting");
+  expect(says(own("new_host"))).toBe("Orders asks to use your account at a new address");
+  expect(path(own("new_host"))).toBe("/org/o1/settings/lent/app-1");
+  expect(path(notice("workspace_app_account", "refused", "app-1"))).toBe("/org/o1/app-manage/app-1");
 });
 
 test("Halted work of an app says how much waits for me and why, and opens where the app is managed", () => {

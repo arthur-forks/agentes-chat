@@ -150,6 +150,12 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       app: auditStr(row.details.app) ?? "",
       account: auditStr(row.details.account) ?? "",
     });
+  const ownAccount = ownAccountChange(row);
+  if (ownAccount)
+    return t(`audit.change.workspaceAppOwnAccount.${ownAccount}`, {
+      app: auditStr(row.details.app) ?? "",
+      account: auditStr(row.details.account) ?? "",
+    });
   const signInClient = SIGN_IN_CLIENTS.find((one) => row.action === `workspace_app.sign_in_client_${one}`);
   if (signInClient)
     return t(`audit.change.workspaceAppSignInClient.${signInClient}`, { host: auditStr(row.details.host) ?? "" });
@@ -316,6 +322,25 @@ const ACCOUNT_CHANGES = {
   "workspace_app.reach_taken_back": "accountTakenBack",
 } as const;
 const APP_ACCOUNTS = ["connected", "replaced", "disconnected"] as const;
+/** What a person did with an account of their own that an app uses (ADR 0408 §7), or what ended their lending it. */
+function ownAccountChange({ action, details }: AuditRow) {
+  const away = details.level === "away";
+  switch (action) {
+    case "workspace_app.own_account_lent":
+      return away ? "lentAway" : "lent";
+    case "workspace_app.own_account_renewed":
+      return "renewed";
+    case "workspace_app.own_account_level_changed":
+      return away ? "away" : "inUse";
+    case "workspace_app.own_account_host_agreed":
+      return "hostAgreed";
+    case "workspace_app.own_account_taken_back":
+      return OWN_ENDED.find((why) => why === details.why) ?? "takenBack";
+    default:
+      return null;
+  }
+}
+const OWN_ENDED = ["left", "closed", "reach"] as const;
 const SIGN_IN_CLIENTS = ["saved", "replaced", "removed"] as const;
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */

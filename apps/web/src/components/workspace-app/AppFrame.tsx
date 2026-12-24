@@ -27,6 +27,7 @@ export function AppFrame({
   back,
   onOpen,
   onConnect,
+  onReview,
 }: {
   opened: AppWithPage;
   pages: AppPages | undefined;
@@ -36,6 +37,7 @@ export function AppFrame({
   back: (fallback: string) => void;
   onOpen: (kind: AppOpenKind, id: string) => void;
   onConnect: (account: string) => void;
+  onReview: (what: string | undefined) => void;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -63,6 +65,7 @@ export function AppFrame({
     back,
     open: (kind, id) => pressedInside() && onOpen(kind, id),
     connect: (account) => pressedInside() && onConnect(account),
+    review: (what) => pressedInside() && onReview(what),
     copy: (text) => {
       // A page that copies by itself would swap what the person copied elsewhere.
       if (!pressedInside()) return;

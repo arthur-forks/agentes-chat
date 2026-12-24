@@ -88,6 +88,7 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `${app} 现在由你负责`,
   appHaltedTitle: (app, n) => `${app} 有 ${n} 个已停止的执行在等你决定`,
   appAccountTitle: (account, app) => `${app} 的账号 ${account} 需要重新连接`,
+  appAccountHostTitle: (account, app) => `${app} 请求在新地址使用你的账号 ${account}`,
   appNoticesWait: (n) => `有 ${n} 件事在等你`,
   joinRequestTitle: (name, org) => `${name} 请求加入 ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} 推荐 ${name} 加入 ${org}`,

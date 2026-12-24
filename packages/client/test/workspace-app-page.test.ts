@@ -119,7 +119,7 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   store_full: "met",
   stopping: "met",
   // Access tokens a person lends, and the approval of an action.
-  not_lent: "waits",
+  not_lent: "met",
   not_bound: "met",
   needs_reconnect: "met",
   // Connections.

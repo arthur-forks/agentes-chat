@@ -183,6 +183,16 @@ interface AroundAppPage {
   owner: { id: string; name: string } | null;
   /** To hold on the realtime socket, where it says when `GET …/page/now` may answer something else. */
   seen: string;
+  /** What it asks of my own accounts and wasn't given. Null, or absent on a server from before it could: nothing. */
+  lending?: WorkspaceAppLending | null;
+  /** Whether it asks people for something of theirs, or holds something of mine. */
+  holds?: boolean;
+}
+/** `card`: before the page, for I was never asked for some of it. `strip`: over the page. `why` is about `account`. */
+export interface WorkspaceAppLending {
+  shows: "card" | "strip";
+  why: "needs_reconnect" | "new_host" | "not_lent";
+  account: string;
 }
 
 /** What an open page's host asks once that may have changed (`GET …/workspace-apps/{app}/page/now`). */
@@ -341,6 +351,8 @@ export type WorkspaceAppReachPiece = {
       adds?: { hosts: string[]; readable: string[]; signIn?: "elsewhere" | { scopes: string[] } };
       /** Someone connects it by signing in there. */
       signsIn?: WorkspaceAppSignIn;
+      /** Each person connects their own and lends it, or doesn't. Absent: the workspace shares one. */
+      own?: true;
       fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
     }
 );
@@ -462,6 +474,23 @@ export interface WorkspaceAppAccount {
    * it. `manager`: who may, where it is one person and not me. Absent from a server of before it could.
    */
   signIn?: (WorkspaceAppSignIn & { paste: WorkspaceAppSignInPaste | null; manager: NamedPerson | null }) | null;
+  /**
+   * Each person connects their own, and all of this is mine (ADR 0408 §7). `away`: lent also when I'm away. `newHosts`:
+   * where it would go that I haven't agreed to. Null, or absent on a server from before it could: the workspace's.
+   */
+  own?: { away: boolean; newHosts: string[]; takenBackAt: string | null } | null;
+}
+/** How I lend an account of my own: `hosts` are the addresses I saw it goes to. */
+export interface WorkspaceAppAccountLends {
+  away: boolean;
+  hosts: string[];
+}
+/** What an app holds of mine (`GET …/me/workspace-apps`). An Archived one is there while it holds something. */
+export interface WorkspaceAppLent {
+  app: NamedApp;
+  archived: boolean;
+  muted: boolean;
+  accounts: { account: string; away: boolean; needsReconnect: boolean }[];
 }
 interface NamedPerson {
   id: string;
@@ -574,6 +603,8 @@ export interface WorkspaceAppAccountConnect {
   /** In place of `fields`: a sign-in at the service that waits, once more. */
   signedIn?: string;
   unchecked?: boolean;
+  /** Of my own account, and of it alone. With `signedIn` it is as I said when I left for the service. */
+  lends?: WorkspaceAppAccountLends;
 }
 /** `check` null: it is connected. Else why it isn't, and nothing changed. */
 export interface WorkspaceAppAccountConnected {
@@ -9866,6 +9897,8 @@ export interface NotificationSource {
   requestId?: string;
   /** The Workspace app a notice is about (ADR 0401). */
   workspaceAppId?: string;
+  /** `workspace_app_account`: an account of the reader's own, which only they lend and take back. */
+  own?: true;
   /** `workspace_app_notice`: the app is open to me, by this handle, at this page of it. */
   appHandle?: string;
   appRoute?: string;

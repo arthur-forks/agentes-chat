@@ -229,7 +229,7 @@ function CommandMenuOpen({
     // Before the agents' options: a section's name an agent's tab shares ("Aplicativos") finds the section first.
     const settingsGroup = t("palette.settingsGroup");
     for (const s of SETTINGS_SECTIONS) {
-      if (!s.allowed(org, server) || (s.id === "links" && !links)) continue;
+      if (!s.allowed(org, server) || (s.id === "links" && !links) || (s.id === "lent" && !apps?.on)) continue;
       // Every section, by the name its settings list shows (a personal workspace's About you, ADR 0159), found by its
       // usual name too, and by what it holds ("time zone", "key").
       const label = t(settingsSectionNameKey(org, s.id));

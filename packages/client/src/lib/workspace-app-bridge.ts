@@ -43,6 +43,8 @@ export interface AppBridgeHost {
   copy(text: string): void;
   /** Opens the product's own dialog for one of the app's accounts (ADR 0408 §7): the page hears nothing of it. */
   connect(account: string): void;
+  /** Opens the card on which the person lends the app something of theirs, at `what` where it is a name (ADR 0409 §8). */
+  review(what: string | undefined): void;
   open(kind: AppOpenKind, id: string): void;
   report(error: { kind: PageErrorKind; message: string; stack?: string }): void;
 }
@@ -191,6 +193,9 @@ export class AppBridge {
       case "connect":
         // What accounts it has, the server says: any other name opens nothing.
         if (typeof m.account === "string" && ACCOUNT.test(m.account)) host.connect(m.account);
+        break;
+      case "review":
+        host.review(typeof m.what === "string" && ACCOUNT.test(m.what) ? m.what : undefined);
         break;
       case "open": {
         const kind = APP_OPENS.find((one) => one === m.kind);

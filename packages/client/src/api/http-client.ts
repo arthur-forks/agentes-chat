@@ -356,6 +356,7 @@ import type {
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
+  WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
@@ -1939,6 +1940,23 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ url: string }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/sign-in`, {
           json: input,
         }),
+      lendAccount: async (orgId, app, account, lends) =>
+        (
+          await request<{ accounts: WorkspaceAppAccount[] }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/own`,
+            { method: "PUT", json: lends },
+          )
+        ).accounts,
+      takeBackAccount: async (orgId, app, account) =>
+        (
+          await request<{ accounts: WorkspaceAppAccount[] }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/own`,
+            { method: "DELETE" },
+          )
+        ).accounts,
+      answerLending: (orgId, app, accounts) =>
+        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/lending/answered`, { json: { accounts } }),
+      lent: async (orgId) => (await request<{ apps: WorkspaceAppLent[] }>(`${org(orgId)}/me/workspace-apps`)).apps,
       completeSignIn: (orgId, back) =>
         request<WorkspaceAppSignInOutcome>(`${org(orgId)}/workspace-app-sign-ins/complete`, { json: back }),
       signInOutcome: (orgId, id) =>

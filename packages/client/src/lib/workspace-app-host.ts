@@ -130,6 +130,8 @@ export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages 
         closing.current = null;
       });
     }, []),
+    /** The person changed what the app may use of theirs: asks at once how it stands, whatever the connection says. */
+    changed: useCallback(() => void looks.current(), []),
   };
 };
 
@@ -163,7 +165,7 @@ export function useKitTexts(
 }
 
 /** Where the page is shown: what the host tells it, and what it does of the page's asking. */
-export interface AppPlace extends Pick<AppBridgeHost, "post" | "go" | "back" | "copy" | "open" | "connect"> {
+export interface AppPlace extends Pick<AppBridgeHost, "post" | "go" | "back" | "copy" | "open" | "connect" | "review"> {
   orgId: string;
   t: TFunction;
   language: string;
@@ -253,6 +255,7 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         back: (fallback) => now.current.back(fallback),
         copy: (text) => now.current.copy(text),
         connect: (account) => now.current.connect(account),
+        review: (what) => now.current.review(what),
         open: (kind, id) => now.current.open(kind, id),
         call: async (ask) => {
           try {
