@@ -70806,7 +70806,7 @@
   "workspaceApps.versions.listenerRestarts": {
     "value": {
       "one": "It stops for a moment and starts again.",
-      "other": "{{count}} of it stop for a moment and start again."
+      "other": "{{count}} of them stop for a moment and start again."
     }
   },
   "workspaceApps.versions.listenerStarts": {

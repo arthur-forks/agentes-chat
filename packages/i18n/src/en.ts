@@ -31964,7 +31964,7 @@ export const en = {
       listens: "Keeps running once live",
       /** Under one: it ends, and starts with this Version's code. The second: several that the app runs of it. */
       listenerRestarts_one: "It stops for a moment and starts again.",
-      listenerRestarts_other: "{{count}} of it stop for a moment and start again.",
+      listenerRestarts_other: "{{count}} of them stop for a moment and start again.",
       listenerStarts: "It starts, and runs all the time.",
       listenerStops: "It stops for good.",
       listenerKeyed: "The app can now run several of it.",
