@@ -115,6 +115,26 @@ describe("a key", () => {
     await l.call("down", { key: "n7" });
     await l.call("up", { key: "one more" });
   });
+
+  test("past the most a workspace's apps keep running is refused, whichever app's they are, but for an archived one's", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const { orgId } = l.app;
+    const more = Array.from({ length: 4 }, (_, i) => ({ orgId, handle: `more-${i}`, name: "More" }));
+    const apps = await l.f.db.insert(schema.workspaceApps).values(more).returning({ id: schema.workspaceApps.id });
+    for (const { id: appId } of apps)
+      await l.f.db
+        .insert(listeners)
+        .values(Array.from({ length: 50 }, (_, i) => ({ appId, orgId, name: "line", key: `n${i}` })));
+    await expect(l.call("up", { key: "ana" })).rejects.toMatchObject({
+      failure: { code: "limit_reached", what: "listener_keys", reason: "workspace" },
+    });
+    // Nobody could stop its keys there.
+    await l.f.db
+      .update(schema.workspaceApps)
+      .set({ archivedAt: new Date() })
+      .where(eq(schema.workspaceApps.id, apps[0]?.id as string));
+    await l.call("up", { key: "ana" });
+  });
 });
 
 describe("one copy", () => {
@@ -849,4 +869,47 @@ test("the Building guide's own example follows a depot, and goes on after what i
   } finally {
     await service.stop(true);
   }
+});
+
+describe("what is written down of a key", () => {
+  test("goes after thirty days, and with it a key that the app stopped for good, and no other", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana", "bia", "caio");
+    await l.call("down", { key: "ana" });
+    await change("bia", "stop");
+    await l.after(SECOND);
+    for (const key of ["ana", "bia"]) await l.down(key);
+    await l.listeners.prune();
+    expect(await l.ends("ana")).toEqual(["app"]);
+    const DAYS = 24 * 60 * MINUTE;
+    // The one that runs is renewed as the days go by.
+    for (let day = 0; day < 31; day++) {
+      l.later(DAYS);
+      await l.listeners.renew();
+    }
+    await l.listeners.prune();
+    expect((await l.rows()).map(({ key }) => key)).toEqual(["bia", "caio"]);
+    expect(await page("bia")).toMatchObject({ state: "stopped", stoppedBy: "person" });
+    expect(await l.ends("bia")).toEqual([]);
+  });
+
+  test("is its newest thousand endings, where it ended more often", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana");
+    const { id: listenerId, appId, orgId } = await l.row("ana");
+    const at = l.now();
+    const { workspaceAppListenerEndings: endings } = schema;
+    const some = Array.from({ length: 1003 }, (_, i) => ({
+      appId,
+      orgId,
+      listenerId,
+      startedAt: at,
+      endedAt: at,
+      said: `${i}`,
+    }));
+    await l.f.db.insert(endings).values(some.map((one) => ({ ...one, reason: "returned" as const })));
+    await l.listeners.prune();
+    const left = await l.endings("ana");
+    expect([left.length, left[0]?.said, left.at(-1)?.said]).toEqual([1000, "3", "1002"]);
+  });
 });

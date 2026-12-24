@@ -21,7 +21,7 @@ import { versionOf } from "../versions";
 import type { CopyRef } from "./holds";
 import { createListenerLogs, type ListenerLogs } from "./log";
 import { type Answered, Mailbox } from "./mailbox";
-import { ANEW, clock, declares, isWanted, listeners, sends } from "./state";
+import { ANEW, clock, declares, isWanted, listeners, sends, workspaceApps } from "./state";
 
 /** What a message came to, as it goes from the copy's server to the sender's. */
 type Outcome = Answered | { refused: "not_running" | "stopping" | "timed_out" | "answer_too_large" };
@@ -76,7 +76,9 @@ export async function noKeyLeft(tx: Transaction, app: AppRef): Promise<"app" | "
   await lockCount(tx, app.orgId);
   const started = and(eq(listeners.orgId, app.orgId), eq(listeners.declared, true), isNull(listeners.stoppedAt));
   if ((await tx.$count(listeners, and(started, eq(listeners.appId, app.id)))) >= APP_LISTENER_KEYS) return "app";
-  return (await tx.$count(listeners, started)) >= APP_LISTENER_ORG_KEYS ? "workspace" : null;
+  // An archived app runs nothing, and nobody could stop its keys to make room.
+  const kept = sql`exists (select 1 from ${workspaceApps} a where a.id = workspace_app_listeners.app_id and a.archived_at is null)`;
+  return (await tx.$count(listeners, and(started, kept))) >= APP_LISTENER_ORG_KEYS ? "workspace" : null;
 }
 
 const notRunning = () => refusal("not_running", { retryable: true });
