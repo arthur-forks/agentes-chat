@@ -423,6 +423,7 @@ const PROVIDER_CONSENT = "the provider's own consent page; the MCP returns the s
 const PUBLIC_LINK = "a person must confirm and manage public Drive access in the app (ADR 0300)";
 const SCREENS = "state of the app's own screens";
 const SEALED = "the secret is sealed in the person's browser";
+const OWN_ACCOUNT = "whether an app may use a person's own account is theirs alone to say (ADR 0408 §7)";
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
 const GAP_AGENT_STEPS = "not in the MCP yet: these agent proposal, memory and run steps";
@@ -458,6 +459,9 @@ const APP_ONLY: Record<string, string> = {
     "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
   "DELETE /workspace-apps/:app/accounts/:account":
     "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
+  "PUT /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
+  "DELETE /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
+  "POST /workspace-apps/:app/lending/answered": OWN_ACCOUNT,
   "POST /workspace-apps/:app/accounts/:account/sign-in":
     "a person signs in at the service themselves, in their own browser (ADR 0408 §6)",
   "POST /workspace-app-sign-ins/complete":
