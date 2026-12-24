@@ -314,7 +314,12 @@ export default function NotesPage() {
 
 On some servers a file may have only 8 MiB, and the same `message_too_large` says so. Let these through as they are:
 people read a sentence for each in their language. Files count in the workspace's storage, so delete what nobody needs:
-`deletePrefix("cases/42/")` deletes every file whose path starts so. **There is no way back** from a delete.
+`deletePrefix("cases/42/")` deletes every file whose path starts so.
+
+**The code has no way back** from a delete: the file is gone for it at once, and its path is free. For 7 days a person can
+restore it, in the Data tab of the app's manage page. It comes back to its path, or as `plan (2).pdf` where another file
+is there by then, so don't take a path you deleted for one that stays empty. A file that `write`, `copy` or `move` put another one in
+place of **is gone for everybody**: write to a new path when the old file may still be wanted.
 
 ## What can't be done yet
 
