@@ -5272,7 +5272,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     memory: {
       list: async (_orgId, agentId) => structuredClone(state.memories.filter((m) => m.agentId === agentId)),
       listAll: async () => structuredClone(state.memories),
-      edit: async (orgId, id, text) => patchMemory(orgId, id, { text }),
+      edit: async (orgId, id, to) => patchMemory(orgId, id, to),
       setPinned: async (orgId, id, pinned) => patchMemory(orgId, id, { pinned }),
       setArchived: async (orgId, id, archived) => patchMemory(orgId, id, { archived }),
       confirm: async (orgId, id) => patchMemory(orgId, id, { confirmed: true }),
@@ -5618,7 +5618,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   function patchMemory(
     orgId: string,
     id: string,
-    patch: { text?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
+    patch: { text?: string; title?: string; pinned?: boolean; archived?: boolean; confirmed?: boolean },
   ) {
     log("memory.patch", orgId, id, patch);
     const m = state.memories.find((x) => x.id === id);
@@ -5629,6 +5629,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       m.editedByUserId = state.me?.user.id ?? null;
       m.verified = true;
     }
+    if (patch.title !== undefined) m.summary = patch.title || null;
     if (patch.pinned !== undefined) m.pinned = patch.pinned;
     if (patch.archived !== undefined) m.archived = patch.archived;
     if (patch.confirmed) {

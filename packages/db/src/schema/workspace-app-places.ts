@@ -78,7 +78,7 @@ export const workspaceAppBoundPlaces = pgTable(
 
 /**
  * What of a place was made, changed or taken out since it was bound, once an item, written by the triggers of migration
- * 0536 in the transaction that did it. An app is told of it by `xact`, never by a clock (ADR 0409 §6, "What changed").
+ * `workspace_apps` in the transaction that did it. An app is told of it by `xact`, never by a clock (ADR 0409 §6, "What changed").
  */
 export const workspaceAppTouched = pgTable(
   "workspace_app_touched",

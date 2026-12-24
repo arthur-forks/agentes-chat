@@ -22,6 +22,7 @@ export * from "./agent-mail";
 export * from "./agent-mail-fake";
 export * from "./app-database";
 export * from "./app-sandbox";
+export * from "./argument-limit";
 export * from "./blob";
 export * from "./blob-disk";
 export * from "./blob-postgres";

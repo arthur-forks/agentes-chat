@@ -49,7 +49,7 @@
   `read.ts`, `changes.ts`, `search.ts` and `people.ts` ask it, `ask.ts` answers the code (`packages/app/src/places.ts`), and
   `counts.ts` counts. A place is the kind `place` of `reach.ts`: `approved.ts` what a person gave, `bind.ts` which channel
   or folder it is and who may give it, `held.ts` what the Reach tab shows of them and the private places an
-  opened audience would reach, `shown.ts` what a channel's "Apps here" and a file's access dialog show. Migration 0536 notes what changed with the
+  opened audience would reach, `shown.ts` what a channel's "Apps here" and a file's access dialog show. The migration `workspace_apps` notes what changed with the
   transaction that changed it, so what is told never depends on a clock and is kept 30 days: an app away for longer, or
   given the place anew, is told to start over. "From now on" holds on every way to read: an older message is in no list
   and no search, and its edit or deletion is told to nobody. A confidential message is left out, not shown as a stub.
