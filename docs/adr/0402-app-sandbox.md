@@ -23,10 +23,10 @@
   held to Node itself by `node.test.ts` there, in the suite `build`; `libraries.ts` runs real packages, by hand
   (`scripts/app-sandbox-test.sh libraries 2g`). What an author is told: `packages/app/skills/what-code-runs-on.md`.
 - Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`), and
-  the server pauses the app after `APP_KILLS_IN_A_ROW` of them (`pauseKilledApps` in
-  `packages/engine/src/workspace-apps/states.ts`). Not
+  after `APP_KILLS_IN_A_ROW` of them the server halts the app's Listeners, or pauses an app that runs none, and one whose
+  kills go on after that (`pauseKilledApps` in `packages/engine/src/workspace-apps/states.ts`). Not
   built yet: ending an app's processes at a deletion, a hold or a suspension (§7; an old Version's end once another is
-  live, `AppSandbox.retire` and `POST /retire`, and a cancelled Step's, `AppCall.stop` and `POST /stop`, are there), the Listeners that kills in a row leave Halted (§8, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
+  live, `AppSandbox.retire` and `POST /retire`, and a cancelled Step's, `AppCall.stop` and `POST /stop`, are there), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
   0408), the reports upstream of the gaps nobody had reported (§12), and the WebSocket on the server's side (§6), whose
   bytes the supervisor already copies.
 

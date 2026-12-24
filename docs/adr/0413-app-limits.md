@@ -36,6 +36,9 @@
   `packages/engine/src/workspace-apps/webhooks/`, the count of webhooks and what a body may be by the build. Those of
   schedules (`APP_SCHEDULE*`, `APP_SLOT_LATE_MS`, `APP_FIRING*`) are held by
   `packages/engine/src/workspace-apps/schedules/`, their count and what an interval may be by the build. Those of
+  Listeners (`APP_LISTENER*`) are held by `packages/engine/src/workspace-apps/listeners/`, their count by the build, a
+  copy's time to stop (`APP_COPY_STOP_MS`) by the App sandbox and the kills that halt them (`APP_KILLS_IN_A_ROW`) by
+  `states.ts` beside it. Those of
   notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
   and the minute in the database for each person and app. Those of App files (`APP_FILE_*`, `APP_FILES*`, `APP_PACK_*`, `APP_PICK*`) are
   held by `packages/engine/src/workspace-apps/app-files/` and `page-files.ts` beside it, with the two of a page's files
@@ -457,7 +460,12 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | A socket is closed as too slow | after 60 s in which the service took less than 512 KiB |
 | A closing delivers what waits for the app | for 10 s, with 1 s of grace toward the service |
 | Bytes the relay holds | 128 MiB per workspace, 512 MiB per instance, then it stops reading that workspace's services and its apps, and starts again at a quarter |
+| Listeners one Version declares | 10 |
 | Running Listener keys | 50 per app, 200 per workspace |
+| A key, a copy's own line, why the app's code stopped one | 200 characters each |
+| A key's lease, how often it is renewed, how long unrenewed before its server cuts its copy off | 20 s, 5 s, 15 s |
+| Copies one server starts | 10 a second, 5 a second of one app |
+| The wait before a copy that ended starts again | 1 s, doubling to 5 minutes, over once one ran 5 minutes |
 | Endings in a row before a Listener key is Halted | 5, the count reset by 5 minutes up |
 | A Listener's copy after its signal to stop | 10 s, then its sockets are closed |
 | A test Listener | 15 minutes a start |
@@ -483,7 +491,8 @@ KiB a second. The 16 MiB is a requirement and not a measurement: with the `ws` m
 service's message over the limit was refused in 0.06 s with under 2 MB of it taken. A signature with a 2,048-bit key
 takes 0.5 to 0.9 ms, and opening a certificate file 10 to 17 ms, once. Chosen and not yet measured: the rates, the
 counts, the 1 MiB of a swapped body, the 10 s a Listener's copy has to stop, the relay's sum for the instance and more
-than 500 sockets. The 8 an hour stay under the one number a service publishes, GitLab's 10 an hour for one address.
+than 500 sockets. The lease of a Listener's key is measured (ADR 0407): 200 are renewed in 8 to 9 ms, and
+a key of a server that was killed runs elsewhere after 19.7 s. The 8 an hour stay under the one number a service publishes, GitLab's 10 an hour for one address.
 
 #### Reach, agents, posts and notifications (ADR 0409)
 
@@ -701,7 +710,8 @@ Both chosen and not yet measured. The request was drawn with one to twenty piece
 | A plain tool or page call's detail | 30 days |
 | An error of an app's page | 30 days after it last came |
 | An App webhook call's record, never its body | 30 days, the newest 100,000 of an app |
-| A Listener's log lines, a socket's closing | 30 days |
+| A Listener's log lines, a socket's closing | 30 days, the newest 16 MiB of an app's lines |
+| How a Listener's copies ended | 30 days, the newest 1,000 of a key |
 | A Test run's records | 7 days |
 | What an app read in a person's name | 90 days |
 | The daily counts | 400 days |

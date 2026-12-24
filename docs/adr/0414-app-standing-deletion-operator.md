@@ -17,7 +17,8 @@
   person's pause stand side by side, and each ends with its own cause. Under a hold an app is paused and archived, and
   neither resumed nor restored. A person's retry or cancel of Durable executions is one entry for
   each decision, with how many it was for (`decideExecutions`), and so is one on the Halted calls of a webhook
-  (`decideCalls`). A webhook paused, by the platform, and resumed, its address and its secret made anew are entries too, and
+  (`decideCalls`). A person's Start, Stop and Restart of a Listener's key are entries (`changeListener`), and its copies
+  get their signal and grace on a pause, an archive and a hold, and none on a suspension (§1 to §5, ADR 0407). A webhook paused, by the platform, and resumed, its address and its secret made anew are entries too, and
   an Archived app's webhooks, a suspended workspace's and those of one being deleted answer 404 and keep nothing
   (`listening` in `packages/engine/src/workspace-apps/webhooks/receive.ts`, where the App hold is asked for once it is
   written). An app's states are entries of the audit log (§12), a person's act by its name and a
