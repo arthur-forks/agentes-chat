@@ -54,10 +54,14 @@ describe("a place an app asks to read", () => {
     expect(pieceNotes(t, place("room", { posts: true, reads: false })).join()).toContain("notify nobody");
   });
 
-  test("whoever approves it picks how far back, but where its history is all it asks for", () => {
-    const asks = (over: Partial<Piece>) => choosesHistory(place("room", { history: true, ...over }));
+  test("whoever approves it picks how far back, but where that is all it asks for or the channel is read already", () => {
+    const asks = (over: Partial<Piece>, picked?: string) =>
+      choosesHistory(place("room", { history: true, ...over }), picked);
     expect([asks({}), asks({ adds: ["history", "post"] }), asks({ adds: ["history"] })]).toEqual([true, true, false]);
-    expect(choosesHistory(place("room", { posts: true, reads: false }))).toBe(false);
+    expect(asks({ posts: true, reads: false, history: false })).toBe(false);
+    // Only posting is new: how far back it reads the channel it has stays as it is, and is asked of another one.
+    const toPost: Partial<Piece> = { adds: ["post"], now: "c1" };
+    expect([asks(toPost, "c1"), asks(toPost, "c2")]).toEqual([false, true]);
   });
 
   test("has its own heading in a long request", () => {
