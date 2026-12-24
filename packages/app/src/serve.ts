@@ -5,6 +5,7 @@ import { type DurableRuntime, describe, durableHandle, runDurable } from "./dura
 import { notificationsWith } from "./notifications";
 import { sqlWith } from "./sql";
 import type { App, ApprovalAnswer, Caller, Ctx, StepCtx, Tool } from "./types";
+import { runWebhook, type SentCall, webhooksOf } from "./webhooks";
 
 interface Request {
   kind: string;
@@ -44,7 +45,7 @@ async function approvalOf({ approval }: Tool, ctx: Ctx, given: unknown): Promise
 }
 
 /** What `ctx` holds that this protocol number has no way to ask the server for. */
-const NOT_YET = ["needs", "listeners", "webhooks", "files", "workspace", "openSocket"] as const;
+const NOT_YET = ["needs", "listeners", "files", "workspace", "openSocket"] as const;
 
 /** The calls that name a tool. `approval`: only whether the call would ask a person, and nothing of the tool runs. */
 const RUNS_A_TOOL = new Set(["tool", "read", "action", "approval"]);
@@ -74,8 +75,9 @@ export function serve(app: App | undefined) {
       Object.entries(app?.app?.durable ?? {}).map(([name, one]) => [name, durableHandle(name, one, nthOf)]),
     );
     const accounts = accountsOf(app?.app?.accounts);
+    const webhooks = webhooksOf(app?.app?.webhooks);
     const notifications = notificationsWith(nthOf);
-    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, accounts, notifications, ...more };
+    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, accounts, webhooks, notifications, ...more };
     for (const { path, tool } of tools.values()) {
       let at = own;
       for (const part of path.slice(0, -1)) {
@@ -113,6 +115,13 @@ export function serve(app: App | undefined) {
         // A key is one of many's: the one the workspace shares has none.
         const answer = await account.check(ctxOf(caller, signal), "");
         return { as: String(answer?.as ?? "") };
+      }
+      if (kind === "handler" || kind === "respond") {
+        // `webhooks.<name>`: other things that start code unattended are handlers too.
+        const [, its = ""] = /^webhooks\.(\w+)$/.exec(name) ?? [];
+        const webhook = Object.hasOwn(app?.app?.webhooks ?? {}, its) ? app?.app?.webhooks?.[its] : undefined;
+        if (!webhook) throw new Error(`the app has no handler ${name}`);
+        return runWebhook(webhook, kind, ctxOf(caller, signal), input as SentCall);
       }
       const found = RUNS_A_TOOL.has(kind) ? tools.get(name) : undefined;
       if (!found) throw new Error(`the app has nothing to run for ${kind} ${name}`);

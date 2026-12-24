@@ -538,6 +538,87 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
       expect(refused(await build({ "index.ts": index("{}") })).text).toContain("accounts.shop: it has no field");
     });
 
+    test("a webhook's code is given a call with its bytes as they came, and answers what it answers itself", async () => {
+      const index = `import { defineApp, hmac, webhook } from "@agenteschat/app";
+export default defineApp({ name: "One", description: "Hears", language: "en",
+  accounts: {}, tools: {},
+  webhooks: { meta: webhook({
+    methods: ["GET", "POST"],
+    signature: hmac({ header: "X-Hub-Signature-256", prefix: "sha256=", secret: { generated: true } }),
+    maxBody: "3 MiB",
+    respond: { GET: async (ctx, call) => ({ status: 200, body: call.query["hub.challenge"] }) },
+    handle: async (ctx, call) => {
+      const { json, body, ...rest } = call;
+      console.log(JSON.stringify({ rest, via: ctx.caller.via, bytes: body.length, last: body.at(-1), url: await ctx.webhooks.meta.url("/shop 1") }));
+    },
+  }) },
+});
+`;
+      const app = built(await build({ "index.ts": index }));
+      expect(app.declaration.webhooks.meta).toMatchObject({
+        methods: ["GET", "POST"],
+        signature: { signature: "hmac", header: "x-hub-signature-256", prefix: "sha256=", secret: { generated: true } },
+        respond: ["GET"],
+      });
+      const body = new Uint8Array(2 * 1024 * 1024).fill(255);
+      const sent = { method: "POST", path: "", query: {}, headers: { a: "b" }, receivedAt: "2026-12-24T12:00:00.000Z" };
+      const asked: string[] = [];
+      const answer = await sandbox().call({
+        version: { id: "hook-1", appId: "hook-1", orgId: "org-1" },
+        program: () => app.program,
+        kind: "handler",
+        name: "webhooks.meta",
+        input: { ...sent, deliveryId: "d-1", bytes: body.length },
+        caller: { via: "webhook" },
+        ask: async (request, whole) => {
+          const { pathname } = new URL(request.url);
+          asked.push(pathname);
+          return pathname === "/webhooks/body" ? whole(async () => body) : Response.json("https://chat.example.com/t");
+        },
+      });
+      expect(answer).toMatchObject({ ok: true, value: null });
+      expect(JSON.parse(answer.logs[0]?.text ?? "")).toEqual({
+        rest: { ...sent, deliveryId: "d-1" },
+        via: "webhook",
+        bytes: body.length,
+        last: 255,
+        url: "https://chat.example.com/t/shop 1",
+      });
+      expect(asked).toEqual(["/webhooks/body", "/webhooks/url"]);
+
+      const challenge = { ...sent, method: "GET", query: { "hub.challenge": "1158201444" }, deliveryId: null, bytes: 0 };
+      expect(await call(app, "webhooks.meta", challenge, nobody, "respond")).toEqual({
+        status: 200,
+        body: "1158201444",
+      });
+      expect(await call(app, "webhooks.meta", { ...challenge, method: "PUT" }, nobody, "respond")).toMatchObject({
+        code: "failed",
+      });
+    }, 120_000);
+
+    test("a webhook that can't be is refused, and each line says why", async () => {
+      const webhook = (more: string) => `import { account, defineApp, hmac, none, secret, plain, secrets, webhook } from "@agenteschat/app";
+export default defineApp({ name: "One", description: "Hears", language: "en", tools: {},
+  accounts: { meta: account({ scope: "app", hosts: ["api.example.com"], auth: secrets({ key: secret(), id: plain() }) }) },
+  webhooks: { a: webhook({ methods: ["POST"], signature: none(), handle: async () => {}, ${more} } as any) } });
+`;
+      const why = async (more: string) => refused(await build({ "index.ts": webhook(more) }));
+      expect((await why('maxBody: "9 MiB"')).text).toContain("webhooks.a.maxBody: it is a size up to 8 MiB");
+      expect((await why('methods: ["POST", "POST"]')).text).toContain("a method is there twice");
+      expect((await why('respond: { GET: async () => ({ status: 200 }) }')).text).toContain("isn't among its methods");
+      expect((await why('signature: hmac({ header: "X Sign", secret: "meta.key" })')).text).toContain("name of a header");
+      for (const secret of ["meta.id", "meta.none", "other.key", "meta"])
+        expect((await why(`signature: hmac({ header: "X-Sign", secret: "${secret}" })`)).text).toContain(
+          `"${secret}" is no secret field of an account`,
+        );
+      expect((await why("handle: undefined")).text).toContain("webhook a has no handle");
+      const many = webhook("").replace(/webhooks: \{ a: (.*) \} \}\);/s, (_, one) => `webhooks: Object.fromEntries(Array.from({ length: 21 }, (_, i) => ["w" + i, ${one}])) });`);
+      expect(refused(await build({ "index.ts": many }))).toEqual({
+        kinds: ["webhooks"],
+        text: "The app declares 21 App webhooks. An app may have 20.",
+      });
+    }, 120_000);
+
     test("a build given up throws its reason", async () => {
       const signal = AbortSignal.timeout(50);
       expect(sandbox().build({ orgId: "org-1", files: source(APP), signal })).rejects.toThrow("timed out");

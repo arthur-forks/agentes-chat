@@ -11,6 +11,9 @@ import {
   APP_HOSTS,
   APP_NAME_CHARS,
   APP_TOOLS,
+  APP_WEBHOOK_BODY_BYTES,
+  APP_WEBHOOK_BODY_MAX_BYTES,
+  APP_WEBHOOKS,
 } from "../../app-guards";
 import { readAppHost } from "../hosts";
 import type { AppBuildProblem } from "../protocol";
@@ -25,6 +28,20 @@ const schema = z.record(z.string(), z.unknown());
 const duration = z.union([z.number(), z.string()]);
 const secretOf = z.union([z.string(), z.strictObject({ generated: z.literal(true) })]);
 const method = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+/** A header a service sends, in the one form it is looked up in. */
+const header = z
+  .string()
+  .regex(/^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,100}$/, "it is the name of a header, such as X-Hub-Signature-256")
+  .transform((name) => name.toLowerCase());
+const BYTES = { KiB: 1024, MiB: 1024 * 1024 };
+/** `"3 MiB"`, in bytes, or null for what is no such thing. */
+function bytesOf(text: string): number | null {
+  const [, count, unit] = /^(\d{1,6}(?:\.\d{1,3})?) (KiB|MiB)$/.exec(text) ?? [];
+  return count && unit ? Math.floor(Number(count) * BYTES[unit as keyof typeof BYTES]) : null;
+}
+/** The most bytes a call to a webhook may carry (ADR 0406 §4). */
+export const webhookBodyBytes = ({ maxBody }: { maxBody?: string }): number =>
+  maxBody === undefined ? APP_WEBHOOK_BODY_BYTES : (bytesOf(maxBody) ?? APP_WEBHOOK_BODY_BYTES);
 const labelled = <K extends string, T extends z.ZodRawShape>(need: K, more: T) =>
   z.strictObject({ need: z.literal(need), label, ...more });
 const field = <K extends string, T extends z.ZodRawShape>(kind: K, more: T) =>
@@ -149,23 +166,37 @@ export const appDeclaration = z.strictObject({
     z.union([z.strictObject({ every: duration }), z.strictObject({ cron: z.string(), timezone: z.string() })]),
   ),
   webhooks: named(
-    z.strictObject({
-      methods: z.array(method).min(1),
-      signature: z.discriminatedUnion("signature", [
-        z.strictObject({
-          signature: z.literal("hmac"),
-          header: z.string(),
-          prefix: z.string().optional(),
-          secret: secretOf,
-        }),
-        z.strictObject({ signature: z.literal("standard-webhooks"), secret: secretOf }),
-        z.strictObject({ signature: z.literal("none") }),
-      ]),
-      deliveryId: z.strictObject({ header: z.string() }).optional(),
-      maxBody: z.string().optional(),
-      /** The methods the app's code answers itself. */
-      respond: z.array(method),
-    }),
+    z
+      .strictObject({
+        methods: z
+          .array(method)
+          .min(1)
+          .refine((methods) => new Set(methods).size === methods.length, "a method is there twice"),
+        signature: z.discriminatedUnion("signature", [
+          z.strictObject({
+            signature: z.literal("hmac"),
+            header,
+            prefix: z.string().max(100).optional(),
+            secret: secretOf,
+          }),
+          z.strictObject({ signature: z.literal("standard-webhooks"), secret: secretOf }),
+          z.strictObject({ signature: z.literal("none") }),
+        ]),
+        deliveryId: z.strictObject({ header }).optional(),
+        maxBody: z
+          .string()
+          .refine((text) => {
+            const bytes = bytesOf(text);
+            return bytes !== null && bytes > 0 && bytes <= APP_WEBHOOK_BODY_MAX_BYTES;
+          }, `it is a size up to ${APP_WEBHOOK_BODY_MAX_BYTES / BYTES.MiB} MiB, such as "3 MiB"`)
+          .optional(),
+        /** The methods the app's code answers itself. */
+        respond: z.array(method),
+      })
+      .refine(({ methods, respond }) => respond.every((one) => methods.includes(one)), {
+        path: ["respond"],
+        error: "it answers a method that isn't among its methods",
+      }),
   ),
   listeners: named(z.strictObject({ keyed: z.boolean() })),
   /** The Needs its message handler listens on. */
@@ -184,12 +215,15 @@ function placeOf(path: readonly PropertyKey[], given: unknown): string {
 
 export function checkDeclaration(given: unknown): { declaration: AppDeclaration } | { problems: AppBuildProblem[] } {
   const problem = (text: string): AppBuildProblem => ({ kind: "declaration", text });
-  const { tools, hosts, accounts } = given as Partial<Record<"tools" | "hosts" | "accounts", unknown>>;
+  const { tools, hosts, accounts, webhooks } = given as Partial<
+    Record<"tools" | "hosts" | "accounts" | "webhooks", unknown>
+  >;
   const count = (what: unknown) => Object.keys(what ?? {}).length;
   const limits: [limit: string, declared: number, most: number, what: string, whose: string][] = [
     ["tools", count(tools), APP_TOOLS, "tools", "An app"],
     ["hosts", count(hosts), APP_HOSTS, "outside hosts", "An app"],
     ["accounts", count(accounts), APP_ACCOUNTS, "accounts", "An app"],
+    ["webhooks", count(webhooks), APP_WEBHOOKS, "App webhooks", "An app"],
   ];
   for (const [name, one] of Object.entries((accounts ?? {}) as Record<string, { fields?: unknown; hosts?: unknown }>))
     limits.push(
@@ -207,6 +241,17 @@ export function checkDeclaration(given: unknown): { declaration: AppDeclaration 
       ([, { auth, fields }]) => auth === "secrets" && Object.keys(fields).length === 0,
     );
     if (empty) return { problems: [problem(`accounts.${empty[0]}: it has no field for a person to fill in`)] };
+    const { webhooks, accounts } = read.data;
+    const unsigned = Object.entries(webhooks).flatMap(([name, { signature }]) => {
+      if (!("secret" in signature) || typeof signature.secret !== "string") return [];
+      const [account = "", field = "", ...more] = signature.secret.split(".");
+      const its = Object.hasOwn(accounts, account) ? accounts[account] : undefined;
+      const kind = its && Object.hasOwn(its.fields, field) ? its.fields[field]?.field : undefined;
+      if (kind === "secret" && its?.scope === "app" && !its.many && more.length === 0) return [];
+      const why = `webhooks.${name}.signature.secret: "${signature.secret}" is no secret field of an account the workspace shares: write "account.field", or generated()`;
+      return [problem(why)];
+    });
+    if (unsigned.length > 0) return { problems: unsigned };
     return { declaration: read.data };
   }
   return { problems: read.error.issues.map(({ path, message }) => problem(`${placeOf(path, given)}: ${message}`)) };
