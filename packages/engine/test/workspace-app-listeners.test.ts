@@ -1,5 +1,6 @@
 /** When a Listener's copies start, end and start again, and that there is one of each key (ADR 0407). */
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { request as httpRequest, type RequestOptions } from "node:http";
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
   type AppListenerAct,
@@ -12,7 +13,7 @@ import {
   type ReachPieceView,
   setOrgStanding,
 } from "../src/index";
-import { executionsSandbox, MINUTE } from "./executions-app";
+import { executionsSandbox, MINUTE, type Outside } from "./executions-app";
 import { type ListenersApp, listenersApp, listens, SECOND } from "./listeners-app";
 
 const sandbox = executionsSandbox();
@@ -775,4 +776,77 @@ listeners: {`,
     expect(await l.f.db.$count(schema.workspaceAppStoredFiles)).toBe(0);
     expect((await l.row()).stoppedAt).toBe(null);
   });
+});
+
+test("the Building guide's own example follows a depot, and goes on after what it kept once the feed hangs up", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/listeners.md", import.meta.url)).text();
+  const [, index = ""] = /```ts index.ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, file = "", text = ""] = /```sql\n-- migrations\/(\S+)\n([\s\S]*?)```/.exec(guide) ?? [];
+  /** What each connection was asked to go on after, and what sends to the newest. */
+  const from: (string | null)[] = [];
+  let feed: ReadableStreamDefaultController<Uint8Array> | undefined;
+  const service = Bun.serve({
+    port: 0,
+    idleTimeout: 0,
+    fetch(request) {
+      from.push(request.headers.get("last-event-id"));
+      return new Response(
+        new ReadableStream<Uint8Array>({
+          start(it) {
+            feed = it;
+          },
+        }),
+      );
+    },
+  });
+  const request = ({ hostname, method, path, headers, agent }: RequestOptions, onAnswer: never) =>
+    httpRequest(
+      {
+        hostname: "127.0.0.1",
+        port: service.port,
+        method,
+        path,
+        headers: { host: hostname, ...headers },
+        agent,
+      } as never,
+      onAnswer,
+    );
+  const outside = {
+    resolve: async () => [{ address: "93.184.216.34", family: 4 }],
+    request: request as never,
+  } as Outside;
+  try {
+    // Its tables go beside those of every app of these tests.
+    l = await listenersApp(sandbox, index, {
+      outside,
+      files: { [`migrations/${file.replace("0001", "0002")}`]: text },
+    });
+    const send = (id: string, parcel: string, state: string) => {
+      const line = new TextEncoder().encode(`${JSON.stringify({ id, parcel, state })}\n`);
+      // In two pieces, as a network may.
+      feed?.enqueue(line.slice(0, 9));
+      feed?.enqueue(line.slice(9));
+    };
+    const holds = (state: string) => async () =>
+      ((await l.call("parcels")) as { state: string }[]).some((one) => one.state === state);
+    await l.call("follow", { depot: "north" });
+    await l.tick();
+    await l.until(() => from.length === 1, "the first connection");
+    send("7", "P1", "packed");
+    await l.until(holds("packed"), "the parcel");
+    feed?.close();
+    await l.down("north");
+    await l.after(SECOND);
+    await l.until(() => from.length === 2, "the second connection");
+    expect(from).toEqual(["", "7"]);
+    send("8", "P1", "sent");
+    await l.until(holds("sent"), "what came after");
+    await l.call("leave", { depot: "north" });
+    await l.after(SECOND);
+    await l.down("north");
+    // One that throws because it was told to stop didn't fail.
+    expect(await l.ends("north")).toEqual(["returned", "app"]);
+  } finally {
+    await service.stop(true);
+  }
 });

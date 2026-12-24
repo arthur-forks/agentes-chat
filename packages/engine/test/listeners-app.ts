@@ -15,7 +15,14 @@ import {
   tellOfHaltedNow,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
-import { type ExecutionsApp, executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
+import {
+  type ExecutionsApp,
+  executionsApp,
+  type executionsSandbox,
+  type Outside,
+  PRELUDE,
+  TABLES,
+} from "./executions-app";
 
 const { workspaceAppListeners: listeners, workspaceAppListenerEndings: endings } = schema;
 
@@ -37,10 +44,11 @@ export async function listenersApp(
     files?: Record<string, string>;
     approves?: Parameters<typeof executionsApp>[4];
     deps?: Partial<AppListenerDeps>;
+    outside?: Outside;
   } = {},
 ) {
   const files = { "index.ts": index, ...TABLES, ...more.files };
-  const a: ExecutionsApp = await executionsApp(sandbox, files, undefined, undefined, more.approves);
+  const a: ExecutionsApp = await executionsApp(sandbox, files, more.outside, undefined, more.approves);
   const { db, pubsub } = a.f;
   // Its Version went live by the database's own clock, which goes on by itself.
   a.later(60 * SECOND);

@@ -39,6 +39,10 @@ export default defineApp({
       run.stop("signed out on the phone");
       throw new Error("on its way out");
     }),
+    reads: listener({}, async (_, run) => {
+      const answer = await fetch("https://example.com/lines", { signal: run.signal });
+      for await (const line of answer.body!.pipeThrough(new TextDecoderStream()) as any) run.status(line);
+    }),
     bare: listener({}, async (_, run) => { if (run.attempt > 1) throw new Error("no"); }),
   },
 });
@@ -58,15 +62,18 @@ export function listenerContract(name: string, sandbox: () => AppSandbox) {
     const version = () => ({ id: `listens-${process.pid}-${++copies}`, appId, orgId: "org-1" });
 
     /** One copy, and all it asked of the platform by the name of what it asked. */
-    const copy = async (listener: string, more: Partial<AppCall> & { messages?: unknown[] } = {}) => {
-      const { messages = [], ...rest } = more;
+    const copy = async (
+      listener: string,
+      more: Partial<AppCall> & { messages?: unknown[]; outside?: Response } = {},
+    ) => {
+      const { messages = [], outside = new Response("outside"), ...rest } = more;
       const app = await ready();
       const asked: Record<string, unknown[]> = {};
       const given = [...messages];
       const stop = new AbortController();
       const ask: AppCall["ask"] = async (request) => {
         const { hostname, pathname } = new URL(request.url);
-        if (hostname === "example.com") return new Response("outside");
+        if (hostname === "example.com") return outside;
         const [, , what = ""] = pathname.split("/");
         // biome-ignore lint/suspicious/noAssignInExpressions: a list for each
         (asked[what] ??= []).push(await request.json());
@@ -128,6 +135,27 @@ export function listenerContract(name: string, sandbox: () => AppSandbox) {
       expect(await (await copy("bare")).ended).toMatchObject({ ok: true, value: null });
       const input = { key: "", reason: "ended", attempt: 2 };
       expect(await (await copy("bare", { input })).ended).toMatchObject({ ok: false, error: { code: "failed" } });
+    }, 120_000);
+
+    test("an answer without an end reaches it as it comes, and is let go of once the copy is told to stop", async () => {
+      let lines!: ReadableStreamDefaultController<Uint8Array>;
+      let letGo = false;
+      const body = new ReadableStream<Uint8Array>({
+        start(stream) {
+          lines = stream;
+        },
+        cancel() {
+          letGo = true;
+        },
+      });
+      const { asked, ended, stop } = await copy("reads", { outside: new Response(body) });
+      for (const line of ["one", "two"]) {
+        lines.enqueue(new TextEncoder().encode(line));
+        await until(() => (asked.status?.at(-1) as { text?: string } | undefined)?.text === line);
+      }
+      stop("person");
+      expect(await ended).toMatchObject({ ok: false, error: { code: "stopping", reason: "person" } });
+      await until(() => letGo);
     }, 120_000);
 
     test("one that doesn't listen is cut off ten seconds after it was told, and says so for no ending of its own", async () => {

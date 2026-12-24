@@ -117,7 +117,11 @@ export function serve(app: App | undefined) {
   return {
     async call(
       { kind, name, input, caller }: Request,
-      { signal, durable: runtime, ...own }: { signal: AbortSignal; durable?: DurableRuntime; AppError?: typeof AppError },
+      {
+        signal,
+        durable: runtime,
+        ...own
+      }: { signal: AbortSignal; durable?: DurableRuntime; AppError?: typeof AppError },
     ): Promise<unknown> {
       AppError = own.AppError;
       if (kind === "declaration") return declarationOf(app);

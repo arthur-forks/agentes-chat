@@ -2,12 +2,14 @@
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { STOP_HEADER, TICKET_HEADER } from "./protocol";
 
-/** `load`: the program's main module. `stop`: a call is told to. Else a call, or the answer to something its code asked for, which may break off. */
+/** `load`: the program's main module. `stop`: a call is told to. Else a call, or the
+ * answer to something its code asked for: its head, then its body as it comes, until `null` or until it breaks off. */
 export type ToWorker =
   | { load: string }
   | { call: number; stop: string }
   | { call: number; request: string }
-  | { call: number; answer: number; status: number; headers: [string, string][]; body: ArrayBuffer | "broken" | null };
+  | { call: number; answer: number; status: number; headers: [string, string][]; body: boolean }
+  | { call: number; of: number; piece: Uint8Array | "broken" | null };
 export interface AskMessage {
   call: number;
   ask: number;
@@ -16,12 +18,17 @@ export interface AskMessage {
   headers: [string, string][];
   body: ArrayBuffer | null;
 }
-export type FromWorker = { call: number; reply: string } | { call: number; broken: string } | AskMessage;
+export type FromWorker =
+  | { call: number; reply: string }
+  | { call: number; broken: string }
+  | { call: number; unread: number }
+  | AskMessage;
 
 declare const self: Worker & { fetch: unknown };
 
 const send = (message: FromWorker) => self.postMessage(message);
 const waiting = new Map<number, (response: Response) => void>();
+const bodies = new Map<number, ReadableStreamDefaultController<Uint8Array>>();
 let asks = 0;
 let program: Promise<{ default: { fetch(request: Request): Promise<Response> } }>;
 
@@ -64,7 +71,13 @@ const hopOf = async (request: Request) => {
   const ask = ++asks;
   const { promise, resolve, reject } = Promise.withResolvers<Response>();
   waiting.set(ask, resolve);
-  request.signal.addEventListener("abort", () => reject(request.signal.reason), { once: true });
+  const given = () => {
+    reject(request.signal.reason);
+    bodies.get(ask)?.error(request.signal.reason);
+    bodies.delete(ask);
+    send({ call, unread: ask });
+  };
+  request.signal.addEventListener("abort", given, { once: true });
   send({ call, ask, url: request.url, method: request.method, headers, body });
   return promise;
 };
@@ -77,9 +90,22 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   }
   if ("answer" in data) {
     const { status, headers } = data;
-    const broken = () => new ReadableStream({ pull: (stream) => stream.error(new TypeError("terminated")) });
-    waiting.get(data.answer)?.(new Response(data.body === "broken" ? broken() : data.body, { status, headers }));
+    const body = new ReadableStream<Uint8Array>({
+      start: (stream) => void bodies.set(data.answer, stream),
+      cancel() {
+        if (bodies.delete(data.answer)) send({ call: data.call, unread: data.answer });
+      },
+    });
+    waiting.get(data.answer)?.(new Response(data.body ? body : null, { status, headers }));
     waiting.delete(data.answer);
+    return;
+  }
+  if ("piece" in data) {
+    const body = bodies.get(data.of);
+    if (data.piece instanceof Uint8Array) return body?.enqueue(data.piece);
+    bodies.delete(data.of);
+    if (data.piece === "broken") body?.error(new TypeError("terminated"));
+    else body?.close();
     return;
   }
   if ("stop" in data) {

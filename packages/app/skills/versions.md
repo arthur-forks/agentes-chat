@@ -13,8 +13,8 @@ what people open and what agents call.
 | A Draft | Is live as soon as it is built. |
 | Shared | Is ready, and its owner or someone who manages apps makes it live. |
 | Shared, and the owner lets new ones go live by themselves | Is live as soon as it is built. |
-| Any app, when it declares a host, an account or an App webhook nobody approved | Is kept, and the approval is asked for. It goes live once each is approved. An account is connected after that. |
-| Any app, when it declares a Need, a Listener or an account of a kind this server doesn't serve (`accounts.md`) | Is kept. A person has to approve those first, and can't be asked yet. |
+| Any app, when it declares a host, an account, an App webhook or a Listener nobody approved | Is kept, and the approval is asked for. It goes live once each is approved. An account is connected after that. |
+| Any app, when it declares a Need or an account of a kind this server doesn't serve (`accounts.md`) | Is kept. A person has to approve those first, and can't be asked yet. |
 
 An archived app takes no change and no Version until a person restores it. A paused one takes both, and stays paused
 until what paused it is over.

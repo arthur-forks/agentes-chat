@@ -70,6 +70,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
 
   class FakeProcess {
     readonly inFlight = new Map<number, RunningCall>();
+    private readonly unread = new Map<number, AbortController>();
     private old = false;
     private readonly worker = new Worker(new URL("./app-sandbox/fake-worker.ts", import.meta.url).href);
 
@@ -83,13 +84,17 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
             ...appFailed("failed", false, { reason: "did_not_load" }),
             logs: [{ level: "error", text: data.broken, at: Date.now() }],
           });
+        else if ("unread" in data) this.unread.get(data.unread)?.abort();
         else void this.answer(call, data);
       };
       this.worker.onerror = () => this.end(appFailed("unreachable", true));
     }
 
     private async answer(call: RunningCall, { call: id, ask, url, method, headers, body }: AskMessage) {
-      const request = new Request(url, { method, headers, body, redirect: "manual", signal: call.over.signal });
+      const unread = new AbortController();
+      this.unread.set(ask, unread);
+      const signal = AbortSignal.any([call.over.signal, unread.signal]);
+      const request = new Request(url, { method, headers, body, redirect: "manual", signal });
       const whole = answerWhole(
         () => {
           const refused = call.held.nextAnswer();
@@ -99,8 +104,21 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       );
       const answer = await answerAsk(call.ask, request, whole, call.refusals);
       const sent = { status: answer.status, headers: [...answer.headers] as [string, string][] };
-      const read = answer.body ? await answer.arrayBuffer().catch(() => "broken" as const) : null;
-      this.post({ call: id, answer: ask, ...sent, body: read });
+      this.post({ call: id, answer: ask, ...sent, body: answer.body !== null });
+      const reader = answer.body?.getReader();
+      const drop = () => void reader?.cancel().catch(() => {});
+      signal.addEventListener("abort", drop, { once: true });
+      if (signal.aborted) drop();
+      try {
+        for (let read = await reader?.read(); read && !read.done; read = await reader?.read())
+          this.post({ call: id, of: ask, piece: read.value });
+        this.post({ call: id, of: ask, piece: null });
+      } catch {
+        this.post({ call: id, of: ask, piece: "broken" });
+      } finally {
+        signal.removeEventListener("abort", drop);
+        this.unread.delete(ask);
+      }
     }
 
     post(message: ToWorker) {
